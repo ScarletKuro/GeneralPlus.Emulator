@@ -39,18 +39,16 @@ Default checks generate their own small test programs, flash patterns and checkp
 
 ## Repository contents
 
-Only emulator source, synthetic tests, build configuration, documentation and license notices are distributed. No vendor firmware, game images, extracted graphics/audio, patches, save states, captured screens or compiled binaries are included. Keep local images and generated data outside this repository. Ignore rules and `eng/audit-public.ps1` provide additional checks before sharing a commit.
+Only emulator source, synthetic tests, build configuration, documentation and license notices are distributed. No vendor firmware, game images, extracted graphics/audio, patches, save states, captured screens or compiled binaries are included. Keep local images and generated data outside this repository.
 
 Board fingerprints and format signatures in source are identification/compatibility metadata, not copies of program images. The independently written bootstrap contains no vendor instruction sequences or captured boot-state snapshots. This repository starts with a new source-only history rather than importing a development repository's history.
-
-Run `pwsh -File eng/audit-public.ps1` before committing or sharing. To enable the included commit hook, run `git config core.hooksPath .githooks` (PowerShell 7.2+ is required). The audit checks staged/untracked public files and historical paths; it is a repository-content check, not a legal determination.
 
 ## Layout
 
 ```text
 src/                  Emulator core and Windows frontend
 tests/                Core and desktop regression projects
-eng/                  Verification and public-content audit scripts
+eng/                  Build and test verification scripts
 docs/                 Implementation and reference notes
 artifacts/            Generated build/test output (ignored)
 ```
