@@ -1,64 +1,81 @@
 # GeneralPlus.Emulator
 
-A managed C# emulator for GeneralPlus GPL951xx handheld hardware, targeting .NET 10. The solution includes the emulator core, a Windows desktop frontend, and synthetic regression tests.
+A C#/.NET 10 emulator for GeneralPlus GPL951xx handheld devices, with a Windows desktop frontend.
 
-## Build and run
+**This emulator does not include or distribute commercial game ROMs, proprietary BIOS/firmware, or game assets. You must provide your own lawfully obtained dumps. ROM downloads are not provided.**
 
-Install the .NET 10 SDK. The desktop frontend requires Windows; the core and its tests are platform-independent.
+## Features
+
+- Display, audio, keyboard and mouse controls.
+- Open local ROM files from the File menu.
+- Independent boot without a vendor BIOS for supported software, plus an optional external BIOS mode.
+- Save/resume, pause, volume controls and optional elapsed-time advancement.
+- Board-specific controls for finger input, microphone gestures and sword insertion.
+
+## Getting started
+
+Requires Windows and the .NET 10 SDK.
+
+1. Run `run.cmd` to build and launch the emulator.
+2. Select **File → Open ROM…** and choose your local game dump.
+3. Use **Controls** to select the appropriate device profile if automatic selection does not match your image.
+
+Independent boot is selected by default. Software that needs vendor BIOS services can use **Boot mode → Reference BIOS** with a boot image you supply separately.
+
+You can also launch a ROM from the command line:
 
 ```powershell
-dotnet build GeneralPlus.Emulator.slnx -c Release
-dotnet run --project src/GeneralPlus.Desktop -c Release
+dotnet run --project src/GeneralPlus.Desktop -c Release -- --rom "D:\Games\game.rom"
 ```
-
-On Windows, `run.cmd` launches the frontend. It starts without an image loaded. Use **File → Open ROM…** to select your own local file. Independent boot is the default and does not require a vendor boot image. Software requiring vendor boot services can use **Boot mode → Reference BIOS** with an explicitly selected local boot image.
-
-```powershell
-dotnet run --project src/GeneralPlus.Desktop -c Release -- --rom "D:\LocalImages\game.rom" --bios independent
-```
-
-Default saves are stored under `%LOCALAPPDATA%\GeneralPlus.Emulator\Saves`. `--save PATH` selects another location; `--no-save` disables persistence. Existing native-compatible flash, RTC and resume formats are retained. The app asks whether to apply time spent away when reopening a save.
 
 ## Controls
 
-Z/X/C operate the primary buttons. Space pauses; Ctrl+S saves; F5 cold boots; M mutes. Board profiles in **Controls** configure physical GPIO wiring without adding game-specific behavior to the core.
+| Input | Action |
+| --- | --- |
+| Z / X / C | Primary device buttons; X generally confirms or powers on |
+| Space | Pause/resume |
+| Ctrl+S | Save |
+| F5 | Cold boot |
+| M | Mute/unmute |
 
-Profiles supporting a finger sensor show a drag pad and arrow-key controls. The sword profile provides three accessory identities, an insertion-depth slider, and Insert/Withdraw buttons. Hold V to insert and release to withdraw; 1/2/3 select an accessory when withdrawn, and Up/Down adjust partial depth. The microphone profile uses B to supply a simulated sound input.
+Additional controls depend on the selected device:
 
-Audio/frame production runs independently of the UI. Playback uses a bounded jitter buffer. Emulation is incomplete: some peripherals and sound-decoder coefficients remain approximate, and not every software feature or minigame is verified.
+- **Punirunes:** use the finger pad with the mouse, or hold V and use the arrow keys.
+- **Monster Ball:** V closes the lid; B simulates microphone sound. Tap B briefly for a tap gesture, or hold it for sustained sound.
+- **Kenshi no Michi:** select Tanjiro, Zenitsu or Inosuke with 1/2/3 while the sword is withdrawn. Hold V to insert and release to withdraw. The slider or Up/Down controls partial insertion; Insert/Withdraw buttons are also available.
 
-## Tests
+## Saves
 
-```powershell
-dotnet run --project tests/GeneralPlus.Tests -c Release
-pwsh -File eng/verify.ps1
-pwsh -File eng/verify.ps1 -DesktopMenus
-```
-
-Default checks generate their own small test programs, flash patterns and checkpoints. They require no vendor boot image, game dump, C++ checkout or external oracle. Optional comparison runners accept caller-supplied fixtures and reference executables; those inputs are not included.
-
-## Repository contents
-
-Only emulator source, synthetic tests, build configuration, documentation and license notices are distributed. No vendor firmware, game images, extracted graphics/audio, patches, save states, captured screens or compiled binaries are included. Keep local images and generated data outside this repository.
-
-Board fingerprints and format signatures in source are identification/compatibility metadata, not copies of program images. The independently written bootstrap contains no vendor instruction sequences or captured boot-state snapshots. This repository starts with a new source-only history rather than importing a development repository's history.
-
-## Layout
+Progress and running sessions are saved automatically. The default location is:
 
 ```text
-src/                  Emulator core and Windows frontend
-tests/                Core and desktop regression projects
-eng/                  Build and test verification scripts
-docs/                 Implementation and reference notes
-artifacts/            Generated build/test output (ignored)
+%LOCALAPPDATA%\GeneralPlus.Emulator\Saves
 ```
 
-The root solution groups production and test projects separately. Each `.csproj` declares its build settings explicitly and uses normal `bin/` and `obj/` output directories. Verification scripts select `artifacts/` explicitly. `.editorconfig` defines formatting conventions, and `run.cmd` remains a convenient Windows launcher.
+The emulator offers to advance the game clock by the time spent away when reopening a save. Use `--save PATH` for a different save location, or `--no-save` to disable saving.
 
-## Research acknowledgements
+## Compatibility
 
-Thanks to GMMan for [punitapichan-notes](https://github.com/GMMan/punitapichan-notes), a research reference covering GPL951xx hardware, SPI/XIP image structure and related programming documentation. This credit acknowledges the research; the repository's files are not bundled here.
+The project has been exercised with Chiikawa to Issho, Punirunes, Pokémon to Issho! Monster Ball and Kenshi no Michi. Support remains experimental and varies by ROM revision.
 
-## License and provenance
+Some peripherals and audio decoding remain incomplete or approximate. Startup and working controls do not guarantee that every minigame or the complete game lifecycle works correctly.
 
-Distributed under GPL-2.0-or-later. MAME-derived portions retain their copyright and BSD/GPL notices. NAudio and the attributed ADPCM predictor research retain their MIT notices. See [LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [REFERENCE_AUDIT.md](docs/REFERENCE_AUDIT.md). A C++ compiler, native emulator and original reference checkout are not needed to build or run this repository.
+## Building and testing
+
+```powershell
+dotnet build GeneralPlus.Emulator.slnx -c Release
+dotnet run --project tests/GeneralPlus.Tests -c Release
+```
+
+The core regression tests use synthetic programs and require no commercial ROMs or BIOS images. Additional desktop checks can be run with `pwsh -File eng/verify.ps1`.
+
+## Credits
+
+- [MAME](https://github.com/mamedev/mame) and its contributors for the CPU and hardware implementations on which this port is based.
+- [GMMan's punitapichan-notes](https://github.com/GMMan/punitapichan-notes) for GPL951xx hardware and software research.
+- [Samuele Voltan's mobigoemu](https://github.com/vs-sr-dev/mobigoemu) for ADPCM36 predictor research.
+- [NAudio](https://github.com/naudio/NAudio) for Windows audio output.
+
+## License
+
+GPL-2.0-or-later. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for component attribution and license terms.
