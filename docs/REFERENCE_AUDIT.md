@@ -12,6 +12,8 @@ Default tests construct synthetic instruction sequences, memory patterns and arc
 
 The ADPCM36 predictor table comes from the attributed MIT-licensed research listed in the notices. Some coefficients remain provisional. Correct integer behavior relative to the reference does not establish exact physical-hardware fidelity for every mode.
 
+John-K's [a1800_codec](https://github.com/John-K/a1800_codec) and its [technical reference](https://github.com/John-K/a1800_codec/blob/main/Codec.md) are additional research resources for GeneralPlus A1800 audio. The project provides a Rust encoder/decoder and documents a fixed-point subband codec, distinct from the IMA ADPCM and ADPCM36 paths currently implemented here. Its Cargo manifest declares Apache-2.0. No implementation or test assets from that project are incorporated here; its relevance to particular GPL951xx software remains to be established.
+
 The desktop frontend owns board wiring and external host controls. The core exposes generic GPIO, ADC, interrupt, timing and persistence behavior. GUI/audio scheduling and buffering are frontend concerns. No game RAM patches are used to force progress.
 
 Managed save storage now uses the independently implemented [compact container](SAVE_FORMAT.md), containing flash differences and the existing native RTC/checkpoint payloads. Disk layout intentionally differs from the C++ full-flash and sidecar layout. Legacy input remains supported; native export for differential checks is confined to synthetic test helpers. CPU, peripheral and checkpoint state semantics are unchanged.
