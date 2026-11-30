@@ -12,7 +12,7 @@ A C#/.NET 10 emulator for GeneralPlus GPL951xx handheld devices, with a Windows 
 - Save/resume, pause, volume controls and optional elapsed-time advancement.
 - Board-specific controls for finger input, microphone gestures and sword insertion.
 
-## Getting started
+## Running
 
 Requires Windows and the .NET 10 SDK.
 
@@ -61,16 +61,7 @@ Support remains experimental and varies by device and ROM revision. See [compati
 
 Some peripherals and audio decoding remain incomplete or approximate. Startup and working controls do not guarantee that every minigame or the complete game lifecycle works correctly.
 
-## Building and testing
-
-```powershell
-dotnet build GeneralPlus.Emulator.slnx -c Release
-dotnet test --project tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj --configuration Release
-```
-
-Core unit tests use `xunit.v3.aot` with Microsoft Testing Platform v2. They cover CPU instructions, memory, flash, GPIO, interrupts, DMA, timers, RTC, audio, video and checkpoints using synthetic data, with no commercial ROMs or BIOS images. GitHub Actions runs them on Linux and Windows and uploads TRX results. `global.json` selects the test runner only; it does not pin an SDK.
-
-The existing regression and optional reference-comparison harness remains available through `dotnet run --project tests/GeneralPlus.Tests -c Release`. Run `pwsh -File eng/verify.ps1` for unit, regression and desktop checks.
+For development setup, building, testing and contribution guidelines, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 

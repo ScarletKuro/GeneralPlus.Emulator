@@ -1,0 +1,93 @@
+# Contributing
+
+## Prerequisites
+
+- The .NET 10 SDK or a newer SDK that supports targeting .NET 10.
+- Git.
+- Windows to run the desktop frontend and its checks. Core unit tests run on Windows and Linux.
+- PowerShell 7.2 or newer to use the optional verification script.
+
+Core unit tests and synthetic regression checks require no commercial ROMs or BIOS images. `global.json` selects Microsoft Testing Platform as the test runner; it contains no SDK-selection settings.
+
+## Getting Started
+
+Clone the repository and open a terminal in its root directory. Restore dependencies and build:
+
+```powershell
+dotnet restore GeneralPlus.Emulator.slnx
+dotnet build GeneralPlus.Emulator.slnx -c Release
+```
+
+On Windows, launch the desktop frontend:
+
+```powershell
+dotnet run --project src/GeneralPlus.Desktop -c Release
+```
+
+The frontend opens without a ROM. Use **File → Open ROM…** to select a dump you provide locally. Close the emulator before rebuilding its output directory to avoid locked files.
+
+## Unit Tests
+
+The core test project uses `xunit.v3.aot` with Microsoft Testing Platform v2. Run it from the repository root:
+
+```powershell
+dotnet test --project tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj --configuration Release
+```
+
+These are individual facts and theories covering CPU instructions, memory, flash, GPIO, interrupts, DMA, timers, RTC, audio, video and checkpoints. Tests use synthetic data and reference only the emulator core.
+
+To run one test class:
+
+```powershell
+dotnet test --project tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj --configuration Release --filter-class GeneralPlus.Core.Tests.CpuTests
+```
+
+To produce a TRX report:
+
+```powershell
+dotnet test --project tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj --configuration Release --report-trx --results-directory artifacts/core-tests
+```
+
+## Regression and Desktop Checks
+
+The existing console harness provides synthetic regression checks and optional comparisons with externally supplied reference fixtures:
+
+```powershell
+dotnet run --project tests/GeneralPlus.Tests -c Release
+```
+
+With no arguments, it runs synthetic checks and skips comparisons requiring external fixtures.
+
+The verification script builds the solution, runs core unit and regression tests, and includes desktop startup, input, audio and emulation-loop checks on Windows:
+
+```powershell
+pwsh -File eng/verify.ps1
+```
+
+To include the Windows ROM-picker and boot-mode menu checks:
+
+```powershell
+pwsh -File eng/verify.ps1 -DesktopMenus
+```
+
+The script writes generated output under `artifacts/`.
+
+## Continuous Integration
+
+[Core unit tests](.github/workflows/core-tests.yml) run on GitHub Actions for pushes and pull requests, using .NET 10 on Windows and Linux. Each run uploads its TRX results. The workflow can also be started manually.
+
+## Making Changes
+
+Keep each type in its own matching file and subsystem partials in files such as `Gpl951xx.Dma.cs`. Use readable multiline methods and control flow. Declare project settings explicitly in each `.csproj`; follow [AGENTS.md](AGENTS.md) for repository conventions.
+
+For hardware changes, describe the expected behavior and the reference or observation supporting it. Before removing reference-derived members or arguments that appear unused, check their use in the C++ reference and record relevant findings in [the reference audit](docs/REFERENCE_AUDIT.md).
+
+Add focused tests for behavior changes and run the checks relevant to the affected subsystem. Keep test inputs synthetic. Do not commit commercial ROMs, proprietary firmware, extracted game assets or private save files.
+
+For device wiring and key assignments, see [input configuration](docs/INPUT_PROFILES.md).
+
+## Pull Requests
+
+Describe the problem, the resulting behavior and how you verified the change. Include relevant limitations or remaining hardware uncertainties. Keep changes focused, preserve attribution notices, and avoid unrelated formatting changes.
+
+When reporting a bug, include the emulator commit, operating system, selected boot mode and device profile, reproduction steps, and expected versus actual behavior. Identify a ROM revision by its hash when useful; do not attach the ROM itself.
