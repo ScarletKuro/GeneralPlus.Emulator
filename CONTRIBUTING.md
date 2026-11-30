@@ -61,13 +61,13 @@ With no arguments, it runs synthetic checks and skips comparisons requiring exte
 The verification script builds the solution, runs core unit and regression tests, and includes desktop startup, input, audio and emulation-loop checks on Windows:
 
 ```powershell
-pwsh -File eng/verify.ps1
+pwsh -File scripts/verify.ps1
 ```
 
 To include the Windows ROM-picker and boot-mode menu checks:
 
 ```powershell
-pwsh -File eng/verify.ps1 -DesktopMenus
+pwsh -File scripts/verify.ps1 -DesktopMenus
 ```
 
 The script writes generated output under `artifacts/`.
