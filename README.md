@@ -55,7 +55,7 @@ docs/                 Implementation and reference notes
 artifacts/            Generated build/test output (ignored)
 ```
 
-The root solution groups production and test projects separately. `Directory.Build.props` provides shared settings and centralizes build output under `artifacts/`; `.editorconfig` defines formatting conventions. `global.json` selects the .NET SDK, and `run.cmd` remains a convenient Windows launcher.
+The root solution groups production and test projects separately. `Directory.Build.props` provides shared settings and centralizes build output under `artifacts/`; `.editorconfig` defines formatting conventions. `run.cmd` remains a convenient Windows launcher.
 
 ## License and provenance
 
