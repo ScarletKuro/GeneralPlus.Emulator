@@ -25,7 +25,7 @@ internal static class PunirunesSessionTests
         }
         originals.Add(game, File.ReadAllBytes(game));
         HandheldControls controls = HandheldControls.Resolve(originals[game]);
-        Expect(controls == HandheldControls.Punirunes, "The game fingerprint selects Punirunes controls.");
+        Expect(controls == HandheldControls.Resolve([], "punirunes"), "The game fingerprint selects Punirunes controls.");
         PersistentSession session = Load();
         Expect(session.RestoreSession(), "The desktop checkpoint restores: " + session.LastRestoreError);
         controls.Release(session.Machine);

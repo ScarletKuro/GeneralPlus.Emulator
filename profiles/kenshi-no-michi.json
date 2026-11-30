@@ -1,0 +1,31 @@
+{
+  "id": "kenshi-no-michi",
+  "name": "Kenshi no Michi",
+  "romSha1": ["5A1AA31127A188CDCE1EFB87D48016B49AEBFD61"],
+  "buttons": {
+    "A": [{ "type": "gpio", "port": "A", "bit": 1, "activeLow": true }],
+    "B": [{ "type": "powerKey" }, { "type": "gpio", "port": "F", "bit": 14, "activeLow": true }],
+    "C": [{ "type": "gpio", "port": "A", "bit": 2, "activeLow": true }]
+  },
+  "labels": { "A": "Left", "B": "OK / Power", "C": "Right" },
+  "help": "Hold confirm to power on. Withdraw the sword before changing its identity.",
+  "sword": {
+    "identityPins": [
+      { "type": "gpio", "port": "A", "bit": 3, "activeLow": true },
+      { "type": "gpio", "port": "A", "bit": 4, "activeLow": true }
+    ],
+    "encoderPins": [
+      { "type": "gpio", "port": "A", "bit": 0, "activeLow": false },
+      { "type": "gpio", "port": "F", "bit": 15, "activeLow": false }
+    ],
+    "identities": [
+      { "name": "Tanjiro", "value": 3 },
+      { "name": "Zenitsu", "value": 1 },
+      { "name": "Inosuke", "value": 2 }
+    ],
+    "maximumDepth": 36,
+    "transitionsPerSecond": 240,
+    "entryFrames": 3,
+    "phases": [0, 2, 3, 1]
+  }
+}

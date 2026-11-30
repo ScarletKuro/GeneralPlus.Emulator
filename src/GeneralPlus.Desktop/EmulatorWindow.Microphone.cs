@@ -3,7 +3,7 @@ namespace GeneralPlus.Desktop;
 
 internal sealed partial class EmulatorWindow
 {
-    private readonly GameButton _microphoneButton = new("Tap · B");
+    private readonly GameButton _microphoneButton = new("Microphone");
     private int _microphoneSources;
 
     private void InitializeMicrophoneControl(FlowLayoutPanel buttons)
@@ -24,7 +24,7 @@ internal sealed partial class EmulatorWindow
 
     private void SetMicrophoneInputCore(int source, bool down)
     {
-        if (_session is null || _controls != HandheldControls.MonsterBall)
+        if (_session is null || !_controls.HasMicrophone)
         {
             return;
         }
@@ -38,6 +38,6 @@ internal sealed partial class EmulatorWindow
         }
         // A manual signed ADC signal: hold for a blow/voice, release for silence,
         // or press briefly for a tap. Firmware performs its own level detection.
-        Machine.MicrophoneSample = _microphoneSources != 0 ? (short)30000 : (short)0;
+        Machine.MicrophoneSample = _microphoneSources != 0 ? _controls.Definition.Microphone!.Level!.Value : (short)0;
     }
 }

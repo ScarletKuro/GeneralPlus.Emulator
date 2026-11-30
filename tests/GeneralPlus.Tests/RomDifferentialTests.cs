@@ -77,7 +77,7 @@ static class RomDifferentialTests
             var machine = session?.Machine ?? new Gpl951xx(File.ReadAllBytes(args[1]), File.ReadAllBytes(args[2]));
             if (punirunes)
             {
-                HandheldControls.Punirunes.Release(machine);
+                HandheldControls.Resolve([], "punirunes").Release(machine);
             }
             using var reader = new BinaryReader(File.OpenRead(fixture));
             uint expectedMagic = 0x52475031;
@@ -146,7 +146,7 @@ static class RomDifferentialTests
                     bool down = reader.ReadUInt32() != 0;
                     if (punirunes)
                     {
-                        HandheldControls.Punirunes.SetButton(machine, button, down);
+                        HandheldControls.Resolve([], "punirunes").SetButton(machine, button, down);
                     }
                     else
                     {
@@ -199,7 +199,7 @@ static class RomDifferentialTests
                     machine = session.Machine;
                     if (punirunes)
                     {
-                        HandheldControls.Punirunes.Release(machine);
+                        HandheldControls.Resolve([], "punirunes").Release(machine);
                     }
                     if (activity)
                     {

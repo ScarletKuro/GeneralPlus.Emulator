@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using System.Reflection;
+using GeneralPlus.Core.Storage;
+
+namespace GeneralPlus.Desktop.Tests;
+
+internal static class InputConfigurationTests
+{
+    public static void Run()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "generalplus-input-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            CheckWindow(directory);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+        Console.WriteLine("PASS: custom desktop profile, remapped keys, overlapping holds and pause repeat suppression.");
+    }
+
+    private static void CheckWindow(string directory)
+    {
+        string profiles = Path.Combine(directory, "profiles");
+        Directory.CreateDirectory(profiles);
+        File.WriteAllText(Path.Combine(profiles, "custom.json"), """
+            {
+              "id": "custom", "name": "Custom board", "isDefault": true,
+              "buttons": {
+                "A": [{ "port": "E", "bit": 7, "activeLow": false }],
+                "B": [{ "type": "powerKey" }, { "port": "C", "bit": 12, "activeLow": true }]
+              }
+            }
+            """);
+        string bindings = Path.Combine(directory, "bindings.json");
+        File.WriteAllText(bindings, """
+            { "keyboard": { "button.A": ["Q", "W"], "button.B": ["R"], "app.pause": ["P"] } }
+            """);
+        string game = Path.Combine(directory, "synthetic.rom");
+        var image = new byte[8388608];
+        "GP-SPIF-HEADER--0123456789abcdef"u8.CopyTo(image);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(0x7c), 0x9040);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(0x80), 0xee41);
+        File.WriteAllBytes(game, image);
+
+        Assembly desktop = Assembly.Load("GeneralPlus.Desktop");
+        Type optionsType = desktop.GetType("GeneralPlus.Desktop.DesktopOptions", true)!;
+        string[] arguments = ["--rom", game, "--profiles", profiles, "--bindings", bindings, "--no-save"];
+        object options = optionsType.GetMethod("Parse")!.Invoke(null, [arguments])!;
+        using var window = (Form)Activator.CreateInstance(desktop.GetType("GeneralPlus.Desktop.EmulatorWindow", true)!, options)!;
+        window.Show();
+        Application.DoEvents();
+        Invoke("SetPaused", true);
+        var session = (PersistentSession)window.GetType().GetField("_session", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .GetValue(window)!;
+        var machine = session.Machine;
+        MenuStrip menu = window.Controls.OfType<MenuStrip>().Single();
+        var controls = menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == "Controls");
+        Expect(controls.DropDownItems.OfType<ToolStripMenuItem>().Any(item => item.Text == "Custom board"),
+            "The menu must discover custom JSON profiles.");
+        Expect((machine.Buttons[4] & 128) == 0, "Active-high button must start released.");
+        Key("OnKeyDown", Keys.Z);
+        Expect((machine.Buttons[4] & 128) == 0, "The old key must be unbound.");
+        Key("OnKeyUp", Keys.Z);
+        Key("OnKeyDown", Keys.Q);
+        Key("OnKeyDown", Keys.W);
+        Key("OnKeyUp", Keys.Q);
+        Expect((machine.Buttons[4] & 128) != 0, "Releasing one key must preserve another held key.");
+        Key("OnKeyUp", Keys.W);
+        Expect((machine.Buttons[4] & 128) == 0, "Releasing all mapped keys must release the button.");
+        Key("OnKeyDown", Keys.R);
+        Expect((machine.Buttons[2] & 4096) == 0, "The remapped multi-signal button must drive its GPIO.");
+        Key("OnKeyUp", Keys.R);
+        Expect((machine.Buttons[2] & 4096) != 0, "The multi-signal button must release its GPIO.");
+
+        Key("OnKeyDown", Keys.P);
+        Key("OnKeyDown", Keys.P);
+        bool paused = (bool)window.GetType().GetField("_paused", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .GetValue(window)!;
+        Expect(!paused, "Holding pause must toggle only once.");
+        Key("OnKeyUp", Keys.P);
+        Invoke("SetPaused", true);
+        window.Close();
+
+        Type bindingsType = desktop.GetType("GeneralPlus.Desktop.KeyboardBindings", true)!;
+        string[] invalidBindings =
+        [
+            """{ "keyboard": { "app.puase": ["P"] } }""",
+            """{ "keyboard": { "button.A": ["MissingKey"] } }""",
+            """{ "keyboard": { "button.A": ["Q"], "button.A": ["W"] } }"""
+        ];
+        foreach (string invalid in invalidBindings)
+        {
+            File.WriteAllText(bindings, invalid);
+            bool rejected = false;
+            try
+            {
+                bindingsType.GetMethod("Load")!.Invoke(null, [bindings]);
+            }
+            catch (TargetInvocationException exception) when (exception.InnerException is InvalidDataException)
+            {
+                rejected = true;
+            }
+            Expect(rejected, "Malformed keyboard configuration must be rejected.");
+        }
+
+        void Key(string method, Keys key)
+        {
+            Invoke(method, new KeyEventArgs(key));
+        }
+
+        void Invoke(string method, object argument)
+        {
+            window.GetType().GetMethod(method, BindingFlags.NonPublic | BindingFlags.Instance)!
+                .Invoke(window, [argument]);
+        }
+    }
+
+    private static void Expect(bool condition, string message)
+    {
+        if (!condition)
+        {
+            throw new Exception(message);
+        }
+    }
+}

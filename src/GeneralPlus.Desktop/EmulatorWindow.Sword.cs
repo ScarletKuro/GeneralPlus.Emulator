@@ -3,7 +3,7 @@ namespace GeneralPlus.Desktop;
 
 internal sealed partial class EmulatorWindow
 {
-    private readonly KenshiSwordInput _sword = new();
+    private SwordInput? _sword;
     private FlowLayoutPanel? _swordPanel;
     private readonly ComboBox _swordSelection = new()
     {
@@ -14,13 +14,13 @@ internal sealed partial class EmulatorWindow
     private readonly TrackBar _swordDepth = new()
     {
         Minimum = 0,
-        Maximum = KenshiSwordInput.MaximumDepth,
         AccessibleName = "Sword insertion depth",
         TickFrequency = 6,
         Width = 160,
         Height = 36
     };
     private readonly Label _swordPosition = new() { AutoSize = true };
+    private readonly Label _swordHelp = new() { AutoSize = true };
 
     private void InitializeSwordControls(Panel bottom)
     {
@@ -31,8 +31,6 @@ internal sealed partial class EmulatorWindow
             Padding = new Padding(10, 3, 0, 0),
             Visible = false
         };
-        _swordSelection.Items.AddRange(["Tanjiro", "Zenitsu", "Inosuke"]);
-        _swordSelection.SelectedIndex = 0;
         _swordSelection.SelectedIndexChanged += (_, _) => SelectSword(_swordSelection.SelectedIndex + 1);
         _swordSelection.DropDown += (_, _) =>
         {
@@ -44,15 +42,10 @@ internal sealed partial class EmulatorWindow
         _swordDepth.ValueChanged += (_, _) => SetSwordDepth(_swordDepth.Value);
         var insert = new Button { Text = "Insert", AutoSize = true };
         var withdraw = new Button { Text = "Withdraw", AutoSize = true };
-        insert.Click += (_, _) => SetSwordDepth(KenshiSwordInput.MaximumDepth);
+        insert.Click += (_, _) => SetSwordDepth(_controls.Definition.Sword?.MaximumDepth ?? 0);
         withdraw.Click += (_, _) => SetSwordDepth(0);
         _swordPanel.Controls.AddRange([_swordSelection, _swordDepth, insert, withdraw, _swordPosition]);
-        _swordPanel.Controls.Add(new Label
-        {
-            Text = "1/2/3 select a sword when out · Hold V to insert, release to withdraw\n"
-                + "Drag the depth slider or use Up/Down for partial insertion.",
-            AutoSize = true
-        });
+        _swordPanel.Controls.Add(_swordHelp);
         _sessionControls.AddRange([_swordSelection, _swordDepth, insert, withdraw]);
         bottom.Controls.Add(_swordPanel);
     }
@@ -63,17 +56,28 @@ internal sealed partial class EmulatorWindow
         {
             return;
         }
-        bool active = _controls == HandheldControls.KenshiNoMichi;
+        bool active = _controls.HasSword;
         _swordPanel.Visible = active;
+        _sword = null;
         if (_session is not null)
         {
             Machine.SampleInputs = null;
             if (active)
             {
+                SwordProfile profile = _controls.Definition.Sword!;
+                _sword = new SwordInput(profile);
+                _swordSelection.Items.Clear();
+                _swordSelection.Items.AddRange(profile.Identities.Select(identity => (object)identity.Name).ToArray());
+                _swordSelection.SelectedIndex = 0;
+                _swordDepth.Maximum = profile.MaximumDepth;
                 _sword.Reset(Machine);
-                Machine.SampleInputs = cycles => _sword.Sample(Machine, cycles);
+                SwordInput input = _sword;
+                GeneralPlus.Core.Hardware.Gpl951xx machine = Machine;
+                machine.SampleInputs = cycles => input.Sample(machine, cycles);
             }
         }
+        _swordHelp.Text = $"Select a sword while withdrawn · Hold {_bindings.Describe("sword.hold")} to insert, release to withdraw\n"
+            + $"Drag the depth slider or use {_bindings.Describe("sword.increase")} / {_bindings.Describe("sword.decrease")} for partial insertion.";
         UpdateSwordControls();
     }
 
@@ -87,7 +91,7 @@ internal sealed partial class EmulatorWindow
 
     private void UpdateSwordControlsCore()
     {
-        if (_controls != HandheldControls.KenshiNoMichi)
+        if (!_controls.HasSword || _sword is null)
         {
             return;
         }
@@ -97,34 +101,34 @@ internal sealed partial class EmulatorWindow
             _swordSelection.SelectedIndex = _sword.Sword - 1;
         }
         _swordDepth.Value = _sword.TargetDepth;
-        _swordPosition.Text = $"Depth {_sword.Depth}/{KenshiSwordInput.MaximumDepth}";
+        _swordPosition.Text = $"Depth {_sword.Depth}/{_sword.MaximumDepth}";
     }
 
-    private bool HandleSwordKey(Keys key)
+    private bool HandleSwordAction(string action)
     {
         lock (_emulation.Gate)
         {
-            return HandleSwordKeyCore(key);
+            return HandleSwordActionCore(action);
         }
     }
 
-    private bool HandleSwordKeyCore(Keys key)
+    private bool HandleSwordActionCore(string action)
     {
-        if (_controls != HandheldControls.KenshiNoMichi)
+        if (!_controls.HasSword || _sword is null)
         {
             return false;
         }
-        if (key >= Keys.D1 && key <= Keys.D3)
+        if (action.StartsWith("sword.select.", StringComparison.Ordinal))
         {
-            int sword = key - Keys.D1 + 1;
+            int sword = action[^1] - '0';
             if (_sword.SelectSword(sword))
             {
                 _swordSelection.SelectedIndex = sword - 1;
             }
         }
-        else if (key == Keys.Up || key == Keys.Down)
+        else if (action is "sword.increase" or "sword.decrease")
         {
-            _sword.MoveTo(_sword.TargetDepth + (key == Keys.Up ? 1 : -1));
+            _sword.MoveTo(_sword.TargetDepth + (action == "sword.increase" ? 1 : -1));
         }
         else
         {
@@ -138,7 +142,7 @@ internal sealed partial class EmulatorWindow
     {
         lock (_emulation.Gate)
         {
-            _sword.SelectSword(sword);
+            _sword?.SelectSword(sword);
         }
     }
 
@@ -146,7 +150,7 @@ internal sealed partial class EmulatorWindow
     {
         lock (_emulation.Gate)
         {
-            _sword.MoveTo(depth);
+            _sword?.MoveTo(depth);
         }
     }
 }

@@ -4,11 +4,10 @@ using GeneralPlus.Core.Hardware;
 namespace GeneralPlus.Desktop;
 
 /// <summary>The board's sword identity contacts and two-phase insertion encoder.</summary>
-internal sealed class KenshiSwordInput
+internal sealed class SwordInput
 {
-    public const int MaximumDepth = 36;
-    private static readonly int[] Phases = [0, 2, 3, 1];
-    private static readonly int[] Identities = [3, 1, 2];
+    private readonly SwordProfile _profile;
+    public int MaximumDepth => _profile.MaximumDepth;
     private ulong _nextEdge;
     private ulong _lastCycles;
     private bool _present;
@@ -18,9 +17,14 @@ internal sealed class KenshiSwordInput
     public int TargetDepth { get; private set; }
     public bool CanChangeSword => !_present && Depth == 0 && TargetDepth == 0;
 
+    public SwordInput(SwordProfile profile)
+    {
+        _profile = profile;
+    }
+
     public bool SelectSword(int sword)
     {
-        if (sword < 1 || sword > 3 || !CanChangeSword)
+        if (sword < 1 || sword > _profile.Identities.Length || !CanChangeSword)
         {
             return false;
         }
@@ -52,7 +56,7 @@ internal sealed class KenshiSwordInput
     {
         if (cycles < _lastCycles)
         {
-            _nextEdge = cycles + Gpl951xx.FrameCycles * 3;
+            _nextEdge = cycles + Gpl951xx.FrameCycles * (ulong)_profile.EntryFrames;
             ApplyPins(machine);
         }
         _lastCycles = cycles;
@@ -68,7 +72,7 @@ internal sealed class KenshiSwordInput
             ApplyPins(machine);
             // Identity contacts engage before the encoder. Allow the firmware's
             // normal frame scanner to enable both external interrupt inputs.
-            _nextEdge = cycles + Gpl951xx.FrameCycles * 3;
+            _nextEdge = cycles + Gpl951xx.FrameCycles * (ulong)_profile.EntryFrames;
             return;
         }
         if (Depth == TargetDepth || cycles < _nextEdge)
@@ -83,17 +87,20 @@ internal sealed class KenshiSwordInput
         }
         ApplyPins(machine);
         // Timed sensor edges let the actual ROM count depth and direction.
-        // A complete stroke takes 150 ms after the entry contacts settle.
-        _nextEdge = cycles + Gpl951xx.ClockHz / 240;
+        _nextEdge = cycles + Gpl951xx.ClockHz / (ulong)_profile.TransitionsPerSecond;
     }
 
     private void ApplyPins(Gpl951xx machine)
     {
-        int identity = _present ? Identities[Sword - 1] : 0;
-        machine.SetButton(0, (identity & 1) != 0, port: 0, firstBit: 3);
-        machine.SetButton(0, (identity & 2) != 0, port: 0, firstBit: 4);
-        int phase = Phases[Depth & 3];
-        machine.SetButton(0, (phase & 1) == 0, port: 0, firstBit: 0);
-        machine.SetButton(0, (phase & 2) == 0, port: 5, firstBit: 15);
+        int identity = _present ? _profile.Identities[Sword - 1].Value : 0;
+        int phase = _profile.Phases[Depth % _profile.Phases.Length];
+        for (int bit = 0; bit < 2; bit++)
+        {
+            _profile.IdentityPins[bit].Apply(machine, (identity & (1 << bit)) != 0);
+        }
+        for (int bit = 0; bit < 2; bit++)
+        {
+            _profile.EncoderPins[bit].Apply(machine, (phase & (1 << bit)) != 0);
+        }
     }
 }

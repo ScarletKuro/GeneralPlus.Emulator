@@ -1,0 +1,21 @@
+{
+  "id": "punirunes",
+  "name": "Punirunes",
+  "romSha1": ["6244AFD57990B178B4C404D6A08735B6DB5348F8"],
+  "buttons": {
+    "A": [{ "type": "gpio", "port": "F", "bit": 14, "activeLow": true }],
+    "B": [{ "type": "gpio", "port": "F", "bit": 15, "activeLow": true }],
+    "C": [{ "type": "gpio", "port": "F", "bit": 13, "activeLow": true }]
+  },
+  "labels": { "A": "A / Next", "B": "B / OK", "C": "C / Back" },
+  "help": "Hold confirm to wake. Use finger contact and directions to interact.",
+  "finger": {
+    "contact": [{ "type": "gpio", "port": "B", "bit": 5, "activeLow": false }],
+    "directions": {
+      "left": [{ "type": "gpio", "port": "B", "bit": 1, "activeLow": true }],
+      "right": [{ "type": "gpio", "port": "B", "bit": 2, "activeLow": true }],
+      "up": [{ "type": "gpio", "port": "B", "bit": 3, "activeLow": true }],
+      "down": [{ "type": "gpio", "port": "B", "bit": 4, "activeLow": true }]
+    }
+  }
+}

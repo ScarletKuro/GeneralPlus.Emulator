@@ -44,6 +44,8 @@ Additional controls depend on the selected device:
 - **Monster Ball:** V closes the lid; B simulates microphone sound. Tap B briefly for a tap gesture, or hold it for sustained sound.
 - **Kenshi no Michi:** select Tanjiro, Zenitsu or Inosuke with 1/2/3 while the sword is withdrawn. Hold V to insert and release to withdraw. The slider or Up/Down controls partial insertion; Insert/Withdraw buttons are also available.
 
+Device wiring is defined in `profiles/*.json`; keyboard assignments are in `bindings.json`. You can add profiles and remap keys without changing C# code. See [input configuration](docs/INPUT_PROFILES.md) for examples and custom configuration paths. Restart the emulator after editing configuration.
+
 ## Saves
 
 Progress and running sessions are saved automatically. The default location is:

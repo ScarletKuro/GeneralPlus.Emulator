@@ -66,6 +66,9 @@ internal sealed partial class EmulatorWindow : Form
     {
         _emulation = new EmulationLoop(RunEmulationFrame, EmulationFailed);
         _options = options;
+        _profiles = DeviceProfileCatalog.LoadDirectory(options.ProfilesPath);
+        _bindings = KeyboardBindings.Load(options.BindingsPath);
+        _controls = _profiles.Fallback;
         _menuSaveDirectory = options.SavePath is null ? null : Path.GetDirectoryName(Path.GetFullPath(options.SavePath));
         _replay = ReplayInput.Load(options.InputPath);
         ClientSize = new Size(600, 714);
@@ -108,7 +111,7 @@ internal sealed partial class EmulatorWindow : Form
             Height = 50,
             WrapContents = false
         };
-        string[] names = ["Left · Z", "Center · X", "Right · C", "Extra · V"];
+        string[] names = ["A", "B", "C", "D"];
         for (int index = 0; index < names.Length; index++)
         {
             int button = index;
@@ -120,7 +123,7 @@ internal sealed partial class EmulatorWindow : Form
         }
         var help = new Label
         {
-            Text = "Hold X for 2–3 seconds to wake · Space pauses · F5 cold boots · Ctrl+S saves · M mutes",
+            Text = "Select a device profile to configure its controls.",
             Dock = DockStyle.Bottom,
             Height = 30,
             Padding = new Padding(10, 3, 0, 0),

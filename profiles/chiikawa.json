@@ -1,0 +1,13 @@
+{
+  "id": "chiikawa",
+  "name": "Chiikawa",
+  "isDefault": true,
+  "buttons": {
+    "A": [{ "type": "gpio", "port": "B", "bit": 1, "activeLow": true }],
+    "B": [{ "type": "gpio", "port": "B", "bit": 2, "activeLow": true }],
+    "C": [{ "type": "gpio", "port": "B", "bit": 3, "activeLow": true }],
+    "D": [{ "type": "gpio", "port": "B", "bit": 4, "activeLow": true }]
+  },
+  "labels": { "A": "Left", "B": "Center", "C": "Right", "D": "Extra" },
+  "help": "Hold the center button to wake from standby."
+}

@@ -1,0 +1,26 @@
+{
+  "keyboard": {
+    "button.A": ["Z"],
+    "button.B": ["X"],
+    "button.C": ["C"],
+    "button.D": ["V"],
+    "finger.contact": ["V"],
+    "direction.left": ["Left"],
+    "direction.right": ["Right"],
+    "direction.up": ["Up"],
+    "direction.down": ["Down"],
+    "microphone": ["B"],
+    "sword.hold": ["V"],
+    "sword.select.1": ["D1"],
+    "sword.select.2": ["D2"],
+    "sword.select.3": ["D3"],
+    "sword.increase": ["Up"],
+    "sword.decrease": ["Down"],
+    "app.pause": ["Space"],
+    "app.save": ["Control+S"],
+    "app.coldBoot": ["F5"],
+    "app.mute": ["M"],
+    "app.openRom": ["Control+O"],
+    "app.exit": ["Escape"]
+  }
+}

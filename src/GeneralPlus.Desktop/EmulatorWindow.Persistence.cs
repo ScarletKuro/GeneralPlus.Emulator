@@ -150,9 +150,9 @@ internal sealed partial class EmulatorWindow
             MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK)
         {
             Machine.Reset();
-            if (_controls == HandheldControls.KenshiNoMichi)
+            if (_controls.HasSword)
             {
-                _sword.Reset(Machine);
+                _sword?.Reset(Machine);
             }
             ReleaseInputs();
             _nextSave = 900;

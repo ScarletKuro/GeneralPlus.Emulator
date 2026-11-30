@@ -1,45 +1,41 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-
 namespace GeneralPlus.Desktop;
 
 internal sealed partial class EmulatorWindow
 {
+    private readonly Dictionary<Keys, List<string>> _heldKeyActions = new();
+
     private void SetInput(int button, int source, bool down)
     {
         lock (_emulation.Gate)
         {
-            SetInputCore(button, source, down);
-        }
-    }
-
-    private void SetInputCore(int button, int source, bool down)
-    {
-        if (button == 8)
-        {
-            SetMicrophoneInput(source, down);
-            return;
-        }
-        if (button >= 4 && button < 8)
-        {
-            SetDirection(button - 4, source, down);
-            return;
-        }
-        if (_session is null)
-        {
-            return;
-        }
-        if (down)
-        {
-            _inputSources[button] |= source;
-        }
-        else
-        {
-            _inputSources[button] &= ~source;
-        }
-        _controls.SetButton(Machine, button, _inputSources[button] != 0);
-        if (_controls == HandheldControls.KenshiNoMichi && button == 3)
-        {
-            _sword.MoveTo(_inputSources[button] != 0 ? KenshiSwordInput.MaximumDepth : 0);
+            if (button == 8)
+            {
+                SetMicrophoneInput(source, down);
+                return;
+            }
+            if (button >= 4 && button < 8)
+            {
+                SetDirection(button - 4, source, down);
+                return;
+            }
+            if (_session is null || button < 0 || button >= _inputSources.Length)
+            {
+                return;
+            }
+            if (down)
+            {
+                _inputSources[button] |= source;
+            }
+            else
+            {
+                _inputSources[button] &= ~source;
+            }
+            _controls.SetButton(Machine, button, _inputSources[button] != 0);
+            if (_controls.HasSword && button == 3 && _sword is not null)
+            {
+                _sword.MoveTo(_inputSources[button] != 0 ? _sword.MaximumDepth : 0);
+            }
         }
     }
 
@@ -47,23 +43,18 @@ internal sealed partial class EmulatorWindow
     {
         lock (_emulation.Gate)
         {
-            ReleaseInputsCore();
+            _fingerPad.CancelGesture();
+            _heldKeyActions.Clear();
+            Array.Clear(_inputSources);
+            Array.Clear(_directionSources);
+            _microphoneSources = 0;
+            _sword?.Stop();
+            if (_session is not null)
+            {
+                _controls.Release(Machine);
+                Machine.MicrophoneSample = 0;
+            }
         }
-    }
-
-    private void ReleaseInputsCore()
-    {
-        _fingerPad.CancelGesture();
-        Array.Clear(_inputSources);
-        Array.Clear(_directionSources);
-        _microphoneSources = 0;
-        _sword.Stop();
-        if (_session is null)
-        {
-            return;
-        }
-        _controls.Release(Machine);
-        Machine.MicrophoneSample = 0;
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
@@ -73,63 +64,26 @@ internal sealed partial class EmulatorWindow
         {
             return;
         }
-        if (_session is null)
+        bool firstPress = _keysDown.Add(e.KeyCode);
+        foreach (string action in _bindings.Actions(e.KeyData))
         {
-            if (e.KeyCode == Keys.Escape)
+            if (IsHeldAction(action))
             {
-                Close();
-            }
-            return;
-        }
-        if (e.KeyCode == Keys.B && _controls == HandheldControls.MonsterBall)
-        {
-            SetMicrophoneInput(1, true);
-            e.SuppressKeyPress = true;
-            return;
-        }
-        int direction = DirectionKey(e.KeyCode);
-        if (HandleSwordKey(e.KeyCode))
-        {
-            e.SuppressKeyPress = true;
-            return;
-        }
-        if (_controls.HasFinger && direction >= 0)
-        {
-            SetDirection(direction, 1, true);
-            e.SuppressKeyPress = true;
-            return;
-        }
-        Keys[] bindings = [Keys.Z, Keys.X, Keys.C, Keys.V];
-        int button = Array.IndexOf(bindings, e.KeyCode);
-        if (button >= 0)
-        {
-            SetInput(button, 1, true);
-            e.SuppressKeyPress = true;
-        }
-        else if (_keysDown.Add(e.KeyCode))
-        {
-            if (e.KeyCode == Keys.Space)
-            {
-                SetPaused(!_paused);
+                if (firstPress)
+                {
+                    if (!_heldKeyActions.TryGetValue(e.KeyCode, out List<string>? held))
+                    {
+                        held = [];
+                        _heldKeyActions.Add(e.KeyCode, held);
+                    }
+                    held.Add(action);
+                    ApplyHeldAction(action, true);
+                }
                 e.SuppressKeyPress = true;
             }
-            else if (e.KeyCode == Keys.F5)
+            else if ((firstPress || action is "sword.increase" or "sword.decrease") && RunInputAction(action))
             {
-                ColdBoot();
                 e.SuppressKeyPress = true;
-            }
-            else if (e.KeyCode == Keys.M)
-            {
-                _mute.Checked = !_mute.Checked;
-            }
-            else if (e.Control && e.KeyCode == Keys.S)
-            {
-                SaveFromControl();
-                e.SuppressKeyPress = true;
-            }
-            else if (e.KeyCode == Keys.Escape)
-            {
-                Close();
             }
         }
     }
@@ -138,21 +92,92 @@ internal sealed partial class EmulatorWindow
     {
         base.OnKeyUp(e);
         _keysDown.Remove(e.KeyCode);
-        if (e.KeyCode == Keys.B)
+        if (_heldKeyActions.Remove(e.KeyCode, out List<string>? actions))
         {
-            SetMicrophoneInput(1, false);
-        }
-        int direction = DirectionKey(e.KeyCode);
-        if (direction >= 0)
-        {
-            SetDirection(direction, 1, false);
-        }
-        Keys[] bindings = [Keys.Z, Keys.X, Keys.C, Keys.V];
-        int button = Array.IndexOf(bindings, e.KeyCode);
-        if (button >= 0)
-        {
-            SetInput(button, 1, false);
+            foreach (string action in actions)
+            {
+                bool stillHeld = _heldKeyActions.Values.Any(held => held.Contains(action));
+                ApplyHeldAction(action, stillHeld);
+            }
             e.SuppressKeyPress = true;
+        }
+    }
+
+    private bool IsHeldAction(string action)
+    {
+        if (_session is null)
+        {
+            return false;
+        }
+        if (action.StartsWith("button.", StringComparison.Ordinal))
+        {
+            return _controls.ButtonIndex(action[7..]) >= 0;
+        }
+        return (action == "finger.contact" || action.StartsWith("direction.", StringComparison.Ordinal)) && _controls.HasFinger
+            || action == "sword.hold" && _controls.HasSword
+            || action == "microphone" && _controls.HasMicrophone;
+    }
+
+    private void ApplyHeldAction(string action, bool down)
+    {
+        if (action.StartsWith("button.", StringComparison.Ordinal))
+        {
+            SetInput(_controls.ButtonIndex(action[7..]), 1, down);
+        }
+        else if (action is "finger.contact" or "sword.hold")
+        {
+            SetInput(3, 1, down);
+        }
+        else if (action == "microphone")
+        {
+            SetMicrophoneInput(1, down);
+        }
+        else
+        {
+            int direction = Array.IndexOf(new[] { "direction.left", "direction.right", "direction.up", "direction.down" }, action);
+            if (direction >= 0)
+            {
+                SetDirection(direction, 1, down);
+            }
+        }
+    }
+
+    private bool RunInputAction(string action)
+    {
+        if (action == "app.exit")
+        {
+            Close();
+            return true;
+        }
+        if (action == "app.openRom")
+        {
+            OpenRom();
+            return true;
+        }
+        if (_session is null)
+        {
+            return false;
+        }
+        if (action.StartsWith("sword.", StringComparison.Ordinal))
+        {
+            return HandleSwordAction(action);
+        }
+        switch (action)
+        {
+            case "app.pause":
+                SetPaused(!_paused);
+                return true;
+            case "app.save":
+                SaveFromControl();
+                return true;
+            case "app.coldBoot":
+                ColdBoot();
+                return true;
+            case "app.mute":
+                _mute.Checked = !_mute.Checked;
+                return true;
+            default:
+                return false;
         }
     }
 }

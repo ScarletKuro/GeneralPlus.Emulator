@@ -11,7 +11,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Core regression checks failed.' }
     if ($IsWindows) {
         $desktop = Join-Path $artifacts 'bin/GeneralPlus.Desktop.Tests/release/GeneralPlus.Desktop.Tests.dll'
-        foreach ($check in @('--startup-tests', '--audio-stream-tests', '--emulation-loop-tests')) {
+        foreach ($check in @('--startup-tests', '--input-configuration-tests', '--audio-stream-tests', '--emulation-loop-tests')) {
             & dotnet $desktop $check
             if ($LASTEXITCODE -ne 0) { throw "Desktop checks failed: $check" }
         }

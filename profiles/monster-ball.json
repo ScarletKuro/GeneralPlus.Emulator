@@ -1,0 +1,14 @@
+{
+  "id": "monster-ball",
+  "name": "Monster Ball",
+  "romSha1": ["A7F16AD7ABFC13C67D8E50F462882A771B6777AB"],
+  "buttons": {
+    "A": [{ "type": "gpio", "port": "A", "bit": 0, "activeLow": false }],
+    "B": [{ "type": "gpio", "port": "A", "bit": 1, "activeLow": false }],
+    "C": [{ "type": "gpio", "port": "A", "bit": 2, "activeLow": false }],
+    "D": [{ "type": "gpio", "port": "A", "bit": 3, "activeLow": false }]
+  },
+  "labels": { "A": "Left", "B": "OK", "C": "Right", "D": "Close" },
+  "help": "Hold confirm to wake or go back. Tap the microphone control for a tap gesture.",
+  "microphone": { "level": 30000 }
+}

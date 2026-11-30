@@ -8,6 +8,7 @@ try
         SoundTests.Run();
         HandheldControlsTests.Run();
         SwordInputTests.Run();
+        ProfileTests.Run();
         return 0;
     }
     if (args.Length == 1 && args[0] == "--sound-input-tests")
@@ -59,6 +60,7 @@ try
     IndependentBootTests.Run();
     HandheldControlsTests.Run();
     SwordInputTests.Run();
+    ProfileTests.Run();
     if (args.Length is >= 1 and <= 6)
     {
         DifferentialTests.Run(args[0]);

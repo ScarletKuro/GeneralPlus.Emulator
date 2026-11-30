@@ -7,7 +7,7 @@ internal static class HandheldControlsTests
     public static void Run()
     {
         var machine = TimingDifferentialTests.CreateMachine();
-        HandheldControls controls = HandheldControls.Punirunes;
+        HandheldControls controls = HandheldControls.Resolve([], "punirunes");
         controls.Release(machine);
         Expect((machine.Bus.Read(0x7868) & 0x20) == 0, "Finger release uses the inactive low level.");
         controls.SetButton(machine, 1, true);
@@ -35,8 +35,8 @@ internal static class HandheldControlsTests
         machine.Bus.Write(0x78ae, 0x8000);
         Expect(machine.Bus.Read(0x78ae) == 0, "Port F key-change flags acknowledge by writing one.");
         Expect(HandheldControls.Resolve([], "punirunes") == controls
-            && HandheldControls.Resolve([]) == HandheldControls.Chiikawa, "Manual selection and unknown-ROM fallback work.");
-        controls = HandheldControls.MonsterBall;
+            && HandheldControls.Resolve([]) == HandheldControls.Resolve([], "chiikawa"), "Manual selection and unknown-ROM fallback work.");
+        controls = HandheldControls.Resolve([], "monster-ball");
         controls.Release(machine);
         Expect((machine.Buttons[0] & 15) == 0,
             "Monster Ball releases all three buttons and the lid input at idle.");
@@ -56,7 +56,7 @@ internal static class HandheldControlsTests
         machine.MicrophoneSample = 0;
         Expect(machine.Bus.Read(0x79b4) == 0, "Microphone release supplies silence.");
         controls = HandheldControls.Resolve([], "kenshi-no-michi");
-        Expect(controls == HandheldControls.KenshiNoMichi,
+        Expect(controls == HandheldControls.Resolve([], "kenshi-no-michi"),
             "Kenshi no Michi controls can be selected independently of ROM detection.");
         machine.Bus.Write(0x7809, 0x4000);
         controls.SetButton(machine, 1, true);

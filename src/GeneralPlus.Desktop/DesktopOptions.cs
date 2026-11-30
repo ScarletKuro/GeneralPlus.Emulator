@@ -19,6 +19,8 @@ internal sealed class DesktopOptions
     public string? ReportPath { get; private set; }
     public string? CapturePath { get; private set; }
     public string Controls { get; private set; } = "auto";
+    public string ProfilesPath { get; private set; } = Path.Combine(AppContext.BaseDirectory, "profiles");
+    public string BindingsPath { get; private set; } = Path.Combine(AppContext.BaseDirectory, "bindings.json");
 
     public DesktopOptions WithSelection(string gamePath, BootMode bootMode, string bootPath, string? savePath)
     {
@@ -35,7 +37,9 @@ internal sealed class DesktopOptions
             FrameLimit = FrameLimit,
             ReportPath = ReportPath,
             CapturePath = CapturePath,
-            Controls = Controls
+            Controls = Controls,
+            ProfilesPath = ProfilesPath,
+            BindingsPath = BindingsPath
         };
     }
 
@@ -83,10 +87,16 @@ internal sealed class DesktopOptions
                     break;
                 case "--controls":
                     options.Controls = Value();
-                    if (options.Controls is not ("auto" or "chiikawa" or "punirunes" or "monster-ball" or "kenshi-no-michi"))
+                    if (string.IsNullOrWhiteSpace(options.Controls))
                     {
-                        throw new ArgumentException("Controls must be auto, chiikawa, punirunes, monster-ball or kenshi-no-michi.");
+                        throw new ArgumentException("Controls must be auto or a profile id.");
                     }
+                    break;
+                case "--profiles":
+                    options.ProfilesPath = Path.GetFullPath(Value());
+                    break;
+                case "--bindings":
+                    options.BindingsPath = Path.GetFullPath(Value());
                     break;
                 case "--save":
                     options.SavePath = Value();

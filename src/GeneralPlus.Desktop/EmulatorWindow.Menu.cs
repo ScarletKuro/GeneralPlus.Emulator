@@ -24,7 +24,7 @@ internal sealed partial class EmulatorWindow
         var file = new ToolStripMenuItem("File");
         var open = new ToolStripMenuItem("Open ROM…")
         {
-            ShortcutKeys = Keys.Control | Keys.O
+            ShortcutKeys = _bindings.FirstKey("app.openRom")
         };
         open.Click += (_, _) => OpenRom();
         _menuSave.Click += (_, _) => SaveFromControl();
