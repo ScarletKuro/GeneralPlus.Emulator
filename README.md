@@ -53,7 +53,7 @@ docs/                 Implementation and reference notes
 artifacts/            Generated build/test output (ignored)
 ```
 
-The root solution groups production and test projects separately. `Directory.Build.props` provides shared settings and centralizes build output under `artifacts/`; `.editorconfig` defines formatting conventions. `run.cmd` remains a convenient Windows launcher.
+The root solution groups production and test projects separately. Each `.csproj` declares its build settings explicitly and uses normal `bin/` and `obj/` output directories. Verification scripts select `artifacts/` explicitly. `.editorconfig` defines formatting conventions, and `run.cmd` remains a convenient Windows launcher.
 
 ## License and provenance
 

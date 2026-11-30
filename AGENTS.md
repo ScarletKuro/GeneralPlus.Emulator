@@ -11,4 +11,5 @@
 - Do not add `global.json` or SDK-version pinning unless explicitly requested by the user.
 - Production projects belong under `src/`; test projects belong under `tests/`.
 - Build and repository-maintenance scripts belong under `eng/`; implementation documentation belongs under `docs/`.
-- Keep shared build settings at the root and generated output under `artifacts/`.
+- Declare build settings explicitly in each `.csproj`. Do not add `Directory.Build.props` or `Directory.Build.targets`.
+- Use normal project `bin/` and `obj/` outputs; verification scripts may select `artifacts/` explicitly.
