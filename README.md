@@ -55,6 +55,10 @@ artifacts/            Generated build/test output (ignored)
 
 The root solution groups production and test projects separately. Each `.csproj` declares its build settings explicitly and uses normal `bin/` and `obj/` output directories. Verification scripts select `artifacts/` explicitly. `.editorconfig` defines formatting conventions, and `run.cmd` remains a convenient Windows launcher.
 
+## Research acknowledgements
+
+Thanks to GMMan for [punitapichan-notes](https://github.com/GMMan/punitapichan-notes), a research reference covering GPL951xx hardware, SPI/XIP image structure and related programming documentation. This credit acknowledges the research; the repository's files are not bundled here.
+
 ## License and provenance
 
 Distributed under GPL-2.0-or-later. MAME-derived portions retain their copyright and BSD/GPL notices. NAudio and the attributed ADPCM predictor research retain their MIT notices. See [LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [REFERENCE_AUDIT.md](docs/REFERENCE_AUDIT.md). A C++ compiler, native emulator and original reference checkout are not needed to build or run this repository.

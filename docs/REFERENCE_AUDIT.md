@@ -6,6 +6,8 @@ Reference-derived helpers and arguments that were inactive in C++ are retained w
 
 The independent SPI/XIP bootstrap is separately written host code. It reads a documented image header and enters the cartridge's startup routine. It embeds neither a vendor BIOS implementation nor a captured machine-state handoff. A boot-image fingerprint is retained solely for native checkpoint identity compatibility.
 
+GMMan's [punitapichan-notes](https://github.com/GMMan/punitapichan-notes) was consulted as a research reference for GPL951xx hardware, SPI/XIP header structure and pointers to programming documentation. Its files are not redistributed in this repository. The upstream repository does not currently declare a license; this acknowledgement does not assign one to its contents. Licenses for incorporated third-party implementations remain listed separately in `THIRD_PARTY_NOTICES.md`.
+
 Default tests construct synthetic instruction sequences, memory patterns and archive records in code. Optional differential and software-level runners consume paths explicitly supplied by the caller. No external fixtures, proprietary images, generated captures or historical investigation logs are distributed.
 
 The ADPCM36 predictor table comes from the attributed MIT-licensed research listed in the notices. Some coefficients remain provisional. Correct integer behavior relative to the reference does not establish exact physical-hardware fidelity for every mode.
