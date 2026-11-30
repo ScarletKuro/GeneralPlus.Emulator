@@ -153,8 +153,7 @@ internal sealed class DesktopOptions
         {
             string game = Path.GetFileNameWithoutExtension(options.GamePath);
             string mode = options.BootMode == BootMode.Independent ? "-independent" : "";
-            string saveRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "GeneralPlus.Emulator", "Saves");
+            string saveRoot = Path.Combine(AppContext.BaseDirectory, "Saves");
             options.SavePath = Path.Combine(saveRoot, string.IsNullOrEmpty(game)
                 ? "default.sav" : game + "-managed" + mode + ".sav");
         }

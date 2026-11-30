@@ -10,6 +10,21 @@ internal static class StartupTests
         Assembly desktop = Assembly.Load("GeneralPlus.Desktop");
         Type type = desktop.GetType("GeneralPlus.Desktop.DesktopOptions", true)!;
         object options = type.GetMethod("Parse")!.Invoke(null, [Array.Empty<string>()])!;
+        string savePath = (string)type.GetProperty("SavePath")!.GetValue(options)!;
+        if (Path.GetDirectoryName(savePath) != Path.Combine(AppContext.BaseDirectory, "Saves"))
+        {
+            throw new Exception("Default saves must live beside the emulator executable.");
+        }
+        object custom = type.GetMethod("Parse")!.Invoke(null, [new[] { "--save", "custom.sav" }])!;
+        if ((string)type.GetProperty("SavePath")!.GetValue(custom)! != "custom.sav")
+        {
+            throw new Exception("An explicit save path must be preserved.");
+        }
+        object disabled = type.GetMethod("Parse")!.Invoke(null, [new[] { "--no-save" }])!;
+        if (type.GetProperty("SavePath")!.GetValue(disabled) is not null)
+        {
+            throw new Exception("Saving must remain disabled with --no-save.");
+        }
         if ((string)type.GetProperty("GamePath")!.GetValue(options)! != ""
             || (string)type.GetProperty("BootPath")!.GetValue(options)! != ""
             || type.GetProperty("BootMode")!.GetValue(options)!.ToString() != "Independent")

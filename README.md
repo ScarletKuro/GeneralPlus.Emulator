@@ -48,13 +48,16 @@ Device wiring is defined in `profiles/*.json`; keyboard assignments are in `bind
 
 ## Saves
 
-Progress and running sessions are saved automatically. The default location is:
+Progress and running sessions are saved automatically in a `Saves` folder beside the emulator executable. The folder is created when a game is loaded:
 
 ```text
-%LOCALAPPDATA%\GeneralPlus.Emulator\Saves
+GeneralPlus.Desktop.exe
+Saves/
 ```
 
 The emulator offers to advance the game clock by the time spent away when reopening a save. Use `--save PATH` for a different save location, or `--no-save` to disable saving.
+
+If upgrading from a version that saved under `%LOCALAPPDATA%\GeneralPlus.Emulator\Saves`, move your existing save files into the new `Saves` folder, keeping each game's `.sav`, `.sav.resume`, `.sav.rtc` and `.sav.clock` files together.
 
 ## Compatibility
 
