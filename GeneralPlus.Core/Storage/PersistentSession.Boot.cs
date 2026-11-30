@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Hardware;
+
+namespace GeneralPlus.Core.Storage;
+
+public sealed partial class PersistentSession
+{
+    /// <summary>Loads a SPI/XIP cartridge without opening or requiring a vendor boot ROM.</summary>
+    public static PersistentSession LoadIndependent(string gamePath, string? savePath = null)
+    {
+        return LoadCore(null, gamePath, savePath, BootMode.Independent);
+    }
+
+    private static PersistentSession LoadCore(string? bootPath, string gamePath, string? savePath, BootMode bootMode)
+    {
+        string? boot = bootPath is null ? null : Path.GetFullPath(bootPath);
+        string game = Path.GetFullPath(gamePath);
+        string? save = string.IsNullOrEmpty(savePath) ? null : Path.GetFullPath(savePath);
+        if (save is not null)
+        {
+            ProtectSources(boot, game, save);
+        }
+
+        byte[] bootImage = boot is null ? [] : ReadExact(boot, MemoryBus.BootRomSize);
+        long gameSize = new FileInfo(game).Length;
+        if (!SpiFlash.IsSupportedCapacity(gameSize))
+        {
+            throw new InvalidDataException("SPI flash images must have a power-of-two size from 1 to 32 MiB.");
+        }
+        byte[] gameImage = ReadExact(game, (int)gameSize);
+        var machine = new Gpl951xx(bootImage, gameImage, bootMode: bootMode);
+        var session = new PersistentSession(machine, save);
+        if (save is not null)
+        {
+            if (File.Exists(save))
+            {
+                machine.Bus.Flash.LoadPersistentImage(ReadExact(save, gameImage.Length));
+            }
+            if (File.Exists(save + ".rtc"))
+            {
+                machine.Rtc.ImportPersistentState(ReadExact(save + ".rtc", 264));
+            }
+            if (File.Exists(save + ".clock"))
+            {
+                session.LoadClock(save + ".clock");
+            }
+        }
+
+        machine.Reset();
+        return session;
+    }
+}

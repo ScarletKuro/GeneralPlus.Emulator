@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Hardware;
+using GeneralPlus.Core.Audio;
+using GeneralPlus.Core.Video;
+
+static partial class VideoTests
+{
+    private static int _checks;
+
+    public static void Run()
+    {
+        ColorTests();
+        TileAndSpriteTests();
+        FreeSizeSpriteTests();
+        SoundRegisterTileTests();
+        LineMapAndFrameTests();
+        Console.WriteLine($"PASS: {_checks} managed video regression checks.");
+    }
+
+    private static void ColorTests()
+    {
+        var video = new VideoRenderer(_ => 0);
+        ushort[] colors = [0x7c00, 0x03e0, 0x001f, 0x7fff, 0xfc00];
+        var pixels = new uint[colors.Length];
+        video.ConvertColors(colors, pixels);
+        Expect(pixels.SequenceEqual(new uint[] {0xff0000, 0x00ff00, 0x0000ff, 0xffffff, 0}),
+            "RGB555 expands to RGB888, and bit 15 marks transparency.");
+        video.SetFade(31);
+        video.ConvertColors(colors, pixels);
+        Expect(pixels[0] == 0xe00000 && pixels[3] == 0xe0e0e0,
+            "Fade subtracts from each expanded channel with underflow clamping.");
+        video.SetFade(256);
+        video.ConvertColors(colors, pixels);
+        Expect(pixels[0] == 0xff0000, "Fade values retain the reference's eight-bit truncation behavior.");
+        video.SetFade(0);
+        video.SetSaturation(255);
+        video.ConvertColors(colors, pixels);
+        Expect(pixels[0] == 0x4c4c4c, "Zero saturation uses the reference's weighted luma and floor rounding.");
+        video.Reset();
+        video.ConvertColors(colors, pixels);
+        Expect(pixels[0] == 0xff0000, "Reset invalidates adjusted color lookup tables.");
+    }
+
+    private static void TileAndSpriteTests()
+    {
+        Gpl951xx machine = TileMachine();
+        machine.Render();
+        Expect(machine.Pixels[0] == 0xffff0000 && machine.Pixels[7] == 0xffff0000,
+            "A 4bpp tile renders an RGB555 red pixel through the banked palette.");
+        Expect(machine.Pixels[8] == 0xff000000 && machine.Pixels[8 * 128] == 0xff000000,
+            "Eight-pixel tile bounds do not spill into neighboring empty tiles.");
+        machine.Bus.Write(0x7301, 0xfc00);
+        machine.Render();
+        Expect(machine.Pixels[0] == 0xff000000, "Transparent palette entries retain the black backdrop.");
+        machine.Bus.Write(0x7301, 0x7c00);
+        machine.Bus.Write(0x7302, 0x03e0);
+        machine.Bus.Write(0x7303, 0x001f);
+        machine.Bus.Write(0x7304, 0x7fff);
+        machine.Bus.Write(0x110, 0x2143);
+        machine.Render();
+        Expect(machine.Pixels[0] == 0xffffffff && machine.Pixels[1] == 0xff0000ff
+            && machine.Pixels[2] == 0xff00ff00 && machine.Pixels[3] == 0xffff0000,
+            "Packed pixels preserve the reference's word-byte order and bit extraction.");
+        machine.Bus.Write(0x7012, 5);
+        machine.Render();
+        Expect(machine.Pixels[0] == 0xffff0000 && machine.Pixels[7] == 0xffffffff,
+            "Horizontal flip reverses the complete tile strip.");
+        machine.Bus.Write(0x11e, 0x2222);
+        machine.Bus.Write(0x11f, 0x2222);
+        machine.Bus.Write(0x7012, 9);
+        machine.Render();
+        Expect(machine.Pixels[0] == 0xff00ff00, "Vertical flip selects the last source row first.");
+
+        machine = TileMachine();
+        machine.Bus.Write(0x7018, 0x1101);
+        machine.Bus.Write(0x7019, 0x0a);
+        machine.Bus.Write(0x701a, 0x300);
+        machine.Bus.Write(0x300, 1);
+        machine.Bus.Write(0x7021, 0x100);
+        machine.Bus.Write(0x7311, 0x001f);
+        machine.Render();
+        Expect(machine.Pixels[0] == 0xff0000ff, "Higher-priority pages draw over lower-priority pages.");
+        machine.Bus.Write(0x7311, 0x801f);
+        machine.Render();
+        Expect(machine.Pixels[0] == 0xffff0000, "Transparent upper pages preserve the page underneath.");
+        machine.Bus.Write(0x7311, 0x001f);
+        machine.Bus.Write(0x7004, 0x2201);
+        machine.Bus.Write(0x7005, 0x0a);
+        machine.Bus.Write(0x7006, 0x400);
+        machine.Bus.Write(0x400, 1);
+        machine.Bus.Write(0x7023, 0x100);
+        machine.Bus.Write(0x7321, 0x03e0);
+        machine.Render();
+        Expect(machine.Pixels[0] == 0xff00ff00, "The third page uses its own map, graphics base and priority.");
+        machine.Bus.Write(0x7005, 0);
+        machine.Bus.Write(0x7022, 0x100);
+        machine.Bus.Write(0x7042, 0x0103);
+        machine.Bus.Write(0x7400, 1);
+        machine.Bus.Write(0x7401, 0);
+        machine.Bus.Write(0x7402, 0);
+        machine.Bus.Write(0x7403, 0x3001);
+        machine.Render();
+        Expect(machine.Pixels[0] == 0xffff0000, "Top-left sprite positioning and priority overlay the pages.");
+        machine.Bus.Write(0x7403, 0x7001);
+        machine.Bus.Write(0x707e, 1);
+        machine.Bus.Write(0x7400, 0x2000);
+        machine.Bus.Write(0x707e, 0);
+        machine.Render();
+        Expect(machine.Pixels[0] == 0xff7b007b, "Extended sprite blend level mixes foreground and background in RGB555.");
+        machine.Bus.Write(0x7042, 0);
+        machine.Render();
+        Expect(machine.Pixels[0] == 0xff0000ff, "Clearing sprite enable leaves the underlying page visible.");
+        machine.Reset();
+        Expect(machine.Pixels.All(pixel => pixel == 0xff000000), "Machine reset clears the framebuffer to opaque black.");
+    }
+
+    private static void SoundRegisterTileTests()
+    {
+        // Punirunes temporarily points a tile page into the sound-register
+        // windows during startup. Rendering those mapped addresses must not
+        // be mistaken for enabling an unsupported upper audio channel.
+        foreach (ushort graphics in new ushort[] { 0x7cf0, 0x7ef0 })
+        {
+            Gpl951xx machine = TileMachine();
+            machine.Bus.Write(0x7020, graphics);
+            machine.Bus.Write(0x7300, 0x03e0);
+            SpgSoundState before = ((SpgSoundProcessor)machine.Sound).CaptureState();
+            machine.Render();
+            SpgSoundState after = ((SpgSoundProcessor)machine.Sound).CaptureState();
+            Expect(machine.Pixels[0] == 0xff00ff00,
+                "Tile rendering can read the upper voice and phase register windows.");
+            Expect(before.VoiceRegisters.SequenceEqual(after.VoiceRegisters)
+                && before.PhaseRegisters.SequenceEqual(after.PhaseRegisters)
+                && before.ChannelRates.SequenceEqual(after.ChannelRates),
+                "Rendering sound registers does not change playback state.");
+        }
+    }
+
+    private static void LineMapAndFrameTests()
+    {
+        Gpl951xx machine = TileMachine();
+        machine.Bus.Write(0x7013, 9);
+        machine.Bus.Write(0x7015, 0x400);
+        for (uint i = 0; i < 256; i++)
+        {
+            machine.Bus.Write(0x200 + i, 0x1000);
+        }
+        for (uint i = 0; i < 128; i++)
+        {
+            machine.Bus.Write(0x1100 + i, 0x1111);
+        }
+        machine.Render();
+        Expect(machine.Pixels[0] == 0xffff0000 && machine.Pixels[126 * 128] == 0xffff0000,
+            "Indexed linemap mode renders its rows from the line-address table.");
+        Expect(machine.Pixels[127 * 128] == 0xff000000,
+            "Linemap retains the reference's exclusive final clipping line.");
+        machine.Bus.Write(0x7013, 0x89);
+        machine.Render();
+        Expect(machine.Pixels[0] == 0xff21428c, "Hi-color linemap uses direct RGB555 words instead of a palette index.");
+
+        machine = TileMachine();
+        bool frameReady = false;
+        machine.RenderFrame = () =>
+        {
+            frameReady = machine.Frames == 0 && machine.Pixels[0] == 0xffff0000;
+        };
+        machine.RunFrame();
+        Expect(frameReady && machine.Frames == 1, "The frame callback receives completed pixels before the frame counter increments.");
+    }
+
+    private static Gpl951xx TileMachine()
+    {
+        Gpl951xx machine = TimingDifferentialTests.CreateMachine();
+        machine.Bus.Write(0x707f, 0x40);
+        machine.Bus.Write(0x7020, 0x100);
+        machine.Bus.Write(0x7012, 1);
+        machine.Bus.Write(0x7013, 0x0a);
+        machine.Bus.Write(0x7014, 0x200);
+        machine.Bus.Write(0x200, 1);
+        for (uint i = 0; i < 16; i++)
+        {
+            machine.Bus.Write(0x110 + i, 0x1111);
+        }
+        machine.Bus.Write(0x7301, 0x7c00);
+        return machine;
+    }
+
+    private static void Expect(bool condition, string message)
+    {
+        _checks++;
+        if (!condition)
+        {
+            throw new Exception(message);
+        }
+    }
+}

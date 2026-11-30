@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Hardware;
+using GeneralPlus.Desktop;
+
+internal static class HandheldControlsTests
+{
+    public static void Run()
+    {
+        var machine = TimingDifferentialTests.CreateMachine();
+        HandheldControls controls = HandheldControls.Punirunes;
+        controls.Release(machine);
+        Expect((machine.Bus.Read(0x7868) & 0x20) == 0, "Finger release uses the inactive low level.");
+        controls.SetButton(machine, 1, true);
+        Expect((machine.Bus.Read(0x7888) & 0x8000) == 0, "Confirm uses port F bit 15.");
+        controls.SetButton(machine, 3, true);
+        controls.SetDirection(machine, 0, true);
+        Expect((machine.Bus.Read(0x7868) & 0x22) == 0x20, "Finger contact and direction use separate polarities.");
+        controls.Release(machine);
+        Expect((machine.Bus.Read(0x7868) & 0x3e) == 0x1e
+            && (machine.Bus.Read(0x7888) & 0xe000) == 0xe000, "Release clears all host inputs.");
+        machine.Bus.Write(0x7869, 0);
+        machine.Bus.Write(0x786a, 0x40);
+        Expect((machine.Bus.Read(0x7868) & 0x40) == 0 && machine.Bus.Read(0x7869) == 0,
+            "A driven pin reads the output latch, enabling the touch-sensing discharge phase.");
+        machine.Bus.Write(0x7869, 0x40);
+        machine.Bus.Write(0x786a, 0);
+        Expect((machine.Bus.Read(0x7868) & 0x40) != 0 && machine.Bus.Read(0x7869) == 0x40,
+            "An input pin returns its external level independently of its output latch.");
+        machine.Bus.Write(0x788f, 0x8000);
+        machine.Bus.Write(0x78aa, 0x8000);
+        machine.Bus.Write(0x780d, 0x500a);
+        controls.SetButton(machine, 1, true);
+        Expect(!machine.Sleeping && machine.Bus.Read(0x78ae) == 0x8000,
+            "Punirunes confirm wakes through port F and records the matching key-change flag.");
+        machine.Bus.Write(0x78ae, 0x8000);
+        Expect(machine.Bus.Read(0x78ae) == 0, "Port F key-change flags acknowledge by writing one.");
+        Expect(HandheldControls.Resolve([], "punirunes") == controls
+            && HandheldControls.Resolve([]) == HandheldControls.Chiikawa, "Manual selection and unknown-ROM fallback work.");
+        controls = HandheldControls.MonsterBall;
+        controls.Release(machine);
+        Expect((machine.Buttons[0] & 15) == 0,
+            "Monster Ball releases all three buttons and the lid input at idle.");
+        controls.SetButton(machine, 0, true);
+        controls.SetButton(machine, 1, true);
+        Expect((machine.Buttons[0] & 15) == 3, "Monster Ball left/confirm use active-high A0/A1.");
+        controls.Release(machine);
+        machine.Bus.Write(0x7867, 2);
+        machine.Bus.Write(0x78a7, 2);
+        machine.Bus.Write(0x780d, 0x500a);
+        controls.SetButton(machine, 1, true);
+        Expect(!machine.Sleeping && (machine.Bus.Read(0x78ab) & 2) != 0,
+            "An active-high confirm edge wakes through the low A/B key flags.");
+        machine.MicrophoneSample = -30000;
+        Expect(machine.Bus.Read(0x79b4) == unchecked((ushort)-30000),
+            "The microphone ADC exposes the external signed input sample.");
+        machine.MicrophoneSample = 0;
+        Expect(machine.Bus.Read(0x79b4) == 0, "Microphone release supplies silence.");
+        controls = HandheldControls.Resolve([], "kenshi-no-michi");
+        Expect(controls == HandheldControls.KenshiNoMichi,
+            "Kenshi no Michi controls can be selected independently of ROM detection.");
+        machine.Bus.Write(0x7809, 0x4000);
+        controls.SetButton(machine, 1, true);
+        controls.SetButton(machine, 0, true);
+        controls.SetButton(machine, 2, true);
+        Expect(machine.PowerKeyPressed && (machine.Bus.Read(0x7888) & 0x4000) == 0
+            && (machine.Bus.Read(0x7860) & 6) == 0,
+            "Kenshi confirm drives the dedicated power key and F14; side keys drive A1/A2.");
+        controls.Release(machine);
+        Expect(!machine.PowerKeyPressed && (machine.Bus.Read(0x7888) & 0x4000) != 0
+            && (machine.Bus.Read(0x7860) & 6) == 6,
+            "Kenshi releases all host button and power inputs.");
+        Console.WriteLine("PASS: 17 handheld input, microphone and wake checks.");
+    }
+
+    private static void Expect(bool condition, string message)
+    {
+        if (!condition)
+        {
+            throw new Exception(message);
+        }
+    }
+}

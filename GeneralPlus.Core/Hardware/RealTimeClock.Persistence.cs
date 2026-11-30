@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Managed adaptation of Machine::session_state and rtc_snapshot in src/machine.cpp.
+using System.Buffers.Binary;
+using GeneralPlus.Core.Storage;
+
+namespace GeneralPlus.Core.Hardware;
+
+public sealed partial class RealTimeClock
+{
+    public byte[] ExportPersistentState()
+    {
+        var data = new byte[264];
+        Registers.CopyTo(data, 0);
+        BinaryPrimitives.WriteUInt64LittleEndian(data.AsSpan(256), Ticks);
+        return data;
+    }
+
+    internal void ImportPersistentState(ReadOnlySpan<byte> data)
+    {
+        if (data.Length != 264)
+        {
+            throw new InvalidDataException("RTC data must contain exactly 264 bytes.");
+        }
+        data[..256].CopyTo(Registers);
+        Ticks = BinaryPrimitives.ReadUInt64LittleEndian(data[256..]);
+    }
+
+    internal void ArchiveCounters(SessionArchive archive)
+    {
+        Ticks = archive.U64(Ticks);
+        CycleRemainder = archive.U64(CycleRemainder);
+    }
+}

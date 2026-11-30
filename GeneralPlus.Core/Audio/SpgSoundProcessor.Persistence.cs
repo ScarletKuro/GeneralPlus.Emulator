@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// State adapted from src/audio.hpp. Copyright Ryan Holtz, Jonathan Gevaryahu.
+// IMA state copyright Andrew Gardner, Aaron Giles. BSD terms: THIRD_PARTY_NOTICES.md.
+using GeneralPlus.Core.Storage;
+
+namespace GeneralPlus.Core.Audio;
+
+public sealed partial class SpgSoundProcessor
+{
+    internal void Archive(SessionArchive archive)
+    {
+        OutputPhase = archive.Real(OutputPhase);
+        archive.Values(m_audio_regs);
+        archive.Values(m_audio_phase_regs);
+        archive.Values(m_audio_ctrl_regs);
+        archive.Values(m_sample_shift);
+        archive.Values(m_sample_count);
+        archive.Values(m_channel_rate);
+        archive.Values(m_channel_rate_accum);
+        archive.Values(m_rampdown_frame);
+        archive.Values(m_envclk_frame);
+        archive.Values(m_envelope_addr);
+        m_audio_curr_beat_base_count = archive.U16(m_audio_curr_beat_base_count);
+        ArchiveTimer(archive, _beat);
+        LeftSample = archive.I16(LeftSample);
+        RightSample = archive.I16(RightSample);
+        foreach (AudioTimer timer in _channelTimers)
+        {
+            ArchiveTimer(archive, timer);
+        }
+        foreach (ImaAdpcm decoder in m_adpcm)
+        {
+            decoder.Archive(archive);
+        }
+        for (int channel = 0; channel < m_adpcm36_state.Length; channel++)
+        {
+            ref Adpcm36State state = ref m_adpcm36_state[channel];
+            state.m_remaining = archive.U16(state.m_remaining);
+            state.m_header = archive.U16(state.m_header);
+            state.Previous0 = archive.I16(state.Previous0);
+            state.Previous1 = archive.I16(state.Previous1);
+        }
+    }
+
+    private static void ArchiveTimer(SessionArchive archive, AudioTimer timer)
+    {
+        timer.Period = archive.Real(timer.Period);
+        timer.Remaining = archive.Real(timer.Remaining);
+        timer.Param = archive.I32(timer.Param);
+    }
+}

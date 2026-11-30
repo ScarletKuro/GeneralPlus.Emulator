@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// State adapted from src/audio.hpp. Copyright Ryan Holtz, Jonathan Gevaryahu.
+// IMA state copyright Andrew Gardner, Aaron Giles. BSD terms: THIRD_PARTY_NOTICES.md.
+using GeneralPlus.Core.Storage;
+
+namespace GeneralPlus.Core.Audio;
+
+public sealed partial class ImaAdpcm
+{
+    internal void Archive(SessionArchive archive)
+    {
+        Signal = archive.I32(Signal);
+        Step = archive.I32(Step);
+        LoopSignal = archive.I32(LoopSignal);
+        LoopStep = archive.I32(LoopStep);
+        Saved = archive.Boolean(Saved);
+    }
+}

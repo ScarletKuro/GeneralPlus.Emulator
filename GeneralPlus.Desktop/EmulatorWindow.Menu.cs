@@ -1,0 +1,270 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Security.Cryptography;
+using System.Text;
+using GeneralPlus.Core.Storage;
+using BootMode = GeneralPlus.Core.Hardware.BootMode;
+
+namespace GeneralPlus.Desktop;
+
+internal sealed partial class EmulatorWindow
+{
+    private readonly Dictionary<string, string?> _selectionSaves = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<Control> _sessionControls = new();
+    private readonly string? _menuSaveDirectory;
+    private readonly ToolStripMenuItem _referenceModeItem = new("Reference BIOS");
+    private readonly ToolStripMenuItem _independentModeItem = new("Independent (no BIOS)");
+    private readonly ToolStripMenuItem _biosFileItem = new();
+    private readonly ToolStripMenuItem _menuSave = new("Save game");
+    private Button? _saveButton;
+    private bool _menuActive;
+
+    private void InitializeMenu()
+    {
+        var menu = new MenuStrip();
+        var file = new ToolStripMenuItem("File");
+        var open = new ToolStripMenuItem("Open ROM…")
+        {
+            ShortcutKeys = Keys.Control | Keys.O
+        };
+        open.Click += (_, _) => OpenRom();
+        _menuSave.Click += (_, _) => SaveFromControl();
+        var exit = new ToolStripMenuItem("Exit");
+        exit.Click += (_, _) => Close();
+        file.DropDownItems.AddRange([open, new ToolStripSeparator(), _menuSave, exit]);
+
+        var boot = new ToolStripMenuItem("Boot mode");
+        _referenceModeItem.Click += (_, _) => SelectBootMode(BootMode.ReferenceRom);
+        _independentModeItem.Click += (_, _) => SelectBootMode(BootMode.Independent);
+        var chooseBios = new ToolStripMenuItem("Choose BIOS file…");
+        chooseBios.Click += (_, _) => WithPausedSelection(() =>
+        {
+            string? path = PickBiosFile();
+            if (path is not null)
+            {
+                ApplySelection(CreateSelection(_options.GamePath, BootMode.ReferenceRom, path));
+            }
+        });
+        _biosFileItem.Enabled = false;
+        boot.DropDownItems.AddRange([
+            _referenceModeItem,
+            _independentModeItem,
+            new ToolStripSeparator(),
+            chooseBios,
+            _biosFileItem
+        ]);
+        menu.Items.AddRange([file, boot]);
+        InitializeControlsMenu(menu);
+        menu.MenuActivate += (_, _) =>
+        {
+            _menuActive = true;
+            _keysDown.Clear();
+            ReleaseInputs();
+        };
+        menu.MenuDeactivate += (_, _) => _menuActive = false;
+        MainMenuStrip = menu;
+        Controls.Add(menu);
+        _selectionSaves[SelectionKey(_options)] = _options.SavePath;
+        UpdateSessionControls();
+    }
+
+    private void OpenRom()
+    {
+        WithPausedSelection(() =>
+        {
+            using var dialog = new OpenFileDialog
+            {
+                Title = "Open game ROM",
+                Filter = "ROM images (*.bin;*.rom;*.img)|*.bin;*.rom;*.img|All files (*.*)|*.*",
+                CheckFileExists = true,
+                InitialDirectory = ExistingDirectory(_options.GamePath)
+            };
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+            string bootPath = _options.BootPath;
+            if (_options.BootMode == BootMode.ReferenceRom && !File.Exists(bootPath))
+            {
+                string? selectedBios = PickBiosFile();
+                if (selectedBios is null)
+                {
+                    return;
+                }
+                bootPath = selectedBios;
+            }
+            ApplySelection(CreateSelection(dialog.FileName, _options.BootMode, bootPath));
+        });
+    }
+
+    private void SelectBootMode(BootMode mode)
+    {
+        WithPausedSelection(() =>
+        {
+            string bootPath = _options.BootPath;
+            if (mode == BootMode.ReferenceRom && File.Exists(_options.GamePath) && !File.Exists(bootPath))
+            {
+                string? selectedBios = PickBiosFile();
+                if (selectedBios is null)
+                {
+                    return;
+                }
+                bootPath = selectedBios;
+            }
+            ApplySelection(CreateSelection(_options.GamePath, mode, bootPath));
+        });
+    }
+
+    private string? PickBiosFile()
+    {
+        using var dialog = new OpenFileDialog
+        {
+            Title = "Choose reference BIOS",
+            Filter = "BIOS images (*.bin;*.rom)|*.bin;*.rom|All files (*.*)|*.*",
+            FileName = Path.GetFileName(_options.BootPath),
+            InitialDirectory = ExistingDirectory(_options.BootPath),
+            CheckFileExists = true
+        };
+        return dialog.ShowDialog(this) == DialogResult.OK ? dialog.FileName : null;
+    }
+
+    private void ApplySelection(DesktopOptions selection)
+    {
+        if (!File.Exists(selection.GamePath) && _session is null)
+        {
+            _options = selection;
+            UpdateSessionControls();
+            UpdateStatus();
+            return;
+        }
+        if (_started && SelectionKey(selection) == SelectionKey(_options))
+        {
+            return;
+        }
+
+        DesktopSaveLock? nextLock = new(selection.SavePath);
+        try
+        {
+            PersistentSession next = LoadSelection(selection);
+            bool restored = next.RestoreSession();
+            if (restored && !ChooseOfflineTime(next, selection))
+            {
+                return;
+            }
+            if (selection.SavePath is not null)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(selection.SavePath))!);
+            }
+            if (_started)
+            {
+                SaveSession();
+            }
+
+            DesktopSaveLock? previousLock = _saveLock;
+            _saveLock = nextLock;
+            nextLock = null;
+            _session = next;
+            _options = selection;
+            _restored = restored;
+            _framesRun = 0;
+            _replay.Clear();
+            ExitCode = 0;
+            _selectionSaves[SelectionKey(selection)] = selection.SavePath;
+            previousLock?.Dispose();
+            EnsureAudio();
+            ShowRestoreWarning(next);
+            BeginSession();
+        }
+        finally
+        {
+            nextLock?.Dispose();
+        }
+    }
+
+    private void WithPausedSelection(Action action)
+    {
+        bool paused = _paused;
+        _timer.Stop();
+        SetPaused(true);
+        try
+        {
+            action();
+        }
+        catch (Exception exception)
+        {
+            MessageBox.Show(this, exception.Message, "Cannot open selection", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            SetPaused(paused);
+            if (_started)
+            {
+                _timer.Start();
+            }
+        }
+    }
+
+    private DesktopOptions CreateSelection(string gamePath, BootMode mode, string bootPath)
+    {
+        DesktopOptions selection = _options.WithSelection(gamePath, mode, bootPath, null);
+        string key = SelectionKey(selection);
+        if (!_selectionSaves.TryGetValue(key, out string? savePath) && _menuSaveDirectory is not null)
+        {
+            string name = Path.GetFileNameWithoutExtension(gamePath);
+            if (name.Length > 60)
+            {
+                name = name[..60];
+            }
+            string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..12].ToLowerInvariant();
+            string bios = mode == BootMode.Independent ? "independent" : "rom";
+            savePath = Path.Combine(_menuSaveDirectory, $"{name}.{bios}.{hash}.sav");
+        }
+        return _options.WithSelection(gamePath, mode, bootPath, savePath);
+    }
+
+    private void UpdateSessionControls()
+    {
+        foreach (Control control in _sessionControls)
+        {
+            control.Enabled = _started;
+        }
+        _menuSave.Enabled = _started && _options.SavePath is not null;
+        if (_saveButton is not null)
+        {
+            _saveButton.Enabled = _menuSave.Enabled;
+        }
+        _referenceModeItem.Checked = _options.BootMode == BootMode.ReferenceRom;
+        _independentModeItem.Checked = _options.BootMode == BootMode.Independent;
+        _biosFileItem.Text = "BIOS: " + Path.GetFileName(_options.BootPath);
+        _biosFileItem.ToolTipText = string.IsNullOrWhiteSpace(_options.BootPath)
+            ? "No boot image selected." : Path.GetFullPath(_options.BootPath);
+        string game = _started ? Path.GetFileName(_options.GamePath) : "No ROM loaded";
+        string mode = _options.BootMode == BootMode.Independent ? "Independent BIOS" : "Reference BIOS";
+        Text = $"GeneralPlus · {game} · {mode}";
+        UpdateSwordControls();
+    }
+
+    private static PersistentSession LoadSelection(DesktopOptions selection)
+    {
+        return selection.BootMode == BootMode.Independent
+            ? PersistentSession.LoadIndependent(selection.GamePath, selection.SavePath)
+            : PersistentSession.Load(selection.BootPath, selection.GamePath, selection.SavePath);
+    }
+
+    private static string SelectionKey(DesktopOptions selection)
+    {
+        string boot = selection.BootMode == BootMode.ReferenceRom && !string.IsNullOrWhiteSpace(selection.BootPath)
+            ? Path.GetFullPath(selection.BootPath) : "";
+        string game = string.IsNullOrWhiteSpace(selection.GamePath) ? "" : Path.GetFullPath(selection.GamePath);
+        return $"{game}\n{selection.BootMode}\n{boot}".ToUpperInvariant();
+    }
+
+    private static string ExistingDirectory(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return Environment.CurrentDirectory;
+        }
+        string? directory = Path.GetDirectoryName(Path.GetFullPath(path));
+        return Directory.Exists(directory) ? directory : Environment.CurrentDirectory;
+    }
+}

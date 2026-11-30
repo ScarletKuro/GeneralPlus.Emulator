@@ -1,0 +1,13 @@
+# Implementation provenance
+
+The managed core was ported against a standalone C++ implementation derived from MAME. Source headers retain the original component attribution; full applicable notices are in `THIRD_PARTY_NOTICES.md`. Original C++ filenames in source comments record provenance and are not build dependencies. MAME reference revision: `ef4b85092f1b3709ddca0ee74ce5cc5de5d2793e`.
+
+Reference-derived helpers and arguments that were inactive in C++ are retained where appropriate. Future removals should check their original contracts rather than assuming an unused managed argument is a missing port.
+
+The independent SPI/XIP bootstrap is separately written host code. It reads a documented image header and enters the cartridge's startup routine. It embeds neither a vendor BIOS implementation nor a captured machine-state handoff. A boot-image fingerprint is retained solely for native checkpoint identity compatibility.
+
+Default tests construct synthetic instruction sequences, memory patterns and archive records in code. Optional differential and software-level runners consume paths explicitly supplied by the caller. No external fixtures, proprietary images, generated captures or historical investigation logs are distributed.
+
+The ADPCM36 predictor table comes from the attributed MIT-licensed research listed in the notices. Some coefficients remain provisional. Correct integer behavior relative to the reference does not establish exact physical-hardware fidelity for every mode.
+
+The desktop frontend owns board wiring and external host controls. The core exposes generic GPIO, ADC, interrupt, timing and persistence behavior. GUI/audio scheduling and buffering are frontend concerns. No game RAM patches are used to force progress.

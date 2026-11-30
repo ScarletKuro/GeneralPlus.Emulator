@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="GeneralPlus.Core/GeneralPlus.Core.csproj" />
+  <Project Path="GeneralPlus.Tests/GeneralPlus.Tests.csproj" />
+  <Project Path="GeneralPlus.Desktop/GeneralPlus.Desktop.csproj" />
+  <Project Path="GeneralPlus.Desktop.Tests/GeneralPlus.Desktop.Tests.csproj" />
+</Solution>

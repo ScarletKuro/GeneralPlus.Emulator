@@ -1,0 +1,74 @@
+# Third-party notices
+
+## MAME
+
+Source: https://github.com/mamedev/mame
+
+Reference MAME revision: ef4b85092f1b3709ddca0ee74ce5cc5de5d2793e. Per-file license headers identify the adapted components. This standalone repository contains the managed adaptations.
+
+The µ'nSP CPU interpreter and disassembly code is GPL-2.0-or-later, copyright Segher Boessenkool, Ryan Holtz, and David Haywood. The complete GPL version 2 text is in `LICENSE`. This project is distributed under GPL-2.0-or-later.
+
+The C# CPU in `GeneralPlus.Core/Cpu/` is an altered, managed adaptation of the standalone C++ interpreter and retains these GPL terms and copyright notices. The managed IMA ADPCM decoder is an altered adaptation of `src/imaadpcm.cpp`, BSD-3-Clause, copyright Andrew Gardner and Aaron Giles. It retains the BSD terms reproduced below. These managed sources are not the original MAME implementation.
+
+The managed renderer in `GeneralPlus.Core/Video/` is an altered adaptation of `src/renderer.cpp` and `src/renderer.hpp`, BSD-3-Clause, copyright David Haywood and Ryan Holtz. Its source headers retain those notices and the BSD terms below apply. The managed machine's rendering integration derives from `Machine::render` in the GPL-2.0-or-later `src/machine.cpp`.
+
+The managed SPG sound engine in `GeneralPlus.Core/Audio/SpgSoundProcessor*.cs` and its diagnostic state types in `SpgSoundState.cs`, `SoundTimerState.cs`, `ImaSoundState.cs` and `Adpcm36SoundState.cs` are altered adaptations of `src/audio.cpp` and `src/audio.hpp`, BSD-3-Clause, copyright Ryan Holtz and Jonathan Gevaryahu. These source headers retain the attribution and the BSD terms below apply. The engine uses the separately attributed IMA ADPCM port.
+
+The managed memory mapping, SPI, cycle scheduling, DMA, timers, RTC, GPIO and DAC implementation in `GeneralPlus.Core/Hardware/` is an altered adaptation of `src/machine.cpp`, distributed under GPL-2.0-or-later. Its GPL951xx behavior derives from the MAME BSD-3-Clause implementations attributed to David Haywood; the video window behavior also retains Ryan Holtz's attribution. The BSD terms below continue to apply to those portions.
+
+The managed persistence implementation in `GeneralPlus.Core/Storage/`, `Hardware/Gpl951xx.Checkpoint.cs` and the owning `Hardware/*.Persistence.cs` files adapts the file formats and state archive in the GPL-2.0-or-later `src/machine.cpp`. `Audio/SpgSoundProcessor.Persistence.cs` and `Audio/ImaAdpcm.Persistence.cs` archive state derived from the BSD-3-Clause sound and IMA implementations attributed above; their headers retain those notices.
+
+`GeneralPlus.Core/Hardware/IndependentBoot.cs` is an independently written high-level SPI/XIP bootstrap under GPL-2.0-or-later. It contains no vendor BIOS dump, vendor instruction sequences or captured vendor boot-state snapshots. It uses the supported BIOS fingerprint for native checkpoint compatibility without embedding its instructions.
+
+The GPL951xx SoC, DMA, RTC, timebase, CHX and handheld driver references are BSD-3-Clause, copyright David Haywood. The GPL renderer and video implementation are BSD-3-Clause, copyright David Haywood and Ryan Holtz. SPG2xx audio is BSD-3-Clause, copyright Ryan Holtz and Jonathan Gevaryahu. IMA ADPCM is BSD-3-Clause, copyright Andrew Gardner and Aaron Giles. Additional copyright holders, where present, remain identified in individual files.
+
+BSD-3-Clause terms for these portions:
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+## NAudio (managed Windows frontend)
+
+The desktop frontend uses the NAudio.WinMM and NAudio.Core 2.2.1 NuGet packages, from https://github.com/naudio/NAudio/tree/v2.2.1, under the MIT license. This dependency is confined to `GeneralPlus.Desktop`; the managed emulator core does not reference NAudio.
+
+Copyright 2020 Mark Heath
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## ADPCM36 predictor research (mobigoemu)
+
+The ADPCM36 predictor table in `src/audio.cpp` and `GeneralPlus.Core/Audio/SpgSoundProcessor.Adpcm36.cs` is adapted from Samuele Voltan's MIT-licensed mobigoemu research:
+https://github.com/vs-sr-dev/mobigoemu/blob/main/src/gpl16250_audio.c
+https://github.com/vs-sr-dev/mobigoemu/blob/main/docs/RECON.md
+
+The source marks filters 1, 2, 4, 5, 6, 9, 13, 19, 23, 24, 27 and 29 as measured. The other coefficients are provisional estimates, not a claim of bit-exact hardware audio. Both production cores use the same table. Header sample counts, signed residuals, two-sample prediction, saturation, partial block alignment and header end-marker handling replace the earlier incomplete decoder. Existing checkpoint fields and their word-counter representation are retained.
+MIT License
+
+Copyright (c) 2026 Samuele Voltan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
