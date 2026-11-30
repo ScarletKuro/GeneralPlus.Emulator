@@ -38,11 +38,7 @@ dotnet run --project src/GeneralPlus.Desktop -c Release -- --rom "D:\Games\game.
 | F5 | Cold boot |
 | M | Mute/unmute |
 
-Additional controls depend on the selected device:
-
-- **Punirunes:** use the finger pad with the mouse, or hold V and use the arrow keys.
-- **Monster Ball:** V closes the lid; B simulates microphone sound. Tap B briefly for a tap gesture, or hold it for sustained sound.
-- **Kenshi no Michi:** select Tanjiro, Zenitsu or Inosuke with 1/2/3 while the sword is withdrawn. Hold V to insert and release to withdraw. The slider or Up/Down controls partial insertion; Insert/Withdraw buttons are also available.
+Additional controls depend on the selected device. See [device compatibility and controls](docs/COMPATIBILITY.md) for profile-specific instructions.
 
 Device wiring is defined in `profiles/*.json`; keyboard assignments are in `bindings.json`. You can add profiles and remap keys without changing C# code. See [input configuration](docs/INPUT_PROFILES.md) for examples and custom configuration paths. Restart the emulator after editing configuration.
 
@@ -61,7 +57,7 @@ If upgrading from a version that saved under `%LOCALAPPDATA%\GeneralPlus.Emulato
 
 ## Compatibility
 
-The project has been exercised with Chiikawa to Issho, Punirunes, Pokémon to Issho! Monster Ball and Kenshi no Michi. Support remains experimental and varies by ROM revision.
+Support remains experimental and varies by device and ROM revision. See [compatibility notes](docs/COMPATIBILITY.md) for devices exercised with this emulator.
 
 Some peripherals and audio decoding remain incomplete or approximate. Startup and working controls do not guarantee that every minigame or the complete game lifecycle works correctly.
 
