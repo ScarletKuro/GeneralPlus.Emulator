@@ -2,6 +2,7 @@
 using System.Buffers.Binary;
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Core.Storage;
+using GeneralPlus.Testing;
 
 static class PersistenceTests
 {
@@ -37,8 +38,9 @@ static class PersistenceTests
         session.Machine.RunFrame();
         session.SaveSession(1000);
         byte[] checkpoint = session.Machine.CreateCheckpoint();
-        Expect(new FileInfo(savePath).Length == SpiFlash.Capacity && new FileInfo(savePath + ".rtc").Length == 264
-            && new FileInfo(savePath + ".clock").Length == 32, "Native flash, RTC and timestamp lengths are preserved.");
+        Expect(new FileInfo(savePath).Length < SpiFlash.Capacity
+            && !File.Exists(savePath + ".rtc") && !File.Exists(savePath + ".clock") && !File.Exists(savePath + ".resume"),
+            "Flash differences, RTC, host timestamp and native checkpoint share one compact container.");
         Expect(!session.Machine.Bus.Flash.Dirty, "Successful flash persistence clears dirty state.");
         Expect(File.ReadAllText(savePath + ".tmp") == "keep existing temp file",
             "Atomic writes do not truncate a pre-existing fixed-name temporary file.");
@@ -82,6 +84,7 @@ static class PersistenceTests
         Expect(referenceDestination.Cpu.ProgramCounter == 0x8000,
             "Cold boot after restoring a BIOS-free payload retains the reference reset vector.");
 
+        LegacySaveFixture.Write(resumed.Machine, savePath, 2000);
         byte[] clock = File.ReadAllBytes(savePath + ".clock");
         clock[24] ^= 1;
         File.WriteAllBytes(savePath + ".clock", clock);

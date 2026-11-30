@@ -190,6 +190,7 @@ static class RomDifferentialTests
                     {
                         throw new Exception($"ROM checkpoint bytes diverged at frame {frame}.");
                     }
+                    GeneralPlus.Testing.LegacySaveFixture.Write(machine, managedSave, 1000);
                     File.WriteAllBytes(managedSave + ".resume", nativeCheckpoint);
                     session = PersistentSession.Load(args[1], args[2], managedSave);
                     if (!session.RestoreSession())

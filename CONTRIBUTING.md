@@ -36,6 +36,8 @@ dotnet test --project tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj
 
 These are individual facts and theories covering CPU instructions, memory, flash, GPIO, interrupts, DMA, timers, RTC, audio, video and checkpoints. Tests use synthetic data and reference only the emulator core.
 
+Save-container and migration tests cover compact flash differences, resume/time preservation, corrupt input and failed writes. The [migration utility](tool/GeneralPlus.SaveMigration/README.md) is included in the solution; its disk format is documented in [SAVE_FORMAT.md](docs/SAVE_FORMAT.md).
+
 To run one test class:
 
 ```powershell

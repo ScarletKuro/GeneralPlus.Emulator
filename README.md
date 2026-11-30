@@ -44,7 +44,7 @@ Device wiring is defined in `profiles/*.json`; keyboard assignments are in `bind
 
 ## Saves
 
-Progress and running sessions are saved automatically in a `Saves` folder beside the emulator executable. The folder is created when a game is loaded:
+Progress and running sessions are saved automatically in a `Saves` folder beside the emulator executable. Each `.sav` is a single compressed file containing changed flash sectors, the running checkpoint and clock state. The original matching ROM is required to load it. The folder is created when a game is loaded:
 
 ```text
 GeneralPlus.Desktop.exe
@@ -53,7 +53,7 @@ Saves/
 
 The emulator offers to advance the game clock by the time spent away when reopening a save. Use `--save PATH` for a different save location, or `--no-save` to disable saving.
 
-If upgrading from a version that saved under `%LOCALAPPDATA%\GeneralPlus.Emulator\Saves`, move your existing save files into the new `Saves` folder, keeping each game's `.sav`, `.sav.resume`, `.sav.rtc` and `.sav.clock` files together.
+See [save migration](tool/GeneralPlus.SaveMigration/README.md) to convert an old `.sav` and its sidecars while keeping the originals. Legacy saves also load directly; their next save replaces the `.sav` with the compact format and leaves the old sidecars untouched. Once compact, only the `.sav` is used.
 
 ## Compatibility
 

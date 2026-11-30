@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Core.Storage;
+using GeneralPlus.Testing;
 
 static class PersistenceDifferentialTests
 {
@@ -30,17 +31,19 @@ static class PersistenceDifferentialTests
                 $"native-to-managed checkpoint case {seed}");
             session.SaveSession(2000);
             string native = Path.Combine(directory.Path, $"native{seed}.sav");
-            Copy(managed, native);
+            LegacySaveFixture.Write(session.Machine, native, 2000);
             byte[] before = File.ReadAllBytes(native + ".resume");
             Oracle(oraclePath, "consume", boot, game, native);
             Equal(before, File.ReadAllBytes(native + ".imported"), $"managed-to-native checkpoint case {seed}");
             Continue(session.Machine);
             session.SaveSession(2000);
+            string exported = managed + ".legacy";
+            LegacySaveFixture.Write(session.Machine, exported, 2000);
             foreach (string suffix in new[] {"", ".rtc", ".clock", ".resume"})
             {
-                Equal(File.ReadAllBytes(expected + suffix), File.ReadAllBytes(managed + suffix),
+                Equal(File.ReadAllBytes(expected + suffix), File.ReadAllBytes(exported + suffix),
                     $"native-to-managed continuation case {seed}, file {suffix}");
-                Equal(File.ReadAllBytes(native + suffix), File.ReadAllBytes(managed + suffix),
+                Equal(File.ReadAllBytes(native + suffix), File.ReadAllBytes(exported + suffix),
                     $"managed-to-native continuation case {seed}, file {suffix}");
                 comparisons += 2;
             }

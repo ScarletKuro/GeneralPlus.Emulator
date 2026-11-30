@@ -108,7 +108,7 @@ internal static class BootCheckpointCompatibilityTests
                 && managedIndependent.Machine.CreateCheckpoint().AsSpan().SequenceEqual(normalized),
                 "Independent imports the native reference checkpoint exactly: " + name);
             // Exercise native import of an independent-produced file as well.
-            managedIndependent.SaveSession(2000);
+            GeneralPlus.Testing.LegacySaveFixture.Write(managedIndependent.Machine, save, 2000);
             Native(60);
             for (int frame = 0; frame < 60; frame++)
             {

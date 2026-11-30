@@ -1,0 +1,191 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using System.IO.Compression;
+using System.Security.Cryptography;
+using GeneralPlus.Core.Storage;
+using Xunit;
+
+namespace GeneralPlus.Core.Tests;
+
+public sealed class SaveContainerTests
+{
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OneCompactFileRestoresFlashCheckpointAndOfflineTime(bool reference)
+    {
+        using var files = new SaveTestFiles();
+        byte[] source = File.ReadAllBytes(files.RomPath);
+        PersistentSession session = files.Load(reference);
+        SaveTestFiles.ProgramFlash(session.Machine, 0x1234, 0x42, 0x21);
+        SaveTestFiles.ProgramFlash(session.Machine, 0xff000, 0x5a);
+        session.Machine.RunFrame();
+        session.Machine.Bus.Write(0x123, 0xabcd);
+        byte[] checkpoint = session.Machine.CreateCheckpoint();
+
+        session.SaveSession(1000);
+
+        Assert.False(session.Machine.Bus.Flash.Dirty);
+        Assert.True(new FileInfo(files.SavePath).Length < 65536);
+        Assert.Single(Directory.GetFiles(files.DirectoryPath, "*.sav*"));
+        Assert.True(File.ReadAllBytes(files.RomPath).AsSpan().SequenceEqual(source));
+        PersistentSession loaded = files.Load(reference);
+        Assert.Equal(0ul, loaded.Machine.Frames);
+        Assert.Equal((byte)0x42, loaded.Machine.Bus.Flash.Data.Span[0x1234]);
+        Assert.Equal((byte)0x5a, loaded.Machine.Bus.Flash.Data.Span[0xff000]);
+        Assert.Equal(25ul, loaded.OfflineSeconds(1025));
+        Assert.True(loaded.RestoreSession(), loaded.LastRestoreError);
+        Assert.True(checkpoint.AsSpan().SequenceEqual(loaded.Machine.CreateCheckpoint()));
+        session.Machine.RunFrame();
+        loaded.Machine.RunFrame();
+        Assert.True(session.Machine.CreateCheckpoint().AsSpan().SequenceEqual(loaded.Machine.CreateCheckpoint()));
+    }
+
+    [Fact]
+    public void UnmodifiedFlashIsNotStoredAndRevertedSectorsDisappear()
+    {
+        using var files = new SaveTestFiles();
+        PersistentSession session = files.Load();
+        session.Save(1000);
+        Assert.True(new FileInfo(files.SavePath).Length < 1024);
+        Assert.False(files.Load().RestoreSession());
+        SaveTestFiles.ProgramFlash(session.Machine, 0x1234, 0);
+        session.Save(1000);
+        Assert.Equal(1, BinaryPrimitives.ReadInt32LittleEndian(File.ReadAllBytes(files.SavePath).AsSpan(20)));
+        session.Machine.Bus.Flash.Begin(6);
+        session.Machine.Bus.Flash.Begin(0x20);
+        session.Machine.Bus.Flash.Transfer(0);
+        session.Machine.Bus.Flash.Transfer(0x12);
+        session.Machine.Bus.Flash.Transfer(0x34);
+
+        session.Save(1000);
+
+        Assert.Equal(0, BinaryPrimitives.ReadInt32LittleEndian(File.ReadAllBytes(files.SavePath).AsSpan(20)));
+        Assert.Equal((byte)255, files.Load().Machine.Bus.Flash.Data.Span[0x1234]);
+    }
+
+    [Fact]
+    public void WrongOriginalRomIsRejectedEvenWhenItsLengthMatches()
+    {
+        using var files = new SaveTestFiles();
+        files.Load().SaveSession(1000);
+        byte[] changed = File.ReadAllBytes(files.RomPath);
+        changed[0x2000] ^= 1;
+        File.WriteAllBytes(files.RomPath, changed);
+
+        var error = Assert.Throws<InvalidDataException>(() => files.Load());
+
+        Assert.Contains("original ROM", error.Message);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(8)]
+    [InlineData(24)]
+    [InlineData(72)]
+    public void CorruptContainerIsRejected(int offset)
+    {
+        using var files = new SaveTestFiles();
+        files.Load().SaveSession(1000);
+        byte[] bytes = File.ReadAllBytes(files.SavePath);
+        bytes[offset] ^= 0xff;
+        File.WriteAllBytes(files.SavePath, bytes);
+
+        Assert.Throws<InvalidDataException>(() => files.Load());
+    }
+
+    [Theory]
+    [InlineData(8, 2)]
+    [InlineData(16, 512)]
+    [InlineData(20, -1)]
+    [InlineData(32, int.MaxValue)]
+    [InlineData(36, int.MaxValue)]
+    public void InvalidMetadataIsRejectedEvenWithAValidChecksum(int offset, int value)
+    {
+        using var files = new SaveTestFiles();
+        files.Load().SaveSession(1000);
+        byte[] bytes = File.ReadAllBytes(files.SavePath);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(offset), value);
+        SHA256.HashData(bytes.AsSpan(0, bytes.Length - 32)).CopyTo(bytes.AsSpan(bytes.Length - 32));
+        File.WriteAllBytes(files.SavePath, bytes);
+
+        Assert.Throws<InvalidDataException>(() => files.Load());
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(256)]
+    public void InvalidSectorIndexIsRejectedAfterDecompression(int sector)
+    {
+        using var files = new SaveTestFiles();
+        PersistentSession session = files.Load();
+        SaveTestFiles.ProgramFlash(session.Machine, 0x1234, 0);
+        session.Save(1000);
+        byte[] file = File.ReadAllBytes(files.SavePath);
+        using var payload = new MemoryStream();
+        using (var input = new MemoryStream(file, 72, file.Length - 72 - 32))
+        using (var decoder = new BrotliStream(input, CompressionMode.Decompress))
+        {
+            decoder.CopyTo(payload);
+        }
+        byte[] bytes = payload.ToArray();
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(264), sector);
+        using var rewritten = new MemoryStream();
+        rewritten.Write(file.AsSpan(0, 72));
+        using (var encoder = new BrotliStream(rewritten, CompressionLevel.Optimal, leaveOpen: true))
+        {
+            encoder.Write(bytes);
+        }
+        rewritten.Write(SHA256.HashData(rewritten.ToArray()));
+        File.WriteAllBytes(files.SavePath, rewritten.ToArray());
+
+        Assert.Throws<InvalidDataException>(() => files.Load());
+    }
+
+    [Fact]
+    public void RejectedSaveLeavesThePreviousContainerAndTimeAnchorIntact()
+    {
+        using var files = new SaveTestFiles();
+        PersistentSession session = files.Load();
+        session.SaveSession(1000);
+        byte[] previous = File.ReadAllBytes(files.SavePath);
+        SaveTestFiles.ProgramFlash(session.Machine, 0x1234, 0);
+
+        Assert.Throws<InvalidDataException>(() => session.SaveSession(-1));
+
+        Assert.True(previous.AsSpan().SequenceEqual(File.ReadAllBytes(files.SavePath)));
+        Assert.True(session.Machine.Bus.Flash.Dirty);
+        Assert.Equal(25ul, session.OfflineSeconds(1025));
+    }
+
+    [Fact]
+    public void FailedReplacementPreservesDirtyStateAndLeavesNoTemporaryFiles()
+    {
+        using var files = new SaveTestFiles();
+        Directory.CreateDirectory(files.SavePath);
+        PersistentSession session = files.Load();
+        SaveTestFiles.ProgramFlash(session.Machine, 0x1234, 0);
+        int count = Directory.GetFiles(files.DirectoryPath).Length;
+
+        Exception? error = Record.Exception(() => session.SaveSession(1000));
+
+        Assert.True(error is IOException or UnauthorizedAccessException);
+        Assert.True(session.Machine.Bus.Flash.Dirty);
+        Assert.Equal(count, Directory.GetFiles(files.DirectoryPath).Length);
+        Assert.Null(session.OfflineSeconds(1025));
+    }
+
+    [Fact]
+    public void NoSaveModeCreatesNoFilesAndSourceDestinationsAreRejected()
+    {
+        using var files = new SaveTestFiles();
+        PersistentSession session = PersistentSession.LoadIndependent(files.RomPath);
+        SaveTestFiles.ProgramFlash(session.Machine, 0x1234, 0);
+
+        session.SaveSession(1000);
+
+        Assert.True(session.Machine.Bus.Flash.Dirty);
+        Assert.Empty(Directory.GetFiles(files.DirectoryPath, "*.sav*"));
+        Assert.Throws<ArgumentException>(() => PersistentSession.LoadIndependent(files.RomPath, files.RomPath));
+    }
+}

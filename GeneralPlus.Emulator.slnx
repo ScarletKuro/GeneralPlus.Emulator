@@ -8,4 +8,7 @@
     <Project Path="tests/GeneralPlus.Tests/GeneralPlus.Tests.csproj" />
     <Project Path="tests/GeneralPlus.Desktop.Tests/GeneralPlus.Desktop.Tests.csproj" />
   </Folder>
+  <Folder Name="/tool/">
+    <Project Path="tool/GeneralPlus.SaveMigration/GeneralPlus.SaveMigration.csproj" />
+  </Folder>
 </Solution>

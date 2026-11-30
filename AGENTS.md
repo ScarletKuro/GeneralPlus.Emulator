@@ -10,6 +10,7 @@
 
 - `global.json` may select Microsoft.Testing.Platform as the test runner. Do not add SDK-version pins or SDK-selection settings unless explicitly requested by the user.
 - Production projects belong under `src/`; test projects belong under `tests/`.
+- Standalone command-line utilities belong under `tool/`.
 - Build and repository-maintenance scripts belong under `scripts/`; implementation documentation belongs under `docs/`.
 - Declare needed build settings directly in each `.csproj`; omit redundant SDK defaults. Do not add `Directory.Build.props` or `Directory.Build.targets`.
 - Use normal project `bin/` and `obj/` outputs; verification scripts may select `artifacts/` explicitly.

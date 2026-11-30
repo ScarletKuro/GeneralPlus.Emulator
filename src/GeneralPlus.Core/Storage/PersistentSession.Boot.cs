@@ -29,20 +29,21 @@ public sealed partial class PersistentSession
         }
         byte[] gameImage = ReadExact(game, (int)gameSize);
         var machine = new Gpl951xx(bootImage, gameImage, bootMode: bootMode);
-        var session = new PersistentSession(machine, save);
+        var session = new PersistentSession(machine, save, gameImage);
         if (save is not null)
         {
-            if (File.Exists(save))
+            if (File.Exists(save) && SaveContainer.IsContainer(save))
             {
-                machine.Bus.Flash.LoadPersistentImage(ReadExact(save, gameImage.Length));
+                SaveContents contents = SaveContainer.Read(save, gameImage);
+                machine.Bus.Flash.LoadPersistentImage(contents.Flash);
+                machine.Rtc.ImportPersistentState(contents.Rtc);
+                session._checkpoint = contents.Checkpoint;
+                session._savedHostSeconds = contents.HostSeconds;
+                session._savedRtcHash = PersistenceHash.Compute(contents.Rtc);
             }
-            if (File.Exists(save + ".rtc"))
+            else
             {
-                machine.Rtc.ImportPersistentState(ReadExact(save + ".rtc", 264));
-            }
-            if (File.Exists(save + ".clock"))
-            {
-                session.LoadClock(save + ".clock");
+                session.LoadLegacyFiles(save, gameImage.Length);
             }
         }
 

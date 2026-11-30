@@ -3,7 +3,7 @@ namespace GeneralPlus.Core.Storage;
 
 internal static class AtomicFile
 {
-    public static void Write(string path, ReadOnlySpan<byte> data)
+    public static void Write(string path, ReadOnlySpan<byte> data, bool overwrite = true)
     {
         string absolute = Path.GetFullPath(path);
         string directory = Path.GetDirectoryName(absolute)!;
@@ -18,7 +18,7 @@ internal static class AtomicFile
                 output.Flush(flushToDisk: true);
             }
 
-            File.Move(temporary, absolute, overwrite: true);
+            File.Move(temporary, absolute, overwrite);
         }
         finally
         {

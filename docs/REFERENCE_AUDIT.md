@@ -13,3 +13,5 @@ Default tests construct synthetic instruction sequences, memory patterns and arc
 The ADPCM36 predictor table comes from the attributed MIT-licensed research listed in the notices. Some coefficients remain provisional. Correct integer behavior relative to the reference does not establish exact physical-hardware fidelity for every mode.
 
 The desktop frontend owns board wiring and external host controls. The core exposes generic GPIO, ADC, interrupt, timing and persistence behavior. GUI/audio scheduling and buffering are frontend concerns. No game RAM patches are used to force progress.
+
+Managed save storage now uses the independently implemented [compact container](SAVE_FORMAT.md), containing flash differences and the existing native RTC/checkpoint payloads. Disk layout intentionally differs from the C++ full-flash and sidecar layout. Legacy input remains supported; native export for differential checks is confined to synthetic test helpers. CPU, peripheral and checkpoint state semantics are unchanged.

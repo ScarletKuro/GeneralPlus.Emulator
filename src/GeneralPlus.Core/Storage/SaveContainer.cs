@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.IO.Compression;
+using System.Security.Cryptography;
+using GeneralPlus.Core.Hardware;
+
+namespace GeneralPlus.Core.Storage;
+
+internal static class SaveContainer
+{
+    private const int Version = 1;
+    private const int SectorSize = 4096;
+    private const int HeaderSize = 72;
+    private const int DigestSize = 32;
+    private const int RtcSize = 264;
+    private static ReadOnlySpan<byte> Magic => "GPLSAVE\0"u8;
+
+    public static bool IsContainer(string path)
+    {
+        using var input = File.OpenRead(path);
+        Span<byte> header = stackalloc byte[8];
+        return input.Read(header) == header.Length && header.SequenceEqual(Magic);
+    }
+
+    public static byte[] Encode(ReadOnlySpan<byte> original, ReadOnlySpan<byte> flash,
+        ReadOnlySpan<byte> rtc, ReadOnlySpan<byte> checkpoint, long? hostSeconds)
+    {
+        if (flash.Length != original.Length || !SpiFlash.IsSupportedCapacity(original.Length)
+            || rtc.Length != RtcSize || checkpoint.Length > Gpl951xx.MaximumCheckpointSize || hostSeconds < 0)
+        {
+            throw new InvalidDataException("Invalid save contents.");
+        }
+
+        using var payload = new MemoryStream();
+        using var records = new BinaryWriter(payload);
+        records.Write(rtc);
+        int sectors = 0;
+        var delta = new byte[SectorSize];
+        for (int offset = 0; offset < original.Length; offset += SectorSize)
+        {
+            ReadOnlySpan<byte> source = original.Slice(offset, SectorSize);
+            ReadOnlySpan<byte> current = flash.Slice(offset, SectorSize);
+            if (source.SequenceEqual(current))
+            {
+                continue;
+            }
+            records.Write(offset / SectorSize);
+            for (int index = 0; index < SectorSize; index++)
+            {
+                delta[index] = (byte)(source[index] ^ current[index]);
+            }
+            records.Write(delta);
+            sectors++;
+        }
+        records.Write(checkpoint);
+        records.Flush();
+
+        using var output = new MemoryStream();
+        using var writer = new BinaryWriter(output);
+        writer.Write(Magic);
+        writer.Write(Version);
+        writer.Write(original.Length);
+        writer.Write(SectorSize);
+        writer.Write(sectors);
+        writer.Write(hostSeconds ?? -1);
+        writer.Write(checkpoint.Length);
+        writer.Write(checked((int)payload.Length));
+        writer.Write(SHA256.HashData(original));
+        writer.Flush();
+        using (var compressed = new BrotliStream(output, CompressionLevel.Optimal, leaveOpen: true))
+        {
+            payload.Position = 0;
+            payload.CopyTo(compressed);
+        }
+        byte[] digest = SHA256.HashData(output.GetBuffer().AsSpan(0, checked((int)output.Length)));
+        writer.Write(digest);
+        return output.ToArray();
+    }
+
+    public static SaveContents Read(string path, ReadOnlySpan<byte> original)
+    {
+        int maximumPayload = RtcSize + original.Length + original.Length / SectorSize * sizeof(int)
+            + Gpl951xx.MaximumCheckpointSize;
+        long length = new FileInfo(path).Length;
+        if (length < HeaderSize + DigestSize || length > HeaderSize + maximumPayload + 65536 + DigestSize)
+        {
+            throw new InvalidDataException("Invalid save container length.");
+        }
+        byte[] file = File.ReadAllBytes(path);
+        if (file.Length != length || !CryptographicOperations.FixedTimeEquals(
+            SHA256.HashData(file.AsSpan(0, file.Length - DigestSize)), file.AsSpan(file.Length - DigestSize)))
+        {
+            throw new InvalidDataException("Save container checksum failed.");
+        }
+        using var input = new MemoryStream(file, writable: false);
+        using var reader = new BinaryReader(input);
+        if (!reader.ReadBytes(8).AsSpan().SequenceEqual(Magic) || reader.ReadInt32() != Version)
+        {
+            throw new InvalidDataException("Unsupported save container version.");
+        }
+        int romLength = reader.ReadInt32();
+        int sectorSize = reader.ReadInt32();
+        int sectorCount = reader.ReadInt32();
+        long hostSeconds = reader.ReadInt64();
+        int checkpointLength = reader.ReadInt32();
+        int payloadLength = reader.ReadInt32();
+        byte[] romHash = reader.ReadBytes(DigestSize);
+        if (romLength != original.Length || !CryptographicOperations.FixedTimeEquals(SHA256.HashData(original), romHash))
+        {
+            throw new InvalidDataException("Save does not match the original ROM. Supply the ROM used to create it.");
+        }
+        if (sectorSize != SectorSize || sectorCount < 0 || sectorCount > original.Length / SectorSize
+            || hostSeconds < -1 || checkpointLength < 0 || checkpointLength > Gpl951xx.MaximumCheckpointSize
+            || payloadLength != RtcSize + sectorCount * (SectorSize + sizeof(int)) + checkpointLength)
+        {
+            throw new InvalidDataException("Invalid save container metadata.");
+        }
+
+        var payload = new byte[payloadLength];
+        using (var compressedInput = new MemoryStream(file, HeaderSize, file.Length - HeaderSize - DigestSize))
+        using (var decompressor = new BrotliStream(compressedInput, CompressionMode.Decompress))
+        {
+            decompressor.ReadExactly(payload);
+            if (decompressor.ReadByte() != -1)
+            {
+                throw new InvalidDataException("Save expands beyond its declared length.");
+            }
+        }
+        using var decoded = new BinaryReader(new MemoryStream(payload, writable: false));
+        byte[] rtc = decoded.ReadBytes(RtcSize);
+        byte[] flash = original.ToArray();
+        int previous = -1;
+        for (int record = 0; record < sectorCount; record++)
+        {
+            int sector = decoded.ReadInt32();
+            if (sector <= previous || sector >= original.Length / SectorSize)
+            {
+                throw new InvalidDataException("Save sector indices must be unique, ordered and within the flash image.");
+            }
+            previous = sector;
+            byte[] delta = decoded.ReadBytes(SectorSize);
+            if (delta.AsSpan().IndexOfAnyExcept((byte)0) < 0)
+            {
+                throw new InvalidDataException("Save contains an unchanged flash sector.");
+            }
+            for (int index = 0; index < SectorSize; index++)
+            {
+                flash[sector * SectorSize + index] ^= delta[index];
+            }
+        }
+        return new SaveContents(flash, rtc, decoded.ReadBytes(checkpointLength), hostSeconds == -1 ? null : hostSeconds);
+    }
+}

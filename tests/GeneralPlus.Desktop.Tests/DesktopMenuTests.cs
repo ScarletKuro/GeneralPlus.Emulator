@@ -59,7 +59,7 @@ internal static partial class DesktopMenuTests
         Expect(independentFrame > 0, "The selected game executes.");
         CheckControls(window);
         Menu(window, "File", "Save game").PerformClick();
-        string independentSave = Directory.GetFiles(destination, "*.independent.*.sav.resume").Single();
+        string independentSave = Directory.GetFiles(destination, "*.independent.*.sav").Single();
 
         picker = DesktopDialogDriver.CompleteFileDialog("Open game ROM", null);
         Menu(window, "File", "Open ROM…").PerformClick();
@@ -79,7 +79,7 @@ internal static partial class DesktopMenuTests
         Expect(Menu(window, "Boot mode", "Independent (no BIOS)").Checked
             && !Menu(window, "Boot mode", "Reference BIOS").Checked, "The menu reflects the active boot mode.");
         Expect(Frame(window) == independentFrame, "Returning to a selection restores its own saved progress.");
-        string referenceSave = Directory.GetFiles(destination, "*.rom.*.sav.resume").Single();
+        string referenceSave = Directory.GetFiles(destination, "*.rom.*.sav").Single();
         Expect(referenceSave != independentSave, "Boot modes have separate save paths.");
 
         picker = DesktopDialogDriver.CompleteFileDialog("Open game ROM", invalid);
@@ -100,7 +100,7 @@ internal static partial class DesktopMenuTests
             "exec", "--runtimeconfig", Path.Combine(AppContext.BaseDirectory, "GeneralPlus.Desktop.Tests.runtimeconfig.json"),
             "--depsfile", Path.Combine(AppContext.BaseDirectory, "GeneralPlus.Desktop.Tests.deps.json"),
             Path.Combine(AppContext.BaseDirectory, "GeneralPlus.Desktop.dll"),
-            "--rom", game, "--boot", bios, "--bios", "rom", "--save", referenceSave[..^7],
+            "--rom", game, "--boot", bios, "--bios", "rom", "--save", referenceSave,
             "--offline-time", "keep", "--frames", "1", "--report", reopenedReport
         })
         {

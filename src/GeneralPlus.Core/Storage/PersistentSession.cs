@@ -4,10 +4,13 @@ using GeneralPlus.Core.Hardware;
 
 namespace GeneralPlus.Core.Storage;
 
-/// <summary>Native-compatible file storage. Host timestamps are explicitly supplied by the caller.</summary>
+/// <summary>Compact single-file storage. Host timestamps are explicitly supplied by the caller.</summary>
 public sealed partial class PersistentSession
 {
     private readonly string? _savePath;
+    private readonly byte[] _originalFlash;
+    private byte[] _checkpoint = [];
+    private string? _checkpointLoadError;
     private long? _savedHostSeconds;
     private ulong _savedRtcHash;
 
@@ -15,10 +18,11 @@ public sealed partial class PersistentSession
     public string? ClockWarning { get; private set; }
     public string? LastRestoreError { get; private set; }
 
-    private PersistentSession(Gpl951xx machine, string? savePath)
+    private PersistentSession(Gpl951xx machine, string? savePath, byte[] originalFlash)
     {
         Machine = machine;
         _savePath = savePath;
+        _originalFlash = originalFlash;
     }
 
     public static PersistentSession Load(string bootPath, string gamePath, string? savePath = null)
@@ -29,27 +33,7 @@ public sealed partial class PersistentSession
 
     public void Save(long hostSeconds)
     {
-        if (_savePath is null)
-        {
-            return;
-        }
-        if (Machine.Bus.Flash.Dirty)
-        {
-            AtomicFile.Write(_savePath, Machine.Bus.Flash.Data.Span);
-            Machine.Bus.Flash.MarkSaved();
-        }
-
-        byte[] rtc = Machine.Rtc.ExportPersistentState();
-        AtomicFile.Write(_savePath + ".rtc", rtc);
-        using var clock = new SessionArchive();
-        clock.Values("CHIIHOST"u8.ToArray());
-        ulong rtcHash = PersistenceHash.Compute(rtc);
-        clock.I64(hostSeconds);
-        clock.U64(rtcHash);
-        clock.U64(PersistenceHash.Compute(clock.ToArray()));
-        AtomicFile.Write(_savePath + ".clock", clock.ToArray());
-        _savedHostSeconds = hostSeconds;
-        _savedRtcHash = rtcHash;
+        WriteContainer([], hostSeconds);
     }
 
     public void SaveSession(long hostSeconds)
@@ -59,27 +43,24 @@ public sealed partial class PersistentSession
             return;
         }
 
-        Save(hostSeconds);
-        AtomicFile.Write(_savePath + ".resume", Machine.CreateCheckpoint());
+        WriteContainer(Machine.CreateCheckpoint(), hostSeconds);
     }
 
     public bool RestoreSession()
     {
-        LastRestoreError = null;
-        if (_savePath is null || !File.Exists(_savePath + ".resume"))
+        LastRestoreError = _checkpointLoadError;
+        if (LastRestoreError is not null)
+        {
+            return false;
+        }
+        if (_savePath is null || _checkpoint.Length == 0)
         {
             return false;
         }
 
         try
         {
-            var file = new FileInfo(_savePath + ".resume");
-            if (file.Length > Gpl951xx.MaximumCheckpointSize)
-            {
-                throw new InvalidDataException("Session exceeds maximum size.");
-            }
-
-            bool restored = Machine.TryRestoreCheckpoint(File.ReadAllBytes(file.FullName), out string? error);
+            bool restored = Machine.TryRestoreCheckpoint(_checkpoint, out string? error);
             LastRestoreError = error;
             return restored;
         }
@@ -88,6 +69,22 @@ public sealed partial class PersistentSession
             LastRestoreError = exception.Message;
             return false;
         }
+    }
+
+    private void WriteContainer(byte[] checkpoint, long? hostSeconds)
+    {
+        if (_savePath is null)
+        {
+            return;
+        }
+        byte[] rtc = Machine.Rtc.ExportPersistentState();
+        byte[] file = SaveContainer.Encode(_originalFlash, Machine.Bus.Flash.Data.Span, rtc, checkpoint, hostSeconds);
+        AtomicFile.Write(_savePath, file);
+        Machine.Bus.Flash.MarkSaved();
+        _checkpoint = checkpoint;
+        _checkpointLoadError = null;
+        _savedHostSeconds = hostSeconds;
+        _savedRtcHash = PersistenceHash.Compute(rtc);
     }
 
     public ulong? OfflineSeconds(long hostSeconds)
