@@ -6,9 +6,6 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
-    <CheckForOverflowUnderflow>false</CheckForOverflowUnderflow>
-    <Deterministic>true</Deterministic>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../GeneralPlus.Core/GeneralPlus.Core.csproj" />
