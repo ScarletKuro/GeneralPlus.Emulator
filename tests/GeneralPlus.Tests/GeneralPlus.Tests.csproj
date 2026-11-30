@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/GeneralPlus.Core/GeneralPlus.Core.csproj" />
+    <Compile Include="../../src/GeneralPlus.Desktop/HandheldControls.cs" Link="Frontend/HandheldControls.cs" />
+    <Compile Include="../../src/GeneralPlus.Desktop/KenshiSwordInput.cs" Link="Frontend/KenshiSwordInput.cs" />
+  </ItemGroup>
+</Project>

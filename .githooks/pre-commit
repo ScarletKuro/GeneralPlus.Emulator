@@ -1,2 +1,2 @@
 #!/bin/sh
-exec pwsh -NoProfile -File audit-public.ps1
+exec pwsh -NoProfile -File eng/audit-public.ps1

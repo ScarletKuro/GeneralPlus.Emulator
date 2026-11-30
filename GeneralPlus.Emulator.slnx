@@ -1,6 +1,10 @@
 <Solution>
-  <Project Path="GeneralPlus.Core/GeneralPlus.Core.csproj" />
-  <Project Path="GeneralPlus.Tests/GeneralPlus.Tests.csproj" />
-  <Project Path="GeneralPlus.Desktop/GeneralPlus.Desktop.csproj" />
-  <Project Path="GeneralPlus.Desktop.Tests/GeneralPlus.Desktop.Tests.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/GeneralPlus.Core/GeneralPlus.Core.csproj" />
+    <Project Path="src/GeneralPlus.Desktop/GeneralPlus.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GeneralPlus.Tests/GeneralPlus.Tests.csproj" />
+    <Project Path="tests/GeneralPlus.Desktop.Tests/GeneralPlus.Desktop.Tests.csproj" />
+  </Folder>
 </Solution>

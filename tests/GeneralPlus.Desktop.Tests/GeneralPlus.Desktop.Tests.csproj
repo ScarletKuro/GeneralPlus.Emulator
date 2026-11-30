@@ -6,6 +6,6 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../GeneralPlus.Desktop/GeneralPlus.Desktop.csproj" />
+    <ProjectReference Include="../../src/GeneralPlus.Desktop/GeneralPlus.Desktop.csproj" />
   </ItemGroup>
 </Project>

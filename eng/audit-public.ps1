@@ -1,9 +1,10 @@
 #requires -Version 7.2
 $ErrorActionPreference = 'Stop'
-Push-Location $PSScriptRoot
+$repository = Split-Path $PSScriptRoot -Parent
+Push-Location $repository
 try {
     $extensions = @('.cs', '.csproj', '.props', '.slnx', '.md', '.ps1', '.cmd', '.json')
-    $named = @('.gitignore', '.gitattributes', 'LICENSE', '.githooks/pre-commit')
+    $named = @('.gitignore', '.gitattributes', '.editorconfig', 'LICENSE', '.githooks/pre-commit')
     function Assert-PublicPath([string]$Path) {
         if ($Path -match '(^|/)(roms|firmware|bios|private|saves|save-backups|bin|obj|artifacts|\.vs)(/|$)') {
             throw "Private or generated path must not be committed: $Path"
@@ -27,7 +28,7 @@ try {
         if (-not $checkedObjects.Add($Hash)) { return }
         $start = [Diagnostics.ProcessStartInfo]::new('git')
         $start.UseShellExecute = $false
-        $start.WorkingDirectory = $PSScriptRoot
+        $start.WorkingDirectory = $repository
         $start.CreateNoWindow = $true
         $start.RedirectStandardOutput = $true
         $start.ArgumentList.Add('cat-file')
@@ -51,11 +52,11 @@ try {
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
             throw "Missing repository file: $path"
         }
-        $attributes = [IO.File]::GetAttributes((Join-Path $PSScriptRoot $path))
+        $attributes = [IO.File]::GetAttributes((Join-Path $repository $path))
         if (($attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
             throw "Links to external content are not permitted: $path"
         }
-        $bytes = [IO.File]::ReadAllBytes((Join-Path $PSScriptRoot $path))
+        $bytes = [IO.File]::ReadAllBytes((Join-Path $repository $path))
         Assert-PublicText $bytes $path
     }
     # Inspect the actual staged blobs, even if the working file has changed.

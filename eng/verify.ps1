@@ -1,10 +1,11 @@
 #requires -Version 7.2
 param([switch]$DesktopMenus)
 $ErrorActionPreference = 'Stop'
-Push-Location $PSScriptRoot
+$repository = Split-Path $PSScriptRoot -Parent
+Push-Location $repository
 try {
     & (Join-Path $PSScriptRoot 'audit-public.ps1')
-    $artifacts = Join-Path $PSScriptRoot 'artifacts'
+    $artifacts = Join-Path $repository 'artifacts'
     & dotnet build GeneralPlus.Emulator.slnx -c Release --warnaserror --artifacts-path $artifacts
     if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
     & dotnet (Join-Path $artifacts 'bin/GeneralPlus.Tests/release/GeneralPlus.Tests.dll')
