@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Hardware;
+using Xunit;
+
+namespace GeneralPlus.Core.Tests;
+
+public sealed class SpiFlashTests
+{
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(0x100000, true)]
+    [InlineData(0x180000, false)]
+    [InlineData(0x800000, true)]
+    [InlineData(0x2000000, true)]
+    [InlineData(0x4000000, false)]
+    public void SupportedCapacityRequiresPowerOfTwoWithinChipLimits(long size, bool expected)
+    {
+        Assert.Equal(expected, SpiFlash.IsSupportedCapacity(size));
+    }
+
+    [Fact]
+    public void ProgrammingRequiresWriteEnable()
+    {
+        var flash = CreateErasedFlash();
+
+        Program(flash, 0x123, 0x42);
+
+        Assert.Equal((byte)255, flash.Data.Span[0x123]);
+        Assert.False(flash.Dirty);
+    }
+
+    [Fact]
+    public void ProgrammingWrapsInsideTheCurrentPage()
+    {
+        var flash = CreateErasedFlash();
+        flash.Begin(6);
+
+        Program(flash, 0xfe, 0xa5, 0x5a, 0x42);
+
+        Assert.Equal((byte)0xa5, flash.Data.Span[0xfe]);
+        Assert.Equal((byte)0x5a, flash.Data.Span[0xff]);
+        Assert.Equal((byte)0x42, flash.Data.Span[0]);
+        Assert.Equal((byte)255, flash.Data.Span[0x100]);
+        Assert.True(flash.Dirty);
+    }
+
+    [Fact]
+    public void ProgrammingCanOnlyClearBits()
+    {
+        var flash = CreateErasedFlash();
+        flash.Begin(6);
+        Program(flash, 0x123, 0xa5);
+
+        Program(flash, 0x123, 0x0f);
+
+        Assert.Equal((byte)0x05, flash.Data.Span[0x123]);
+    }
+
+    [Fact]
+    public void SectorErasePreservesAdjacentSectorAndClearsWriteEnable()
+    {
+        var flash = CreateErasedFlash();
+        flash.Begin(6);
+        Program(flash, 0x123, 0);
+        Program(flash, 0x1123, 0x42);
+
+        flash.Begin(0x20);
+        Address(flash, 0x123);
+
+        Assert.Equal((byte)255, flash.Data.Span[0x123]);
+        Assert.Equal((byte)0x42, flash.Data.Span[0x1123]);
+        Assert.False(flash.CaptureState().WriteEnabled);
+    }
+
+    [Fact]
+    public void ProgrammingDoesNotModifyTheSourceImage()
+    {
+        var image = new byte[0x100000];
+        Array.Fill(image, (byte)255);
+        var flash = new SpiFlash(image);
+        flash.Begin(6);
+
+        Program(flash, 0x123, 0);
+
+        Assert.Equal((byte)255, image[0x123]);
+        Assert.Equal((byte)0, flash.Data.Span[0x123]);
+    }
+
+    [Fact]
+    public void ResetPreservesFlashContentsButClearsWriteEnable()
+    {
+        var flash = CreateErasedFlash();
+        flash.Begin(6);
+        Program(flash, 0x123, 0x42);
+
+        flash.Reset();
+
+        Assert.Equal((byte)0x42, flash.Data.Span[0x123]);
+        Assert.True(flash.Dirty);
+        Assert.False(flash.CaptureState().WriteEnabled);
+    }
+
+    private static SpiFlash CreateErasedFlash()
+    {
+        var image = new byte[0x100000];
+        Array.Fill(image, (byte)255);
+        return new SpiFlash(image);
+    }
+
+    private static void Program(SpiFlash flash, uint address, params byte[] values)
+    {
+        flash.Begin(2);
+        Address(flash, address);
+        foreach (byte value in values)
+        {
+            flash.Transfer(value);
+        }
+    }
+
+    private static void Address(SpiFlash flash, uint address)
+    {
+        flash.Transfer((byte)(address >> 16));
+        flash.Transfer((byte)(address >> 8));
+        flash.Transfer((byte)address);
+    }
+}

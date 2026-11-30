@@ -4,6 +4,7 @@
     <Project Path="src/GeneralPlus.Desktop/GeneralPlus.Desktop.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj" />
     <Project Path="tests/GeneralPlus.Tests/GeneralPlus.Tests.csproj" />
     <Project Path="tests/GeneralPlus.Desktop.Tests/GeneralPlus.Desktop.Tests.csproj" />
   </Folder>

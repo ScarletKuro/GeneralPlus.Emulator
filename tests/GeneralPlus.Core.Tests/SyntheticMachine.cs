@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using GeneralPlus.Core.Hardware;
+
+namespace GeneralPlus.Core.Tests;
+
+internal static class SyntheticMachine
+{
+    public static Gpl951xx Create(bool overshoot = false)
+    {
+        var boot = new byte[MemoryBus.BootRomSize];
+        ushort[] program = overshoot ? [0x9241, 0xee42] : [0xee41];
+        for (int index = 0; index < program.Length; index++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(boot.AsSpan(index * 2), program[index]);
+        }
+        BinaryPrimitives.WriteUInt16LittleEndian(boot.AsSpan(boot.Length - 2), 0x8000);
+        return new Gpl951xx(boot);
+    }
+}

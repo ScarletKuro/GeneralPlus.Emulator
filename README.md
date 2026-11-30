@@ -65,10 +65,12 @@ Some peripherals and audio decoding remain incomplete or approximate. Startup an
 
 ```powershell
 dotnet build GeneralPlus.Emulator.slnx -c Release
-dotnet run --project tests/GeneralPlus.Tests -c Release
+dotnet test --project tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj --configuration Release
 ```
 
-The core regression tests use synthetic programs and require no commercial ROMs or BIOS images. Additional desktop checks can be run with `pwsh -File eng/verify.ps1`.
+Core unit tests use `xunit.v3.aot` with Microsoft Testing Platform v2. They cover CPU instructions, memory, flash, GPIO, interrupts, DMA, timers, RTC, audio, video and checkpoints using synthetic data, with no commercial ROMs or BIOS images. GitHub Actions runs them on Linux and Windows and uploads TRX results. `global.json` selects the test runner only; it does not pin an SDK.
+
+The existing regression and optional reference-comparison harness remains available through `dotnet run --project tests/GeneralPlus.Tests -c Release`. Run `pwsh -File eng/verify.ps1` for unit, regression and desktop checks.
 
 ## Credits
 

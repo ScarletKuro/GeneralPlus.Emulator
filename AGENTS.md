@@ -8,7 +8,7 @@
 
 ## Repository layout
 
-- Do not add `global.json` or SDK-version pinning unless explicitly requested by the user.
+- `global.json` may select Microsoft.Testing.Platform as the test runner. Do not add SDK-version pins or SDK-selection settings unless explicitly requested by the user.
 - Production projects belong under `src/`; test projects belong under `tests/`.
 - Build and repository-maintenance scripts belong under `eng/`; implementation documentation belongs under `docs/`.
 - Declare build settings explicitly in each `.csproj`. Do not add `Directory.Build.props` or `Directory.Build.targets`.
