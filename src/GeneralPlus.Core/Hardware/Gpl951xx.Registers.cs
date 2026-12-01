@@ -232,6 +232,7 @@ public sealed partial class Gpl951xx
                 break;
 
             case 0x7807:
+            case 0x7817:
                 OnCpuClockWritten();
                 break;
 

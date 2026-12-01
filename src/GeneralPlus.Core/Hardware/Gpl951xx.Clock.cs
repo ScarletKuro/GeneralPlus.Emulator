@@ -10,6 +10,26 @@ public sealed partial class Gpl951xx
     private ulong _cpuClockRemainder;
     private ulong _cpuClockDenominator = 8_000_000;
 
+    // P_PLL_Sel reset value. Not documented for this chip; the nominal
+    // "96 MHz PLL" configuration (24 x 4 MHz) is assumed. Every observed
+    // firmware writes the selection before enabling the fast PLL.
+    private const ushort PllSelectionResetValue = 0x0018;
+
+    /// <summary>
+    /// Fast PLL output selected by P_PLL_Sel (0x7817): the datasheet's
+    /// 8-96 MHz range in 4 MHz steps, over the 5-bit C_PLL_Sel_Mask field.
+    /// </summary>
+    public ulong PllClockHz
+    {
+        get
+        {
+            // Selections outside 2..24 lie outside the documented range and
+            // are held at its nearest bound.
+            uint selection = _memory[0x7817] & 0x1fu;
+            return Math.Clamp(selection, 2u, 24u) * 4_000_000UL;
+        }
+    }
+
     /// <summary>The selected clock source before SYSCLK division.</summary>
     public ulong ClockSourceHz
     {
@@ -20,9 +40,10 @@ public sealed partial class Gpl951xx
             {
                 return 32768;
             }
-            // The documented enable selects the fast PLL source. Fine PLL
-            // frequency selection/settling is not inferred from other SoCs.
-            return (control & 0x8008) == 0x8008 ? 96_000_000UL : 8_000_000UL;
+            // C_PLL_Fast_En with C_CLK96M_En selects the fast PLL output;
+            // otherwise the internal 8 MHz oscillator. PLL lock time after a
+            // selection change is not modeled.
+            return (control & 0x8008) == 0x8008 ? PllClockHz : 8_000_000UL;
         }
     }
 
@@ -61,14 +82,12 @@ public sealed partial class Gpl951xx
 
     private bool ValidClockState()
     {
-        bool denominatorValid = false;
-        foreach (ulong source in new ulong[] { 8_000_000, 96_000_000, 32768 })
-        {
-            for (int divider = 0; divider < 8; divider++)
-            {
-                denominatorValid |= _cpuClockDenominator == source >> divider;
-            }
-        }
+        IEnumerable<ulong> sources = Enumerable.Range(2, 23)
+            .Select(selection => (ulong)selection * 4_000_000UL)
+            .Append(8_000_000UL)
+            .Append(32768UL);
+        bool denominatorValid = sources.Any(source =>
+            Enumerable.Range(0, 8).Any(divider => _cpuClockDenominator == source >> divider));
         if (!denominatorValid || _cpuClockRemainder >= _cpuClockDenominator)
         {
             return false;

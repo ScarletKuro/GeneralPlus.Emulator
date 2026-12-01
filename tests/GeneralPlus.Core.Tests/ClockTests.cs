@@ -22,6 +22,49 @@ public sealed class ClockTests
         Assert.Equal(frequency, machine.SystemClockHz);
     }
 
+    [Theory]
+    [InlineData(0x0018, 96_000_000ul)]
+    [InlineData(0x0e18, 96_000_000ul)] // SPI flash clock bits do not affect the PLL.
+    [InlineData(0x0010, 64_000_000ul)]
+    [InlineData(0x000c, 48_000_000ul)]
+    [InlineData(0x0002, 8_000_000ul)]
+    [InlineData(0x0001, 8_000_000ul)] // Below the documented range.
+    [InlineData(0x001f, 96_000_000ul)] // Above the documented range.
+    public void PllSelectionSetsTheFastClockInFourMegahertzSteps(int selection, ulong frequency)
+    {
+        var machine = new Gpl951xx();
+        machine.Bus.Write(0x7817, (ushort)selection);
+        machine.Bus.Write(0x7807, 0x8008);
+
+        Assert.Equal(frequency, machine.PllClockHz);
+        Assert.Equal(frequency, machine.CpuClockHz);
+        machine.Bus.Write(0x7807, 0x8009);
+        Assert.Equal(frequency / 2, machine.CpuClockHz);
+    }
+
+    [Fact]
+    public void PllSelectionResetsToTheNominalNinetySixMegahertz()
+    {
+        var machine = new Gpl951xx();
+
+        Assert.Equal(0x0018, machine.Bus.Read(0x7817));
+        Assert.Equal(96_000_000ul, machine.PllClockHz);
+    }
+
+    [Fact]
+    public void PllSelectionChangeMovesTheCpuClockWhileThePllIsSelected()
+    {
+        var machine = new Gpl951xx();
+        machine.Bus.Write(0x7807, 0x8008);
+        machine.Bus.Write(0x7817, 0x000c);
+
+        Assert.Equal(48_000_000ul, machine.CpuClockHz);
+        machine.Bus.Write(0x0100, 0xee41); // jmp self: 4 cycles
+        machine.Cpu.SetProgramCounter(0x0100);
+        machine.StepInstruction();
+        Assert.Equal(4ul, machine.Cycles); // 4 cycles at 48 MHz are 4 master ticks.
+    }
+
     [Fact]
     public void FirmwareClockWriteTakesEffectAfterTheWritingInstruction()
     {
