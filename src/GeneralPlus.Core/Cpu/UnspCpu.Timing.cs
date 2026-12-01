@@ -24,7 +24,9 @@ public sealed partial class UnspCpu
 
     internal int SampleInterrupts(bool ignoreReturnDelay = false)
     {
-        if (State.PendingInterrupts == 0)
+        // Lines often stay asserted while masked (inside a handler or with
+        // IRQs disabled); skip the line scan when none could be accepted.
+        if ((State.PendingInterrupts & AcceptableInterruptLines()) == 0)
         {
             return 0;
         }
@@ -37,6 +39,25 @@ public sealed partial class UnspCpu
         _interruptTimingActive = false;
         State.CycleBudget -= _interruptCycles;
         return _interruptCycles;
+    }
+
+    /// <summary>
+    /// Interrupt lines that check_irqs would accept in the current CPU state:
+    /// FIQ when enabled and not active; IRQ lines whose index is within the
+    /// priority limit when IRQs are enabled, no FIQ is active and either no
+    /// IRQ is active or nesting is enabled.
+    /// </summary>
+    private uint AcceptableInterruptLines()
+    {
+        CpuState state = State;
+        uint lines = state.EnableFiq != 0 && state.Fiq == 0 ? 1u : 0u;
+        if (state.Fiq == 0 && state.EnableIrq != 0 && (state.NestedInterrupts != 0 || state.Irq == 0))
+        {
+            // IRQ line i (bit i + 1) requires Priority > i.
+            uint priority = Math.Min(state.Priority, 8u);
+            lines |= ((1u << (int)priority) - 1) << 1;
+        }
+        return lines;
     }
 
     /// <summary>Additional CPU cycles imposed by the memory controller; zero means ready without wait states.</summary>
@@ -120,7 +141,7 @@ public sealed partial class UnspCpu
             stalls = Math.Max(stalls, 1);
         }
 
-        if (timing.TargetFetch || timing.Branch && _branchTaken)
+        if (MemoryWaitCycles is not null && (timing.TargetFetch || timing.Branch && _branchTaken))
         {
             // Appendix D includes a second program-memory access for taken
             // branches/register transfers. Charge it without speculative I/O.
