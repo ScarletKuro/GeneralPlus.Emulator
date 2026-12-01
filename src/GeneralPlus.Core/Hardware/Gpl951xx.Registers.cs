@@ -26,7 +26,7 @@ public sealed partial class Gpl951xx
                 return latch;
             }
             ushort direction = _memory[first + 2];
-            return (ushort)((Buttons[port] & ~direction) | (latch & direction));
+            return (ushort)((ReadInputPins((int)port) & ~direction) | (latch & direction));
         }
         if (address >= 0x7c00 && address <= 0x7dff)
         {
@@ -122,6 +122,13 @@ public sealed partial class Gpl951xx
 
     private void WritePeripheral(uint address, ushort old, ushort value)
     {
+        if (address >= 0x7860 && address < 0x7890 && ((address - 0x7860) % 8) == 0)
+        {
+            // Data and buffer writes update the same output latch. Data reads
+            // sample pins; buffer reads return the programmed latch.
+            _memory[address + 1] = value;
+            return;
+        }
         if (address >= 0x7b80 && address <= 0x7b9f)
         {
             RequireSound().WriteControl(address - 0x7b80, value);
@@ -259,7 +266,7 @@ public sealed partial class Gpl951xx
                 if ((value & 0x40) != 0)
                 {
                     _memory[address] |= 0x8080;
-                    _memory[0x79a2] = (value & 7) < 6 ? Adc[value & 7] : (ushort)0;
+                    _memory[0x79a2] = ConvertAdc(value & 7);
                 }
                 break;
 

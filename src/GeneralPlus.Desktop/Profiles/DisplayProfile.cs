@@ -6,4 +6,5 @@ internal sealed class DisplayProfile
     public int Width { get; init; } = 128;
     public int Height { get; init; } = 128;
     public bool ExternalLcd { get; init; }
+    public InputSignal? SyncPin { get; init; }
 }

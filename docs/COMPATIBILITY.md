@@ -18,6 +18,10 @@ Names identify devices and software for compatibility purposes. This project is 
 | Ms. Pac-Man (Basic Fun mini arcade) | `arcade-ms-pac-man` |
 | Spy Hunter (Basic Fun mini arcade) | `arcade-spy-hunter` |
 | Tetris (Basic Fun mini arcade) | `arcade-tetris` |
+| Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` |
+| Sumikko Gurashi DX (both listed revisions) | `sumikko-dx` |
+| Sumikko Catch | `sumikko-catch` |
+| Sumikko Gacha | `sumikko-gacha` |
 
 Select a profile from the **Controls** menu if automatic selection does not match your image. The following instructions use the default keyboard bindings. See [input configuration](INPUT_PROFILES.md) to remap them.
 
@@ -44,3 +48,9 @@ Tetris uses a menu: select New Game and confirm with Start. Direction and action
 The six profile hashes match MAME's [GPL951xx driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp). Their SPI images use word scrambling, decoded automatically without modifying the source file. The boards have 320×240 displays, active-high port C controls and GigaDevice flash identification. Tetris drives an external I80 LCD controller through CPU register writes instead of the usual tile/sprite output.
 
 Both independent and reference BIOS modes have been checked through startup, interactive gameplay, audio output and exact save/resume restoration on the listed revisions. These are bounded gameplay checks, not complete-game walkthroughs. Audio accuracy and optional peripherals remain subject to the limitations above.
+
+### Additional handhelds
+
+The additional handheld fingerprints also match the GPL951xx MAME driver. They have separate board profiles; sharing the default profile gives incorrect input levels or missing controls. Their current checks cover startup and setup screens in both BIOS modes. Accessory-driven gameplay is still under investigation, including the Catch sticks, Gacha crank, and Mecha Nage motion sensor. This is separate from the arcade gameplay checks above.
+
+Monster Ball's cold initialization can take several seconds: keep OK held through it. Sumikko Catch and Gacha expose a separate Power button on V; hold it to start. DX exposes all four GPIO buttons on Z/X/C/V. Gacha supplies the display synchronization input its firmware waits on, and the internal battery ADC reports an emulated supply instead of zero volts.

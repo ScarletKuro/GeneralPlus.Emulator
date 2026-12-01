@@ -1,0 +1,13 @@
+{
+  "id": "sumikko-dx",
+  "name": "Sumikko Gurashi DX",
+  "romSha1": ["59FADA02E1EA983C56304B27B3F4CB1FBA221CB0", "8C475783EAFBEAEB88D62B145758AD3487410222"],
+  "buttons": {
+    "A": [{ "port": "B", "bit": 1, "activeLow": true }],
+    "B": [{ "port": "B", "bit": 4, "activeLow": true }],
+    "C": [{ "port": "B", "bit": 3, "activeLow": true }],
+    "D": [{ "port": "B", "bit": 2, "activeLow": true }]
+  },
+  "labels": { "A": "Previous", "B": "Confirm", "C": "Next / Wake", "D": "Back" },
+  "help": "Use Previous/Next to change a value and Confirm to advance through setup."
+}

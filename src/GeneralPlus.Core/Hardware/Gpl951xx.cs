@@ -120,7 +120,7 @@ public sealed partial class Gpl951xx
         Rtc.ResetPhase();
         _sound.Reset();
         Audio.Clear();
-        Array.Fill(Buttons, ushort.MaxValue);
+        _inputDefaults.CopyTo(Buttons, 0);
         Cpu.Reset();
         if (BootMode == BootMode.Independent)
         {

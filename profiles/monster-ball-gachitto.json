@@ -1,0 +1,14 @@
+{
+  "id": "monster-ball-gachitto",
+  "name": "Gachitto Get Monster Ball",
+  "romSha1": ["74061831B25476EC8AA7DEC5F9D64FF79B0DB88E", "3FA5EEEDB3FE343A7707D76710298377B22B0681"],
+  "buttons": {
+    "A": [{ "port": "A", "bit": 0, "activeLow": false }],
+    "B": [{ "port": "A", "bit": 1, "activeLow": false }],
+    "C": [{ "port": "A", "bit": 2, "activeLow": false }],
+    "D": [{ "port": "A", "bit": 3, "activeLow": false }]
+  },
+  "labels": { "A": "Left", "B": "OK", "C": "Right", "D": "Close" },
+  "help": "Hold OK to wake. Release Close to open the lid; tap the microphone control for a tap gesture.",
+  "microphone": { "level": 30000 }
+}

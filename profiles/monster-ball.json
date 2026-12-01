@@ -9,6 +9,6 @@
     "D": [{ "type": "gpio", "port": "A", "bit": 3, "activeLow": false }]
   },
   "labels": { "A": "Left", "B": "OK", "C": "Right", "D": "Close" },
-  "help": "Hold confirm to wake or go back. Tap the microphone control for a tap gesture.",
+  "help": "On a cold start, hold OK for about six seconds through initialization. Tap the microphone control for a tap gesture.",
   "microphone": { "level": 30000 }
 }

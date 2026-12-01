@@ -101,7 +101,7 @@ public sealed partial class Gpl951xx
             {
                 bootRom.CopyTo(_memory, 0x8000);
             }
-            Array.Fill(Buttons, ushort.MaxValue);
+            _inputDefaults.CopyTo(Buttons, 0);
             Audio.Clear();
             Video.Reset();
             return true;

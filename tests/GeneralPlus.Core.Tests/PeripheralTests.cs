@@ -7,6 +7,72 @@ namespace GeneralPlus.Core.Tests;
 public sealed class PeripheralTests
 {
     [Fact]
+    public void PowerKeyResetPreservesBoardStrapsAndInactiveInputLevels()
+    {
+        var machine = SyntheticMachine.Create();
+        ushort[] levels = [0xfff0, 0xffff, 0x1000, 0xffff, 0xffff, 0xbfff];
+        machine.SetInputDefaults(levels);
+        machine.Bus.Write(0x7809, 0x4000);
+        machine.Bus.Write(0x7809, 0);
+
+        machine.SetPowerKey(true);
+
+        Assert.True(levels.AsSpan().SequenceEqual(machine.Buttons));
+        Assert.True(machine.PowerKeyPressed);
+    }
+
+    [Fact]
+    public void InternalAdcChannelsMeasureBandgapAndSupply()
+    {
+        var machine = SyntheticMachine.Create();
+        machine.Bus.Write(0x79a1, 0x46);
+        Assert.Equal((ushort)0xccc0, machine.Bus.Read(0x79a2));
+
+        machine.Bus.Write(0x79a1, 0x47);
+        Assert.Equal((ushort)0xfff0, machine.Bus.Read(0x79a2));
+
+        machine.SupplyMillivolts = 2400;
+        machine.Bus.Write(0x79a1, 0x47);
+        Assert.Equal((ushort)0xccc0, machine.Bus.Read(0x79a2));
+
+        machine.Bus.Write(0x7809, 0xc0);
+        machine.Bus.Write(0x79a1, 0x47);
+        Assert.Equal((ushort)(1200 * 4095 / 1650 << 4), machine.Bus.Read(0x79a2));
+    }
+
+    [Fact]
+    public void DisplaySyncDrivesOnlyItsInputPinAndRespectsOutputDirection()
+    {
+        var machine = SyntheticMachine.Create();
+        machine.ConfigureDisplaySync(0, 0);
+        Assert.Equal((ushort)0xfffe, machine.Bus.Read(0x7860));
+        machine.Advance(Gpl951xx.FrameCycles * 9 / 10 + 1);
+        Assert.Equal(ushort.MaxValue, machine.Bus.Read(0x7860));
+
+        machine.Bus.Write(0x7862, 1);
+        machine.Bus.Write(0x7861, 0);
+        Assert.Equal((ushort)0xfffe, machine.Bus.Read(0x7860));
+        machine.Reset();
+        Assert.Equal((ushort)0xfffe, machine.Bus.Read(0x7860));
+        machine.ConfigureDisplaySync();
+        Assert.Equal(ushort.MaxValue, machine.Bus.Read(0x7860));
+    }
+
+    [Fact]
+    public void GpioDataAndBufferWritesShareTheOutputLatch()
+    {
+        var machine = SyntheticMachine.Create();
+        machine.Bus.Write(0x7888, 0x1234);
+        Assert.Equal((ushort)0x1234, machine.Bus.Read(0x7889));
+        machine.Bus.Write(0x788a, 0xffff);
+        Assert.Equal((ushort)0x1234, machine.Bus.Read(0x7888));
+        machine.Bus.Write(0x7889, 0x5678);
+        Assert.Equal((ushort)0x5678, machine.Bus.Read(0x7888));
+        machine.Bus.Write(0x788a, 0);
+        Assert.Equal(ushort.MaxValue, machine.Bus.Read(0x7888));
+    }
+
+    [Fact]
     public void DmaWaitsForEnableThenCopiesWordsAndRecordsCompletion()
     {
         var machine = SyntheticMachine.Create();

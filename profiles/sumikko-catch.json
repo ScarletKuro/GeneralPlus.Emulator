@@ -1,0 +1,13 @@
+{
+  "id": "sumikko-catch",
+  "name": "Sumikko Catch",
+  "romSha1": ["F79862D27152CFF8F96151C672D9762A3897A593"],
+  "buttons": {
+    "A": [{ "port": "B", "bit": 1, "activeLow": true }],
+    "B": [{ "port": "B", "bit": 2, "activeLow": true }],
+    "C": [{ "port": "B", "bit": 3, "activeLow": true }],
+    "D": [{ "type": "powerKey" }, { "port": "F", "bit": 14, "activeLow": false }]
+  },
+  "labels": { "A": "Button A", "B": "Button B", "C": "Button C", "D": "Power" },
+  "help": "Hold Power to start, then release it before using the three buttons."
+}

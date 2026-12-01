@@ -82,6 +82,8 @@ Profiles can also declare `display` (`width`, `height`, `externalLcd`), `flash` 
 
 Standalone joystick directions need no finger-contact action. The frontend displays a mouse joystick and accepts the configured direction keys. `portDefaults` supplies board straps and unused-input levels; releasing buttons preserves those defaults. `externalLcd` selects the I80 RGB565 controller for CPU-fed display boards. The shipped arcade profiles demonstrate these settings.
 
+`display.syncPin` optionally connects vertical blank to a GPIO signal, for example `{ "port": "A", "bit": 0, "activeLow": false }`. The pin follows the emulated display clock rather than host UI timing. It must not also be assigned to a button or accessory. Board straps and inactive input levels survive a processor reset, including a dedicated power-key restart.
+
 ## Accessories
 
 The shipped profiles provide complete examples:

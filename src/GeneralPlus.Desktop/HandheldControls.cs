@@ -77,6 +77,8 @@ internal sealed class HandheldControls
     public void ConfigureHardware(Gpl951xx machine)
     {
         machine.ConfigureDisplay(Definition.Display.Width, Definition.Display.Height, Definition.Display.ExternalLcd);
+        InputSignal? sync = Definition.Display.SyncPin;
+        machine.ConfigureDisplaySync(sync is null ? -1 : sync.Port![0] - 'A', sync?.Bit ?? 0, sync?.ActiveLow ?? false);
         machine.Bus.Flash.ManufacturerId = Definition.Flash.ManufacturerId;
         machine.Bus.Flash.MemoryType = Definition.Flash.MemoryType;
         Array.Fill(machine.Buttons, ushort.MaxValue);
@@ -85,6 +87,7 @@ internal sealed class HandheldControls
             machine.Buttons[port[0] - 'A'] = value;
         }
         Release(machine);
+        machine.SetInputDefaults(machine.Buttons);
     }
 
     public void Release(Gpl951xx machine)
