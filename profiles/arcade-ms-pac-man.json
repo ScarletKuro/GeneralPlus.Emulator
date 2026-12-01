@@ -17,32 +17,16 @@
     "C": 4096
   },
   "buttons": {
-    "A": [
-      {
-        "bit": 3,
-        "port": "C",
-        "activeLow": false
-      }
-    ],
     "B": [
       {
         "bit": 1,
         "port": "C",
         "activeLow": false
       }
-    ],
-    "C": [
-      {
-        "bit": 14,
-        "port": "C",
-        "activeLow": false
-      }
     ]
   },
   "labels": {
-    "B": "Start",
-    "A": "Action",
-    "C": "Action 2"
+    "B": "Start/Pause"
   },
   "directions": {
     "left": [
@@ -74,5 +58,5 @@
       }
     ]
   },
-  "help": "Use the direction keys to move. Start begins play; action buttons depend on the device."
+  "help": "Start/Pause begins play. Use the joystick to move through the maze."
 }

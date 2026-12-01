@@ -62,6 +62,22 @@ internal sealed partial class EmulatorWindow
         }
     }
 
+    protected override bool ProcessCmdKey(ref Message message, Keys keyData)
+    {
+        // Arrows are dialog-navigation keys in WinForms. Route mapped commands
+        // before a focused toolbar button consumes them for focus navigation.
+        if (!_menuActive && _bindings.Actions(keyData).Count != 0)
+        {
+            var input = new KeyEventArgs(keyData);
+            OnKeyDown(input);
+            if (input.SuppressKeyPress)
+            {
+                return true;
+            }
+        }
+        return base.ProcessCmdKey(ref message, keyData);
+    }
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);

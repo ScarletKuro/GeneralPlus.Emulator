@@ -36,6 +36,12 @@ internal static class HandheldControlsTests
         Expect(machine.Bus.Read(0x78ae) == 0, "Port F key-change flags acknowledge by writing one.");
         Expect(HandheldControls.Resolve([], "punirunes") == controls
             && HandheldControls.Resolve([]) == HandheldControls.Resolve([], "chiikawa"), "Manual selection and unknown-ROM fallback work.");
+        controls = HandheldControls.Resolve([], "chiikawa");
+        controls.ConfigureHardware(machine);
+        ushort released = machine.Buttons[1];
+        controls.SetButton(machine, 3, true);
+        Expect(controls.ButtonCount == 3 && machine.Buttons[1] == released,
+            "Chiikawa exposes its three physical buttons without a fictional fourth GPIO contact.");
         controls = HandheldControls.Resolve([], "monster-ball");
         controls.Release(machine);
         Expect((machine.Buttons[0] & 15) == 0,
@@ -78,12 +84,29 @@ internal static class HandheldControlsTests
                 "Arcade boards configure a full-size display and inactive demonstration strap.");
             Expect(machine.Bus.Flash.ManufacturerId == 0xc8 && machine.Bus.Flash.MemoryType == 0x40,
                 "Arcade profiles configure the attached serial flash chip.");
-            controls.SetButton(machine, 1, true);
+            controls.SetButton(machine, controls.ButtonIndex("B"), true);
             controls.SetDirection(machine, 0, true);
             Expect(machine.Buttons[2] == 0x1022, "Start and left are independent active-high board inputs.");
             controls.Release(machine);
             Expect(machine.Buttons[2] == 0x1000, "Releasing arcade input preserves the board strap.");
         }
+        controls = HandheldControls.Resolve([], "arcade-tetris");
+        controls.ConfigureHardware(machine);
+        controls.SetButton(machine, controls.ButtonIndex("A"), true);
+        controls.SetButton(machine, controls.ButtonIndex("C"), true);
+        Expect(machine.Buttons[2] == 0x7000,
+            "Tetris rotation buttons drive C13/C14, leaving the firmware's C3 output alone.");
+        controls = HandheldControls.Resolve([], "arcade-spy-hunter");
+        controls.ConfigureHardware(machine);
+        controls.SetButton(machine, controls.ButtonIndex("A"), true);
+        controls.SetButton(machine, controls.ButtonIndex("C"), true);
+        Expect(machine.Buttons[2] == 0x7000,
+            "Spy Hunter actions use C13/C14; its input routine masks out C3.");
+        Expect(HandheldControls.Resolve([], "arcade-dig-dug").ButtonCount == 2
+            && HandheldControls.Resolve([], "arcade-galaga").ButtonCount == 2
+            && HandheldControls.Resolve([], "arcade-pac-man").ButtonCount == 1
+            && HandheldControls.Resolve([], "arcade-ms-pac-man").ButtonCount == 1,
+            "Arcade profiles expose game buttons instead of copied unused action contacts.");
         Console.WriteLine("PASS: handheld and arcade input, board configuration, microphone and wake checks.");
     }
 

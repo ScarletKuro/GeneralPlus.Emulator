@@ -30,19 +30,11 @@
         "port": "C",
         "activeLow": false
       }
-    ],
-    "C": [
-      {
-        "bit": 14,
-        "port": "C",
-        "activeLow": false
-      }
     ]
   },
   "labels": {
-    "B": "Start",
-    "A": "Action",
-    "C": "Action 2"
+    "B": "Start/Pause",
+    "A": "Fire"
   },
   "directions": {
     "left": [
@@ -74,5 +66,5 @@
       }
     ]
   },
-  "help": "Use the direction keys to move. Start begins play; action buttons depend on the device."
+  "help": "Start/Pause begins play. Move left/right and use Fire to shoot."
 }

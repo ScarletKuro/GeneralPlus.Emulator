@@ -4,6 +4,8 @@
 - Put partial implementations in `Type.Subsystem.cs`, following `Gpl951xx.Dma.cs`.
 - Keep private nested helper types in an owning partial file such as `SpgSoundProcessor.AudioTimer.cs`; preserve their visibility.
 - Keep methods and control flow readable and multiline.
+- Prefer maintainable designs over preserving existing structure. Refactor profiles, abstractions, public contracts and subsystem boundaries when that produces clearer code and behavior; breaking changes are acceptable. Update affected callers, tests and documentation together. Do not retain awkward compatibility layers unless the user requires compatibility.
+- Keep task scope tied to the user's request. New files or ROMs appearing during work do not authorize additional device support; finish the requested work and report back before expanding scope.
 - Before removing unused reference-derived members or arguments, check the production C++ implementation. Preserve members unused there too, and record the reason in `docs/REFERENCE_AUDIT.md`. Fix missing managed call paths when C++ actively uses them.
 
 ## Repository layout

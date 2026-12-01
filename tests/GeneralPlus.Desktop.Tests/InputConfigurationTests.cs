@@ -5,7 +5,7 @@ using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Desktop.Tests;
 
-internal static class InputConfigurationTests
+internal static partial class InputConfigurationTests
 {
     public static void Run()
     {
@@ -58,12 +58,28 @@ internal static class InputConfigurationTests
         var image = new byte[8388608];
         "GP-SPIF-HEADER--0123456789abcdef"u8.CopyTo(image);
         BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(0x7c), 0x9040);
-        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(0x80), 0xee41);
+        ushort[] program =
+        [
+            0x9309, 0x11, 0xd319, 0x705b,
+            0x9309, 0x81, 0xd319, 0x7050,
+            0x9309, 0x29, 0xd319, 0x705b,
+            0x9309, 0x81, 0xd319, 0x7050,
+            0x9309, 0x2c, 0xd319, 0x705b,
+            0x9309, 0x81, 0xd319, 0x7050,
+            0x9309, 0xf800, 0xd319, 0x705b,
+            0x9309, 0xa1, 0xd319, 0x7050,
+            0xee41
+        ];
+        for (int index = 0; index < program.Length; index++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(0x80 + index * 2), program[index]);
+        }
         File.WriteAllBytes(game, image);
+        string secondGame = CreateLcdSelection(directory, profiles, image);
 
         Assembly desktop = Assembly.Load("GeneralPlus.Desktop");
         Type optionsType = desktop.GetType("GeneralPlus.Desktop.DesktopOptions", true)!;
-        string[] arguments = ["--rom", game, "--profiles", profiles, "--bindings", bindings, "--no-save"];
+        string[] arguments = ["--rom", game, "--controls", "custom", "--profiles", profiles, "--bindings", bindings, "--no-save"];
         object options = optionsType.GetMethod("Parse")!.Invoke(null, [arguments])!;
         using var window = (Form)Activator.CreateInstance(desktop.GetType("GeneralPlus.Desktop.EmulatorWindow", true)!, options)!;
         window.Show();
@@ -77,7 +93,10 @@ internal static class InputConfigurationTests
             "The selected board configures its screen and flash chip before execution.");
         Expect(machine.Buttons[5] == 4096, "Board defaults must preserve the configured inactive strap levels.");
         Expect((machine.Bus.Read(0x7860) & 1) == 0, "The selected display connects its synchronization pin.");
-        Key("OnKeyDown", Keys.Left);
+        object[] command = [Message.Create(window.Handle, 0x100, (IntPtr)Keys.Left, IntPtr.Zero), Keys.Left];
+        bool consumed = (bool)window.GetType().GetMethod("ProcessCmdKey", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .Invoke(window, command)!;
+        Expect(consumed, "Mapped arrow keys are handled before WinForms dialog navigation consumes them.");
         Expect(machine.Buttons[5] == 4097, "A joystick direction works without a finger peripheral.");
         Key("OnKeyUp", Keys.Left);
         Expect(machine.Buttons[5] == 4096, "Releasing a direction must preserve board strap levels.");
@@ -135,6 +154,7 @@ internal static class InputConfigurationTests
         ushort contact = machine.Buttons[5];
         machine.Advance(100000);
         Expect(machine.Buttons[5] == contact, "Releasing a crank key stops its contacts.");
+        CheckRomSelection(window, secondGame, game, directory);
         window.Close();
 
         Type bindingsType = desktop.GetType("GeneralPlus.Desktop.KeyboardBindings", true)!;

@@ -30,19 +30,11 @@
         "port": "C",
         "activeLow": false
       }
-    ],
-    "C": [
-      {
-        "bit": 14,
-        "port": "C",
-        "activeLow": false
-      }
     ]
   },
   "labels": {
-    "B": "Start",
-    "A": "Action",
-    "C": "Action 2"
+    "B": "Start/Pause",
+    "A": "Pump"
   },
   "directions": {
     "left": [
@@ -74,5 +66,6 @@
       }
     ]
   },
-  "help": "Use the direction keys to move. Start begins play; action buttons depend on the device."
+  "help": "Press Start/Pause after the title appears, then use the joystick to dig. Pump inflates enemies.",
+  "cpuTiming": "PipelinedEstimate"
 }

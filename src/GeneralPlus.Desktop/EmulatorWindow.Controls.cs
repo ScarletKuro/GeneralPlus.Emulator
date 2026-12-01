@@ -79,17 +79,38 @@ internal sealed partial class EmulatorWindow
         foreach ((string key, string name) in choices)
         {
             var item = new ToolStripMenuItem(name);
-            item.Click += (_, _) =>
-            {
-                ReleaseInputs();
-                _options = _options.WithControls(key);
-                ConfigureControls();
-            };
+            item.Click += (_, _) => SelectControls(key);
             controls.DropDownItems.Add(item);
             _controlsItems.Add(key, item);
         }
         menu.Items.Add(controls);
         ConfigureControls();
+    }
+
+    private void SelectControls(string selection)
+    {
+        WithPausedSelection(() =>
+        {
+            byte[] game = _session is not null ? File.ReadAllBytes(_options.GamePath) : [];
+            HandheldControls next = _profiles.Resolve(game, selection);
+            bool restart = _session is not null && !_controls.Definition.HasSameHardware(next.Definition);
+            ReleaseInputs();
+            _options = _options.WithControls(selection);
+            if (restart)
+            {
+                Machine.Reset();
+                _nextSave = 900;
+                _initialFrame = 0;
+                _statusFrame = 0;
+            }
+            ConfigureControls();
+            if (_session is not null)
+            {
+                _presentedFrame = -1;
+                _display.Present(Machine.Pixels, Machine.PixelWidth, Machine.PixelHeight);
+                UpdateStatus();
+            }
+        });
     }
 
     private void ConfigureControls()
@@ -118,7 +139,8 @@ internal sealed partial class EmulatorWindow
                 {
                     string label = _controls.ButtonLabel(index);
                     button.Text = $"{label} · {_bindings.Describe("button." + _controls.ButtonId(index))}";
-                    button.Width = _controls.HasMicrophone ? 80 : label.Length > 10 ? 132 : 104;
+                    button.Width = Math.Max(_controls.HasMicrophone ? 80 : 104,
+                        TextRenderer.MeasureText(button.Text, button.Font).Width + 24);
                 }
             }
             if (_controls.HasFinger)

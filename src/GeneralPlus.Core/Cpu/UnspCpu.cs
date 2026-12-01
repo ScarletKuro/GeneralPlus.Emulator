@@ -48,6 +48,7 @@ public sealed partial class UnspCpu
     private readonly Action<uint, ushort> _write;
     private const int m_iso = 20;
     public ushort VectorBase { get; set; } = 0xfff0;
+    public InstructionTiming Timing { get; set; }
 
     public Action<int>? InterruptAcknowledged
     {
@@ -169,7 +170,11 @@ public sealed partial class UnspCpu
             check_irqs();
         }
 
-        return Math.Max(1, -State.CycleBudget);
+        int cycles = Math.Max(1, -State.CycleBudget);
+        // The inherited table models the older non-pipelined core. This
+        // conservative throughput estimate retains relative instruction costs;
+        // an instruction-by-instruction 2.0 timing table remains undocumented.
+        return Timing == InstructionTiming.PipelinedEstimate ? (cycles + 1) / 2 : cycles;
     }
 
     public void SetInterruptLine(int line, bool asserted)

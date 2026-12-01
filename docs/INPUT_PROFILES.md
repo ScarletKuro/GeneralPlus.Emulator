@@ -12,6 +12,8 @@ dotnet run --project src/GeneralPlus.Desktop -c Release -- --profiles "D:\Emulat
 
 `--controls` accepts a profile's `id`, or `auto`. The Controls menu lists every loaded profile. Automatic selection matches the complete ROM's SHA1 against `romSha1`; otherwise it selects the single profile marked `isDefault`. The shipped fallback is Chiikawa, preserving the previous behavior. Select another profile manually for an unrecognized image revision.
 
+Opening a different ROM returns selection to Automatic, so a manual override for the previous device cannot carry its hardware into the new game. Changing the boot mode for the same ROM preserves its selection. Selecting a profile with different display, flash, CPU timing, motion hardware or board straps restarts firmware initialization while preserving flash and RTC state. Input-only changes apply immediately. A restored checkpoint with incompatible display dimensions/controller or motion hardware also starts firmware again instead of attaching an uninitialized screen to a running CPU.
+
 ## A simple board
 
 Put each profile in a separate JSON file:
@@ -83,6 +85,8 @@ Profiles can also declare `display` (`width`, `height`, `externalLcd`), `flash` 
 Standalone joystick directions need no finger-contact action. The frontend displays a mouse joystick and accepts the configured direction keys. `portDefaults` supplies board straps and unused-input levels; releasing buttons preserves those defaults. `externalLcd` selects the I80 RGB565 controller for CPU-fed display boards. The shipped arcade profiles demonstrate these settings.
 
 `display.syncPin` optionally connects vertical blank to a GPIO signal, for example `{ "port": "A", "bit": 0, "activeLow": false }`. The pin follows the emulated display clock rather than host UI timing. It must not also be assigned to a button or accessory. Board straps and inactive input levels survive a processor reset, including a dedicated power-key restart.
+
+`cpuTiming` defaults to `Reference`, preserving the C++ interpreter's instruction costs. `PipelinedEstimate` estimates the faster µ'nSP 2.0 pipeline by halving those costs, rounded upward to at least one cycle. It changes CPU throughput against the existing peripheral clock, without changing audio or RTC rates. This is an explicit approximation, not a measured per-opcode timing table. It currently enables Dig Dug's rendering and input processing to fit between display interrupts. The setting belongs to board configuration and is reapplied when loading a checkpoint; it does not change the save format.
 
 ## Accessories
 

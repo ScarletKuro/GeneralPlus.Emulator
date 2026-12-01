@@ -19,7 +19,7 @@
   "buttons": {
     "A": [
       {
-        "bit": 3,
+        "bit": 13,
         "port": "C",
         "activeLow": false
       }
@@ -40,9 +40,9 @@
     ]
   },
   "labels": {
-    "B": "Start",
-    "A": "Action",
-    "C": "Action 2"
+    "B": "Start/Pause",
+    "A": "Rotate CCW",
+    "C": "Rotate CW"
   },
   "directions": {
     "left": [
@@ -74,5 +74,5 @@
       }
     ]
   },
-  "help": "Use the direction keys to move. Start begins play; action buttons depend on the device."
+  "help": "Start/Pause opens the menu and confirms New Game. Left/right move; Down soft drops, Up hard drops. Use the two rotation buttons to turn pieces."
 }

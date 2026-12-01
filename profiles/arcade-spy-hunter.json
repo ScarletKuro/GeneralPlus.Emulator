@@ -19,7 +19,7 @@
   "buttons": {
     "A": [
       {
-        "bit": 3,
+        "bit": 13,
         "port": "C",
         "activeLow": false
       }

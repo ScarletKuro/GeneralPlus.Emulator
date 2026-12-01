@@ -42,13 +42,23 @@ Select Tanjiro, Zenitsu or Inosuke with 1/2/3 while the sword is withdrawn. Hold
 
 ### Basic Fun mini arcades
 
-Use the arrow keys or drag the on-screen joystick for directions. X is Start; press it when the game prompts, after any opening logo. Z is the primary action, and C supplies the second action on boards that have one. X also pauses/resumes games such as Spy Hunter. Space pauses the emulator itself.
+Use the arrow keys or drag the on-screen joystick for directions. X is Start/Pause; press it after the opening logo. Space pauses the emulator itself. With the default key bindings:
 
-Tetris uses a menu: select New Game and confirm with Start. Direction and action inputs then control the falling piece. The other titles also need their normal title/start sequence; an opening logo or instruction screen is not yet active gameplay.
+| Device | Z | X | C |
+| --- | --- | --- | --- |
+| Dig Dug | Pump | Start/Pause | Unbound |
+| Galaga | Fire | Start/Pause | Unbound |
+| Pac-Man / Ms. Pac-Man | Unbound | Start/Pause | Unbound |
+| Spy Hunter | Action (C13) | Start | Action 2 (C14) |
+| Tetris | Rotate counterclockwise | Start/Pause | Rotate clockwise |
+
+Tetris uses a menu: select New Game and confirm with Start. Left/right move the piece, Down soft drops and Up hard drops. Its two physical rotation buttons are documented in the [Basic Fun instructions](https://www.basicfun.com/wp-content/uploads/2025/06/09686_1L_IM.pdf). Firmware input tracing and gameplay comparisons identify their contacts as C13/C14; C3 is an output, so the former generic action mapping could not rotate. Spy Hunter also masks out C3 and uses C13/C14; its action labels remain generic pending a verified manual for that revision. The other titles also need their normal title/start sequence; an opening logo or instruction screen is not yet active gameplay.
+
+Dig Dug uses the `PipelinedEstimate` CPU timing model. With the inherited older instruction costs, sprite preparation overruns the interval between display interrupts and the firmware repeatedly skips its input-processing loop. The faster timing estimate restores four-direction movement and digging, checked against no-input playback from the same checkpoint in both BIOS modes. Exact physical CPU timing remains unverified. See [input profiles](INPUT_PROFILES.md) for the approximation and its scope.
 
 The six profile hashes match MAME's [GPL951xx driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp). Their SPI images use word scrambling, decoded automatically without modifying the source file. The boards have 320×240 displays, active-high port C controls and GigaDevice flash identification. Tetris drives an external I80 LCD controller through CPU register writes instead of the usual tile/sprite output.
 
-Both independent and reference BIOS modes have been checked through startup, interactive gameplay, audio output and exact save/resume restoration on the listed revisions. These are bounded gameplay checks, not complete-game walkthroughs. Audio accuracy and optional peripherals remain subject to the limitations above.
+Startup, audio output and exact save/resume restoration have been exercised in both BIOS modes on the listed revisions. Follow-up gameplay checks compare Dig Dug movement/digging and both Tetris rotations against no-input playback from the same checkpoint in each mode. These are bounded checks, not complete-game walkthroughs; title or attract-mode animation alone does not establish working gameplay controls. Audio accuracy and optional peripherals remain subject to the limitations above.
 
 ### Additional handhelds
 

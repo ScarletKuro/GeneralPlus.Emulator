@@ -3,7 +3,7 @@ using GeneralPlus.Core.Hardware;
 
 namespace GeneralPlus.Desktop;
 
-internal sealed class InputSignal
+internal sealed record InputSignal
 {
     public string Type { get; init; } = "gpio";
     public string? Port { get; init; }

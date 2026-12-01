@@ -79,6 +79,7 @@ internal sealed class HandheldControls
 
     public void ConfigureHardware(Gpl951xx machine)
     {
+        machine.Cpu.Timing = Definition.CpuTiming;
         machine.ConfigureDisplay(Definition.Display.Width, Definition.Display.Height, Definition.Display.ExternalLcd);
         InputSignal? sync = Definition.Display.SyncPin;
         machine.ConfigureDisplaySync(sync is null ? -1 : sync.Port![0] - 'A', sync?.Bit ?? 0, sync?.ActiveLow ?? false);

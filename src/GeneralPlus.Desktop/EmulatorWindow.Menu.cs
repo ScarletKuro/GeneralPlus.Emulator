@@ -145,7 +145,7 @@ internal sealed partial class EmulatorWindow
         try
         {
             PersistentSession next = LoadSelection(selection);
-            bool restored = next.RestoreSession();
+            bool restored = RestoreSelection(next, selection);
             if (restored && !ChooseOfflineTime(next, selection))
             {
                 return;
@@ -218,7 +218,13 @@ internal sealed partial class EmulatorWindow
             string bios = mode == BootMode.Independent ? "independent" : "rom";
             savePath = Path.Combine(_menuSaveDirectory, $"{name}.{bios}.{hash}.sav");
         }
-        return _options.WithSelection(gamePath, mode, bootPath, savePath);
+        DesktopOptions result = _options.WithSelection(gamePath, mode, bootPath, savePath);
+        if (string.IsNullOrWhiteSpace(_options.GamePath)
+            || !string.Equals(Path.GetFullPath(gamePath), Path.GetFullPath(_options.GamePath), StringComparison.OrdinalIgnoreCase))
+        {
+            result = result.WithControls("auto");
+        }
+        return result;
     }
 
     private void UpdateSessionControls()

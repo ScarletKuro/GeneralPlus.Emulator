@@ -11,7 +11,7 @@ internal sealed partial class EmulatorWindow
         try
         {
             PersistentSession session = LoadSelection(_options);
-            bool restored = !_options.ColdBoot && session.RestoreSession();
+            bool restored = !_options.ColdBoot && RestoreSelection(session, _options);
             if (restored && !ChooseOfflineTime(session, _options))
             {
                 Close();
@@ -30,6 +30,24 @@ internal sealed partial class EmulatorWindow
         ShowRestoreWarning(_session!);
         BeginSession();
         _timer.Start();
+    }
+
+    private bool RestoreSelection(PersistentSession session, DesktopOptions selection)
+    {
+        if (!session.RestoreSession())
+        {
+            return false;
+        }
+        HandheldControls controls = _profiles.Resolve(File.ReadAllBytes(selection.GamePath), selection.Controls);
+        bool matches = controls.Definition.MatchesCheckpointHardware(session.Machine);
+        if (!matches)
+        {
+            // A checkpoint captured with a different board cannot supply LCD
+            // initialization that never ran. Preserve flash/RTC and boot again.
+            session.Machine.Reset();
+        }
+        controls.ConfigureHardware(session.Machine);
+        return matches;
     }
 
     private void EnsureAudio()

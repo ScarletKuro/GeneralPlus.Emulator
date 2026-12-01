@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Reflection;
+using System.Security.Cryptography;
+using GeneralPlus.Core.Hardware;
+using GeneralPlus.Core.Storage;
+using BootMode = GeneralPlus.Core.Hardware.BootMode;
+
+namespace GeneralPlus.Desktop.Tests;
+
+internal static partial class InputConfigurationTests
+{
+    private static string CreateLcdSelection(string directory, string profiles, byte[] image)
+    {
+        image[^1] = 1;
+        string game = Path.Combine(directory, "lcd.rom");
+        File.WriteAllBytes(game, image);
+        string hash = Convert.ToHexString(SHA1.HashData(image));
+        File.WriteAllText(Path.Combine(profiles, "lcd.json"), $$"""
+            {
+              "id": "lcd", "name": "LCD board", "romSha1": ["{{hash}}"],
+              "display": { "width": 320, "height": 240, "externalLcd": true },
+              "buttons": { "B": [{ "port": "C", "bit": 1, "activeLow": false }] }
+            }
+            """);
+        return game;
+    }
+
+    private static void CheckRomSelection(Form window, string lcdGame, string firstGame, string directory)
+    {
+        const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+        Type type = window.GetType();
+        Call("SelectControls", "custom");
+        object selection = Call("CreateSelection", lcdGame, BootMode.Independent, "");
+        Expect((string)selection.GetType().GetProperty("Controls")!.GetValue(selection)! == "auto",
+            "Opening a different ROM discards an explicit profile belonging to the previous device.");
+        Call("ApplySelection", selection);
+        Call("SetPaused", true);
+        Gpl951xx machine = Machine();
+        machine.RunFrame();
+        Expect(machine.UsesExternalLcd && machine.Pixels[0] == 0xffff0000,
+            "ROM detection connects the LCD before firmware sends its startup commands.");
+
+        Call("SelectControls", "custom");
+        Expect(!machine.UsesExternalLcd && machine.Frames == 0,
+            "Changing display hardware restarts firmware initialization.");
+        machine.RunFrame();
+        Call("SelectControls", "auto");
+        Expect(machine.UsesExternalLcd && machine.Frames == 0,
+            "Returning to Automatic restarts the matching board without a manual cold boot.");
+        machine.RunFrame();
+        Expect(machine.Pixels[0] == 0xffff0000, "The reconnected LCD receives fresh startup commands.");
+
+        // Reproduce an old save made while the same ROM had a wrong board selected.
+        string save = Path.Combine(directory, "wrong-board.sav");
+        PersistentSession wrong = PersistentSession.LoadIndependent(lcdGame, save);
+        wrong.Machine.RunFrame();
+        wrong.SaveSession(0);
+        object savedSelection = selection.GetType().GetMethod("WithSelection")!
+            .Invoke(selection, [lcdGame, BootMode.Independent, "", save])!;
+        Call("ApplySelection", Call("CreateSelection", firstGame, BootMode.Independent, ""));
+        Call("ApplySelection", savedSelection);
+        Call("SetPaused", true);
+        machine = Machine();
+        Expect(machine.UsesExternalLcd && machine.Frames == 0,
+            "A checkpoint with incompatible display hardware falls back to firmware startup.");
+        machine.RunFrame();
+        Expect(machine.Pixels[0] == 0xffff0000, "A bad old checkpoint cannot leave the new LCD black.");
+
+        Call("SelectControls", "custom");
+        object sameRom = Call("CreateSelection", lcdGame, BootMode.ReferenceRom, "boot.rom");
+        Expect((string)sameRom.GetType().GetProperty("Controls")!.GetValue(sameRom)! == "custom",
+            "Changing boot mode for the same ROM retains its selected profile.");
+
+        object Call(string method, params object[] arguments)
+        {
+            return type.GetMethod(method, flags)!.Invoke(window, arguments)!;
+        }
+
+        Gpl951xx Machine()
+        {
+            return ((PersistentSession)type.GetField("_session", flags)!.GetValue(window)!).Machine;
+        }
+    }
+}
