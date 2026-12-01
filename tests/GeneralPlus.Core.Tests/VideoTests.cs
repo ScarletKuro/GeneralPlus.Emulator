@@ -6,6 +6,18 @@ namespace GeneralPlus.Core.Tests;
 
 public sealed class VideoTests
 {
+    [Fact]
+    public void RendererFillsTheEntireWideDisplay()
+    {
+        var machine = SyntheticMachine.Create();
+        machine.ConfigureDisplay(320, 240);
+        Array.Fill(machine.Pixels, 0x12345678u);
+
+        machine.Render();
+
+        Assert.Equal(320 * 240, machine.Pixels.Length);
+        Assert.True(machine.Pixels.All(pixel => pixel == 0xff000000u));
+    }
     [Theory]
     [InlineData(0x7c00, 0xff0000u)]
     [InlineData(0x03e0, 0x00ff00u)]

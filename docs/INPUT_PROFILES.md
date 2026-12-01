@@ -67,7 +67,7 @@ Available actions:
 | --- | --- |
 | `button.<ID>` | A primary button declared by the selected profile |
 | `finger.contact` | Finger contact |
-| `direction.left`, `direction.right`, `direction.up`, `direction.down` | Finger directions |
+| `direction.left`, `direction.right`, `direction.up`, `direction.down` | Joystick or finger directions |
 | `microphone` | Hold the configured microphone level; release for silence |
 | `sword.hold` | Insert while held, withdraw on release |
 | `sword.increase`, `sword.decrease` | Adjust target insertion depth |
@@ -75,6 +75,12 @@ Available actions:
 | `app.pause`, `app.save`, `app.coldBoot`, `app.mute`, `app.openRom`, `app.exit` | Desktop commands |
 
 Accessory actions apply only when the selected profile supports them. Button captions and the Open ROM menu shortcut reflect configured keys. Mouse controls remain available.
+
+## Board configuration
+
+Profiles can also declare `display` (`width`, `height`, `externalLcd`), `flash` (`manufacturerId`, `memoryType`), `portDefaults` (GPIO port names mapped to 16-bit idle values), and `directions` (left/right/up/down signal arrays). Omitted settings preserve the original 128×128 display, default flash identity and high idle inputs. Flash density follows the ROM size.
+
+Standalone joystick directions need no finger-contact action. The frontend displays a mouse joystick and accepts the configured direction keys. `portDefaults` supplies board straps and unused-input levels; releasing buttons preserves those defaults. `externalLcd` selects the I80 RGB565 controller for CPU-fed display boards. The shipped arcade profiles demonstrate these settings.
 
 ## Accessories
 

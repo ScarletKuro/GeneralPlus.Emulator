@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Hardware;
+using System.Security.Cryptography;
 
 namespace GeneralPlus.Core.Storage;
 
@@ -27,14 +28,16 @@ public sealed partial class PersistentSession
         {
             throw new InvalidDataException("SPI flash images must have a power-of-two size from 1 to 32 MiB.");
         }
-        byte[] gameImage = ReadExact(game, (int)gameSize);
+        byte[] sourceImage = ReadExact(game, (int)gameSize);
+        byte[] sourceHash = SHA256.HashData(sourceImage);
+        byte[] gameImage = SpiImageEncoding.Normalize(sourceImage);
         var machine = new Gpl951xx(bootImage, gameImage, bootMode: bootMode);
-        var session = new PersistentSession(machine, save, gameImage);
+        var session = new PersistentSession(machine, save, gameImage, sourceHash);
         if (save is not null)
         {
             if (File.Exists(save) && SaveContainer.IsContainer(save))
             {
-                SaveContents contents = SaveContainer.Read(save, gameImage);
+                SaveContents contents = SaveContainer.Read(save, gameImage, sourceHash);
                 machine.Bus.Flash.LoadPersistentImage(contents.Flash);
                 machine.Rtc.ImportPersistentState(contents.Rtc);
                 session._checkpoint = contents.Checkpoint;

@@ -9,6 +9,7 @@ public sealed partial class PersistentSession
 {
     private readonly string? _savePath;
     private readonly byte[] _originalFlash;
+    private readonly byte[] _sourceHash;
     private byte[] _checkpoint = [];
     private string? _checkpointLoadError;
     private long? _savedHostSeconds;
@@ -18,11 +19,12 @@ public sealed partial class PersistentSession
     public string? ClockWarning { get; private set; }
     public string? LastRestoreError { get; private set; }
 
-    private PersistentSession(Gpl951xx machine, string? savePath, byte[] originalFlash)
+    private PersistentSession(Gpl951xx machine, string? savePath, byte[] originalFlash, byte[] sourceHash)
     {
         Machine = machine;
         _savePath = savePath;
         _originalFlash = originalFlash;
+        _sourceHash = sourceHash;
     }
 
     public static PersistentSession Load(string bootPath, string gamePath, string? savePath = null)
@@ -78,7 +80,7 @@ public sealed partial class PersistentSession
             return;
         }
         byte[] rtc = Machine.Rtc.ExportPersistentState();
-        byte[] file = SaveContainer.Encode(_originalFlash, Machine.Bus.Flash.Data.Span, rtc, checkpoint, hostSeconds);
+        byte[] file = SaveContainer.Encode(_originalFlash, Machine.Bus.Flash.Data.Span, rtc, checkpoint, hostSeconds, _sourceHash);
         AtomicFile.Write(_savePath, file);
         Machine.Bus.Flash.MarkSaved();
         _checkpoint = checkpoint;

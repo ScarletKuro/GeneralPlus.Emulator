@@ -1,0 +1,78 @@
+{
+  "id": "arcade-ms-pac-man",
+  "name": "Ms. Pac-Man (mini arcade)",
+  "romSha1": [
+    "30DA9B14F1A2C966167C97DA9B8329F2F7F73291"
+  ],
+  "display": {
+    "width": 320,
+    "height": 240,
+    "externalLcd": false
+  },
+  "flash": {
+    "manufacturerId": 200,
+    "memoryType": 64
+  },
+  "portDefaults": {
+    "C": 4096
+  },
+  "buttons": {
+    "A": [
+      {
+        "bit": 3,
+        "port": "C",
+        "activeLow": false
+      }
+    ],
+    "B": [
+      {
+        "bit": 1,
+        "port": "C",
+        "activeLow": false
+      }
+    ],
+    "C": [
+      {
+        "bit": 14,
+        "port": "C",
+        "activeLow": false
+      }
+    ]
+  },
+  "labels": {
+    "B": "Start",
+    "A": "Action",
+    "C": "Action 2"
+  },
+  "directions": {
+    "left": [
+      {
+        "bit": 5,
+        "port": "C",
+        "activeLow": false
+      }
+    ],
+    "right": [
+      {
+        "bit": 4,
+        "port": "C",
+        "activeLow": false
+      }
+    ],
+    "up": [
+      {
+        "bit": 7,
+        "port": "C",
+        "activeLow": false
+      }
+    ],
+    "down": [
+      {
+        "bit": 6,
+        "port": "C",
+        "activeLow": false
+      }
+    ]
+  },
+  "help": "Use the direction keys to move. Start begins play; action buttons depend on the device."
+}

@@ -111,11 +111,12 @@ public sealed partial class VideoRenderer
         _videoControl = value;
     }
 
-    public void Render(ushort[] memory, ushort[] palette, ushort[] sprites, Span<uint> pixels)
+    public void Render(ushort[] memory, ushort[] palette, ushort[] sprites, Span<uint> pixels, int width = 128, int height = 128)
     {
-        if (memory.Length < 0x9000 || palette.Length < 4096 || sprites.Length < 4096 || pixels.Length < 128 * 128)
+        if (width is < 1 or > 640 || height is < 1 or > 480
+            || memory.Length < 0x9000 || palette.Length < 4096 || sprites.Length < 4096 || pixels.Length < width * height)
         {
-            throw new ArgumentException("The handheld renderer requires complete memory, video buffers and a 128x128 frame.");
+            throw new ArgumentException("The renderer requires complete memory, video buffers and a supported frame size.");
         }
 
         SetCompressionIncrement(memory[0x701c]);
@@ -135,8 +136,8 @@ public sealed partial class VideoRenderer
         uint spriteBase = (memory[0x707f] & 0x40) != 0
             ? ((uint)(memory[0x702d] & 0x7ff) << 16) | memory[0x7022]
             : (uint)memory[0x7022] * 64;
-        ClipRectangle clip = ClipRectangle.Handheld;
-        for (uint y = 0; y < 128; y++)
+        var clip = new ClipRectangle(0, width - 1, 0, height - 1);
+        for (uint y = 0; y < height; y++)
         {
             BeginLine(clip);
             for (int priority = 0; priority < 4; priority++)
@@ -150,10 +151,10 @@ public sealed partial class VideoRenderer
                 DrawSprites(false, 1, memory[0x703a], false, clip, y, priority, spriteBase, palette, sprites);
             }
 
-            ApplyPalette(pixels.Slice((int)y * 128, 128), clip);
+            ApplyPalette(pixels.Slice((int)y * width, width), clip);
         }
 
-        for (int i = 0; i < 128 * 128; i++)
+        for (int i = 0; i < width * height; i++)
         {
             pixels[i] |= 0xff000000;
         }

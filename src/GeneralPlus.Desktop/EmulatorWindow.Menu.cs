@@ -243,11 +243,14 @@ internal sealed partial class EmulatorWindow
         UpdateSwordControls();
     }
 
-    private static PersistentSession LoadSelection(DesktopOptions selection)
+    private PersistentSession LoadSelection(DesktopOptions selection)
     {
-        return selection.BootMode == BootMode.Independent
+        PersistentSession session = selection.BootMode == BootMode.Independent
             ? PersistentSession.LoadIndependent(selection.GamePath, selection.SavePath)
             : PersistentSession.Load(selection.BootPath, selection.GamePath, selection.SavePath);
+        HandheldControls controls = _profiles.Resolve(File.ReadAllBytes(selection.GamePath), selection.Controls);
+        controls.ConfigureHardware(session.Machine);
+        return session;
     }
 
     private static string SelectionKey(DesktopOptions selection)

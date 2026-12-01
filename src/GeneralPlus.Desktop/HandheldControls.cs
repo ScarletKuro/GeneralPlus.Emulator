@@ -14,6 +14,7 @@ internal sealed class HandheldControls
     public string Name => Definition.Name;
     public int ButtonCount => _buttonIds.Length;
     public bool HasFinger => Definition.Finger is not null;
+    public bool HasDirections => HasFinger || Definition.Directions.Count != 0;
     public bool HasSword => Definition.Sword is not null;
     public bool HasMicrophone => Definition.Microphone is not null;
     public static HandheldControls Default => DeviceProfileCatalog.Default.Fallback;
@@ -66,10 +67,24 @@ internal sealed class HandheldControls
 
     public void SetDirection(Gpl951xx machine, int direction, bool down)
     {
-        if (HasFinger && direction >= 0 && direction < DirectionNames.Length)
+        if (HasDirections && direction >= 0 && direction < DirectionNames.Length)
         {
-            Apply(machine, Definition.Finger!.Directions[DirectionNames[direction]], down);
+            Dictionary<string, InputSignal[]> directions = Definition.Finger?.Directions ?? Definition.Directions;
+            Apply(machine, directions[DirectionNames[direction]], down);
         }
+    }
+
+    public void ConfigureHardware(Gpl951xx machine)
+    {
+        machine.ConfigureDisplay(Definition.Display.Width, Definition.Display.Height, Definition.Display.ExternalLcd);
+        machine.Bus.Flash.ManufacturerId = Definition.Flash.ManufacturerId;
+        machine.Bus.Flash.MemoryType = Definition.Flash.MemoryType;
+        Array.Fill(machine.Buttons, ushort.MaxValue);
+        foreach ((string port, ushort value) in Definition.PortDefaults)
+        {
+            machine.Buttons[port[0] - 'A'] = value;
+        }
+        Release(machine);
     }
 
     public void Release(Gpl951xx machine)

@@ -12,6 +12,12 @@ Names identify devices and software for compatibility purposes. This project is 
 | Punirunes | `punirunes` |
 | Pokémon to Issho! Monster Ball | `monster-ball` |
 | Kenshi no Michi | `kenshi-no-michi` |
+| Dig Dug (Basic Fun mini arcade) | `arcade-dig-dug` |
+| Galaga (Basic Fun mini arcade) | `arcade-galaga` |
+| Pac-Man (Basic Fun mini arcade) | `arcade-pac-man` |
+| Ms. Pac-Man (Basic Fun mini arcade) | `arcade-ms-pac-man` |
+| Spy Hunter (Basic Fun mini arcade) | `arcade-spy-hunter` |
+| Tetris (Basic Fun mini arcade) | `arcade-tetris` |
 
 Select a profile from the **Controls** menu if automatic selection does not match your image. The following instructions use the default keyboard bindings. See [input configuration](INPUT_PROFILES.md) to remap them.
 
@@ -28,3 +34,13 @@ V closes the lid; B simulates microphone sound. Tap B briefly for a tap gesture,
 ### Kenshi no Michi
 
 Select Tanjiro, Zenitsu or Inosuke with 1/2/3 while the sword is withdrawn. Hold V to insert and release to withdraw. The slider or Up/Down controls partial insertion; Insert/Withdraw buttons are also available.
+
+### Basic Fun mini arcades
+
+Use the arrow keys or drag the on-screen joystick for directions. X is Start; press it when the game prompts, after any opening logo. Z is the primary action, and C supplies the second action on boards that have one. X also pauses/resumes games such as Spy Hunter. Space pauses the emulator itself.
+
+Tetris uses a menu: select New Game and confirm with Start. Direction and action inputs then control the falling piece. The other titles also need their normal title/start sequence; an opening logo or instruction screen is not yet active gameplay.
+
+The six profile hashes match MAME's [GPL951xx driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp). Their SPI images use word scrambling, decoded automatically without modifying the source file. The boards have 320×240 displays, active-high port C controls and GigaDevice flash identification. Tetris drives an external I80 LCD controller through CPU register writes instead of the usual tile/sprite output.
+
+Both independent and reference BIOS modes have been checked through startup, interactive gameplay, audio output and exact save/resume restoration on the listed revisions. These are bounded gameplay checks, not complete-game walkthroughs. Audio accuracy and optional peripherals remain subject to the limitations above.

@@ -24,7 +24,9 @@ The uncompressed payload contains:
 2. Changed-sector records, in increasing sector-index order. Each record contains a 4-byte sector index and 4096 bytes of XOR difference between the original ROM and current flash.
 3. The native checkpoint bytes, if present.
 
-Unchanged sectors are omitted. XOR differences retain zeros for unchanged bytes within a modified sector, allowing compression to remove that redundancy. Sectors restored to their original contents disappear from subsequent saves. The checkpoint's native version and identity checks remain unchanged; the outer container version describes only disk storage.
+Unchanged sectors are omitted. XOR differences retain zeros for unchanged bytes within a modified sector, allowing compression to remove that redundancy. Sectors restored to their original contents disappear from subsequent saves. Known SPI image scrambling is normalized before flash differences are calculated, while the header's ROM hash still identifies the original file byte for byte.
+
+The outer container version describes disk storage. Existing 128×128 tile/sprite sessions retain native checkpoint version 2. Sessions with other display dimensions or an external I80 LCD use checkpoint version 3, which adds display configuration and controller state. Version 1/2 imports remain supported. Checkpoint ROM and flash identity checks still apply.
 
 Loading checks the ROM length and SHA-256, container digest, version, lengths, sector bounds and ordering before installing flash and RTC state. Decompression is bounded by the validated payload length. Checkpoint restoration remains an explicit operation, with its existing validation and rollback behavior.
 

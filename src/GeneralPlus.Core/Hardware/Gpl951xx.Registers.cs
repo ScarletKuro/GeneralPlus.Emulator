@@ -179,6 +179,10 @@ public sealed partial class Gpl951xx
 
         switch (address)
         {
+            case 0x7050:
+                WriteDisplayControl(value);
+                break;
+
             case 0x78a0:
                 _memory[address] = (ushort)(old & 3 & ~value);
                 UpdateInterrupts();

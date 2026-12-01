@@ -37,7 +37,7 @@ public sealed partial class Gpl951xx
             return _sound;
         }
     }
-    public uint[] Pixels { get; } = new uint[128 * 128];
+    public uint[] Pixels { get; private set; } = new uint[128 * 128];
     public RealTimeClock Rtc { get; } = new();
     public ushort[] Buttons { get; } = new ushort[6];
     public ushort[] Adc { get; } = new ushort[6];
@@ -209,7 +209,14 @@ public sealed partial class Gpl951xx
 
     public void Render()
     {
-        Video.Render(Bus.Memory, Bus.Palette, Bus.Sprites, Pixels);
+        if (_lcd is not null)
+        {
+            _lcd.Render(Pixels, PixelWidth, PixelHeight);
+        }
+        else
+        {
+            Video.Render(Bus.Memory, Bus.Palette, Bus.Sprites, Pixels, PixelWidth, PixelHeight);
+        }
     }
 
     public void SetButton(int button, bool down, int port = 1, int firstBit = 1)

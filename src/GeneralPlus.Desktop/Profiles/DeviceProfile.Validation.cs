@@ -5,6 +5,25 @@ internal sealed partial class DeviceProfile
 {
     public void Validate()
     {
+        if (Display is null || Display.Width is < 1 or > 640 || Display.Height is < 1 or > 480
+            || Display.ExternalLcd && (Display.Width > 512 || Display.Height > 256) || Flash is null)
+        {
+            throw new InvalidDataException("Invalid display or flash chip configuration.");
+        }
+        if (PortDefaults is null || PortDefaults.Keys.Any(port => port.Length != 1 || port[0] is < 'A' or > 'F'))
+        {
+            throw new InvalidDataException("Port defaults must use uppercase GPIO ports A through F.");
+        }
+        string[] directionNames = ["left", "right", "up", "down"];
+        if (Directions is null || Directions.Count != 0 && (Directions.Count != 4
+            || directionNames.Any(direction => !Directions.ContainsKey(direction)) || Finger is not null))
+        {
+            throw new InvalidDataException("Joystick directions must contain left, right, up and down, without a finger controller.");
+        }
+        foreach (InputSignal[] signals in Directions.Values)
+        {
+            ValidateSignals(signals);
+        }
         if (string.IsNullOrWhiteSpace(Id) || Id.Equals("auto", StringComparison.OrdinalIgnoreCase)
             || Id.Any(character => !char.IsAsciiLetterOrDigit(character) && character != '-')
             || string.IsNullOrWhiteSpace(Name))
@@ -84,7 +103,8 @@ internal sealed partial class DeviceProfile
             throw new InvalidDataException("Finger and sword controls reserve the fourth input slot for their accessory.");
         }
         var pins = new HashSet<string>(StringComparer.Ordinal);
-        IEnumerable<InputSignal> allSignals = Buttons.Values.SelectMany(signals => signals);
+        IEnumerable<InputSignal> allSignals = Buttons.Values.SelectMany(signals => signals)
+            .Concat(Directions.Values.SelectMany(signals => signals));
         if (Finger is not null)
         {
             allSignals = allSignals.Concat(Finger.Contact).Concat(Finger.Directions.Values.SelectMany(signals => signals));

@@ -17,6 +17,8 @@ public sealed partial class SpiFlash
     private byte _configuration;
 
     public bool Dirty { get; private set; }
+    public byte ManufacturerId { get; set; } = 0xc2;
+    public byte MemoryType { get; set; } = 0x20;
     public ReadOnlyMemory<byte> Data { get; }
     public uint AddressMask => (uint)(_data.Length == 0 ? Capacity : _data.Length) - 1;
 
@@ -90,8 +92,8 @@ public sealed partial class SpiFlash
             uint index = _position++ % 3;
             return index switch
             {
-                0 => 0xc2,
-                1 => 0x20,
+                0 => ManufacturerId,
+                1 => MemoryType,
                 _ => (byte)System.Numerics.BitOperations.Log2(AddressMask + 1)
             };
         }
@@ -109,11 +111,25 @@ public sealed partial class SpiFlash
             {
                 if (_position++ == 0)
                 {
-                    _configuration = value;
+                    if (ManufacturerId == 0xc8)
+                    {
+                        _status = (byte)(value & 0xfc);
+                    }
+                    else
+                    {
+                        _configuration = value;
+                    }
                 }
                 else
                 {
-                    _status = (byte)(value & 0xfc);
+                    if (ManufacturerId == 0xc8)
+                    {
+                        _configuration = value;
+                    }
+                    else
+                    {
+                        _status = (byte)(value & 0xfc);
+                    }
                     _writeEnabled = false;
                 }
             }
@@ -122,6 +138,15 @@ public sealed partial class SpiFlash
         }
         if (_command == 0x35)
         {
+            return ManufacturerId == 0xc8 ? _configuration : (byte)0;
+        }
+        if (_command == 0x31)
+        {
+            if (_writeEnabled)
+            {
+                _configuration = value;
+                _writeEnabled = false;
+            }
             return 0;
         }
 

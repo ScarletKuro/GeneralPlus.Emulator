@@ -193,7 +193,7 @@ internal sealed partial class EmulatorWindow : Form
                 return;
             }
             _presentedFrame = _framesRun;
-            _display.Present(Machine.Pixels);
+            _display.Present(Machine.Pixels, Machine.PixelWidth, Machine.PixelHeight);
             UpdateSwordControls();
             if (_framesRun - _statusFrame >= 15)
             {

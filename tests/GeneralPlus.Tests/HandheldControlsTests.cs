@@ -69,7 +69,22 @@ internal static class HandheldControlsTests
         Expect(!machine.PowerKeyPressed && (machine.Bus.Read(0x7888) & 0x4000) != 0
             && (machine.Bus.Read(0x7860) & 6) == 6,
             "Kenshi releases all host button and power inputs.");
-        Console.WriteLine("PASS: 17 handheld input, microphone and wake checks.");
+        foreach (string profile in new[] { "arcade-dig-dug", "arcade-galaga", "arcade-pac-man",
+            "arcade-ms-pac-man", "arcade-spy-hunter", "arcade-tetris" })
+        {
+            controls = HandheldControls.Resolve([], profile);
+            controls.ConfigureHardware(machine);
+            Expect(machine.Buttons[2] == 0x1000 && machine.PixelWidth == 320 && machine.PixelHeight == 240,
+                "Arcade boards configure a full-size display and inactive demonstration strap.");
+            Expect(machine.Bus.Flash.ManufacturerId == 0xc8 && machine.Bus.Flash.MemoryType == 0x40,
+                "Arcade profiles configure the attached serial flash chip.");
+            controls.SetButton(machine, 1, true);
+            controls.SetDirection(machine, 0, true);
+            Expect(machine.Buttons[2] == 0x1022, "Start and left are independent active-high board inputs.");
+            controls.Release(machine);
+            Expect(machine.Buttons[2] == 0x1000, "Releasing arcade input preserves the board strap.");
+        }
+        Console.WriteLine("PASS: handheld and arcade input, board configuration, microphone and wake checks.");
     }
 
     private static void Expect(bool condition, string message)

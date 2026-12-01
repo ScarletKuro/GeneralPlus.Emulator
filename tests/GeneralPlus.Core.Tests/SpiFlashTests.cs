@@ -6,6 +6,57 @@ namespace GeneralPlus.Core.Tests;
 
 public sealed class SpiFlashTests
 {
+    [Fact]
+    public void JedecIdentificationUsesTheConfiguredChip()
+    {
+        var flash = CreateErasedFlash();
+        flash.ManufacturerId = 0xc8;
+        flash.MemoryType = 0x40;
+
+        flash.Begin(0x9f);
+
+        Assert.Equal((byte)0xc8, flash.Transfer(0));
+        Assert.Equal((byte)0x40, flash.Transfer(0));
+        Assert.Equal((byte)0x14, flash.Transfer(0));
+    }
+
+    [Fact]
+    public void QuadEnableWriteRequiresWriteEnableAndSurvivesReset()
+    {
+        var flash = CreateErasedFlash();
+        flash.ManufacturerId = 0xc8;
+        flash.Begin(0x31);
+        flash.Transfer(2);
+        flash.Begin(0x35);
+        Assert.Equal((byte)0, flash.Transfer(0));
+
+        flash.Begin(6);
+        flash.Begin(0x31);
+        flash.Transfer(2);
+        flash.Reset();
+        flash.Begin(0x35);
+
+        Assert.Equal((byte)2, flash.Transfer(0));
+        Assert.False(flash.CaptureState().WriteEnabled);
+    }
+
+    [Fact]
+    public void GigaDeviceCombinedStatusWriteStoresStatusBeforeConfiguration()
+    {
+        var flash = CreateErasedFlash();
+        flash.ManufacturerId = 0xc8;
+        flash.Begin(6);
+        flash.Begin(1);
+        flash.Transfer(0x1c);
+        flash.Transfer(2);
+
+        flash.Begin(5);
+        Assert.Equal((byte)0x1c, flash.Transfer(0));
+        flash.Begin(0x35);
+        Assert.Equal((byte)2, flash.Transfer(0));
+        Assert.False(flash.CaptureState().WriteEnabled);
+    }
+
     [Theory]
     [InlineData(0, false)]
     [InlineData(1, false)]

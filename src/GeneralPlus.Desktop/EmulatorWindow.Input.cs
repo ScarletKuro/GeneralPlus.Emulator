@@ -113,7 +113,8 @@ internal sealed partial class EmulatorWindow
         {
             return _controls.ButtonIndex(action[7..]) >= 0;
         }
-        return (action == "finger.contact" || action.StartsWith("direction.", StringComparison.Ordinal)) && _controls.HasFinger
+        return action == "finger.contact" && _controls.HasFinger
+            || action.StartsWith("direction.", StringComparison.Ordinal) && _controls.HasDirections
             || action == "sword.hold" && _controls.HasSword
             || action == "microphone" && _controls.HasMicrophone;
     }

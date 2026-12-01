@@ -50,7 +50,10 @@ internal static class ProfileTests
             definition.Replace(", \"activeLow\": false", ""),
             definition.Replace("\"bit\": 7", "\"bit\": 7, \"bit\": 8"),
             definition.Replace("\"isDefault\": true", "\"isDefault\": false"),
-            definition.Replace("\"name\": \"Custom board\"", "\"unknown\": true")
+            definition.Replace("\"name\": \"Custom board\"", "\"unknown\": true"),
+            definition.Replace("\"name\": \"Custom board\"", "\"name\": \"Custom board\", \"display\": { \"width\": 0 }"),
+            definition.Replace("\"name\": \"Custom board\"", "\"name\": \"Custom board\", \"portDefaults\": { \"G\": 0 }"),
+            definition.Replace("\"name\": \"Custom board\"", "\"name\": \"Custom board\", \"directions\": { \"left\": [] }")
         })
         {
             File.WriteAllText(path, invalid);

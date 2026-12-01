@@ -10,6 +10,10 @@ internal sealed partial class DeviceProfile
     public Dictionary<string, InputSignal[]> Buttons { get; init; } = new();
     public Dictionary<string, string> Labels { get; init; } = new();
     public string Help { get; init; } = "";
+    public Dictionary<string, ushort> PortDefaults { get; init; } = new();
+    public Dictionary<string, InputSignal[]> Directions { get; init; } = new();
+    public DisplayProfile Display { get; init; } = new();
+    public FlashProfile Flash { get; init; } = new();
     public FingerProfile? Finger { get; init; }
     public MicrophoneProfile? Microphone { get; init; }
     public SwordProfile? Sword { get; init; }

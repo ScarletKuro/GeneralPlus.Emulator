@@ -68,7 +68,7 @@ internal sealed partial class EmulatorWindow
         _started = true;
         _savedOnClose = false;
         UpdateSessionControls();
-        _display.Present(Machine.Pixels);
+        _display.Present(Machine.Pixels, Machine.PixelWidth, Machine.PixelHeight);
         UpdateStatus();
         _emulation.Start(_paused);
     }
@@ -150,13 +150,14 @@ internal sealed partial class EmulatorWindow
             MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK)
         {
             Machine.Reset();
+            _controls.ConfigureHardware(Machine);
             if (_controls.HasSword)
             {
                 _sword?.Reset(Machine);
             }
             ReleaseInputs();
             _nextSave = 900;
-            _display.Present(Machine.Pixels);
+            _display.Present(Machine.Pixels, Machine.PixelWidth, Machine.PixelHeight);
         }
         SetPaused(paused);
     }

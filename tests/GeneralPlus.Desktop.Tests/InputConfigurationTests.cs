@@ -29,6 +29,15 @@ internal static class InputConfigurationTests
         File.WriteAllText(Path.Combine(profiles, "custom.json"), """
             {
               "id": "custom", "name": "Custom board", "isDefault": true,
+              "display": { "width": 320, "height": 240 },
+              "flash": { "manufacturerId": 200, "memoryType": 64 },
+              "portDefaults": { "F": 4096 },
+              "directions": {
+                "left": [{ "port": "F", "bit": 0, "activeLow": false }],
+                "right": [{ "port": "F", "bit": 1, "activeLow": false }],
+                "up": [{ "port": "F", "bit": 2, "activeLow": false }],
+                "down": [{ "port": "F", "bit": 3, "activeLow": false }]
+              },
               "buttons": {
                 "A": [{ "port": "E", "bit": 7, "activeLow": false }],
                 "B": [{ "type": "powerKey" }, { "port": "C", "bit": 12, "activeLow": true }]
@@ -37,7 +46,7 @@ internal static class InputConfigurationTests
             """);
         string bindings = Path.Combine(directory, "bindings.json");
         File.WriteAllText(bindings, """
-            { "keyboard": { "button.A": ["Q", "W"], "button.B": ["R"], "app.pause": ["P"] } }
+            { "keyboard": { "button.A": ["Q", "W"], "button.B": ["R"], "direction.left": ["Left"], "app.pause": ["P"] } }
             """);
         string game = Path.Combine(directory, "synthetic.rom");
         var image = new byte[8388608];
@@ -57,6 +66,14 @@ internal static class InputConfigurationTests
         var session = (PersistentSession)window.GetType().GetField("_session", BindingFlags.NonPublic | BindingFlags.Instance)!
             .GetValue(window)!;
         var machine = session.Machine;
+        Expect(machine.PixelWidth == 320 && machine.PixelHeight == 240
+            && machine.Bus.Flash.ManufacturerId == 0xc8 && machine.Bus.Flash.MemoryType == 0x40,
+            "The selected board configures its screen and flash chip before execution.");
+        Expect(machine.Buttons[5] == 4096, "Board defaults must preserve the configured inactive strap levels.");
+        Key("OnKeyDown", Keys.Left);
+        Expect(machine.Buttons[5] == 4097, "A joystick direction works without a finger peripheral.");
+        Key("OnKeyUp", Keys.Left);
+        Expect(machine.Buttons[5] == 4096, "Releasing a direction must preserve board strap levels.");
         MenuStrip menu = window.Controls.OfType<MenuStrip>().Single();
         var controls = menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == "Controls");
         Expect(controls.DropDownItems.OfType<ToolStripMenuItem>().Any(item => item.Text == "Custom board"),

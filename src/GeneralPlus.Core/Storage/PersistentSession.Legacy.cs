@@ -82,7 +82,7 @@ public sealed partial class PersistentSession
             throw new InvalidDataException("Legacy RTC and resume checkpoint disagree; refusing to discard saved clock state.");
         }
         byte[] container = SaveContainer.Encode(imported._originalFlash, imported.Machine.Bus.Flash.Data.Span,
-            rtc, checkpoint, imported._savedHostSeconds);
+            rtc, checkpoint, imported._savedHostSeconds, imported._sourceHash);
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
         AtomicFile.Write(destination, container, overwrite: false);
     }

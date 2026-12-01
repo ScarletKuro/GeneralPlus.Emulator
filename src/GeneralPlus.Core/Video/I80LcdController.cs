@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Adapted from MAME unknown_bftetris_lcdc.cpp, copyright David Haywood.
+using GeneralPlus.Core.Storage;
+
+namespace GeneralPlus.Core.Video;
+
+public sealed class I80LcdController
+{
+    private readonly ushort[] _memory = new ushort[512 * 256];
+    private ushort _command;
+    private int _parameter;
+    private int _minimumX;
+    private int _maximumX;
+    private int _minimumY;
+    private int _maximumY;
+    private int _x;
+    private int _y;
+    private bool _displayOn;
+    private bool _sleeping = true;
+
+    public void WriteCommand(ushort command)
+    {
+        _command = command;
+        _parameter = 0;
+        switch (command)
+        {
+            case 0x10:
+                _sleeping = true;
+                break;
+            case 0x11:
+                _sleeping = false;
+                break;
+            case 0x28:
+                _displayOn = false;
+                break;
+            case 0x29:
+                _displayOn = true;
+                break;
+            case 0x2c:
+                _x = _minimumX;
+                _y = _minimumY;
+                break;
+        }
+    }
+
+    public void WriteData(ushort data)
+    {
+        if (_command is 0x2a or 0x2b && _parameter < 4)
+        {
+            ref int minimum = ref (_command == 0x2a ? ref _minimumX : ref _minimumY);
+            ref int maximum = ref (_command == 0x2a ? ref _maximumX : ref _maximumY);
+            int value = data & 255;
+            switch (_parameter)
+            {
+                case 0:
+                    minimum = minimum & 255 | value << 8;
+                    break;
+                case 1:
+                    minimum = minimum & 0xff00 | value;
+                    break;
+                case 2:
+                    maximum = maximum & 255 | value << 8;
+                    break;
+                case 3:
+                    maximum = maximum & 0xff00 | value;
+                    _x = _minimumX;
+                    _y = _minimumY;
+                    break;
+            }
+        }
+        else if (_command == 0x2c)
+        {
+            _memory[(_x + _y * 512) & 0x1ffff] = data;
+            _x++;
+            if (_x > _maximumX)
+            {
+                _x = _minimumX;
+                _y++;
+                if (_y > _maximumY)
+                {
+                    _y = _minimumY;
+                }
+            }
+        }
+        _parameter = Math.Min(_parameter + 1, 65536);
+    }
+
+    public void Render(Span<uint> pixels, int width, int height)
+    {
+        pixels.Fill(0xff000000u);
+        if (!_displayOn || _sleeping)
+        {
+            return;
+        }
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                ushort color = _memory[y * 512 + x];
+                uint red = (uint)(color >> 11 & 31);
+                uint green = (uint)(color >> 5 & 63);
+                uint blue = (uint)(color & 31);
+                pixels[y * width + x] = 0xff000000u | ((red << 3 | red >> 2) << 16)
+                    | ((green << 2 | green >> 4) << 8) | (blue << 3 | blue >> 2);
+            }
+        }
+    }
+
+    internal void Archive(SessionArchive archive)
+    {
+        archive.Values(_memory);
+        _command = archive.U16(_command);
+        _parameter = archive.I32(_parameter);
+        _minimumX = archive.I32(_minimumX);
+        _maximumX = archive.I32(_maximumX);
+        _minimumY = archive.I32(_minimumY);
+        _maximumY = archive.I32(_maximumY);
+        _x = archive.I32(_x);
+        _y = archive.I32(_y);
+        _displayOn = archive.Boolean(_displayOn);
+        _sleeping = archive.Boolean(_sleeping);
+        if (_parameter is < 0 or > 65536 || _minimumX is < 0 or > 65535 || _maximumX is < 0 or > 65535
+            || _minimumY is < 0 or > 65535 || _maximumY is < 0 or > 65535
+            || _x is < 0 or > 65535 || _y is < 0 or > 65535)
+        {
+            throw new InvalidDataException("Invalid LCD controller state.");
+        }
+        if (_parameter is < 0 or > 65536
+            || new[] { _minimumX, _maximumX, _minimumY, _maximumY, _x, _y }.Any(value => value is < 0 or > 65536))
+        {
+            throw new InvalidDataException("Invalid LCD controller state.");
+        }
+    }
+}

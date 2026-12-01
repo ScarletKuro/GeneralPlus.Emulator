@@ -22,10 +22,11 @@ internal static class SaveContainer
     }
 
     public static byte[] Encode(ReadOnlySpan<byte> original, ReadOnlySpan<byte> flash,
-        ReadOnlySpan<byte> rtc, ReadOnlySpan<byte> checkpoint, long? hostSeconds)
+        ReadOnlySpan<byte> rtc, ReadOnlySpan<byte> checkpoint, long? hostSeconds, ReadOnlySpan<byte> sourceHash = default)
     {
         if (flash.Length != original.Length || !SpiFlash.IsSupportedCapacity(original.Length)
-            || rtc.Length != RtcSize || checkpoint.Length > Gpl951xx.MaximumCheckpointSize || hostSeconds < 0)
+            || rtc.Length != RtcSize || checkpoint.Length > Gpl951xx.MaximumCheckpointSize || hostSeconds < 0
+            || !sourceHash.IsEmpty && sourceHash.Length != DigestSize)
         {
             throw new InvalidDataException("Invalid save contents.");
         }
@@ -64,7 +65,7 @@ internal static class SaveContainer
         writer.Write(hostSeconds ?? -1);
         writer.Write(checkpoint.Length);
         writer.Write(checked((int)payload.Length));
-        writer.Write(SHA256.HashData(original));
+        writer.Write(sourceHash.IsEmpty ? SHA256.HashData(original) : sourceHash);
         writer.Flush();
         using (var compressed = new BrotliStream(output, CompressionLevel.Optimal, leaveOpen: true))
         {
@@ -76,7 +77,7 @@ internal static class SaveContainer
         return output.ToArray();
     }
 
-    public static SaveContents Read(string path, ReadOnlySpan<byte> original)
+    public static SaveContents Read(string path, ReadOnlySpan<byte> original, ReadOnlySpan<byte> sourceHash = default)
     {
         int maximumPayload = RtcSize + original.Length + original.Length / SectorSize * sizeof(int)
             + Gpl951xx.MaximumCheckpointSize;
@@ -104,7 +105,8 @@ internal static class SaveContainer
         int checkpointLength = reader.ReadInt32();
         int payloadLength = reader.ReadInt32();
         byte[] romHash = reader.ReadBytes(DigestSize);
-        if (romLength != original.Length || !CryptographicOperations.FixedTimeEquals(SHA256.HashData(original), romHash))
+        ReadOnlySpan<byte> expectedHash = sourceHash.IsEmpty ? SHA256.HashData(original) : sourceHash;
+        if (romLength != original.Length || !CryptographicOperations.FixedTimeEquals(expectedHash, romHash))
         {
             throw new InvalidDataException("Save does not match the original ROM. Supply the ROM used to create it.");
         }

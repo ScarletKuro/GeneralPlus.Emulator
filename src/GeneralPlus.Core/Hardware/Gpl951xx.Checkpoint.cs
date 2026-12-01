@@ -9,16 +9,19 @@ namespace GeneralPlus.Core.Hardware;
 public sealed partial class Gpl951xx
 {
     public const int CheckpointHeaderSize = 44;
-    public const int MaximumCheckpointSize = 1024 * 1024;
+    public const int MaximumCheckpointSize = 2 * 1024 * 1024;
+
+    private uint CheckpointVersion => PixelWidth == 128 && PixelHeight == 128 && _lcd is null ? 2u : 3u;
 
     public byte[] CreateCheckpoint()
     {
         using var payload = new SessionArchive();
-        ArchiveState(payload, 2);
+        uint version = CheckpointVersion;
+        ArchiveState(payload, version);
         byte[] state = payload.ToArray();
         var file = new byte[CheckpointHeaderSize + state.Length];
         "CHIIRESM"u8.CopyTo(file);
-        BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(8), 2);
+        BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(8), version);
         BinaryPrimitives.WriteUInt64LittleEndian(file.AsSpan(12), _romIdentity);
         BinaryPrimitives.WriteUInt64LittleEndian(file.AsSpan(20), PersistenceHash.Compute(Bus.Flash.Data.Span));
         BinaryPrimitives.WriteUInt64LittleEndian(file.AsSpan(28), (ulong)state.Length);
@@ -30,7 +33,8 @@ public sealed partial class Gpl951xx
     public bool TryRestoreCheckpoint(ReadOnlySpan<byte> file, out string? error)
     {
         using var backupArchive = new SessionArchive();
-        ArchiveState(backupArchive, 2);
+        uint backupVersion = CheckpointVersion;
+        ArchiveState(backupArchive, backupVersion);
         byte[] backup = backupArchive.ToArray();
         ushort[]? bootRom = BootMode == BootMode.ReferenceRom ? _memory[0x8000..0x9000] : null;
         error = null;
@@ -46,7 +50,7 @@ public sealed partial class Gpl951xx
             }
 
             uint version = BinaryPrimitives.ReadUInt32LittleEndian(file[8..]);
-            if (version is not (1 or 2))
+            if (version is not (1 or 2 or 3))
             {
                 throw new InvalidDataException("Session version is incompatible.");
             }
@@ -105,7 +109,7 @@ public sealed partial class Gpl951xx
         catch (Exception exception) when (exception is IOException or InvalidDataException or ArgumentException or OverflowException)
         {
             using var rollback = new SessionArchive(backup);
-            ArchiveState(rollback, 2);
+            ArchiveState(rollback, backupVersion);
             error = exception.Message;
             return false;
         }
@@ -113,6 +117,17 @@ public sealed partial class Gpl951xx
 
     private void ArchiveState(SessionArchive archive, uint version)
     {
+        if (version >= 3)
+        {
+            int width = archive.I32(PixelWidth);
+            int height = archive.I32(PixelHeight);
+            bool externalLcd = archive.Boolean(UsesExternalLcd);
+            ConfigureDisplay(width, height, externalLcd);
+        }
+        else if (PixelWidth != 128 || PixelHeight != 128 || _lcd is not null)
+        {
+            ConfigureDisplay(128, 128);
+        }
         if (_sound is not SpgSoundProcessor sound)
         {
             throw new NotSupportedException("Checkpoints require the reference SPG sound processor.");
@@ -173,6 +188,10 @@ public sealed partial class Gpl951xx
         {
             state.IrqShiftBuffer = archive.U32(state.IrqShiftBuffer);
             state.FiqShiftBuffer = archive.U32(state.FiqShiftBuffer);
+        }
+        if (version >= 3)
+        {
+            _lcd?.Archive(archive);
         }
     }
 }

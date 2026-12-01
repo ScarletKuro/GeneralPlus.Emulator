@@ -44,7 +44,7 @@ internal sealed partial class EmulatorWindow
     {
         lock (_emulation.Gate)
         {
-            if (_session is null || !_controls.HasFinger)
+            if (_session is null || !_controls.HasDirections)
             {
                 return;
             }
@@ -90,8 +90,7 @@ internal sealed partial class EmulatorWindow
             _controls = _profiles.Resolve(game, _options.Controls);
             if (_session is not null)
             {
-                Array.Fill(Machine.Buttons, ushort.MaxValue);
-                _controls.Release(Machine);
+                _controls.ConfigureHardware(Machine);
             }
             ConfigureSwordControls();
             foreach ((string key, ToolStripMenuItem item) in _controlsItems)
@@ -120,10 +119,17 @@ internal sealed partial class EmulatorWindow
             _fingerHelp.Text = $"Drag here, or hold {_bindings.Describe("finger.contact")} and use direction keys.\n"
                 + $"Hold contact + {_bindings.Describe("direction.up")} at a doorway to enter.\n"
                 + "Release your finger to use the primary buttons.";
+            _fingerPad.AccessibleName = _controls.HasFinger ? "Finger joystick" : "Joystick";
+            if (!_controls.HasFinger && _controls.HasDirections)
+            {
+                _fingerHelp.Text = "Drag here, or use the direction keys.\n"
+                    + $"Left: {_bindings.Describe("direction.left")} · Right: {_bindings.Describe("direction.right")}\n"
+                    + $"Up: {_bindings.Describe("direction.up")} · Down: {_bindings.Describe("direction.down")}";
+            }
             if (_fingerPanel is not null && _bottomPanel is not null)
             {
-                bool show = _controls.HasFinger || _controls.HasSword;
-                _fingerPanel.Visible = _controls.HasFinger;
+                bool show = _controls.HasDirections || _controls.HasSword;
+                _fingerPanel.Visible = _controls.HasDirections;
                 _bottomPanel.Height = show ? 206 : 112;
                 if (_fingerVisible != show)
                 {
@@ -131,6 +137,12 @@ internal sealed partial class EmulatorWindow
                     MinimumSize = new Size(MinimumSize.Width, MinimumSize.Height + delta);
                     ClientSize = new Size(ClientSize.Width, ClientSize.Height + delta);
                     _fingerVisible = show;
+                }
+                if (_controls.Definition.Display.Width > 128 || _controls.Definition.Display.Height > 128)
+                {
+                    ClientSize = new Size(
+                        Math.Max(ClientSize.Width, _controls.Definition.Display.Width * 2 + 24),
+                        Math.Max(ClientSize.Height, _controls.Definition.Display.Height * 2 + _bottomPanel.Height + 80));
                 }
             }
             if (_controlHelp is not null)
