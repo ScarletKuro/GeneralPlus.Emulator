@@ -12,5 +12,7 @@
     <Compile Include="../../src/GeneralPlus.Desktop/Profiles/*.cs" Link="Frontend/Profiles/%(Filename)%(Extension)" />
     <Content Include="../../profiles/*.json" Link="profiles/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../src/GeneralPlus.Desktop/SwordInput.cs" Link="Frontend/SwordInput.cs" />
+    <Compile Include="../../src/GeneralPlus.Desktop/MotionInput.cs" Link="Frontend/MotionInput.cs" />
+    <Compile Include="../../src/GeneralPlus.Desktop/RotaryInput.cs" Link="Frontend/RotaryInput.cs" />
   </ItemGroup>
 </Project>

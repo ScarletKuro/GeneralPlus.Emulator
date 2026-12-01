@@ -8,6 +8,7 @@ try
         SoundTests.Run();
         HandheldControlsTests.Run();
         SwordInputTests.Run();
+        AccessoryInputTests.Run();
         ProfileTests.Run();
         return 0;
     }
@@ -60,6 +61,7 @@ try
     IndependentBootTests.Run();
     HandheldControlsTests.Run();
     SwordInputTests.Run();
+    AccessoryInputTests.Run();
     ProfileTests.Run();
     if (args.Length is >= 1 and <= 6)
     {

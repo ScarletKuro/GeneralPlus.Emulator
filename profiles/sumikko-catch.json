@@ -2,12 +2,26 @@
   "id": "sumikko-catch",
   "name": "Sumikko Catch",
   "romSha1": ["F79862D27152CFF8F96151C672D9762A3897A593"],
+  "portDefaults": { "A": 24 },
   "buttons": {
-    "A": [{ "port": "B", "bit": 1, "activeLow": true }],
-    "B": [{ "port": "B", "bit": 2, "activeLow": true }],
-    "C": [{ "port": "B", "bit": 3, "activeLow": true }],
-    "D": [{ "type": "powerKey" }, { "port": "F", "bit": 14, "activeLow": false }]
+    "A": [{ "port": "A", "bit": 1, "activeLow": false }],
+    "B": [{ "type": "powerKey" }, { "port": "F", "bit": 14, "activeLow": false }],
+    "C": [{ "port": "A", "bit": 2, "activeLow": false }],
+    "D": [{ "port": "E", "bit": 6, "activeLow": false }]
   },
-  "labels": { "A": "Button A", "B": "Button B", "C": "Button C", "D": "Power" },
-  "help": "Hold Power to start, then release it before using the three buttons."
+  "labels": { "A": "Select", "B": "OK / Power", "C": "Back", "D": "Tool touch" },
+  "help": "Hold OK to start. Select a tool with 1/2/3; 0 removes it. Hold Tool touch to interact.",
+  "selector": {
+    "name": "Tool",
+    "pins": [
+      { "port": "A", "bit": 3, "activeLow": true },
+      { "port": "A", "bit": 4, "activeLow": true }
+    ],
+    "choices": [
+      { "name": "None", "value": 0 },
+      { "name": "Tool 1", "value": 1 },
+      { "name": "Tool 2", "value": 2 },
+      { "name": "Tool 3", "value": 3 }
+    ]
+  }
 }

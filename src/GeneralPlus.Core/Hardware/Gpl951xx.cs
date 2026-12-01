@@ -97,6 +97,7 @@ public sealed partial class Gpl951xx
     public void Reset()
     {
         Bus.Reset();
+        ResetMotionBus();
         Video.Reset();
         Array.Fill(Pixels, 0xff000000u);
         Array.Clear(_timerPhases);

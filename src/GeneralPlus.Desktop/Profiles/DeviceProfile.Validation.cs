@@ -24,7 +24,8 @@ internal sealed partial class DeviceProfile
         }
         string[] directionNames = ["left", "right", "up", "down"];
         if (Directions is null || Directions.Count != 0 && (Directions.Count != 4
-            || directionNames.Any(direction => !Directions.ContainsKey(direction)) || Finger is not null))
+                || directionNames.Any(direction => !Directions.ContainsKey(direction))
+                || Finger is not null || Motion is not null || Rotary is not null || Selector is not null))
         {
             throw new InvalidDataException("Joystick directions must contain left, right, up and down, without a finger controller.");
         }
@@ -102,7 +103,40 @@ internal sealed partial class DeviceProfile
                 }
             }
         }
-        if (new[] { Finger is not null, Microphone is not null, Sword is not null }.Count(value => value) > 1)
+        if (Motion is not null)
+        {
+            ValidateSignals([Motion.Clock, Motion.Data]);
+            if (Motion.Sensor != "sh3001" || Motion.Address is < 8 or > 0x77
+                || Motion.Clock.Type != "gpio" || Motion.Data.Type != "gpio"
+                || Motion.Clock.ActiveLow != false || Motion.Data.ActiveLow != false)
+            {
+                throw new InvalidDataException("Invalid SH3001 sensor or I²C wiring.");
+            }
+        }
+        if (Rotary is not null)
+        {
+            ValidateSignals(Rotary.Pins);
+            if (Rotary.Pins.Length != 2 || Rotary.Pins.Any(pin => pin.Type != "gpio")
+                || Rotary.TransitionsPerSecond is < 1 or > 48000)
+            {
+                throw new InvalidDataException("A rotary encoder requires two GPIO pins and a valid transition rate.");
+            }
+        }
+        if (Selector is not null)
+        {
+            ValidateSignals(Selector.Pins);
+            if (string.IsNullOrWhiteSpace(Selector.Name) || Selector.Pins.Length > 4
+                || Selector.Pins.Any(pin => pin.Type != "gpio") || Selector.Choices is null
+                || Selector.Choices.Length is < 1 or > 4 || Selector.Choices[0]?.Value != 0
+                || Selector.Choices.Any(choice => choice is null || string.IsNullOrWhiteSpace(choice.Name)
+                    || choice.Value < 0 || choice.Value >= 1 << Selector.Pins.Length)
+                || Selector.Choices.Select(choice => choice.Value).Distinct().Count() != Selector.Choices.Length)
+            {
+                throw new InvalidDataException("Invalid accessory identity contacts or choices.");
+            }
+        }
+        if (new[] { Finger is not null, Microphone is not null, Sword is not null,
+            Motion is not null, Rotary is not null, Selector is not null }.Count(value => value) > 1)
         {
             throw new InvalidDataException("This frontend supports one accessory controller per profile.");
         }
@@ -124,6 +158,18 @@ internal sealed partial class DeviceProfile
         if (Sword is not null)
         {
             allSignals = allSignals.Concat(Sword.IdentityPins).Concat(Sword.EncoderPins);
+        }
+        if (Motion is not null)
+        {
+            allSignals = allSignals.Append(Motion.Clock).Append(Motion.Data);
+        }
+        if (Rotary is not null)
+        {
+            allSignals = allSignals.Concat(Rotary.Pins);
+        }
+        if (Selector is not null)
+        {
+            allSignals = allSignals.Concat(Selector.Pins);
         }
         foreach (InputSignal signal in allSignals)
         {

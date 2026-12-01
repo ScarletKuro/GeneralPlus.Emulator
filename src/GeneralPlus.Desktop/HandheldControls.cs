@@ -14,7 +14,10 @@ internal sealed class HandheldControls
     public string Name => Definition.Name;
     public int ButtonCount => _buttonIds.Length;
     public bool HasFinger => Definition.Finger is not null;
-    public bool HasDirections => HasFinger || Definition.Directions.Count != 0;
+    public bool HasDirections => HasFinger || HasMotion || HasRotary || Definition.Directions.Count != 0;
+    public bool HasMotion => Definition.Motion is not null;
+    public bool HasRotary => Definition.Rotary is not null;
+    public bool HasSelector => Definition.Selector is not null;
     public bool HasSword => Definition.Sword is not null;
     public bool HasMicrophone => Definition.Microphone is not null;
     public static HandheldControls Default => DeviceProfileCatalog.Default.Fallback;
@@ -67,7 +70,7 @@ internal sealed class HandheldControls
 
     public void SetDirection(Gpl951xx machine, int direction, bool down)
     {
-        if (HasDirections && direction >= 0 && direction < DirectionNames.Length)
+        if (!HasMotion && !HasRotary && HasDirections && direction >= 0 && direction < DirectionNames.Length)
         {
             Dictionary<string, InputSignal[]> directions = Definition.Finger?.Directions ?? Definition.Directions;
             Apply(machine, directions[DirectionNames[direction]], down);
@@ -81,6 +84,15 @@ internal sealed class HandheldControls
         machine.ConfigureDisplaySync(sync is null ? -1 : sync.Port![0] - 'A', sync?.Bit ?? 0, sync?.ActiveLow ?? false);
         machine.Bus.Flash.ManufacturerId = Definition.Flash.ManufacturerId;
         machine.Bus.Flash.MemoryType = Definition.Flash.MemoryType;
+        if (Definition.Motion is MotionProfile motion)
+        {
+            machine.ConfigureMotionSensor(motion.Clock.Port![0] - 'A', motion.Clock.Bit!.Value,
+                motion.Data.Port![0] - 'A', motion.Data.Bit!.Value, motion.Address);
+        }
+        else
+        {
+            machine.DisconnectMotionSensor();
+        }
         Array.Fill(machine.Buttons, ushort.MaxValue);
         foreach ((string port, ushort value) in Definition.PortDefaults)
         {

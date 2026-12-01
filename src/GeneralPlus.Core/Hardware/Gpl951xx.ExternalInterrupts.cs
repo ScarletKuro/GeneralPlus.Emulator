@@ -7,7 +7,7 @@ public sealed partial class Gpl951xx
     {
         int source;
         ushort pin;
-        if (port == 0 && (_memory[0x7865] & 4) != 0)
+        if (port is 0 or 4 && (_memory[0x7865 + port * 8] & 4) != 0)
         {
             source = 0;
             pin = 1;

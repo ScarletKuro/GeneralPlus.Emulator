@@ -79,6 +79,8 @@ internal sealed class KeyboardBindings
         return action is "finger.contact" or "direction.left" or "direction.right" or "direction.up" or "direction.down"
             or "microphone" or "sword.hold" or "sword.increase" or "sword.decrease"
             or "sword.select.1" or "sword.select.2" or "sword.select.3"
+            or "motion.shake" or "motion.throw"
+            or "selector.select.0" or "selector.select.1" or "selector.select.2" or "selector.select.3"
             or "app.pause" or "app.save" or "app.coldBoot" or "app.mute" or "app.openRom" or "app.exit";
     }
 

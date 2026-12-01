@@ -127,8 +127,10 @@ public sealed partial class Gpl951xx
             // Data and buffer writes update the same output latch. Data reads
             // sample pins; buffer reads return the programmed latch.
             _memory[address + 1] = value;
+            UpdateMotionBus(address);
             return;
         }
+        UpdateMotionBus(address);
         if (address >= 0x7b80 && address <= 0x7b9f)
         {
             RequireSound().WriteControl(address - 0x7b80, value);

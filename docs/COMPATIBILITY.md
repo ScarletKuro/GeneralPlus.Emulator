@@ -22,6 +22,7 @@ Names identify devices and software for compatibility purposes. This project is 
 | Sumikko Gurashi DX (both listed revisions) | `sumikko-dx` |
 | Sumikko Catch | `sumikko-catch` |
 | Sumikko Gacha | `sumikko-gacha` |
+| Mecha Nage! Monster Ball | `monster-ball-mecha-nage` |
 
 Select a profile from the **Controls** menu if automatic selection does not match your image. The following instructions use the default keyboard bindings. See [input configuration](INPUT_PROFILES.md) to remap them.
 
@@ -51,6 +52,19 @@ Both independent and reference BIOS modes have been checked through startup, int
 
 ### Additional handhelds
 
-The additional handheld fingerprints also match the GPL951xx MAME driver. They have separate board profiles; sharing the default profile gives incorrect input levels or missing controls. Their current checks cover startup and setup screens in both BIOS modes. Accessory-driven gameplay is still under investigation, including the Catch sticks, Gacha crank, and Mecha Nage motion sensor. This is separate from the arcade gameplay checks above.
+The additional handheld fingerprints also match the GPL951xx MAME driver. They have separate board profiles; sharing the default profile gives incorrect input levels or missing controls. These checks are separate from the arcade gameplay checks above:
 
-Monster Ball's cold initialization can take several seconds: keep OK held through it. Sumikko Catch and Gacha expose a separate Power button on V; hold it to start. DX exposes all four GPIO buttons on Z/X/C/V. Gacha supplies the display synchronization input its firmware waits on, and the internal battery ADC reports an emulated supply instead of zero volts.
+| Software | Bounded checks in both BIOS modes |
+| --- | --- |
+| Gachitto Get Monster Ball / Go | Startup and open-lid prompt |
+| Pokémon to Issho! Monster Ball | Startup and room screen |
+| Sumikko Gurashi DX, both revisions | Date/time setup and running hide-and-seek minigame |
+| Sumikko Gacha | Date/time/birthday setup, crank operation and a character reward |
+| Sumikko Catch | Startup and date entry; progression beyond setup remains unresolved |
+| Mecha Nage | SH3001 initialization, strap/title screens and early interaction; full motion calibration and capture gameplay remain unverified |
+
+Disk save/resume restored exact checkpoint bytes for all eight images in both BIOS modes. These results do not establish complete handheld playability. Catch tool interaction, camera features, sensor timing and Mecha Nage's slow cold startup remain experimental.
+
+Monster Ball's cold initialization can take several seconds: keep OK held through it. Catch combines power and OK on X, while Gacha exposes Power separately on V. DX exposes all four GPIO buttons on Z/X/C/V. On a setup confirmation screen, select Yes before confirming; confirming the default No returns to editing. Gacha supplies the display synchronization input its firmware waits on, and the internal battery ADC reports an emulated supply instead of zero volts.
+
+For Gacha, hold Left or drag the pad left to turn its handle. Mecha Nage exposes tilt on the direction pad, Shake on B and Throw on N; gestures are approximate sensor inputs. Catch exposes three provisional tool identities through the dropdown or 1/2/3, with 0 for no tool and V for tool touch. These accessory controls are implemented independently of the game firmware and still require broader gameplay validation.

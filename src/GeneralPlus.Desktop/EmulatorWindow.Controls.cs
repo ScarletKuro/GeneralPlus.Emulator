@@ -28,7 +28,13 @@ internal sealed partial class EmulatorWindow
         };
         _fingerPanel.Controls.Add(_fingerPad);
         _fingerPanel.Controls.Add(_fingerHelp);
-        _fingerPad.FingerHeld += down => SetInput(3, 8, down);
+        _fingerPad.FingerHeld += down =>
+        {
+            if (_controls.HasFinger)
+            {
+                SetInput(3, 8, down);
+            }
+        };
         _fingerPad.DirectionsChanged += mask =>
         {
             for (int direction = 0; direction < 4; direction++)
@@ -57,6 +63,11 @@ internal sealed partial class EmulatorWindow
                 _directionSources[direction] &= ~source;
             }
             _controls.SetDirection(Machine, direction, _directionSources[direction] != 0);
+            _motion?.SetDirection(direction, _directionSources[direction] != 0);
+            if (_rotary is not null)
+            {
+                _rotary.Direction = (_directionSources[1] != 0 ? 1 : 0) - (_directionSources[0] != 0 ? 1 : 0);
+            }
         }
     }
 
@@ -93,6 +104,8 @@ internal sealed partial class EmulatorWindow
                 _controls.ConfigureHardware(Machine);
             }
             ConfigureSwordControls();
+            ConfigureMotionControls();
+            ConfigureSelectorControls();
             foreach ((string key, ToolStripMenuItem item) in _controlsItems)
             {
                 item.Checked = key.Equals(_options.Controls, StringComparison.OrdinalIgnoreCase);
@@ -126,11 +139,29 @@ internal sealed partial class EmulatorWindow
                     + $"Left: {_bindings.Describe("direction.left")} · Right: {_bindings.Describe("direction.right")}\n"
                     + $"Up: {_bindings.Describe("direction.up")} · Down: {_bindings.Describe("direction.down")}";
             }
+            if (_controls.HasMotion)
+            {
+                _fingerPad.AccessibleName = "Tilt controller";
+                _fingerHelp.Text = "Drag here or use arrow keys to tilt.\n"
+                    + "Release directions to hold the device still.\n"
+                    + "Use Shake and Throw for motion gestures.";
+            }
+            else if (_controls.HasRotary)
+            {
+                _fingerPad.AccessibleName = "Crank controller";
+                _fingerHelp.Text = "Hold Left or Right, or drag horizontally,\n"
+                    + "to turn the crank. Release to stop.";
+            }
             if (_fingerPanel is not null && _bottomPanel is not null)
             {
-                bool show = _controls.HasDirections || _controls.HasSword;
+                bool show = _controls.HasDirections || _controls.HasSword || _controls.HasSelector;
                 _fingerPanel.Visible = _controls.HasDirections;
                 _bottomPanel.Height = show ? 206 : 112;
+                if (_controls.HasMotion)
+                {
+                    MinimumSize = new Size(Math.Max(MinimumSize.Width, 600), MinimumSize.Height);
+                    ClientSize = new Size(Math.Max(ClientSize.Width, 600), ClientSize.Height);
+                }
                 if (_fingerVisible != show)
                 {
                     int delta = show ? 94 : -94;

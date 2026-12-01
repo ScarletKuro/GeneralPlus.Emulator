@@ -19,7 +19,7 @@ internal static class InputConfigurationTests
         {
             Directory.Delete(directory, recursive: true);
         }
-        Console.WriteLine("PASS: custom desktop profile, remapped keys, overlapping holds and pause repeat suppression.");
+        Console.WriteLine("PASS: custom profiles, key holds, display sync, motion, rotary controls and tool selectors.");
     }
 
     private static void CheckWindow(string directory)
@@ -29,7 +29,8 @@ internal static class InputConfigurationTests
         File.WriteAllText(Path.Combine(profiles, "custom.json"), """
             {
               "id": "custom", "name": "Custom board", "isDefault": true,
-              "display": { "width": 320, "height": 240 },
+              "display": { "width": 320, "height": 240,
+                "syncPin": { "port": "A", "bit": 0, "activeLow": false } },
               "flash": { "manufacturerId": 200, "memoryType": 64 },
               "portDefaults": { "F": 4096 },
               "directions": {
@@ -44,6 +45,11 @@ internal static class InputConfigurationTests
               }
             }
             """);
+        foreach (string profile in new[] { "monster-ball-mecha-nage", "sumikko-gacha", "sumikko-catch" })
+        {
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "profiles", profile + ".json"),
+                Path.Combine(profiles, profile + ".json"));
+        }
         string bindings = Path.Combine(directory, "bindings.json");
         File.WriteAllText(bindings, """
             { "keyboard": { "button.A": ["Q", "W"], "button.B": ["R"], "direction.left": ["Left"], "app.pause": ["P"] } }
@@ -70,6 +76,7 @@ internal static class InputConfigurationTests
             && machine.Bus.Flash.ManufacturerId == 0xc8 && machine.Bus.Flash.MemoryType == 0x40,
             "The selected board configures its screen and flash chip before execution.");
         Expect(machine.Buttons[5] == 4096, "Board defaults must preserve the configured inactive strap levels.");
+        Expect((machine.Bus.Read(0x7860) & 1) == 0, "The selected display connects its synchronization pin.");
         Key("OnKeyDown", Keys.Left);
         Expect(machine.Buttons[5] == 4097, "A joystick direction works without a finger peripheral.");
         Key("OnKeyUp", Keys.Left);
@@ -100,6 +107,34 @@ internal static class InputConfigurationTests
         Expect(!paused, "Holding pause must toggle only once.");
         Key("OnKeyUp", Keys.P);
         Invoke("SetPaused", true);
+
+        SelectBoard("Sumikko Catch");
+        ComboBox selector = Descendants(window).OfType<ComboBox>()
+            .Single(control => control.AccessibleName == "Accessory selection");
+        Expect(selector.Visible && selector.Items.Count == 4, "Tool identities are available in the desktop selector.");
+        selector.SelectedIndex = 1;
+        Expect((machine.Buttons[0] & 0x18) == 0x10, "Selecting a tool drives its identity contacts.");
+        machine.Reset();
+        Expect((machine.Buttons[0] & 0x18) == 0x10, "A selected physical tool survives a processor reset.");
+
+        SelectBoard("Mecha Nage Monster Ball");
+        Key("OnKeyDown", Keys.Left);
+        machine.Advance(1000);
+        Expect(machine.MotionSensor?.ReadRegister(1) == 0xc0, "The desktop tilt pad drives the attached motion sensor.");
+        Key("OnKeyUp", Keys.Left);
+        machine.Advance(1000);
+        Expect(machine.MotionSensor?.ReadRegister(1) == 0 && machine.MotionSensor.ReadRegister(5) == 0x40,
+            "Releasing tilt restores a stationary one-g sample.");
+
+        SelectBoard("Sumikko Gacha");
+        Key("OnKeyDown", Keys.Left);
+        machine.Advance(1000);
+        Expect(machine.MotionSensor is null && (machine.Buttons[5] & 0x8000) == 0,
+            "Switching boards connects the rotary controller and disconnects the IMU.");
+        Key("OnKeyUp", Keys.Left);
+        ushort contact = machine.Buttons[5];
+        machine.Advance(100000);
+        Expect(machine.Buttons[5] == contact, "Releasing a crank key stops its contacts.");
         window.Close();
 
         Type bindingsType = desktop.GetType("GeneralPlus.Desktop.KeyboardBindings", true)!;
@@ -129,10 +164,27 @@ internal static class InputConfigurationTests
             Invoke(method, new KeyEventArgs(key));
         }
 
+        void SelectBoard(string name)
+        {
+            controls.DropDownItems.OfType<ToolStripMenuItem>().Single(item => item.Text == name).PerformClick();
+        }
+
         void Invoke(string method, object argument)
         {
             window.GetType().GetMethod(method, BindingFlags.NonPublic | BindingFlags.Instance)!
                 .Invoke(window, [argument]);
+        }
+    }
+
+    private static IEnumerable<Control> Descendants(Control parent)
+    {
+        foreach (Control child in parent.Controls)
+        {
+            yield return child;
+            foreach (Control descendant in Descendants(child))
+            {
+                yield return descendant;
+            }
         }
     }
 

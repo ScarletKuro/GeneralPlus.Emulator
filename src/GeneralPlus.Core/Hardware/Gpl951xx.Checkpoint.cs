@@ -11,7 +11,8 @@ public sealed partial class Gpl951xx
     public const int CheckpointHeaderSize = 44;
     public const int MaximumCheckpointSize = 2 * 1024 * 1024;
 
-    private uint CheckpointVersion => PixelWidth == 128 && PixelHeight == 128 && _lcd is null ? 2u : 3u;
+    private uint CheckpointVersion => MotionSensor is not null ? 4u
+        : PixelWidth == 128 && PixelHeight == 128 && _lcd is null ? 2u : 3u;
 
     public byte[] CreateCheckpoint()
     {
@@ -50,7 +51,7 @@ public sealed partial class Gpl951xx
             }
 
             uint version = BinaryPrimitives.ReadUInt32LittleEndian(file[8..]);
-            if (version is not (1 or 2 or 3))
+            if (version is not (1 or 2 or 3 or 4))
             {
                 throw new InvalidDataException("Session version is incompatible.");
             }
@@ -117,6 +118,14 @@ public sealed partial class Gpl951xx
 
     private void ArchiveState(SessionArchive archive, uint version)
     {
+        if (version >= 4)
+        {
+            ArchiveMotion(archive);
+        }
+        else
+        {
+            DisconnectMotionSensor();
+        }
         if (version >= 3)
         {
             int width = archive.I32(PixelWidth);

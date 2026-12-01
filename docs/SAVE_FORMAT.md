@@ -26,7 +26,7 @@ The uncompressed payload contains:
 
 Unchanged sectors are omitted. XOR differences retain zeros for unchanged bytes within a modified sector, allowing compression to remove that redundancy. Sectors restored to their original contents disappear from subsequent saves. Known SPI image scrambling is normalized before flash differences are calculated, while the header's ROM hash still identifies the original file byte for byte.
 
-The outer container version describes disk storage. Existing 128×128 tile/sprite sessions retain native checkpoint version 2. Sessions with other display dimensions or an external I80 LCD use checkpoint version 3, which adds display configuration and controller state. Version 1/2 imports remain supported. Checkpoint ROM and flash identity checks still apply.
+The outer container version describes disk storage. Existing 128×128 tile/sprite sessions retain native checkpoint version 2. Sessions with other display dimensions or an external I80 LCD use checkpoint version 3, which adds display configuration and controller state. An attached SH3001 sensor uses version 4: a sensor-presence flag, four signed 32-bit GPIO port/bit indices, an 8-bit I²C address, sensor registers/samples and the in-flight I²C transfer precede the version 3 payload. Versions 1–3 remain readable. Checkpoint ROM and flash identity checks still apply. The outer `.sav` format remains version 1 for every board and BIOS mode.
 
 Loading checks the ROM length and SHA-256, container digest, version, lengths, sector bounds and ordering before installing flash and RTC state. Decompression is bounded by the validated payload length. Checkpoint restoration remains an explicit operation, with its existing validation and rollback behavior.
 

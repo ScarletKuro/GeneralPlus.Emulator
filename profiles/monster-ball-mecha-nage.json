@@ -1,0 +1,17 @@
+{
+  "id": "monster-ball-mecha-nage",
+  "name": "Mecha Nage Monster Ball",
+  "romSha1": ["4B07CFCC92E6AF412AD0E5C9852B7075A15BD75C"],
+  "portDefaults": { "A": 65520 },
+  "buttons": {
+    "A": [{ "port": "A", "bit": 1, "activeLow": false }],
+    "B": [{ "port": "A", "bit": 0, "activeLow": false }],
+    "C": [{ "port": "A", "bit": 2, "activeLow": false }]
+  },
+  "labels": { "A": "Left", "B": "OK / Power", "C": "Right" },
+  "help": "Cold boot is slow: keep OK held until the strap prompt appears. Motion calibration support is experimental.",
+  "motion": {
+    "clock": { "port": "F", "bit": 13, "activeLow": false },
+    "data": { "port": "F", "bit": 14, "activeLow": false }
+  }
+}

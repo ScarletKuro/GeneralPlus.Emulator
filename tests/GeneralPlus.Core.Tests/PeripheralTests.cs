@@ -22,6 +22,17 @@ public sealed class PeripheralTests
     }
 
     [Fact]
+    public void PhysicalContactDefaultsDoNotCaptureHeldButtons()
+    {
+        var machine = SyntheticMachine.Create();
+        machine.SetButton(0, true, port: 1, firstBit: 1);
+        machine.SetInputDefault(0, 3, high: false);
+        machine.Reset();
+        Assert.Equal(0, machine.Buttons[0] & 8);
+        Assert.Equal(2, machine.Buttons[1] & 2);
+    }
+
+    [Fact]
     public void InternalAdcChannelsMeasureBandgapAndSupply()
     {
         var machine = SyntheticMachine.Create();
@@ -172,6 +183,20 @@ public sealed class PeripheralTests
         machine.SetButton(0, false, port: 0, firstBit: 0);
 
         Assert.Equal(1, machine.Bus.Read(0x78a0) & 3);
+        Assert.NotEqual(0u, machine.Cpu.State.PendingInterrupts & (1 << 3));
+        machine.Bus.Write(0x78a0, 1);
+        Assert.Equal(0u, machine.Cpu.State.PendingInterrupts & (1 << 3));
+    }
+
+    [Fact]
+    public void AlternateExternalInterruptInputUsesPortE()
+    {
+        var machine = SyntheticMachine.Create();
+        machine.SetButton(0, true, port: 4, firstBit: 0);
+        machine.Bus.Write(0x7885, 4);
+        machine.Bus.Write(0x78a6, 0x11);
+        machine.SetButton(0, false, port: 4, firstBit: 0);
+        Assert.Equal(1, machine.Bus.Read(0x78a0) & 1);
         Assert.NotEqual(0u, machine.Cpu.State.PendingInterrupts & (1 << 3));
         machine.Bus.Write(0x78a0, 1);
         Assert.Equal(0u, machine.Cpu.State.PendingInterrupts & (1 << 3));

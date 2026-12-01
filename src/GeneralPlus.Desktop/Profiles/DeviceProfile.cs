@@ -17,4 +17,7 @@ internal sealed partial class DeviceProfile
     public FingerProfile? Finger { get; init; }
     public MicrophoneProfile? Microphone { get; init; }
     public SwordProfile? Sword { get; init; }
+    public MotionProfile? Motion { get; init; }
+    public RotaryProfile? Rotary { get; init; }
+    public SelectorProfile? Selector { get; init; }
 }

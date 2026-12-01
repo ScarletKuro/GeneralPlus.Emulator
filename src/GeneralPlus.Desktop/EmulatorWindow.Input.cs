@@ -49,6 +49,11 @@ internal sealed partial class EmulatorWindow
             Array.Clear(_directionSources);
             _microphoneSources = 0;
             _sword?.Stop();
+            _motion?.Stop();
+            if (_rotary is not null)
+            {
+                _rotary.Direction = 0;
+            }
             if (_session is not null)
             {
                 _controls.Release(Machine);
@@ -162,6 +167,16 @@ internal sealed partial class EmulatorWindow
         if (action.StartsWith("sword.", StringComparison.Ordinal))
         {
             return HandleSwordAction(action);
+        }
+        if (_controls.HasMotion && action is "motion.shake" or "motion.throw")
+        {
+            StartMotionGesture(action == "motion.throw");
+            return true;
+        }
+        if (_controls.HasSelector && action.StartsWith("selector.select.", StringComparison.Ordinal))
+        {
+            SelectAccessory(action[^1] - '0');
+            return true;
         }
         switch (action)
         {

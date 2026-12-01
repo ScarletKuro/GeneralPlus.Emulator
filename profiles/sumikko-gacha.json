@@ -10,5 +10,11 @@
     "D": [{ "type": "powerKey" }]
   },
   "labels": { "A": "Select", "B": "Confirm", "C": "Back", "D": "Power" },
-  "help": "Hold Power for at least two seconds to start."
+  "help": "Hold Power to start. Hold Left or Right to turn the crank.",
+  "rotary": {
+    "pins": [
+      { "port": "E", "bit": 0, "activeLow": true },
+      { "port": "F", "bit": 15, "activeLow": true }
+    ]
+  }
 }

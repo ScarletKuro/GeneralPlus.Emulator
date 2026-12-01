@@ -24,6 +24,18 @@ public sealed partial class Gpl951xx
         levels.CopyTo(Buttons);
     }
 
+    /// <summary>Change one physical board contact without making held buttons reset defaults.</summary>
+    public void SetInputDefault(int port, int bit, bool high)
+    {
+        if (port is < 0 or > 5 || bit is < 0 or > 15)
+        {
+            throw new ArgumentOutOfRangeException(nameof(port));
+        }
+        ushort mask = (ushort)(1 << bit);
+        _inputDefaults[port] = high ? (ushort)(_inputDefaults[port] | mask) : (ushort)(_inputDefaults[port] & ~mask);
+        SetButton(0, !high, port, bit);
+    }
+
     /// <summary>Connect the display's vertical blank signal to a board GPIO, or pass -1 to disconnect.</summary>
     public void ConfigureDisplaySync(int port = -1, int bit = 0, bool activeLow = false)
     {
@@ -39,6 +51,10 @@ public sealed partial class Gpl951xx
     private ushort ReadInputPins(int port)
     {
         ushort levels = Buttons[port];
+        if (_motionBus?.PullDataLow == true && port == _motionDataPort)
+        {
+            levels &= (ushort)~(1 << _motionDataBit);
+        }
         if (port == _displaySyncPort)
         {
             bool blank = Cycles % FrameCycles > FrameCycles * 9 / 10;
