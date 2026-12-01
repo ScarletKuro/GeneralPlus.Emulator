@@ -50,6 +50,17 @@ To produce a TRX report:
 dotnet test --project tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj --configuration Release --report-trx --results-directory artifacts/core-tests
 ```
 
+## Game Traces and Speed
+
+Changes that should not alter emulated behaviour, such as refactors and performance work, can be checked against local game dumps. The [trace tool](tool/GeneralPlus.GameTrace/README.md) fingerprints RAM, video, audio and machine time after every emulated second and reports host time per emulated second:
+
+```powershell
+./scripts/trace-roms.ps1 -RomDirectory D:\Games -Boot D:\Firmware\gpl951.bin -Output artifacts/traces/before
+./scripts/trace-roms.ps1 -RomDirectory D:\Games -Boot D:\Firmware\gpl951.bin -Output artifacts/traces/after -Baseline artifacts/traces/before
+```
+
+Report real-time speed from these host times. Emulated-time checks alone cannot show whether the emulator keeps up.
+
 ## Regression and Desktop Checks
 
 The existing console harness provides synthetic regression checks and optional comparisons with externally supplied reference fixtures:
@@ -70,6 +81,12 @@ To include the Windows ROM-picker and boot-mode menu checks:
 
 ```powershell
 pwsh -File scripts/verify.ps1 -DesktopMenus
+```
+
+To also trace local game dumps, require real-time speed and optionally match a baseline:
+
+```powershell
+pwsh -File scripts/verify.ps1 -RomDirectory D:\Games -Boot D:\Firmware\gpl951.bin -TraceBaseline artifacts/traces/before
 ```
 
 The script writes generated output under `artifacts/`.

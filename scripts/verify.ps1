@@ -1,5 +1,12 @@
 #requires -Version 7.2
-param([switch]$DesktopMenus)
+param(
+    [switch]$DesktopMenus,
+    # Optional local game images: trace every game and enforce real-time speed.
+    [string]$RomDirectory,
+    [string]$Boot,
+    [string]$TraceBaseline,
+    [int]$MaxHostMs = 1000
+)
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path $PSScriptRoot -Parent
 Push-Location $repository
@@ -21,6 +28,17 @@ try {
             & dotnet $desktop (Join-Path $artifacts ('menu-' + [Guid]::NewGuid().ToString('N')))
             if ($LASTEXITCODE -ne 0) { throw 'Desktop menu checks failed.' }
         }
+    }
+    if ($RomDirectory) {
+        $traceArguments = @{
+            RomDirectory = $RomDirectory
+            Output = Join-Path $artifacts 'traces'
+            MaxHostMs = $MaxHostMs
+            NoBuild = $true
+        }
+        if ($Boot) { $traceArguments.Boot = $Boot }
+        if ($TraceBaseline) { $traceArguments.Baseline = $TraceBaseline }
+        & (Join-Path $PSScriptRoot 'trace-roms.ps1') @traceArguments
     }
 }
 finally {

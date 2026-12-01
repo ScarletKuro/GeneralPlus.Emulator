@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+namespace GeneralPlus.GameTrace;
+
+internal sealed class TraceOptions
+{
+    public string Rom { get; private set; } = "";
+    public string? Boot { get; private set; }
+    public int Seconds { get; private set; } = 20;
+    public string? Output { get; private set; }
+    public string? Expect { get; private set; }
+    public int? MaxHostMilliseconds { get; private set; }
+
+    public static TraceOptions Parse(string[] arguments)
+    {
+        var options = new TraceOptions();
+        for (int index = 0; index < arguments.Length; index++)
+        {
+            string option = arguments[index];
+            string Value()
+            {
+                if (++index >= arguments.Length)
+                {
+                    throw new ArgumentException($"Missing value for {option}.");
+                }
+                return arguments[index];
+            }
+
+            switch (option)
+            {
+                case "--rom":
+                    options.Rom = Value();
+                    break;
+                case "--boot":
+                    options.Boot = Value();
+                    break;
+                case "--seconds":
+                    options.Seconds = int.Parse(Value());
+                    if (options.Seconds <= 0)
+                    {
+                        throw new ArgumentException("Seconds must be positive.");
+                    }
+                    break;
+                case "--output":
+                    options.Output = Value();
+                    break;
+                case "--expect":
+                    options.Expect = Value();
+                    break;
+                case "--max-host-ms":
+                    options.MaxHostMilliseconds = int.Parse(Value());
+                    break;
+                default:
+                    throw new ArgumentException($"Unknown option: {option}.");
+            }
+        }
+        if (options.Rom.Length == 0)
+        {
+            throw new ArgumentException("--rom is required.");
+        }
+        return options;
+    }
+}

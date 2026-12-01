@@ -1,0 +1,34 @@
+# Emulation traces and speed
+
+Runs a game headlessly with a fixed input script and prints one line per emulated second: SHA-256 fingerprints of RAM plus the frame buffer and of the cumulative audio stream, the instruction and master-tick counts, and the host time that second took. Board wiring comes from the same device profiles the desktop uses.
+
+Two builds that produce identical fingerprints emulate identically: same CPU execution, interrupt timing, video and audio. Use this before and after a change that should not alter behaviour, such as a refactor or a performance optimization.
+
+## One game
+
+From the repository root, with the reference BIOS:
+
+```powershell
+dotnet run --project tool/GeneralPlus.GameTrace -c Release -- --rom "D:\Games\game.bin" --boot "D:\Firmware\gpl951.bin" --seconds 20 --output before.trace
+```
+
+Omit `--boot` for independent mode. Compare a later build against the recorded trace:
+
+```powershell
+dotnet run --project tool/GeneralPlus.GameTrace -c Release -- --rom "D:\Games\game.bin" --boot "D:\Firmware\gpl951.bin" --seconds 20 --expect before.trace
+```
+
+`--expect` stops at the first emulated second whose fingerprint differs. `--max-host-ms N` fails when any emulated second takes more than `N` ms of host time; 1000 means real time.
+
+Exit codes: 0 success, 1 invalid arguments or I/O failure, 2 trace mismatch, 3 slower than the budget, 4 the game cannot run in the requested mode (for example an arcade image without an SPI boot header in independent mode).
+
+## Every game in a folder
+
+`scripts/trace-roms.ps1` traces every `*.bin` below a folder in both modes and prints a status table:
+
+```powershell
+./scripts/trace-roms.ps1 -RomDirectory D:\Games -Boot D:\Firmware\gpl951.bin -Output artifacts/traces/before
+./scripts/trace-roms.ps1 -RomDirectory D:\Games -Boot D:\Firmware\gpl951.bin -Output artifacts/traces/after -Baseline artifacts/traces/before
+```
+
+Runs are sequential by default so the speed figures are meaningful. Pass `-ThrottleLimit 8` for faster trace comparisons when speed does not matter. `scripts/verify.ps1 -RomDirectory … -Boot …` adds the same step to the full verification, failing if any emulated second takes longer than real time (`-MaxHostMs`, default 1000).

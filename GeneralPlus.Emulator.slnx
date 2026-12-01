@@ -10,5 +10,6 @@
   </Folder>
   <Folder Name="/tool/">
     <Project Path="tool/GeneralPlus.SaveMigration/GeneralPlus.SaveMigration.csproj" />
+    <Project Path="tool/GeneralPlus.GameTrace/GeneralPlus.GameTrace.csproj" />
   </Folder>
 </Solution>
