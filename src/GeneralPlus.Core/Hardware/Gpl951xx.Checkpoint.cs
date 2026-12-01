@@ -40,7 +40,10 @@ public sealed partial class Gpl951xx
         }
         finally
         {
+            // Restored (or rolled back) state is complete at its own time.
+            _peripheralTime = Cycles;
             _cpuClockChanged = false;
+            UpdateBootRegionState();
             ScheduleNextEvent();
         }
     }

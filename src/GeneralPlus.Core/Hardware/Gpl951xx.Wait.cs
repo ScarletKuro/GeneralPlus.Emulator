@@ -12,7 +12,7 @@ public sealed partial class Gpl951xx
         SynchronizePeripherals();
         if (Sleeping)
         {
-            AdvancePeripherals(Math.Min(maximum, 1000));
+            AdvanceMachineTime(Math.Min(maximum, 1000));
         }
         else
         {
@@ -30,7 +30,7 @@ public sealed partial class Gpl951xx
         {
             // Interrupt lines change only at peripheral edges, so the stopped
             // CPU can skip directly to the next one.
-            AdvancePeripherals(Math.Min(maximum, TicksUntilNextEvent()));
+            AdvanceMachineTime(Math.Min(maximum, TicksUntilNextEvent()));
             entry = Cpu.SampleInterrupts(ignoreReturnDelay: true);
         }
         if (entry != 0)

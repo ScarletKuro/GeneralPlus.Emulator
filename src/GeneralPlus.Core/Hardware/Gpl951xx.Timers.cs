@@ -121,7 +121,14 @@ public sealed partial class Gpl951xx
                 continue;
             }
             ulong period = (65536UL - _memory[TimerPreload(timer)]) * TimebaseHz * TimerDivider(timer);
-            next = Math.Min(next, DivideUp(period - _timerPhases[timer], frequency));
+            ulong phase = _timerPhases[timer];
+            if (phase >= period)
+            {
+                // Reconfiguration shortened the period below the elapsed
+                // phase; the timer overflows on the next advance.
+                return 0;
+            }
+            next = Math.Min(next, DivideUp(period - phase, frequency));
         }
         return next;
     }

@@ -10,6 +10,8 @@ public sealed partial class Gpl951xx
         if (counterTimer >= 0
             && address == (counterTimer is 4 or 5 ? 0x7a2a + counterTimer - 4 : TimerBase(counterTimer) + 4))
         {
+            // Counters advance continuously between overflow edges.
+            CatchUpPeripherals();
             return ReadTimerCount(counterTimer);
         }
         if (address >= 0x7b80 && address <= 0x7b9f)
@@ -122,9 +124,11 @@ public sealed partial class Gpl951xx
 
     private void WritePeripheral(uint address, ushort old, ushort value)
     {
+        // The bus has already caught up peripheral state under the old value.
         WriteRegister(address, old, value);
-        // Writes can enable timers, change periods or select another clock,
-        // moving the next peripheral edge.
+        // Writes can change interrupt enables and sources, enable timers,
+        // change periods or select another clock, moving the next edge.
+        UpdateInterrupts();
         ScheduleNextEvent();
     }
 

@@ -69,6 +69,9 @@ public sealed partial class UnspCpu
 
     public uint ProgramCounter => ((State.Registers[REG_SR] & 63) << 16) | State.Registers[REG_PC];
 
+    /// <summary>Address of the most recently executed instruction.</summary>
+    internal uint InstructionAddress { get; private set; }
+
     public void SetProgramCounter(uint value)
     {
         State.Registers[REG_PC] = value & 65535;
@@ -157,6 +160,7 @@ public sealed partial class UnspCpu
     public void Reset()
     {
         _timingActive = false;
+        _interruptTimingActive = false;
         State = new()
         {
             Registers =
@@ -182,36 +186,32 @@ public sealed partial class UnspCpu
         _memoryWaits = 0;
         _interruptCycles = 0;
         _branchTaken = false;
+        // An exception leaves timing active; Reset clears it.
         _timingActive = true;
-        try
+        uint pc = ProgramCounter;
+        InstructionAddress = pc;
+        ushort op = ReadInstructionWord(pc);
+        _instructionTiming = BaseTimings[op];
+        if (_instructionTiming.Cycles == 0)
         {
-            ushort op = ReadInstructionWord();
-            _instructionTiming = BaseTimings[op];
-            if (_instructionTiming.Cycles == 0)
-            {
-                _instructionTiming.Cycles = MulsCycles(op);
-            }
-            else if (op == 0x9a98 && State.NestedInterrupts != 0)
-            {
-                _instructionTiming.Cycles = 3;
-            }
-            uint bankBefore = State.Bank;
-            add_lpc(1);
-            execute_one(op);
-            int cycles = FinishInstructionTiming(bankBefore);
-            _timingActive = false;
-            _deferInterruptSample = op == 0x9a98;
-            State.CycleBudget = -cycles;
-            if (sampleInterrupts)
-            {
-                cycles += SampleInterrupts();
-            }
-            return cycles;
+            _instructionTiming.Cycles = MulsCycles(op);
         }
-        finally
+        else if (op == 0x9a98 && State.NestedInterrupts != 0)
         {
-            _timingActive = false;
+            _instructionTiming.Cycles = 3;
         }
+        uint bankBefore = State.Bank;
+        SetProgramCounter(pc + 1);
+        execute_one(op);
+        int cycles = FinishInstructionTiming(bankBefore);
+        _timingActive = false;
+        _deferInterruptSample = op == 0x9a98;
+        State.CycleBudget = -cycles;
+        if (sampleInterrupts)
+        {
+            cycles += SampleInterrupts();
+        }
+        return cycles;
     }
 
     public void SetInterruptLine(int line, bool asserted)
@@ -253,42 +253,28 @@ public sealed partial class UnspCpu
         unimplemented_opcode(op);
     }
 
+    // Flags are computed arithmetically: ALU results vary between iterations,
+    // so conditional updates would mispredict on most instructions.
     private void update_nzsc(uint value, ushort r0, ushort r1)
     {
-        State.Registers[REG_SR] &= ~(UNSP_N | UNSP_Z | UNSP_S | UNSP_C);
-        if (Bit(value, 16) != Bit((r0 ^ r1), 15))
-        {
-            State.Registers[REG_SR] |= UNSP_S;
-        }
-
-        if ((Bit(value, 15)) != 0)
-        {
-            State.Registers[REG_SR] |= UNSP_N;
-        }
-
-        if ((ushort)value == 0)
-        {
-            State.Registers[REG_SR] |= UNSP_Z;
-        }
-
-        if ((Bit(value, 16)) != 0)
-        {
-            State.Registers[REG_SR] |= UNSP_C;
-        }
+        uint carry = Bit(value, 16);
+        uint sign = carry ^ Bit(r0 ^ r1, 15);
+        uint negative = Bit(value, 15);
+        uint zero = (ushort)value == 0 ? 1u : 0u;
+        State.Registers[REG_SR] = (State.Registers[REG_SR] & ~(UNSP_N | UNSP_Z | UNSP_S | UNSP_C))
+            | (negative << UNSP_N_SHIFT)
+            | (zero << UNSP_Z_SHIFT)
+            | (sign << UNSP_S_SHIFT)
+            | (carry << UNSP_C_SHIFT);
     }
 
     private void update_nz(uint value)
     {
-        State.Registers[REG_SR] &= ~(UNSP_N | UNSP_Z);
-        if ((value & 0x8000) != 0)
-        {
-            State.Registers[REG_SR] |= UNSP_N;
-        }
-
-        if ((ushort)value == 0)
-        {
-            State.Registers[REG_SR] |= UNSP_Z;
-        }
+        uint negative = Bit(value, 15);
+        uint zero = (ushort)value == 0 ? 1u : 0u;
+        State.Registers[REG_SR] = (State.Registers[REG_SR] & ~(UNSP_N | UNSP_Z))
+            | (negative << UNSP_N_SHIFT)
+            | (zero << UNSP_Z_SHIFT);
     }
 
     private void Push(uint value, ref uint reg)
@@ -899,14 +885,30 @@ public sealed partial class UnspCpu
 
     // license:GPL-2.0+
     // copyright-holders:Segher Boessenkool, Ryan Holtz, David Haywood
-    private void execute_jumps(ushort op)
+    // Condition (opcode bits 15..12) by flag state (SR bits 9..6: N Z S C).
+    private static readonly bool[] JumpConditions = CreateJumpConditionTable();
+
+    private static bool[] CreateJumpConditionTable()
     {
-        uint flags = State.Registers[REG_SR];
+        var table = new bool[256];
+        for (int condition = 0; condition < 16; condition++)
+        {
+            for (int flags = 0; flags < 16; flags++)
+            {
+                uint sr = (uint)flags << UNSP_C_SHIFT;
+                table[condition << 4 | flags] = JumpCondition(condition, sr);
+            }
+        }
+        return table;
+    }
+
+    private static bool JumpCondition(int condition, uint flags)
+    {
         bool carry = (flags & Carry) != 0;
         bool zero = (flags & Zero) != 0;
         bool sign = (flags & Sign) != 0;
         bool negative = (flags & Negative) != 0;
-        _branchTaken = (op >> 12) switch
+        return condition switch
         {
             0 => !carry,
             1 => carry,
@@ -925,6 +927,12 @@ public sealed partial class UnspCpu
             14 => true,
             _ => false
         };
+    }
+
+    private void execute_jumps(ushort op)
+    {
+        uint flags = (State.Registers[REG_SR] >> UNSP_C_SHIFT) & 15;
+        _branchTaken = JumpConditions[(op >> 12) << 4 | (int)flags];
         if (_branchTaken)
         {
             uint displacement = (uint)(op & 0x3f);

@@ -5,26 +5,56 @@ namespace GeneralPlus.Core.Hardware;
 /// Event scheduling between the CPU and the peripherals.
 /// </summary>
 /// <remarks>
-/// Peripheral state changes only at discrete edges: timer and timebase
-/// expiries, audio sample clocks, display blanking edges and RTC flag edges.
-/// Between edges the CPU runs ahead, accumulating cycles that have not yet
-/// been applied to the peripherals. Peripherals are brought up to date when
-/// the CPU crosses the next edge, and before every peripheral register
-/// access, so firmware observes exactly the same peripheral time as when
-/// peripherals are advanced after every instruction. Interrupt lines change
-/// only at edges or register writes, which keeps interrupt sampling exact.
+/// <para>
+/// Peripheral register contents and interrupt lines change only at discrete
+/// edges (timer and timebase expiries, audio sample clocks, display blanking
+/// edges, RTC flag edges) and on register writes. The CPU runs ahead until it
+/// crosses the next edge, accumulating cycles that have not yet been applied
+/// as machine time.
+/// </para>
+/// <para>
+/// Two levels of synchronization keep firmware-visible timing exact:
+/// </para>
+/// <list type="bullet">
+/// <item>Machine time (<see cref="Cycles"/>) is brought up to date before
+/// every peripheral register access, and any edge reached is processed.
+/// Between edges this only converts pending cycles to master ticks.</item>
+/// <item>Continuous peripheral state (timer phases, the RTC counter, display
+/// phase) trails machine time and is caught up only when it is needed: at an
+/// edge, before a register write, or before reading a timer counter. Until
+/// the next edge it changes no register contents, so polled flags remain
+/// exact while catch-up stays off the hot path.</item>
+/// </list>
+/// <para>
+/// Firmware therefore observes the same peripheral time and interrupt timing
+/// as when every peripheral is advanced after each instruction.
+/// </para>
 /// </remarks>
 public sealed partial class Gpl951xx
 {
-    // CPU cycles executed since peripherals were last synchronized, measured
-    // at the clock frequency held in _cpuClockDenominator.
+    // CPU cycles executed but not yet converted to machine time, measured at
+    // the clock frequency held in _cpuClockDenominator.
     private long _pendingCpuCycles;
-    // CPU cycles after which pending time reaches the next scheduled edge.
+    // CPU cycles, counted from the last time update, that reach the next edge.
     private long _cpuCycleBudget;
+    // Machine time of the next edge, and the time continuous peripheral state
+    // has been advanced to. No edge lies between _peripheralTime and Cycles.
+    private ulong _nextEventTime;
+    private ulong _peripheralTime;
     // Set when firmware writes a clock register; the new frequency applies
     // after the instruction that performed the write.
     private bool _cpuClockChanged;
     private bool _executingInstruction;
+    // Independent boot without BIOS contents cannot service calls into the
+    // boot region. The CPU cannot write that region, so this changes only on
+    // reset or checkpoint restore.
+    private bool _bootRegionEmpty;
+
+    private void UpdateBootRegionState()
+    {
+        _bootRegionEmpty = BootMode == BootMode.Independent
+            && _memory.AsSpan(0x8000, 4096).IndexOfAnyExcept((ushort)0) < 0;
+    }
 
     /// <summary>Execute one instruction and bring peripherals up to the current time.</summary>
     public void StepInstruction()
@@ -42,38 +72,36 @@ public sealed partial class Gpl951xx
     public void Advance(ulong count)
     {
         SynchronizePeripherals();
-        AdvancePeripherals(count);
+        AdvanceMachineTime(count);
         ScheduleNextEvent();
     }
 
     private void ExecuteInstruction()
     {
-        uint pc = Cpu.ProgramCounter;
-        if (BootMode == BootMode.Independent && pc >= 0x8000 && pc < 0x9000
-            && _memory.AsSpan(0x8000, 4096).IndexOfAnyExcept((ushort)0) < 0)
+        if (_bootRegionEmpty)
         {
-            throw new NotSupportedException($"Independent BIOS has no runtime service at word address {pc:x4}. "
-                + "Use the reference ROM mode for software that requires vendor BIOS services.");
-        }
-        Instructions++;
-        if (pc >= 0x9000)
-        {
-            RomInstructions++;
+            uint pc = Cpu.ProgramCounter;
+            if (pc >= 0x8000 && pc < 0x9000)
+            {
+                throw new NotSupportedException($"Independent BIOS has no runtime service at word address {pc:x4}. "
+                    + "Use the reference ROM mode for software that requires vendor BIOS services.");
+            }
         }
 
         // Read the result first: register accesses during the instruction
-        // synchronize peripherals and reset the pending count.
-        int cycles;
+        // update machine time and reset the pending count.
+        // A faulting instruction leaves the machine unusable until Reset,
+        // which clears this flag.
         _executingInstruction = true;
-        try
-        {
-            cycles = Cpu.Step(sampleInterrupts: false);
-        }
-        finally
-        {
-            _executingInstruction = false;
-        }
+        int cycles = Cpu.Step(sampleInterrupts: false);
+        _executingInstruction = false;
         _pendingCpuCycles += cycles;
+        Instructions++;
+        // Count instructions fetched at or above 0x9000 without a branch:
+        // execution alternating between BIOS and game code would otherwise
+        // mispredict on most instructions. Addresses are 22-bit, so the
+        // subtraction sets bit 31 exactly when the address exceeds 0x8fff.
+        RomInstructions += (0x8fffu - Cpu.InstructionAddress) >> 31;
         if (_cpuClockChanged)
         {
             ApplyCpuClockChange();
@@ -82,7 +110,7 @@ public sealed partial class Gpl951xx
         // so a timer expiring during the instruction is taken immediately.
         if (_pendingCpuCycles >= _cpuCycleBudget)
         {
-            SynchronizePeripherals();
+            UpdateMachineTime();
         }
         int entry = Cpu.SampleInterrupts();
         if (entry != 0)
@@ -91,22 +119,41 @@ public sealed partial class Gpl951xx
             _pendingCpuCycles += entry;
             if (_pendingCpuCycles >= _cpuCycleBudget)
             {
-                SynchronizePeripherals();
+                UpdateMachineTime();
             }
+            // Acknowledgement can clear an interrupt line; level-sensitive
+            // sources whose flags are still pending reassert it.
+            UpdateInterrupts();
         }
     }
 
-    /// <summary>Apply pending CPU time to the peripherals.</summary>
-    private void SynchronizePeripherals()
+    /// <summary>
+    /// Convert pending CPU cycles to machine time, processing any edge that
+    /// is reached. Register contents are current afterwards.
+    /// </summary>
+    private void UpdateMachineTime()
     {
         if (_pendingCpuCycles == 0)
         {
             return;
         }
-        ulong ticks = ConvertCpuCycles((ulong)_pendingCpuCycles);
+        // Tick conversion carries its remainder exactly, so the cycles still
+        // needed to reach the next edge are the budget minus those consumed.
+        _cpuCycleBudget -= _pendingCpuCycles;
+        Cycles += ConvertCpuCycles((ulong)_pendingCpuCycles);
         _pendingCpuCycles = 0;
-        AdvancePeripherals(ticks);
-        ScheduleNextEvent();
+        if (Cycles >= _nextEventTime)
+        {
+            CatchUpPeripherals();
+            ScheduleNextEvent();
+        }
+    }
+
+    /// <summary>Bring machine time and all continuous peripheral state up to date.</summary>
+    private void SynchronizePeripherals()
+    {
+        UpdateMachineTime();
+        CatchUpPeripherals();
     }
 
     /// <summary>
@@ -134,10 +181,13 @@ public sealed partial class Gpl951xx
         ScheduleNextEvent();
     }
 
-    /// <summary>Recompute the CPU cycle budget until the next peripheral edge.</summary>
+    /// <summary>Find the next edge and the CPU cycle budget that reaches it.</summary>
+    /// <remarks>Requires caught-up peripheral state.</remarks>
     private void ScheduleNextEvent()
     {
-        _cpuCycleBudget = (long)CpuCyclesUntil(TicksUntilNextEvent()) - _pendingCpuCycles;
+        ulong ticks = TicksUntilNextEvent();
+        _nextEventTime = Cycles + ticks;
+        _cpuCycleBudget = (long)CpuCyclesUntil(ticks) - _pendingCpuCycles;
     }
 
     /// <summary>Master ticks until the earliest edge at which peripheral state can change.</summary>
@@ -158,18 +208,27 @@ public sealed partial class Gpl951xx
         return Math.Max(ticks, 1);
     }
 
-    /// <summary>
-    /// Advance peripherals by master ticks. Callers keep each call within one
-    /// peripheral edge, so the fixed subsystem order matches time order.
-    /// </summary>
-    private void AdvancePeripherals(ulong count)
+    /// <summary>Advance machine time without executing instructions; peripherals follow immediately.</summary>
+    private void AdvanceMachineTime(ulong count)
     {
-        if (count == 0)
+        Cycles = unchecked(Cycles + count);
+        CatchUpPeripherals();
+    }
+
+    /// <summary>
+    /// Advance continuous peripheral state to machine time. Callers keep each
+    /// catch-up within one peripheral edge, so the fixed subsystem order
+    /// matches time order.
+    /// </summary>
+    private void CatchUpPeripherals()
+    {
+        if (_peripheralTime == Cycles)
         {
             return;
         }
-        ulong previous = Cycles;
-        Cycles = unchecked(Cycles + count);
+        ulong previous = _peripheralTime;
+        ulong count = unchecked(Cycles - previous);
+        _peripheralTime = Cycles;
         AdvanceDisplayTiming(previous);
         if (Rtc.AdvanceCycles(count, Sleeping))
         {

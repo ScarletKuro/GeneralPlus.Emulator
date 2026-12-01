@@ -92,6 +92,7 @@ public sealed partial class Gpl951xx
         };
         Bus.ReadPeripheral = ReadPeripheral;
         Bus.WritePeripheral = WritePeripheral;
+        Bus.SynchronizeTime = UpdateMachineTime;
         Bus.SynchronizePeripherals = SynchronizePeripherals;
         Array.Fill(Adc, ushort.MaxValue);
         Reset();
@@ -113,6 +114,7 @@ public sealed partial class Gpl951xx
         }
 
         Cycles = 0;
+        _peripheralTime = 0;
         Instructions = 0;
         RomInstructions = 0;
         Frames = 0;
@@ -121,6 +123,7 @@ public sealed partial class Gpl951xx
         _cpuClockDenominator = CpuClockHz;
         _pendingCpuCycles = 0;
         _cpuClockChanged = false;
+        _executingInstruction = false;
         Sleeping = false;
         Waiting = false;
         MicrophoneSample = 0;
@@ -135,6 +138,7 @@ public sealed partial class Gpl951xx
         {
             IndependentBoot.Start(this);
         }
+        UpdateBootRegionState();
         ScheduleNextEvent();
     }
 

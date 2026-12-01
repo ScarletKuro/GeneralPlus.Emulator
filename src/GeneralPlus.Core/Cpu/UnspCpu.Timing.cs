@@ -24,19 +24,17 @@ public sealed partial class UnspCpu
 
     internal int SampleInterrupts(bool ignoreReturnDelay = false)
     {
+        if (State.PendingInterrupts == 0)
+        {
+            return 0;
+        }
         _interruptCycles = 0;
         _interruptTimingActive = true;
-        try
+        if (ignoreReturnDelay || !_deferInterruptSample)
         {
-            if (ignoreReturnDelay || !_deferInterruptSample)
-            {
-                check_irqs();
-            }
+            check_irqs();
         }
-        finally
-        {
-            _interruptTimingActive = false;
-        }
+        _interruptTimingActive = false;
         State.CycleBudget -= _interruptCycles;
         return _interruptCycles;
     }
@@ -49,18 +47,23 @@ public sealed partial class UnspCpu
 
     private ushort ReadInstructionWord()
     {
-        uint address = ProgramCounter;
+        return ReadInstructionWord(ProgramCounter);
+    }
+
+    private ushort ReadInstructionWord(uint address)
+    {
         AddMemoryWait(address, CpuMemoryAccess.Instruction);
         return _read(address);
     }
 
     private void AddMemoryWait(uint address, CpuMemoryAccess access)
     {
-        if (!_timingActive && !_interruptTimingActive)
+        Func<uint, CpuMemoryAccess, int>? memoryWaitCycles = MemoryWaitCycles;
+        if (memoryWaitCycles is null || !_timingActive && !_interruptTimingActive)
         {
             return;
         }
-        int waits = MemoryWaitCycles?.Invoke(address & 0x3fffff, access) ?? 0;
+        int waits = memoryWaitCycles(address & 0x3fffff, access);
         if (waits < 0)
         {
             throw new InvalidOperationException("Memory wait cycles cannot be negative.");
@@ -82,7 +85,7 @@ public sealed partial class UnspCpu
 
     private int FinishInstructionTiming(uint bankBefore)
     {
-        InstructionTimingInfo timing = _instructionTiming;
+        ref readonly InstructionTimingInfo timing = ref _instructionTiming;
         int stalls = 0;
         uint previous = State.PipelineWrites;
         uint older = State.PipelineOlderWrites;

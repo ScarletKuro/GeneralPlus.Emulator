@@ -22,9 +22,17 @@ public sealed partial class MemoryBus
     public Action<uint, ushort, ushort>? WritePeripheral { get; set; }
 
     /// <summary>
-    /// Brings time-dependent peripheral state up to date. Called before any
-    /// register access other than palette and sprite RAM, so register contents
-    /// reflect elapsed time before they are read or modified.
+    /// Brings machine time up to date and processes any peripheral edge it
+    /// reaches. Called before register reads other than palette and sprite
+    /// RAM, so register contents reflect elapsed time.
+    /// </summary>
+    public Action? SynchronizeTime { get; set; }
+
+    /// <summary>
+    /// Brings machine time and all continuous peripheral state up to date.
+    /// Called before register writes other than palette and sprite RAM, so
+    /// state accumulated under the old register value is complete before the
+    /// new value is stored.
     /// </summary>
     public Action? SynchronizePeripherals { get; set; }
 
@@ -82,7 +90,7 @@ public sealed partial class MemoryBus
         {
             return Sprites[(_spriteBank * 1024 + address - 0x7400) % (uint)Sprites.Length];
         }
-        SynchronizePeripherals?.Invoke();
+        SynchronizeTime?.Invoke();
         if (address == 0x7b40)
         {
             return Spi.ReadControl();

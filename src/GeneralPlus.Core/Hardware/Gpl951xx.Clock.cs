@@ -73,13 +73,13 @@ public sealed partial class Gpl951xx
         {
             return false;
         }
-        for (int timer = 0; timer < _timerPhases.Length; timer++)
+        // A phase may exceed its timer's current period when firmware has just
+        // shortened the period; the overflow is pending. Bound phases by the
+        // longest possible period so corrupt state cannot stall overflow loops.
+        const ulong longestTimerPeriod = 65536UL * TimebaseHz * 256;
+        if (_timerPhases.Any(phase => phase >= longestTimerPeriod))
         {
-            ulong period = (65536UL - _memory[TimerPreload(timer)]) * TimebaseHz * TimerDivider(timer);
-            if (_timerPhases[timer] >= period)
-            {
-                return false;
-            }
+            return false;
         }
         return _timebasePhases.All(phase => phase < TimebaseHz);
     }
