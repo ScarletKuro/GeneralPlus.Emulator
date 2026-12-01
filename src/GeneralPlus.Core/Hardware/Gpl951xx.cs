@@ -119,6 +119,7 @@ public sealed partial class Gpl951xx
         _cpuClockRemainder = 0;
         _cpuClockDenominator = CpuClockHz;
         Sleeping = false;
+        Waiting = false;
         MicrophoneSample = 0;
         _nextFrame = FrameCycles;
         _nextSample = 1000;
@@ -170,6 +171,11 @@ public sealed partial class Gpl951xx
         Audio.Clear();
         while (Cycles < _nextFrame)
         {
+            if (Waiting)
+            {
+                AdvanceWaiting(_nextFrame - Cycles);
+                continue;
+            }
             if (Sleeping)
             {
                 Advance(Math.Min(1000UL, _nextFrame - Cycles));

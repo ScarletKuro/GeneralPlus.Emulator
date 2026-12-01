@@ -14,10 +14,10 @@ public sealed class CheckpointTests
         var source = SyntheticMachine.Create();
         source.RunFrame();
         byte[] current = source.CreateCheckpoint();
-        // This synthetic board has no sensor or external LCD. Its version 5
-        // prefix is ten bytes and its new timing-state suffix is 32 bytes.
+        // This synthetic board has no sensor or external LCD. Its version 6
+        // prefix is ten bytes and its timing/WAIT suffix is 33 bytes.
         ReadOnlySpan<byte> oldPayload = current.AsSpan(Gpl951xx.CheckpointHeaderSize + 10,
-            current.Length - Gpl951xx.CheckpointHeaderSize - 10 - 32);
+            current.Length - Gpl951xx.CheckpointHeaderSize - 10 - 33);
         var legacy = new byte[Gpl951xx.CheckpointHeaderSize + oldPayload.Length];
         current.AsSpan(0, Gpl951xx.CheckpointHeaderSize).CopyTo(legacy);
         oldPayload.CopyTo(legacy.AsSpan(Gpl951xx.CheckpointHeaderSize));
@@ -39,7 +39,7 @@ public sealed class CheckpointTests
         var machine = SyntheticMachine.Create();
         byte[] original = machine.CreateCheckpoint();
         byte[] damaged = (byte[])original.Clone();
-        BinaryPrimitives.WriteUInt64LittleEndian(damaged.AsSpan(damaged.Length - 8), 0);
+        BinaryPrimitives.WriteUInt64LittleEndian(damaged.AsSpan(damaged.Length - 9), 0);
         BinaryPrimitives.WriteUInt64LittleEndian(damaged.AsSpan(36),
             PersistenceHash.Compute(damaged.AsSpan(Gpl951xx.CheckpointHeaderSize)));
 

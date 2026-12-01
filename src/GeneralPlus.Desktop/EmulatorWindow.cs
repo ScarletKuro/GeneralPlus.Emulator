@@ -241,7 +241,10 @@ internal sealed partial class EmulatorWindow : Form
         }
         string audio = _audioError is null ? "" : " · Audio unavailable: " + _audioError;
         string save = _options.SavePath is null ? " · Saving disabled" : "";
-        _status.Text = $"{state} · Frame {Machine.Frames:N0}{save}{audio}";
+        double fps = _emulation.FramesPerSecond;
+        string speed = _paused ? "" : fps > 0
+            ? $" · {fps:F1} FPS · {fps / 30:P0} speed" : " · Measuring speed";
+        _status.Text = $"{state}{speed} · Frame {Machine.Frames:N0}{save}{audio}";
     }
 
     protected override void Dispose(bool disposing)

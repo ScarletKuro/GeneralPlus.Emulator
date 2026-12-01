@@ -192,7 +192,7 @@ static class PersistenceTests
         Seal(changed);
         Reject(changed, "Oversized DAC FIFO rejects", "FIFO");
         const int soundStateBytes = 5378;
-        const int timingStateBytes = 32;
+        const int timingStateBytes = 33;
         int soundStart = original.Length - timingStateBytes - 8 - soundStateBytes;
         changed = (byte[])original.Clone();
         BinaryPrimitives.WriteUInt64LittleEndian(changed.AsSpan(soundStart), 0x7ff8000000000000);

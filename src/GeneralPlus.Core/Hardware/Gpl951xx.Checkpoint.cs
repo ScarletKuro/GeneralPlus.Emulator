@@ -11,7 +11,7 @@ public sealed partial class Gpl951xx
     public const int CheckpointHeaderSize = 44;
     public const int MaximumCheckpointSize = 2 * 1024 * 1024;
 
-    private const uint CheckpointVersion = 5;
+    private const uint CheckpointVersion = 6;
 
     public byte[] CreateCheckpoint()
     {
@@ -50,7 +50,7 @@ public sealed partial class Gpl951xx
             }
 
             uint version = BinaryPrimitives.ReadUInt32LittleEndian(file[8..]);
-            if (version is not (1 or 2 or 3 or 4 or 5))
+            if (version is not (1 or 2 or 3 or 4 or 5 or 6))
             {
                 throw new InvalidDataException("Session version is incompatible.");
             }
@@ -90,7 +90,7 @@ public sealed partial class Gpl951xx
             if (!input.Finished || _nextFrame <= Cycles || _nextFrame - Cycles > FrameCycles
                 || _nextSample <= Cycles || _nextSample - Cycles > 1000
                 || Rtc.CycleRemainder >= TimebaseHz || !Bus.ValidSessionBanks()
-                || !ValidClockState()
+                || !ValidClockState() || Waiting && Sleeping
                 || (Cpu.State.PipelineWrites | Cpu.State.PipelineOlderWrites) > 0xffff
                 || (Cpu.State.PipelineFlags | Cpu.State.PipelineOlderFlags) > 31)
             {
@@ -235,5 +235,6 @@ public sealed partial class Gpl951xx
                 }
             }
         }
+        Waiting = version >= 6 && archive.Boolean(Waiting);
     }
 }

@@ -22,13 +22,13 @@ public sealed partial class UnspCpu
     private int _interruptCycles;
     private bool _deferInterruptSample;
 
-    internal int SampleInterrupts()
+    internal int SampleInterrupts(bool ignoreReturnDelay = false)
     {
         _interruptCycles = 0;
         _interruptTimingActive = true;
         try
         {
-            if (!_deferInterruptSample)
+            if (ignoreReturnDelay || !_deferInterruptSample)
             {
                 check_irqs();
             }

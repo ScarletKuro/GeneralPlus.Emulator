@@ -39,6 +39,29 @@ internal static class EmulationLoopTests
         Expect(Volatile.Read(ref frames) == before && failure is null,
             "Disposal joins the producer before audio/session resources are released.");
         Console.WriteLine("PASS: independent production, UI stalls, pause/resume and shutdown checks.");
+        CheckSlowProducer(type);
+    }
+
+    private static void CheckSlowProducer(Type type)
+    {
+        Exception? failure = null;
+        Action frame = () => Thread.Sleep(80);
+        using var loop = (IDisposable)Activator.CreateInstance(type, frame,
+            (Action<Exception>)(error => failure = error))!;
+        var start = type.GetMethod("Start")!.CreateDelegate<Action<bool>>(loop);
+        var pause = type.GetMethod("SetPaused")!.CreateDelegate<Action<bool>>(loop);
+        var rate = type.GetProperty("FramesPerSecond")!;
+        double ReadRate() => (double)rate.GetValue(loop)!;
+
+        start(false);
+        Expect(SpinWait.SpinUntil(() => ReadRate() > 0, 3000),
+            "The producer measures completed frames against wall time.");
+        double measured = ReadRate();
+        Expect(measured > 0 && measured < 20 && failure is null,
+            "A slow producer reports its actual speed instead of the nominal 30 FPS.");
+        pause(true);
+        Expect(ReadRate() == 0, "Pause resets the speed measurement.");
+        Console.WriteLine("PASS: actual emulation speed and pause measurement checks.");
     }
 
     private static void Expect(bool condition, string message)

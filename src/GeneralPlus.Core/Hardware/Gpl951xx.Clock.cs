@@ -29,6 +29,11 @@ public sealed partial class Gpl951xx
     /// <summary>Execute one instruction, advancing peripherals on the fixed master timebase.</summary>
     public void StepInstruction()
     {
+        if (Waiting)
+        {
+            AdvanceWaiting(1000);
+            return;
+        }
         if (Sleeping)
         {
             Advance(1000);
@@ -55,6 +60,7 @@ public sealed partial class Gpl951xx
         int entry = Cpu.SampleInterrupts();
         if (entry != 0)
         {
+            Waiting = false;
             AdvanceCpuCycles(entry, CpuClockHz);
         }
     }

@@ -204,6 +204,7 @@ public sealed partial class Gpl951xx
             case 0x7809:
                 if ((old & 0x4000) != 0 && (value & 0x4000) == 0)
                 {
+                    Waiting = false;
                     Sleeping = true;
                     Array.Clear(_dac);
                 }
@@ -218,9 +219,17 @@ public sealed partial class Gpl951xx
                 UpdateInterrupts();
                 break;
 
+            case 0x780c:
+                if (value == 0x5005 && !Sleeping)
+                {
+                    Waiting = true;
+                }
+                break;
+
             case 0x780d:
                 if (value == 0x500a)
                 {
+                    Waiting = false;
                     Sleeping = true;
                     Array.Clear(_dac);
                 }

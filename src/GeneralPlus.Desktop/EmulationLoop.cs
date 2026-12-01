@@ -13,8 +13,11 @@ internal sealed class EmulationLoop : IDisposable
     private bool _paused = true;
     private bool _stopping;
     private double _deadline;
+    private long _rateStarted;
+    private int _rateFrames;
 
     public object Gate { get; } = new();
+    public double FramesPerSecond { get; private set; }
 
     public EmulationLoop(Action frame, Action<Exception> failed)
     {
@@ -46,6 +49,9 @@ internal sealed class EmulationLoop : IDisposable
         {
             _paused = paused;
             _deadline = Stopwatch.GetTimestamp();
+            _rateStarted = (long)_deadline;
+            _rateFrames = 0;
+            FramesPerSecond = 0;
             _changed.Set();
         }
     }
@@ -72,6 +78,14 @@ internal sealed class EmulationLoop : IDisposable
                             _frame();
                             _deadline += period;
                             now = Stopwatch.GetTimestamp();
+                            _rateFrames++;
+                            long elapsed = now - _rateStarted;
+                            if (elapsed >= Stopwatch.Frequency / 2)
+                            {
+                                FramesPerSecond = _rateFrames * (double)Stopwatch.Frequency / elapsed;
+                                _rateStarted = now;
+                                _rateFrames = 0;
+                            }
                             if (now - _deadline > period * 3)
                             {
                                 // Host stalls do not advance the emulated wall clock.
