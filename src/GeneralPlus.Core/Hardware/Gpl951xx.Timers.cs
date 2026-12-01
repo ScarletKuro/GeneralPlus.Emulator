@@ -105,6 +105,43 @@ public sealed partial class Gpl951xx
         }
     }
 
+    /// <summary>Master ticks until the next enabled timer overflows.</summary>
+    private ulong TicksUntilTimerEdge()
+    {
+        ulong next = ulong.MaxValue;
+        for (int timer = 0; timer < 8; timer++)
+        {
+            if ((_memory[TimerBase(timer)] & 0x2000) == 0)
+            {
+                continue;
+            }
+            ulong frequency = TimerSourceHz(timer);
+            if (frequency == 0)
+            {
+                continue;
+            }
+            ulong period = (65536UL - _memory[TimerPreload(timer)]) * TimebaseHz * TimerDivider(timer);
+            next = Math.Min(next, DivideUp(period - _timerPhases[timer], frequency));
+        }
+        return next;
+    }
+
+    /// <summary>Master ticks until the next enabled timebase sets its flag.</summary>
+    private ulong TicksUntilTimebaseEdge()
+    {
+        ulong next = ulong.MaxValue;
+        for (int timer = 0; timer < 3; timer++)
+        {
+            ushort control = _memory[0x78b0 + timer];
+            int which = timer * 4 + (control & 3);
+            if ((control & 0x2000) != 0 && which != 0)
+            {
+                next = Math.Min(next, DivideUp(TimebaseHz - _timebasePhases[timer], 1UL << (which - 1)));
+            }
+        }
+        return next;
+    }
+
     private void TimerTick(int timer)
     {
         _memory[TimerBase(timer)] |= 0x8000;

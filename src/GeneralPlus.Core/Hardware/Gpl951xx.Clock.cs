@@ -4,6 +4,9 @@ namespace GeneralPlus.Core.Hardware;
 
 public sealed partial class Gpl951xx
 {
+    // Sub-tick remainder of CPU time, in units of 1/_cpuClockDenominator
+    // master ticks. The denominator is the CPU frequency that pending cycles
+    // are measured at.
     private ulong _cpuClockRemainder;
     private ulong _cpuClockDenominator = 8_000_000;
 
@@ -26,55 +29,34 @@ public sealed partial class Gpl951xx
     public ulong SystemClockHz => ClockSourceHz >> (_memory[0x7807] & 7);
     public ulong CpuClockHz => SystemClockHz;
 
-    /// <summary>Execute one instruction, advancing peripherals on the fixed master timebase.</summary>
-    public void StepInstruction()
+    /// <summary>Convert CPU cycles at the current CPU clock to elapsed master ticks.</summary>
+    private ulong ConvertCpuCycles(ulong cycles)
     {
-        if (Waiting)
-        {
-            AdvanceWaiting(1000);
-            return;
-        }
-        if (Sleeping)
-        {
-            Advance(1000);
-            return;
-        }
-        uint pc = Cpu.ProgramCounter;
-        if (BootMode == BootMode.Independent && pc >= 0x8000 && pc < 0x9000
-            && _memory.AsSpan(0x8000, 4096).IndexOfAnyExcept((ushort)0) < 0)
-        {
-            throw new NotSupportedException($"Independent BIOS has no runtime service at word address {pc:x4}. "
-                + "Use the reference ROM mode for software that requires vendor BIOS services.");
-        }
-        // A clock write takes effect after the instruction that performs it.
-        ulong frequency = CpuClockHz;
-        Instructions++;
-        if (pc >= 0x9000)
-        {
-            RomInstructions++;
-        }
-        int cycles = Cpu.Step(sampleInterrupts: false);
-        AdvanceCpuCycles(cycles, frequency);
-        // Peripherals see the elapsed instruction before the CPU samples IRQs.
-        // A timer expiring in that instruction must not wait for another one.
-        int entry = Cpu.SampleInterrupts();
-        if (entry != 0)
-        {
-            Waiting = false;
-            AdvanceCpuCycles(entry, CpuClockHz);
-        }
+        ulong elapsed = checked(cycles * TimebaseHz + _cpuClockRemainder);
+        _cpuClockRemainder = elapsed % _cpuClockDenominator;
+        return elapsed / _cpuClockDenominator;
     }
 
-    private void AdvanceCpuCycles(int cycles, ulong frequency)
+    /// <summary>The fewest CPU cycles whose conversion reaches at least the given master ticks.</summary>
+    private ulong CpuCyclesUntil(ulong ticks)
     {
-        if (_cpuClockDenominator != frequency)
+        ulong required = checked(ticks * _cpuClockDenominator);
+        if (required <= _cpuClockRemainder)
         {
-            _cpuClockRemainder = _cpuClockRemainder * frequency / _cpuClockDenominator;
-            _cpuClockDenominator = frequency;
+            return 0;
         }
-        ulong elapsed = checked((ulong)cycles * TimebaseHz + _cpuClockRemainder);
-        _cpuClockRemainder = elapsed % frequency;
-        Advance(elapsed / frequency);
+        return DivideUp(required - _cpuClockRemainder, TimebaseHz);
+    }
+
+    /// <summary>Change the CPU clock, keeping the fractional tick position.</summary>
+    private void SetCpuClockFrequency(ulong frequency)
+    {
+        if (_cpuClockDenominator == frequency)
+        {
+            return;
+        }
+        _cpuClockRemainder = _cpuClockRemainder * frequency / _cpuClockDenominator;
+        _cpuClockDenominator = frequency;
     }
 
     private bool ValidClockState()

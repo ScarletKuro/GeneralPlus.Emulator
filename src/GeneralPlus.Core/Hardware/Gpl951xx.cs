@@ -92,6 +92,7 @@ public sealed partial class Gpl951xx
         };
         Bus.ReadPeripheral = ReadPeripheral;
         Bus.WritePeripheral = WritePeripheral;
+        Bus.SynchronizePeripherals = SynchronizePeripherals;
         Array.Fill(Adc, ushort.MaxValue);
         Reset();
     }
@@ -118,6 +119,8 @@ public sealed partial class Gpl951xx
         AudioWrites = 0;
         _cpuClockRemainder = 0;
         _cpuClockDenominator = CpuClockHz;
+        _pendingCpuCycles = 0;
+        _cpuClockChanged = false;
         Sleeping = false;
         Waiting = false;
         MicrophoneSample = 0;
@@ -132,58 +135,27 @@ public sealed partial class Gpl951xx
         {
             IndependentBoot.Start(this);
         }
-    }
-
-    public void Advance(ulong count)
-    {
-        if (count == 0)
-        {
-            return;
-        }
-        ulong previous = Cycles;
-        Cycles = unchecked(Cycles + count);
-        AdvanceDisplayTiming(previous);
-        if (Rtc.AdvanceCycles(count, Sleeping))
-        {
-            Wake();
-        }
-
-        // All peripheral domains advance by elapsed master ticks, rather than
-        // interpreting CPU cycles as an invariant 48 MHz clock.
-        AdvanceTimers(count);
-        AdvanceTimebases(count);
-        while (Cycles >= _nextSample)
-        {
-            SampleInputs?.Invoke(_nextSample);
-            _sound.Tick();
-            int left = _dac[0] + _sound.LeftSample;
-            int right = _dac[1] + _sound.RightSample;
-            Audio.Add((short)Math.Clamp(left, short.MinValue, short.MaxValue));
-            Audio.Add((short)Math.Clamp(right, short.MinValue, short.MaxValue));
-            _nextSample = unchecked(_nextSample + 1000);
-        }
-
-        UpdateInterrupts();
+        ScheduleNextEvent();
     }
 
     public void RunFrame()
     {
         Audio.Clear();
+        // The frame boundary is a scheduled event, so peripheral time reaches
+        // it exactly when the CPU crosses it.
         while (Cycles < _nextFrame)
         {
-            if (Waiting)
+            if (Waiting || Sleeping)
             {
-                AdvanceWaiting(_nextFrame - Cycles);
-                continue;
-            }
-            if (Sleeping)
-            {
-                Advance(Math.Min(1000UL, _nextFrame - Cycles));
+                AdvanceIdle(_nextFrame - Cycles);
                 continue;
             }
 
-            StepInstruction();
+            ExecuteInstruction();
         }
+        // Interrupt entry after the crossing instruction can leave cycles
+        // pending; the host observes the frame at the fully elapsed time.
+        SynchronizePeripherals();
 
         UpdateInterrupts();
         Render();
@@ -194,10 +166,12 @@ public sealed partial class Gpl951xx
 
     public void AdvanceRtcSeconds(ulong seconds)
     {
+        SynchronizePeripherals();
         if (Rtc.AdvanceSeconds(seconds, Sleeping))
         {
             Wake();
         }
+        ScheduleNextEvent();
     }
 
     public void Render()

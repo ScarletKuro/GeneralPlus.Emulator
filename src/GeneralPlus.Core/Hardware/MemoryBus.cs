@@ -21,6 +21,13 @@ public sealed partial class MemoryBus
     public Func<uint, ushort>? ReadPeripheral { get; set; }
     public Action<uint, ushort, ushort>? WritePeripheral { get; set; }
 
+    /// <summary>
+    /// Brings time-dependent peripheral state up to date. Called before any
+    /// register access other than palette and sprite RAM, so register contents
+    /// reflect elapsed time before they are read or modified.
+    /// </summary>
+    public Action? SynchronizePeripherals { get; set; }
+
     public MemoryBus(ReadOnlySpan<byte> bootRom = default, ReadOnlySpan<byte> flashImage = default)
     {
         if (!bootRom.IsEmpty && bootRom.Length != BootRomSize)
@@ -75,6 +82,7 @@ public sealed partial class MemoryBus
         {
             return Sprites[(_spriteBank * 1024 + address - 0x7400) % (uint)Sprites.Length];
         }
+        SynchronizePeripherals?.Invoke();
         if (address == 0x7b40)
         {
             return Spi.ReadControl();
@@ -125,6 +133,7 @@ public sealed partial class MemoryBus
             throw new NotSupportedException($"Peripheral write at word address {address:x4} has not been ported.");
         }
 
+        SynchronizePeripherals?.Invoke();
         ushort old = Memory[address];
         Memory[address] = value;
         switch (address)

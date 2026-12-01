@@ -15,6 +15,7 @@ public sealed partial class Gpl951xx
 
     public byte[] CreateCheckpoint()
     {
+        SynchronizePeripherals();
         using var payload = new SessionArchive();
         uint version = CheckpointVersion;
         ArchiveState(payload, version);
@@ -31,6 +32,20 @@ public sealed partial class Gpl951xx
     }
 
     public bool TryRestoreCheckpoint(ReadOnlySpan<byte> file, out string? error)
+    {
+        SynchronizePeripherals();
+        try
+        {
+            return RestoreCheckpoint(file, out error);
+        }
+        finally
+        {
+            _cpuClockChanged = false;
+            ScheduleNextEvent();
+        }
+    }
+
+    private bool RestoreCheckpoint(ReadOnlySpan<byte> file, out string? error)
     {
         using var backupArchive = new SessionArchive();
         uint backupVersion = CheckpointVersion;

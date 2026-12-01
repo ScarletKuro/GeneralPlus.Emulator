@@ -122,6 +122,14 @@ public sealed partial class Gpl951xx
 
     private void WritePeripheral(uint address, ushort old, ushort value)
     {
+        WriteRegister(address, old, value);
+        // Writes can enable timers, change periods or select another clock,
+        // moving the next peripheral edge.
+        ScheduleNextEvent();
+    }
+
+    private void WriteRegister(uint address, ushort old, ushort value)
+    {
         if (address >= 0x7860 && address < 0x7890 && ((address - 0x7860) % 8) == 0)
         {
             // Data and buffer writes update the same output latch. Data reads
@@ -217,6 +225,10 @@ public sealed partial class Gpl951xx
                     _memory[address] &= 0x7fff;
                 }
                 UpdateInterrupts();
+                break;
+
+            case 0x7807:
+                OnCpuClockWritten();
                 break;
 
             case 0x780c:

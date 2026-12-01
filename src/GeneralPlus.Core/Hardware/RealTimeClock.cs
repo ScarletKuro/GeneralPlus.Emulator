@@ -68,6 +68,33 @@ public sealed partial class RealTimeClock
         return wake;
     }
 
+    /// <summary>Master ticks until the counter next sets an interrupt flag (half second or alarm).</summary>
+    public ulong CyclesUntilFlagEdge()
+    {
+        ulong ticks = 16384 - Ticks % 16384;
+        ulong alarm = Alarm;
+        if (alarm > Ticks)
+        {
+            ticks = Math.Min(ticks, alarm - Ticks);
+        }
+        ulong required = ticks * Gpl951xx.TimebaseHz;
+        ulong cycles = (required - CycleRemainder) / TicksPerSecond;
+        return (required - CycleRemainder) % TicksPerSecond == 0 ? cycles : cycles + 1;
+    }
+
+    private ulong Alarm
+    {
+        get
+        {
+            ulong alarm = 0;
+            for (int i = 0; i < 6; i++)
+            {
+                alarm |= (ulong)Registers[0x20 + i] << (i * 8);
+            }
+            return alarm;
+        }
+    }
+
     public bool AdvanceSeconds(ulong seconds, bool sleeping)
     {
         if (Ticks > MaximumCounter || seconds > (MaximumCounter - Ticks) / TicksPerSecond)
@@ -91,11 +118,7 @@ public sealed partial class RealTimeClock
             Registers[0x40] |= 8;
         }
 
-        ulong alarm = 0;
-        for (int i = 0; i < 6; i++)
-        {
-            alarm |= (ulong)Registers[0x20 + i] << (i * 8);
-        }
+        ulong alarm = Alarm;
         if (alarm != 0 && previous < alarm && Ticks >= alarm)
         {
             Registers[0x40] |= 2;

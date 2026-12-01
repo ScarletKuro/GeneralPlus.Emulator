@@ -8,6 +8,14 @@ public sealed partial class Gpl951xx
     // pixel clocks/porches require additional chip-specific documentation.
     private bool InVerticalBlank => Cycles % FrameCycles >= FrameCycles * 9 / 10;
 
+    /// <summary>The master tick of the next vertical blank start or end.</summary>
+    private ulong NextDisplayEdge()
+    {
+        ulong frame = Cycles / FrameCycles * FrameCycles;
+        ulong blank = frame + FrameCycles * 9 / 10;
+        return Cycles < blank ? blank : frame + FrameCycles;
+    }
+
     private void AdvanceDisplayTiming(ulong previous)
     {
         ulong frame = previous / FrameCycles * FrameCycles;
