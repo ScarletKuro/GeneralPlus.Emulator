@@ -87,7 +87,7 @@ internal sealed class SwordInput
         }
         ApplyPins(machine);
         // Timed sensor edges let the actual ROM count depth and direction.
-        _nextEdge = cycles + Gpl951xx.ClockHz / (ulong)_profile.TransitionsPerSecond;
+        _nextEdge = cycles + Gpl951xx.TimebaseHz / (ulong)_profile.TransitionsPerSecond;
     }
 
     private void ApplyPins(Gpl951xx machine)

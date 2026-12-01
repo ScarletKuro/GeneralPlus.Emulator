@@ -1,0 +1,283 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Independently implemented from Generalplus unSP Programmer's Guide v1.0,
+// sections 6.1/6.3 and Appendix D (unSP 2.0 cycle formulas).
+namespace GeneralPlus.Core.Cpu;
+
+public sealed partial class UnspCpu
+{
+    private const uint PipelineDataWrite = 1;
+    private const uint PipelineBranch = 2;
+    private const uint PipelineMultiply = 4;
+    private const uint PipelineBankChange = 8;
+    private const uint PipelineCarryWrite = 16;
+    private static readonly InstructionTimingInfo[] BaseTimings = CreateTimingTable();
+
+    private InstructionTimingInfo _instructionTiming;
+    private bool _timingActive;
+    private bool _interruptTimingActive;
+    private bool _dataRead;
+    private bool _dataWrite;
+    private bool _branchTaken;
+    private int _memoryWaits;
+    private int _interruptCycles;
+    private bool _deferInterruptSample;
+
+    internal int SampleInterrupts()
+    {
+        _interruptCycles = 0;
+        _interruptTimingActive = true;
+        try
+        {
+            if (!_deferInterruptSample)
+            {
+                check_irqs();
+            }
+        }
+        finally
+        {
+            _interruptTimingActive = false;
+        }
+        State.CycleBudget -= _interruptCycles;
+        return _interruptCycles;
+    }
+
+    /// <summary>Additional CPU cycles imposed by the memory controller; zero means ready without wait states.</summary>
+    public Func<uint, CpuMemoryAccess, int>? MemoryWaitCycles { get; set; }
+
+    /// <summary>Identifies shared memory buses for parallel MULS operands. Equal identifiers contend.</summary>
+    public Func<uint, int>? MemoryRegion { get; set; }
+
+    private ushort ReadInstructionWord()
+    {
+        uint address = ProgramCounter;
+        AddMemoryWait(address, CpuMemoryAccess.Instruction);
+        return _read(address);
+    }
+
+    private void AddMemoryWait(uint address, CpuMemoryAccess access)
+    {
+        if (!_timingActive && !_interruptTimingActive)
+        {
+            return;
+        }
+        int waits = MemoryWaitCycles?.Invoke(address & 0x3fffff, access) ?? 0;
+        if (waits < 0)
+        {
+            throw new InvalidOperationException("Memory wait cycles cannot be negative.");
+        }
+        if (_interruptTimingActive)
+        {
+            _interruptCycles = checked(_interruptCycles + waits);
+        }
+        else
+        {
+            _memoryWaits = checked(_memoryWaits + waits);
+        }
+    }
+
+    private static uint RegisterMask(int register)
+    {
+        return 1u << register;
+    }
+
+    private int FinishInstructionTiming(uint bankBefore)
+    {
+        InstructionTimingInfo timing = _instructionTiming;
+        int stalls = 0;
+        uint previous = State.PipelineWrites;
+        uint older = State.PipelineOlderWrites;
+        uint flags = State.PipelineFlags;
+        uint olderFlags = State.PipelineOlderFlags;
+
+        // Section 6.3: read-after-write/branch and address/shifter dependencies.
+        if (_dataRead && (flags & (PipelineDataWrite | PipelineBranch)) != 0)
+        {
+            stalls = 1;
+        }
+        if ((previous & (timing.AddressReads | timing.ShiftReads)) != 0
+            || ((previous | older) & timing.TargetReads) != 0
+            || timing.ReadsCarryEarly && (flags & PipelineCarryWrite) != 0)
+        {
+            stalls = Math.Max(stalls, 1);
+        }
+        uint multiplyResults = RegisterMask(REG_R3) | RegisterMask(REG_R4);
+        if ((timing.Reads & multiplyResults) != 0)
+        {
+            if ((flags & PipelineMultiply) != 0)
+            {
+                stalls = Math.Max(stalls, 2);
+            }
+            else if ((olderFlags & PipelineMultiply) != 0)
+            {
+                stalls = Math.Max(stalls, 1);
+            }
+        }
+        if ((timing.Reads & 0x1e) != 0 && ((flags | olderFlags) & PipelineBankChange) != 0)
+        {
+            stalls = Math.Max(stalls, 1);
+        }
+
+        if (timing.TargetFetch || timing.Branch && _branchTaken)
+        {
+            // Appendix D includes a second program-memory access for taken
+            // branches/register transfers. Charge it without speculative I/O.
+            AddMemoryWait(ProgramCounter, CpuMemoryAccess.Instruction);
+        }
+        int cycles = checked(timing.Cycles + stalls + _memoryWaits);
+        if (timing.Branch)
+        {
+            cycles += _branchTaken ? 3 : 0;
+        }
+        if (timing.Flush || timing.Branch && _branchTaken)
+        {
+            ClearPipeline();
+        }
+        else
+        {
+            State.PipelineOlderWrites = previous;
+            State.PipelineOlderFlags = flags;
+            State.PipelineWrites = timing.Writes;
+            State.PipelineFlags = (_dataWrite ? PipelineDataWrite : 0)
+                | (timing.Branch ? PipelineBranch : 0)
+                | (timing.Multiply ? PipelineMultiply : 0)
+                | (bankBefore != State.Bank ? PipelineBankChange : 0)
+                | (timing.WritesCarry ? PipelineCarryWrite : 0);
+        }
+        return cycles;
+    }
+
+    internal void ClearPipeline()
+    {
+        State.PipelineWrites = 0;
+        State.PipelineOlderWrites = 0;
+        State.PipelineFlags = 0;
+        State.PipelineOlderFlags = 0;
+    }
+
+    private static InstructionTimingInfo[] CreateTimingTable()
+    {
+        var table = new InstructionTimingInfo[65536];
+        for (int opcode = 0; opcode < table.Length; opcode++)
+        {
+            table[opcode] = DescribeInstruction((ushort)opcode);
+        }
+        return table;
+    }
+
+    private static InstructionTimingInfo DescribeInstruction(ushort op)
+    {
+        int operation = op >> 12;
+        int destination = op >> 9 & 7;
+        int mode = op >> 6 & 7;
+        int form = op >> 3 & 7;
+        int source = op & 7;
+        var timing = new InstructionTimingInfo { Cycles = 1 };
+
+        if (operation < 15 && destination == 7 && mode < 2)
+        {
+            timing.Branch = true;
+            return timing;
+        }
+        if (operation == 15)
+        {
+            return DescribeControlTiming(op);
+        }
+        if (operation == 14)
+        {
+            return DescribeBitAndShiftTiming(op);
+        }
+        if (operation == 13 && mode == 2)
+        {
+            timing.Cycles = 1 + form;
+            timing.Reads = RegisterMask(source);
+            timing.AddressReads = timing.Reads;
+            timing.Writes = timing.Reads;
+            for (int index = 0; index < form; index++)
+            {
+                timing.Reads |= RegisterMask(destination - index);
+            }
+            return timing;
+        }
+        if (operation == 9 && mode == 2)
+        {
+            timing.Reads = RegisterMask(source);
+            timing.AddressReads = timing.Reads;
+            timing.Writes = timing.Reads;
+            for (int index = 1; index <= form; index++)
+            {
+                timing.Writes |= RegisterMask(destination + index);
+            }
+            timing.Cycles = 2 + form;
+            if (op == 0x9a90 || op == 0x9a98)
+            {
+                // Appendix D gives 2 + PM + 2*DM for RETF/RETI,
+                // 3 + PM + 3*DM for a nested return.
+                timing.Cycles = 2;
+                timing.Flush = true;
+            }
+            return timing;
+        }
+
+        timing.Reads = operation == 9 ? 0 : RegisterMask(destination);
+        timing.Writes = operation is 4 or 12 or 13 ? 0 : RegisterMask(destination);
+        timing.WritesCarry = operation <= 4 || operation == 6;
+        switch (mode)
+        {
+            case 0:
+                timing.Cycles = operation == 13 ? 1 : 2;
+                timing.AddressReads = RegisterMask(REG_BP);
+                break;
+            case 3:
+                timing.Cycles = (form & 3) == 3 ? 3 : 2;
+                timing.AddressReads = RegisterMask(source);
+                if ((form & 4) != 0)
+                {
+                    timing.AddressReads |= RegisterMask(REG_SR);
+                }
+                if ((form & 3) != 0)
+                {
+                    timing.Writes |= RegisterMask(source);
+                }
+                break;
+            case 4:
+                if (form is >= 1 and <= 3)
+                {
+                    timing.Cycles = 2;
+                    if (form is 1 or 2)
+                    {
+                        timing.Reads = operation == 9 ? 0 : RegisterMask(source);
+                    }
+                    else
+                    {
+                        timing.Reads |= RegisterMask(source);
+                    }
+                }
+                else
+                {
+                    timing.Reads |= RegisterMask(source);
+                    if (form >= 4)
+                    {
+                        timing.ShiftReads = RegisterMask(source);
+                    }
+                }
+                break;
+            case 5:
+            case 6:
+                timing.Reads |= RegisterMask(source);
+                timing.ShiftReads = RegisterMask(source);
+                timing.ReadsCarryEarly = mode == 6;
+                break;
+        }
+        timing.Reads |= timing.AddressReads;
+        if (operation == 13)
+        {
+            timing.Reads |= RegisterMask(destination);
+        }
+        if ((timing.Writes & RegisterMask(REG_PC)) != 0)
+        {
+            timing.Cycles += 2;
+            timing.Flush = true;
+        }
+        return timing;
+    }
+}

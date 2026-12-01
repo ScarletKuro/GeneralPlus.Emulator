@@ -125,12 +125,14 @@ static class TimingDifferentialTests
     internal static Gpl951xx CreateMachine(bool overshoot = false)
     {
         var boot = new byte[MemoryBus.BootRomSize];
-        ushort[] program = overshoot ? [0x9241, 0xee42] : [0xee41];
+        ushort[] program = overshoot ? [0x9309, 1, 0xee43] : [0xee41];
         ushort[] handler = [0x9309, 0xe060, 0xd311, 0x7a00, 0x9a98];
         WriteBoot(boot, 0x8000, program);
         WriteBoot(boot, 0x8100, handler);
         WriteBoot(boot, 0x8fff, [0x8000]);
-        return new Gpl951xx(boot);
+        var machine = new Gpl951xx(boot);
+        machine.Bus.Write(0x7807, 0x8009);
+        return machine;
     }
 
     private static void WriteBoot(byte[] boot, int address, ushort[] words)

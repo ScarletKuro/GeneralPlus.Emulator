@@ -11,8 +11,8 @@ public sealed class RealTimeClockTests
     {
         var clock = new RealTimeClock();
 
-        clock.AdvanceCycles(Gpl951xx.ClockHz / 3, sleeping: false);
-        clock.AdvanceCycles(Gpl951xx.ClockHz - Gpl951xx.ClockHz / 3, sleeping: false);
+        clock.AdvanceCycles(Gpl951xx.TimebaseHz / 3, sleeping: false);
+        clock.AdvanceCycles(Gpl951xx.TimebaseHz - Gpl951xx.TimebaseHz / 3, sleeping: false);
 
         Assert.Equal(RealTimeClock.TicksPerSecond, clock.Ticks);
         Assert.Equal(0ul, clock.CycleRemainder);
@@ -25,7 +25,7 @@ public sealed class RealTimeClockTests
         clock.Request(1, 0x21, 0x80);
         clock.Request(1, 0x50, 6);
 
-        Assert.False(clock.AdvanceCycles(Gpl951xx.ClockHz - 1, sleeping: true));
+        Assert.False(clock.AdvanceCycles(Gpl951xx.TimebaseHz - 1, sleeping: true));
         Assert.Equal(0, clock.Registers[0x40] & 2);
         Assert.True(clock.AdvanceCycles(1, sleeping: true));
         Assert.Equal(0x0b, clock.Registers[0x40] & 0x0b);

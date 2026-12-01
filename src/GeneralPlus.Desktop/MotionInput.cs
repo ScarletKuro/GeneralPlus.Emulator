@@ -44,20 +44,20 @@ internal sealed class MotionInput
         int z = x == 0 && y == 0 ? 1000 : 0;
         int rotation = 0;
         ulong elapsed = cycles >= _start ? cycles - _start : 0;
-        if (_gesture != 0 && elapsed >= Gpl951xx.ClockHz * 3 / 5)
+        if (_gesture != 0 && elapsed >= Gpl951xx.TimebaseHz * 3 / 5)
         {
             _gesture = 0;
         }
         if (_gesture == 1)
         {
-            x = elapsed / (Gpl951xx.ClockHz / 12) % 2 == 0 ? 6000 : -6000;
+            x = elapsed / (Gpl951xx.TimebaseHz / 12) % 2 == 0 ? 6000 : -6000;
             rotation = x > 0 ? 360 : -360;
         }
         else if (_gesture == 2)
         {
-            bool impulse = elapsed >= Gpl951xx.ClockHz / 5 && elapsed < Gpl951xx.ClockHz * 2 / 5;
+            bool impulse = elapsed >= Gpl951xx.TimebaseHz / 5 && elapsed < Gpl951xx.TimebaseHz * 2 / 5;
             y = impulse ? 8000 : 0;
-            z = elapsed < Gpl951xx.ClockHz / 5 ? 0 : 1000;
+            z = elapsed < Gpl951xx.TimebaseHz / 5 ? 0 : 1000;
             rotation = impulse ? 720 : 0;
         }
         sensor.SetAcceleration(x, y, z);

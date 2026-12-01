@@ -11,8 +11,7 @@ public sealed partial class Gpl951xx
     public const int CheckpointHeaderSize = 44;
     public const int MaximumCheckpointSize = 2 * 1024 * 1024;
 
-    private uint CheckpointVersion => MotionSensor is not null ? 4u
-        : PixelWidth == 128 && PixelHeight == 128 && _lcd is null ? 2u : 3u;
+    private const uint CheckpointVersion = 5;
 
     public byte[] CreateCheckpoint()
     {
@@ -51,7 +50,7 @@ public sealed partial class Gpl951xx
             }
 
             uint version = BinaryPrimitives.ReadUInt32LittleEndian(file[8..]);
-            if (version is not (1 or 2 or 3 or 4))
+            if (version is not (1 or 2 or 3 or 4 or 5))
             {
                 throw new InvalidDataException("Session version is incompatible.");
             }
@@ -90,7 +89,10 @@ public sealed partial class Gpl951xx
             }
             if (!input.Finished || _nextFrame <= Cycles || _nextFrame - Cycles > FrameCycles
                 || _nextSample <= Cycles || _nextSample - Cycles > 1000
-                || Rtc.CycleRemainder >= ClockHz || !Bus.ValidSessionBanks())
+                || Rtc.CycleRemainder >= TimebaseHz || !Bus.ValidSessionBanks()
+                || !ValidClockState()
+                || (Cpu.State.PipelineWrites | Cpu.State.PipelineOlderWrites) > 0xffff
+                || (Cpu.State.PipelineFlags | Cpu.State.PipelineOlderFlags) > 31)
             {
                 throw new InvalidDataException("Invalid session hardware state.");
             }
@@ -201,6 +203,37 @@ public sealed partial class Gpl951xx
         if (version >= 3)
         {
             _lcd?.Archive(archive);
+        }
+        if (version >= 5)
+        {
+            state.PipelineWrites = archive.U32(state.PipelineWrites);
+            state.PipelineOlderWrites = archive.U32(state.PipelineOlderWrites);
+            state.PipelineFlags = archive.U32(state.PipelineFlags);
+            state.PipelineOlderFlags = archive.U32(state.PipelineOlderFlags);
+            _cpuClockRemainder = archive.U64(_cpuClockRemainder);
+            _cpuClockDenominator = archive.U64(_cpuClockDenominator);
+        }
+        else
+        {
+            Cpu.ClearPipeline();
+            _cpuClockRemainder = 0;
+            _cpuClockDenominator = CpuClockHz;
+            // Legacy phases were elapsed 48 MHz master ticks; retain the
+            // accumulated counter position while converting their units.
+            for (int timer = 0; timer < _timerPhases.Length; timer++)
+            {
+                ulong frequency = (_memory[TimerBase(timer)] & 15) is 0 or 1
+                    ? TimebaseHz : TimerSourceHz(timer);
+                _timerPhases[timer] = checked(_timerPhases[timer] * frequency);
+            }
+            for (int timer = 0; timer < _timebasePhases.Length; timer++)
+            {
+                int which = timer * 4 + (_memory[0x78b0 + timer] & 3);
+                if (which != 0)
+                {
+                    _timebasePhases[timer] = checked(_timebasePhases[timer] * (1UL << (which - 1)));
+                }
+            }
         }
     }
 }

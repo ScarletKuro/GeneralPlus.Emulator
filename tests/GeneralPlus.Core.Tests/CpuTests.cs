@@ -6,27 +6,6 @@ namespace GeneralPlus.Core.Tests;
 
 public sealed class CpuTests
 {
-    [Theory]
-    [InlineData(0x9309, 0x1234, 4)]
-    [InlineData(0x0241, 0, 2)]
-    [InlineData(0xf040, 0x8100, 9)]
-    [InlineData(0xf70c, 0, 12)]
-    public void PipelineEstimateChangesTimingWithoutChangingInstructionResults(int opcode, int operand, int cycles)
-    {
-        var (reference, referenceMemory) = CreateProgram((ushort)opcode, (ushort)operand);
-        var (pipelined, pipelinedMemory) = CreateProgram((ushort)opcode, (ushort)operand);
-        reference.State.Registers[0] = 0x200;
-        pipelined.State.Registers[0] = 0x200;
-        pipelined.Timing = InstructionTiming.PipelinedEstimate;
-
-        Assert.Equal(cycles, reference.Step());
-        Assert.Equal((cycles + 1) / 2, pipelined.Step());
-        Assert.Equal(reference.State.Registers, pipelined.State.Registers);
-        Assert.Equal(referenceMemory, pipelinedMemory);
-        pipelined.Reset();
-        Assert.Equal(InstructionTiming.PipelinedEstimate, pipelined.Timing);
-    }
-
     [Fact]
     public void ResetReadsTheResetVector()
     {
@@ -36,13 +15,13 @@ public sealed class CpuTests
     }
 
     [Fact]
-    public void ImmediateLoadHasFourCycles()
+    public void ImmediateLoadHasTwoCycles()
     {
         var (cpu, _) = CreateProgram(0x9309, 0x1234);
 
         int cycles = cpu.Step();
 
-        Assert.Equal(4, cycles);
+        Assert.Equal(2, cycles);
         Assert.Equal(0x1234u, cpu.State.Registers[1]);
         Assert.Equal(0x8002u, cpu.ProgramCounter);
     }
@@ -55,7 +34,7 @@ public sealed class CpuTests
 
         int cycles = cpu.Step();
 
-        Assert.Equal(2, cycles);
+        Assert.Equal(1, cycles);
         Assert.Equal(0u, cpu.State.Registers[1]);
         Assert.Equal(UnspCpu.Carry | UnspCpu.Zero, (int)cpu.State.Registers[6] & (UnspCpu.Carry | UnspCpu.Zero));
     }
@@ -80,7 +59,7 @@ public sealed class CpuTests
         memory[0x8100] = 0x9a90;
         cpu.State.Registers[0] = 0x200;
 
-        Assert.Equal(9, cpu.Step());
+        Assert.Equal(3, cpu.Step());
         Assert.Equal(0x8100u, cpu.ProgramCounter);
         Assert.Equal(0x1feu, cpu.State.Registers[0]);
         cpu.Step();

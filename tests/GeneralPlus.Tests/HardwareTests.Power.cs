@@ -23,6 +23,7 @@ static partial class HardwareTests
             "A power-key edge with power output off restarts the CPU and retains RTC state.");
         machine.SetPowerKey(false);
         Expect(machine.Bus.Read(0x7802) == 0, "Releasing the power key updates its hardware input.");
+        machine.Bus.Write(0x7807, 0x8009);
 
         int[] controls = [0x7a00, 0x7a08, 0x7a10, 0x7a18, 0x7a20, 0x7a21, 0x78e0, 0x78e8];
         int[] preloads = [0x7a02, 0x7a0a, 0x7a12, 0x7a1a, 0x7a24, 0x7a25, 0x78e2, 0x78ea];

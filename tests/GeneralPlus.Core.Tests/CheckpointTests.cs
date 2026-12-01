@@ -1,11 +1,53 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
 using GeneralPlus.Core.Hardware;
+using GeneralPlus.Core.Storage;
 using Xunit;
 
 namespace GeneralPlus.Core.Tests;
 
 public sealed class CheckpointTests
 {
+    [Fact]
+    public void VersionTwoCheckpointImportsIntoTheSharedTimingFormat()
+    {
+        var source = SyntheticMachine.Create();
+        source.RunFrame();
+        byte[] current = source.CreateCheckpoint();
+        // This synthetic board has no sensor or external LCD. Its version 5
+        // prefix is ten bytes and its new timing-state suffix is 32 bytes.
+        ReadOnlySpan<byte> oldPayload = current.AsSpan(Gpl951xx.CheckpointHeaderSize + 10,
+            current.Length - Gpl951xx.CheckpointHeaderSize - 10 - 32);
+        var legacy = new byte[Gpl951xx.CheckpointHeaderSize + oldPayload.Length];
+        current.AsSpan(0, Gpl951xx.CheckpointHeaderSize).CopyTo(legacy);
+        oldPayload.CopyTo(legacy.AsSpan(Gpl951xx.CheckpointHeaderSize));
+        BinaryPrimitives.WriteUInt32LittleEndian(legacy.AsSpan(8), 2);
+        BinaryPrimitives.WriteUInt64LittleEndian(legacy.AsSpan(28), (ulong)oldPayload.Length);
+        BinaryPrimitives.WriteUInt64LittleEndian(legacy.AsSpan(36), PersistenceHash.Compute(oldPayload));
+        var restored = SyntheticMachine.Create();
+
+        Assert.True(restored.TryRestoreCheckpoint(legacy, out string? error), error);
+        Assert.True(current.AsSpan().SequenceEqual(restored.CreateCheckpoint()));
+        source.RunFrame();
+        restored.RunFrame();
+        Assert.True(source.CreateCheckpoint().AsSpan().SequenceEqual(restored.CreateCheckpoint()));
+    }
+
+    [Fact]
+    public void InvalidFractionalClockStateRollsBackTheEntireRestore()
+    {
+        var machine = SyntheticMachine.Create();
+        byte[] original = machine.CreateCheckpoint();
+        byte[] damaged = (byte[])original.Clone();
+        BinaryPrimitives.WriteUInt64LittleEndian(damaged.AsSpan(damaged.Length - 8), 0);
+        BinaryPrimitives.WriteUInt64LittleEndian(damaged.AsSpan(36),
+            PersistenceHash.Compute(damaged.AsSpan(Gpl951xx.CheckpointHeaderSize)));
+
+        Assert.False(machine.TryRestoreCheckpoint(damaged, out string? error));
+        Assert.Contains("hardware", error);
+        Assert.True(original.AsSpan().SequenceEqual(machine.CreateCheckpoint()));
+    }
+
     [Fact]
     public void CheckpointRestoresRamCpuAndClockState()
     {

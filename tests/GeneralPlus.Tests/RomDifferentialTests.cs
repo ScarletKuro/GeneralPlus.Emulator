@@ -241,7 +241,7 @@ static class RomDifferentialTests
                 ulong nativeTicks = reader.ReadUInt64();
                 ulong nativeCycles = reader.ReadUInt64();
                 ulong elapsed = machine.Rtc.Ticks - initialTicks;
-                ulong expected = (machine.Cycles - initialCycles) * 32768 / Gpl951xx.ClockHz;
+                ulong expected = (machine.Cycles - initialCycles) * 32768 / Gpl951xx.TimebaseHz;
                 if (!nativeGrass || !grass || rtcReloads != 0 || nativeReloads != 0
                     || nativeTicks != initialTicks || nativeCycles != initialCycles
                     || elapsed < expected || elapsed > expected + 1)

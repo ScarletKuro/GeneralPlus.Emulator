@@ -9,12 +9,14 @@ internal static class SyntheticMachine
     public static Gpl951xx Create(bool overshoot = false)
     {
         var boot = new byte[MemoryBus.BootRomSize];
-        ushort[] program = overshoot ? [0x9241, 0xee42] : [0xee41];
+        ushort[] program = overshoot ? [0x9309, 1, 0xee43] : [0xee41];
         for (int index = 0; index < program.Length; index++)
         {
             BinaryPrimitives.WriteUInt16LittleEndian(boot.AsSpan(index * 2), program[index]);
         }
         BinaryPrimitives.WriteUInt16LittleEndian(boot.AsSpan(boot.Length - 2), 0x8000);
-        return new Gpl951xx(boot);
+        var machine = new Gpl951xx(boot);
+        machine.Bus.Write(0x7807, 0x8009); // 96 MHz PLL / 2 = 48 MHz.
+        return machine;
     }
 }

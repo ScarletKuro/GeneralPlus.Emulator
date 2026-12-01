@@ -138,7 +138,7 @@ public sealed class PeripheralTests
         var machine = SyntheticMachine.Create();
         machine.Bus.Write(0x78b0, 0xe001);
 
-        machine.Advance(Gpl951xx.ClockHz - 1);
+        machine.Advance(Gpl951xx.TimebaseHz - 1);
 
         Assert.Equal(0, machine.Bus.Read(0x78b0) & 0x8000);
         machine.Advance(1);

@@ -70,7 +70,7 @@ internal static partial class IndependentBootRomTests
             Progress(session.Machine);
         }
         ulong elapsed = session.Machine.Rtc.Ticks - initialTicks;
-        ulong expected = (session.Machine.Cycles - initialCycles) * 32768 / Gpl951xx.ClockHz;
+        ulong expected = (session.Machine.Cycles - initialCycles) * 32768 / Gpl951xx.TimebaseHz;
         if (!grass || audible == 0 || reloads != 0 || elapsed < expected || elapsed > expected + 1)
         {
             throw new Exception($"Independent activity failed: grass={grass}, nonzero PCM={audible}, "

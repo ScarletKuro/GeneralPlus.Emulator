@@ -24,7 +24,7 @@ internal static class SwordInputTests
             for (int step = 0; step < 12; step++)
             {
                 sword.Sample(machine, cycles);
-                cycles += Gpl951xx.ClockHz / 240;
+                cycles += Gpl951xx.TimebaseHz / 240;
             }
             Expect(sword.Depth == 12 && !sword.SelectSword(selection),
                 "Partial insertion reaches its requested depth and prevents swapping an inserted sword.");
@@ -32,7 +32,7 @@ internal static class SwordInputTests
             for (int step = 0; step < 12; step++)
             {
                 sword.Sample(machine, cycles);
-                cycles += Gpl951xx.ClockHz / 240;
+                cycles += Gpl951xx.TimebaseHz / 240;
             }
             Expect(sword.Depth == 0 && sword.CanChangeSword && (machine.Buttons[0] & 0x18) == 0x18,
                 "Withdrawal reverses the encoder and releases the identity contacts.");

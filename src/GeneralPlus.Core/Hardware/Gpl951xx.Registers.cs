@@ -41,7 +41,7 @@ public sealed partial class Gpl951xx
         switch (address)
         {
             case 0x705a:
-                return Cycles % FrameCycles > FrameCycles * 9 / 10 ? (ushort)0x12 : (ushort)0;
+                return InVerticalBlank ? (ushort)0x12 : (ushort)0;
 
             case 0x70e0:
                 _rng ^= _rng << 13;

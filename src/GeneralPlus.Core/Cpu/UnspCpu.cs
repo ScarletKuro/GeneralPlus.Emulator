@@ -48,7 +48,6 @@ public sealed partial class UnspCpu
     private readonly Action<uint, ushort> _write;
     private const int m_iso = 20;
     public ushort VectorBase { get; set; } = 0xfff0;
-    public InstructionTiming Timing { get; set; }
 
     public Action<int>? InterruptAcknowledged
     {
@@ -93,6 +92,11 @@ public sealed partial class UnspCpu
 
     private ushort Read16(uint a)
     {
+        if (_timingActive)
+        {
+            _dataRead = true;
+        }
+        AddMemoryWait(a, CpuMemoryAccess.Read);
         return _read(a & 0x3fffff);
     }
 
@@ -103,6 +107,11 @@ public sealed partial class UnspCpu
 
     private void Write16(uint a, uint v)
     {
+        if (_timingActive)
+        {
+            _dataWrite = true;
+        }
+        AddMemoryWait(a, CpuMemoryAccess.Write);
         _write(a & 0x3fffff, (ushort)v);
     }
 
@@ -147,6 +156,7 @@ public sealed partial class UnspCpu
 
     public void Reset()
     {
+        _timingActive = false;
         State = new()
         {
             Registers =
@@ -161,20 +171,47 @@ public sealed partial class UnspCpu
 
     public int Step()
     {
-        State.CycleBudget = 0;
-        ushort op = Read16(ProgramCounter);
-        add_lpc(1);
-        execute_one(op);
-        if (op != 0x9a98)
-        {
-            check_irqs();
-        }
+        return Step(sampleInterrupts: true);
+    }
 
-        int cycles = Math.Max(1, -State.CycleBudget);
-        // The inherited table models the older non-pipelined core. This
-        // conservative throughput estimate retains relative instruction costs;
-        // an instruction-by-instruction 2.0 timing table remains undocumented.
-        return Timing == InstructionTiming.PipelinedEstimate ? (cycles + 1) / 2 : cycles;
+    internal int Step(bool sampleInterrupts)
+    {
+        State.CycleBudget = 0;
+        _dataRead = false;
+        _dataWrite = false;
+        _memoryWaits = 0;
+        _interruptCycles = 0;
+        _branchTaken = false;
+        _timingActive = true;
+        try
+        {
+            ushort op = ReadInstructionWord();
+            _instructionTiming = BaseTimings[op];
+            if (_instructionTiming.Cycles == 0)
+            {
+                _instructionTiming.Cycles = MulsCycles(op);
+            }
+            else if (op == 0x9a98 && State.NestedInterrupts != 0)
+            {
+                _instructionTiming.Cycles = 3;
+            }
+            uint bankBefore = State.Bank;
+            add_lpc(1);
+            execute_one(op);
+            int cycles = FinishInstructionTiming(bankBefore);
+            _timingActive = false;
+            _deferInterruptSample = op == 0x9a98;
+            State.CycleBudget = -cycles;
+            if (sampleInterrupts)
+            {
+                cycles += SampleInterrupts();
+            }
+            return cycles;
+        }
+        finally
+        {
+            _timingActive = false;
+        }
     }
 
     public void SetInterruptLine(int line, bool asserted)
@@ -274,6 +311,8 @@ public sealed partial class UnspCpu
         }
 
         standard_irq_callback(UNSP_FIQ_LINE, State.Registers[REG_PC]);
+        _interruptCycles += 4;
+        ClearPipeline();
         State.Fiq = 1;
 
         Push(State.Registers[REG_PC], ref State.Registers[REG_SP]);
@@ -284,12 +323,15 @@ public sealed partial class UnspCpu
 
     private void trigger_irq(int line)
     {
-        if ((State.NestedInterrupts == 0 && State.Irq == 1) || State.Priority <= line || (State.EnableIrq == 0))
+        if (State.Fiq != 0 || (State.NestedInterrupts == 0 && State.Irq == 1)
+            || State.Priority <= line || State.EnableIrq == 0)
         {
             return;
         }
 
         standard_irq_callback(UNSP_IRQ0_LINE + line, State.Registers[REG_PC]);
+        _interruptCycles += State.NestedInterrupts != 0 ? 5 : 4;
+        ClearPipeline();
         State.Irq = 1;
 
         Push(State.Registers[REG_PC], ref State.Registers[REG_SP]);
@@ -315,26 +357,28 @@ public sealed partial class UnspCpu
             return;
         }
 
-        int highest_irq = -1;
         for (int i = 0; i <= 8; i++)
         {
-            if ((Bit(State.PendingInterrupts, i)) != 0)
+            if (Bit(State.PendingInterrupts, i) == 0)
             {
-                highest_irq = i;
-                break;
+                continue;
+            }
+            if (i == UNSP_FIQ_LINE)
+            {
+                if (State.EnableFiq != 0 && State.Fiq == 0)
+                {
+                    trigger_fiq();
+                    return;
+                }
+            }
+            else if (State.Fiq == 0 && State.EnableIrq != 0
+                && (State.NestedInterrupts != 0 || State.Irq == 0) && State.Priority > i - 1)
+            {
+                trigger_irq(i - 1);
+                return;
             }
         }
-
-        if (highest_irq == UNSP_FIQ_LINE)
-        {
-            trigger_fiq();
-        }
-        else
-        {
-            trigger_irq(highest_irq - 1);
-        }
     }
-
 
     private void execute_one(ushort op)
     {
@@ -458,7 +502,6 @@ public sealed partial class UnspCpu
         {
             r0 = opn;
             r1 = opa;
-            State.CycleBudget -= 4 + 2 * r0;
 
             while (r0-- != 0)
             {
@@ -471,7 +514,7 @@ public sealed partial class UnspCpu
         {
             if (op == 0x9a98) // reti
             {
-                State.CycleBudget -= 8;
+
                 if ((State.NestedInterrupts) != 0)
                 {
                     set_fr(Pop(ref State.Registers[REG_SP]));
@@ -494,7 +537,6 @@ public sealed partial class UnspCpu
             // pop
             r0 = opn;
             r1 = opa;
-            State.CycleBudget -= 4 + 2 * r0;
 
             while (r0-- != 0)
             {
@@ -510,7 +552,6 @@ public sealed partial class UnspCpu
         switch (op1)
         {
             case 0x00: // r, [bp+imm6]
-                State.CycleBudget -= 6;
 
                 r2 = (ushort)(State.Registers[REG_BP] + (op & 0x3f));
                 if (op0 != 0x0d)
@@ -521,14 +562,12 @@ public sealed partial class UnspCpu
                 break;
 
             case 0x01: // r, imm6
-                State.CycleBudget -= 2;
 
                 r1 = (ushort)(op & 0x3f);
                 break;
 
             case 0x03: // Indirect
                 {
-                    State.CycleBudget -= (opa == 7 ? 7 : 6);
 
                     byte lsbits = (byte)(opn & 3);
                     if ((opn & 4) != 0)
@@ -636,21 +675,21 @@ public sealed partial class UnspCpu
                 switch (opn)
                 {
                     case 0x00: // r
-                        State.CycleBudget -= (opa == 7 ? 5 : 3);
+
                         r1 = (ushort)(State.Registers[opb]);
                         break;
 
                     case 0x01: // imm16
-                        State.CycleBudget -= (opa == 7 ? 5 : 4);
+
                         r0 = (ushort)(State.Registers[opb]);
-                        r1 = Read16(ProgramCounter);
+                        r1 = ReadInstructionWord();
                         add_lpc(1);
                         break;
 
                     case 0x02: // [imm16]
-                        State.CycleBudget -= (opa == 7 ? 8 : 7);
+
                         r0 = (ushort)(State.Registers[opb]);
-                        r2 = Read16(ProgramCounter);
+                        r2 = ReadInstructionWord();
                         add_lpc(1);
 
                         if (op0 != 0x0d)
@@ -660,17 +699,17 @@ public sealed partial class UnspCpu
                         break;
 
                     case 0x03: // store [imm16], r
-                        State.CycleBudget -= (opa == 7 ? 8 : 7);
+
                         r1 = r0;
                         r0 = (ushort)(State.Registers[opb]);
-                        r2 = Read16(ProgramCounter);
+                        r2 = ReadInstructionWord();
                         add_lpc(1);
                         // additional special case 'if (op1 == 0x04 && opn == 0x03)' write logic below
                         break;
 
                     default: // Shifted ops
                         {
-                            State.CycleBudget -= (opa == 7 ? 5 : 3);
+
                             uint shift = (State.Registers[opb] << 4) | ShiftContext;
                             if ((shift & 0x80000) != 0)
                             {
@@ -686,7 +725,6 @@ public sealed partial class UnspCpu
                 break;
 
             case 0x05: // More shifted ops
-                State.CycleBudget -= (opa == 7 ? 5 : 3);
 
                 if ((opn & 4) != 0) // Shift right
                 {
@@ -704,7 +742,6 @@ public sealed partial class UnspCpu
 
             case 0x06: // Rotated ops
                 {
-                    State.CycleBudget -= (opa == 7 ? 5 : 3);
 
                     uint shift = (((ShiftContext << 16) | State.Registers[opb]) << 4) | ShiftContext;
                     if ((opn & 4) != 0) // Rotate right
@@ -722,9 +759,12 @@ public sealed partial class UnspCpu
                 }
 
             case 0x07: // Direct 6
-                State.CycleBudget -= (opa == 7 ? 6 : 5);
+
                 r2 = (uint)(op & 0x3f);
-                r1 = Read16(r2);
+                if (op0 != 0x0d)
+                {
+                    r1 = Read16(r2);
+                }
                 break;
         }
 
@@ -742,7 +782,6 @@ public sealed partial class UnspCpu
             }
         }
     }
-
 
     private bool do_basic_alu_ops(ushort op0, ref uint lres, ushort r0, ushort r1, uint r2, bool update_flags)
     {
@@ -862,179 +901,39 @@ public sealed partial class UnspCpu
     // copyright-holders:Segher Boessenkool, Ryan Holtz, David Haywood
     private void execute_jumps(ushort op)
     {
-        ushort op0 = (ushort)((op >> 12) & 15);
-        ushort op1 = (ushort)((op >> 6) & 7);
-        uint opimm = (uint)(op & 0x3f);
-
-        switch (op0)
+        uint flags = State.Registers[REG_SR];
+        bool carry = (flags & Carry) != 0;
+        bool zero = (flags & Zero) != 0;
+        bool sign = (flags & Sign) != 0;
+        bool negative = (flags & Negative) != 0;
+        _branchTaken = (op >> 12) switch
         {
-            case 0: // JB
-                if ((State.Registers[REG_SR] & UNSP_C) == 0)
-                {
-                    State.CycleBudget -= 4;
-                    add_lpc((op1 == 0) ? opimm : (0 - opimm));
-                }
-                else
-                {
-                    State.CycleBudget -= 2;
-                }
-                return;
-            case 1: // JAE
-                if ((State.Registers[REG_SR] & UNSP_C) != 0)
-                {
-                    State.CycleBudget -= 4;
-                    add_lpc((op1 == 0) ? opimm : (0 - opimm));
-                }
-                else
-                {
-                    State.CycleBudget -= 2;
-                }
-                return;
-            case 2: // JGE
-                if ((State.Registers[REG_SR] & UNSP_S) == 0)
-                {
-                    State.CycleBudget -= 4;
-                    add_lpc((op1 == 0) ? opimm : (0 - opimm));
-                }
-                else
-                {
-                    State.CycleBudget -= 2;
-                }
-                return;
-            case 3: // JL
-                if ((State.Registers[REG_SR] & UNSP_S) != 0)
-                {
-                    State.CycleBudget -= 4;
-                    add_lpc((op1 == 0) ? opimm : (0 - opimm));
-                }
-                else
-                {
-                    State.CycleBudget -= 2;
-                }
-                return;
-            case 4: // JNE
-                if ((State.Registers[REG_SR] & UNSP_Z) == 0)
-                {
-                    State.CycleBudget -= 4;
-                    add_lpc((op1 == 0) ? opimm : (0 - opimm));
-                }
-                else
-                {
-                    State.CycleBudget -= 2;
-                }
-                return;
-            case 5: // JE
-                if ((State.Registers[REG_SR] & UNSP_Z) != 0)
-                {
-                    State.CycleBudget -= 4;
-                    add_lpc((op1 == 0) ? opimm : (0 - opimm));
-                }
-                else
-                {
-                    State.CycleBudget -= 2;
-                }
-                return;
-            case 6: // JPL
-                if ((State.Registers[REG_SR] & UNSP_N) == 0)
-                {
-                    State.CycleBudget -= 4;
-                    add_lpc((op1 == 0) ? opimm : (0 - opimm));
-                }
-                else
-                {
-                    State.CycleBudget -= 2;
-                }
-                return;
-            case 7: // JMI
-                if ((State.Registers[REG_SR] & UNSP_N) != 0)
-                {
-                    State.CycleBudget -= 4;
-                    add_lpc((op1 == 0) ? opimm : (0 - opimm));
-                }
-                else
-                {
-                    State.CycleBudget -= 2;
-                }
-                return;
-            case 8: // JBE
-                if ((State.Registers[REG_SR] & (UNSP_Z | UNSP_C)) != UNSP_C) // branch if (!UNSP_Z && !UNSP_C) || UNSP_Z
-                {
-                    State.CycleBudget -= 4;
-                    add_lpc((op1 == 0) ? opimm : (0 - opimm));
-                }
-                else
-                {
-                    State.CycleBudget -= 2;
-                }
-                return;
-            case 9: // JA
-                if ((State.Registers[REG_SR] & (UNSP_Z | UNSP_C)) == UNSP_C) // branch if !UNSP_Z && UNSP_C
-                {
-                    State.CycleBudget -= 4;
-                    add_lpc((op1 == 0) ? opimm : (0 - opimm));
-                }
-                else
-                {
-                    State.CycleBudget -= 2;
-                }
-                return;
-            case 10: // JLE
-                if ((State.Registers[REG_SR] & (UNSP_Z | UNSP_S)) != 0)
-                {
-                    State.CycleBudget -= 4;
-                    add_lpc((op1 == 0) ? opimm : (0 - opimm));
-                }
-                else
-                {
-                    State.CycleBudget -= 2;
-                }
-                return;
-            case 11: // JG
-                if ((State.Registers[REG_SR] & (UNSP_Z | UNSP_S)) == 0)
-                {
-                    State.CycleBudget -= 4;
-                    add_lpc((op1 == 0) ? opimm : (0 - opimm));
-                }
-                else
-                {
-                    State.CycleBudget -= 2;
-                }
-                return;
-            case 12: // JVC (overflow clear, N == S)
-                if (((State.Registers[REG_SR] & UNSP_N) >> UNSP_N_SHIFT) == ((State.Registers[REG_SR] & UNSP_S) >> UNSP_S_SHIFT))
-                {
-                    State.CycleBudget -= 4;
-                    add_lpc((op1 == 0) ? opimm : (0 - opimm));
-                }
-                else
-                {
-                    State.CycleBudget -= 2;
-                }
-                return;
-            case 13: // JVS (overflow set, N != S) (Wrlshunt uses this)
-                if (((State.Registers[REG_SR] & UNSP_N) >> UNSP_N_SHIFT) != ((State.Registers[REG_SR] & UNSP_S) >> UNSP_S_SHIFT))
-                {
-                    State.CycleBudget -= 4;
-                    add_lpc((op1 == 0) ? opimm : (0 - opimm));
-                }
-                else
-                {
-                    State.CycleBudget -= 2;
-                }
-                return;
-            case 14: // JMP
-                add_lpc((op1 == 0) ? opimm : (0 - opimm));
-                State.CycleBudget -= 4;
-                return;
-            default:
-                unimplemented_opcode(op);
-                return;
+            0 => !carry,
+            1 => carry,
+            2 => !sign,
+            3 => sign,
+            4 => !zero,
+            5 => zero,
+            6 => !negative,
+            7 => negative,
+            8 => zero || !carry,
+            9 => !zero && carry,
+            10 => zero || sign,
+            11 => !zero && !sign,
+            12 => negative == sign,
+            13 => negative != sign,
+            14 => true,
+            _ => false
+        };
+        if (_branchTaken)
+        {
+            uint displacement = (uint)(op & 0x3f);
+            add_lpc((op & 0x40) == 0 ? displacement : 0 - displacement);
         }
     }
 
     // license:GPL-2.0+
     // copyright-holders:Segher Boessenkool, Ryan Holtz, David Haywood
-
 
     private void execute_exxx_group(ushort op)
     {
@@ -1240,8 +1139,6 @@ public sealed partial class UnspCpu
             ushort opa = (ushort)((op >> 9) & 7);
             ushort opb = (ushort)(op & 7);
 
-            State.CycleBudget -= 12; // unknown
-
             lres = State.Registers[opa] * State.Registers[opb];
             State.Registers[REG_R4] = lres >> 16;
             State.Registers[REG_R3] = (ushort)lres;
@@ -1251,7 +1148,6 @@ public sealed partial class UnspCpu
         else if (((op & 0xf180) == 0xe080))
         {
             // MULS     1 1 1 0*  r r r S*  1 s s s   s r r r    (* = sign bit, fixed here)
-
 
             unimplemented_opcode(op);
             return;
@@ -1280,7 +1176,6 @@ public sealed partial class UnspCpu
                 case 0x01: // jak_car2 on starting a game, myac220 'piggy golf' ball movement
                     {
 
-
                         int rdval = (int)(State.Registers[rd] << 16);
                         int shiftCount = (int)((State.Registers[rs] & 0x1f));
                         uint res = (uint)(rdval >> shiftCount);
@@ -1305,7 +1200,6 @@ public sealed partial class UnspCpu
                     {
                         // wrlshunt uses this
 
-
                         uint rdval = (ushort)State.Registers[rd];
                         int shiftCount = (int)((State.Registers[rs] & 0x1f));
                         uint res = rdval << shiftCount;
@@ -1318,7 +1212,6 @@ public sealed partial class UnspCpu
                 case 0x04:
                     {
                         // smartfp loops increasing shift by 4 up to values of 28
-
 
                         uint rdval = (ushort)(State.Registers[rd]);
                         int shiftCount = (int)((State.Registers[rs] & 0x1f));
@@ -1349,7 +1242,6 @@ public sealed partial class UnspCpu
             }
         }
 
-
         unimplemented_opcode(op);
     }
 
@@ -1362,7 +1254,8 @@ public sealed partial class UnspCpu
 
     private void execute_extended_group(ushort op)
     {
-        ushort ximm = Read16(ProgramCounter);
+        ushort ximm = ReadInstructionWord();
+        _instructionTiming = DescribeExtendedTiming(ximm);
         add_lpc(1);
 
         switch ((ximm & 0x01f0) >> 4)
@@ -1434,7 +1327,7 @@ public sealed partial class UnspCpu
             case 0x04:
             case 0x14:
                 {
-                    ushort imm16_2 = Read16(ProgramCounter);
+                    ushort imm16_2 = ReadInstructionWord();
                     add_lpc(1);
 
                     // Ra = Rb op IMM16
@@ -1444,7 +1337,6 @@ public sealed partial class UnspCpu
                     byte rb = (byte)((ximm & 0x000f) >> 0);
                     byte ra = (byte)((ximm & 0x0e00) >> 9);
                     ra = (byte)(ra | ((ximm & 0x0100) >> 5));
-
 
                     ushort b = (ushort)(State.Registers[rb]);
                     uint lres = 0;
@@ -1470,7 +1362,7 @@ public sealed partial class UnspCpu
             case 0x06:
             case 0x16:
                 {
-                    ushort imm16_2 = Read16(ProgramCounter);
+                    ushort imm16_2 = ReadInstructionWord();
                     add_lpc(1);
 
                     // Ra = Rb op [A16]
@@ -1500,7 +1392,7 @@ public sealed partial class UnspCpu
             case 0x07:
             case 0x17:
                 {
-                    ushort imm16_2 = Read16(ProgramCounter);
+                    ushort imm16_2 = ReadInstructionWord();
                     add_lpc(1);
 
                     //[A16] = Ra op Rb
@@ -1658,7 +1550,7 @@ public sealed partial class UnspCpu
                     uint addr = (ushort)(State.Registers[REG_BP] + (imm6 & 0x3f));
 
                     ushort b = (ushort)(State.Registers[rx + 8]);
-                    ushort c = Read16(addr);
+                    ushort c = aluop == 0x0d ? (ushort)0 : Read16(addr);
 
                     uint storeaddr = addr; // dest address for STORE
                     uint lres = 0;
@@ -1688,7 +1580,7 @@ public sealed partial class UnspCpu
                     byte a6 = (byte)((ximm & 0x003f) >> 0);
 
                     ushort b = (ushort)(State.Registers[rx + 8]);
-                    ushort c = Read16(a6);
+                    ushort c = aluop == 0x0d ? (ushort)0 : Read16(a6);
 
                     uint storeaddr = a6; // dest address for STORE
                     uint lres = 0;
@@ -1764,7 +1656,6 @@ public sealed partial class UnspCpu
 
         ushort opa = (ushort)((op >> 9) & 7);
         ushort opb = (ushort)(op & 7);
-        State.CycleBudget -= 12;
 
         uint lres = State.Registers[opa] * State.Registers[opb];
         if ((State.Registers[opb] & 0x8000) != 0)
@@ -1784,8 +1675,8 @@ public sealed partial class UnspCpu
 
         if ((op & 0xf3c0) == 0xf040)
         {
-            State.CycleBudget -= 9;
-            ushort r1 = Read16(ProgramCounter);
+
+            ushort r1 = ReadInstructionWord();
             add_lpc(1);
             Push(State.Registers[REG_PC], ref State.Registers[REG_SP]);
             Push(State.Registers[REG_SR], ref State.Registers[REG_SP]);
@@ -1800,7 +1691,7 @@ public sealed partial class UnspCpu
             byte bitop = (byte)((op & 0x0030) >> 4);
             byte offset = (byte)((op & 0x000f) >> 0);
             byte d = (byte)((op & 0x0400) >> 10);
-            ushort imm16 = Read16(ProgramCounter);
+            ushort imm16 = ReadInstructionWord();
             add_lpc(1);
 
             if ((d) != 0)
@@ -1876,7 +1767,6 @@ public sealed partial class UnspCpu
             return;
         }
 
-
         unimplemented_opcode(op);
         return;
     }
@@ -1888,8 +1778,8 @@ public sealed partial class UnspCpu
 
         if ((op & 0xffc0) == 0xfe80) // apparently 1.2 and above, but jak_capb needs it and otherwise seems 1.0 / 1.1?
         {
-            State.CycleBudget -= 5;
-            State.Registers[REG_PC] = Read16(ProgramCounter);
+
+            State.Registers[REG_PC] = ReadInstructionWord();
             State.Registers[REG_SR] &= 0xffc0;
             State.Registers[REG_SR] = (uint)(State.Registers[REG_SR] | (uint)(op & 0x3f));
             return;
@@ -1909,7 +1799,7 @@ public sealed partial class UnspCpu
         // JMPR    1 1 1 1   1 1 1 0   1 1 - -   - - - -
         if (((op & 0xffc0) == 0xfec0) && m_iso >= 12)
         {
-            State.CycleBudget -= 5;
+
             State.Registers[REG_PC] = State.Registers[REG_R3];
             State.Registers[REG_SR] &= 0xffc0;
             State.Registers[REG_SR] |= State.Registers[REG_R4] & 0x3f;
@@ -1935,7 +1825,6 @@ public sealed partial class UnspCpu
             ushort opa = (ushort)((op >> 9) & 7);
             ushort opb = (ushort)(op & 7);
 
-            State.CycleBudget -= 12;
             uint lres = State.Registers[opa] * State.Registers[opb];
             if ((State.Registers[opb] & 0x8000) != 0)
             {
@@ -1950,7 +1839,6 @@ public sealed partial class UnspCpu
 
             return;
         }
-
 
         unimplemented_opcode(op);
     }
@@ -1991,8 +1879,6 @@ public sealed partial class UnspCpu
         // DIVS      1 1 1 1   - - - 1   0 1 1 -   - 0 1 0
         // DIVQ      1 1 1 1   - - - 1   0 1 1 -   - 0 1 1
         // EXP       1 1 1 1   - - - 1   0 1 1 -   - 1 0 0
-
-        State.CycleBudget -= 1; // Unknown count
 
         switch (op)
         {
@@ -2266,7 +2152,6 @@ public sealed partial class UnspCpu
         }
     }
 
-
     private void execute_fxxx_101_base(ushort op)
     {
         //                           |   | |
@@ -2276,8 +2161,6 @@ public sealed partial class UnspCpu
 
         // IRQ       1 1 1 1   - - - 1   0 1 0 0   1 0 0 I
         // FIRQ      1 1 1 1   - - - 1   0 1 0 0   1 1 F 0
-
-        State.CycleBudget -= 2;
 
         switch (op)
         {
@@ -2506,8 +2389,16 @@ public sealed partial class UnspCpu
         ushort[] values = new ushort[16];
         for (ushort i = 0; i < size; i++)
         {
+            int before = _memoryWaits;
             values[i] = Read16(rdv + i);
+            int leftWait = _memoryWaits - before;
+            before = _memoryWaits;
             ushort rhs = Read16(rsv + i);
+            int rightWait = _memoryWaits - before;
+            if ((MemoryRegion?.Invoke(rdv + i) ?? 0) != (MemoryRegion?.Invoke(rsv + i) ?? 0))
+            {
+                _memoryWaits -= Math.Min(leftWait, rightWait);
+            }
             uint tres = (uint)(values[i] * rhs);
             if ((values[i] & 0x8000) != 0)
             {
@@ -2537,7 +2428,6 @@ public sealed partial class UnspCpu
     {
         //uint len = 1;
         //                         |   | |
-
 
         // signed * signed  (size 8,9,10,11,12,13,14,15)
         // MULS    1 1 1 1*  r r r 1*  1 1*s s   s r r r    (1* = sign bit, 1* = sign bit 1* = upper size bit)

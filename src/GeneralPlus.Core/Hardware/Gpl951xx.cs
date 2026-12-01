@@ -11,8 +11,9 @@ namespace GeneralPlus.Core.Hardware;
 /// <summary>Cycle-driven SoC integration with video, DAC and the reference SPG sound engine.</summary>
 public sealed partial class Gpl951xx
 {
-    public const ulong ClockHz = 48000000;
-    public const ulong FrameCycles = ClockHz / 30;
+    // Fixed master ticks, independent of the firmware-selected CPU frequency.
+    public const ulong TimebaseHz = 48000000;
+    public const ulong FrameCycles = TimebaseHz / 30;
     public const int SampleRate = 48000;
 
     private readonly ushort[] _memory;
@@ -77,6 +78,7 @@ public sealed partial class Gpl951xx
         _memory = Bus.Memory;
         _sound = sound ?? new SpgSoundProcessor(Bus.ReadDevice);
         Cpu = new UnspCpu(Bus.Read, Bus.Write);
+        Cpu.MemoryRegion = address => address < 0x2800 ? 0 : address < 0x9000 ? 1 : 2;
         Video = new VideoRenderer(Bus.ReadDevice)
         {
             MemoryAddressMask = 0x0fffffff
@@ -114,6 +116,8 @@ public sealed partial class Gpl951xx
         RomInstructions = 0;
         Frames = 0;
         AudioWrites = 0;
+        _cpuClockRemainder = 0;
+        _cpuClockDenominator = CpuClockHz;
         Sleeping = false;
         MicrophoneSample = 0;
         _nextFrame = FrameCycles;
@@ -131,18 +135,20 @@ public sealed partial class Gpl951xx
 
     public void Advance(ulong count)
     {
-        Cycles = unchecked(Cycles + count);
-        if (Cycles % FrameCycles >= FrameCycles / 10)
+        if (count == 0)
         {
-            _memory[0x7063] &= 0xfffe;
+            return;
         }
+        ulong previous = Cycles;
+        Cycles = unchecked(Cycles + count);
+        AdvanceDisplayTiming(previous);
         if (Rtc.AdvanceCycles(count, Sleeping))
         {
             Wake();
         }
 
-        // Preserve the reference's bulk advance order: RTC, timers, timebases,
-        // sample clocks, then IRQ levels. Do not interleave these by host time.
+        // All peripheral domains advance by elapsed master ticks, rather than
+        // interpreting CPU cycles as an invariant 48 MHz clock.
         AdvanceTimers(count);
         AdvanceTimebases(count);
         while (Cycles >= _nextSample)
@@ -170,27 +176,7 @@ public sealed partial class Gpl951xx
                 continue;
             }
 
-            uint pc = Cpu.ProgramCounter;
-            if (BootMode == BootMode.Independent && pc >= 0x8000 && pc < 0x9000
-                && _memory.AsSpan(0x8000, 4096).IndexOfAnyExcept((ushort)0) < 0)
-            {
-                // A native checkpoint may supply its existing BIOS memory.
-                // Fresh independent startup has no BIOS instructions to run.
-                throw new NotSupportedException($"Independent BIOS has no runtime service at word address {pc:x4}. "
-                    + "Use the reference ROM mode for software that requires vendor BIOS services.");
-            }
-            Instructions++;
-            if (pc >= 0x9000)
-            {
-                RomInstructions++;
-            }
-
-            Advance((ulong)Cpu.Step());
-        }
-
-        if ((_memory[0x7062] & 1) != 0)
-        {
-            _memory[0x7063] |= 0x801;
+            StepInstruction();
         }
 
         UpdateInterrupts();

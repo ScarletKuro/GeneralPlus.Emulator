@@ -22,7 +22,7 @@ internal sealed class RotaryInput(RotaryProfile profile)
         if (Direction != 0 && cycles >= _nextEdge)
         {
             _phase = (_phase + (Direction > 0 ? 1 : 3)) & 3;
-            _nextEdge = cycles + Gpl951xx.ClockHz / (ulong)profile.TransitionsPerSecond;
+            _nextEdge = cycles + Gpl951xx.TimebaseHz / (ulong)profile.TransitionsPerSecond;
         }
         for (int bit = 0; bit < 2; bit++)
         {

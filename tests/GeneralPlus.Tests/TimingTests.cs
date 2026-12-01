@@ -52,7 +52,7 @@ static partial class TimingTests
         WriteRtc(machine, 0x50, 6);
         WriteRtc(machine, 0x21, 0x80);
         machine.Bus.Write(0x780d, 0x500a);
-        machine.Advance(Gpl951xx.ClockHz - 1);
+        machine.Advance(Gpl951xx.TimebaseHz - 1);
         Expect(machine.Sleeping && (machine.Rtc.Registers[0x40] & 2) == 0,
             "RTC alarm does not fire before its tick boundary.");
         machine.Advance(1);
@@ -64,13 +64,13 @@ static partial class TimingTests
         Expect((machine.Rtc.Registers[0x40] & 15) == 0, "All RTC time events acknowledge with write-zero-to-clear.");
 
         machine = TimingDifferentialTests.CreateMachine();
-        machine.Advance(Gpl951xx.ClockHz / 3);
+        machine.Advance(Gpl951xx.TimebaseHz / 3);
         ulong cycles = machine.Cycles;
         int samples = machine.Audio.Count;
         machine.AdvanceRtcSeconds(86400);
         Expect(machine.Cycles == cycles && machine.Instructions == 0 && machine.Audio.Count == samples,
             "Offline catch-up advances the RTC without replaying CPU or audio clocks.");
-        machine.Advance(Gpl951xx.ClockHz - Gpl951xx.ClockHz / 3);
+        machine.Advance(Gpl951xx.TimebaseHz - Gpl951xx.TimebaseHz / 3);
         Expect(machine.Rtc.Ticks == 86401UL * 32768, "Offline catch-up preserves fractional RTC phase.");
         ulong ticks = machine.Rtc.Ticks;
         try
@@ -106,7 +106,7 @@ static partial class TimingTests
 
         machine = TimingDifferentialTests.CreateMachine();
         machine.Bus.Write(0x78b0, 0xe001);
-        machine.Advance(Gpl951xx.ClockHz - 1);
+        machine.Advance(Gpl951xx.TimebaseHz - 1);
         Expect((machine.Bus.Read(0x78b0) & 0x8000) == 0, "The 1 Hz timebase does not fire early.");
         machine.Advance(1);
         Expect((machine.Cpu.State.PendingInterrupts & (1 << 8)) != 0, "The 1 Hz timebase asserts IRQ7.");

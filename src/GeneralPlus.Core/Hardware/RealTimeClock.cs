@@ -63,8 +63,8 @@ public sealed partial class RealTimeClock
     public bool AdvanceCycles(ulong cycles, bool sleeping)
     {
         CycleRemainder = unchecked(CycleRemainder + cycles * TicksPerSecond);
-        bool wake = AdvanceTicks(CycleRemainder / Gpl951xx.ClockHz, sleeping);
-        CycleRemainder %= Gpl951xx.ClockHz;
+        bool wake = AdvanceTicks(CycleRemainder / Gpl951xx.TimebaseHz, sleeping);
+        CycleRemainder %= Gpl951xx.TimebaseHz;
         return wake;
     }
 

@@ -31,4 +31,8 @@ public sealed class CpuState
     public uint Argument1;
     public uint JumpDestination;
     public int CycleBudget;
+    public uint PipelineWrites;
+    public uint PipelineOlderWrites;
+    public uint PipelineFlags;
+    public uint PipelineOlderFlags;
 }

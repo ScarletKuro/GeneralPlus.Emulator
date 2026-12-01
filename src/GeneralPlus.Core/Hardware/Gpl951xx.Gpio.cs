@@ -57,7 +57,7 @@ public sealed partial class Gpl951xx
         }
         if (port == _displaySyncPort)
         {
-            bool blank = Cycles % FrameCycles > FrameCycles * 9 / 10;
+            bool blank = InVerticalBlank;
             ushort mask = (ushort)(1 << _displaySyncBit);
             levels = (ushort)(levels & ~mask);
             if (blank != _displaySyncActiveLow)

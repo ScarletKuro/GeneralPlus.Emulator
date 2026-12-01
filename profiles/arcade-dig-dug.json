@@ -66,6 +66,5 @@
       }
     ]
   },
-  "help": "Press Start/Pause after the title appears, then use the joystick to dig. Pump inflates enemies.",
-  "cpuTiming": "PipelinedEstimate"
+  "help": "Press Start/Pause after the title appears, then use the joystick to dig. Pump inflates enemies."
 }

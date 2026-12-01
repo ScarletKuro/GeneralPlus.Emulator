@@ -5,10 +5,6 @@ internal sealed partial class DeviceProfile
 {
     public void Validate()
     {
-        if (!Enum.IsDefined(CpuTiming))
-        {
-            throw new InvalidDataException("Invalid CPU instruction timing model.");
-        }
         if (Display is null || Display.Width is < 1 or > 640 || Display.Height is < 1 or > 480
             || Display.ExternalLcd && (Display.Width > 512 || Display.Height > 256) || Flash is null)
         {

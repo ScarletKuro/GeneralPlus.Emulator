@@ -16,12 +16,12 @@ internal static class AccessoryInputTests
         Expect(machine.MotionSensor!.ReadRegister(5) == 0x40,
             "A still sensor reports one g at the default two-g scale.");
         motion.Gesture(throwing: true, 0);
-        motion.Sample(machine, Gpl951xx.ClockHz / 10);
+        motion.Sample(machine, Gpl951xx.TimebaseHz / 10);
         Expect(machine.MotionSensor.ReadRegister(5) == 0, "A throw starts with free fall.");
-        motion.Sample(machine, Gpl951xx.ClockHz * 3 / 10);
+        motion.Sample(machine, Gpl951xx.TimebaseHz * 3 / 10);
         Expect(machine.MotionSensor.ReadRegister(3) == 0x7f,
             "The forward acceleration pulse saturates at the configured sensor range.");
-        motion.Sample(machine, Gpl951xx.ClockHz);
+        motion.Sample(machine, Gpl951xx.TimebaseHz);
         Expect(machine.MotionSensor.ReadRegister(3) == 0 && machine.MotionSensor.ReadRegister(5) == 0x40,
             "A completed gesture settles without a stuck motion input.");
 
@@ -36,7 +36,7 @@ internal static class AccessoryInputTests
         rotary.Direction = 1;
         for (int step = 0; step < 4; step++)
         {
-            rotary.Sample(machine, (ulong)step * Gpl951xx.ClockHz / 120);
+            rotary.Sample(machine, (ulong)step * Gpl951xx.TimebaseHz / 120);
             int current = Pins();
             Expect((current ^ previous) is 1 or 2, "Every quadrature transition changes exactly one contact.");
             phases.Add(current);
@@ -44,7 +44,7 @@ internal static class AccessoryInputTests
         }
         Expect(phases.Count == 4, "Turning the crank traverses all four contact phases.");
         rotary.Direction = 0;
-        rotary.Sample(machine, Gpl951xx.ClockHz);
+        rotary.Sample(machine, Gpl951xx.TimebaseHz);
         Expect(Pins() == previous, "Stopping the crank preserves its physical contact position.");
         Console.WriteLine("PASS: motion gestures, board switching and rotary encoder contacts.");
 

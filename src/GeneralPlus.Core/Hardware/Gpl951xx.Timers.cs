@@ -50,31 +50,39 @@ public sealed partial class Gpl951xx
         return 0x78e2 + (timer - 6) * 8;
     }
 
-    private ulong TimerPeriod(int timer)
+    private ulong TimerSourceHz(int timer)
     {
-        ulong ticks = 65536UL - _memory[TimerPreload(timer)];
         switch (_memory[TimerBase(timer)] & 15)
         {
             case 0:
-                return ticks * 2;
             case 1:
-                return ticks * 256;
+                return SystemClockHz;
             case 2:
-                return ticks * ClockHz / 32768;
+                return 32768;
             case 3:
-                return ticks * ClockHz / 8192;
+                return 8192;
             case 4:
-                return ticks * ClockHz / 4096;
+                return 4096;
             default:
-                return ulong.MaxValue / 2;
+                // External/chained clock sources are not synthesized here.
+                return 0;
         }
+    }
+
+    private ulong TimerDivider(int timer)
+    {
+        return (_memory[TimerBase(timer)] & 15) switch
+        {
+            0 => 2,
+            1 => 256,
+            _ => 1
+        };
     }
 
     private ushort ReadTimerCount(int timer)
     {
-        ulong ticks = 65536UL - _memory[TimerPreload(timer)];
-        ulong cyclesPerTick = TimerPeriod(timer) / ticks;
-        return (ushort)(_memory[TimerPreload(timer)] + _timerPhases[timer] / cyclesPerTick);
+        ulong scale = TimebaseHz * TimerDivider(timer);
+        return (ushort)(_memory[TimerPreload(timer)] + _timerPhases[timer] / scale);
     }
 
     private void AdvanceTimers(ulong count)
@@ -86,13 +94,14 @@ public sealed partial class Gpl951xx
                 continue;
             }
 
-            ulong period = TimerPeriod(timer);
-            _timerPhases[timer] = unchecked(_timerPhases[timer] + count);
-            while (_timerPhases[timer] >= period)
+            ulong period = (65536UL - _memory[TimerPreload(timer)]) * TimebaseHz * TimerDivider(timer);
+            UInt128 phase = (UInt128)_timerPhases[timer] + (UInt128)count * TimerSourceHz(timer);
+            while (phase >= period)
             {
-                _timerPhases[timer] -= period;
+                phase -= period;
                 TimerTick(timer);
             }
+            _timerPhases[timer] = (ulong)phase;
         }
     }
 
@@ -138,13 +147,14 @@ public sealed partial class Gpl951xx
                 continue;
             }
 
-            ulong period = ClockHz / (1UL << (which - 1));
-            _timebasePhases[timer] = unchecked(_timebasePhases[timer] + count);
-            while (_timebasePhases[timer] >= period)
+            ulong frequency = 1UL << (which - 1);
+            UInt128 phase = (UInt128)_timebasePhases[timer] + (UInt128)count * frequency;
+            while (phase >= TimebaseHz)
             {
-                _timebasePhases[timer] -= period;
+                phase -= TimebaseHz;
                 _memory[0x78b0 + timer] |= 0x8000;
             }
+            _timebasePhases[timer] = (ulong)phase;
         }
     }
 

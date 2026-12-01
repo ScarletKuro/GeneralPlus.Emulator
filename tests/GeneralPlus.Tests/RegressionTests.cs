@@ -28,8 +28,8 @@ static class RegressionTests
     {
         var (cpu, memory) = Program(0x9309, 0xffff, 0x0241, 0x5e01, 0x9243, 0x9247);
         Expect(cpu.ProgramCounter == 0x8000, "Reset reads the internal vector.");
-        Expect(cpu.Step() == 4 && cpu.State.Registers[1] == 65535, "Immediate load and cycle count.");
-        Expect(cpu.Step() == 2 && cpu.State.Registers[1] == 0, "16-bit addition wraps.");
+        Expect(cpu.Step() == 2 && cpu.State.Registers[1] == 65535, "Immediate load and cycle count.");
+        Expect(cpu.Step() == 1 && cpu.State.Registers[1] == 0, "16-bit addition wraps.");
         Expect((cpu.State.Registers[6] & (UnspCpu.Carry | UnspCpu.Zero)) == (UnspCpu.Carry | UnspCpu.Zero), "Carry and zero flags.");
         Expect(cpu.Step() == 4 && cpu.ProgramCounter == 0x8005, "Taken relative branch cycles and word addressing.");
         cpu.Step();
@@ -43,7 +43,7 @@ static class RegressionTests
         (cpu, memory) = Program(0xf040, 0x8100);
         memory[0x8100] = 0x9a90;
         cpu.State.Registers[0] = 0x200;
-        Expect(cpu.Step() == 9 && cpu.ProgramCounter == 0x8100 && cpu.State.Registers[0] == 0x1fe, "Far call stack.");
+        Expect(cpu.Step() == 3 && cpu.ProgramCounter == 0x8100 && cpu.State.Registers[0] == 0x1fe, "Far call stack.");
         cpu.Step();
         Expect(cpu.ProgramCounter == 0x8002 && cpu.State.Registers[0] == 0x200, "Far return stack.");
 

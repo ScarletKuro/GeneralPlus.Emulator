@@ -160,7 +160,7 @@ static class PersistenceTests
         changed[0] ^= 1;
         Reject(changed, "Invalid checkpoint magic rejects");
         changed = (byte[])original.Clone();
-        changed[8] = 3;
+        changed[8] = 99;
         Reject(changed, "Unknown checkpoint versions reject");
         changed = (byte[])original.Clone();
         changed[12] ^= 1;
@@ -175,8 +175,9 @@ static class PersistenceTests
         changed[^1] ^= 1;
         Reject(changed, "Damaged payload checksum rejects");
 
-        // Native layout: CPU fields, memory, pixels, RTC, ADC, five counters, then sleeping.
-        const int sleepingOffset = 44 + 162 + 0x9000 * 2 + 128 * 128 * 4 + 256 + 6 * 2 + 5 * 8;
+        // Version 5 starts with a sensor-presence flag and display geometry,
+        // then CPU fields, memory, pixels, RTC, ADC, five counters and sleeping.
+        const int sleepingOffset = 44 + 10 + 162 + 0x9000 * 2 + 128 * 128 * 4 + 256 + 6 * 2 + 5 * 8;
         changed = (byte[])original.Clone();
         changed[sleepingOffset] = 2;
         Seal(changed);
@@ -191,7 +192,8 @@ static class PersistenceTests
         Seal(changed);
         Reject(changed, "Oversized DAC FIFO rejects", "FIFO");
         const int soundStateBytes = 5378;
-        int soundStart = original.Length - 8 - soundStateBytes;
+        const int timingStateBytes = 32;
+        int soundStart = original.Length - timingStateBytes - 8 - soundStateBytes;
         changed = (byte[])original.Clone();
         BinaryPrimitives.WriteUInt64LittleEndian(changed.AsSpan(soundStart), 0x7ff8000000000000);
         Seal(changed);
