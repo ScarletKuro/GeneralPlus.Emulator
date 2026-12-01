@@ -9,6 +9,7 @@ public sealed partial class Gpl951xx
     /// <summary>Advance time while the CPU is stopped by WAIT or HALT, by at most the given ticks.</summary>
     private void AdvanceIdle(ulong maximum)
     {
+        CancelLoopRecording();
         SynchronizePeripherals();
         if (Sleeping)
         {
@@ -30,7 +31,7 @@ public sealed partial class Gpl951xx
         {
             // Interrupt lines change only at peripheral edges, so the stopped
             // CPU can skip directly to the next one.
-            AdvanceMachineTime(Math.Min(maximum, TicksUntilNextEvent()));
+            AdvanceMachineTime(Math.Min(maximum, TicksUntilNextVisibleEvent()));
             entry = Cpu.SampleInterrupts(ignoreReturnDelay: true);
         }
         if (entry != 0)

@@ -40,6 +40,8 @@ public sealed partial class Gpl951xx
     // Machine time of the next edge, and the time continuous peripheral state
     // has been advanced to. No edge lies between _peripheralTime and Cycles.
     private ulong _nextEventTime;
+    // Machine time of the next edge whose effects the CPU can observe.
+    private ulong _nextVisibleEventTime;
     private ulong _peripheralTime;
     // Set when firmware writes a clock register; the new frequency applies
     // after the instruction that performed the write.
@@ -64,7 +66,7 @@ public sealed partial class Gpl951xx
             AdvanceIdle(1000);
             return;
         }
-        ExecuteInstruction();
+        ExecuteInstruction(skipIdleLoops: false);
         SynchronizePeripherals();
     }
 
@@ -76,7 +78,8 @@ public sealed partial class Gpl951xx
         ScheduleNextEvent();
     }
 
-    private void ExecuteInstruction()
+    /// <param name="skipIdleLoops">Allow exact fast-forward of loops that wait for the next edge.</param>
+    private void ExecuteInstruction(bool skipIdleLoops)
     {
         if (_bootRegionEmpty)
         {
@@ -101,7 +104,8 @@ public sealed partial class Gpl951xx
         // execution alternating between BIOS and game code would otherwise
         // mispredict on most instructions. Addresses are 22-bit, so the
         // subtraction sets bit 31 exactly when the address exceeds 0x8fff.
-        RomInstructions += (0x8fffu - Cpu.InstructionAddress) >> 31;
+        ulong romInstruction = (0x8fffu - Cpu.InstructionAddress) >> 31;
+        RomInstructions += romInstruction;
         if (_cpuClockChanged)
         {
             ApplyCpuClockChange();
@@ -124,6 +128,17 @@ public sealed partial class Gpl951xx
             // Acknowledgement can clear an interrupt line; level-sensitive
             // sources whose flags are still pending reassert it.
             UpdateInterrupts();
+        }
+        if (skipIdleLoops)
+        {
+            if (_loopRecording)
+            {
+                RecordLoopInstruction(cycles, entry, romInstruction);
+            }
+            if (Cpu.BackwardBranchTaken && entry == 0)
+            {
+                OnBackwardBranch();
+            }
         }
     }
 
@@ -175,6 +190,7 @@ public sealed partial class Gpl951xx
     private void ApplyCpuClockChange()
     {
         _cpuClockChanged = false;
+        CancelLoopRecording();
         // Cycles of the writing instruction still run at the previous clock.
         SynchronizePeripherals();
         SetCpuClockFrequency(CpuClockHz);
@@ -185,13 +201,25 @@ public sealed partial class Gpl951xx
     /// <remarks>Requires caught-up peripheral state.</remarks>
     private void ScheduleNextEvent()
     {
-        ulong ticks = TicksUntilNextEvent();
+        ulong visible = TicksUntilNextVisibleEvent();
+        ulong ticks = Math.Min(visible, TicksUntilNextSample());
         _nextEventTime = Cycles + ticks;
+        _nextVisibleEventTime = Cycles + visible;
         _cpuCycleBudget = (long)CpuCyclesUntil(ticks) - _pendingCpuCycles;
     }
 
     /// <summary>Master ticks until the earliest edge at which peripheral state can change.</summary>
     internal ulong TicksUntilNextEvent()
+    {
+        return Math.Min(TicksUntilNextVisibleEvent(), TicksUntilNextSample());
+    }
+
+    /// <summary>
+    /// Master ticks until the next edge the CPU can observe. Audio sample ticks
+    /// change only sound state, which firmware reads through sound registers,
+    /// unless a host input callback runs on them.
+    /// </summary>
+    private ulong TicksUntilNextVisibleEvent()
     {
         // Edge sources report ulong.MaxValue when idle. Work in relative ticks
         // and bound the horizon so tick-to-cycle conversion cannot overflow.
@@ -200,12 +228,20 @@ public sealed partial class Gpl951xx
         {
             ticks = Math.Min(ticks, _nextFrame - Cycles);
         }
-        ticks = Math.Min(ticks, _nextSample - Cycles);
+        if (SampleInputs is not null)
+        {
+            ticks = Math.Min(ticks, TicksUntilNextSample());
+        }
         ticks = Math.Min(ticks, NextDisplayEdge() - Cycles);
         ticks = Math.Min(ticks, TicksUntilTimerEdge());
         ticks = Math.Min(ticks, TicksUntilTimebaseEdge());
         ticks = Math.Min(ticks, Rtc.CyclesUntilFlagEdge());
         return Math.Max(ticks, 1);
+    }
+
+    private ulong TicksUntilNextSample()
+    {
+        return _nextSample - Cycles;
     }
 
     /// <summary>Advance machine time without executing instructions; peripherals follow immediately.</summary>

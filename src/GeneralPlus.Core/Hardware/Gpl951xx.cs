@@ -53,7 +53,19 @@ public sealed partial class Gpl951xx
     public Action? RenderFrame { get; set; }
     // Host peripherals can supply timed pin changes on the existing 48 kHz
     // sample clock. The callback and external signals are not checkpoint state.
-    public Action<ulong>? SampleInputs { get; set; }
+    public Action<ulong>? SampleInputs
+    {
+        get => _sampleInputs;
+        set
+        {
+            // Sample ticks become visible to the CPU while a callback is set.
+            SynchronizePeripherals();
+            _sampleInputs = value;
+            ScheduleNextEvent();
+        }
+    }
+
+    private Action<ulong>? _sampleInputs;
 
     public Gpl951xx(
         ReadOnlySpan<byte> bootRom = default,
@@ -125,6 +137,10 @@ public sealed partial class Gpl951xx
         _pendingCpuCycles = 0;
         _cpuClockChanged = false;
         _executingInstruction = false;
+        CancelLoopRecording();
+        _loopRetryAfter.Clear();
+        _loopTarget = uint.MaxValue;
+        SkippedLoopInstructions = 0;
         Sleeping = false;
         Waiting = false;
         MicrophoneSample = 0;
@@ -156,7 +172,7 @@ public sealed partial class Gpl951xx
                 continue;
             }
 
-            ExecuteInstruction();
+            ExecuteInstruction(skipIdleLoops: true);
         }
         // Interrupt entry after the crossing instruction can leave cycles
         // pending; the host observes the frame at the fully elapsed time.

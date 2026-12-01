@@ -82,6 +82,12 @@ public sealed partial class UnspCpu
     /// <summary>Address of the most recently executed instruction.</summary>
     internal uint InstructionAddress { get; private set; }
 
+    /// <summary>Whether the most recent instruction was a taken backward relative branch.</summary>
+    internal bool BackwardBranchTaken { get; private set; }
+
+    /// <summary>Whether interrupt sampling is deferred after a return from interrupt.</summary>
+    internal bool DefersInterruptSample => _deferInterruptSample;
+
     public void SetProgramCounter(uint value)
     {
         _registers[REG_PC] = value & 65535;
@@ -196,6 +202,7 @@ public sealed partial class UnspCpu
         _memoryWaits = 0;
         _interruptCycles = 0;
         _branchTaken = false;
+        BackwardBranchTaken = false;
         // An exception leaves timing active; Reset clears it.
         _timingActive = true;
         uint pc = ProgramCounter;
@@ -946,7 +953,9 @@ public sealed partial class UnspCpu
         if (_branchTaken)
         {
             uint displacement = (uint)(op & 0x3f);
-            add_lpc((op & 0x40) == 0 ? displacement : 0 - displacement);
+            bool backward = (op & 0x40) != 0;
+            BackwardBranchTaken = backward;
+            add_lpc(backward ? 0 - displacement : displacement);
         }
     }
 

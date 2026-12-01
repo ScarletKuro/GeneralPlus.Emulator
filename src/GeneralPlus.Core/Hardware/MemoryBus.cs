@@ -36,6 +36,9 @@ public sealed partial class MemoryBus
     /// </summary>
     public Action? SynchronizePeripherals { get; set; }
 
+    /// <summary>Optional observer of writes and register reads; null in normal operation.</summary>
+    internal IBusAccessObserver? AccessObserver { get; set; }
+
     public MemoryBus(ReadOnlySpan<byte> bootRom = default, ReadOnlySpan<byte> flashImage = default)
     {
         if (!bootRom.IsEmpty && bootRom.Length != BootRomSize)
@@ -90,6 +93,7 @@ public sealed partial class MemoryBus
         {
             return Sprites[(_spriteBank * 1024 + address - 0x7400) % (uint)Sprites.Length];
         }
+        AccessObserver?.ObserveRegisterRead(address);
         SynchronizeTime?.Invoke();
         if (address == 0x7b40)
         {
@@ -118,6 +122,7 @@ public sealed partial class MemoryBus
         {
             return;
         }
+        AccessObserver?.ObserveWrite(address, Memory[address], value);
         if (address < 0x7000)
         {
             Memory[address] = value;
