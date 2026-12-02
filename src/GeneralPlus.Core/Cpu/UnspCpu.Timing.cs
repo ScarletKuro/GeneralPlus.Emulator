@@ -112,7 +112,7 @@ public sealed partial class UnspCpu
         return 1u << register;
     }
 
-    private int FinishInstructionTiming(uint bankBefore)
+    private int FinishInstructionTiming(uint bankBefore, uint programCounter)
     {
         ref readonly InstructionTiming timing = ref _instructionTiming;
         CpuState state = State;
@@ -157,7 +157,7 @@ public sealed partial class UnspCpu
         {
             // Appendix D includes a second program-memory access for taken
             // branches/register transfers. Charge it without speculative I/O.
-            AddMemoryWait(_pc, CpuMemoryAccess.Instruction);
+            AddMemoryWait(programCounter, CpuMemoryAccess.Instruction);
         }
         int cycles = checked(timing.Cycles + stalls + _memoryWaits) + (branchTaken ? 3 : 0);
         if (branchTaken || timing.Has(TimingTraits.Flush))

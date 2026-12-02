@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Cpu;
+
 namespace GeneralPlus.Core.Hardware;
 
 /// <summary>
@@ -30,30 +32,26 @@ namespace GeneralPlus.Core.Hardware;
 /// as when every peripheral is advanced after each instruction.
 /// </para>
 /// </remarks>
-public sealed partial class Gpl951xx
+public sealed partial class Gpl951xx : ICpuHost
 {
-    // CPU cycles executed but not yet converted to machine time, measured at
-    // the clock frequency held in _cpuClockDenominator.
-    private long _pendingCpuCycles;
-    // CPU cycles, counted from the last time update, that reach the next edge.
-    private long _cpuCycleBudget;
     // Machine time of the next edge, and the time continuous peripheral state
     // has been advanced to. No edge lies between _peripheralTime and Cycles.
+    // Pending CPU cycles and the cycle budget to the next edge live on the
+    // CPU (UnspCpu.PendingCycles, UnspCpu.EventCycleBudget), where the
+    // instruction loop counts them.
     private ulong _nextEventTime;
     // Machine time of the next edge whose effects the CPU can observe.
     private ulong _nextVisibleEventTime;
     private ulong _peripheralTime;
-    // Set when firmware writes a clock register; the new frequency applies
-    // after the instruction that performed the write.
-    private bool _cpuClockChanged;
-    // Independent boot without BIOS contents cannot service calls into the
-    // boot region. The CPU cannot write that region, so this changes only on
-    // reset or checkpoint restore.
-    private bool _bootRegionEmpty;
 
+    /// <summary>
+    /// Independent boot without BIOS contents cannot service calls into the
+    /// boot region. The CPU cannot write that region, so this changes only on
+    /// reset or checkpoint restore.
+    /// </summary>
     private void UpdateBootRegionState()
     {
-        _bootRegionEmpty = BootMode == BootMode.Independent
+        Cpu.TrapEmptyBootRegion = BootMode == BootMode.Independent
             && _memory.AsSpan(0x8000, 4096).IndexOfAnyExcept((ushort)0) < 0;
     }
 
@@ -68,7 +66,7 @@ public sealed partial class Gpl951xx
                 AdvanceIdle(1000);
                 return;
             }
-            ExecuteInstruction(skipIdleLoops: false);
+            Cpu.Run(this, observeLoops: false, maximumInstructions: 1);
             SynchronizePeripherals();
         }
         finally
@@ -85,81 +83,65 @@ public sealed partial class Gpl951xx
         ScheduleNextEvent();
     }
 
-    /// <param name="skipIdleLoops">Allow exact fast-forward of loops that wait for the next edge.</param>
-    private void ExecuteInstruction(bool skipIdleLoops)
+    void ICpuHost.OnCycleBudgetReached()
     {
-        if (_bootRegionEmpty)
-        {
-            uint pc = Cpu.ProgramCounter;
-            if (pc >= 0x8000 && pc < 0x9000)
-            {
-                throw new NotSupportedException($"Independent BIOS has no runtime service at word address {pc:x4}. "
-                    + "Use the reference ROM mode for software that requires vendor BIOS services.");
-            }
-        }
+        UpdateMachineTime();
+    }
 
-        // Read the result first: register accesses during the instruction
-        // update machine time and reset the pending count.
-        int cycles = Cpu.Step(sampleInterrupts: false);
-        _pendingCpuCycles += cycles;
-        Instructions++;
-        // Count instructions fetched at or above 0x9000 without a branch:
-        // execution alternating between BIOS and game code would otherwise
-        // mispredict on most instructions. Addresses are 22-bit, so the
-        // subtraction sets bit 31 exactly when the address exceeds 0x8fff.
-        ulong romInstruction = (0x8fffu - Cpu.InstructionAddress) >> 31;
-        RomInstructions += romInstruction;
-        if (_cpuClockChanged)
-        {
-            ApplyCpuClockChange();
-        }
-        // Peripherals see the elapsed instruction before the CPU samples IRQs,
-        // so a timer expiring during the instruction is taken immediately.
-        if (_pendingCpuCycles >= _cpuCycleBudget)
+    void ICpuHost.OnClockChanged()
+    {
+        ApplyCpuClockChange();
+    }
+
+    void ICpuHost.OnInterruptEntered(int entryCycles)
+    {
+        Waiting = false;
+        if (Cpu.PendingCycles >= Cpu.EventCycleBudget)
         {
             UpdateMachineTime();
         }
-        int entry = Cpu.SampleInterrupts();
-        if (entry != 0)
+        // Acknowledgement can clear an interrupt line; level-sensitive
+        // sources whose flags are still pending reassert it.
+        UpdateInterrupts();
+    }
+
+    void ICpuHost.ObserveLoopInstruction(int cycles, int entryCycles, ulong romInstruction)
+    {
+        if (Cpu.ObserveEveryInstruction)
         {
-            Waiting = false;
-            _pendingCpuCycles += entry;
-            if (_pendingCpuCycles >= _cpuCycleBudget)
-            {
-                UpdateMachineTime();
-            }
-            // Acknowledgement can clear an interrupt line; level-sensitive
-            // sources whose flags are still pending reassert it.
-            UpdateInterrupts();
+            RecordLoopInstruction(cycles, entryCycles, romInstruction);
         }
-        if (skipIdleLoops)
+        if (Cpu.BackwardBranchTaken && entryCycles == 0)
         {
-            if (_loopRecording)
-            {
-                RecordLoopInstruction(cycles, entry, romInstruction);
-            }
-            if (Cpu.BackwardBranchTaken && entry == 0)
-            {
-                OnBackwardBranch();
-            }
+            OnBackwardBranch();
         }
     }
 
+    void ICpuHost.OnEmptyBootRegion(uint address)
+    {
+        throw new NotSupportedException($"Independent BIOS has no runtime service at word address {address:x4}. "
+            + "Use the reference ROM mode for software that requires vendor BIOS services.");
+    }
     /// <summary>
     /// Convert pending CPU cycles to machine time, processing any edge that
     /// is reached. Register contents are current afterwards.
     /// </summary>
     private void UpdateMachineTime()
     {
-        if (_pendingCpuCycles == 0)
+        if (Cpu.PendingCycles == 0)
         {
             return;
         }
         // Tick conversion carries its remainder exactly, so the cycles still
         // needed to reach the next edge are the budget minus those consumed.
-        _cpuCycleBudget -= _pendingCpuCycles;
-        Cycles += ConvertCpuCycles((ulong)_pendingCpuCycles);
-        _pendingCpuCycles = 0;
+        Cpu.EventCycleBudget -= Cpu.PendingCycles;
+        Cycles += ConvertCpuCycles((ulong)Cpu.PendingCycles);
+        Cpu.PendingCycles = 0;
+        if (Cycles >= _nextFrame)
+        {
+            // The frame boundary ends the run after the current instruction.
+            Cpu.StopRequested = true;
+        }
         if (Cycles >= _nextEventTime)
         {
             CatchUpPeripherals();
@@ -182,7 +164,7 @@ public sealed partial class Gpl951xx
     {
         if (Cpu.ExecutingInstruction)
         {
-            _cpuClockChanged = true;
+            Cpu.ClockChangePending = true;
         }
         else
         {
@@ -192,7 +174,7 @@ public sealed partial class Gpl951xx
 
     private void ApplyCpuClockChange()
     {
-        _cpuClockChanged = false;
+        Cpu.ClockChangePending = false;
         CancelLoopRecording();
         // Cycles of the writing instruction still run at the previous clock.
         SynchronizePeripherals();
@@ -208,7 +190,7 @@ public sealed partial class Gpl951xx
         ulong ticks = Math.Min(visible, TicksUntilNextSample());
         _nextEventTime = Cycles + ticks;
         _nextVisibleEventTime = Cycles + visible;
-        _cpuCycleBudget = (long)CpuCyclesUntil(ticks) - _pendingCpuCycles;
+        Cpu.EventCycleBudget = (long)CpuCyclesUntil(ticks) - Cpu.PendingCycles;
     }
 
     /// <summary>Master ticks until the earliest edge at which peripheral state can change.</summary>

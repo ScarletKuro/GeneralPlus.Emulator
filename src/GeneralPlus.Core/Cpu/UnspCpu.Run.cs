@@ -1,0 +1,209 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Runtime.CompilerServices;
+
+namespace GeneralPlus.Core.Cpu;
+
+/// <summary>
+/// The instruction loop. It owns everything done per instruction: fetch,
+/// execute, timing, cycle and instruction counting and interrupt sampling.
+/// The program counter is a local passed through the instruction handlers,
+/// so it stays in a host register for the whole run. The machine is called
+/// through <see cref="ICpuHost"/> only on infrequent events.
+/// </summary>
+public sealed partial class UnspCpu
+{
+    /// <summary>CPU cycles executed but not yet converted to machine time.</summary>
+    internal long PendingCycles;
+
+    /// <summary>Pending cycles at which the host must be called (the next peripheral edge).</summary>
+    internal long EventCycleBudget = long.MaxValue;
+
+    /// <summary>Set by the host when an instruction wrote a clock register.</summary>
+    internal bool ClockChangePending;
+
+    /// <summary>Set by the host to end the current run after the executing instruction.</summary>
+    internal bool StopRequested;
+
+    /// <summary>Set by the host while every instruction must be observed (loop recording).</summary>
+    internal bool ObserveEveryInstruction;
+
+    /// <summary>Set by the host when the boot region holds no code (independent boot).</summary>
+    internal bool TrapEmptyBootRegion;
+
+    internal ulong InstructionCount;
+
+    /// <summary>Instructions fetched at or above 0x9000 (game code rather than BIOS).</summary>
+    internal ulong RomInstructionCount;
+
+    /// <summary>Execute and sample one instruction on a CPU without a machine.</summary>
+    public int Step()
+    {
+        bool started = !_executing;
+        if (started)
+        {
+            BeginExecution();
+        }
+        long before = PendingCycles;
+        Run(StandaloneHost.Instance, observeLoops: false, maximumInstructions: 1);
+        if (started)
+        {
+            EndExecution();
+        }
+        return (int)(PendingCycles - before);
+    }
+
+    /// <summary>
+    /// Run instructions until the host requests a stop, or for at most the
+    /// given count. Requires <see cref="BeginExecution"/>.
+    /// </summary>
+    /// <remarks>
+    /// Host calls go through non-inlined helpers. Profile-guided
+    /// devirtualization would otherwise inline the machine's scheduler and
+    /// loop recorder here, and the loop would no longer keep the program
+    /// counter in a register. For the same reason there is no exception
+    /// handler: exceptions from execution are fatal emulation errors.
+    /// </remarks>
+    internal void Run(ICpuHost host, bool observeLoops, int maximumInstructions = int.MaxValue)
+    {
+        StopRequested = false;
+        uint pc = _pc;
+        for (int executed = 0; executed < maximumInstructions && !StopRequested; executed++)
+        {
+            if (TrapEmptyBootRegion && pc - 0x8000 < 0x1000)
+            {
+                ReportEmptyBootRegion(host, pc);
+            }
+
+            uint address = pc;
+            int cycles = ExecuteInstruction(ref pc);
+            PendingCycles += cycles;
+            InstructionCount++;
+            // Branch-free: execution alternating between BIOS and game code
+            // would otherwise mispredict. Addresses are 22-bit, so the
+            // subtraction sets bit 31 exactly above 0x8fff.
+            ulong romInstruction = (0x8fffu - address) >> 31;
+            RomInstructionCount += romInstruction;
+
+            if (ClockChangePending)
+            {
+                ReportClockChange(host, pc);
+            }
+            // Peripherals see the elapsed instruction before interrupts are
+            // sampled, so a timer expiring during it is taken immediately.
+            if (PendingCycles >= EventCycleBudget)
+            {
+                ReportCycleBudgetReached(host, pc);
+            }
+            int entry = 0;
+            if (State.PendingInterrupts != 0)
+            {
+                entry = TakeInterrupt(host, ref pc);
+            }
+            if (observeLoops && (ObserveEveryInstruction || BackwardBranchTaken && entry == 0))
+            {
+                ReportLoopInstruction(host, pc, cycles, entry, romInstruction);
+            }
+        }
+        _pc = pc;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void ReportEmptyBootRegion(ICpuHost host, uint pc)
+    {
+        _pc = pc;
+        host.OnEmptyBootRegion(pc);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void ReportClockChange(ICpuHost host, uint pc)
+    {
+        _pc = pc;
+        host.OnClockChanged();
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void ReportCycleBudgetReached(ICpuHost host, uint pc)
+    {
+        _pc = pc;
+        host.OnCycleBudgetReached();
+    }
+
+    /// <summary>Sample pending interrupts after an instruction; returns the entry cycles, or 0.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private int TakeInterrupt(ICpuHost host, ref uint pc)
+    {
+        _pc = pc;
+        int entry = SampleInterrupts();
+        pc = _pc;
+        if (entry != 0)
+        {
+            PendingCycles += entry;
+            host.OnInterruptEntered(entry);
+        }
+        return entry;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void ReportLoopInstruction(ICpuHost host, uint pc, int cycles, int entryCycles, ulong romInstruction)
+    {
+        _pc = pc;
+        host.ObserveLoopInstruction(cycles, entryCycles, romInstruction);
+    }
+
+    /// <summary>Fetch, execute and time the instruction at the program counter.</summary>
+    /// <remarks>Inlined into the loop so the program counter stays in a register.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private int ExecuteInstruction(ref uint pc)
+    {
+        _dataRead = false;
+        _dataWrite = false;
+        _memoryWaits = 0;
+        _branchTaken = false;
+        BackwardBranchTaken = false;
+        // An exception leaves timing active; Reset clears it.
+        _timingActive = true;
+        ushort op = ReadInstructionWord(pc);
+        _instructionTiming = BaseTimings[op];
+        if (_instructionTiming.Cycles == 0)
+        {
+            _instructionTiming.Cycles = checked((byte)MulsCycles(op));
+        }
+        else if (op == 0x9a98 && State.NestedInterrupts != 0)
+        {
+            _instructionTiming.Cycles = 3;
+        }
+        uint bankBefore = State.Bank;
+        pc = InstructionHandlers[op](this, op, (pc + 1) & ProgramCounterMask);
+        int cycles = FinishInstructionTiming(bankBefore, pc);
+        _timingActive = false;
+        _deferInterruptSample = op == 0x9a98;
+        State.CycleBudget = -cycles;
+        return cycles;
+    }
+
+    /// <summary>Host for a CPU used without a machine.</summary>
+    private sealed class StandaloneHost : ICpuHost
+    {
+        public static readonly StandaloneHost Instance = new();
+
+        public void OnCycleBudgetReached()
+        {
+        }
+
+        public void OnClockChanged()
+        {
+        }
+
+        public void OnInterruptEntered(int entryCycles)
+        {
+        }
+
+        public void ObserveLoopInstruction(int cycles, int entryCycles, ulong romInstruction)
+        {
+        }
+
+        public void OnEmptyBootRegion(uint address)
+        {
+        }
+    }
+}

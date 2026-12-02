@@ -63,13 +63,4 @@ public sealed partial class UnspCpu
     {
         _pc = RegisterProgramCounter;
     }
-
-    /// <summary>Fetch the instruction word at the program counter and step past it.</summary>
-    private ushort FetchImmediate()
-    {
-        uint address = _pc;
-        ushort value = ReadInstructionWord(address);
-        _pc = (address + 1) & ProgramCounterMask;
-        return value;
-    }
 }

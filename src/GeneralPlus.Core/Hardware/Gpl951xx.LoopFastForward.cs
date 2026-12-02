@@ -41,7 +41,6 @@ public sealed partial class Gpl951xx
     private readonly Dictionary<uint, ulong> _loopRetryAfter = new();
     private uint _loopTarget = uint.MaxValue;
     private int _loopRepeats;
-    private bool _loopRecording;
     private bool _loopStartDefersInterrupts;
     private ulong _loopStartEventTime;
     private long _loopCycles;
@@ -72,7 +71,7 @@ public sealed partial class Gpl951xx
     private void OnBackwardBranch()
     {
         uint target = Cpu.ProgramCounter;
-        if (_loopRecording)
+        if (Cpu.ObserveEveryInstruction)
         {
             if (target == _loopTarget)
             {
@@ -111,7 +110,7 @@ public sealed partial class Gpl951xx
         Bus.AccessObserver = _loopObserver;
         // The observer must see RAM writes, so they go through the bus.
         Cpu.DirectRamWrites = false;
-        _loopRecording = true;
+        Cpu.ObserveEveryInstruction = true;
     }
 
     private void CompleteLoopIteration()
@@ -140,19 +139,19 @@ public sealed partial class Gpl951xx
     /// <summary>Skip whole iterations that end at least one iteration before the next visible edge.</summary>
     private void SkipLoopIterations()
     {
-        long untilEdge = (long)CpuCyclesUntil(_nextVisibleEventTime - Cycles) - _pendingCpuCycles;
+        long untilEdge = (long)CpuCyclesUntil(_nextVisibleEventTime - Cycles) - Cpu.PendingCycles;
         long iterations = (untilEdge - 1) / _loopCycles - 1;
         if (iterations <= 0)
         {
             return;
         }
-        _pendingCpuCycles += iterations * _loopCycles;
+        Cpu.PendingCycles += iterations * _loopCycles;
         Instructions += (ulong)(iterations * _loopInstructions);
         SkippedLoopInstructions += (ulong)(iterations * _loopInstructions);
         RomInstructions += (ulong)iterations * _loopRomInstructions;
         // Skipped time may pass audio sample ticks, which nothing in the loop
         // observes; process them now in one batch.
-        if (_pendingCpuCycles >= _cpuCycleBudget)
+        if (Cpu.PendingCycles >= Cpu.EventCycleBudget)
         {
             UpdateMachineTime();
         }
@@ -174,7 +173,7 @@ public sealed partial class Gpl951xx
 
     private void StopLoopRecording()
     {
-        _loopRecording = false;
+        Cpu.ObserveEveryInstruction = false;
         Bus.AccessObserver = null;
         Cpu.DirectRamWrites = true;
     }

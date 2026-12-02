@@ -45,11 +45,32 @@ public sealed partial class Gpl951xx
     public ushort[] Adc { get; } = new ushort[6];
     public List<short> Audio { get; } = new();
     public ulong Cycles { get; private set; }
-    public ulong Instructions { get; private set; }
-    public ulong RomInstructions { get; private set; }
+    public ulong Instructions
+    {
+        get => Cpu.InstructionCount;
+        private set => Cpu.InstructionCount = value;
+    }
+
+    /// <summary>Instructions fetched from game code (0x9000 and above).</summary>
+    public ulong RomInstructions
+    {
+        get => Cpu.RomInstructionCount;
+        private set => Cpu.RomInstructionCount = value;
+    }
     public ulong Frames { get; private set; }
     public ulong AudioWrites { get; private set; }
-    public bool Sleeping { get; private set; }
+    public bool Sleeping
+    {
+        get => _sleeping;
+        private set
+        {
+            _sleeping = value;
+            // A halted CPU stops executing at the end of the current instruction.
+            Cpu.StopRequested |= value;
+        }
+    }
+
+    private bool _sleeping;
     public BootMode BootMode { get; }
     public Action? RenderFrame { get; set; }
     // Host peripherals can supply timed pin changes on the existing 48 kHz
@@ -143,8 +164,8 @@ public sealed partial class Gpl951xx
         AudioWrites = 0;
         _cpuClockRemainder = 0;
         _cpuClockDenominator = CpuClockHz;
-        _pendingCpuCycles = 0;
-        _cpuClockChanged = false;
+        Cpu.PendingCycles = 0;
+        Cpu.ClockChangePending = false;
         CancelLoopRecording();
         _loopRetryAfter.Clear();
         _loopTarget = uint.MaxValue;
@@ -183,7 +204,7 @@ public sealed partial class Gpl951xx
                     continue;
                 }
 
-                ExecuteInstruction(skipIdleLoops: true);
+                Cpu.Run(this, observeLoops: true);
             }
             // Interrupt entry after the crossing instruction can leave cycles
             // pending; the host observes the frame at the fully elapsed time.

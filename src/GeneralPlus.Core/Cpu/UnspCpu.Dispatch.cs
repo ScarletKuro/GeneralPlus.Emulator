@@ -10,18 +10,21 @@ namespace GeneralPlus.Core.Cpu;
 /// operation switch are resolved ahead of time. Handlers reproduce the
 /// corresponding generic decoder cases exactly; other opcodes use it.
 /// </summary>
+/// <remarks>
+/// Handlers receive the program counter after the opcode word and return the
+/// next program counter, so it can stay in a register across instructions.
+/// Register-mode opcodes (see UnspCpu.ProgramCounter.cs) run their
+/// reference-derived code on current PC and SR registers instead.
+/// </remarks>
 public sealed partial class UnspCpu
 {
-    private static readonly Action<UnspCpu, ushort>[] InstructionHandlers = CreateInstructionHandlers();
+    private delegate uint InstructionHandler(UnspCpu cpu, ushort opcode, uint pc);
 
-    private void execute_one(ushort op)
-    {
-        InstructionHandlers[op](this, op);
-    }
+    private static readonly InstructionHandler[] InstructionHandlers = CreateInstructionHandlers();
 
-    private static Action<UnspCpu, ushort>[] CreateInstructionHandlers()
+    private static InstructionHandler[] CreateInstructionHandlers()
     {
-        var handlers = new Action<UnspCpu, ushort>[65536];
+        var handlers = new InstructionHandler[65536];
         for (int opcode = 0; opcode < handlers.Length; opcode++)
         {
             handlers[opcode] = SelectHandler((ushort)opcode);
@@ -29,17 +32,22 @@ public sealed partial class UnspCpu
         return handlers;
     }
 
-    private static Action<UnspCpu, ushort> SelectHandler(ushort opcode)
+    private static InstructionHandler SelectHandler(ushort opcode)
     {
         InstructionForm form = ClassifyInstruction(opcode);
+        if (UsesProgramCounterRegisters(opcode))
+        {
+            return SelectRegisterModeHandler(form, opcode);
+        }
         return form switch
         {
-            InstructionForm.Other => static (cpu, op) => cpu.execute_remaining(op),
-            InstructionForm.Jump => static (cpu, op) => cpu.execute_jumps(op),
-            InstructionForm.BitGroup => static (cpu, op) => cpu.execute_exxx_group(op),
-            InstructionForm.ControlGroup => SelectControlHandler(opcode),
-            InstructionForm.Push => static (cpu, op) => cpu.ExecutePush(op),
-            InstructionForm.PopOrReturn => static (cpu, op) => cpu.ExecutePopOrReturn(op),
+            InstructionForm.Jump => static (cpu, op, pc) => cpu.ExecuteJump(op, pc),
+            // Only group 0 of the control opcodes is free of PC and SR use.
+            InstructionForm.ControlGroup => static (cpu, op, pc) =>
+            {
+                cpu.execute_fxxx_000_group(op);
+                return pc;
+            },
             _ => (opcode >> 12) switch
             {
                 0x0 => SelectAluHandler<AddOperation>(form),
@@ -59,22 +67,117 @@ public sealed partial class UnspCpu
         };
     }
 
-    private static Action<UnspCpu, ushort> SelectAluHandler<TOperation>(InstructionForm form)
+    private static InstructionHandler SelectAluHandler<TOperation>(InstructionForm form)
         where TOperation : struct, IAluOperation
     {
         return form switch
         {
-            InstructionForm.AluBpOffset => static (cpu, op) => cpu.ExecuteAluBpOffset<TOperation>(op),
-            InstructionForm.AluImmediate6 => static (cpu, op) =>
-                cpu.ExecuteAlu<TOperation>(op, (ushort)cpu._registers[op >> 9 & 7], (ushort)(op & 0x3f), 0),
-            InstructionForm.AluRegister => static (cpu, op) =>
-                cpu.ExecuteAlu<TOperation>(op, (ushort)cpu._registers[op >> 9 & 7], (ushort)cpu._registers[op & 7], 0),
-            InstructionForm.AluImmediate16 => static (cpu, op) => cpu.ExecuteAluImmediate16<TOperation>(op),
-            InstructionForm.AluDirect16 => static (cpu, op) => cpu.ExecuteAluDirect16<TOperation>(op),
-            InstructionForm.AluStoreDirect16 => static (cpu, op) => cpu.ExecuteAluStoreDirect16<TOperation>(op),
-            InstructionForm.AluIndirect => static (cpu, op) => cpu.ExecuteAluIndirect<TOperation>(op),
-            InstructionForm.AluDirect6 => static (cpu, op) => cpu.ExecuteAluDirect6<TOperation>(op),
+            InstructionForm.AluBpOffset => static (cpu, op, pc) => cpu.ExecuteAluBpOffset<TOperation>(op, pc),
+            InstructionForm.AluImmediate6 => static (cpu, op, pc) =>
+            {
+                cpu.ExecuteAlu<TOperation>(op, (ushort)cpu._registers[op >> 9 & 7], (ushort)(op & 0x3f), 0);
+                return pc;
+            },
+            InstructionForm.AluRegister => static (cpu, op, pc) =>
+            {
+                cpu.ExecuteAlu<TOperation>(op, (ushort)cpu._registers[op >> 9 & 7], (ushort)cpu._registers[op & 7], 0);
+                return pc;
+            },
+            InstructionForm.AluImmediate16 => static (cpu, op, pc) => cpu.ExecuteAluImmediate16<TOperation>(op, pc),
+            InstructionForm.AluDirect16 => static (cpu, op, pc) => cpu.ExecuteAluDirect16<TOperation>(op, pc),
+            InstructionForm.AluStoreDirect16 => static (cpu, op, pc) => cpu.ExecuteAluStoreDirect16<TOperation>(op, pc),
+            InstructionForm.AluIndirect => static (cpu, op, pc) => cpu.ExecuteAluIndirect<TOperation>(op, pc),
+            InstructionForm.AluDirect6 => static (cpu, op, pc) => cpu.ExecuteAluDirect6<TOperation>(op, pc),
             _ => throw new ArgumentOutOfRangeException(nameof(form))
+        };
+    }
+
+    /// <summary>Register-mode opcodes run on current PC and SR registers.</summary>
+    private static InstructionHandler SelectRegisterModeHandler(InstructionForm form, ushort opcode)
+    {
+        return form switch
+        {
+            InstructionForm.BitGroup => static (cpu, op, pc) =>
+            {
+                cpu.SetRegisterProgramCounter(pc);
+                cpu.execute_exxx_group(op);
+                return cpu.RegisterProgramCounter;
+            },
+            InstructionForm.Push => static (cpu, op, pc) =>
+            {
+                cpu.SetRegisterProgramCounter(pc);
+                cpu.ExecutePush(op);
+                return cpu.RegisterProgramCounter;
+            },
+            InstructionForm.PopOrReturn => static (cpu, op, pc) =>
+            {
+                cpu.SetRegisterProgramCounter(pc);
+                cpu.ExecutePopOrReturn(op);
+                return cpu.RegisterProgramCounter;
+            },
+            InstructionForm.ControlGroup => SelectControlHandler(opcode),
+            _ => static (cpu, op, pc) =>
+            {
+                cpu.SetRegisterProgramCounter(pc);
+                cpu.execute_remaining(op);
+                return cpu.RegisterProgramCounter;
+            }
+        };
+    }
+
+    /// <summary>Opcode group 0xfxxx dispatches on bits 8-6 to its sub-group handlers.</summary>
+    private static InstructionHandler SelectControlHandler(ushort opcode)
+    {
+        return ((opcode >> 6) & 7) switch
+        {
+            0 => static (cpu, op, pc) =>
+            {
+                cpu.SetRegisterProgramCounter(pc);
+                cpu.execute_fxxx_000_group(op);
+                return cpu.RegisterProgramCounter;
+            },
+            1 => static (cpu, op, pc) =>
+            {
+                cpu.SetRegisterProgramCounter(pc);
+                cpu.execute_fxxx_001_group(op);
+                return cpu.RegisterProgramCounter;
+            },
+            2 => static (cpu, op, pc) =>
+            {
+                cpu.SetRegisterProgramCounter(pc);
+                cpu.execute_fxxx_010_group(op);
+                return cpu.RegisterProgramCounter;
+            },
+            3 => static (cpu, op, pc) =>
+            {
+                cpu.SetRegisterProgramCounter(pc);
+                cpu.execute_fxxx_011_group(op);
+                return cpu.RegisterProgramCounter;
+            },
+            4 => static (cpu, op, pc) =>
+            {
+                cpu.SetRegisterProgramCounter(pc);
+                cpu.execute_fxxx_100_group(op);
+                return cpu.RegisterProgramCounter;
+            },
+            5 => static (cpu, op, pc) =>
+            {
+                cpu.SetRegisterProgramCounter(pc);
+                cpu.execute_fxxx_101_group(op);
+                return cpu.RegisterProgramCounter;
+            },
+            6 => static (cpu, op, pc) =>
+            {
+                cpu.SetRegisterProgramCounter(pc);
+                cpu.execute_fxxx_110_group(op);
+                return cpu.RegisterProgramCounter;
+            },
+            _ => static (cpu, op, pc) =>
+            {
+                cpu.SetRegisterProgramCounter(pc);
+                cpu.execute_fxxx_111_group(op);
+                return cpu.RegisterProgramCounter;
+            }
         };
     }
 
@@ -118,9 +221,9 @@ public sealed partial class UnspCpu
             7 => InstructionForm.AluDirect6,
             _ => InstructionForm.Other
         };
-        // The specialized ALU handlers work on the program counter field; forms
-        // that use SR or PC as an operand, target or pointer take the generic,
-        // register-based decoder.
+        // The specialized ALU handlers keep the program counter in a register;
+        // forms that use SR or PC as an operand, target or pointer take the
+        // generic, register-based decoder.
         bool usesRegisterB = form is InstructionForm.AluRegister or InstructionForm.AluImmediate16
             or InstructionForm.AluDirect16 or InstructionForm.AluStoreDirect16 or InstructionForm.AluIndirect;
         if (opa >= REG_SR || usesRegisterB && (op & 7) >= REG_SR)
@@ -128,19 +231,6 @@ public sealed partial class UnspCpu
             return InstructionForm.Other;
         }
         return form;
-    }
-
-    // Opcodes that run on current PC and SR registers (see UnspCpu.ProgramCounter.cs).
-    private static readonly bool[] RegisterModeOpcodes = CreateRegisterModeTable();
-
-    private static bool[] CreateRegisterModeTable()
-    {
-        var table = new bool[65536];
-        for (int opcode = 0; opcode < table.Length; opcode++)
-        {
-            table[opcode] = UsesProgramCounterRegisters((ushort)opcode);
-        }
-        return table;
     }
 
     /// <summary>
@@ -170,65 +260,86 @@ public sealed partial class UnspCpu
         return (op & 0xffc0) != 0xfe00 && ((op >> 9 & 7) >= REG_SR || (op & 7) >= REG_SR);
     }
 
+    /// <summary>Conditional relative jump.</summary>
+    private uint ExecuteJump(ushort op, uint pc)
+    {
+        uint flags = (_registers[REG_SR] >> UNSP_C_SHIFT) & 15;
+        _branchTaken = JumpConditions[(op >> 12) << 4 | (int)flags];
+        if (!_branchTaken)
+        {
+            return pc;
+        }
+        uint displacement = (uint)(op & 0x3f);
+        bool backward = (op & 0x40) != 0;
+        BackwardBranchTaken = backward;
+        return (pc + (backward ? 0 - displacement : displacement)) & ProgramCounterMask;
+    }
+
     /// <summary>r, [BP + imm6]</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void ExecuteAluBpOffset<TOperation>(ushort op) where TOperation : struct, IAluOperation
+    private uint ExecuteAluBpOffset<TOperation>(ushort op, uint pc) where TOperation : struct, IAluOperation
     {
         uint address = (ushort)(_registers[REG_BP] + (op & 0x3f));
         ushort operand = TOperation.Code == 0xd ? (ushort)0 : Read16(address);
         ExecuteAlu<TOperation>(op, (ushort)_registers[op >> 9 & 7], operand, address);
+        return pc;
     }
 
     /// <summary>r = rb op imm16</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void ExecuteAluImmediate16<TOperation>(ushort op) where TOperation : struct, IAluOperation
+    private uint ExecuteAluImmediate16<TOperation>(ushort op, uint pc) where TOperation : struct, IAluOperation
     {
         ushort left = (ushort)_registers[op & 7];
-        ushort immediate = FetchImmediate();
+        ushort immediate = ReadInstructionWord(pc);
         ExecuteAlu<TOperation>(op, left, immediate, 0);
+        return (pc + 1) & ProgramCounterMask;
     }
 
     /// <summary>r = rb op [imm16]</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void ExecuteAluDirect16<TOperation>(ushort op) where TOperation : struct, IAluOperation
+    private uint ExecuteAluDirect16<TOperation>(ushort op, uint pc) where TOperation : struct, IAluOperation
     {
         ushort left = (ushort)_registers[op & 7];
-        uint address = FetchImmediate();
+        uint address = ReadInstructionWord(pc);
         ushort operand = TOperation.Code == 0xd ? (ushort)0 : Read16(address);
         ExecuteAlu<TOperation>(op, left, operand, address);
+        return (pc + 1) & ProgramCounterMask;
     }
 
     /// <summary>[imm16] = rb op r</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void ExecuteAluStoreDirect16<TOperation>(ushort op) where TOperation : struct, IAluOperation
+    private uint ExecuteAluStoreDirect16<TOperation>(ushort op, uint pc) where TOperation : struct, IAluOperation
     {
         ushort right = (ushort)_registers[op >> 9 & 7];
         ushort left = (ushort)_registers[op & 7];
-        uint address = FetchImmediate();
+        uint address = ReadInstructionWord(pc);
         uint result = 0;
         if (do_basic_alu_ops(TOperation.Code, ref result, left, right, address, (op >> 9 & 7) != 7))
         {
             Write16(address, result);
         }
+        return (pc + 1) & ProgramCounterMask;
     }
 
     /// <summary>r, [r] and [DS:r] with optional pointer update</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void ExecuteAluIndirect<TOperation>(ushort op) where TOperation : struct, IAluOperation
+    private uint ExecuteAluIndirect<TOperation>(ushort op, uint pc) where TOperation : struct, IAluOperation
     {
         // Read the target before the pointer update, which may change it.
         ushort left = (ushort)_registers[op >> 9 & 7];
         ushort operand = ReadIndirectOperand(op, out uint address);
         ExecuteAlu<TOperation>(op, left, operand, address);
+        return pc;
     }
 
     /// <summary>r, [imm6]</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void ExecuteAluDirect6<TOperation>(ushort op) where TOperation : struct, IAluOperation
+    private uint ExecuteAluDirect6<TOperation>(ushort op, uint pc) where TOperation : struct, IAluOperation
     {
         uint address = (uint)(op & 0x3f);
         ushort operand = TOperation.Code == 0xd ? (ushort)0 : Read16(address);
         ExecuteAlu<TOperation>(op, (ushort)_registers[op >> 9 & 7], operand, address);
+        return pc;
     }
 
     /// <summary>Shared ALU tail: compute, update flags unless the target is PC, write back.</summary>
@@ -242,21 +353,5 @@ public sealed partial class UnspCpu
         {
             _registers[target] = (ushort)result;
         }
-    }
-
-    /// <summary>Opcode group 0xfxxx dispatches on bits 8-6 to its sub-group handlers.</summary>
-    private static Action<UnspCpu, ushort> SelectControlHandler(ushort opcode)
-    {
-        return ((opcode >> 6) & 7) switch
-        {
-            0 => static (cpu, op) => cpu.execute_fxxx_000_group(op),
-            1 => static (cpu, op) => cpu.execute_fxxx_001_group(op),
-            2 => static (cpu, op) => cpu.execute_fxxx_010_group(op),
-            3 => static (cpu, op) => cpu.execute_fxxx_011_group(op),
-            4 => static (cpu, op) => cpu.execute_fxxx_100_group(op),
-            5 => static (cpu, op) => cpu.execute_fxxx_101_group(op),
-            6 => static (cpu, op) => cpu.execute_fxxx_110_group(op),
-            _ => static (cpu, op) => cpu.execute_fxxx_111_group(op)
-        };
     }
 }

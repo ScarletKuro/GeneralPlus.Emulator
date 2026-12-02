@@ -197,64 +197,6 @@ public sealed partial class UnspCpu
         }
     }
 
-    public int Step()
-    {
-        if (_executing)
-        {
-            return Step(sampleInterrupts: true);
-        }
-        BeginExecution();
-        int cycles = Step(sampleInterrupts: true);
-        EndExecution();
-        return cycles;
-    }
-
-    internal int Step(bool sampleInterrupts)
-    {
-        _dataRead = false;
-        _dataWrite = false;
-        _memoryWaits = 0;
-        _interruptCycles = 0;
-        _branchTaken = false;
-        BackwardBranchTaken = false;
-        // An exception leaves timing active; Reset clears it.
-        _timingActive = true;
-        uint pc = _pc;
-        InstructionAddress = pc;
-        ushort op = ReadInstructionWord(pc);
-        _instructionTiming = BaseTimings[op];
-        if (_instructionTiming.Cycles == 0)
-        {
-            _instructionTiming.Cycles = checked((byte)MulsCycles(op));
-        }
-        else if (op == 0x9a98 && State.NestedInterrupts != 0)
-        {
-            _instructionTiming.Cycles = 3;
-        }
-        uint bankBefore = State.Bank;
-        _pc = (pc + 1) & ProgramCounterMask;
-        if (RegisterModeOpcodes[op])
-        {
-            // This opcode uses PC or SR as data: run it on current registers.
-            SetRegisterProgramCounter(_pc);
-            execute_one(op);
-            ReadProgramCounterRegisters();
-        }
-        else
-        {
-            execute_one(op);
-        }
-        int cycles = FinishInstructionTiming(bankBefore);
-        _timingActive = false;
-        _deferInterruptSample = op == 0x9a98;
-        State.CycleBudget = -cycles;
-        if (sampleInterrupts)
-        {
-            cycles += SampleInterrupts();
-        }
-        return cycles;
-    }
-
     public void SetInterruptLine(int line, bool asserted)
     {
         if ((uint)line > BreakLine)
@@ -967,19 +909,6 @@ public sealed partial class UnspCpu
             14 => true,
             _ => false
         };
-    }
-
-    private void execute_jumps(ushort op)
-    {
-        uint flags = (_registers[REG_SR] >> UNSP_C_SHIFT) & 15;
-        _branchTaken = JumpConditions[(op >> 12) << 4 | (int)flags];
-        if (_branchTaken)
-        {
-            uint displacement = (uint)(op & 0x3f);
-            bool backward = (op & 0x40) != 0;
-            BackwardBranchTaken = backward;
-            _pc = (_pc + (backward ? 0 - displacement : displacement)) & ProgramCounterMask;
-        }
     }
 
     // license:GPL-2.0+
