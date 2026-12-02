@@ -52,4 +52,14 @@ public sealed partial class Gpl951xx
             _lcd.WriteData(_memory[0x705b]);
         }
     }
+
+    /// <summary>
+    /// I80 LCD interface: control and strobe at 0x7050, status at 0x705a and
+    /// the data latch at 0x705b, which holds the written word.
+    /// </summary>
+    private void MapDisplayRegisters(RegisterMap map)
+    {
+        map.MapWrite(0x7050, (_, _, value) => WriteDisplayControl(value));
+        map.MapRead(0x705a, _ => InVerticalBlank ? (ushort)0x12 : (ushort)0);
+    }
 }

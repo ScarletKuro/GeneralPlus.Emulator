@@ -2,124 +2,47 @@
 // Managed adaptation of src/machine.cpp. GPL951xx reference copyright David Haywood.
 namespace GeneralPlus.Core.Hardware;
 
-public sealed partial class Gpl951xx
+/// <summary>
+/// The SoC's hardware registers: their timing and their handlers.
+/// </summary>
+/// <remarks>
+/// Every register in 0x7000-0x7fff that the bus does not implement is
+/// declared here. Registers without a handler hold the last written word.
+/// Handlers of a subsystem live in its partial file (timers, GPIO, display,
+/// DMA); the system, interrupt status, DAC, ADC and RTC handlers are below.
+/// </remarks>
+public sealed partial class Gpl951xx : IRegisterClock
 {
-    private ushort ReadPeripheral(uint address)
+    private void DeclareRegisters()
     {
-        int counterTimer = TimerIndex(address);
-        if (counterTimer >= 0
-            && address == (counterTimer is 4 or 5 ? 0x7a2a + counterTimer - 4 : TimerBase(counterTimer) + 4))
+        RegisterMap map = Bus.Registers;
+        for (uint address = RegisterMap.First; address <= RegisterMap.Last; address++)
         {
-            // Counters advance continuously between overflow edges.
-            CatchUpPeripherals();
-            return ReadTimerCount(counterTimer);
-        }
-        if (address >= 0x7b80 && address <= 0x7b9f)
-        {
-            return RequireSound().ReadControl(address - 0x7b80);
-        }
-        if (address >= 0x7860 && address < 0x7890 && ((address - 0x7860) % 8) < 2)
-        {
-            uint port = (address - 0x7860) / 8;
-            uint first = 0x7860 + port * 8;
-            ushort latch = _memory[first + 1];
-            if (address == first + 1)
+            bool videoWindow = address is >= 0x7300 and < 0x7800;
+            if (!videoWindow && !map.IsDeclared(address))
             {
-                return latch;
+                map.Declare(address, address, TimingOf(address));
             }
-            ushort direction = _memory[first + 2];
-            return (ushort)((ReadInputPins((int)port) & ~direction) | (latch & direction));
         }
-        if (address >= 0x7c00 && address <= 0x7dff)
+
+        MapDisplayRegisters(map);
+        MapGpioRegisters(map);
+        MapTimerRegisters(map);
+        MapDmaRegisters(map);
+        MapSoundRegisters(map);
+        MapSystemRegisters(map);
+    }
+
+    private static RegisterTiming TimingOf(uint address)
+    {
+        RegisterTiming timing = IsEdgeStableRegister(address) ? RegisterTiming.None : RegisterTiming.ReadsCurrentTime;
+        if (!IsTimeIndependentRegisterWrite(address))
         {
-            return RequireSound().ReadRegister(address - 0x7c00);
+            // Writes can change interrupt enables and sources, enable timers,
+            // change periods or select another clock, moving the next edge.
+            timing |= RegisterTiming.WriteCompletesElapsedTime | RegisterTiming.WriteMovesEdges;
         }
-        if (address >= 0x7e00 && address <= 0x7fff)
-        {
-            return RequireSound().ReadPhaseRegister(address - 0x7e00);
-        }
-
-        ushort value = _memory[address];
-        switch (address)
-        {
-            case 0x705a:
-                return InVerticalBlank ? (ushort)0x12 : (ushort)0;
-
-            case 0x70e0:
-                _rng ^= _rng << 13;
-                _rng ^= _rng >> 17;
-                _rng ^= _rng << 5;
-                return (ushort)(_rng & 0x7fff);
-
-            case 0x780f:
-                return 2;
-
-            case 0x7802:
-                return PowerKeyPressed ? (ushort)1 : (ushort)0;
-
-            case 0x7818:
-            case 0x7840:
-                return 0;
-
-            case 0x7819:
-                return (ushort)(value & ~2);
-
-            case 0x78a0:
-                value = (ushort)(_memory[0x78a0] & 3);
-                for (int channel = 0; channel < 2; channel++)
-                {
-                    if ((_memory[0x78f0 + channel * 8] & 0x8000) != 0)
-                    {
-                        value |= (ushort)(0x10 << channel);
-                    }
-                }
-                return value;
-
-            case 0x78a1:
-                value = (ushort)((_memory[0x79b3] >> 15) & 1);
-                for (int timer = 0; timer < 3; timer++)
-                {
-                    if ((_memory[0x78b0 + timer] & 0x8000) != 0)
-                    {
-                        value |= (ushort)(0x100 << timer);
-                    }
-                }
-                return value;
-
-            case 0x78a2:
-                value = 0;
-                for (int timer = 0; timer < 8; timer++)
-                {
-                    if ((_memory[TimerBase(timer)] & 0x8000) != 0)
-                    {
-                        value |= (ushort)(0x100 << timer);
-                    }
-                }
-                return value;
-
-            case 0x78f1:
-            case 0x78f9:
-                return 0xffff;
-
-            case 0x78f2:
-            case 0x78fa:
-                int count = _dacFifos[(address - 0x78f2) / 8].Count;
-                value = (ushort)((value & 0xfff0) | (count & 15));
-                if (count == 16)
-                {
-                    value |= 0x8000;
-                }
-                return value;
-
-            case 0x79f4:
-                return 1;
-
-            case 0x79b4:
-                return ReadMicrophone();
-
-            default:
-                return value;
-        }
+        return timing;
     }
 
     // Registers 0x7000-0x7fff whose reads have no side effects and whose
@@ -131,10 +54,7 @@ public sealed partial class Gpl951xx
         var table = new bool[0x1000];
         for (uint address = 0x7000; address < 0x8000; address++)
         {
-            int timer = TimerIndex(address);
-            bool timerCounter = timer >= 0
-                && address == (timer is 4 or 5 ? 0x7a2a + timer - 4 : TimerBase(timer) + 4);
-            table[address - 0x7000] = !timerCounter
+            table[address - 0x7000] = !IsTimerCounter(address)
                 && address != 0x70e0 // random number generator advances on read
                 && address != 0x79b4 // microphone data read consumes a sample
                 && address is not (>= 0x7b40 and <= 0x7b48) // SPI controller
@@ -154,38 +74,6 @@ public sealed partial class Gpl951xx
         return address - 0x7000 < 0x1000 && EdgeStableRegisters[address - 0x7000];
     }
 
-    /// <summary>Before a register read: bring machine time up to date unless the register cannot depend on it.</summary>
-    private void PrepareRegisterRead(uint address)
-    {
-        if (!IsEdgeStableRegister(address))
-        {
-            UpdateMachineTime();
-        }
-    }
-
-    /// <summary>Before a register write: complete state accumulated under the old value.</summary>
-    private void PrepareRegisterWrite(uint address)
-    {
-        if (!IsTimeIndependentRegisterWrite(address))
-        {
-            SynchronizePeripherals();
-        }
-    }
-
-    private void WritePeripheral(uint address, ushort old, ushort value)
-    {
-        // The bus has already caught up peripheral state under the old value.
-        WriteRegister(address, old, value);
-        if (IsTimeIndependentRegisterWrite(address))
-        {
-            return;
-        }
-        // Writes can change interrupt enables and sources, enable timers,
-        // change periods or select another clock, moving the next edge.
-        UpdateInterrupts();
-        ScheduleNextEvent();
-    }
-
     /// <summary>
     /// Registers whose writes neither depend on elapsed time nor affect
     /// interrupt sources or peripheral edges, so they need no catch-up,
@@ -197,188 +85,224 @@ public sealed partial class Gpl951xx
         return address is 0x7050 or 0x705b or (>= 0x7b40 and <= 0x7b48);
     }
 
-    private void WriteRegister(uint address, ushort old, ushort value)
+    void IRegisterClock.UpdateTime()
     {
-        if (address >= 0x7860 && address < 0x7890 && ((address - 0x7860) % 8) == 0)
-        {
-            // Data and buffer writes update the same output latch. Data reads
-            // sample pins; buffer reads return the programmed latch.
-            _memory[address + 1] = value;
-            UpdateMotionBus(address);
-            return;
-        }
-        UpdateMotionBus(address);
-        if (address >= 0x7b80 && address <= 0x7b9f)
-        {
-            RequireSound().WriteControl(address - 0x7b80, value);
-            return;
-        }
-        if (address >= 0x7c00 && address <= 0x7dff)
-        {
-            RequireSound().WriteRegister(address - 0x7c00, value);
-            AudioWrites++;
-            return;
-        }
-        if (address >= 0x7e00 && address <= 0x7fff)
-        {
-            RequireSound().WritePhaseRegister(address - 0x7e00, value);
-            return;
-        }
-        if (address >= 0x7a80 && address < 0x7a90)
-        {
-            int channel = (int)((address - 0x7a80) / 8);
-            int register = (int)((address - 0x7a80) % 8);
-            if (register == 3)
-            {
-                _dmaLatched[channel] = true;
-            }
-            if ((register == 0 || register == 3) && (_memory[0x7a80 + channel * 8] & 1) != 0
-                && _dmaLatched[channel])
-            {
-                Dma(channel);
-            }
-            return;
-        }
+        UpdateMachineTime();
+    }
 
-        int timer = TimerIndex(address);
-        if (timer >= 0 && address == TimerBase(timer))
+    void IRegisterClock.CompleteElapsedTime()
+    {
+        SynchronizePeripherals();
+    }
+
+    void IRegisterClock.ReevaluateEdges()
+    {
+        UpdateInterrupts();
+        ScheduleNextEvent();
+    }
+
+    /// <summary>Sound processor registers: control, channel and phase banks.</summary>
+    private void MapSoundRegisters(RegisterMap map)
+    {
+        map.MapRead(0x7b80, 0x7b9f, address => _sound.ReadControl(address - 0x7b80));
+        map.MapWrite(0x7b80, 0x7b9f, (address, _, value) => _sound.WriteControl(address - 0x7b80, value));
+        map.MapRead(0x7c00, 0x7dff, address => _sound.ReadRegister(address - 0x7c00));
+        map.MapWrite(0x7c00, 0x7dff, (address, _, value) =>
         {
-            _memory[address] = (ushort)((old & 0x8000) | (value & 0x7fff));
+            _sound.WriteRegister(address - 0x7c00, value);
+            AudioWrites++;
+        });
+        map.MapRead(0x7e00, 0x7fff, address => _sound.ReadPhaseRegister(address - 0x7e00));
+        map.MapWrite(0x7e00, 0x7fff, (address, _, value) => _sound.WritePhaseRegister(address - 0x7e00, value));
+    }
+
+    /// <summary>System control, interrupt status, DAC, ADC, RTC and miscellaneous registers.</summary>
+    private void MapSystemRegisters(RegisterMap map)
+    {
+        map.MapRead(0x70e0, ReadRandom);
+        map.MapRead(0x7802, _ => PowerKeyPressed ? (ushort)1 : (ushort)0);
+        map.MapRead(0x780f, static _ => 2);
+        map.MapRead(0x7818, static _ => 0);
+        map.MapRead(0x7840, static _ => 0);
+        map.MapRead(0x7819, address => (ushort)(_memory[address] & ~2));
+        map.MapRead(0x79f4, static _ => 1);
+        map.MapRead(0x79b4, _ => ReadMicrophone());
+
+        map.MapWrite(0x7807, (_, _, _) => OnCpuClockWritten());
+        map.MapWrite(0x7817, (_, _, _) => OnCpuClockWritten());
+        map.MapWrite(0x7809, WriteSystemControl);
+        map.MapWrite(0x780c, WriteWaitControl);
+        map.MapWrite(0x780d, WriteSleepControl);
+
+        // Interrupt status: reads combine flags held by their sources;
+        // writing one clears the corresponding flag.
+        map.MapRead(0x78a0, ReadDacInterruptStatus);
+        map.MapWrite(0x78a0, (address, old, value) =>
+        {
+            _memory[address] = (ushort)(old & 3 & ~value);
+            UpdateInterrupts();
+        });
+        map.MapRead(0x78a1, ReadTimebaseInterruptStatus);
+        map.MapRead(0x78a2, ReadTimerInterruptStatus);
+        map.MapWrite(0x78a6, (_, _, _) => UpdateInterrupts());
+        map.MapWrite(0x78ab, 0x78ae, ClearWrittenBits);
+        map.MapWrite(0x7abf, ClearWrittenBits);
+        map.MapWrite(0x7063, (address, old, value) =>
+        {
+            ClearWrittenBits(address, old, value);
+            UpdateInterrupts();
+        });
+        map.MapWrite(0x79b3, (address, old, value) =>
+        {
+            _memory[address] = (ushort)((old & 0xb01f) | (value & 0x4fe0));
             if ((value & 0x8000) != 0)
             {
                 _memory[address] &= 0x7fff;
             }
-            if (((old ^ value) & 0x2000) != 0)
+            UpdateInterrupts();
+        });
+
+        // DAC channels: control, data FIFO and FIFO status.
+        foreach (uint channel in new uint[] { 0x78f0, 0x78f8 })
+        {
+            map.MapWrite(channel, (address, _, value) =>
             {
-                _timerPhases[timer] = 0;
-            }
-            UpdateInterrupts();
-            return;
-        }
-        if (address >= 0x78b0 && address <= 0x78b2)
-        {
-            _memory[address] = (ushort)(value & 0x7fff);
-            _timebasePhases[address - 0x78b0] = 0;
-            UpdateInterrupts();
-            return;
-        }
-
-        switch (address)
-        {
-            case 0x7050:
-                WriteDisplayControl(value);
-                break;
-
-            case 0x78a0:
-                _memory[address] = (ushort)(old & 3 & ~value);
-                UpdateInterrupts();
-                break;
-
-            case 0x78a6:
-                UpdateInterrupts();
-                break;
-
-            case 0x7809:
-                if ((old & 0x4000) != 0 && (value & 0x4000) == 0)
-                {
-                    Waiting = false;
-                    Sleeping = true;
-                    Array.Clear(_dac);
-                }
-                break;
-
-            case 0x79b3:
-                _memory[address] = (ushort)((old & 0xb01f) | (value & 0x4fe0));
-                if ((value & 0x8000) != 0)
-                {
-                    _memory[address] &= 0x7fff;
-                }
-                UpdateInterrupts();
-                break;
-
-            case 0x7807:
-            case 0x7817:
-                OnCpuClockWritten();
-                break;
-
-            case 0x780c:
-                if (value == 0x5005 && !Sleeping)
-                {
-                    Waiting = true;
-                }
-                break;
-
-            case 0x780d:
-                if (value == 0x500a)
-                {
-                    Waiting = false;
-                    Sleeping = true;
-                    Array.Clear(_dac);
-                }
-                break;
-
-            case 0x78ab:
-            case 0x78ac:
-            case 0x78ad:
-            case 0x78ae:
-            case 0x7abf:
-                _memory[address] = (ushort)(old & ~value);
-                break;
-
-            case 0x7063:
-                _memory[address] = (ushort)(old & ~value);
-                UpdateInterrupts();
-                break;
-
-            case 0x78f0:
-            case 0x78f8:
                 _memory[address] = (ushort)(value & 0x7fff);
                 UpdateInterrupts();
-                break;
-
-            case 0x78f1:
-            case 0x78f9:
-                Queue<ushort> fifo = _dacFifos[(address - 0x78f1) / 8];
-                if (fifo.Count < 16)
-                {
-                    fifo.Enqueue(value);
-                }
-                AudioWrites++;
-                break;
-
-            case 0x78f2:
-            case 0x78fa:
+            });
+            map.MapRead(channel + 1, static _ => 0xffff);
+            map.MapWrite(channel + 1, WriteDacData);
+            map.MapRead(channel + 2, ReadDacStatus);
+            map.MapWrite(channel + 2, (address, _, value) =>
+            {
                 if ((value & 0x100) != 0)
                 {
                     _dacFifos[(address - 0x78f2) / 8].Clear();
                 }
-                break;
+            });
+        }
 
-            case 0x79a1:
-                _memory[address] = (ushort)(value & ~0x8070);
-                if ((value & 0x40) != 0)
-                {
-                    _memory[address] |= 0x8080;
-                    _memory[0x79a2] = ConvertAdc(value & 7);
-                }
-                break;
+        map.MapWrite(0x79a1, WriteAdcControl);
+        map.MapWrite(0x79f3, (_, _, value) =>
+        {
+            byte? result = Rtc.Request(value, (byte)_memory[0x79f1], (byte)_memory[0x79f2]);
+            if (result.HasValue)
+            {
+                _memory[0x79f5] = result.Value;
+            }
+        });
+        map.MapWrite(0x7af0, (address, _, value) => _memory[address] = (ushort)((value >> 8) | (value << 8)));
+    }
 
-            case 0x79f3:
-                byte? result = Rtc.Request(value, (byte)_memory[0x79f1], (byte)_memory[0x79f2]);
-                if (result.HasValue)
-                {
-                    _memory[0x79f5] = result.Value;
-                }
-                break;
+    private ushort ReadRandom(uint address)
+    {
+        _rng ^= _rng << 13;
+        _rng ^= _rng >> 17;
+        _rng ^= _rng << 5;
+        return (ushort)(_rng & 0x7fff);
+    }
 
-            case 0x7af0:
-                _memory[address] = (ushort)((value >> 8) | (value << 8));
-                break;
+    private void WriteSystemControl(uint address, ushort old, ushort value)
+    {
+        if ((old & 0x4000) != 0 && (value & 0x4000) == 0)
+        {
+            Waiting = false;
+            Sleeping = true;
+            Array.Clear(_dac);
         }
     }
 
-    private ISoundProcessor RequireSound()
+    private void WriteWaitControl(uint address, ushort old, ushort value)
     {
-        return _sound;
+        if (value == 0x5005 && !Sleeping)
+        {
+            Waiting = true;
+        }
+    }
+
+    private void WriteSleepControl(uint address, ushort old, ushort value)
+    {
+        if (value == 0x500a)
+        {
+            Waiting = false;
+            Sleeping = true;
+            Array.Clear(_dac);
+        }
+    }
+
+    /// <summary>Acknowledge-style registers: writing a one clears that bit.</summary>
+    private void ClearWrittenBits(uint address, ushort old, ushort value)
+    {
+        _memory[address] = (ushort)(old & ~value);
+    }
+
+    private ushort ReadDacInterruptStatus(uint address)
+    {
+        ushort value = (ushort)(_memory[0x78a0] & 3);
+        for (int channel = 0; channel < 2; channel++)
+        {
+            if ((_memory[0x78f0 + channel * 8] & 0x8000) != 0)
+            {
+                value |= (ushort)(0x10 << channel);
+            }
+        }
+        return value;
+    }
+
+    private ushort ReadTimebaseInterruptStatus(uint address)
+    {
+        ushort value = (ushort)((_memory[0x79b3] >> 15) & 1);
+        for (int timer = 0; timer < 3; timer++)
+        {
+            if ((_memory[0x78b0 + timer] & 0x8000) != 0)
+            {
+                value |= (ushort)(0x100 << timer);
+            }
+        }
+        return value;
+    }
+
+    private ushort ReadTimerInterruptStatus(uint address)
+    {
+        ushort value = 0;
+        for (int timer = 0; timer < 8; timer++)
+        {
+            if ((_memory[TimerBase(timer)] & 0x8000) != 0)
+            {
+                value |= (ushort)(0x100 << timer);
+            }
+        }
+        return value;
+    }
+
+    private void WriteDacData(uint address, ushort old, ushort value)
+    {
+        Queue<ushort> fifo = _dacFifos[(address - 0x78f1) / 8];
+        if (fifo.Count < 16)
+        {
+            fifo.Enqueue(value);
+        }
+        AudioWrites++;
+    }
+
+    private ushort ReadDacStatus(uint address)
+    {
+        int count = _dacFifos[(address - 0x78f2) / 8].Count;
+        ushort value = (ushort)((_memory[address] & 0xfff0) | (count & 15));
+        if (count == 16)
+        {
+            value |= 0x8000;
+        }
+        return value;
+    }
+
+    private void WriteAdcControl(uint address, ushort old, ushort value)
+    {
+        _memory[address] = (ushort)(value & ~0x8070);
+        if ((value & 0x40) != 0)
+        {
+            _memory[address] |= 0x8080;
+            _memory[0x79a2] = ConvertAdc(value & 7);
+        }
     }
 }

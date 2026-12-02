@@ -72,7 +72,8 @@ public sealed class MemoryBusTests
     {
         var bus = new MemoryBus();
         (uint Address, ushort Old, ushort New)? observed = null;
-        bus.WritePeripheral = (address, oldValue, newValue) => observed = (address, oldValue, newValue);
+        bus.Registers.Declare(0x79f4, 0x79f4, RegisterTiming.None);
+        bus.Registers.MapWrite(0x79f4, (address, oldValue, newValue) => observed = (address, oldValue, newValue));
 
         bus.Write(0x79f4, 9);
 

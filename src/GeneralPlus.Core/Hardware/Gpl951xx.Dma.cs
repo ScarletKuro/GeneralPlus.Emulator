@@ -52,4 +52,28 @@ public sealed partial class Gpl951xx
         _memory[0x7abf] |= (ushort)(1 << channel);
         _dmaLatched[channel] = false;
     }
+
+    /// <summary>
+    /// Two DMA channels of eight registers from 0x7a80. Writing the length
+    /// latches a transfer, which starts once the channel is enabled.
+    /// </summary>
+    private void MapDmaRegisters(RegisterMap map)
+    {
+        map.MapWrite(0x7a80, 0x7a8f, WriteDmaRegister);
+    }
+
+    private void WriteDmaRegister(uint address, ushort old, ushort value)
+    {
+        int channel = (int)((address - 0x7a80) / 8);
+        int register = (int)((address - 0x7a80) % 8);
+        if (register == 3)
+        {
+            _dmaLatched[channel] = true;
+        }
+        if ((register == 0 || register == 3) && (_memory[0x7a80 + channel * 8] & 1) != 0
+            && _dmaLatched[channel])
+        {
+            Dma(channel);
+        }
+    }
 }

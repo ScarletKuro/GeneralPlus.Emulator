@@ -67,4 +67,39 @@ public sealed partial class Gpl951xx
         }
         return levels;
     }
+
+    /// <summary>
+    /// Ports A-F, eight registers each from 0x7860: data, buffer, direction,
+    /// attribute and others. Data reads sample the pins; buffer reads return
+    /// the programmed latch, which data and buffer writes both set.
+    /// </summary>
+    private void MapGpioRegisters(RegisterMap map)
+    {
+        for (uint port = 0; port < 6; port++)
+        {
+            uint data = 0x7860 + port * 8;
+            map.MapRead(data, ReadGpioData);
+            map.MapWrite(data, WriteGpioData);
+            map.MapWrite(data + 1, data + 7, WriteGpioControl);
+        }
+    }
+
+    private ushort ReadGpioData(uint address)
+    {
+        int port = (int)(address - 0x7860) / 8;
+        ushort latch = _memory[address + 1];
+        ushort direction = _memory[address + 2];
+        return (ushort)((ReadInputPins(port) & ~direction) | (latch & direction));
+    }
+
+    private void WriteGpioData(uint address, ushort old, ushort value)
+    {
+        _memory[address + 1] = value;
+        UpdateMotionBus(address);
+    }
+
+    private void WriteGpioControl(uint address, ushort old, ushort value)
+    {
+        UpdateMotionBus(address);
+    }
 }

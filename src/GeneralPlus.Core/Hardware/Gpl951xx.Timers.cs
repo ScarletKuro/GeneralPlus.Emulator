@@ -36,6 +36,57 @@ public sealed partial class Gpl951xx
         return 0x78e0 + (timer - 6) * 8;
     }
 
+    /// <summary>Counter registers of timers A-H, which advance continuously between overflow edges.</summary>
+    private static bool IsTimerCounter(uint address)
+    {
+        int timer = TimerIndex(address);
+        return timer >= 0 && address == TimerCounter(timer);
+    }
+
+    private static int TimerCounter(int timer)
+    {
+        return timer is 4 or 5 ? 0x7a2a + timer - 4 : TimerBase(timer) + 4;
+    }
+
+    private void MapTimerRegisters(RegisterMap map)
+    {
+        for (int timer = 0; timer < _timerPhases.Length; timer++)
+        {
+            map.MapRead((uint)TimerCounter(timer), ReadTimerCounter);
+            map.MapWrite((uint)TimerBase(timer), WriteTimerControl);
+        }
+        map.MapWrite(0x78b0, 0x78b2, WriteTimebaseControl);
+    }
+
+    private ushort ReadTimerCounter(uint address)
+    {
+        CatchUpPeripherals();
+        return ReadTimerCount(TimerIndex(address));
+    }
+
+    /// <summary>Bit 15 reads as the overflow flag and is cleared by writing one; toggling bit 13 restarts the count.</summary>
+    private void WriteTimerControl(uint address, ushort old, ushort value)
+    {
+        int timer = TimerIndex(address);
+        _memory[address] = (ushort)((old & 0x8000) | (value & 0x7fff));
+        if ((value & 0x8000) != 0)
+        {
+            _memory[address] &= 0x7fff;
+        }
+        if (((old ^ value) & 0x2000) != 0)
+        {
+            _timerPhases[timer] = 0;
+        }
+        UpdateInterrupts();
+    }
+
+    private void WriteTimebaseControl(uint address, ushort old, ushort value)
+    {
+        _memory[address] = (ushort)(value & 0x7fff);
+        _timebasePhases[address - 0x78b0] = 0;
+        UpdateInterrupts();
+    }
+
     private static int TimerPreload(int timer)
     {
         if (timer < 4)

@@ -66,13 +66,14 @@ static partial class HardwareTests
         ExpectThrows<NotSupportedException>(() => bus.Read(0x79f4), "Unported peripheral reads fail explicitly.");
         ExpectThrows<NotSupportedException>(() => bus.Write(0x79f4, 9), "Unported peripheral writes fail explicitly.");
         Expect(bus.Memory[0x79f4] == 0, "Rejected peripheral writes do not change backing memory.");
-        bus.ReadPeripheral = address => (ushort)(address ^ 0x55);
+        bus.Registers.Declare(0x79f4, 0x79f4, RegisterTiming.None);
+        bus.Registers.MapRead(0x79f4, address => (ushort)(address ^ 0x55));
         Expect(bus.Read(0x79f4) == (0x79f4 ^ 0x55), "Unported reads can be connected to the SoC.");
         bool callbackMatched = false;
-        bus.WritePeripheral = (address, old, value) =>
+        bus.Registers.MapWrite(0x79f4, (address, old, value) =>
         {
             callbackMatched = address == 0x79f4 && old == 0 && value == 9 && bus.Memory[address] == 9;
-        };
+        });
         bus.Write(0x79f4, 9);
         Expect(callbackMatched, "SoC write callback receives old/new values after the backing write.");
 

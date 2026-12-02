@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+namespace GeneralPlus.Core.Hardware;
+
+/// <summary>
+/// The hardware register space 0x7000-0x7fff: for each address, how reads
+/// and writes behave and how they relate to machine time.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Every register holds its last written word in bus memory. A register
+/// without a reader returns that word; a register without a writer only
+/// stores it. Peripherals declare their registers and attach handlers, so
+/// one register access is one table lookup and at most one handler call.
+/// </para>
+/// <para>
+/// Accesses to undeclared registers fail, so missing hardware is reported
+/// instead of silently reading memory. Palette and sprite RAM (0x7300-0x77ff)
+/// are memory windows handled by the bus, not registers.
+/// </para>
+/// </remarks>
+public sealed partial class RegisterMap
+{
+    public const uint First = 0x7000;
+    public const uint Last = 0x7fff;
+
+    private readonly Entry[] _entries = new Entry[Last - First + 1];
+
+    /// <summary>Declare registers with their timing; any handlers attached earlier are kept.</summary>
+    public void Declare(uint first, uint last, RegisterTiming timing)
+    {
+        foreach (uint address in Range(first, last))
+        {
+            ref Entry entry = ref _entries[address - First];
+            entry.Declared = true;
+            entry.Timing = timing;
+        }
+    }
+
+    /// <summary>Attach a reader to declared registers.</summary>
+    public void MapRead(uint first, uint last, RegisterReader reader)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        foreach (uint address in Range(first, last))
+        {
+            DeclaredEntry(address).Reader = reader;
+        }
+    }
+
+    /// <summary>Attach a writer to declared registers.</summary>
+    public void MapWrite(uint first, uint last, RegisterWriter writer)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
+        foreach (uint address in Range(first, last))
+        {
+            DeclaredEntry(address).Writer = writer;
+        }
+    }
+
+    public void MapRead(uint address, RegisterReader reader)
+    {
+        MapRead(address, address, reader);
+    }
+
+    public void MapWrite(uint address, RegisterWriter writer)
+    {
+        MapWrite(address, address, writer);
+    }
+
+    public bool IsDeclared(uint address)
+    {
+        return address - First < (uint)_entries.Length && _entries[address - First].Declared;
+    }
+
+    public RegisterTiming TimingOf(uint address)
+    {
+        return DeclaredEntry(address).Timing;
+    }
+
+    /// <summary>The register's writer, or null when writes only store; lets a caller wrap it.</summary>
+    public RegisterWriter? WriterOf(uint address)
+    {
+        return DeclaredEntry(address).Writer;
+    }
+
+    /// <summary>The entry for a register address; the bus checks <see cref="Entry.Declared"/>.</summary>
+    internal ref readonly Entry this[uint address] => ref _entries[address - First];
+
+    private ref Entry DeclaredEntry(uint address)
+    {
+        if (!IsDeclared(address))
+        {
+            throw new ArgumentOutOfRangeException(nameof(address), $"Register {address:x4} is not declared.");
+        }
+        return ref _entries[address - First];
+    }
+
+    private static IEnumerable<uint> Range(uint first, uint last)
+    {
+        if (first < First || last > Last || first > last)
+        {
+            throw new ArgumentOutOfRangeException(nameof(first), $"Register range {first:x4}-{last:x4} is outside {First:x4}-{Last:x4}.");
+        }
+        for (uint address = first; address <= last; address++)
+        {
+            yield return address;
+        }
+    }
+}

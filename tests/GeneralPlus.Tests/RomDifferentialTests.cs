@@ -116,15 +116,15 @@ static class RomDifferentialTests
             ulong initialCycles = 0;
             void ObserveClock(Gpl951xx observed)
             {
-                Action<uint, ushort, ushort> write = observed.Bus.WritePeripheral!;
-                observed.Bus.WritePeripheral = (address, oldValue, value) =>
+                RegisterWriter write = observed.Bus.Registers.WriterOf(0x79f3)!;
+                observed.Bus.Registers.MapWrite(0x79f3, (address, oldValue, value) =>
                 {
                     if (trackingClock && address == 0x79f3 && (value & 1) != 0 && observed.Bus.Memory[0x79f1] == 0x15)
                     {
                         rtcReloads++;
                     }
                     write(address, oldValue, value);
-                };
+                });
             }
             if (activity)
             {

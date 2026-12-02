@@ -3,7 +3,7 @@
 // GPL951xx reference copyright David Haywood; video reference copyright Ryan Holtz.
 namespace GeneralPlus.Core.Hardware;
 
-/// <summary>Word-addressed RAM, boot ROM, banked video windows, XIP and SPI registers.</summary>
+/// <summary>Word-addressed RAM, hardware registers, boot ROM, banked video windows, XIP and SPI registers.</summary>
 public sealed partial class MemoryBus
 {
     public const uint AddressMask = 0x3fffff;
@@ -17,22 +17,14 @@ public sealed partial class MemoryBus
     public SpiFlash Flash { get; }
     public SpiController Spi { get; }
 
-    // Other hardware registers will be supplied by the SoC as it is ported.
-    public Func<uint, ushort>? ReadPeripheral { get; set; }
-    public Action<uint, ushort, ushort>? WritePeripheral { get; set; }
-
     /// <summary>
-    /// Called with the address before register reads other than palette and
-    /// sprite RAM, so register contents can reflect elapsed time.
+    /// Hardware registers. The bus declares the video bank, sprite copy, XIP
+    /// bank and SPI controller registers it implements; the SoC declares the rest.
     /// </summary>
-    public Action<uint>? PrepareRegisterRead { get; set; }
+    public RegisterMap Registers { get; } = new();
 
-    /// <summary>
-    /// Called with the address before register writes other than palette and
-    /// sprite RAM, so peripheral state accumulated under the old register
-    /// value can be completed before the new value is stored.
-    /// </summary>
-    public Action<uint>? PrepareRegisterWrite { get; set; }
+    /// <summary>Machine timing for register accesses; null when the bus is used without a machine.</summary>
+    internal IRegisterClock? Clock { get; set; }
 
     /// <summary>Optional observer of writes and register reads; null in normal operation.</summary>
     internal IBusAccessObserver? AccessObserver { get; set; }
@@ -51,6 +43,7 @@ public sealed partial class MemoryBus
             Memory[0x8000 + i] = (ushort)(bootRom[i * 2] | (bootRom[i * 2 + 1] << 8));
         }
 
+        DeclareRegisters();
         Reset();
     }
 
@@ -91,26 +84,7 @@ public sealed partial class MemoryBus
         {
             return Sprites[(_spriteBank * 1024 + address - 0x7400) % (uint)Sprites.Length];
         }
-        AccessObserver?.ObserveRegisterRead(address);
-        PrepareRegisterRead?.Invoke(address);
-        if (address == 0x7b40)
-        {
-            return Spi.ReadControl();
-        }
-        if (address == 0x7072)
-        {
-            return 0;
-        }
-        if (IsStoredRegister(address))
-        {
-            return Memory[address];
-        }
-        if (ReadPeripheral is not null)
-        {
-            return ReadPeripheral(address);
-        }
-
-        throw new NotSupportedException($"Peripheral read at word address {address:x4} has not been ported.");
+        return ReadRegister(address);
     }
 
     public void Write(uint address, ushort value)
@@ -138,38 +112,65 @@ public sealed partial class MemoryBus
             Sprites[(_spriteBank * 1024 + address - 0x7400) % (uint)Sprites.Length] = value;
             return;
         }
+        WriteRegister(address, value);
+    }
 
-        if (!IsStoredRegister(address) && WritePeripheral is null)
+    private ushort ReadRegister(uint address)
+    {
+        AccessObserver?.ObserveRegisterRead(address);
+        ref readonly RegisterMap.Entry register = ref Registers[address];
+        if (!register.Declared)
+        {
+            throw new NotSupportedException($"Peripheral read at word address {address:x4} has not been ported.");
+        }
+        if ((register.Timing & RegisterTiming.ReadsCurrentTime) != 0)
+        {
+            Clock?.UpdateTime();
+        }
+        return register.Reader is RegisterReader reader ? reader(address) : Memory[address];
+    }
+
+    private void WriteRegister(uint address, ushort value)
+    {
+        ref readonly RegisterMap.Entry register = ref Registers[address];
+        if (!register.Declared)
         {
             throw new NotSupportedException($"Peripheral write at word address {address:x4} has not been ported.");
         }
-
-        PrepareRegisterWrite?.Invoke(address);
+        RegisterTiming timing = register.Timing;
+        if ((timing & RegisterTiming.WriteCompletesElapsedTime) != 0)
+        {
+            Clock?.CompleteElapsedTime();
+        }
         ushort old = Memory[address];
         Memory[address] = value;
-        switch (address)
+        register.Writer?.Invoke(address, old, value);
+        if ((timing & RegisterTiming.WriteMovesEdges) != 0)
         {
-            case 0x703a:
-                _paletteBank = (ushort)((value & 12) >> 2);
-                return;
-
-            case 0x707e:
-                _spriteBank = (ushort)(value & 3);
-                return;
-
-            case 0x7072:
-                CopySprites(value);
-                return;
+            Clock?.ReevaluateEdges();
         }
+    }
 
-        if (address >= 0x7b40 && address <= 0x7b48)
-        {
-            Spi.WriteRegister(address, value);
-        }
-        else if (!IsStoredRegister(address))
-        {
-            WritePeripheral!(address, old, value);
-        }
+    /// <summary>Registers implemented by the bus itself.</summary>
+    private void DeclareRegisters()
+    {
+        // Video bank selects and the sprite copy engine. Their writes take
+        // effect at once; elapsed time is completed first like other
+        // registers that are not streamed.
+        Registers.Declare(0x703a, 0x703a, RegisterTiming.WriteCompletesElapsedTime);
+        Registers.MapWrite(0x703a, (_, _, value) => _paletteBank = (ushort)((value & 12) >> 2));
+        Registers.Declare(0x707e, 0x707e, RegisterTiming.WriteCompletesElapsedTime);
+        Registers.MapWrite(0x707e, (_, _, value) => _spriteBank = (ushort)(value & 3));
+        Registers.Declare(0x7070, 0x7072, RegisterTiming.WriteCompletesElapsedTime);
+        Registers.MapRead(0x7072, static _ => 0);
+        Registers.MapWrite(0x7072, (_, _, value) => CopySprites(value));
+        // XIP bank above 0x200000.
+        Registers.Declare(0x7810, 0x7810, RegisterTiming.WriteCompletesElapsedTime);
+        // SPI controller: control reads reflect transfer progress; writes
+        // stream data without depending on machine time.
+        Registers.Declare(0x7b40, 0x7b48, RegisterTiming.ReadsCurrentTime);
+        Registers.MapRead(0x7b40, _ => Spi.ReadControl());
+        Registers.MapWrite(0x7b40, 0x7b48, (address, _, value) => Spi.WriteRegister(address, value));
     }
 
     private void CopySprites(ushort count)
@@ -185,11 +186,5 @@ public sealed partial class MemoryBus
         }
 
         Memory[0x7072] = 0;
-    }
-
-    private static bool IsStoredRegister(uint address)
-    {
-        return address is 0x703a or 0x7070 or 0x7071 or 0x7072 or 0x707e or 0x7810
-            || (address >= 0x7b40 && address <= 0x7b48);
     }
 }

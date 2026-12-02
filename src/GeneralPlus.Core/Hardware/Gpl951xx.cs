@@ -132,10 +132,8 @@ public sealed partial class Gpl951xx
                 Cpu.SetInterruptLine(line, false);
             }
         };
-        Bus.ReadPeripheral = ReadPeripheral;
-        Bus.WritePeripheral = WritePeripheral;
-        Bus.PrepareRegisterRead = PrepareRegisterRead;
-        Bus.PrepareRegisterWrite = PrepareRegisterWrite;
+        Bus.Clock = this;
+        DeclareRegisters();
         Array.Fill(Adc, ushort.MaxValue);
         Reset();
     }
