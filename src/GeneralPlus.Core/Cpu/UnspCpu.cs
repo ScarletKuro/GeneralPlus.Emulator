@@ -2361,7 +2361,8 @@ public sealed partial class UnspCpu
         uint rdv = _registers[rd];
         uint rsv = _registers[rs];
         long lres = 0;
-        ushort[] values = new ushort[16];
+        // Operands of one MULS; at most 16 words, so they live on the stack.
+        Span<ushort> values = stackalloc ushort[16];
         for (ushort i = 0; i < size; i++)
         {
             int before = _memoryWaits;
