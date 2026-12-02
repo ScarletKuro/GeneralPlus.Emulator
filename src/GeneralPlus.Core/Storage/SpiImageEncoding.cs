@@ -2,10 +2,16 @@
 // SPI word descrambling from MAME generalplus_gpl951xx.cpp, copyright David Haywood.
 namespace GeneralPlus.Core.Storage;
 
-internal static class SpiImageEncoding
+/// <summary>
+/// Cartridge images as the SoC reads them. Some boards (the Basic Fun mini
+/// arcades) store SPI words scrambled; a dump must be decoded before the
+/// machine can boot from it.
+/// </summary>
+public static class SpiImageEncoding
 {
     private static readonly int[] BitOrder = [3, 1, 11, 9, 6, 14, 0, 2, 8, 7, 13, 15, 4, 5, 12, 10];
 
+    /// <summary>The image with scrambled SPI words decoded; images already in SoC order are returned as is.</summary>
     public static byte[] Normalize(byte[] image)
     {
         ReadOnlySpan<byte> signature = "GP-SPIF-HEADER--0123456789abcdef"u8;

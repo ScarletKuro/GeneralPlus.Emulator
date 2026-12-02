@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using GeneralPlus.Core.Hardware;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Desktop;
 
 namespace GeneralPlus.GameTrace;
@@ -23,7 +24,8 @@ internal static class TraceRecorder
         BootMode mode = options.Boot is null ? BootMode.Independent : BootMode.ReferenceRom;
         var catalog = DeviceProfileCatalog.LoadDirectory(Path.Combine(AppContext.BaseDirectory, "profiles"));
         HandheldControls controls = catalog.Resolve(game, "auto");
-        var machine = new Gpl951xx(boot, game, bootMode: mode);
+        // Profiles match the dump; the machine boots from the decoded image.
+        var machine = new Gpl951xx(boot, SpiImageEncoding.Normalize(game), bootMode: mode);
         // As the desktop does: construction resets the machine, then the
         // profile wires the board before the first instruction runs.
         controls.ConfigureHardware(machine);

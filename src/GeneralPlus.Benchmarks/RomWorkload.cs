@@ -16,7 +16,9 @@ internal static class RomWorkload
         if (save is null)
         {
             byte[] bootImage = boot is null ? [] : File.ReadAllBytes(boot);
-            var machine = new Gpl951xx(bootImage, game, bootMode: boot is null ? BootMode.Independent : BootMode.ReferenceRom);
+            // Profiles match the dump; the machine boots from the decoded image.
+            var machine = new Gpl951xx(bootImage, SpiImageEncoding.Normalize(game),
+                bootMode: boot is null ? BootMode.Independent : BootMode.ReferenceRom);
             controls.ConfigureHardware(machine);
             return machine;
         }
