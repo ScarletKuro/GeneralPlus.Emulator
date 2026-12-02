@@ -178,22 +178,6 @@ public sealed partial class Gpl951xx
     }
 
     /// <summary>
-    /// Registers whose reads have no side effects and whose contents change
-    /// only at peripheral edges or register writes.
-    /// </summary>
-    private static bool IsEdgeStableRegister(uint address)
-    {
-        int timer = TimerIndex(address);
-        bool timerCounter = timer >= 0
-            && address == (timer is 4 or 5 ? 0x7a2a + timer - 4 : TimerBase(timer) + 4);
-        return !timerCounter
-            && address != 0x70e0 // random number generator advances on read
-            && address != 0x79b4 // microphone data read consumes a sample
-            && address is not (>= 0x7b40 and <= 0x7b48) // SPI controller
-            && address is not (>= 0x7b80 and <= 0x7fff); // sound processor
-    }
-
-    /// <summary>
     /// Registers whose writes, in this model, only store the value. The
     /// watchdog is not emulated, so clearing it has no effect; modelling it
     /// must remove it from this set.

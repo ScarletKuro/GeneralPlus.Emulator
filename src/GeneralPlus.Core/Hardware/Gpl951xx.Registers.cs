@@ -122,14 +122,79 @@ public sealed partial class Gpl951xx
         }
     }
 
+    // Registers 0x7000-0x7fff whose reads have no side effects and whose
+    // contents change only at peripheral edges or register writes.
+    private static readonly bool[] EdgeStableRegisters = CreateEdgeStableRegisterTable();
+
+    private static bool[] CreateEdgeStableRegisterTable()
+    {
+        var table = new bool[0x1000];
+        for (uint address = 0x7000; address < 0x8000; address++)
+        {
+            int timer = TimerIndex(address);
+            bool timerCounter = timer >= 0
+                && address == (timer is 4 or 5 ? 0x7a2a + timer - 4 : TimerBase(timer) + 4);
+            table[address - 0x7000] = !timerCounter
+                && address != 0x70e0 // random number generator advances on read
+                && address != 0x79b4 // microphone data read consumes a sample
+                && address is not (>= 0x7b40 and <= 0x7b48) // SPI controller
+                && address is not (>= 0x7b80 and <= 0x7fff); // sound processor
+        }
+        return table;
+    }
+
+    /// <summary>
+    /// Whether a register read has no side effects and returns contents that
+    /// change only at peripheral edges or register writes. Edges are processed
+    /// before the instruction that follows them, so such reads are current
+    /// without converting pending CPU time.
+    /// </summary>
+    private static bool IsEdgeStableRegister(uint address)
+    {
+        return address - 0x7000 < 0x1000 && EdgeStableRegisters[address - 0x7000];
+    }
+
+    /// <summary>Before a register read: bring machine time up to date unless the register cannot depend on it.</summary>
+    private void PrepareRegisterRead(uint address)
+    {
+        if (!IsEdgeStableRegister(address))
+        {
+            UpdateMachineTime();
+        }
+    }
+
+    /// <summary>Before a register write: complete state accumulated under the old value.</summary>
+    private void PrepareRegisterWrite(uint address)
+    {
+        if (!IsTimeIndependentRegisterWrite(address))
+        {
+            SynchronizePeripherals();
+        }
+    }
+
     private void WritePeripheral(uint address, ushort old, ushort value)
     {
         // The bus has already caught up peripheral state under the old value.
         WriteRegister(address, old, value);
+        if (IsTimeIndependentRegisterWrite(address))
+        {
+            return;
+        }
         // Writes can change interrupt enables and sources, enable timers,
         // change periods or select another clock, moving the next edge.
         UpdateInterrupts();
         ScheduleNextEvent();
+    }
+
+    /// <summary>
+    /// Registers whose writes neither depend on elapsed time nor affect
+    /// interrupt sources or peripheral edges, so they need no catch-up,
+    /// interrupt refresh or rescheduling. Firmware streams to these: the I80
+    /// LCD data latch and strobe (one pair per pixel) and the SPI controller.
+    /// </summary>
+    private static bool IsTimeIndependentRegisterWrite(uint address)
+    {
+        return address is 0x7050 or 0x705b or (>= 0x7b40 and <= 0x7b48);
     }
 
     private void WriteRegister(uint address, ushort old, ushort value)

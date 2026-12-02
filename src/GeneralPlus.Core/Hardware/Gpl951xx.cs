@@ -113,8 +113,8 @@ public sealed partial class Gpl951xx
         };
         Bus.ReadPeripheral = ReadPeripheral;
         Bus.WritePeripheral = WritePeripheral;
-        Bus.SynchronizeTime = UpdateMachineTime;
-        Bus.SynchronizePeripherals = SynchronizePeripherals;
+        Bus.PrepareRegisterRead = PrepareRegisterRead;
+        Bus.PrepareRegisterWrite = PrepareRegisterWrite;
         Array.Fill(Adc, ushort.MaxValue);
         Reset();
     }

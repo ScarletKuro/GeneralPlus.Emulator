@@ -22,19 +22,17 @@ public sealed partial class MemoryBus
     public Action<uint, ushort, ushort>? WritePeripheral { get; set; }
 
     /// <summary>
-    /// Brings machine time up to date and processes any peripheral edge it
-    /// reaches. Called before register reads other than palette and sprite
-    /// RAM, so register contents reflect elapsed time.
+    /// Called with the address before register reads other than palette and
+    /// sprite RAM, so register contents can reflect elapsed time.
     /// </summary>
-    public Action? SynchronizeTime { get; set; }
+    public Action<uint>? PrepareRegisterRead { get; set; }
 
     /// <summary>
-    /// Brings machine time and all continuous peripheral state up to date.
-    /// Called before register writes other than palette and sprite RAM, so
-    /// state accumulated under the old register value is complete before the
-    /// new value is stored.
+    /// Called with the address before register writes other than palette and
+    /// sprite RAM, so peripheral state accumulated under the old register
+    /// value can be completed before the new value is stored.
     /// </summary>
-    public Action? SynchronizePeripherals { get; set; }
+    public Action<uint>? PrepareRegisterWrite { get; set; }
 
     /// <summary>Optional observer of writes and register reads; null in normal operation.</summary>
     internal IBusAccessObserver? AccessObserver { get; set; }
@@ -94,7 +92,7 @@ public sealed partial class MemoryBus
             return Sprites[(_spriteBank * 1024 + address - 0x7400) % (uint)Sprites.Length];
         }
         AccessObserver?.ObserveRegisterRead(address);
-        SynchronizeTime?.Invoke();
+        PrepareRegisterRead?.Invoke(address);
         if (address == 0x7b40)
         {
             return Spi.ReadControl();
@@ -146,7 +144,7 @@ public sealed partial class MemoryBus
             throw new NotSupportedException($"Peripheral write at word address {address:x4} has not been ported.");
         }
 
-        SynchronizePeripherals?.Invoke();
+        PrepareRegisterWrite?.Invoke(address);
         ushort old = Memory[address];
         Memory[address] = value;
         switch (address)
