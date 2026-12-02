@@ -102,7 +102,7 @@ public sealed partial class UnspCpu
             {
                 entry = TakeInterrupt(host, ref pc);
             }
-            if (observeLoops && (ObserveEveryInstruction || BackwardBranchTaken && entry == 0))
+            if (observeLoops && (ObserveEveryInstruction || BackwardBranchTaken && entry == 0 && !IsLoopMuted(pc)))
             {
                 ReportLoopInstruction(host, pc, cycles, entry, romInstruction);
             }

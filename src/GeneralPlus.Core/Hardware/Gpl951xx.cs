@@ -165,7 +165,7 @@ public sealed partial class Gpl951xx
         Cpu.PendingCycles = 0;
         Cpu.ClockChangePending = false;
         CancelLoopRecording();
-        _loopRetryAfter.Clear();
+        Cpu.UnmuteLoops();
         _loopTarget = uint.MaxValue;
         SkippedLoopInstructions = 0;
         Sleeping = false;
