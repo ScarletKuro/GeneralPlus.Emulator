@@ -5,9 +5,9 @@ namespace GeneralPlus.Core.Cpu;
 
 /// <summary>
 /// Table-driven dispatch. Every opcode maps to a handler chosen once by its
-/// shape and ALU operation, so executing an instruction is a single indirect
-/// call: the nested decode of execute_one/execute_remaining and the ALU
-/// operation switch are resolved ahead of time. Handlers reproduce the
+/// form, so executing an instruction is a single indirect call: the nested
+/// decode of execute_one/execute_remaining is resolved ahead of time. ALU
+/// handlers take the operation from the opcode. Handlers reproduce the
 /// corresponding generic decoder cases exactly; other opcodes use it.
 /// </summary>
 /// <remarks>
@@ -15,6 +15,9 @@ namespace GeneralPlus.Core.Cpu;
 /// next program counter, so it can stay in a register across instructions.
 /// Register-mode opcodes (see UnspCpu.ProgramCounter.cs) run their
 /// reference-derived code on current PC and SR registers instead.
+/// Handlers are deliberately not generic over the ALU operation: Mono's
+/// WebAssembly AOT compiler cannot compile such instantiations reached through
+/// function pointers and would interpret every ALU instruction.
 /// </remarks>
 public sealed partial class UnspCpu
 {
@@ -52,38 +55,23 @@ public sealed partial class UnspCpu
             InstructionForm.Jump => &Jump,
             // Only group 0 of the control opcodes is free of PC and SR use.
             InstructionForm.ControlGroup => &ControlGroup0,
-            _ => (opcode >> 12) switch
-            {
-                0x0 => SelectAluHandler<AddOperation>(form),
-                0x1 => SelectAluHandler<AddWithCarryOperation>(form),
-                0x2 => SelectAluHandler<SubtractOperation>(form),
-                0x3 => SelectAluHandler<SubtractWithCarryOperation>(form),
-                0x4 => SelectAluHandler<CompareOperation>(form),
-                0x6 => SelectAluHandler<NegateOperation>(form),
-                0x8 => SelectAluHandler<XorOperation>(form),
-                0x9 => SelectAluHandler<LoadOperation>(form),
-                0xa => SelectAluHandler<OrOperation>(form),
-                0xb => SelectAluHandler<AndOperation>(form),
-                0xc => SelectAluHandler<TestOperation>(form),
-                0xd => SelectAluHandler<StoreOperation>(form),
-                _ => SelectAluHandler<UndefinedOperation>(form)
-            }
+            // The operation is opcode bits 15-12; codes 5 and 7 are undefined and have no effect.
+            _ => SelectAluHandler(form)
         };
     }
 
-    private static unsafe delegate*<UnspCpu, ushort, uint, uint> SelectAluHandler<TOperation>(InstructionForm form)
-        where TOperation : struct, IAluOperation
+    private static unsafe delegate*<UnspCpu, ushort, uint, uint> SelectAluHandler(InstructionForm form)
     {
         return form switch
         {
-            InstructionForm.AluBpOffset => &AluBpOffset<TOperation>,
-            InstructionForm.AluImmediate6 => &AluImmediate6<TOperation>,
-            InstructionForm.AluRegister => &AluRegister<TOperation>,
-            InstructionForm.AluImmediate16 => &AluImmediate16<TOperation>,
-            InstructionForm.AluDirect16 => &AluDirect16<TOperation>,
-            InstructionForm.AluStoreDirect16 => &AluStoreDirect16<TOperation>,
-            InstructionForm.AluIndirect => &AluIndirect<TOperation>,
-            InstructionForm.AluDirect6 => &AluDirect6<TOperation>,
+            InstructionForm.AluBpOffset => &AluBpOffset,
+            InstructionForm.AluImmediate6 => &AluImmediate6,
+            InstructionForm.AluRegister => &AluRegister,
+            InstructionForm.AluImmediate16 => &AluImmediate16,
+            InstructionForm.AluDirect16 => &AluDirect16,
+            InstructionForm.AluStoreDirect16 => &AluStoreDirect16,
+            InstructionForm.AluIndirect => &AluIndirect,
+            InstructionForm.AluDirect6 => &AluDirect6,
             _ => throw new ArgumentOutOfRangeException(nameof(form))
         };
     }
@@ -120,27 +108,13 @@ public sealed partial class UnspCpu
         {
             return &ExtendedOnRegisters;
         }
-        return (extension >> 12) switch
+        // The operation is extension bits 15-12; store and the undefined codes
+        // take the generic decoder.
+        if ((extension >> 12) is 0x5 or 0x7 or >= 0xd)
         {
-            0x0 => SelectExtendedAluHandler<AddOperation>(register),
-            0x1 => SelectExtendedAluHandler<AddWithCarryOperation>(register),
-            0x2 => SelectExtendedAluHandler<SubtractOperation>(register),
-            0x3 => SelectExtendedAluHandler<SubtractWithCarryOperation>(register),
-            0x4 => SelectExtendedAluHandler<CompareOperation>(register),
-            0x6 => SelectExtendedAluHandler<NegateOperation>(register),
-            0x8 => SelectExtendedAluHandler<XorOperation>(register),
-            0x9 => SelectExtendedAluHandler<LoadOperation>(register),
-            0xa => SelectExtendedAluHandler<OrOperation>(register),
-            0xb => SelectExtendedAluHandler<AndOperation>(register),
-            0xc => SelectExtendedAluHandler<TestOperation>(register),
-            _ => &ExtendedOnRegisters
-        };
-    }
-
-    private static unsafe delegate*<UnspCpu, ushort, uint, uint> SelectExtendedAluHandler<TOperation>(bool register)
-        where TOperation : struct, IAluOperation
-    {
-        return register ? &ExtendedRegister<TOperation> : &ExtendedImmediate6<TOperation>;
+            return &ExtendedOnRegisters;
+        }
+        return register ? &ExtendedRegister : &ExtendedImmediate6;
     }
 
     /// <summary>Register-mode opcodes run on current PC and SR registers.</summary>
@@ -262,44 +236,44 @@ public sealed partial class UnspCpu
 
     /// <summary>r, [BP + imm6]</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private uint ExecuteAluBpOffset<TOperation>(ushort op, uint pc) where TOperation : struct, IAluOperation
+    private uint ExecuteAluBpOffset(ushort op, uint pc)
     {
         uint address = (ushort)(_registers[REG_BP] + (op & 0x3f));
-        ushort operand = TOperation.Code == 0xd ? (ushort)0 : Read16(address);
-        ExecuteAlu<TOperation>(op, (ushort)_registers[op >> 9 & 7], operand, address);
+        ushort operand = (ushort)(op >> 12) == 0xd ? (ushort)0 : Read16(address);
+        ExecuteAlu(op, (ushort)_registers[op >> 9 & 7], operand, address);
         return pc;
     }
 
     /// <summary>r = rb op imm16</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private uint ExecuteAluImmediate16<TOperation>(ushort op, uint pc) where TOperation : struct, IAluOperation
+    private uint ExecuteAluImmediate16(ushort op, uint pc)
     {
         ushort left = (ushort)_registers[op & 7];
         ushort immediate = ReadInstructionWord(pc);
-        ExecuteAlu<TOperation>(op, left, immediate, 0);
+        ExecuteAlu(op, left, immediate, 0);
         return (pc + 1) & ProgramCounterMask;
     }
 
     /// <summary>r = rb op [imm16]</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private uint ExecuteAluDirect16<TOperation>(ushort op, uint pc) where TOperation : struct, IAluOperation
+    private uint ExecuteAluDirect16(ushort op, uint pc)
     {
         ushort left = (ushort)_registers[op & 7];
         uint address = ReadInstructionWord(pc);
-        ushort operand = TOperation.Code == 0xd ? (ushort)0 : Read16(address);
-        ExecuteAlu<TOperation>(op, left, operand, address);
+        ushort operand = (ushort)(op >> 12) == 0xd ? (ushort)0 : Read16(address);
+        ExecuteAlu(op, left, operand, address);
         return (pc + 1) & ProgramCounterMask;
     }
 
     /// <summary>[imm16] = rb op r</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private uint ExecuteAluStoreDirect16<TOperation>(ushort op, uint pc) where TOperation : struct, IAluOperation
+    private uint ExecuteAluStoreDirect16(ushort op, uint pc)
     {
         ushort right = (ushort)_registers[op >> 9 & 7];
         ushort left = (ushort)_registers[op & 7];
         uint address = ReadInstructionWord(pc);
         uint result = 0;
-        if (do_basic_alu_ops(TOperation.Code, ref result, left, right, address, (op >> 9 & 7) != 7))
+        if (do_basic_alu_ops((ushort)(op >> 12), ref result, left, right, address, (op >> 9 & 7) != 7))
         {
             Write16(address, result);
         }
@@ -308,33 +282,32 @@ public sealed partial class UnspCpu
 
     /// <summary>r, [r] and [DS:r] with optional pointer update</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private uint ExecuteAluIndirect<TOperation>(ushort op, uint pc) where TOperation : struct, IAluOperation
+    private uint ExecuteAluIndirect(ushort op, uint pc)
     {
         // Read the target before the pointer update, which may change it.
         ushort left = (ushort)_registers[op >> 9 & 7];
         ushort operand = ReadIndirectOperand(op, out uint address);
-        ExecuteAlu<TOperation>(op, left, operand, address);
+        ExecuteAlu(op, left, operand, address);
         return pc;
     }
 
     /// <summary>r, [imm6]</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private uint ExecuteAluDirect6<TOperation>(ushort op, uint pc) where TOperation : struct, IAluOperation
+    private uint ExecuteAluDirect6(ushort op, uint pc)
     {
         uint address = (uint)(op & 0x3f);
-        ushort operand = TOperation.Code == 0xd ? (ushort)0 : Read16(address);
-        ExecuteAlu<TOperation>(op, (ushort)_registers[op >> 9 & 7], operand, address);
+        ushort operand = (ushort)(op >> 12) == 0xd ? (ushort)0 : Read16(address);
+        ExecuteAlu(op, (ushort)_registers[op >> 9 & 7], operand, address);
         return pc;
     }
 
     /// <summary>Shared ALU tail: compute, update flags unless the target is PC, write back.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void ExecuteAlu<TOperation>(ushort op, ushort left, ushort right, uint address)
-        where TOperation : struct, IAluOperation
+    private void ExecuteAlu(ushort op, ushort left, ushort right, uint address)
     {
         int target = op >> 9 & 7;
         uint result = 0;
-        if (do_basic_alu_ops(TOperation.Code, ref result, left, right, address, target != 7))
+        if (do_basic_alu_ops((ushort)(op >> 12), ref result, left, right, address, target != 7))
         {
             _registers[target] = (ushort)result;
         }

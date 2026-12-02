@@ -23,56 +23,48 @@ public sealed partial class UnspCpu
         return pc;
     }
 
-    private static uint AluBpOffset<TOperation>(UnspCpu cpu, ushort op, uint pc)
-        where TOperation : struct, IAluOperation
+    private static uint AluBpOffset(UnspCpu cpu, ushort op, uint pc)
     {
-        return cpu.ExecuteAluBpOffset<TOperation>(op, pc);
+        return cpu.ExecuteAluBpOffset(op, pc);
     }
 
     /// <summary>r op= imm6</summary>
-    private static uint AluImmediate6<TOperation>(UnspCpu cpu, ushort op, uint pc)
-        where TOperation : struct, IAluOperation
+    private static uint AluImmediate6(UnspCpu cpu, ushort op, uint pc)
     {
-        cpu.ExecuteAlu<TOperation>(op, (ushort)cpu._registers[op >> 9 & 7], (ushort)(op & 0x3f), 0);
+        cpu.ExecuteAlu(op, (ushort)cpu._registers[op >> 9 & 7], (ushort)(op & 0x3f), 0);
         return pc;
     }
 
     /// <summary>r op= rs</summary>
-    private static uint AluRegister<TOperation>(UnspCpu cpu, ushort op, uint pc)
-        where TOperation : struct, IAluOperation
+    private static uint AluRegister(UnspCpu cpu, ushort op, uint pc)
     {
-        cpu.ExecuteAlu<TOperation>(op, (ushort)cpu._registers[op >> 9 & 7], (ushort)cpu._registers[op & 7], 0);
+        cpu.ExecuteAlu(op, (ushort)cpu._registers[op >> 9 & 7], (ushort)cpu._registers[op & 7], 0);
         return pc;
     }
 
-    private static uint AluImmediate16<TOperation>(UnspCpu cpu, ushort op, uint pc)
-        where TOperation : struct, IAluOperation
+    private static uint AluImmediate16(UnspCpu cpu, ushort op, uint pc)
     {
-        return cpu.ExecuteAluImmediate16<TOperation>(op, pc);
+        return cpu.ExecuteAluImmediate16(op, pc);
     }
 
-    private static uint AluDirect16<TOperation>(UnspCpu cpu, ushort op, uint pc)
-        where TOperation : struct, IAluOperation
+    private static uint AluDirect16(UnspCpu cpu, ushort op, uint pc)
     {
-        return cpu.ExecuteAluDirect16<TOperation>(op, pc);
+        return cpu.ExecuteAluDirect16(op, pc);
     }
 
-    private static uint AluStoreDirect16<TOperation>(UnspCpu cpu, ushort op, uint pc)
-        where TOperation : struct, IAluOperation
+    private static uint AluStoreDirect16(UnspCpu cpu, ushort op, uint pc)
     {
-        return cpu.ExecuteAluStoreDirect16<TOperation>(op, pc);
+        return cpu.ExecuteAluStoreDirect16(op, pc);
     }
 
-    private static uint AluIndirect<TOperation>(UnspCpu cpu, ushort op, uint pc)
-        where TOperation : struct, IAluOperation
+    private static uint AluIndirect(UnspCpu cpu, ushort op, uint pc)
     {
-        return cpu.ExecuteAluIndirect<TOperation>(op, pc);
+        return cpu.ExecuteAluIndirect(op, pc);
     }
 
-    private static uint AluDirect6<TOperation>(UnspCpu cpu, ushort op, uint pc)
-        where TOperation : struct, IAluOperation
+    private static uint AluDirect6(UnspCpu cpu, ushort op, uint pc)
     {
-        return cpu.ExecuteAluDirect6<TOperation>(op, pc);
+        return cpu.ExecuteAluDirect6(op, pc);
     }
 
     private static uint BitGroupOnRegisters(UnspCpu cpu, ushort op, uint pc)
@@ -175,13 +167,12 @@ public sealed partial class UnspCpu
     }
 
     /// <summary>Ra op= Rb over R0-R15, neither of them SR or PC</summary>
-    private static uint ExtendedRegister<TOperation>(UnspCpu cpu, ushort extension, uint pc)
-        where TOperation : struct, IAluOperation
+    private static uint ExtendedRegister(UnspCpu cpu, ushort extension, uint pc)
     {
         int ra = (extension >> 9 & 7) | (extension >> 5 & 8);
         ushort left = (ushort)cpu._registers[ra];
         uint result = 0;
-        if (cpu.do_basic_alu_ops(TOperation.Code, ref result, left, (ushort)cpu._registers[extension & 15], left, true))
+        if (cpu.do_basic_alu_ops((ushort)(extension >> 12), ref result, left, (ushort)cpu._registers[extension & 15], left, true))
         {
             cpu._registers[ra] = (ushort)result;
         }
@@ -189,12 +180,11 @@ public sealed partial class UnspCpu
     }
 
     /// <summary>Rx op= imm6 for Rx in R8-R15</summary>
-    private static uint ExtendedImmediate6<TOperation>(UnspCpu cpu, ushort extension, uint pc)
-        where TOperation : struct, IAluOperation
+    private static uint ExtendedImmediate6(UnspCpu cpu, ushort extension, uint pc)
     {
         int rx = (extension >> 9 & 7) + 8;
         uint result = 0;
-        if (cpu.do_basic_alu_ops(TOperation.Code, ref result, (ushort)cpu._registers[rx], (ushort)(extension & 0x3f), 0, true))
+        if (cpu.do_basic_alu_ops((ushort)(extension >> 12), ref result, (ushort)cpu._registers[rx], (ushort)(extension & 0x3f), 0, true))
         {
             cpu._registers[rx] = (ushort)result;
         }
