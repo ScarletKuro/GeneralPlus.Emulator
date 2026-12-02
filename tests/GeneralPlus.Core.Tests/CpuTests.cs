@@ -90,6 +90,31 @@ public sealed class CpuTests
         Assert.Contains("f162", exception.Message);
     }
 
+    [Fact]
+    public void ArithmeticShiftRightOfANegativeValueKeepsSixteenBits()
+    {
+        var (cpu, _) = CreateProgram(0xe30a); // r1 = r1 asr r2
+        cpu.State.Registers[1] = 0x8000;
+        cpu.State.Registers[2] = 1;
+
+        cpu.Step();
+
+        Assert.Equal(0xc000u, cpu.State.Registers[1]);
+    }
+
+    [Fact]
+    public void ArithmeticShiftIntoThePcLeavesTheCodeSegment()
+    {
+        var (cpu, _) = CreateProgram(0xef08); // pc = pc asr sp
+        cpu.State.Registers[0] = 1;
+
+        cpu.Step();
+
+        // PC was 0x8001 during the instruction: 0x8001 asr 1 = 0xc000.
+        Assert.Equal(0x00c000u, cpu.ProgramCounter);
+        Assert.Equal(0u, cpu.State.Registers[6] & 0x3f);
+    }
+
     private static (UnspCpu Cpu, ushort[] Memory) CreateProgram(params ushort[] program)
     {
         var memory = new ushort[0x400000];

@@ -1139,7 +1139,10 @@ public sealed partial class UnspCpu
                         uint res;
                         res = (uint)(rdval >> shiftCount);
 
-                        _registers[rd] = res;
+                        // Registers are 16 bits. The C++ reference stores the
+                        // sign-extended 32-bit result, which later leaks into
+                        // 22-bit addresses built from the register.
+                        _registers[rd] = (ushort)res;
                         return;
                     }
 
