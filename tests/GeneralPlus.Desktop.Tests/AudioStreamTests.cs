@@ -12,7 +12,8 @@ internal static class AudioStreamTests
         Type type = Assembly.Load("GeneralPlus.Desktop").GetType("GeneralPlus.Desktop.AudioStreamBuffer", true)!;
         object stream = Activator.CreateInstance(type)!;
         var provider = (IWaveProvider)stream;
-        var add = type.GetMethod("AddSamples")!.CreateDelegate<Action<byte[]>>(stream);
+        var addCount = type.GetMethod("AddSamples")!.CreateDelegate<Action<byte[], int>>(stream);
+        void add(byte[] samples) => addCount(samples, samples.Length);
         var clear = type.GetMethod("Clear")!.CreateDelegate<Action>(stream);
         var output = new byte[48000 * 4 * 20 / 1000];
 

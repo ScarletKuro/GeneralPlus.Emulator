@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Audio;
+using System.Runtime.InteropServices;
 using NAudio.Wave;
 
 namespace GeneralPlus.Desktop;
@@ -9,6 +10,7 @@ internal sealed class AudioPlayer : IDisposable
     private readonly AudioStreamBuffer _buffer;
     private readonly WaveOutEvent _output;
     private readonly bool _stereo;
+    private byte[] _pcm = [];
 
     public long SamplesSubmitted { get; private set; }
     public long NonzeroSamples { get; private set; }
@@ -40,18 +42,25 @@ internal sealed class AudioPlayer : IDisposable
         _output.Volume = muted ? 0 : volume / 100f;
     }
 
+    /// <summary>Queue a frame of interleaved stereo samples. The buffer copies them, so one PCM array is reused.</summary>
     public void Submit(List<short> samples)
     {
-        short[] output = samples.ToArray();
+        ReadOnlySpan<short> source = CollectionsMarshal.AsSpan(samples);
+        int byteCount = source.Length * sizeof(short);
+        if (_pcm.Length < byteCount)
+        {
+            _pcm = new byte[byteCount];
+        }
+        // 16-bit PCM in host byte order, as the wave format expects on little-endian hosts.
+        Span<short> output = MemoryMarshal.Cast<byte, short>(_pcm.AsSpan(0, byteCount));
+        source.CopyTo(output);
         if (!_stereo)
         {
             AudioOutput.CenterMono(output);
         }
-        byte[] bytes = new byte[output.Length * 2];
-        Buffer.BlockCopy(output, 0, bytes, 0, bytes.Length);
         SamplesSubmitted += output.Length;
-        NonzeroSamples += output.Count(sample => sample != 0);
-        _buffer.AddSamples(bytes);
+        NonzeroSamples += output.Length - output.Count((short)0);
+        _buffer.AddSamples(_pcm, byteCount);
     }
 
     public void Clear()

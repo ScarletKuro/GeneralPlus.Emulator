@@ -30,24 +30,25 @@ internal sealed class AudioStreamBuffer : IWaveProvider
         };
     }
 
-    public void AddSamples(byte[] samples)
+    /// <summary>Copy the first <paramref name="count"/> bytes of <paramref name="samples"/> into the buffer.</summary>
+    public void AddSamples(byte[] samples, int count)
     {
-        if (samples.Length % WaveFormat.BlockAlign != 0)
+        if ((uint)count > (uint)samples.Length || count % WaveFormat.BlockAlign != 0)
         {
             throw new ArgumentException("Audio submissions must contain complete stereo frames.", nameof(samples));
         }
         lock (_gate)
         {
-            if (samples.Length > _buffer.BufferLength)
+            if (count > _buffer.BufferLength)
             {
                 throw new ArgumentException("An audio submission exceeds the buffer capacity.", nameof(samples));
             }
-            if (_buffer.BufferedBytes + samples.Length > _buffer.BufferLength)
+            if (_buffer.BufferedBytes + count > _buffer.BufferLength)
             {
                 _buffer.ClearBuffer();
                 _primed = false;
             }
-            _buffer.AddSamples(samples, 0, samples.Length);
+            _buffer.AddSamples(samples, 0, count);
         }
     }
 
