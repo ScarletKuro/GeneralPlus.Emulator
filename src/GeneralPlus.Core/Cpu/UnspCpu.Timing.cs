@@ -10,9 +10,9 @@ public sealed partial class UnspCpu
     private const uint PipelineMultiply = 4;
     private const uint PipelineBankChange = 8;
     private const uint PipelineCarryWrite = 16;
-    private static readonly InstructionTimingInfo[] BaseTimings = CreateTimingTable();
+    private static readonly InstructionTiming[] BaseTimings = CreateTimingTable();
 
-    private InstructionTimingInfo _instructionTiming;
+    private InstructionTiming _instructionTiming;
     private bool _timingActive;
     private bool _interruptTimingActive;
     private bool _dataRead;
@@ -108,26 +108,28 @@ public sealed partial class UnspCpu
 
     private int FinishInstructionTiming(uint bankBefore)
     {
-        ref readonly InstructionTimingInfo timing = ref _instructionTiming;
-        int stalls = 0;
-        uint previous = State.PipelineWrites;
-        uint older = State.PipelineOlderWrites;
-        uint flags = State.PipelineFlags;
-        uint olderFlags = State.PipelineOlderFlags;
+        ref readonly InstructionTiming timing = ref _instructionTiming;
+        CpuState state = State;
+        uint previous = state.PipelineWrites;
+        uint older = state.PipelineOlderWrites;
+        uint flags = state.PipelineFlags;
+        uint olderFlags = state.PipelineOlderFlags;
 
-        // Section 6.3: read-after-write/branch and address/shifter dependencies.
+        // Section 6.3: one-cycle stalls for read-after-write/branch, address
+        // and shifter operands, jump targets, early carry and bank changes.
+        int stalls = 0;
         if (_dataRead && (flags & (PipelineDataWrite | PipelineBranch)) != 0)
         {
             stalls = 1;
         }
-        if ((previous & (timing.AddressReads | timing.ShiftReads)) != 0
+        if ((previous & timing.EarlyReads) != 0
             || ((previous | older) & timing.TargetReads) != 0
-            || timing.ReadsCarryEarly && (flags & PipelineCarryWrite) != 0)
+            || timing.Has(TimingTraits.ReadsCarryEarly) && (flags & PipelineCarryWrite) != 0)
         {
             stalls = Math.Max(stalls, 1);
         }
-        uint multiplyResults = RegisterMask(REG_R3) | RegisterMask(REG_R4);
-        if ((timing.Reads & multiplyResults) != 0)
+        // Multiplier results forward after two cycles.
+        if (timing.Has(TimingTraits.ReadsMultiplyResults))
         {
             if ((flags & PipelineMultiply) != 0)
             {
@@ -138,36 +140,34 @@ public sealed partial class UnspCpu
                 stalls = Math.Max(stalls, 1);
             }
         }
-        if ((timing.Reads & 0x1e) != 0 && ((flags | olderFlags) & PipelineBankChange) != 0)
+        if (timing.Has(TimingTraits.ReadsBankedRegisters) && ((flags | olderFlags) & PipelineBankChange) != 0)
         {
             stalls = Math.Max(stalls, 1);
         }
 
-        if (MemoryWaitCycles is not null && (timing.TargetFetch || timing.Branch && _branchTaken))
+        bool branch = timing.Has(TimingTraits.Branch);
+        bool branchTaken = branch && _branchTaken;
+        if (MemoryWaitCycles is not null && (timing.Has(TimingTraits.TargetFetch) || branchTaken))
         {
             // Appendix D includes a second program-memory access for taken
             // branches/register transfers. Charge it without speculative I/O.
             AddMemoryWait(ProgramCounter, CpuMemoryAccess.Instruction);
         }
-        int cycles = checked(timing.Cycles + stalls + _memoryWaits);
-        if (timing.Branch)
-        {
-            cycles += _branchTaken ? 3 : 0;
-        }
-        if (timing.Flush || timing.Branch && _branchTaken)
+        int cycles = checked(timing.Cycles + stalls + _memoryWaits) + (branchTaken ? 3 : 0);
+        if (branchTaken || timing.Has(TimingTraits.Flush))
         {
             ClearPipeline();
         }
         else
         {
-            State.PipelineOlderWrites = previous;
-            State.PipelineOlderFlags = flags;
-            State.PipelineWrites = timing.Writes;
-            State.PipelineFlags = (_dataWrite ? PipelineDataWrite : 0)
-                | (timing.Branch ? PipelineBranch : 0)
-                | (timing.Multiply ? PipelineMultiply : 0)
-                | (bankBefore != State.Bank ? PipelineBankChange : 0)
-                | (timing.WritesCarry ? PipelineCarryWrite : 0);
+            state.PipelineOlderWrites = previous;
+            state.PipelineOlderFlags = flags;
+            state.PipelineWrites = timing.Writes;
+            state.PipelineFlags = (_dataWrite ? PipelineDataWrite : 0)
+                | (branch ? PipelineBranch : 0)
+                | (timing.Has(TimingTraits.Multiply) ? PipelineMultiply : 0)
+                | (bankBefore != state.Bank ? PipelineBankChange : 0)
+                | (timing.Has(TimingTraits.WritesCarry) ? PipelineCarryWrite : 0);
         }
         return cycles;
     }
@@ -180,12 +180,12 @@ public sealed partial class UnspCpu
         State.PipelineOlderFlags = 0;
     }
 
-    private static InstructionTimingInfo[] CreateTimingTable()
+    private static InstructionTiming[] CreateTimingTable()
     {
-        var table = new InstructionTimingInfo[65536];
+        var table = new InstructionTiming[65536];
         for (int opcode = 0; opcode < table.Length; opcode++)
         {
-            table[opcode] = DescribeInstruction((ushort)opcode);
+            table[opcode] = InstructionTiming.From(DescribeInstruction((ushort)opcode));
         }
         return table;
     }

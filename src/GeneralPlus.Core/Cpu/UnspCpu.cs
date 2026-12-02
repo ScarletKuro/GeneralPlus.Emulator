@@ -213,7 +213,7 @@ public sealed partial class UnspCpu
         _instructionTiming = BaseTimings[op];
         if (_instructionTiming.Cycles == 0)
         {
-            _instructionTiming.Cycles = MulsCycles(op);
+            _instructionTiming.Cycles = checked((byte)MulsCycles(op));
         }
         else if (op == 0x9a98 && State.NestedInterrupts != 0)
         {
@@ -1283,7 +1283,7 @@ public sealed partial class UnspCpu
     private void execute_extended_group(ushort op)
     {
         ushort ximm = ReadInstructionWord();
-        _instructionTiming = DescribeExtendedTiming(ximm);
+        _instructionTiming = InstructionTiming.From(DescribeExtendedTiming(ximm));
         add_lpc(1);
 
         switch ((ximm & 0x01f0) >> 4)
