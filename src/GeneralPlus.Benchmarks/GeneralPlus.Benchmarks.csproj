@@ -1,15 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <OutputType>Exe</OutputType>
+
+  <PropertyGroup Label="Build">
     <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-  <ItemGroup>
+
+  <ItemGroup Label="Project references">
     <ProjectReference Include="../GeneralPlus.Core/GeneralPlus.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Linked source files">
     <!-- ROM scenarios wire boards with the same profile code the desktop uses. -->
     <Compile Include="../GeneralPlus.Desktop/HandheldControls.cs" Link="Frontend/HandheldControls.cs" />
     <Compile Include="../GeneralPlus.Desktop/Profiles/*.cs" Link="Frontend/Profiles/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup Label="Content files">
     <Content Include="../../profiles/*.json" Link="profiles/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
 </Project>
