@@ -2,6 +2,7 @@
 // Managed adaptation of Machine::session_state/save_session/restore_session in src/machine.cpp.
 using System.Buffers.Binary;
 using GeneralPlus.Core.Audio;
+using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Core.Hardware;
@@ -110,8 +111,7 @@ public sealed partial class Gpl951xx
                 || _nextSample <= Cycles || _nextSample - Cycles > 1000
                 || Rtc.CycleRemainder >= TimebaseHz || !Bus.ValidSessionBanks()
                 || !ValidClockState() || Waiting && Sleeping
-                || (Cpu.State.PipelineWrites | Cpu.State.PipelineOlderWrites) > 0xffff
-                || (Cpu.State.PipelineFlags | Cpu.State.PipelineOlderFlags) > 31)
+                || (Cpu.State.PipelineHazards | Cpu.State.PipelineOlderHazards) > PipelineHazards.All)
             {
                 throw new InvalidDataException("Invalid session hardware state.");
             }
@@ -135,6 +135,30 @@ public sealed partial class Gpl951xx
             error = exception.Message;
             return false;
         }
+    }
+
+    /// <summary>
+    /// Checkpoints store the register and effect parts of each pipeline
+    /// hazard word separately: registers, older registers, effects, older effects.
+    /// </summary>
+    private static void ArchivePipeline(SessionArchive archive, CpuState state)
+    {
+        uint registers = archive.U32(state.PipelineHazards & PipelineHazards.Registers);
+        uint olderRegisters = archive.U32(state.PipelineOlderHazards & PipelineHazards.Registers);
+        uint effects = archive.U32(state.PipelineHazards >> PipelineHazards.EffectShift);
+        uint olderEffects = archive.U32(state.PipelineOlderHazards >> PipelineHazards.EffectShift);
+        state.PipelineHazards = CombineHazards(registers, effects);
+        state.PipelineOlderHazards = CombineHazards(olderRegisters, olderEffects);
+    }
+
+    /// <summary>Out-of-range parts give a word above <see cref="PipelineHazards.All"/>, which restore rejects.</summary>
+    private static uint CombineHazards(uint registers, uint effects)
+    {
+        if (registers > PipelineHazards.Registers || effects > PipelineHazards.All >> PipelineHazards.EffectShift)
+        {
+            return uint.MaxValue;
+        }
+        return registers | effects << PipelineHazards.EffectShift;
     }
 
     private void ArchiveState(SessionArchive archive, uint version)
@@ -225,10 +249,7 @@ public sealed partial class Gpl951xx
         }
         if (version >= 5)
         {
-            state.PipelineWrites = archive.U32(state.PipelineWrites);
-            state.PipelineOlderWrites = archive.U32(state.PipelineOlderWrites);
-            state.PipelineFlags = archive.U32(state.PipelineFlags);
-            state.PipelineOlderFlags = archive.U32(state.PipelineOlderFlags);
+            ArchivePipeline(archive, state);
             _cpuClockRemainder = archive.U64(_cpuClockRemainder);
             _cpuClockDenominator = archive.U64(_cpuClockDenominator);
         }

@@ -66,6 +66,9 @@ public sealed partial class UnspCpu
     internal void Run(ICpuHost host, bool observeLoops, int maximumInstructions = int.MaxValue)
     {
         StopRequested = false;
+        // Bus accesses during the run belong to its instructions. An exception
+        // leaves this set; Reset clears it.
+        _executingInstructions = true;
         uint pc = _pc;
         for (int executed = 0; executed < maximumInstructions && !StopRequested; executed++)
         {
@@ -105,6 +108,7 @@ public sealed partial class UnspCpu
             }
         }
         _pc = pc;
+        _executingInstructions = false;
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -155,13 +159,8 @@ public sealed partial class UnspCpu
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private int ExecuteInstruction(ref uint pc)
     {
-        _dataRead = false;
-        _dataWrite = false;
+        _instructionAccess = 0;
         _memoryWaits = 0;
-        _branchTaken = false;
-        BackwardBranchTaken = false;
-        // An exception leaves timing active; Reset clears it.
-        _timingActive = true;
         ushort op = ReadInstructionWord(pc);
         _instructionTiming = BaseTimings[op];
         if (_instructionTiming.Cycles == 0)
@@ -175,7 +174,6 @@ public sealed partial class UnspCpu
         uint bankBefore = State.Bank;
         pc = InstructionHandlers[op](this, op, (pc + 1) & ProgramCounterMask);
         int cycles = FinishInstructionTiming(bankBefore, pc);
-        _timingActive = false;
         _deferInterruptSample = op == 0x9a98;
         State.CycleBudget = -cycles;
         return cycles;

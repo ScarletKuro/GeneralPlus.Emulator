@@ -31,10 +31,10 @@ public sealed class CpuState
     public uint Argument1;
     public uint JumpDestination;
     public int CycleBudget;
-    public uint PipelineWrites;
-    public uint PipelineOlderWrites;
-    public uint PipelineFlags;
-    public uint PipelineOlderFlags;
+    /// <summary>Pipeline hazards of the previous instruction (see PipelineHazards).</summary>
+    public uint PipelineHazards;
+    /// <summary>Pipeline hazards of the instruction before the previous one.</summary>
+    public uint PipelineOlderHazards;
 
     internal void CopyTo(CpuState target)
     {
@@ -62,10 +62,8 @@ public sealed class CpuState
         target.Argument1 = Argument1;
         target.JumpDestination = JumpDestination;
         target.CycleBudget = CycleBudget;
-        target.PipelineWrites = PipelineWrites;
-        target.PipelineOlderWrites = PipelineOlderWrites;
-        target.PipelineFlags = PipelineFlags;
-        target.PipelineOlderFlags = PipelineOlderFlags;
+        target.PipelineHazards = PipelineHazards;
+        target.PipelineOlderHazards = PipelineOlderHazards;
     }
 
     internal bool Matches(CpuState other)
@@ -94,9 +92,7 @@ public sealed class CpuState
             && Argument1 == other.Argument1
             && JumpDestination == other.JumpDestination
             && CycleBudget == other.CycleBudget
-            && PipelineWrites == other.PipelineWrites
-            && PipelineOlderWrites == other.PipelineOlderWrites
-            && PipelineFlags == other.PipelineFlags
-            && PipelineOlderFlags == other.PipelineOlderFlags;
+            && PipelineHazards == other.PipelineHazards
+            && PipelineOlderHazards == other.PipelineOlderHazards;
     }
 }

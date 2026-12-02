@@ -264,14 +264,13 @@ public sealed partial class UnspCpu
     private uint ExecuteJump(ushort op, uint pc)
     {
         uint flags = (_registers[REG_SR] >> UNSP_C_SHIFT) & 15;
-        _branchTaken = JumpConditions[(op >> 12) << 4 | (int)flags];
-        if (!_branchTaken)
+        if (!JumpConditions[(op >> 12) << 4 | (int)flags])
         {
             return pc;
         }
         uint displacement = (uint)(op & 0x3f);
         bool backward = (op & 0x40) != 0;
-        BackwardBranchTaken = backward;
+        _instructionAccess |= backward ? AccessBranchTaken | AccessBackwardBranch : AccessBranchTaken;
         return (pc + (backward ? 0 - displacement : displacement)) & ProgramCounterMask;
     }
 

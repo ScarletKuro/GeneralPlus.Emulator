@@ -89,6 +89,14 @@ public sealed class CpuTimingTests
     }
 
     [Fact]
+    public void MultiplyResultReadImmediatelyStallsTwoCycles()
+    {
+        var (cpu, _) = Program(0xf70c, 0x2504); // MUL; R2 -= R4
+        cpu.Step();
+        Assert.Equal(3, cpu.Step());
+    }
+
+    [Fact]
     public void OverwritingMultiplyResultsDoesNotCreateAFalseReadDependency()
     {
         var (cpu, _) = Program(0xf70c, 0x0709, 10); // MUL; R3 = R1 + IM16

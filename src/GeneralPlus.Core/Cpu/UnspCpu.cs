@@ -83,11 +83,8 @@ public sealed partial class UnspCpu
     /// <summary>Address of the most recently executed instruction.</summary>
     internal uint InstructionAddress { get; private set; }
 
-    /// <summary>Whether the most recent instruction was a taken backward relative branch.</summary>
-    internal bool BackwardBranchTaken { get; private set; }
-
-    /// <summary>Whether an instruction is executing; bus accesses made now belong to it.</summary>
-    internal bool ExecutingInstruction => _timingActive;
+    /// <summary>Whether instructions are running; bus accesses made now belong to an instruction.</summary>
+    internal bool ExecutingInstruction => _executingInstructions;
 
     /// <summary>Whether interrupt sampling is deferred after a return from interrupt.</summary>
     internal bool DefersInterruptSample => _deferInterruptSample;
@@ -115,10 +112,7 @@ public sealed partial class UnspCpu
 
     private ushort Read16(uint a)
     {
-        if (_timingActive)
-        {
-            _dataRead = true;
-        }
+        _instructionAccess |= AccessDataRead;
         AddMemoryWait(a, CpuMemoryAccess.Read);
         return ReadMemory(a & 0x3fffff);
     }
@@ -130,10 +124,7 @@ public sealed partial class UnspCpu
 
     private void Write16(uint a, uint v)
     {
-        if (_timingActive)
-        {
-            _dataWrite = true;
-        }
+        _instructionAccess |= AccessDataWrite;
         AddMemoryWait(a, CpuMemoryAccess.Write);
         WriteMemory(a & 0x3fffff, (ushort)v);
     }
@@ -179,7 +170,7 @@ public sealed partial class UnspCpu
 
     public void Reset()
     {
-        _timingActive = false;
+        _executingInstructions = false;
         _interruptTimingActive = false;
         State = new()
         {
@@ -1234,7 +1225,7 @@ public sealed partial class UnspCpu
     private void execute_extended_group(ushort op)
     {
         ushort ximm = ReadInstructionWord();
-        _instructionTiming = InstructionTiming.From(DescribeExtendedTiming(ximm));
+        _instructionTiming = ExtendedTimings[ximm];
         add_lpc(1);
 
         switch ((ximm & 0x01f0) >> 4)

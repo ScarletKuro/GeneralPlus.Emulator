@@ -3,7 +3,7 @@ namespace GeneralPlus.Core.Cpu;
 
 public sealed partial class UnspCpu
 {
-    private InstructionTimingInfo DescribeExtendedTiming(ushort extension)
+    private static InstructionTimingInfo DescribeExtendedTiming(ushort extension)
     {
         int group = extension >> 4 & 31;
         int operation = extension >> 12;
