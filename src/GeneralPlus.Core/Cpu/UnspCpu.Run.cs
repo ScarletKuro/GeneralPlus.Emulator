@@ -100,7 +100,9 @@ public sealed partial class UnspCpu
             int entry = 0;
             if (State.PendingInterrupts != 0)
             {
-                entry = TakeInterrupt(host, ref pc);
+                entry = TakeInterrupt(host, pc);
+                // Interrupt entry moves the program counter to the vector.
+                pc = _pc;
             }
             if (observeLoops && (ObserveEveryInstruction || BackwardBranchTaken && entry == 0 && !IsLoopMuted(pc)))
             {
@@ -132,13 +134,19 @@ public sealed partial class UnspCpu
         host.OnCycleBudgetReached();
     }
 
-    /// <summary>Sample pending interrupts after an instruction; returns the entry cycles, or 0.</summary>
+    /// <summary>
+    /// Sample pending interrupts after an instruction; returns the entry cycles,
+    /// or 0. The program counter field holds the next instruction afterwards.
+    /// </summary>
+    /// <remarks>
+    /// The program counter is passed by value: a reference would make the JIT
+    /// keep the run loop's copy in memory instead of a register.
+    /// </remarks>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private int TakeInterrupt(ICpuHost host, ref uint pc)
+    private int TakeInterrupt(ICpuHost host, uint pc)
     {
         _pc = pc;
         int entry = SampleInterrupts();
-        pc = _pc;
         if (entry != 0)
         {
             PendingCycles += entry;
