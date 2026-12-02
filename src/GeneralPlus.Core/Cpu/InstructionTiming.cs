@@ -24,7 +24,7 @@ internal struct InstructionTiming
 
     public static InstructionTiming From(in InstructionTimingInfo info)
     {
-        const uint multiplyResults = 1u << 3 | 1u << 4;
+        const uint multiplyResults = (1u << 3) | (1u << 4);
         const uint bankedRegisters = 0x1e;
         // Multiplier results forward after two cycles: one stall when the
         // older instruction multiplied (two when the previous one did; see

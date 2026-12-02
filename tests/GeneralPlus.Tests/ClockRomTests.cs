@@ -74,7 +74,7 @@ internal static class ClockRomTests
                     (ushort)(halfseconds / 120 % 60),
                     (ushort)(halfseconds / 7200 % 24),
                     (ushort)(halfseconds / 172800),
-                    (ushort)(halfseconds / 172800 >> 16)
+                    (ushort)((halfseconds / 172800) >> 16)
                 ];
                 if (!machine.Bus.Memory.AsSpan(0x400, 5).SequenceEqual(expected))
                 {

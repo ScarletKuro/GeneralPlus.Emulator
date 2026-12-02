@@ -104,7 +104,7 @@ public sealed partial class UnspCpu
                 // Interrupt entry moves the program counter to the vector.
                 pc = _pc;
             }
-            if (observeLoops && (ObserveEveryInstruction || BackwardBranchTaken && entry == 0 && !IsLoopMuted(pc)))
+            if (observeLoops && (ObserveEveryInstruction || (BackwardBranchTaken && entry == 0 && !IsLoopMuted(pc))))
             {
                 ReportLoopInstruction(host, pc, cycles, entry, romInstruction);
             }

@@ -131,7 +131,7 @@ internal static class BootCheckpointCompatibilityTests
             }
             managedReference.Machine.Reset();
             Expect(managedReference.Machine.Cpu.ProgramCounter == 0x8000
-                && managedReference.Machine.Bus.Read(0x8000) == (ushort)(bootBytes[0] | bootBytes[1] << 8),
+                && managedReference.Machine.Bus.Read(0x8000) == (ushort)(bootBytes[0] | (bootBytes[1] << 8)),
                 "Cross-mode restore preserves reference cold boot.");
             Console.WriteLine($"PASS: {name}, frame {source.Frames}, both managed modes and C++.");
 

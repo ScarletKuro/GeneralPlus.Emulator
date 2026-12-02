@@ -17,7 +17,7 @@ internal static class PipelineHazards
     public const int EffectShift = 16;
 
     /// <summary>Highest valid hazard word.</summary>
-    public const uint All = (1u << EffectShift + 5) - 1;
+    public const uint All = (1u << (EffectShift + 5)) - 1;
 
     /// <summary>Wrote data memory.</summary>
     public const uint DataWrite = 1u << EffectShift;

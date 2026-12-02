@@ -93,7 +93,7 @@ public sealed partial class UnspCpu
     private void AddMemoryWait(uint address, CpuMemoryAccess access)
     {
         Func<uint, CpuMemoryAccess, int>? memoryWaitCycles = MemoryWaitCycles;
-        if (memoryWaitCycles is null || !_executingInstructions && !_interruptTimingActive)
+        if (memoryWaitCycles is null || (!_executingInstructions && !_interruptTimingActive))
         {
             return;
         }
@@ -136,7 +136,7 @@ public sealed partial class UnspCpu
         uint previous = state.PipelineHazards;
         // A data read waits for a data write or a branch just before it.
         uint previousStalls = timing.PreviousStalls
-            | (access & AccessDataRead) * (PipelineHazards.DataWrite | PipelineHazards.Branch);
+            | ((access & AccessDataRead) * (PipelineHazards.DataWrite | PipelineHazards.Branch));
         uint dependencies = (previous & previousStalls) | (state.PipelineOlderHazards & timing.OlderStalls);
         int stalls = (dependencies != 0 ? 1 : 0)
             + ((previous & timing.PreviousStalls & PipelineHazards.Multiply) != 0 ? 1 : 0);
@@ -194,9 +194,9 @@ public sealed partial class UnspCpu
     private static InstructionTimingInfo DescribeInstruction(ushort op)
     {
         int operation = op >> 12;
-        int destination = op >> 9 & 7;
-        int mode = op >> 6 & 7;
-        int form = op >> 3 & 7;
+        int destination = (op >> 9) & 7;
+        int mode = (op >> 6) & 7;
+        int form = (op >> 3) & 7;
         int source = op & 7;
         var timing = new InstructionTimingInfo { Cycles = 1 };
 

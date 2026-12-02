@@ -43,7 +43,7 @@ public sealed partial class UnspCpu
         else if ((op & 0xf1f8) is 0xf008 or 0xf108)
         {
             timing.Multiply = true;
-            timing.Reads = RegisterMask(op >> 9 & 7) | RegisterMask(register);
+            timing.Reads = RegisterMask((op >> 9) & 7) | RegisterMask(register);
             timing.Writes = RegisterMask(REG_R3) | RegisterMask(REG_R4);
         }
         else if ((op & 0xf1c0) == 0xf140)
@@ -69,7 +69,7 @@ public sealed partial class UnspCpu
         }
         else if (op != 0xff80 && (op & 0xf180) == 0xf180)
         {
-            int left = op >> 9 & 7;
+            int left = (op >> 9) & 7;
             int right = op & 7;
             timing.Cycles = 0; // Dynamic FIR state and operand buses select the formula.
             timing.Reads = RegisterMask(left) | RegisterMask(right);
@@ -82,9 +82,9 @@ public sealed partial class UnspCpu
 
     private int MulsCycles(ushort op)
     {
-        int count = op >> 3 & 15;
+        int count = (op >> 3) & 15;
         count = count == 0 ? 16 : count;
-        uint left = _registers[op >> 9 & 7];
+        uint left = _registers[(op >> 9) & 7];
         uint right = _registers[op & 7];
         bool conflict = (MemoryRegion?.Invoke(left) ?? 0) == (MemoryRegion?.Invoke(right) ?? 0);
         bool move = State.FirMove != 0;
@@ -97,7 +97,7 @@ public sealed partial class UnspCpu
 
     private static InstructionTimingInfo DescribeBitAndShiftTiming(ushort op)
     {
-        int destination = op >> 9 & 7;
+        int destination = (op >> 9) & 7;
         int source = op & 7;
         var timing = new InstructionTimingInfo
         {
@@ -114,14 +114,14 @@ public sealed partial class UnspCpu
         {
             timing.Reads |= RegisterMask(source);
             timing.ShiftReads = timing.Reads;
-            int shift = op >> 4 & 7;
+            int shift = (op >> 4) & 7;
             timing.Writes = (shift & 1) != 0
                 ? RegisterMask(REG_R3) | RegisterMask(REG_R4) : RegisterMask(destination);
         }
         else
         {
             bool memory = (op & 0x100) != 0;
-            if ((op & 0x80) == 0 && (op & 0x40) == 0 || (op & 0x180) == 0x100)
+            if (((op & 0x80) == 0 && (op & 0x40) == 0) || (op & 0x180) == 0x100)
             {
                 timing.Reads |= RegisterMask(source);
             }

@@ -15,7 +15,7 @@ public sealed partial class Gpl951xx
     public void ConfigureDisplay(int width, int height, bool externalLcd = false)
     {
         if (width is < 1 or > 640 || height is < 1 or > 480
-            || externalLcd && (width > 512 || height > 256))
+            || (externalLcd && (width > 512 || height > 256)))
         {
             throw new ArgumentOutOfRangeException(nameof(width), "Unsupported display dimensions.");
         }
@@ -42,7 +42,7 @@ public sealed partial class Gpl951xx
         {
             return;
         }
-        int mode = control >> 4 & 15;
+        int mode = (control >> 4) & 15;
         if (mode == 8)
         {
             _lcd.WriteCommand(_memory[0x705b]);

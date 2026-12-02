@@ -102,7 +102,7 @@ public sealed class VideoTests
             sprites[index * 4] = 1;
             sprites[index * 4 + 1] = (ushort)(index % 16 * 8);
             sprites[index * 4 + 2] = (ushort)(index / 16 * 8);
-            sprites[index * 4 + 3] = (ushort)(spritePriority << 12 | (index % 4) << 8);
+            sprites[index * 4 + 3] = (ushort)((spritePriority << 12) | ((index % 4) << 8));
         }
 
         video.Render(memory, palette, sprites, actual);

@@ -869,7 +869,7 @@ public sealed partial class UnspCpu
             for (int flags = 0; flags < 16; flags++)
             {
                 uint sr = (uint)flags << UNSP_C_SHIFT;
-                table[condition << 4 | flags] = JumpCondition(condition, sr);
+                table[(condition << 4) | flags] = JumpCondition(condition, sr);
             }
         }
         return table;

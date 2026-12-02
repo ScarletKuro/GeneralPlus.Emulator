@@ -6,7 +6,7 @@ internal sealed partial class DeviceProfile
     public void Validate()
     {
         if (Display is null || Display.Width is < 1 or > 640 || Display.Height is < 1 or > 480
-            || Display.ExternalLcd && (Display.Width > 512 || Display.Height > 256) || Flash is null)
+            || (Display.ExternalLcd && (Display.Width > 512 || Display.Height > 256)) || Flash is null)
         {
             throw new InvalidDataException("Invalid display or flash chip configuration.");
         }
@@ -23,9 +23,9 @@ internal sealed partial class DeviceProfile
             throw new InvalidDataException("Port defaults must use uppercase GPIO ports A through F.");
         }
         string[] directionNames = ["left", "right", "up", "down"];
-        if (Directions is null || Directions.Count != 0 && (Directions.Count != 4
-                || directionNames.Any(direction => !Directions.ContainsKey(direction))
-                || Finger is not null || Motion is not null || Rotary is not null || Selector is not null))
+        if (Directions is null || (Directions.Count != 0 && (Directions.Count != 4
+                                                             || directionNames.Any(direction => !Directions.ContainsKey(direction))
+                                                             || Finger is not null || Motion is not null || Rotary is not null || Selector is not null)))
         {
             throw new InvalidDataException("Joystick directions must contain left, right, up and down, without a finger controller.");
         }

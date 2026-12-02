@@ -5,25 +5,25 @@ public sealed partial class UnspCpu
 {
     private static InstructionTimingInfo DescribeExtendedTiming(ushort extension)
     {
-        int group = extension >> 4 & 31;
+        int group = (extension >> 4) & 31;
         int operation = extension >> 12;
-        int destination = (extension >> 9 & 7) | (extension >> 5 & 8);
+        int destination = ((extension >> 9) & 7) | ((extension >> 5) & 8);
         int source = extension & 15;
         var timing = new InstructionTimingInfo
         {
             Cycles = 2,
-            WritesCarry = operation <= 4 || operation == 6
+            WritesCarry = operation is <= 4 or 6
         };
         if (group == 2)
         {
-            int count = extension >> 12 & 7;
+            int count = (extension >> 12) & 7;
             count = count == 0 ? 8 : count;
             bool push = (extension & 0x8000) != 0;
             timing.Cycles = count + (push ? 2 : 3);
             timing.Reads = RegisterMask(source);
             timing.Writes = timing.Reads;
             timing.AddressReads = timing.Reads;
-            int index = extension >> 9 & 7;
+            int index = (extension >> 9) & 7;
             for (int item = 0; item < count; item++)
             {
                 if (push)
@@ -54,7 +54,7 @@ public sealed partial class UnspCpu
         }
         else
         {
-            destination = (extension >> 9 & 7) + 8;
+            destination = ((extension >> 9) & 7) + 8;
             if (group is >= 8 and <= 11)
             {
                 int pointer = (extension & 7) + 8;

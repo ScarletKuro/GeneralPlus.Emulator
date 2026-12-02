@@ -48,7 +48,7 @@ public sealed class PeripheralTests
 
         machine.Bus.Write(0x7809, 0xc0);
         machine.Bus.Write(0x79a1, 0x47);
-        Assert.Equal((ushort)(1200 * 4095 / 1650 << 4), machine.Bus.Read(0x79a2));
+        Assert.Equal((ushort)((1200 * 4095 / 1650) << 4), machine.Bus.Read(0x79a2));
     }
 
     [Fact]

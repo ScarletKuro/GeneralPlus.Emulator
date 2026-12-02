@@ -46,9 +46,9 @@ public sealed partial class UnspCpu
         }
         if (address - FlashWindowStart < FlashWindowEnd - FlashWindowStart && _directFlash is byte[] flash)
         {
-            uint low = (address - FlashWindowStart) * 2 & _directFlashMask;
+            uint low = ((address - FlashWindowStart) * 2) & _directFlashMask;
             uint high = (low + 1) & _directFlashMask;
-            return (ushort)(flash[low] | flash[high] << 8);
+            return (ushort)(flash[low] | (flash[high] << 8));
         }
         return _read(address);
     }

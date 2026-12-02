@@ -53,16 +53,16 @@ public sealed class I80LcdController
             switch (_parameter)
             {
                 case 0:
-                    minimum = minimum & 255 | value << 8;
+                    minimum = (minimum & 255) | (value << 8);
                     break;
                 case 1:
-                    minimum = minimum & 0xff00 | value;
+                    minimum = (minimum & 0xff00) | value;
                     break;
                 case 2:
-                    maximum = maximum & 255 | value << 8;
+                    maximum = (maximum & 255) | (value << 8);
                     break;
                 case 3:
-                    maximum = maximum & 0xff00 | value;
+                    maximum = (maximum & 0xff00) | value;
                     _x = _minimumX;
                     _y = _minimumY;
                     break;
@@ -97,11 +97,11 @@ public sealed class I80LcdController
             for (int x = 0; x < width; x++)
             {
                 ushort color = _memory[y * 512 + x];
-                uint red = (uint)(color >> 11 & 31);
-                uint green = (uint)(color >> 5 & 63);
+                uint red = (uint)((color >> 11) & 31);
+                uint green = (uint)((color >> 5) & 63);
                 uint blue = (uint)(color & 31);
-                pixels[y * width + x] = 0xff000000u | ((red << 3 | red >> 2) << 16)
-                    | ((green << 2 | green >> 4) << 8) | (blue << 3 | blue >> 2);
+                pixels[y * width + x] = 0xff000000u | (((red << 3) | (red >> 2)) << 16)
+                    | (((green << 2) | (green >> 4)) << 8) | ((blue << 3) | (blue >> 2));
             }
         }
     }

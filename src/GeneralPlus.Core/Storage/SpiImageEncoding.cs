@@ -21,7 +21,7 @@ public static class SpiImageEncoding
         }
         for (int offset = 0; offset < signature.Length; offset += 2)
         {
-            ushort word = DecodeWord((ushort)(image[offset] | image[offset + 1] << 8));
+            ushort word = DecodeWord((ushort)(image[offset] | (image[offset + 1] << 8)));
             if ((byte)word != signature[offset] || (byte)(word >> 8) != signature[offset + 1])
             {
                 return image;
@@ -30,7 +30,7 @@ public static class SpiImageEncoding
         var decoded = new byte[image.Length];
         for (int offset = 0; offset < image.Length; offset += 2)
         {
-            ushort word = DecodeWord((ushort)(image[offset] | image[offset + 1] << 8));
+            ushort word = DecodeWord((ushort)(image[offset] | (image[offset + 1] << 8)));
             decoded[offset] = (byte)word;
             decoded[offset + 1] = (byte)(word >> 8);
         }
@@ -43,7 +43,7 @@ public static class SpiImageEncoding
         int result = 0;
         foreach (int bit in BitOrder)
         {
-            result = result << 1 | (source >> bit & 1);
+            result = (result << 1) | ((source >> bit) & 1);
         }
         return (ushort)result;
     }

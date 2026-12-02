@@ -51,7 +51,7 @@ public sealed class SpiImageEncodingTests
             int scrambled = 0;
             for (int bit = 0; bit < 16; bit++)
             {
-                scrambled |= (plain >> (15 - bit) & 1) << order[bit];
+                scrambled |= ((plain >> (15 - bit)) & 1) << order[bit];
             }
             BinaryPrimitives.WriteUInt16LittleEndian(encoded.AsSpan(offset), (ushort)(scrambled ^ 0xdd0d));
         }

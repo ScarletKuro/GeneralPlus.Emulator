@@ -18,7 +18,7 @@ public sealed partial class Gpl951xx
     {
         if (clockPort is < 0 or > 5 || dataPort is < 0 or > 5 || clockBit is < 0 or > 15
             || dataBit is < 0 or > 15 || address is < 8 or > 0x77
-            || clockPort == dataPort && clockBit == dataBit)
+            || (clockPort == dataPort && clockBit == dataBit))
         {
             throw new ArgumentOutOfRangeException(nameof(clockPort));
         }

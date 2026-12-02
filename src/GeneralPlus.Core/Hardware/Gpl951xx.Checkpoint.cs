@@ -110,7 +110,7 @@ public sealed partial class Gpl951xx
             if (!input.Finished || _nextFrame <= Cycles || _nextFrame - Cycles > FrameCycles
                 || _nextSample <= Cycles || _nextSample - Cycles > 1000
                 || Rtc.CycleRemainder >= TimebaseHz || !Bus.ValidSessionBanks()
-                || !ValidClockState() || Waiting && Sleeping
+                || !ValidClockState() || (Waiting && Sleeping)
                 || (Cpu.State.PipelineHazards | Cpu.State.PipelineOlderHazards) > PipelineHazards.All)
             {
                 throw new InvalidDataException("Invalid session hardware state.");
@@ -158,7 +158,7 @@ public sealed partial class Gpl951xx
         {
             return uint.MaxValue;
         }
-        return registers | effects << PipelineHazards.EffectShift;
+        return registers | (effects << PipelineHazards.EffectShift);
     }
 
     private void ArchiveState(SessionArchive archive, uint version)

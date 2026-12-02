@@ -26,7 +26,7 @@ internal static class SaveContainer
     {
         if (flash.Length != original.Length || !SpiFlash.IsSupportedCapacity(original.Length)
             || rtc.Length != RtcSize || checkpoint.Length > Gpl951xx.MaximumCheckpointSize || hostSeconds < 0
-            || !sourceHash.IsEmpty && sourceHash.Length != DigestSize)
+            || (!sourceHash.IsEmpty && sourceHash.Length != DigestSize))
         {
             throw new InvalidDataException("Invalid save contents.");
         }
