@@ -462,6 +462,166 @@ public sealed partial class UnspCpu
     // license:GPL-2.0+
     // copyright-holders:Segher Boessenkool, Ryan Holtz, David Haywood
 
+    /// <summary>push rA-n, [rB]: stores n registers counting down from rA.</summary>
+    private void ExecutePush(ushort op)
+    {
+        ushort count = (ushort)((op >> 3) & 7);
+        ushort register = (ushort)((op >> 9) & 7);
+        int stack = op & 7;
+        while (count-- != 0)
+        {
+            Push(_registers[register--], ref _registers[stack]);
+        }
+    }
+
+    /// <summary>pop rA+1.., [rB], or reti (0x9a98).</summary>
+    private void ExecutePopOrReturn(ushort op)
+    {
+        if (op == 0x9a98) // reti
+        {
+            if ((State.NestedInterrupts) != 0)
+            {
+                set_fr(Pop(ref _registers[REG_SP]));
+            }
+
+            _registers[REG_SR] = Pop(ref _registers[REG_SP]);
+            _registers[REG_PC] = Pop(ref _registers[REG_SP]);
+
+            if ((State.Fiq) != 0)
+            {
+                State.Fiq = 0;
+            }
+            else if ((State.Irq) != 0)
+            {
+                State.Irq = 0;
+            }
+            return;
+        }
+
+        ushort count = (ushort)((op >> 3) & 7);
+        ushort register = (ushort)((op >> 9) & 7);
+        int stack = op & 7;
+        while (count-- != 0)
+        {
+            _registers[++register] = Pop(ref _registers[stack]);
+        }
+    }
+
+    /// <summary>
+    /// Operand of the r, [r] forms (op1 = 3): optional DS segment, and pre or
+    /// post increment or decrement of the pointer register. Returns the value
+    /// read (zero for stores) and the effective address.
+    /// </summary>
+    private ushort ReadIndirectOperand(ushort op, out uint r2)
+    {
+        ushort op0 = (ushort)((op >> 12) & 15);
+        ushort opn = (ushort)((op >> 3) & 7);
+        ushort opb = (ushort)(op & 7);
+        ushort r1 = 0;
+        r2 = 0;
+
+        byte lsbits = (byte)(opn & 3);
+        if ((opn & 4) != 0)
+        {
+            switch (lsbits)
+            {
+                case 0: // r, [<ds:>r]
+                    r2 = LongRegister(opb);
+                    if (op0 != 0x0d)
+                    {
+                        r1 = Read16(r2);
+                    }
+
+                    break;
+
+                case 1: // r, [<ds:>r--]
+                    r2 = LongRegister(opb);
+                    if (op0 != 0x0d)
+                    {
+                        r1 = Read16(r2);
+                    }
+
+                    _registers[opb] = (ushort)(_registers[opb] - 1);
+                    if (_registers[opb] == 0xffff)
+                    {
+                        _registers[REG_SR] -= 0x0400;
+                    }
+
+                    break;
+                case 2: // r, [<ds:>r++]
+                    r2 = LongRegister(opb);
+                    if (op0 != 0x0d)
+                    {
+                        r1 = Read16(r2);
+                    }
+
+                    _registers[opb] = (ushort)(_registers[opb] + 1);
+                    if (_registers[opb] == 0x0000)
+                    {
+                        _registers[REG_SR] += 0x0400;
+                    }
+
+                    break;
+                case 3: // r, [<ds:>++r]
+                    _registers[opb] = (ushort)(_registers[opb] + 1);
+                    if (_registers[opb] == 0x0000)
+                    {
+                        _registers[REG_SR] += 0x0400;
+                    }
+
+                    r2 = LongRegister(opb);
+                    if (op0 != 0x0d)
+                    {
+                        r1 = Read16(r2);
+                    }
+
+                    break;
+            }
+        }
+        else
+        {
+            switch (lsbits)
+            {
+                case 0: // r, [r]
+                    r2 = _registers[opb];
+                    if (op0 != 0x0d)
+                    {
+                        r1 = Read16(r2);
+                    }
+
+                    break;
+                case 1: // r, [r--]
+                    r2 = _registers[opb];
+                    if (op0 != 0x0d)
+                    {
+                        r1 = Read16(r2);
+                    }
+
+                    _registers[opb] = (ushort)(_registers[opb] - 1);
+                    break;
+                case 2: // r, [r++]
+                    r2 = _registers[opb];
+                    if (op0 != 0x0d)
+                    {
+                        r1 = Read16(r2);
+                    }
+
+                    _registers[opb] = (ushort)(_registers[opb] + 1);
+                    break;
+                case 3: // r, [++r]
+                    _registers[opb] = (ushort)(_registers[opb] + 1);
+                    r2 = _registers[opb];
+                    if (op0 != 0x0d)
+                    {
+                        r1 = Read16(r2);
+                    }
+
+                    break;
+            }
+        }
+        return r1;
+    }
+
     private void execute_remaining(ushort op)
     {
         uint lres = 0;
@@ -477,50 +637,15 @@ public sealed partial class UnspCpu
 
         byte lower_op = (byte)((op1 << 4) | op0);
 
-        if (lower_op == 0x2d) // Push
+        if (lower_op == 0x2d)
         {
-            r0 = opn;
-            r1 = opa;
-
-            while (r0-- != 0)
-            {
-                Push(_registers[r1--], ref _registers[opb]);
-            }
+            ExecutePush(op);
             return;
         }
 
         if (lower_op == 0x29)
         {
-            if (op == 0x9a98) // reti
-            {
-
-                if ((State.NestedInterrupts) != 0)
-                {
-                    set_fr(Pop(ref _registers[REG_SP]));
-                }
-
-                _registers[REG_SR] = Pop(ref _registers[REG_SP]);
-                _registers[REG_PC] = Pop(ref _registers[REG_SP]);
-
-                if ((State.Fiq) != 0)
-                {
-                    State.Fiq = 0;
-                }
-                else if ((State.Irq) != 0)
-                {
-                    State.Irq = 0;
-                }
-                return;
-            }
-
-            // pop
-            r0 = opn;
-            r1 = opa;
-
-            while (r0-- != 0)
-            {
-                _registers[++r1] = Pop(ref _registers[opb]);
-            }
+            ExecutePopOrReturn(op);
             return;
         }
 
@@ -546,109 +671,8 @@ public sealed partial class UnspCpu
                 break;
 
             case 0x03: // Indirect
-                {
-
-                    byte lsbits = (byte)(opn & 3);
-                    if ((opn & 4) != 0)
-                    {
-                        switch (lsbits)
-                        {
-                            case 0: // r, [<ds:>r]
-                                r2 = LongRegister(opb);
-                                if (op0 != 0x0d)
-                                {
-                                    r1 = Read16(r2);
-                                }
-
-                                break;
-
-                            case 1: // r, [<ds:>r--]
-                                r2 = LongRegister(opb);
-                                if (op0 != 0x0d)
-                                {
-                                    r1 = Read16(r2);
-                                }
-
-                                _registers[opb] = (ushort)(_registers[opb] - 1);
-                                if (_registers[opb] == 0xffff)
-                                {
-                                    _registers[REG_SR] -= 0x0400;
-                                }
-
-                                break;
-                            case 2: // r, [<ds:>r++]
-                                r2 = LongRegister(opb);
-                                if (op0 != 0x0d)
-                                {
-                                    r1 = Read16(r2);
-                                }
-
-                                _registers[opb] = (ushort)(_registers[opb] + 1);
-                                if (_registers[opb] == 0x0000)
-                                {
-                                    _registers[REG_SR] += 0x0400;
-                                }
-
-                                break;
-                            case 3: // r, [<ds:>++r]
-                                _registers[opb] = (ushort)(_registers[opb] + 1);
-                                if (_registers[opb] == 0x0000)
-                                {
-                                    _registers[REG_SR] += 0x0400;
-                                }
-
-                                r2 = LongRegister(opb);
-                                if (op0 != 0x0d)
-                                {
-                                    r1 = Read16(r2);
-                                }
-
-                                break;
-                        }
-                    }
-                    else
-                    {
-                        switch (lsbits)
-                        {
-                            case 0: // r, [r]
-                                r2 = _registers[opb];
-                                if (op0 != 0x0d)
-                                {
-                                    r1 = Read16(r2);
-                                }
-
-                                break;
-                            case 1: // r, [r--]
-                                r2 = _registers[opb];
-                                if (op0 != 0x0d)
-                                {
-                                    r1 = Read16(r2);
-                                }
-
-                                _registers[opb] = (ushort)(_registers[opb] - 1);
-                                break;
-                            case 2: // r, [r++]
-                                r2 = _registers[opb];
-                                if (op0 != 0x0d)
-                                {
-                                    r1 = Read16(r2);
-                                }
-
-                                _registers[opb] = (ushort)(_registers[opb] + 1);
-                                break;
-                            case 3: // r, [++r]
-                                _registers[opb] = (ushort)(_registers[opb] + 1);
-                                r2 = _registers[opb];
-                                if (op0 != 0x0d)
-                                {
-                                    r1 = Read16(r2);
-                                }
-
-                                break;
-                        }
-                    }
-                    break;
-                }
+                r1 = ReadIndirectOperand(op, out r2);
+                break;
 
             case 0x04: // 16-bit ops
                 switch (opn)
@@ -762,6 +786,7 @@ public sealed partial class UnspCpu
         }
     }
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private bool do_basic_alu_ops(ushort op0, ref uint lres, ushort r0, ushort r1, uint r2, bool update_flags)
     {
         switch (op0)
@@ -2441,57 +2466,4 @@ public sealed partial class UnspCpu
         execute_muls_ss(rd, rs, (ushort)(((op >> 3) & 7) + 8));
     }
 
-    private void execute_fxxx_group(ushort op)
-    {
-        switch ((op & 0x01c0) >> 6)
-        {
-            case 0x0:
-                {
-                    execute_fxxx_000_group(op);
-                    return;
-                }
-
-            case 0x1:
-                {
-                    execute_fxxx_001_group(op);
-                    return;
-                }
-
-            case 0x2:
-                {
-                    execute_fxxx_010_group(op);
-                    return;
-                }
-
-            case 0x3:
-                {
-                    execute_fxxx_011_group(op);
-                    return;
-                }
-
-            case 0x4:
-                {
-                    execute_fxxx_100_group(op);
-                    return;
-                }
-
-            case 0x5:
-                {
-                    execute_fxxx_101_group(op);
-                    return;
-                }
-
-            case 0x6:
-                {
-                    execute_fxxx_110_group(op);
-                    return;
-                }
-
-            case 0x7:
-                {
-                    execute_fxxx_111_group(op);
-                    return;
-                }
-        }
-    }
 }
