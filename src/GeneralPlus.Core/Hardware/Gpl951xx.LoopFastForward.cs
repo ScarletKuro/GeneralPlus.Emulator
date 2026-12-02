@@ -49,7 +49,7 @@ public sealed partial class Gpl951xx
     private ulong _loopRomInstructions;
 
     /// <summary>Instructions accounted by fast-forward instead of executed, since reset.</summary>
-    internal ulong SkippedLoopInstructions { get; private set; }
+    public ulong SkippedLoopInstructions { get; private set; }
 
     /// <summary>Account one executed instruction while an iteration is being recorded.</summary>
     private void RecordLoopInstruction(int cycles, int entry, ulong romInstruction)

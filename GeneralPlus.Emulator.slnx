@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/GeneralPlus.Core/GeneralPlus.Core.csproj" />
+    <Project Path="src/GeneralPlus.Benchmarks/GeneralPlus.Benchmarks.csproj" />
     <Project Path="src/GeneralPlus.Desktop/GeneralPlus.Desktop.csproj" />
   </Folder>
   <Folder Name="/tests/">

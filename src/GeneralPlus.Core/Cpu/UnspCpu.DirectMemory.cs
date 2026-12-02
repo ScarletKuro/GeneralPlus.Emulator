@@ -3,12 +3,15 @@ namespace GeneralPlus.Core.Cpu;
 
 /// <summary>
 /// Direct access to memory that has no access side effects: internal RAM
-/// below 0x7000 and the unbanked XIP flash window from 0x9000 to 0x1fffff.
+/// below 0x7000, the boot ROM at 0x8000-0x8fff (reads only) and the unbanked
+/// XIP flash window from 0x9000 to 0x1fffff.
 /// Everything else goes through the bus callbacks.
 /// </summary>
 public sealed partial class UnspCpu
 {
     private const uint DirectRamLimit = 0x7000;
+    private const uint BootRomStart = 0x8000;
+    private const uint BootRomEnd = 0x9000;
     private const uint FlashWindowStart = 0x9000;
     private const uint FlashWindowEnd = 0x200000;
 
@@ -36,7 +39,8 @@ public sealed partial class UnspCpu
     /// <summary>Read a 22-bit word address, directly when the memory has no side effects.</summary>
     private ushort ReadMemory(uint address)
     {
-        if (address < DirectRamLimit && _directRam is ushort[] ram)
+        // RAM below 0x7000 and the boot ROM at 0x8000-0x8fff are plain words.
+        if ((address < DirectRamLimit || address - BootRomStart < BootRomEnd - BootRomStart) && _directRam is ushort[] ram)
         {
             return ram[address];
         }
