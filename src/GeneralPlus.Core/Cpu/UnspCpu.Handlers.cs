@@ -23,49 +23,17 @@ public sealed partial class UnspCpu
         return pc;
     }
 
-    private static uint AluBpOffset(UnspCpu cpu, ushort op, uint pc)
-    {
-        return cpu.ExecuteAluBpOffset(op, pc);
-    }
-
-    /// <summary>r op= imm6</summary>
-    private static uint AluImmediate6(UnspCpu cpu, ushort op, uint pc)
-    {
-        cpu.ExecuteAlu(op, (ushort)cpu._registers[op >> 9 & 7], (ushort)(op & 0x3f), 0);
-        return pc;
-    }
-
-    /// <summary>r op= rs</summary>
-    private static uint AluRegister(UnspCpu cpu, ushort op, uint pc)
-    {
-        cpu.ExecuteAlu(op, (ushort)cpu._registers[op >> 9 & 7], (ushort)cpu._registers[op & 7], 0);
-        return pc;
-    }
-
-    private static uint AluImmediate16(UnspCpu cpu, ushort op, uint pc)
-    {
-        return cpu.ExecuteAluImmediate16(op, pc);
-    }
-
-    private static uint AluDirect16(UnspCpu cpu, ushort op, uint pc)
-    {
-        return cpu.ExecuteAluDirect16(op, pc);
-    }
-
-    private static uint AluStoreDirect16(UnspCpu cpu, ushort op, uint pc)
-    {
-        return cpu.ExecuteAluStoreDirect16(op, pc);
-    }
-
-    private static uint AluIndirect(UnspCpu cpu, ushort op, uint pc)
-    {
-        return cpu.ExecuteAluIndirect(op, pc);
-    }
-
-    private static uint AluDirect6(UnspCpu cpu, ushort op, uint pc)
-    {
-        return cpu.ExecuteAluDirect6(op, pc);
-    }
+    // ALU forms with the operation read from opcode bits 15-12. The defined
+    // operations have constant-operation handlers (UnspCpu.AluHandlers.cs);
+    // these serve the undefined codes 5 and 7, which have no effect.
+    private static uint AluBpOffset(UnspCpu cpu, ushort op, uint pc) => cpu.ExecuteAluBpOffset(op, pc, (ushort)(op >> 12));
+    private static uint AluImmediate6(UnspCpu cpu, ushort op, uint pc) => cpu.ExecuteAluImmediate6(op, pc, (ushort)(op >> 12));
+    private static uint AluRegister(UnspCpu cpu, ushort op, uint pc) => cpu.ExecuteAluRegister(op, pc, (ushort)(op >> 12));
+    private static uint AluImmediate16(UnspCpu cpu, ushort op, uint pc) => cpu.ExecuteAluImmediate16(op, pc, (ushort)(op >> 12));
+    private static uint AluDirect16(UnspCpu cpu, ushort op, uint pc) => cpu.ExecuteAluDirect16(op, pc, (ushort)(op >> 12));
+    private static uint AluStoreDirect16(UnspCpu cpu, ushort op, uint pc) => cpu.ExecuteAluStoreDirect16(op, pc, (ushort)(op >> 12));
+    private static uint AluIndirect(UnspCpu cpu, ushort op, uint pc) => cpu.ExecuteAluIndirect(op, pc, (ushort)(op >> 12));
+    private static uint AluDirect6(UnspCpu cpu, ushort op, uint pc) => cpu.ExecuteAluDirect6(op, pc, (ushort)(op >> 12));
 
     private static uint BitGroupOnRegisters(UnspCpu cpu, ushort op, uint pc)
     {
@@ -164,30 +132,5 @@ public sealed partial class UnspCpu
         cpu.SetRegisterProgramCounter(pc);
         cpu.execute_extended_operation(0xff80, extension);
         return cpu.RegisterProgramCounter;
-    }
-
-    /// <summary>Ra op= Rb over R0-R15, neither of them SR or PC</summary>
-    private static uint ExtendedRegister(UnspCpu cpu, ushort extension, uint pc)
-    {
-        int ra = (extension >> 9 & 7) | (extension >> 5 & 8);
-        ushort left = (ushort)cpu._registers[ra];
-        uint result = 0;
-        if (cpu.do_basic_alu_ops((ushort)(extension >> 12), ref result, left, (ushort)cpu._registers[extension & 15], left, true))
-        {
-            cpu._registers[ra] = (ushort)result;
-        }
-        return pc;
-    }
-
-    /// <summary>Rx op= imm6 for Rx in R8-R15</summary>
-    private static uint ExtendedImmediate6(UnspCpu cpu, ushort extension, uint pc)
-    {
-        int rx = (extension >> 9 & 7) + 8;
-        uint result = 0;
-        if (cpu.do_basic_alu_ops((ushort)(extension >> 12), ref result, (ushort)cpu._registers[rx], (ushort)(extension & 0x3f), 0, true))
-        {
-            cpu._registers[rx] = (ushort)result;
-        }
-        return pc;
     }
 }
