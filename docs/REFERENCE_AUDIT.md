@@ -1,5 +1,7 @@
 # Implementation provenance
 
+For what each subsystem rests on and what remains unverified, see [hardware model status](HARDWARE_STATUS.md).
+
 The managed core was ported against a standalone C++ implementation derived from MAME. Source headers retain the original component attribution; full applicable notices are in `THIRD_PARTY_NOTICES.md`. Original C++ filenames in source comments record provenance and are not build dependencies. MAME reference revision: `ef4b85092f1b3709ddca0ee74ce5cc5de5d2793e`.
 
 Reference-derived helpers and arguments that were inactive in C++ are retained where appropriate. Future removals should check their original contracts rather than assuming an unused managed argument is a missing port.

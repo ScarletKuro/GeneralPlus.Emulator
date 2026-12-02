@@ -1,0 +1,38 @@
+# Hardware model status
+
+What each part of the GPL951xx model rests on, how it is checked, and what is not yet established. No part of the model has been measured against physical hardware; "verified" below means checked against the stated reference, not against silicon. Provenance and licensing details are in [the reference audit](REFERENCE_AUDIT.md).
+
+Sources, in the order this project trusts them: the GPL95101UA datasheet and `GPL951_Body.h`, the unSP Programmer's Guide, observed firmware behaviour (what every tested game writes and expects), and MAME's GPL951xx and SPG2xx drivers. MAME is a reference implementation, not a specification; several of its values (a 48 MHz clock, a zero PLL reset value) were guesses that firmware contradicts.
+
+## Status by subsystem
+
+| Subsystem | Basis | Checked by | Not established |
+|---|---|---|---|
+| CPU instruction semantics | MAME u'nSP core, ported and extended | Every opcode and extension word against the C++ reference fixture; synthetic unit tests | The fixture differs at opcode `d1c0` (store to `[imm6]`, bus contents) since before the current timing model; not yet investigated |
+| Instruction timing | unSP Programmer's Guide 6.1, 6.3 and Appendix D | Synthetic cycle tests per form and dependency rule | Appendix D gives RETF/RETI 2 cycles (nested RETI 3); the guide's main tables give 6/7. Appendix D is used throughout |
+| Clocks | Datasheet 5.3 (8 MHz oscillator, 96 MHz PLL, 32768 Hz, divider to 1/128) and `GPL951_Body.h` | Every observed firmware (Chiikawa, Kenshi no Michi, Monster Ball, Punirune) selects `PLL_Sel` 24 and the fast PLL: 96 MHz, one of the three system clock options the datasheet lists | `PLL_Sel` × 4 MHz is inferred from the datasheet's 4 MHz PLL steps, not read from a register table. Reset value assumed 24. PLL lock time and oscillator start-up are not modelled |
+| Instruction fetch and I-cache | Datasheet: 8 KB I-cache in front of XIP SPI flash; `P_Cache_Ctrl` (0x7819) | Every probed game (Chiikawa, Punirune, Mecha Nage! Monster Ball, Arcade Classics Tetris, Sumikko Gurashi DX) writes `0x000D`: cache on, 4 KB setting, no burst | Fetches are modelled as cache hits. Line size, replacement and miss penalty are undocumented, so misses (first execution of large code paths) cost nothing. Hot loops fit in the cache, so steady-state speed is unaffected. `P_Cache_HitRate` (0x781A) returns its stored word; no tested game reads it |
+| Interrupts | `GPL951_Body.h`, MAME | Synthetic tests; whole-ROM traces | Entry costs 4 cycles (nested IRQ 5) from the timing model; not measured |
+| Timers and timebases | `GPL951_Body.h`, MAME | Batched versus per-instruction tests; whole-ROM traces | Timer sources follow the selected system clock; crystal timebases follow elapsed time |
+| Event scheduling and loop fast-forward | Exact by construction: peripheral state changes only at edges and register writes | Batched versus stepped execution tests; bit-identical whole-ROM traces | None known: these are not approximations of the hardware |
+| CPU WAIT, HALT and sleep | `GPL951_Body.h` keys | Firmware power and wake tests | — |
+| Display timing | Provisional | Firmware runs and polls blanking correctly | 30 Hz frame and a blank over the final 10% of the frame are provisional; TFT pixel-clock and porch registers are not decoded |
+| PPU rendering | MAME SPG2xx/GPL951xx renderer | C++ video fixture (446 scenes and scanlines, RGB555 tables); traces hash frames | — |
+| External I80 LCD | MAME `unknown_bftetris_lcdc` | Arcade board runs | — |
+| Sound processor | MAME SPG2xx audio | C++ sound fixture; traces hash audio | ADPCM36 coefficients partly provisional; A1800 decoding not implemented |
+| DAC and FIFOs | MAME | Traces hash audio | — |
+| RTC | Firmware behaviour, MAME | Persistence, resume and activity tests | — |
+| SPI flash and controller | MAME, flash datasheets | Save and persistence tests | SPI clock selection (`P_PLL_Sel` bits 13-9) and exact transfer timing are not modelled |
+| ADC | MAME register descriptions, firmware arithmetic | Battery measurement checks | Bounded electrical model at 3 V; no discharge |
+| DMA | MAME | Hardware tests | Transfer duration is not modelled (completes at once) |
+| Watchdog | — | — | Not modelled; `P_WatchDog_Clear` writes have no effect |
+
+## How the model is checked
+
+- **Unit and regression tests** (`tests/`) build synthetic instruction sequences, register patterns and archives in code.
+- **Reference fixtures** from the standalone C++ implementation compare every CPU opcode, renderer scenes, sound and hardware behaviour. Their cycle counts predate the documented timing model, so CPU comparisons check semantics; timing has its own synthetic tests.
+- **Whole-ROM traces** (`tool/GeneralPlus.GameTrace`, `scripts/trace-roms.ps1`) fingerprint RAM, frames, audio and time once per emulated second. Performance and structural changes must leave every trace identical.
+
+## Adding to this list
+
+A hardware change should name its source. Behaviour taken from firmware observation, inference or a guess should say so here, under "Not established", until it is checked against documentation or hardware.
