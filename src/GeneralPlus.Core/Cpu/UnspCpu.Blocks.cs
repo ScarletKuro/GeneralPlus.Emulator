@@ -157,7 +157,10 @@ public sealed unsafe partial class UnspCpu
         InstructionForm form = ClassifyInstruction(op);
         bool simple = form is InstructionForm.Jump or InstructionForm.AluBpOffset or InstructionForm.AluImmediate6
             or InstructionForm.AluRegister or InstructionForm.AluImmediate16 or InstructionForm.AluDirect16
-            or InstructionForm.AluStoreDirect16 or InstructionForm.AluIndirect or InstructionForm.AluDirect6;
+            or InstructionForm.AluStoreDirect16 or InstructionForm.AluIndirect or InstructionForm.AluDirect6
+            // Control group 0: DS moves, FR reads and MUL change registers
+            // only. FR writes change the register bank and interrupt state.
+            || (form == InstructionForm.ControlGroup && ((op >> 6) & 7) == 0 && (op & 0xf1f8) != 0xf038);
         InstructionTiming timing = BaseTimings[op];
         if (!simple || op == 0xff80 || UsesProgramCounterRegisters(op) || timing.Cycles == 0
             || timing.Has(TimingTraits.Flush) || timing.Has(TimingTraits.TargetFetch))
