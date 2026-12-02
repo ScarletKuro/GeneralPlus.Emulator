@@ -31,7 +31,7 @@ namespace GeneralPlus.Core.Cpu;
 /// ROM. The checks then run as after any instruction.
 /// </para>
 /// </remarks>
-public sealed unsafe partial class UnspCpu
+public sealed partial class UnspCpu
 {
     private const int BlockCacheSize = 4096;
     private const int MaximumBlockLength = 32;
@@ -173,7 +173,19 @@ public sealed unsafe partial class UnspCpu
         }
 
         uint access = BlockInstructionAccess(op, form);
-        instruction.Handler = InstructionHandlers[op];
+        instruction.Kind = form switch
+        {
+            InstructionForm.AluBpOffset => BlockInstructionKind.AluBpOffset,
+            InstructionForm.AluImmediate6 => BlockInstructionKind.AluImmediate6,
+            InstructionForm.AluRegister => BlockInstructionKind.AluRegister,
+            InstructionForm.AluImmediate16 => BlockInstructionKind.AluImmediate16,
+            InstructionForm.AluDirect16 => BlockInstructionKind.AluDirect16,
+            InstructionForm.AluStoreDirect16 => BlockInstructionKind.AluStoreDirect16,
+            InstructionForm.AluIndirect => BlockInstructionKind.AluIndirect,
+            InstructionForm.AluDirect6 => BlockInstructionKind.AluDirect6,
+            InstructionForm.Jump => BlockInstructionKind.Jump,
+            _ => BlockInstructionKind.ControlGroup0
+        };
         instruction.Opcode = op;
         instruction.HandlerOffset = 1;
         instruction.Cycles = timing.Cycles;
@@ -195,12 +207,12 @@ public sealed unsafe partial class UnspCpu
     {
         instruction = default;
         InstructionTiming timing = ExtendedTimings[extension];
-        if (!IsSpecializedExtension(extension, out _) || timing.Cycles == 0
+        if (!IsSpecializedExtension(extension, out bool register) || timing.Cycles == 0
             || timing.Has(TimingTraits.Flush) || timing.Has(TimingTraits.TargetFetch))
         {
             return false;
         }
-        instruction.Handler = ExtendedHandlers[extension];
+        instruction.Kind = register ? BlockInstructionKind.ExtendedRegister : BlockInstructionKind.ExtendedImmediate6;
         instruction.Opcode = extension;
         instruction.HandlerOffset = 2;
         instruction.Cycles = timing.Cycles;
@@ -294,7 +306,7 @@ public sealed unsafe partial class UnspCpu
                 uint older = index == 0 ? entryOlder : entryPrevious;
                 cycles += Stalls(in instruction, previous, older);
             }
-            pc = instruction.Handler(this, instruction.Opcode, (pc + instruction.HandlerOffset) & ProgramCounterMask);
+            pc = ExecuteBlockInstruction(in instruction, (pc + instruction.HandlerOffset) & ProgramCounterMask);
             PendingCycles += cycles;
             index++;
             if (_busAccess)

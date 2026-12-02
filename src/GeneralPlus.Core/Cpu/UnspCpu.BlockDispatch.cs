@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Runtime.CompilerServices;
+
+namespace GeneralPlus.Core.Cpu;
+
+/// <summary>
+/// Block instruction dispatch: one case per instruction form, calling the
+/// form's shared body (UnspCpu.Dispatch.cs) with the operation from the
+/// opcode or extension word, as the generic per-form handlers do.
+/// </summary>
+/// <remarks>
+/// A switch rather than function pointers: WebAssembly compiles it into a jump
+/// table and the bodies are inlined, while its indirect calls are costly
+/// (Tetris under WebAssembly: 27.4 to 23.3 ns per instruction). A case per
+/// form and operation, with the operation as a constant, makes the executor
+/// too large for the desktop compilers (30-40% slower) without helping Tetris
+/// under WebAssembly, so the operation stays a value.
+/// </remarks>
+public sealed partial class UnspCpu
+{
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private uint ExecuteBlockInstruction(in DecodedInstruction instruction, uint pc)
+    {
+        ushort op = instruction.Opcode;
+        ushort operation = (ushort)(op >> 12);
+        switch (instruction.Kind)
+        {
+            case BlockInstructionKind.AluBpOffset:
+                return ExecuteAluBpOffset(op, pc, operation);
+            case BlockInstructionKind.AluImmediate6:
+                return ExecuteAluImmediate6(op, pc, operation);
+            case BlockInstructionKind.AluRegister:
+                return ExecuteAluRegister(op, pc, operation);
+            case BlockInstructionKind.AluImmediate16:
+                return ExecuteAluImmediate16(op, pc, operation);
+            case BlockInstructionKind.AluDirect16:
+                return ExecuteAluDirect16(op, pc, operation);
+            case BlockInstructionKind.AluStoreDirect16:
+                return ExecuteAluStoreDirect16(op, pc, operation);
+            case BlockInstructionKind.AluIndirect:
+                return ExecuteAluIndirect(op, pc, operation);
+            case BlockInstructionKind.AluDirect6:
+                return ExecuteAluDirect6(op, pc, operation);
+            case BlockInstructionKind.Jump:
+                return ExecuteJump(op, pc);
+            case BlockInstructionKind.ControlGroup0:
+                execute_fxxx_000_group(op);
+                return pc;
+            case BlockInstructionKind.ExtendedRegister:
+                return ExecuteExtendedRegister(op, pc, operation);
+            default:
+                return ExecuteExtendedImmediate6(op, pc, operation);
+        }
+    }
+}

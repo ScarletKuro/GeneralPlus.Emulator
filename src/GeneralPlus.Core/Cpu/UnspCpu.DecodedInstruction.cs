@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 namespace GeneralPlus.Core.Cpu;
 
-public sealed unsafe partial class UnspCpu
+public sealed partial class UnspCpu
 {
     /// <summary>One instruction of a decoded block, with its timing resolved.</summary>
     private struct DecodedInstruction
     {
-        public delegate*<UnspCpu, ushort, uint, uint> Handler;
+        /// <summary>Selects the handler body in UnspCpu.BlockDispatch.cs.</summary>
+        public BlockInstructionKind Kind;
 
         /// <summary>
         /// Cycles including dependency stalls on earlier instructions of the
