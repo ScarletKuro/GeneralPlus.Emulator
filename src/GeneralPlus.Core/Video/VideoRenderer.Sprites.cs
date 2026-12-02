@@ -14,8 +14,8 @@ public sealed partial class VideoRenderer
     private const int Priorities = 4;
 
     // Sprites of the current frame render, by priority in sprite order.
-    private readonly PreparedSprite[] _framePrepared = new PreparedSprite[Priorities * SpriteCount];
-    private readonly int[] _framePreparedCount = new int[Priorities];
+    private readonly PreparedSprite[] _framePrepared = new PreparedSprite[SpriteCount];
+    private readonly int[] _framePreparedStart = new int[Priorities + 1];
 
     public void DrawSprites(
         bool readFromChipSelect,
@@ -56,26 +56,31 @@ public sealed partial class VideoRenderer
     /// <summary>Prepare every drawable sprite of a frame, by priority in sprite order.</summary>
     private void PrepareFrameSprites(int extendedMode, uint paletteBank, bool highResolution, ReadOnlySpan<ushort> sprites)
     {
-        Array.Clear(_framePreparedCount);
+        // Each slot belongs to one priority, so all groups together contain
+        // at most SpriteCount sprites. Keep them in consecutive slices.
+        int count = 0;
         int limit = SpriteLimit();
         for (int priority = 0; priority < Priorities; priority++)
         {
+            _framePreparedStart[priority] = count;
             for (int index = 0; index < limit; index++)
             {
                 if (TryPrepareSprite(extendedMode, paletteBank, highResolution, priority, index * 4, sprites,
                     out PreparedSprite sprite))
                 {
-                    _framePrepared[priority * SpriteCount + _framePreparedCount[priority]++] = sprite;
+                    _framePrepared[count++] = sprite;
                 }
             }
         }
+        _framePreparedStart[Priorities] = count;
     }
 
     /// <summary>Draw one scanline of the frame's prepared sprites of a priority.</summary>
     private void DrawFrameSprites(int priority, bool readFromChipSelect, uint scanline, uint graphics,
         ReadOnlySpan<ushort> palette)
     {
-        ReadOnlySpan<PreparedSprite> prepared = _framePrepared.AsSpan(priority * SpriteCount, _framePreparedCount[priority]);
+        int start = _framePreparedStart[priority];
+        ReadOnlySpan<PreparedSprite> prepared = _framePrepared.AsSpan(start, _framePreparedStart[priority + 1] - start);
         foreach (ref readonly PreparedSprite sprite in prepared)
         {
             DrawSpriteLine(in sprite, readFromChipSelect, scanline, graphics, palette);

@@ -6,8 +6,9 @@ namespace GeneralPlus.Core.Video;
 public sealed partial class VideoRenderer
 {
     private readonly Func<uint, ushort> _read;
-    private readonly uint[] _rgb555 = new uint[0x8000];
-    private readonly uint[] _currentColors = new uint[0x8000];
+    private static readonly uint[] Rgb555 = CreateRgb555();
+    private uint[] _currentColors = Rgb555;
+    private uint[]? _adjustedColors;
     private readonly uint[] _verticalLines = new uint[480];
     private readonly ushort[] _line = new ushort[640];
     private ushort _increment;
@@ -33,15 +34,20 @@ public sealed partial class VideoRenderer
         _read = read;
         ReadCpu = read;
         ReadChipSelect = read;
-        for (uint color = 0; color < _rgb555.Length; color++)
+        Reset();
+    }
+
+    private static uint[] CreateRgb555()
+    {
+        var colors = new uint[0x8000];
+        for (uint color = 0; color < colors.Length; color++)
         {
             uint red = Expand5((color >> 10) & 31);
             uint green = Expand5((color >> 5) & 31);
             uint blue = Expand5(color & 31);
-            _rgb555[color] = (red << 16) | (green << 8) | blue;
+            colors[color] = (red << 16) | (green << 8) | blue;
         }
-
-        Reset();
+        return colors;
     }
 
     public void Reset()
@@ -239,11 +245,21 @@ public sealed partial class VideoRenderer
             return;
         }
 
+        // The unadjusted table is immutable and shared by every renderer.
+        // Allocate a private table only when this instance needs color effects.
+        if (_fade == 0 && (_saturation & 255) == 0x20)
+        {
+            _currentColors = Rgb555;
+            _colorsDirty = false;
+            return;
+        }
+        _currentColors = _adjustedColors ??= new uint[Rgb555.Length];
+
         const float toFloat = 1.0f / 255.0f;
         float saturation = (255 - (_saturation & 255)) / 223.0f;
-        for (int i = 0; i < _rgb555.Length; i++)
+        for (int i = 0; i < Rgb555.Length; i++)
         {
-            uint source = _rgb555[i];
+            uint source = Rgb555[i];
             if ((_saturation & 255) != 0x20)
             {
                 float red = (byte)(source >> 16) * toFloat;
