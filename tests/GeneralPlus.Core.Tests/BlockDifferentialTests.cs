@@ -1,0 +1,245 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Cpu;
+using Xunit;
+
+namespace GeneralPlus.Core.Tests;
+
+/// <summary>
+/// Randomized comparison of block execution against instruction-by-instruction
+/// execution: random code, registers, cycle budgets, interrupt lines and
+/// register accesses must give identical machine-visible results.
+/// </summary>
+public sealed class BlockDifferentialTests
+{
+    private const int MemoryWords = 0x400000;
+    private const uint CodeStart = 0x8000;
+    private const uint CodeEnd = 0x8fe0;
+
+    [Theory]
+    [MemberData(nameof(Seeds))]
+    public void BlocksMatchInstructionByInstructionExecution(int seed)
+    {
+        ushort[] code = CreateMemory(seed);
+        var blockRun = new Run(code, seed);
+        var reference = new Run(code, seed);
+
+        blockRun.Execute(singleStep: false);
+        reference.Execute(singleStep: true);
+
+        int mismatch = FirstMismatch(reference.Log, blockRun.Log);
+        Assert.True(mismatch < 0, mismatch < 0 ? "" : $"Seed {seed}: event {mismatch} differs: expected [{Entry(reference.Log, mismatch - 1)}] then [{Entry(reference.Log, mismatch)}], blocks gave [{Entry(blockRun.Log, mismatch)}].");
+        Assert.True(reference.Cpu.State.Matches(blockRun.Cpu.State),
+            $"Seed {seed}: CPU state differs: {Difference(reference.Cpu.State, blockRun.Cpu.State)}");
+        Assert.Equal(reference.Cpu.InstructionCount, blockRun.Cpu.InstructionCount);
+        Assert.Equal(reference.Cpu.PendingCycles, blockRun.Cpu.PendingCycles);
+        Assert.Equal(reference.Cpu.ProgramCounter, blockRun.Cpu.ProgramCounter);
+        Assert.True(reference.Memory.AsSpan().SequenceEqual(blockRun.Memory), $"Seed {seed}: memory differs.");
+    }
+
+    private static int FirstMismatch(List<string> expected, List<string> actual)
+    {
+        for (int index = 0; index < Math.Max(expected.Count, actual.Count); index++)
+        {
+            if (index >= expected.Count || index >= actual.Count || expected[index] != actual[index])
+            {
+                return index;
+            }
+        }
+        return -1;
+    }
+
+    private static string Entry(List<string> log, int index)
+    {
+        return index >= 0 && index < log.Count ? log[index] : "(none)";
+    }
+
+    /// <summary>The first differing state field, as reference vs block value.</summary>
+    private static string Difference(CpuState reference, CpuState blocks)
+    {
+        for (int register = 0; register < reference.Registers.Length; register++)
+        {
+            if (reference.Registers[register] != blocks.Registers[register])
+            {
+                return $"R{register} {reference.Registers[register]:x} vs {blocks.Registers[register]:x}";
+            }
+        }
+        foreach (System.Reflection.FieldInfo field in typeof(CpuState).GetFields())
+        {
+            object? expected = field.GetValue(reference);
+            object? actual = field.GetValue(blocks);
+            if (!Equals(expected, actual))
+            {
+                return $"{field.Name} {expected:x} vs {actual:x}";
+            }
+        }
+        return "secondary bank";
+    }
+
+    public static TheoryData<int> Seeds()
+    {
+        var seeds = new TheoryData<int>();
+        for (int seed = 1; seed <= 64; seed++)
+        {
+            seeds.Add(seed);
+        }
+        return seeds;
+    }
+
+    /// <summary>
+    /// Boot ROM words: mostly instructions blocks can hold, with FR writes
+    /// (bank and interrupt changes, which end blocks) mixed in, and interrupt
+    /// vectors pointing back into the code.
+    /// </summary>
+    private static ushort[] CreateMemory(int seed)
+    {
+        var random = new Random(seed);
+        var blockOpcodes = new List<ushort>();
+        for (int opcode = 0; opcode < 0x10000; opcode++)
+        {
+            if (UnspCpu.TryGetBlockAccess((ushort)opcode, out _))
+            {
+                blockOpcodes.Add((ushort)opcode);
+            }
+        }
+        var memory = new ushort[MemoryWords];
+        for (uint address = CodeStart; address < CodeEnd; address++)
+        {
+            int choice = random.Next(100);
+            memory[address] = choice switch
+            {
+                < 3 => (ushort)(0xf038 | random.Next(6)), // fr = r0-r5
+                // reti: interrupt sampling waits one instruction after it.
+                < 4 => 0x9a98,
+                // Every word is executable: jumps and vectors may land on what
+                // another instruction uses as its operand.
+                _ => blockOpcodes[random.Next(blockOpcodes.Count)]
+            };
+        }
+        // RAM words double as return addresses and SR values for reti: code
+        // addresses with clear code-segment bits.
+        for (uint address = 0; address < 0x7000; address++)
+        {
+            memory[address] = (ushort)(CodeStart + (random.Next(0x3f) << 6));
+        }
+        for (uint vector = 0xfff0; vector <= 0xffff; vector++)
+        {
+            memory[vector] = (ushort)(CodeStart + random.Next(0x400));
+        }
+        return memory;
+    }
+
+    private sealed class Run : ICpuHost
+    {
+        private const int Callbacks = 400;
+        private readonly Random _random;
+        private int _remaining = Callbacks;
+
+        public Run(ushort[] code, int seed)
+        {
+            Memory = (ushort[])code.Clone();
+            _random = new Random(seed * 7919);
+            Cpu = new UnspCpu(Read, Write);
+            Cpu.MapDirectMemory(Memory, []);
+            Cpu.Reset();
+            for (int register = 0; register < 6; register++)
+            {
+                Cpu.State.Registers[register] = (uint)_random.Next(0x10000);
+            }
+            Cpu.SetProgramCounter(CodeStart + (uint)_random.Next(0x100));
+            Cpu.EventCycleBudget = _random.Next(1, 64);
+        }
+
+        public UnspCpu Cpu { get; }
+
+        public ushort[] Memory { get; }
+
+        public List<string> Log { get; } = [];
+
+        public bool Stopped { get; private set; }
+
+        public void Execute(bool singleStep)
+        {
+            Cpu.BeginExecution();
+            try
+            {
+                while (!Stopped)
+                {
+                    Cpu.Run(this, observeLoops: false, singleStep ? 1 : int.MaxValue);
+                }
+            }
+            catch (NotSupportedException exception)
+            {
+                // Random code may reach an unimplemented opcode; both runs must
+                // reach it at the same point.
+                Log.Add($"unsupported {Cpu.InstructionCount}: {exception.Message}");
+            }
+            Cpu.EndExecution();
+        }
+
+        private ushort Read(uint address)
+        {
+            return Memory[address & 0x3fffff];
+        }
+
+        private void Write(uint address, ushort value)
+        {
+            address &= 0x3fffff;
+            if (address >= 0x8000)
+            {
+                // As the machine bus: the boot ROM and flash are not CPU-writable.
+                return;
+            }
+            Memory[address] = value;
+            if (address is >= 0x7000 and < 0x8000)
+            {
+                // Like a register write that reschedules the next edge and
+                // changes an interrupt source.
+                Cpu.EventCycleBudget = Cpu.PendingCycles + _random.Next(1, 40);
+                Log.Add($"write {address:x4} {Cpu.PendingCycles} {Cpu.EventCycleBudget}");
+                Cpu.SetInterruptLine(_random.Next(1, 9), _random.Next(4) == 0);
+            }
+        }
+
+        void ICpuHost.OnCycleBudgetReached()
+        {
+            Log.Add($"edge {Cpu.InstructionCount} {Cpu.PendingCycles} {Cpu.ProgramCounter:x6} {RegisterHash()}");
+            // As the scheduler: pending cycles become machine time, then the
+            // next edge sets a new budget and may change interrupt lines.
+            Cpu.PendingCycles = 0;
+            Cpu.EventCycleBudget = _random.Next(1, 120);
+            if (_random.Next(3) == 0)
+            {
+                Cpu.SetInterruptLine(_random.Next(0, 9), _random.Next(2) == 0);
+            }
+            if (--_remaining == 0)
+            {
+                Stopped = true;
+                Cpu.StopRequested = true;
+            }
+        }
+
+        private string RegisterHash()
+        {
+            Cpu.WriteProgramCounterRegisters();
+            return string.Join(",", Cpu.State.Registers.Select(value => value.ToString("x")));
+        }
+
+        void ICpuHost.OnClockChanged()
+        {
+            Log.Add("clock");
+        }
+
+        void ICpuHost.OnInterruptEntered(int entryCycles)
+        {
+            Log.Add($"interrupt {Cpu.InstructionCount} {entryCycles}");
+        }
+
+        void ICpuHost.ObserveLoopInstruction(int cycles, int entryCycles, ulong romInstruction)
+        {
+        }
+
+        void ICpuHost.OnEmptyBootRegion(uint address)
+        {
+        }
+    }
+}
