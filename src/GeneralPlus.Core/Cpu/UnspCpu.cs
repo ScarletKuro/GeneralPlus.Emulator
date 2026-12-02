@@ -77,7 +77,8 @@ public sealed partial class UnspCpu
         _registers = _state.Registers;
     }
 
-    public uint ProgramCounter => ((_registers[REG_SR] & 63) << 16) | _registers[REG_PC];
+    /// <summary>The program counter held in the PC register and the SR code-segment bits.</summary>
+    private uint RegisterProgramCounter => ((_registers[REG_SR] & 63) << 16) | _registers[REG_PC];
 
     /// <summary>Address of the most recently executed instruction.</summary>
     internal uint InstructionAddress { get; private set; }
@@ -91,7 +92,7 @@ public sealed partial class UnspCpu
     /// <summary>Whether interrupt sampling is deferred after a return from interrupt.</summary>
     internal bool DefersInterruptSample => _deferInterruptSample;
 
-    public void SetProgramCounter(uint value)
+    private void SetRegisterProgramCounter(uint value)
     {
         _registers[REG_PC] = value & 65535;
         _registers[REG_SR] = (_registers[REG_SR] & 0xffc0) | ((value >> 16) & 63);
@@ -99,12 +100,12 @@ public sealed partial class UnspCpu
 
     private void add_lpc(int n)
     {
-        SetProgramCounter(unchecked(ProgramCounter + (uint)n));
+        SetRegisterProgramCounter(unchecked(RegisterProgramCounter + (uint)n));
     }
 
     private void add_lpc(uint n)
     {
-        SetProgramCounter(unchecked(ProgramCounter + n));
+        SetRegisterProgramCounter(unchecked(RegisterProgramCounter + n));
     }
 
     private uint LongRegister(int r)
@@ -190,11 +191,22 @@ public sealed partial class UnspCpu
             Priority = 8,
             DivisionBit = uint.MaxValue
         };
+        if (_executing)
+        {
+            ReadProgramCounterRegisters();
+        }
     }
 
     public int Step()
     {
-        return Step(sampleInterrupts: true);
+        if (_executing)
+        {
+            return Step(sampleInterrupts: true);
+        }
+        BeginExecution();
+        int cycles = Step(sampleInterrupts: true);
+        EndExecution();
+        return cycles;
     }
 
     internal int Step(bool sampleInterrupts)
@@ -207,7 +219,7 @@ public sealed partial class UnspCpu
         BackwardBranchTaken = false;
         // An exception leaves timing active; Reset clears it.
         _timingActive = true;
-        uint pc = ProgramCounter;
+        uint pc = _pc;
         InstructionAddress = pc;
         ushort op = ReadInstructionWord(pc);
         _instructionTiming = BaseTimings[op];
@@ -220,8 +232,18 @@ public sealed partial class UnspCpu
             _instructionTiming.Cycles = 3;
         }
         uint bankBefore = State.Bank;
-        SetProgramCounter(pc + 1);
-        execute_one(op);
+        _pc = (pc + 1) & ProgramCounterMask;
+        if (RegisterModeOpcodes[op])
+        {
+            // This opcode uses PC or SR as data: run it on current registers.
+            SetRegisterProgramCounter(_pc);
+            execute_one(op);
+            ReadProgramCounterRegisters();
+        }
+        else
+        {
+            execute_one(op);
+        }
         int cycles = FinishInstructionTiming(bankBefore);
         _timingActive = false;
         _deferInterruptSample = op == 0x9a98;
@@ -257,7 +279,7 @@ public sealed partial class UnspCpu
 
     private void unimplemented_opcode(ushort op)
     {
-        throw new NotSupportedException($"Unsupported opcode {op:x4} at word PC {ProgramCounter - 1:x6}");
+        throw new NotSupportedException($"Unsupported opcode {op:x4} at word PC {RegisterProgramCounter - 1:x6}");
     }
 
     private void unimplemented_opcode(ushort op, ushort extra)
@@ -956,7 +978,7 @@ public sealed partial class UnspCpu
             uint displacement = (uint)(op & 0x3f);
             bool backward = (op & 0x40) != 0;
             BackwardBranchTaken = backward;
-            add_lpc(backward ? 0 - displacement : displacement);
+            _pc = (_pc + (backward ? 0 - displacement : displacement)) & ProgramCounterMask;
         }
     }
 

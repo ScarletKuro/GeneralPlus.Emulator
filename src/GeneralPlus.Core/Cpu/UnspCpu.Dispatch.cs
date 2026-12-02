@@ -106,7 +106,7 @@ public sealed partial class UnspCpu
         {
             return InstructionForm.PopOrReturn;
         }
-        return op1 switch
+        InstructionForm form = op1 switch
         {
             0 => InstructionForm.AluBpOffset,
             1 => InstructionForm.AluImmediate6,
@@ -118,6 +118,56 @@ public sealed partial class UnspCpu
             7 => InstructionForm.AluDirect6,
             _ => InstructionForm.Other
         };
+        // The specialized ALU handlers work on the program counter field; forms
+        // that use SR or PC as an operand, target or pointer take the generic,
+        // register-based decoder.
+        bool usesRegisterB = form is InstructionForm.AluRegister or InstructionForm.AluImmediate16
+            or InstructionForm.AluDirect16 or InstructionForm.AluStoreDirect16 or InstructionForm.AluIndirect;
+        if (opa >= REG_SR || usesRegisterB && (op & 7) >= REG_SR)
+        {
+            return InstructionForm.Other;
+        }
+        return form;
+    }
+
+    // Opcodes that run on current PC and SR registers (see UnspCpu.ProgramCounter.cs).
+    private static readonly bool[] RegisterModeOpcodes = CreateRegisterModeTable();
+
+    private static bool[] CreateRegisterModeTable()
+    {
+        var table = new bool[65536];
+        for (int opcode = 0; opcode < table.Length; opcode++)
+        {
+            table[opcode] = UsesProgramCounterRegisters((ushort)opcode);
+        }
+        return table;
+    }
+
+    /// <summary>
+    /// Whether an opcode may read or write PC or SR as data, or move control
+    /// flow or the stack through registers. Only jumps, the specialized ALU
+    /// forms and group-0 control operations on R0-R5 provably do neither.
+    /// </summary>
+    private static bool UsesProgramCounterRegisters(ushort op)
+    {
+        InstructionForm form = ClassifyInstruction(op);
+        if (form is InstructionForm.Other or InstructionForm.Push or InstructionForm.PopOrReturn
+            or InstructionForm.BitGroup)
+        {
+            return true;
+        }
+        if (form != InstructionForm.ControlGroup)
+        {
+            return false;
+        }
+        // Group 0 (DS/FR moves, multiply) touches only the registers its fields
+        // name; ds = imm6 names none. The other control groups call, return,
+        // jump or use extended forms.
+        if (((op >> 6) & 7) != 0)
+        {
+            return true;
+        }
+        return (op & 0xffc0) != 0xfe00 && ((op >> 9 & 7) >= REG_SR || (op & 7) >= REG_SR);
     }
 
     /// <summary>r, [BP + imm6]</summary>
@@ -134,8 +184,7 @@ public sealed partial class UnspCpu
     private void ExecuteAluImmediate16<TOperation>(ushort op) where TOperation : struct, IAluOperation
     {
         ushort left = (ushort)_registers[op & 7];
-        ushort immediate = ReadInstructionWord();
-        add_lpc(1);
+        ushort immediate = FetchImmediate();
         ExecuteAlu<TOperation>(op, left, immediate, 0);
     }
 
@@ -144,8 +193,7 @@ public sealed partial class UnspCpu
     private void ExecuteAluDirect16<TOperation>(ushort op) where TOperation : struct, IAluOperation
     {
         ushort left = (ushort)_registers[op & 7];
-        uint address = ReadInstructionWord();
-        add_lpc(1);
+        uint address = FetchImmediate();
         ushort operand = TOperation.Code == 0xd ? (ushort)0 : Read16(address);
         ExecuteAlu<TOperation>(op, left, operand, address);
     }
@@ -156,8 +204,7 @@ public sealed partial class UnspCpu
     {
         ushort right = (ushort)_registers[op >> 9 & 7];
         ushort left = (ushort)_registers[op & 7];
-        uint address = ReadInstructionWord();
-        add_lpc(1);
+        uint address = FetchImmediate();
         uint result = 0;
         if (do_basic_alu_ops(TOperation.Code, ref result, left, right, address, (op >> 9 & 7) != 7))
         {

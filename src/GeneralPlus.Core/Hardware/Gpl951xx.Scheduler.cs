@@ -60,13 +60,21 @@ public sealed partial class Gpl951xx
     /// <summary>Execute one instruction and bring peripherals up to the current time.</summary>
     public void StepInstruction()
     {
-        if (Waiting || Sleeping)
+        Cpu.BeginExecution();
+        try
         {
-            AdvanceIdle(1000);
-            return;
+            if (Waiting || Sleeping)
+            {
+                AdvanceIdle(1000);
+                return;
+            }
+            ExecuteInstruction(skipIdleLoops: false);
+            SynchronizePeripherals();
         }
-        ExecuteInstruction(skipIdleLoops: false);
-        SynchronizePeripherals();
+        finally
+        {
+            Cpu.EndExecution();
+        }
     }
 
     /// <summary>Advance peripherals by master ticks without executing instructions.</summary>

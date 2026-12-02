@@ -100,6 +100,7 @@ public sealed partial class Gpl951xx
 
     private void StartLoopRecording()
     {
+        Cpu.WriteProgramCounterRegisters();
         Cpu.State.CopyTo(_loopStartState);
         _loopStartDefersInterrupts = Cpu.DefersInterruptSample;
         _loopStartEventTime = _nextVisibleEventTime;
@@ -122,6 +123,7 @@ public sealed partial class Gpl951xx
             // from both sides of it. Inconclusive: record the next iteration.
             return;
         }
+        Cpu.WriteProgramCounterRegisters();
         bool fixedPoint = _loopObserver.FixedPoint
             && _loopObserver.RestoredMemory(_memory)
             && Cpu.DefersInterruptSample == _loopStartDefersInterrupts

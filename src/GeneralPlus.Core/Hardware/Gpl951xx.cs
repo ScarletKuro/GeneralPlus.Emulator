@@ -172,19 +172,28 @@ public sealed partial class Gpl951xx
         Audio.Clear();
         // The frame boundary is a scheduled event, so peripheral time reaches
         // it exactly when the CPU crosses it.
-        while (Cycles < _nextFrame)
+        Cpu.BeginExecution();
+        try
         {
-            if (Waiting || Sleeping)
+            while (Cycles < _nextFrame)
             {
-                AdvanceIdle(_nextFrame - Cycles);
-                continue;
-            }
+                if (Waiting || Sleeping)
+                {
+                    AdvanceIdle(_nextFrame - Cycles);
+                    continue;
+                }
 
-            ExecuteInstruction(skipIdleLoops: true);
+                ExecuteInstruction(skipIdleLoops: true);
+            }
+            // Interrupt entry after the crossing instruction can leave cycles
+            // pending; the host observes the frame at the fully elapsed time.
+            SynchronizePeripherals();
         }
-        // Interrupt entry after the crossing instruction can leave cycles
-        // pending; the host observes the frame at the fully elapsed time.
-        SynchronizePeripherals();
+        finally
+        {
+            // The host sees architectural registers between frames.
+            Cpu.EndExecution();
+        }
 
         UpdateInterrupts();
         Render();

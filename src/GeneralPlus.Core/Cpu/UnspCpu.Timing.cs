@@ -36,7 +36,13 @@ public sealed partial class UnspCpu
         _interruptTimingActive = true;
         if (ignoreReturnDelay || !_deferInterruptSample)
         {
+            // Interrupt entry pushes PC and SR and loads the vector.
+            WriteProgramCounterRegisters();
             check_irqs();
+            if (_executing)
+            {
+                ReadProgramCounterRegisters();
+            }
         }
         _interruptTimingActive = false;
         State.CycleBudget -= _interruptCycles;
@@ -70,7 +76,7 @@ public sealed partial class UnspCpu
 
     private ushort ReadInstructionWord()
     {
-        return ReadInstructionWord(ProgramCounter);
+        return ReadInstructionWord(RegisterProgramCounter);
     }
 
     private ushort ReadInstructionWord(uint address)
@@ -151,7 +157,7 @@ public sealed partial class UnspCpu
         {
             // Appendix D includes a second program-memory access for taken
             // branches/register transfers. Charge it without speculative I/O.
-            AddMemoryWait(ProgramCounter, CpuMemoryAccess.Instruction);
+            AddMemoryWait(_pc, CpuMemoryAccess.Instruction);
         }
         int cycles = checked(timing.Cycles + stalls + _memoryWaits) + (branchTaken ? 3 : 0);
         if (branchTaken || timing.Has(TimingTraits.Flush))
