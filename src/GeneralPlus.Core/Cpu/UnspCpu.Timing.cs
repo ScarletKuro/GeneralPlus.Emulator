@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Independently implemented from Generalplus unSP Programmer's Guide v1.0,
 // sections 6.1/6.3 and Appendix D (unSP 2.0 cycle formulas).
+using System.Runtime.CompilerServices;
+
 namespace GeneralPlus.Core.Cpu;
 
 public sealed partial class UnspCpu
@@ -84,13 +86,30 @@ public sealed partial class UnspCpu
         return ReadInstructionWord(RegisterProgramCounter);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private ushort ReadInstructionWord(uint address)
     {
         AddMemoryWait(address, CpuMemoryAccess.Instruction);
         return ReadMemory(address);
     }
 
+    /// <summary>Charge memory-controller wait cycles for an access, when a wait model is configured.</summary>
+    /// <remarks>
+    /// The machine configures none, so this is a null check on every fetch and
+    /// data access. Ahead-of-time compilers do not inline the full charge, so it
+    /// lives out of line.
+    /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void AddMemoryWait(uint address, CpuMemoryAccess access)
+    {
+        if (MemoryWaitCycles is not null)
+        {
+            ChargeMemoryWait(address, access);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void ChargeMemoryWait(uint address, CpuMemoryAccess access)
     {
         Func<uint, CpuMemoryAccess, int>? memoryWaitCycles = MemoryWaitCycles;
         if (memoryWaitCycles is null || (!_executingInstructions && !_interruptTimingActive))
@@ -128,6 +147,7 @@ public sealed partial class UnspCpu
     /// back. Stalls overlap rather than add, except that multiplier results
     /// read right after the multiply wait two cycles.
     /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private int FinishInstructionTiming(uint bankBefore, uint programCounter)
     {
         ref readonly InstructionTiming timing = ref _instructionTiming;

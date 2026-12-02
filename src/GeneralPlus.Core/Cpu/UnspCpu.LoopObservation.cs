@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Runtime.CompilerServices;
+
 namespace GeneralPlus.Core.Cpu;
 
 /// <summary>
@@ -31,6 +33,7 @@ public sealed partial class UnspCpu
         Array.Fill(_mutedLoopTargets, uint.MaxValue);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool IsLoopMuted(uint target)
     {
         int slot = (int)(target % MutedLoopSlots);

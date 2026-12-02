@@ -3,6 +3,7 @@
 // Copyright Segher Boessenkool, Ryan Holtz, David Haywood.
 // See LICENSE and THIRD_PARTY_NOTICES.md at the repository root.
 using System.Numerics;
+using System.Runtime.CompilerServices;
 namespace GeneralPlus.Core.Cpu;
 
 public sealed partial class UnspCpu
@@ -110,6 +111,7 @@ public sealed partial class UnspCpu
         return ((_registers[REG_SR] << 6) & 0x3f0000) | _registers[r];
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private ushort Read16(uint a)
     {
         _instructionAccess |= AccessDataRead;
@@ -122,6 +124,7 @@ public sealed partial class UnspCpu
         return Read16((uint)a);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void Write16(uint a, uint v)
     {
         _instructionAccess |= AccessDataWrite;

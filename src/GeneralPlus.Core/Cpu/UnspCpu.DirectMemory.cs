@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Runtime.CompilerServices;
+
 namespace GeneralPlus.Core.Cpu;
 
 /// <summary>
@@ -37,6 +39,7 @@ public sealed partial class UnspCpu
     }
 
     /// <summary>Read a 22-bit word address, directly when the memory has no side effects.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private ushort ReadMemory(uint address)
     {
         // RAM below 0x7000 and the boot ROM at 0x8000-0x8fff are plain words.
@@ -54,6 +57,7 @@ public sealed partial class UnspCpu
     }
 
     /// <summary>Write a 22-bit word address, directly for RAM when permitted.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void WriteMemory(uint address, ushort value)
     {
         if (address < DirectRamLimit && DirectRamWrites && _directRam is ushort[] ram)
