@@ -11,7 +11,7 @@ Sources, in the order this project trusts them: the GPL95101UA datasheet and `GP
 | CPU instruction semantics | MAME u'nSP core, ported and extended | Every opcode and extension word against the C++ reference fixture; synthetic unit tests | Deliberate differences from the fixture: stores to `[imm6]` and extended stores to `[BP+imm6]` do not perform the reference's unused operand read (which could trigger read side effects in I/O); arithmetic shift right keeps 16-bit results where the reference stores a sign-extended 32-bit value; a few `ed`/`ef` forms differ only in that representation. Cycle fields predate the timing model |
 | Instruction timing | unSP Programmer's Guide 6.1, 6.3 and Appendix D | Synthetic cycle tests per form and dependency rule | Appendix D gives RETF/RETI 2 cycles (nested RETI 3); the guide's main tables give 6/7. Appendix D is used throughout |
 | Clocks | Datasheet 5.3 (8 MHz oscillator, 96 MHz PLL, 32768 Hz, divider to 1/128) and `GPL951_Body.h` | Every observed firmware (Chiikawa, Kenshi no Michi, Monster Ball, Punirune) selects `PLL_Sel` 24 and the fast PLL: 96 MHz, one of the three system clock options the datasheet lists | `PLL_Sel` × 4 MHz is inferred from the datasheet's 4 MHz PLL steps, not read from a register table. Reset value assumed 24. PLL lock time and oscillator start-up are not modelled |
-| Instruction fetch and I-cache | Datasheet: 8 KB I-cache in front of XIP SPI flash; `P_Cache_Ctrl` (0x7819) | Every probed game (Chiikawa, Punirune, Mecha Nage! Monster Ball, Arcade Classics Tetris, Sumikko Gurashi DX) writes `0x000D`: cache on, 4 KB setting, no burst | Fetches are modelled as cache hits. Line size, replacement and miss penalty are undocumented, so misses (first execution of large code paths) cost nothing. Hot loops fit in the cache, so steady-state speed is unaffected. `P_Cache_HitRate` (0x781A) returns its stored word; no tested game reads it |
+| Instruction fetch and I-cache | Datasheet: 8 KB I-cache in front of XIP SPI flash; `P_Cache_Ctrl` (0x7819) | Every probed game (Chiikawa, Punirune, Mecha Nage! Monster Ball, Arcade Classics Tetris, Sumikko Gurashi DX) writes `0x000D`: cache on, 4 KB setting, no burst | Fetches are modelled as cache hits; line size, replacement and miss penalty are undocumented. See [instruction cache bounds](#instruction-cache-bounds). `P_Cache_HitRate` (0x781A) returns its stored word; no tested game reads it |
 | Interrupts | `GPL951_Body.h`, MAME | Synthetic tests; whole-ROM traces | Entry costs 4 cycles (nested IRQ 5) from the timing model; not measured |
 | Timers and timebases | `GPL951_Body.h`, MAME | Batched versus per-instruction tests; whole-ROM traces | Timer sources follow the selected system clock; crystal timebases follow elapsed time |
 | Event scheduling and loop fast-forward | Exact by construction: peripheral state changes only at edges and register writes | Batched versus stepped execution tests; bit-identical whole-ROM traces | None known: these are not approximations of the hardware |
@@ -26,6 +26,23 @@ Sources, in the order this project trusts them: the GPL95101UA datasheet and `GP
 | ADC | MAME register descriptions, firmware arithmetic | Battery measurement checks | Bounded electrical model at 3 V; no discharge |
 | DMA | MAME | Hardware tests | Transfer duration is not modelled (completes at once) |
 | Watchdog | — | — | Not modelled; `P_WatchDog_Clear` writes have no effect |
+
+## Instruction cache bounds
+
+How much the unmodelled cache misses could matter was estimated rather than guessed.
+
+The boot code configures the SPI flash controller for execute-in-place as a quad-I/O read. It sets `P_SPIFC_Ctrl1` = `0x0028`: command on one line, address and data on four. `P_SPIFC_PARA` = `0x080F`, or `0x04A0` on the arcade boards, gives 8 or 4 dummy clocks and a mode byte. The boot code then scans the low bits of `P_SPIFC_TIMING` (0x7B49) from `0x0200` to `0x0207` and settles on `0x0207`. That looks like a sampling-delay calibration; the register's bits are undocumented. Refilling an 8-word line therefore takes roughly 50-56 SPI clocks, or about 50-110 CPU cycles depending on the undocumented SPI clock divider.
+
+Flash instruction fetches recorded from real games were replayed through candidate cache layouts: 8 KB and 4 KB; 4-, 8- and 16-word lines; direct-mapped, 2-way and 4-way. Taking 100 CPU cycles per miss:
+
+| Game | Hit rate, worst layout | Time lost, worst layout | Any 2-way layout |
+|---|---|---|---|
+| Arcade Classics Tetris (gameplay) | 99.935% | about 4% | under 0.01% |
+| Chiikawa | 98.6% | about 11% | about 0.1% |
+| Punirune | 99.96% | under 0.5% | about 0.2% |
+| Mecha Nage! Monster Ball | 99.996% | under 0.1% | under 0.1% |
+
+The model's instruction throughput is therefore at most about 11% higher than hardware's, and only if the cache is direct-mapped. With any set-associative layout the difference is negligible. Flash contention from the PPU, sound processor and DMA, which also read flash, is not included.
 
 ## How the model is checked
 
