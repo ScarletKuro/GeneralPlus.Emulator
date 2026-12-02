@@ -79,19 +79,29 @@ public sealed partial class UnspCpu
     /// <summary>Follows the group decode of execute_extended_operation.</summary>
     private static unsafe delegate*<UnspCpu, ushort, uint, uint> SelectExtendedHandler(ushort extension)
     {
-        int group = (extension & 0x01f0) >> 4;
-        int ra = ((extension >> 9) & 7) | ((extension >> 5) & 8);
-        int rb = extension & 15;
-        bool register = group is 0x00 or 0x10
-            && ra is not (REG_SR or REG_PC) && rb is not (REG_SR or REG_PC);
-        // Rx is R8-R15. Store has no immediate form.
-        bool immediate6 = group is >= 0x18 and <= 0x1b;
-        if (!register && !immediate6)
+        if (!IsSpecializedExtension(extension, out bool register))
         {
             return &ExtendedOnRegisters;
         }
         // The operation is extension bits 15-12.
         return SelectExtendedAluHandler(register, extension >> 12);
+    }
+
+    /// <summary>
+    /// Whether an extension word has a specialized handler: the register form
+    /// on registers other than SR and PC, or the IM6 form on R8-R15, with a
+    /// defined operation other than store. These access no memory.
+    /// </summary>
+    private static bool IsSpecializedExtension(ushort extension, out bool register)
+    {
+        int group = (extension & 0x01f0) >> 4;
+        int ra = ((extension >> 9) & 7) | ((extension >> 5) & 8);
+        int rb = extension & 15;
+        register = group is 0x00 or 0x10
+            && ra is not (REG_SR or REG_PC) && rb is not (REG_SR or REG_PC);
+        // Rx is R8-R15. Store has no immediate form.
+        bool immediate6 = group is >= 0x18 and <= 0x1b;
+        return (register || immediate6) && (extension >> 12) is not (0x5 or 0x7 or >= 0xd);
     }
 
     /// <summary>Register-mode opcodes run on current PC and SR registers.</summary>

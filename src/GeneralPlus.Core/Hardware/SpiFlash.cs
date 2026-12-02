@@ -9,6 +9,9 @@ public sealed partial class SpiFlash
     public const int Capacity = 0x800000;
     public const int MaximumCapacity = 0x2000000;
     private readonly byte[] _data;
+
+    /// <summary>Called after an erase, program or image load changes the flash contents.</summary>
+    internal Action? ContentsChanged { get; set; }
     private byte _command;
     private uint _position;
     private uint _address;
@@ -167,6 +170,7 @@ public sealed partial class SpiFlash
                 {
                     int start = (int)_address & ~(size - 1);
                     _data.AsSpan(start, size).Fill(255);
+                    ContentsChanged?.Invoke();
                 }
 
                 Dirty = true;
@@ -181,6 +185,7 @@ public sealed partial class SpiFlash
             if (_data.Length != 0)
             {
                 _data[_address] &= value;
+                ContentsChanged?.Invoke();
             }
 
             _address = (_address & ~255u) | ((_address + 1) & 255);

@@ -1,0 +1,320 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Runtime.CompilerServices;
+
+namespace GeneralPlus.Core.Cpu;
+
+/// <summary>
+/// Block execution: straight runs of simple instructions from read-only code
+/// are decoded once and then executed without the per-instruction checks of
+/// the run loop. The instruction-by-instruction path stays the reference and
+/// handles everything a block cannot.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A block holds specialized ALU forms and ends at a jump or at the first
+/// other instruction. Their memory accesses are fixed by the opcode, none
+/// changes the register bank, the interrupt state or the program counter
+/// other than by a final jump, so dependency stalls between instructions of
+/// the block are resolved when it is decoded. The first two instructions
+/// depend on the instructions before the block and are timed when it runs.
+/// </para>
+/// <para>
+/// Each instruction still adds its cycles and counts as it completes, so a
+/// hardware register access in the middle of a block sees the same machine
+/// time as instruction-by-instruction execution. What a block skips are the
+/// checks after each instruction: a clock change, the cycle budget, interrupt
+/// sampling and loop observation. Interrupt lines and clocks change only on
+/// hardware register accesses or at peripheral edges, and edges are reached
+/// only through the cycle budget. A block therefore starts only when its
+/// worst-case cycles stay inside the budget and no interrupt is acceptable,
+/// and it stops after any instruction that accessed the bus beyond RAM and
+/// ROM. The checks then run as after any instruction.
+/// </para>
+/// </remarks>
+public sealed unsafe partial class UnspCpu
+{
+    private const int BlockCacheSize = 4096;
+    private const int MaximumBlockLength = 32;
+
+    private readonly DecodedBlock?[] _blockCache = new DecodedBlock?[BlockCacheSize];
+
+    // Set by the memory paths that go through the bus; a block stops after
+    // the instruction that did so.
+    private bool _busAccess;
+
+    /// <summary>Forget decoded blocks: the code they were decoded from may have changed.</summary>
+    internal void InvalidateDecodedBlocks()
+    {
+        Array.Clear(_blockCache);
+    }
+
+    /// <summary>Whether a pending interrupt would be accepted after the next instruction.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private bool InterruptAcceptable()
+    {
+        uint pending = State.PendingInterrupts;
+        return pending != 0 && (pending & AcceptableInterruptLines()) != 0;
+    }
+
+    /// <summary>Whether blocks may run now: no wait-state model, loop recording or boot-region trap.</summary>
+    private bool BlocksAllowed
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => MemoryWaitCycles is null && !ObserveEveryInstruction && DirectRamWrites && !TrapEmptyBootRegion;
+    }
+
+    /// <summary>The block starting at an address, decoding it on first use; null where none can start.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private DecodedBlock? FindBlock(uint pc)
+    {
+        int slot = (int)(pc % BlockCacheSize);
+        DecodedBlock? block = _blockCache[slot];
+        if (block is null || block.Start != pc)
+        {
+            block = DecodeBlock(pc);
+            _blockCache[slot] = block;
+        }
+        return block.Instructions.Length == 0 ? null : block;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private DecodedBlock DecodeBlock(uint start)
+    {
+        uint regionEnd;
+        if (start - BootRomStart < BootRomEnd - BootRomStart && _directRam is not null)
+        {
+            regionEnd = BootRomEnd;
+        }
+        else if (start - FlashWindowStart < FlashWindowEnd - FlashWindowStart && _directFlash is not null)
+        {
+            regionEnd = FlashWindowEnd;
+        }
+        else
+        {
+            return new DecodedBlock(start, [], [0], 0);
+        }
+
+        var instructions = new List<DecodedInstruction>();
+        uint pc = start;
+        while (instructions.Count < MaximumBlockLength && pc < regionEnd)
+        {
+            ushort op = ReadMemory(pc);
+            DecodedInstruction instruction;
+            int words;
+            if (op == 0xff80)
+            {
+                if (pc + 1 >= regionEnd || !TryDecodeExtendedBlockInstruction(ReadMemory(pc + 1), out instruction))
+                {
+                    break;
+                }
+                words = 2;
+            }
+            else if (!TryDecodeBlockInstruction(op, out instruction, out words))
+            {
+                break;
+            }
+            if (pc + (uint)words > regionEnd)
+            {
+                break;
+            }
+            instructions.Add(instruction);
+            pc += (uint)words;
+            if (ClassifyInstruction(op) == InstructionForm.Jump)
+            {
+                break;
+            }
+        }
+        if (instructions.Count == 0)
+        {
+            return new DecodedBlock(start, [], [0], 0);
+        }
+
+        DecodedInstruction[] decoded = instructions.ToArray();
+        // Stalls on instructions of the block itself are known now.
+        for (int index = 2; index < decoded.Length; index++)
+        {
+            ref DecodedInstruction instruction = ref decoded[index];
+            instruction.Cycles += Stalls(in instruction, decoded[index - 1].Hazards, decoded[index - 2].Hazards);
+        }
+        var remaining = new int[decoded.Length + 1];
+        remaining[decoded.Length] = 3; // a taken final branch
+        for (int index = decoded.Length - 1; index >= 0; index--)
+        {
+            // Entry-dependent stalls are at most two cycles each.
+            remaining[index] = remaining[index + 1] + decoded[index].Cycles + (index < 2 ? 2 : 0);
+        }
+        return new DecodedBlock(start, decoded, remaining, start >= FlashWindowStart ? 1UL : 0UL);
+    }
+
+    /// <summary>
+    /// Decode one instruction a block may hold: a specialized ALU form or a
+    /// jump, with fixed cycles and no pipeline flush.
+    /// </summary>
+    private static bool TryDecodeBlockInstruction(ushort op, out DecodedInstruction instruction, out int words)
+    {
+        instruction = default;
+        words = 1;
+        InstructionForm form = ClassifyInstruction(op);
+        bool simple = form is InstructionForm.Jump or InstructionForm.AluBpOffset or InstructionForm.AluImmediate6
+            or InstructionForm.AluRegister or InstructionForm.AluImmediate16 or InstructionForm.AluDirect16
+            or InstructionForm.AluStoreDirect16 or InstructionForm.AluIndirect or InstructionForm.AluDirect6;
+        InstructionTiming timing = BaseTimings[op];
+        if (!simple || op == 0xff80 || UsesProgramCounterRegisters(op) || timing.Cycles == 0
+            || timing.Has(TimingTraits.Flush) || timing.Has(TimingTraits.TargetFetch))
+        {
+            return false;
+        }
+        if (form is InstructionForm.AluImmediate16 or InstructionForm.AluDirect16 or InstructionForm.AluStoreDirect16)
+        {
+            words = 2;
+        }
+
+        uint access = BlockInstructionAccess(op, form);
+        instruction.Handler = InstructionHandlers[op];
+        instruction.Opcode = op;
+        instruction.HandlerOffset = 1;
+        instruction.Cycles = timing.Cycles;
+        // As FinishInstructionTiming: a data read waits for a data write or
+        // a branch just before it.
+        instruction.PreviousStalls = timing.PreviousStalls
+            | ((access & AccessDataRead) * (PipelineHazards.DataWrite | PipelineHazards.Branch));
+        instruction.OlderStalls = timing.OlderStalls;
+        instruction.Hazards = timing.Hazards | (access & AccessDataWrite);
+        return true;
+    }
+
+    /// <summary>
+    /// Decode an extended instruction (0xff80 and its extension word) a block
+    /// may hold: the specialized register and IM6 forms, which access no
+    /// memory. As the Extended handler does, timing comes from the extension.
+    /// </summary>
+    private static bool TryDecodeExtendedBlockInstruction(ushort extension, out DecodedInstruction instruction)
+    {
+        instruction = default;
+        InstructionTiming timing = ExtendedTimings[extension];
+        if (!IsSpecializedExtension(extension, out _) || timing.Cycles == 0
+            || timing.Has(TimingTraits.Flush) || timing.Has(TimingTraits.TargetFetch))
+        {
+            return false;
+        }
+        instruction.Handler = ExtendedHandlers[extension];
+        instruction.Opcode = extension;
+        instruction.HandlerOffset = 2;
+        instruction.Cycles = timing.Cycles;
+        instruction.PreviousStalls = timing.PreviousStalls;
+        instruction.OlderStalls = timing.OlderStalls;
+        instruction.Hazards = timing.Hazards;
+        return true;
+    }
+
+    /// <summary>
+    /// The data accesses a block instruction always makes: memory-operand
+    /// forms read unless they store; stores write, and so do the store forms
+    /// of operations that produce a result.
+    /// </summary>
+    internal static uint BlockInstructionAccess(ushort op, InstructionForm form)
+    {
+        if (form == InstructionForm.Jump)
+        {
+            // Jumps exist for every operation code, store included.
+            return 0;
+        }
+        int operation = op >> 12;
+        uint access = 0;
+        bool memoryOperand = form is InstructionForm.AluBpOffset or InstructionForm.AluDirect6
+            or InstructionForm.AluIndirect or InstructionForm.AluDirect16;
+        if (memoryOperand && operation != 0xd)
+        {
+            access |= AccessDataRead;
+        }
+        if (operation == 0xd)
+        {
+            access |= AccessDataWrite;
+        }
+        else if (form == InstructionForm.AluStoreDirect16 && operation is not (0x4 or 0xc or 0x5 or 0x7))
+        {
+            access |= AccessDataWrite;
+        }
+        return access;
+    }
+
+    /// <summary>For tests: whether an opcode can be part of a block, and the data accesses its timing assumes.</summary>
+    internal static bool TryGetBlockAccess(ushort op, out uint access)
+    {
+        access = BlockInstructionAccess(op, ClassifyInstruction(op));
+        return TryDecodeBlockInstruction(op, out _, out _);
+    }
+
+    /// <summary>For tests: the data accesses the last instruction run instruction by instruction made.</summary>
+    internal uint LastDataAccess => _instructionAccess & (AccessDataRead | AccessDataWrite);
+
+    /// <summary>Dependency stalls of an instruction given the hazards one and two instructions back.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int Stalls(in DecodedInstruction instruction, uint previous, uint older)
+    {
+        uint dependencies = (previous & instruction.PreviousStalls) | (older & instruction.OlderStalls);
+        // Multiplier results read right after the multiply wait a second cycle.
+        return (dependencies != 0 ? 1 : 0)
+            + ((previous & instruction.PreviousStalls & PipelineHazards.Multiply) != 0 ? 1 : 0);
+    }
+
+    /// <summary>
+    /// Run a block, or its prefix up to an instruction that accessed the bus.
+    /// Returns the next program counter; <paramref name="lastCycles"/> is the
+    /// cost of the last instruction run.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private uint ExecuteBlock(DecodedBlock block, uint pc, out int lastCycles, out int executed)
+    {
+        CpuState state = State;
+        uint previous = state.PipelineHazards;
+        uint older = state.PipelineOlderHazards;
+        DecodedInstruction[] instructions = block.Instructions;
+        ulong romInstruction = block.RomInstruction;
+        _busAccess = false;
+        _instructionAccess = 0;
+        int cycles = 0;
+        int index = 0;
+        while (index < instructions.Length)
+        {
+            ref readonly DecodedInstruction instruction = ref instructions[index];
+            cycles = index < 2 ? instruction.Cycles + Stalls(in instruction, previous, older) : instruction.Cycles;
+            pc = instruction.Handler(this, instruction.Opcode, (pc + instruction.HandlerOffset) & ProgramCounterMask);
+            if ((_instructionAccess & AccessBranchTaken) != 0)
+            {
+                // Only the final instruction can branch: three more cycles and a flush.
+                cycles += 3;
+                previous = 0;
+                older = 0;
+            }
+            else
+            {
+                older = previous;
+                previous = instruction.Hazards;
+            }
+            PendingCycles += cycles;
+            InstructionCount++;
+            RomInstructionCount += romInstruction;
+            index++;
+            if (_busAccess)
+            {
+                // The access may have processed an edge, changed interrupt
+                // lines or the clock, or stopped the run. Continue only where
+                // the run loop would find nothing to do after this instruction.
+                if (StopRequested || ClockChangePending
+                    || PendingCycles + block.RemainingMaximumCycles[index] >= EventCycleBudget || InterruptAcceptable())
+                {
+                    break;
+                }
+                _busAccess = false;
+            }
+        }
+        state.PipelineHazards = previous;
+        state.PipelineOlderHazards = older;
+        state.CycleBudget = -cycles;
+        _deferInterruptSample = false;
+        lastCycles = cycles;
+        executed = index;
+        return pc;
+    }
+}

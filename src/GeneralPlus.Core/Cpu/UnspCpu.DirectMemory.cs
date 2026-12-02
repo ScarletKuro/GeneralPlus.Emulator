@@ -53,6 +53,7 @@ public sealed partial class UnspCpu
             uint high = (low + 1) & _directFlashMask;
             return (ushort)(flash[low] | (flash[high] << 8));
         }
+        _busAccess = true;
         return _read(address);
     }
 
@@ -65,6 +66,7 @@ public sealed partial class UnspCpu
             ram[address] = value;
             return;
         }
+        _busAccess = true;
         _write(address, value);
     }
 }

@@ -70,22 +70,37 @@ public sealed partial class UnspCpu
         // leaves this set; Reset clears it.
         _executingInstructions = true;
         uint pc = _pc;
+        // Blocks skip per-instruction checks, so they never run when a caller
+        // limits the instruction count (single stepping).
+        bool blocks = maximumInstructions == int.MaxValue;
         for (int executed = 0; executed < maximumInstructions && !StopRequested; executed++)
         {
-            if (TrapEmptyBootRegion && pc - 0x8000 < 0x1000)
+            int cycles;
+            ulong romInstruction;
+            DecodedBlock? block = blocks && BlocksAllowed ? FindBlock(pc) : null;
+            if (block is not null && PendingCycles + block.MaximumCycles < EventCycleBudget && !InterruptAcceptable())
             {
-                ReportEmptyBootRegion(host, pc);
+                pc = ExecuteBlock(block, pc, out cycles, out int count);
+                executed += count - 1;
+                romInstruction = block.RomInstruction;
             }
+            else
+            {
+                if (TrapEmptyBootRegion && pc - 0x8000 < 0x1000)
+                {
+                    ReportEmptyBootRegion(host, pc);
+                }
 
-            uint address = pc;
-            int cycles = ExecuteInstruction(ref pc);
-            PendingCycles += cycles;
-            InstructionCount++;
-            // Branch-free: execution alternating between BIOS and game code
-            // would otherwise mispredict. Addresses are 22-bit, so the
-            // subtraction sets bit 31 exactly above 0x8fff.
-            ulong romInstruction = (0x8fffu - address) >> 31;
-            RomInstructionCount += romInstruction;
+                uint address = pc;
+                cycles = ExecuteInstruction(ref pc);
+                PendingCycles += cycles;
+                InstructionCount++;
+                // Branch-free: execution alternating between BIOS and game code
+                // would otherwise mispredict. Addresses are 22-bit, so the
+                // subtraction sets bit 31 exactly above 0x8fff.
+                romInstruction = (0x8fffu - address) >> 31;
+                RomInstructionCount += romInstruction;
+            }
 
             if (ClockChangePending)
             {
