@@ -137,6 +137,7 @@ public sealed partial class VideoRenderer
             ? ((uint)(memory[0x702d] & 0x7ff) << 16) | memory[0x7022]
             : (uint)memory[0x7022] * 64;
         var clip = new ClipRectangle(0, width - 1, 0, height - 1);
+        PrepareFrameSprites(1, memory[0x703a], false, sprites);
         for (uint y = 0; y < height; y++)
         {
             BeginLine(clip);
@@ -148,15 +149,10 @@ public sealed partial class VideoRenderer
                     memory.AsSpan(0x7016), memory.AsSpan(0x7018), palette, memory.AsSpan(0x7100));
                 DrawPage(false, clip, y, priority, memory[0x702e], memory[0x7023],
                     memory.AsSpan(0x7000), memory.AsSpan(0x7004), palette, memory.AsSpan(0x7100));
-                DrawSprites(false, 1, memory[0x703a], false, clip, y, priority, spriteBase, palette, sprites);
+                DrawFrameSprites(priority, false, y, spriteBase, palette);
             }
 
-            ApplyPalette(pixels.Slice((int)y * width, width), clip);
-        }
-
-        for (int i = 0; i < width * height; i++)
-        {
-            pixels[i] |= 0xff000000;
+            ApplyPalette(pixels.Slice((int)y * width, width), clip, Opaque);
         }
     }
 
@@ -171,11 +167,19 @@ public sealed partial class VideoRenderer
 
     public void ApplyPalette(Span<uint> row, ClipRectangle clip)
     {
+        ApplyPalette(row, clip, 0);
+    }
+
+    /// <summary>Alpha bits of a rendered frame pixel.</summary>
+    private const uint Opaque = 0xff000000;
+
+    private void ApplyPalette(Span<uint> row, ClipRectangle clip, uint alpha)
+    {
         int destination = 0;
         for (int x = clip.MinX; x <= clip.MaxX; x++)
         {
             ushort color = (_line[x] & 0x8000) != 0 ? (ushort)0 : _line[x];
-            row[destination++] = _currentColors[color];
+            row[destination++] = _currentColors[color] | alpha;
         }
     }
 

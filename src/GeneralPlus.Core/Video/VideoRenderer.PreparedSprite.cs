@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Managed adaptation of src/renderer.cpp. Copyright David Haywood, Ryan Holtz.
+namespace GeneralPlus.Core.Video;
+
+public sealed partial class VideoRenderer
+{
+    /// <summary>
+    /// A sprite's screen geometry, palette and tile layout, which depend only
+    /// on sprite RAM and the video control registers, not on the scanline.
+    /// </summary>
+    private struct PreparedSprite
+    {
+        public uint Tile;
+        public int X;
+        public int FirstLine;
+        public int LastLine;
+        public int ScreenWidth;
+        public int ScreenHeight;
+        public int Mask;
+        public int TileWidth;
+        public int TileHeight;
+        public uint PaletteOffset;
+        public int BitsPerPixel;
+        public int WordsPerRow;
+        public int WordsPerTile;
+        public byte BlendLevel;
+        public bool Blend;
+        public bool FlipX;
+        public bool FlipY;
+    }
+}

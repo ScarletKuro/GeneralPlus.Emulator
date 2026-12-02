@@ -2,8 +2,21 @@
 // Managed adaptation of src/renderer.cpp. Copyright David Haywood, Ryan Holtz.
 namespace GeneralPlus.Core.Video;
 
+/// <summary>
+/// Sprites. Each sprite is prepared once (geometry, palette, tile layout)
+/// and then drawn line by line. A frame render prepares all sprites before
+/// its first line, since sprite RAM and video registers cannot change during
+/// it, and visits only sprites of each priority on every line.
+/// </summary>
 public sealed partial class VideoRenderer
 {
+    private const int SpriteCount = 256;
+    private const int Priorities = 4;
+
+    // Sprites of the current frame render, by priority in sprite order.
+    private readonly PreparedSprite[] _framePrepared = new PreparedSprite[Priorities * SpriteCount];
+    private readonly int[] _framePreparedCount = new int[Priorities];
+
     public void DrawSprites(
         bool readFromChipSelect,
         int extendedMode,
@@ -18,42 +31,78 @@ public sealed partial class VideoRenderer
     {
         // The reference forwards cliprect into its tile-strip routine, where
         // it is unused. Keep the public argument without inventing clipping.
-        if ((_spriteControl & 1) == 0)
-        {
-            return;
-        }
-
-        int limit = (_spriteControl & 0xff00) >> 8;
-        if (limit == 0)
-        {
-            limit = 256;
-        }
+        int limit = SpriteLimit();
         for (int index = 0; index < limit; index++)
         {
-            DrawSprite(readFromChipSelect, extendedMode, paletteBank, highResolution,
-                scanline, priority, graphics, index * 4, palette, sprites);
+            if (TryPrepareSprite(extendedMode, paletteBank, highResolution, priority, index * 4, sprites,
+                out PreparedSprite sprite))
+            {
+                DrawSpriteLine(in sprite, readFromChipSelect, scanline, graphics, palette);
+            }
         }
     }
 
-    private void DrawSprite(
-        bool readFromChipSelect,
+    /// <summary>Number of sprites the controller draws; zero while sprites are disabled.</summary>
+    private int SpriteLimit()
+    {
+        if ((_spriteControl & 1) == 0)
+        {
+            return 0;
+        }
+        int limit = (_spriteControl & 0xff00) >> 8;
+        return limit == 0 ? SpriteCount : limit;
+    }
+
+    /// <summary>Prepare every drawable sprite of a frame, by priority in sprite order.</summary>
+    private void PrepareFrameSprites(int extendedMode, uint paletteBank, bool highResolution, ReadOnlySpan<ushort> sprites)
+    {
+        Array.Clear(_framePreparedCount);
+        int limit = SpriteLimit();
+        for (int priority = 0; priority < Priorities; priority++)
+        {
+            for (int index = 0; index < limit; index++)
+            {
+                if (TryPrepareSprite(extendedMode, paletteBank, highResolution, priority, index * 4, sprites,
+                    out PreparedSprite sprite))
+                {
+                    _framePrepared[priority * SpriteCount + _framePreparedCount[priority]++] = sprite;
+                }
+            }
+        }
+    }
+
+    /// <summary>Draw one scanline of the frame's prepared sprites of a priority.</summary>
+    private void DrawFrameSprites(int priority, bool readFromChipSelect, uint scanline, uint graphics,
+        ReadOnlySpan<ushort> palette)
+    {
+        ReadOnlySpan<PreparedSprite> prepared = _framePrepared.AsSpan(priority * SpriteCount, _framePreparedCount[priority]);
+        foreach (ref readonly PreparedSprite sprite in prepared)
+        {
+            DrawSpriteLine(in sprite, readFromChipSelect, scanline, graphics, palette);
+        }
+    }
+
+    /// <summary>
+    /// Everything about a sprite that does not depend on the scanline. False
+    /// when the sprite slot is empty or belongs to another priority.
+    /// </summary>
+    private bool TryPrepareSprite(
         int extendedMode,
         uint paletteBank,
         bool highResolution,
-        uint scanline,
         int priority,
-        uint graphics,
         int address,
-        ReadOnlySpan<ushort> palette,
-        ReadOnlySpan<ushort> sprites)
+        ReadOnlySpan<ushort> sprites,
+        out PreparedSprite sprite)
     {
+        sprite = default;
         uint tile = sprites[address];
         int x = (short)sprites[address + 1];
         int y = (short)sprites[address + 2];
         ushort attributes = sprites[address + 3];
         if (tile == 0 || ((attributes & 0x3000) >> 12) != priority)
         {
-            return;
+            return false;
         }
 
         int screenWidth = highResolution ? 640 : 320;
@@ -71,9 +120,6 @@ public sealed partial class VideoRenderer
 
         x &= mask;
         y &= mask;
-        int firstLine = y;
-        int lastLine = (y + tileHeight - 1) & mask;
-        bool blend = (attributes & 0x4000) != 0;
         bool flipX = (attributes & 4) != 0;
         bool flipY = (attributes & 8) != 0;
         int bitsPerPixel = ((attributes & 3) + 1) << 1;
@@ -95,7 +141,6 @@ public sealed partial class VideoRenderer
         }
 
         tile |= (uint)(extra & 255) << 16;
-        byte blendLevel = (byte)(((extra & 0x3f00) >> 8) >> 1);
         if ((_spriteControl & 0x10) != 0)
         {
             wordsPerTile = 8;
@@ -115,26 +160,55 @@ public sealed partial class VideoRenderer
             paletteOffset |= 0x200;
         }
 
-        paletteOffset = (paletteOffset >> bitsPerPixel) << bitsPerPixel;
-        if (firstLine < lastLine)
+        sprite = new PreparedSprite
         {
-            DrawVisibleStrip(firstLine, lastLine, palette);
+            Tile = tile,
+            X = x,
+            FirstLine = y,
+            LastLine = (y + tileHeight - 1) & mask,
+            ScreenWidth = screenWidth,
+            ScreenHeight = screenHeight,
+            Mask = mask,
+            TileWidth = tileWidth,
+            TileHeight = tileHeight,
+            PaletteOffset = (paletteOffset >> bitsPerPixel) << bitsPerPixel,
+            BitsPerPixel = bitsPerPixel,
+            WordsPerRow = wordsPerRow,
+            WordsPerTile = wordsPerTile,
+            BlendLevel = (byte)(((extra & 0x3f00) >> 8) >> 1),
+            Blend = (attributes & 0x4000) != 0,
+            FlipX = flipX,
+            FlipY = flipY
+        };
+        return true;
+    }
+
+    /// <summary>Draw the sprite's row on a scanline, if it covers it; sprites wrap vertically.</summary>
+    private void DrawSpriteLine(in PreparedSprite sprite, bool readFromChipSelect, uint scanline, uint graphics,
+        ReadOnlySpan<ushort> palette)
+    {
+        if (sprite.FirstLine < sprite.LastLine)
+        {
+            DrawSpriteStrip(in sprite, sprite.FirstLine, sprite.LastLine, readFromChipSelect, scanline, graphics, palette);
         }
         else
         {
-            DrawVisibleStrip(firstLine - (screenHeight << 1), lastLine, palette);
-            DrawVisibleStrip(firstLine, lastLine + (screenHeight << 1), palette);
+            int wrap = sprite.ScreenHeight << 1;
+            DrawSpriteStrip(in sprite, sprite.FirstLine - wrap, sprite.LastLine, readFromChipSelect, scanline, graphics, palette);
+            DrawSpriteStrip(in sprite, sprite.FirstLine, sprite.LastLine + wrap, readFromChipSelect, scanline, graphics, palette);
         }
+    }
 
-        void DrawVisibleStrip(int first, int last, ReadOnlySpan<ushort> colors)
+    private void DrawSpriteStrip(in PreparedSprite sprite, int first, int last, bool readFromChipSelect, uint scanline,
+        uint graphics, ReadOnlySpan<ushort> palette)
+    {
+        int line = unchecked((int)scanline - first);
+        if (line >= 0 && scanline <= last)
         {
-            int line = unchecked((int)scanline - first);
-            if (line >= 0 && scanline <= last)
-            {
-                DrawTileStrip(readFromChipSelect, screenWidth, mask, blend, flipX,
-                    tileHeight, tileWidth, graphics, tile, (uint)line, x, flipY,
-                    paletteOffset, bitsPerPixel, wordsPerRow, wordsPerTile, colors, blendLevel);
-            }
+            DrawTileStrip(readFromChipSelect, sprite.ScreenWidth, sprite.Mask, sprite.Blend, sprite.FlipX,
+                sprite.TileHeight, sprite.TileWidth, graphics, sprite.Tile, (uint)line, sprite.X, sprite.FlipY,
+                sprite.PaletteOffset, sprite.BitsPerPixel, sprite.WordsPerRow, sprite.WordsPerTile, palette,
+                sprite.BlendLevel);
         }
     }
 }
