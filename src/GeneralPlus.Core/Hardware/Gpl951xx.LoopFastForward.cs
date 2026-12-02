@@ -40,6 +40,8 @@ public sealed partial class Gpl951xx
     private readonly CpuState _loopStartState = new();
     private readonly Dictionary<uint, ulong> _loopRetryAfter = new();
     private uint _loopTarget = uint.MaxValue;
+    // Instruction count before which _loopTarget is not recorded again.
+    private ulong _loopTargetRetryAfter;
     private int _loopRepeats;
     private bool _loopStartDefersInterrupts;
     private ulong _loopStartEventTime;
@@ -87,11 +89,11 @@ public sealed partial class Gpl951xx
         if (target != _loopTarget)
         {
             _loopTarget = target;
+            _loopTargetRetryAfter = _loopRetryAfter.GetValueOrDefault(target);
             _loopRepeats = 0;
         }
         _loopRepeats++;
-        if (_loopRepeats >= 2
-            && (!_loopRetryAfter.TryGetValue(target, out ulong retry) || Instructions >= retry))
+        if (_loopRepeats >= 2 && Instructions >= _loopTargetRetryAfter)
         {
             StartLoopRecording();
         }
@@ -129,8 +131,7 @@ public sealed partial class Gpl951xx
             && Cpu.State.Matches(_loopStartState);
         if (!fixedPoint)
         {
-            _loopRetryAfter[_loopTarget] = Instructions + LoopRetryInterval;
-            _loopRepeats = 0;
+            PostponeLoop();
             return;
         }
         SkipLoopIterations();
@@ -160,7 +161,14 @@ public sealed partial class Gpl951xx
     private void RejectLoop()
     {
         StopLoopRecording();
-        _loopRetryAfter[_loopTarget] = Instructions + LoopRetryInterval;
+        PostponeLoop();
+    }
+
+    /// <summary>The current loop is not a fixed point: check it again after the retry interval.</summary>
+    private void PostponeLoop()
+    {
+        _loopTargetRetryAfter = Instructions + LoopRetryInterval;
+        _loopRetryAfter[_loopTarget] = _loopTargetRetryAfter;
         _loopRepeats = 0;
     }
 
