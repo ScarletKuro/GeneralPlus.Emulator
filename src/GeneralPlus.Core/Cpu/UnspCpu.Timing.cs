@@ -24,9 +24,11 @@ public sealed partial class UnspCpu
 
     internal int SampleInterrupts(bool ignoreReturnDelay = false)
     {
-        // Lines often stay asserted while masked (inside a handler or with
-        // IRQs disabled); skip the line scan when none could be accepted.
-        if ((State.PendingInterrupts & AcceptableInterruptLines()) == 0)
+        // Usually no line is asserted. Lines also often stay asserted while
+        // masked (inside a handler or with IRQs disabled); skip the line scan
+        // when none could be accepted.
+        uint pending = State.PendingInterrupts;
+        if (pending == 0 || (pending & AcceptableInterruptLines()) == 0)
         {
             return 0;
         }
@@ -74,7 +76,7 @@ public sealed partial class UnspCpu
     private ushort ReadInstructionWord(uint address)
     {
         AddMemoryWait(address, CpuMemoryAccess.Instruction);
-        return _read(address);
+        return ReadMemory(address);
     }
 
     private void AddMemoryWait(uint address, CpuMemoryAccess access)

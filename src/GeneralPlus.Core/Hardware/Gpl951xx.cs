@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Managed adaptation of src/machine.cpp.
 // GPL951xx reference copyright David Haywood, Ryan Holtz, Jonathan Gevaryahu.
+using System.Runtime.InteropServices;
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.Audio;
 using GeneralPlus.Core.Video;
@@ -90,6 +91,14 @@ public sealed partial class Gpl951xx
         _memory = Bus.Memory;
         _sound = sound ?? new SpgSoundProcessor(Bus.ReadDevice);
         Cpu = new UnspCpu(Bus.Read, Bus.Write);
+        // RAM and the XIP flash image have no access side effects; the CPU reads
+        // them directly. Flash is mapped as the exact array the bus reads.
+        if (!MemoryMarshal.TryGetArray(Bus.Flash.Data, out ArraySegment<byte> flash)
+            || flash.Offset != 0 || flash.Count != flash.Array!.Length)
+        {
+            throw new InvalidOperationException("The SPI flash image must be backed by a whole array.");
+        }
+        Cpu.MapDirectMemory(_memory, flash.Array);
         Cpu.MemoryRegion = address => address < 0x2800 ? 0 : address < 0x9000 ? 1 : 2;
         Video = new VideoRenderer(Bus.ReadDevice)
         {
@@ -136,7 +145,6 @@ public sealed partial class Gpl951xx
         _cpuClockDenominator = CpuClockHz;
         _pendingCpuCycles = 0;
         _cpuClockChanged = false;
-        _executingInstruction = false;
         CancelLoopRecording();
         _loopRetryAfter.Clear();
         _loopTarget = uint.MaxValue;

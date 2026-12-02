@@ -85,6 +85,9 @@ public sealed partial class UnspCpu
     /// <summary>Whether the most recent instruction was a taken backward relative branch.</summary>
     internal bool BackwardBranchTaken { get; private set; }
 
+    /// <summary>Whether an instruction is executing; bus accesses made now belong to it.</summary>
+    internal bool ExecutingInstruction => _timingActive;
+
     /// <summary>Whether interrupt sampling is deferred after a return from interrupt.</summary>
     internal bool DefersInterruptSample => _deferInterruptSample;
 
@@ -116,7 +119,7 @@ public sealed partial class UnspCpu
             _dataRead = true;
         }
         AddMemoryWait(a, CpuMemoryAccess.Read);
-        return _read(a & 0x3fffff);
+        return ReadMemory(a & 0x3fffff);
     }
 
     private ushort Read16(int a)
@@ -131,7 +134,7 @@ public sealed partial class UnspCpu
             _dataWrite = true;
         }
         AddMemoryWait(a, CpuMemoryAccess.Write);
-        _write(a & 0x3fffff, (ushort)v);
+        WriteMemory(a & 0x3fffff, (ushort)v);
     }
 
     private void Write16(uint a, int v)
@@ -196,7 +199,6 @@ public sealed partial class UnspCpu
 
     internal int Step(bool sampleInterrupts)
     {
-        State.CycleBudget = 0;
         _dataRead = false;
         _dataWrite = false;
         _memoryWaits = 0;
@@ -383,32 +385,6 @@ public sealed partial class UnspCpu
         }
     }
 
-    private void execute_one(ushort op)
-    {
-        ushort op0 = (ushort)((op >> 12) & 15);
-        ushort opa = (ushort)((op >> 9) & 7);
-        ushort op1 = (ushort)((op >> 6) & 7);
-
-        if (op0 == 0xf)
-        {
-            execute_fxxx_group(op);
-            return;
-        }
-
-        if (op0 < 0xf && opa == 0x7 && op1 < 2)
-        {
-            execute_jumps(op);
-            return;
-        }
-
-        if (op0 == 0xe)
-        {
-            execute_exxx_group(op);
-            return;
-        }
-
-        execute_remaining(op);
-    }
 
     private void set_state_unsynced(int inputnum, int state)
     {

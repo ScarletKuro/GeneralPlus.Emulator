@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+namespace GeneralPlus.Core.Cpu;
+
+/// <summary>
+/// Direct access to memory that has no access side effects: internal RAM
+/// below 0x7000 and the unbanked XIP flash window from 0x9000 to 0x1fffff.
+/// Everything else goes through the bus callbacks.
+/// </summary>
+public sealed partial class UnspCpu
+{
+    private const uint DirectRamLimit = 0x7000;
+    private const uint FlashWindowStart = 0x9000;
+    private const uint FlashWindowEnd = 0x200000;
+
+    private ushort[]? _directRam;
+    private byte[]? _directFlash;
+    private uint _directFlashMask;
+
+    /// <summary>
+    /// Whether RAM writes may bypass the bus. The owner disables this while
+    /// it needs to observe every write.
+    /// </summary>
+    internal bool DirectRamWrites { get; set; } = true;
+
+    /// <summary>
+    /// Map RAM words and the flash image for direct access. The arrays must be
+    /// the ones the bus reads and writes, with flash a power-of-two size.
+    /// </summary>
+    internal void MapDirectMemory(ushort[] ram, byte[] flash)
+    {
+        _directRam = ram;
+        _directFlash = flash.Length == 0 ? null : flash;
+        _directFlashMask = (uint)flash.Length - 1;
+    }
+
+    /// <summary>Read a 22-bit word address, directly when the memory has no side effects.</summary>
+    private ushort ReadMemory(uint address)
+    {
+        if (address < DirectRamLimit && _directRam is ushort[] ram)
+        {
+            return ram[address];
+        }
+        if (address - FlashWindowStart < FlashWindowEnd - FlashWindowStart && _directFlash is byte[] flash)
+        {
+            uint low = (address - FlashWindowStart) * 2 & _directFlashMask;
+            uint high = (low + 1) & _directFlashMask;
+            return (ushort)(flash[low] | flash[high] << 8);
+        }
+        return _read(address);
+    }
+
+    /// <summary>Write a 22-bit word address, directly for RAM when permitted.</summary>
+    private void WriteMemory(uint address, ushort value)
+    {
+        if (address < DirectRamLimit && DirectRamWrites && _directRam is ushort[] ram)
+        {
+            ram[address] = value;
+            return;
+        }
+        _write(address, value);
+    }
+}

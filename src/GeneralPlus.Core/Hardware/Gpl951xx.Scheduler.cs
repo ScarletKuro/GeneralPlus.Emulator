@@ -46,7 +46,6 @@ public sealed partial class Gpl951xx
     // Set when firmware writes a clock register; the new frequency applies
     // after the instruction that performed the write.
     private bool _cpuClockChanged;
-    private bool _executingInstruction;
     // Independent boot without BIOS contents cannot service calls into the
     // boot region. The CPU cannot write that region, so this changes only on
     // reset or checkpoint restore.
@@ -93,11 +92,7 @@ public sealed partial class Gpl951xx
 
         // Read the result first: register accesses during the instruction
         // update machine time and reset the pending count.
-        // A faulting instruction leaves the machine unusable until Reset,
-        // which clears this flag.
-        _executingInstruction = true;
         int cycles = Cpu.Step(sampleInterrupts: false);
-        _executingInstruction = false;
         _pendingCpuCycles += cycles;
         Instructions++;
         // Count instructions fetched at or above 0x9000 without a branch:
@@ -177,7 +172,7 @@ public sealed partial class Gpl951xx
     /// </summary>
     private void OnCpuClockWritten()
     {
-        if (_executingInstruction)
+        if (Cpu.ExecutingInstruction)
         {
             _cpuClockChanged = true;
         }

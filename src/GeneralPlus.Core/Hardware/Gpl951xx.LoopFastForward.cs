@@ -108,6 +108,8 @@ public sealed partial class Gpl951xx
         _loopRomInstructions = 0;
         _loopObserver.Start();
         Bus.AccessObserver = _loopObserver;
+        // The observer must see RAM writes, so they go through the bus.
+        Cpu.DirectRamWrites = false;
         _loopRecording = true;
     }
 
@@ -172,6 +174,7 @@ public sealed partial class Gpl951xx
     {
         _loopRecording = false;
         Bus.AccessObserver = null;
+        Cpu.DirectRamWrites = true;
     }
 
     /// <summary>
