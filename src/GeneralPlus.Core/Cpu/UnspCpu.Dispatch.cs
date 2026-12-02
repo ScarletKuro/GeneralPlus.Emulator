@@ -18,13 +18,16 @@ namespace GeneralPlus.Core.Cpu;
 /// </remarks>
 public sealed partial class UnspCpu
 {
-    private delegate uint InstructionHandler(UnspCpu cpu, ushort opcode, uint pc);
+    /// <summary>
+    /// Handler of each opcode. Handlers are static methods called through
+    /// function pointers: a direct indirect call, without a delegate's target
+    /// object and invocation thunk.
+    /// </summary>
+    private static readonly unsafe delegate*<UnspCpu, ushort, uint, uint>[] InstructionHandlers = CreateInstructionHandlers();
 
-    private static readonly InstructionHandler[] InstructionHandlers = CreateInstructionHandlers();
-
-    private static InstructionHandler[] CreateInstructionHandlers()
+    private static unsafe delegate*<UnspCpu, ushort, uint, uint>[] CreateInstructionHandlers()
     {
-        var handlers = new InstructionHandler[65536];
+        var handlers = new delegate*<UnspCpu, ushort, uint, uint>[65536];
         for (int opcode = 0; opcode < handlers.Length; opcode++)
         {
             handlers[opcode] = SelectHandler((ushort)opcode);
@@ -32,8 +35,13 @@ public sealed partial class UnspCpu
         return handlers;
     }
 
-    private static InstructionHandler SelectHandler(ushort opcode)
+    private static unsafe delegate*<UnspCpu, ushort, uint, uint> SelectHandler(ushort opcode)
     {
+        if (opcode == 0xff80)
+        {
+            // The extension word selects the operation; see ExtendedHandlers.
+            return &Extended;
+        }
         InstructionForm form = ClassifyInstruction(opcode);
         if (UsesProgramCounterRegisters(opcode))
         {
@@ -41,13 +49,9 @@ public sealed partial class UnspCpu
         }
         return form switch
         {
-            InstructionForm.Jump => static (cpu, op, pc) => cpu.ExecuteJump(op, pc),
+            InstructionForm.Jump => &Jump,
             // Only group 0 of the control opcodes is free of PC and SR use.
-            InstructionForm.ControlGroup => static (cpu, op, pc) =>
-            {
-                cpu.execute_fxxx_000_group(op);
-                return pc;
-            },
+            InstructionForm.ControlGroup => &ControlGroup0,
             _ => (opcode >> 12) switch
             {
                 0x0 => SelectAluHandler<AddOperation>(form),
@@ -67,117 +71,99 @@ public sealed partial class UnspCpu
         };
     }
 
-    private static InstructionHandler SelectAluHandler<TOperation>(InstructionForm form)
+    private static unsafe delegate*<UnspCpu, ushort, uint, uint> SelectAluHandler<TOperation>(InstructionForm form)
         where TOperation : struct, IAluOperation
     {
         return form switch
         {
-            InstructionForm.AluBpOffset => static (cpu, op, pc) => cpu.ExecuteAluBpOffset<TOperation>(op, pc),
-            InstructionForm.AluImmediate6 => static (cpu, op, pc) =>
-            {
-                cpu.ExecuteAlu<TOperation>(op, (ushort)cpu._registers[op >> 9 & 7], (ushort)(op & 0x3f), 0);
-                return pc;
-            },
-            InstructionForm.AluRegister => static (cpu, op, pc) =>
-            {
-                cpu.ExecuteAlu<TOperation>(op, (ushort)cpu._registers[op >> 9 & 7], (ushort)cpu._registers[op & 7], 0);
-                return pc;
-            },
-            InstructionForm.AluImmediate16 => static (cpu, op, pc) => cpu.ExecuteAluImmediate16<TOperation>(op, pc),
-            InstructionForm.AluDirect16 => static (cpu, op, pc) => cpu.ExecuteAluDirect16<TOperation>(op, pc),
-            InstructionForm.AluStoreDirect16 => static (cpu, op, pc) => cpu.ExecuteAluStoreDirect16<TOperation>(op, pc),
-            InstructionForm.AluIndirect => static (cpu, op, pc) => cpu.ExecuteAluIndirect<TOperation>(op, pc),
-            InstructionForm.AluDirect6 => static (cpu, op, pc) => cpu.ExecuteAluDirect6<TOperation>(op, pc),
+            InstructionForm.AluBpOffset => &AluBpOffset<TOperation>,
+            InstructionForm.AluImmediate6 => &AluImmediate6<TOperation>,
+            InstructionForm.AluRegister => &AluRegister<TOperation>,
+            InstructionForm.AluImmediate16 => &AluImmediate16<TOperation>,
+            InstructionForm.AluDirect16 => &AluDirect16<TOperation>,
+            InstructionForm.AluStoreDirect16 => &AluStoreDirect16<TOperation>,
+            InstructionForm.AluIndirect => &AluIndirect<TOperation>,
+            InstructionForm.AluDirect6 => &AluDirect6<TOperation>,
             _ => throw new ArgumentOutOfRangeException(nameof(form))
         };
     }
 
-    /// <summary>Register-mode opcodes run on current PC and SR registers.</summary>
-    private static InstructionHandler SelectRegisterModeHandler(InstructionForm form, ushort opcode)
+    /// <summary>
+    /// Handler of each extended operation, indexed by the extension word that
+    /// follows opcode 0xff80. Register and immediate forms on registers other
+    /// than SR and PC are specialized; the rest run the generic extended
+    /// decoder on current PC and SR registers.
+    /// </summary>
+    private static readonly unsafe delegate*<UnspCpu, ushort, uint, uint>[] ExtendedHandlers = CreateExtendedHandlers();
+
+    private static unsafe delegate*<UnspCpu, ushort, uint, uint>[] CreateExtendedHandlers()
     {
-        return form switch
+        var handlers = new delegate*<UnspCpu, ushort, uint, uint>[65536];
+        for (int extension = 0; extension < handlers.Length; extension++)
         {
-            InstructionForm.BitGroup => static (cpu, op, pc) =>
-            {
-                cpu.SetRegisterProgramCounter(pc);
-                cpu.execute_exxx_group(op);
-                return cpu.RegisterProgramCounter;
-            },
-            InstructionForm.Push => static (cpu, op, pc) =>
-            {
-                cpu.SetRegisterProgramCounter(pc);
-                cpu.ExecutePush(op);
-                return cpu.RegisterProgramCounter;
-            },
-            InstructionForm.PopOrReturn => static (cpu, op, pc) =>
-            {
-                cpu.SetRegisterProgramCounter(pc);
-                cpu.ExecutePopOrReturn(op);
-                return cpu.RegisterProgramCounter;
-            },
-            InstructionForm.ControlGroup => SelectControlHandler(opcode),
-            _ => static (cpu, op, pc) =>
-            {
-                cpu.SetRegisterProgramCounter(pc);
-                cpu.execute_remaining(op);
-                return cpu.RegisterProgramCounter;
-            }
+            handlers[extension] = SelectExtendedHandler((ushort)extension);
+        }
+        return handlers;
+    }
+
+    /// <summary>Follows the group decode of execute_extended_operation.</summary>
+    private static unsafe delegate*<UnspCpu, ushort, uint, uint> SelectExtendedHandler(ushort extension)
+    {
+        int group = (extension & 0x01f0) >> 4;
+        int ra = (extension >> 9 & 7) | (extension >> 5 & 8);
+        int rb = extension & 15;
+        bool register = group is 0x00 or 0x10
+            && ra is not (REG_SR or REG_PC) && rb is not (REG_SR or REG_PC);
+        // Rx is R8-R15. Store has no immediate form.
+        bool immediate6 = group is >= 0x18 and <= 0x1b;
+        if (!register && !immediate6)
+        {
+            return &ExtendedOnRegisters;
+        }
+        return (extension >> 12) switch
+        {
+            0x0 => SelectExtendedAluHandler<AddOperation>(register),
+            0x1 => SelectExtendedAluHandler<AddWithCarryOperation>(register),
+            0x2 => SelectExtendedAluHandler<SubtractOperation>(register),
+            0x3 => SelectExtendedAluHandler<SubtractWithCarryOperation>(register),
+            0x4 => SelectExtendedAluHandler<CompareOperation>(register),
+            0x6 => SelectExtendedAluHandler<NegateOperation>(register),
+            0x8 => SelectExtendedAluHandler<XorOperation>(register),
+            0x9 => SelectExtendedAluHandler<LoadOperation>(register),
+            0xa => SelectExtendedAluHandler<OrOperation>(register),
+            0xb => SelectExtendedAluHandler<AndOperation>(register),
+            0xc => SelectExtendedAluHandler<TestOperation>(register),
+            _ => &ExtendedOnRegisters
         };
     }
 
-    /// <summary>Opcode group 0xfxxx dispatches on bits 8-6 to its sub-group handlers.</summary>
-    private static InstructionHandler SelectControlHandler(ushort opcode)
+    private static unsafe delegate*<UnspCpu, ushort, uint, uint> SelectExtendedAluHandler<TOperation>(bool register)
+        where TOperation : struct, IAluOperation
     {
-        return ((opcode >> 6) & 7) switch
+        return register ? &ExtendedRegister<TOperation> : &ExtendedImmediate6<TOperation>;
+    }
+
+    /// <summary>Register-mode opcodes run on current PC and SR registers.</summary>
+    private static unsafe delegate*<UnspCpu, ushort, uint, uint> SelectRegisterModeHandler(InstructionForm form, ushort opcode)
+    {
+        return form switch
         {
-            0 => static (cpu, op, pc) =>
+            InstructionForm.BitGroup => &BitGroupOnRegisters,
+            InstructionForm.Push => &PushOnRegisters,
+            InstructionForm.PopOrReturn => &PopOrReturnOnRegisters,
+            // Opcode group 0xfxxx dispatches on bits 8-6 to its sub-group handlers.
+            InstructionForm.ControlGroup => ((opcode >> 6) & 7) switch
             {
-                cpu.SetRegisterProgramCounter(pc);
-                cpu.execute_fxxx_000_group(op);
-                return cpu.RegisterProgramCounter;
+                0 => &ControlGroup0OnRegisters,
+                1 => &ControlGroup1OnRegisters,
+                2 => &ControlGroup2OnRegisters,
+                3 => &ControlGroup3OnRegisters,
+                4 => &ControlGroup4OnRegisters,
+                5 => &ControlGroup5OnRegisters,
+                6 => &ControlGroup6OnRegisters,
+                _ => &ControlGroup7OnRegisters
             },
-            1 => static (cpu, op, pc) =>
-            {
-                cpu.SetRegisterProgramCounter(pc);
-                cpu.execute_fxxx_001_group(op);
-                return cpu.RegisterProgramCounter;
-            },
-            2 => static (cpu, op, pc) =>
-            {
-                cpu.SetRegisterProgramCounter(pc);
-                cpu.execute_fxxx_010_group(op);
-                return cpu.RegisterProgramCounter;
-            },
-            3 => static (cpu, op, pc) =>
-            {
-                cpu.SetRegisterProgramCounter(pc);
-                cpu.execute_fxxx_011_group(op);
-                return cpu.RegisterProgramCounter;
-            },
-            4 => static (cpu, op, pc) =>
-            {
-                cpu.SetRegisterProgramCounter(pc);
-                cpu.execute_fxxx_100_group(op);
-                return cpu.RegisterProgramCounter;
-            },
-            5 => static (cpu, op, pc) =>
-            {
-                cpu.SetRegisterProgramCounter(pc);
-                cpu.execute_fxxx_101_group(op);
-                return cpu.RegisterProgramCounter;
-            },
-            6 => static (cpu, op, pc) =>
-            {
-                cpu.SetRegisterProgramCounter(pc);
-                cpu.execute_fxxx_110_group(op);
-                return cpu.RegisterProgramCounter;
-            },
-            _ => static (cpu, op, pc) =>
-            {
-                cpu.SetRegisterProgramCounter(pc);
-                cpu.execute_fxxx_111_group(op);
-                return cpu.RegisterProgramCounter;
-            }
+            _ => &RemainingOnRegisters
         };
     }
 

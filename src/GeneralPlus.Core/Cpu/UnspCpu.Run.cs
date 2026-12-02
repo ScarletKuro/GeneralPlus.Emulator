@@ -172,7 +172,10 @@ public sealed partial class UnspCpu
             _instructionTiming.Cycles = 3;
         }
         uint bankBefore = State.Bank;
-        pc = InstructionHandlers[op](this, op, (pc + 1) & ProgramCounterMask);
+        unsafe
+        {
+            pc = InstructionHandlers[op](this, op, (pc + 1) & ProgramCounterMask);
+        }
         int cycles = FinishInstructionTiming(bankBefore, pc);
         _deferInterruptSample = op == 0x9a98;
         State.CycleBudget = -cycles;

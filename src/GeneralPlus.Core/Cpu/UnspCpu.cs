@@ -1227,7 +1227,12 @@ public sealed partial class UnspCpu
         ushort ximm = ReadInstructionWord();
         _instructionTiming = ExtendedTimings[ximm];
         add_lpc(1);
+        execute_extended_operation(op, ximm);
+    }
 
+    /// <summary>The extended operation named by the second word; PC already points past it.</summary>
+    private void execute_extended_operation(ushort op, ushort ximm)
+    {
         switch ((ximm & 0x01f0) >> 4)
         {
             case 0x00:
