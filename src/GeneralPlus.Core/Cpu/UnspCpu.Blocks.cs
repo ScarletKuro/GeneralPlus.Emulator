@@ -266,14 +266,19 @@ public sealed unsafe partial class UnspCpu
     /// Returns the next program counter; <paramref name="lastCycles"/> is the
     /// cost of the last instruction run.
     /// </summary>
+    /// <remarks>
+    /// Per instruction only the handler call, its cycles and the bus check
+    /// remain. Instruction counts, the cost of a taken final branch and the
+    /// pipeline state left behind are settled when the block stops; nothing
+    /// reads them in between.
+    /// </remarks>
     [MethodImpl(MethodImplOptions.NoInlining)]
     private uint ExecuteBlock(DecodedBlock block, uint pc, out int lastCycles, out int executed)
     {
         CpuState state = State;
-        uint previous = state.PipelineHazards;
-        uint older = state.PipelineOlderHazards;
+        uint entryPrevious = state.PipelineHazards;
+        uint entryOlder = state.PipelineOlderHazards;
         DecodedInstruction[] instructions = block.Instructions;
-        ulong romInstruction = block.RomInstruction;
         _busAccess = false;
         _instructionAccess = 0;
         int cycles = 0;
@@ -281,23 +286,16 @@ public sealed unsafe partial class UnspCpu
         while (index < instructions.Length)
         {
             ref readonly DecodedInstruction instruction = ref instructions[index];
-            cycles = index < 2 ? instruction.Cycles + Stalls(in instruction, previous, older) : instruction.Cycles;
+            cycles = instruction.Cycles;
+            if (index < 2)
+            {
+                // Stalls on instructions before the block.
+                uint previous = index == 0 ? entryPrevious : instructions[0].Hazards;
+                uint older = index == 0 ? entryOlder : entryPrevious;
+                cycles += Stalls(in instruction, previous, older);
+            }
             pc = instruction.Handler(this, instruction.Opcode, (pc + instruction.HandlerOffset) & ProgramCounterMask);
-            if ((_instructionAccess & AccessBranchTaken) != 0)
-            {
-                // Only the final instruction can branch: three more cycles and a flush.
-                cycles += 3;
-                previous = 0;
-                older = 0;
-            }
-            else
-            {
-                older = previous;
-                previous = instruction.Hazards;
-            }
             PendingCycles += cycles;
-            InstructionCount++;
-            RomInstructionCount += romInstruction;
             index++;
             if (_busAccess)
             {
@@ -312,8 +310,22 @@ public sealed unsafe partial class UnspCpu
                 _busAccess = false;
             }
         }
-        state.PipelineHazards = previous;
-        state.PipelineOlderHazards = older;
+
+        if ((_instructionAccess & AccessBranchTaken) != 0)
+        {
+            // Only the final instruction can branch: three more cycles and a flush.
+            cycles += 3;
+            PendingCycles += 3;
+            state.PipelineHazards = 0;
+            state.PipelineOlderHazards = 0;
+        }
+        else
+        {
+            state.PipelineHazards = instructions[index - 1].Hazards;
+            state.PipelineOlderHazards = index >= 2 ? instructions[index - 2].Hazards : entryPrevious;
+        }
+        InstructionCount += (ulong)index;
+        RomInstructionCount += (ulong)index * block.RomInstruction;
         state.CycleBudget = -cycles;
         _deferInterruptSample = false;
         lastCycles = cycles;
