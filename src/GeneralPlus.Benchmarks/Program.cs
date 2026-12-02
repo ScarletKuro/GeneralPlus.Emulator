@@ -5,8 +5,10 @@ using GeneralPlus.Core.Hardware;
 namespace GeneralPlus.Benchmarks;
 
 /// <summary>
-/// Measures emulation cost: host time per emulated second and nanoseconds
-/// per executed instruction, as the median of repeated runs after warm-up.
+/// Measures emulation cost: host time per emulated second, nanoseconds per
+/// executed instruction and bytes allocated per emulated second, as the
+/// median of repeated runs after warm-up. Allocations matter most under
+/// WebAssembly, whose garbage collector runs on the emulation thread.
 /// </summary>
 internal static class Program
 {
@@ -30,30 +32,33 @@ internal static class Program
 
         // Warm up so the JIT has compiled optimized code before measuring.
         Run(create(), seconds: 2);
-        var results = new List<(double HostMilliseconds, double NanosecondsPerInstruction)>();
+        var results = new List<(double HostMilliseconds, double NanosecondsPerInstruction, double AllocatedBytes)>();
         for (int run = 0; run < repeat; run++)
         {
             results.Add(Run(create(), seconds));
         }
         double host = Median(results.Select(result => result.HostMilliseconds));
         double perInstruction = Median(results.Select(result => result.NanosecondsPerInstruction));
+        double allocated = Median(results.Select(result => result.AllocatedBytes));
         Console.WriteLine($"{arguments[0]}: {host:F0} ms host per emulated second, {perInstruction:F2} ns per executed instruction"
-            + $" (median of {repeat})");
+            + $", {allocated / 1024:F0} KiB allocated per emulated second (median of {repeat})");
         return 0;
     }
 
-    private static (double HostMilliseconds, double NanosecondsPerInstruction) Run(Gpl951xx machine, int seconds)
+    private static (double HostMilliseconds, double NanosecondsPerInstruction, double AllocatedBytes) Run(Gpl951xx machine, int seconds)
     {
         ulong executedBefore = machine.Instructions - machine.SkippedLoopInstructions;
+        long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
         var stopwatch = Stopwatch.StartNew();
         for (int frame = 0; frame < seconds * FramesPerSecond; frame++)
         {
             machine.RunFrame();
         }
         stopwatch.Stop();
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
         ulong executed = machine.Instructions - machine.SkippedLoopInstructions - executedBefore;
         double elapsed = stopwatch.Elapsed.TotalNanoseconds;
-        return (elapsed / 1e6 / seconds, executed == 0 ? 0 : elapsed / executed);
+        return (elapsed / 1e6 / seconds, executed == 0 ? 0 : elapsed / executed, (double)allocated / seconds);
     }
 
     private static double Median(IEnumerable<double> values)
