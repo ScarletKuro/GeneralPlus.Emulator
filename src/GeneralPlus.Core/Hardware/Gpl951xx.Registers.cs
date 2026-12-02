@@ -36,7 +36,13 @@ public sealed partial class Gpl951xx : IRegisterClock
     private static RegisterTiming TimingOf(uint address)
     {
         RegisterTiming timing = IsEdgeStableRegister(address) ? RegisterTiming.None : RegisterTiming.ReadsCurrentTime;
-        if (!IsTimeIndependentRegisterWrite(address))
+        if (address == RtcRequest)
+        {
+            // The request reads or writes the RTC counter, which must be current.
+            // Only write requests can move edges; its writer re-evaluates them.
+            timing |= RegisterTiming.WriteCompletesElapsedTime;
+        }
+        else if (!IsTimeIndependentRegisterWrite(address))
         {
             // Writes can change interrupt enables and sources, enable timers,
             // change periods or select another clock, moving the next edge.
@@ -74,15 +80,23 @@ public sealed partial class Gpl951xx : IRegisterClock
         return address - 0x7000 < 0x1000 && EdgeStableRegisters[address - 0x7000];
     }
 
+    /// <summary>P_RTC_Request: performs the access described by P_RTC_Addr and P_RTC_WriteData.</summary>
+    private const uint RtcRequest = 0x79f3;
+
     /// <summary>
     /// Registers whose writes neither depend on elapsed time nor affect
     /// interrupt sources or peripheral edges, so they need no catch-up,
     /// interrupt refresh or rescheduling. Firmware streams to these: the I80
-    /// LCD data latch and strobe (one pair per pixel) and the SPI controller.
+    /// LCD data latch and strobe (one pair per pixel), the SPI controller,
+    /// the watchdog clear (not modelled) and the RTC request parameters
+    /// P_RTC_Ctrl, P_RTC_Addr and P_RTC_WriteData, which only the request
+    /// reads. Some firmware polls the RTC through these hundreds of
+    /// thousands of times per second.
     /// </summary>
     private static bool IsTimeIndependentRegisterWrite(uint address)
     {
-        return address is 0x7050 or 0x705b or (>= 0x7b40 and <= 0x7b48);
+        return address is 0x7050 or 0x705b or (>= 0x7b40 and <= 0x7b48)
+            or 0x780b or (>= 0x79f0 and <= 0x79f2);
     }
 
     void IRegisterClock.UpdateTime()
@@ -183,12 +197,18 @@ public sealed partial class Gpl951xx : IRegisterClock
         }
 
         map.MapWrite(0x79a1, WriteAdcControl);
-        map.MapWrite(0x79f3, (_, _, value) =>
+        map.MapWrite(RtcRequest, (_, _, value) =>
         {
             byte? result = Rtc.Request(value, (byte)_memory[0x79f1], (byte)_memory[0x79f2]);
             if (result.HasValue)
             {
                 _memory[0x79f5] = result.Value;
+            }
+            if ((value & 1) != 0)
+            {
+                // A write can set the counter or alarm, or acknowledge flags.
+                UpdateInterrupts();
+                ScheduleNextEvent();
             }
         });
         map.MapWrite(0x7af0, (address, _, value) => _memory[address] = (ushort)((value >> 8) | (value << 8)));

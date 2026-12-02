@@ -164,8 +164,9 @@ public sealed partial class MemoryBus
         Registers.Declare(0x7070, 0x7072, RegisterTiming.WriteCompletesElapsedTime);
         Registers.MapRead(0x7072, static _ => 0);
         Registers.MapWrite(0x7072, (_, _, value) => CopySprites(value));
-        // XIP bank above 0x200000.
-        Registers.Declare(0x7810, 0x7810, RegisterTiming.WriteCompletesElapsedTime);
+        // XIP bank above 0x200000; reads of the window apply it, so writes
+        // depend on no elapsed time.
+        Registers.Declare(0x7810, 0x7810, RegisterTiming.None);
         // SPI controller: control reads reflect transfer progress; writes
         // stream data without depending on machine time.
         Registers.Declare(0x7b40, 0x7b48, RegisterTiming.ReadsCurrentTime);
