@@ -11,8 +11,9 @@ namespace GeneralPlus.Core.Cpu;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A block holds specialized ALU forms and conditional jumps, and ends at an
-/// unconditional jump or at the first other instruction. Their memory
+/// A block holds specialized ALU forms, pushes and pops of general registers
+/// and conditional jumps, and ends at an unconditional jump or at the first
+/// other instruction. Their memory
 /// accesses are fixed by the opcode and none changes the register bank or the
 /// interrupt state. The block follows the fall-through path of its jumps and
 /// is left where one is taken, so dependency stalls between instructions of
@@ -127,6 +128,10 @@ public sealed partial class UnspCpu
                 // Conditional jumps continue the block on their fall-through path.
                 break;
             }
+            if (instruction.Kind is BlockInstructionKind.Call or BlockInstructionKind.Return)
+            {
+                break;
+            }
         }
         if (instructions.Count == 0)
         {
@@ -153,33 +158,40 @@ public sealed partial class UnspCpu
     }
 
     /// <summary>
-    /// Decode one instruction a block may hold: a specialized ALU form or a
-    /// jump, with fixed cycles and no pipeline flush.
+    /// Decode one instruction a block may hold: a specialized ALU form, a
+    /// jump or a push or pop of general registers, with fixed cycles and no
+    /// pipeline flush; or a call or return, which ends the block.
     /// </summary>
     private static bool TryDecodeBlockInstruction(ushort op, out DecodedInstruction instruction, out int words)
     {
         instruction = default;
         words = 1;
         InstructionForm form = ClassifyInstruction(op);
+        bool stack = IsGeneralRegisterStackOperation(op, form);
+        bool call = IsCall(op);
+        bool @return = IsReturn(op, form);
         bool simple = form is InstructionForm.Jump or InstructionForm.AluBpOffset or InstructionForm.AluImmediate6
             or InstructionForm.AluRegister or InstructionForm.AluImmediate16 or InstructionForm.AluDirect16
             or InstructionForm.AluStoreDirect16 or InstructionForm.AluIndirect or InstructionForm.AluDirect6
             // Control group 0: DS moves, FR reads and MUL change registers
             // only. FR writes change the register bank and interrupt state.
             || (form == InstructionForm.ControlGroup && ((op >> 6) & 7) == 0 && (op & 0xf1f8) != 0xf038);
+        bool terminator = call || @return;
         InstructionTiming timing = BaseTimings[op];
-        if (!simple || op == 0xff80 || UsesProgramCounterRegisters(op) || timing.Cycles == 0
-            || timing.Has(TimingTraits.Flush) || timing.Has(TimingTraits.TargetFetch))
+        if (!(simple || stack || terminator) || op == 0xff80 || (simple && UsesProgramCounterRegisters(op))
+            || timing.Cycles == 0
+            || (!terminator && (timing.Has(TimingTraits.Flush) || timing.Has(TimingTraits.TargetFetch))))
         {
             return false;
         }
-        if (form is InstructionForm.AluImmediate16 or InstructionForm.AluDirect16 or InstructionForm.AluStoreDirect16)
+        if (form is InstructionForm.AluImmediate16 or InstructionForm.AluDirect16 or InstructionForm.AluStoreDirect16
+            || call)
         {
             words = 2;
         }
 
         uint access = BlockInstructionAccess(op, form);
-        instruction.Kind = form switch
+        instruction.Kind = call ? BlockInstructionKind.Call : @return ? BlockInstructionKind.Return : form switch
         {
             InstructionForm.AluBpOffset => BlockInstructionKind.AluBpOffset,
             InstructionForm.AluImmediate6 => BlockInstructionKind.AluImmediate6,
@@ -190,6 +202,8 @@ public sealed partial class UnspCpu
             InstructionForm.AluIndirect => BlockInstructionKind.AluIndirect,
             InstructionForm.AluDirect6 => BlockInstructionKind.AluDirect6,
             InstructionForm.Jump => BlockInstructionKind.Jump,
+            InstructionForm.Push => BlockInstructionKind.Push,
+            InstructionForm.PopOrReturn => BlockInstructionKind.Pop,
             _ => BlockInstructionKind.ControlGroup0
         };
         instruction.Opcode = op;
@@ -201,7 +215,28 @@ public sealed partial class UnspCpu
             | ((access & AccessDataRead) * (PipelineHazards.DataWrite | PipelineHazards.Branch));
         instruction.OlderStalls = timing.OlderStalls;
         instruction.Hazards = timing.Hazards | (access & AccessDataWrite);
+        instruction.Flushes = timing.Has(TimingTraits.Flush);
         return true;
+    }
+
+    /// <summary>call A22: pushes PC and SR, then jumps.</summary>
+    private static bool IsCall(ushort op)
+    {
+        return (op & 0xf3c0) == 0xf040;
+    }
+
+    /// <summary>
+    /// A pop whose register list ends with PC through a stack pointer in
+    /// R0-R5, such as retf or pop bp, sr, pc. Reti also changes the interrupt
+    /// state and register bank.
+    /// </summary>
+    private static bool IsReturn(ushort op, InstructionForm form)
+    {
+        int count = (op >> 3) & 7;
+        int register = (op >> 9) & 7;
+        int stackPointer = op & 7;
+        return form == InstructionForm.PopOrReturn && op != 0x9a98 && count != 0
+            && register + count == REG_PC && stackPointer < REG_SR;
     }
 
     /// <summary>
@@ -229,9 +264,34 @@ public sealed partial class UnspCpu
     }
 
     /// <summary>
+    /// Push or pop of at least one of R0-R5 through a stack pointer in R0-R5:
+    /// neither reads nor writes SR or PC, so the block's program counter
+    /// stays valid. Pops of SR and PC (retf, reti) are returns.
+    /// </summary>
+    private static bool IsGeneralRegisterStackOperation(ushort op, InstructionForm form)
+    {
+        int count = (op >> 3) & 7;
+        int register = (op >> 9) & 7;
+        int stackPointer = op & 7;
+        if (count == 0 || stackPointer >= REG_SR)
+        {
+            return false;
+        }
+        return form switch
+        {
+            // push rA, rA-1, ... rA-count+1
+            InstructionForm.Push => register < REG_SR && register - count + 1 >= 0,
+            // pop rA+1 ... rA+count
+            InstructionForm.PopOrReturn => register + count < REG_SR,
+            _ => false
+        };
+    }
+
+    /// <summary>
     /// The data accesses a block instruction always makes: memory-operand
     /// forms read unless they store; stores write, and so do the store forms
-    /// of operations that produce a result.
+    /// of operations that produce a result. Pushes and calls write; pops and
+    /// returns read.
     /// </summary>
     internal static uint BlockInstructionAccess(ushort op, InstructionForm form)
     {
@@ -239,6 +299,14 @@ public sealed partial class UnspCpu
         {
             // Jumps exist for every operation code, store included.
             return 0;
+        }
+        if (form == InstructionForm.Push || IsCall(op))
+        {
+            return AccessDataWrite;
+        }
+        if (form == InstructionForm.PopOrReturn)
+        {
+            return AccessDataRead;
         }
         int operation = op >> 12;
         uint access = 0;
@@ -335,6 +403,12 @@ public sealed partial class UnspCpu
             // The block stopped at a taken jump: three more cycles and a flush.
             cycles += 3;
             PendingCycles += 3;
+            state.PipelineHazards = 0;
+            state.PipelineOlderHazards = 0;
+        }
+        else if (instructions[index - 1].Flushes)
+        {
+            // A final call or return: its cycles include the flush.
             state.PipelineHazards = 0;
             state.PipelineOlderHazards = 0;
         }

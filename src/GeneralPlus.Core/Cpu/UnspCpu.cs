@@ -459,6 +459,12 @@ public sealed partial class UnspCpu
             return;
         }
 
+        ExecutePop(op);
+    }
+
+    /// <summary>pop rA+1 ... rA+count, [rB].</summary>
+    private void ExecutePop(ushort op)
+    {
         ushort count = (ushort)((op >> 3) & 7);
         ushort register = (ushort)((op >> 9) & 7);
         int stack = op & 7;

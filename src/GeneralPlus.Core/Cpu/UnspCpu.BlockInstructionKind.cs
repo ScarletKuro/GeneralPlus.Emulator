@@ -19,6 +19,10 @@ public sealed partial class UnspCpu
         AluDirect6,
         Jump,
         ControlGroup0,
+        Call,
+        Push,
+        Pop,
+        Return,
         ExtendedRegister,
         ExtendedImmediate6,
     }

@@ -49,6 +49,22 @@ public sealed partial class UnspCpu
             case BlockInstructionKind.ControlGroup0:
                 execute_fxxx_000_group(op);
                 return pc;
+            case BlockInstructionKind.Push:
+                ExecutePush(op);
+                return pc;
+            case BlockInstructionKind.Pop:
+                ExecutePop(op);
+                return pc;
+            case BlockInstructionKind.Call:
+                // As the register-based handlers: PC and SR go through the
+                // register file.
+                SetRegisterProgramCounter(pc);
+                execute_fxxx_001_group(op);
+                return RegisterProgramCounter;
+            case BlockInstructionKind.Return:
+                SetRegisterProgramCounter(pc);
+                ExecutePop(op);
+                return RegisterProgramCounter;
             case BlockInstructionKind.ExtendedRegister:
                 return ExecuteExtendedRegister(op, pc, operation);
             default:

@@ -30,5 +30,8 @@ public sealed partial class UnspCpu
 
         /// <summary>Words from the instruction to the program counter its handler receives: 2 past an extension word.</summary>
         public byte HandlerOffset;
+
+        /// <summary>A call or return, which ends the block and empties the pipeline.</summary>
+        public bool Flushes;
     }
 }
