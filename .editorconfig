@@ -16,3 +16,11 @@ trim_trailing_whitespace = false
 
 [*.cmd]
 end_of_line = crlf
+
+[*.cs]
+# Braces around every if, else, loop and using body.
+csharp_prefer_braces = true:warning
+dotnet_diagnostic.IDE0011.severity = warning
+# Statement bodies on their own line, never after the condition.
+csharp_style_allow_embedded_statements_on_same_line_experimental = false:warning
+dotnet_diagnostic.IDE2001.severity = warning
