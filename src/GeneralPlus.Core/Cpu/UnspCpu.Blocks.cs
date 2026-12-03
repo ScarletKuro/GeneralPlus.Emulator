@@ -35,7 +35,10 @@ namespace GeneralPlus.Core.Cpu;
 /// </remarks>
 public sealed partial class UnspCpu
 {
-    private const int BlockCacheSize = 4096;
+    // Direct-mapped by address. Games run several thousand distinct blocks;
+    // with 4096 slots Kenshi no Michi decoded about 220,000 blocks per busy
+    // second again after collisions.
+    private const int BlockCacheSize = 65536;
     private const int MaximumBlockLength = 32;
     private const int AlwaysCondition = 14;
 
