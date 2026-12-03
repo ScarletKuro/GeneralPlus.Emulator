@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using System.IO.Compression;
+using System.Security.Cryptography;
 using GeneralPlus.Core.Storage;
+using GeneralPlus.SaveMigration;
 using GeneralPlus.Testing;
 using Xunit;
 
@@ -141,25 +145,51 @@ public sealed class LegacySaveMigrationTests
     }
 
     [Fact]
-    public void LegacySaveLoadsAndNextSaveWritesContainerWhilePreservingSidecars()
+    public void TheEmulatorRefusesOlderFormatsInsteadOfStartingFresh()
     {
         using var files = new SaveTestFiles();
         PersistentSession original = files.Load();
         original.Machine.RunFrame();
         LegacySaveFixture.Write(original.Machine, files.SavePath, 1000);
-        byte[] oldResume = File.ReadAllBytes(files.SavePath + ".resume");
-        PersistentSession loaded = files.Load();
-        Assert.True(loaded.RestoreSession());
+        var legacy = Directory.GetFiles(files.DirectoryPath).ToDictionary(path => path, File.ReadAllBytes);
 
-        loaded.SaveSession(2000);
+        Assert.Throws<InvalidDataException>(() => files.Load());
 
-        Assert.True(new FileInfo(files.SavePath).Length < 65536);
-        Assert.True(oldResume.AsSpan().SequenceEqual(File.ReadAllBytes(files.SavePath + ".resume")));
-        Assert.Equal(25ul, files.Load().OfflineSeconds(2025));
+        foreach ((string path, byte[] bytes) in legacy)
+        {
+            Assert.True(bytes.AsSpan().SequenceEqual(File.ReadAllBytes(path)), path);
+        }
+        string current = Path.Combine(files.DirectoryPath, "current.sav");
+        files.Load(savePath: current).SaveSession(1000);
+        string version1 = Path.Combine(files.DirectoryPath, "version1.sav");
+        File.WriteAllBytes(version1, ToVersion1(File.ReadAllBytes(current)));
+        Assert.Throws<InvalidDataException>(() => files.Load(savePath: version1));
     }
 
     [Fact]
-    public void MigrationRejectsUnrelatedCheckpointAndAlreadyCompactInput()
+    public void Version1ContainerMigratesToTheCurrentFormat()
+    {
+        using var files = new SaveTestFiles();
+        PersistentSession original = files.Load();
+        SaveTestFiles.ProgramFlash(original.Machine, 0x1234, 0x42);
+        original.Machine.RunFrame();
+        original.SaveSession(1000);
+        byte[] version1 = ToVersion1(File.ReadAllBytes(files.SavePath));
+        File.WriteAllBytes(files.SavePath, version1);
+        string output = Path.Combine(files.DirectoryPath, "migrated.sav");
+
+        Version1Container.Convert(files.RomPath, files.SavePath, output);
+
+        Assert.True(version1.AsSpan().SequenceEqual(File.ReadAllBytes(files.SavePath)));
+        PersistentSession migrated = files.Load(savePath: output);
+        Assert.Equal((byte)0x42, migrated.Machine.Bus.Flash.Data.Span[0x1234]);
+        Assert.Equal(25ul, migrated.OfflineSeconds(1025));
+        Assert.True(migrated.RestoreSession(), migrated.LastRestoreError);
+        Assert.True(original.Machine.CreateCheckpoint().AsSpan().SequenceEqual(migrated.Machine.CreateCheckpoint()));
+    }
+
+    [Fact]
+    public void MigrationRejectsUnrelatedCheckpointAndCurrentInput()
     {
         using var files = new SaveTestFiles();
         LegacySaveFixture.Write(files.Load(reference: true).Machine, files.SavePath, 1000);
@@ -167,7 +197,31 @@ public sealed class LegacySaveMigrationTests
 
         Assert.Throws<InvalidDataException>(() => LegacySaveMigration.Migrate(files.RomPath, files.SavePath, output));
         Assert.False(File.Exists(output));
-        files.Load(reference: true).SaveSession(1000);
-        Assert.Throws<InvalidDataException>(() => LegacySaveMigration.Migrate(files.RomPath, files.SavePath, output));
+        string current = Path.Combine(files.DirectoryPath, "current.sav");
+        files.Load(reference: true, current).SaveSession(1000);
+        Assert.Throws<InvalidDataException>(() => LegacySaveMigration.Migrate(files.RomPath, current, output));
+    }
+
+    /// <summary>A current container rewritten as version 1: the same payload compressed with Brotli.</summary>
+    private static byte[] ToVersion1(byte[] container)
+    {
+        const int headerSize = 72;
+        const int digestSize = 32;
+        using var payload = new MemoryStream();
+        using (var input = new MemoryStream(container, headerSize, container.Length - headerSize - digestSize))
+        using (var decoder = new DeflateStream(input, CompressionMode.Decompress))
+        {
+            decoder.CopyTo(payload);
+        }
+        using var rewritten = new MemoryStream();
+        rewritten.Write(container.AsSpan(0, headerSize));
+        using (var encoder = new BrotliStream(rewritten, CompressionLevel.Optimal, leaveOpen: true))
+        {
+            payload.Position = 0;
+            payload.CopyTo(encoder);
+        }
+        byte[] bytes = rewritten.ToArray();
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(8), 1);
+        return [.. bytes, .. SHA256.HashData(bytes)];
     }
 }

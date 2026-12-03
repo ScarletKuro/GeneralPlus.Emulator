@@ -16,6 +16,8 @@
 
   <ItemGroup Label="Project references">
     <ProjectReference Include="../../src/GeneralPlus.Core/GeneralPlus.Core.csproj" />
+    <!-- Version 1 save conversion lives in the migration tool. -->
+    <ProjectReference Include="../../tool/GeneralPlus.SaveMigration/GeneralPlus.SaveMigration.csproj" />
   </ItemGroup>
 
   <ItemGroup Label="Linked source files">

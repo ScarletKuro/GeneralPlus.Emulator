@@ -24,6 +24,8 @@ internal static class PunirunesSessionTests
             File.Copy(source + suffix, save + suffix);
         }
         originals.Add(game, File.ReadAllBytes(game));
+        // The bundle uses the old multi-file layout; convert it as a user would.
+        string container = GeneralPlus.Testing.LegacySaveFixture.Import(boot, game, save);
         HandheldControls controls = HandheldControls.Resolve(originals[game]);
         Expect(controls == HandheldControls.Resolve([], "punirunes"), "The game fingerprint selects Punirunes controls.");
         PersistentSession session = Load();
@@ -97,7 +99,7 @@ internal static class PunirunesSessionTests
 
         PersistentSession Load()
         {
-            return boot is null ? PersistentSession.LoadIndependent(game, save) : PersistentSession.Load(boot, game, save);
+            return boot is null ? PersistentSession.LoadIndependent(game, container) : PersistentSession.Load(boot, game, container);
         }
     }
 

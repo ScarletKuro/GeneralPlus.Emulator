@@ -84,16 +84,14 @@ static class PersistenceTests
         Expect(referenceDestination.Cpu.ProgramCounter == 0x8000,
             "Cold boot after restoring a BIOS-free payload retains the reference reset vector.");
 
-        LegacySaveFixture.Write(resumed.Machine, savePath, 2000);
-        byte[] clock = File.ReadAllBytes(savePath + ".clock");
-        clock[24] ^= 1;
-        File.WriteAllBytes(savePath + ".clock", clock);
-        PersistentSession badClock = PersistentSession.Load(bootPath, gamePath, savePath);
-        Expect(badClock.ClockWarning is not null && badClock.OfflineSeconds(3000) is null,
-            "Corrupt timestamp metadata does not prevent loading flash or invent an offline interval.");
-        File.Delete(savePath + ".clock");
-        Expect(PersistentSession.Load(bootPath, gamePath, savePath).OfflineSeconds(3000) is null,
-            "Legacy saves without timestamp metadata remain loadable.");
+        string legacyPath = Path.Combine(directory.Path, "legacy.sav");
+        LegacySaveFixture.Write(resumed.Machine, legacyPath, 2000);
+        ExpectThrows<InvalidDataException>(() => PersistentSession.Load(bootPath, gamePath, legacyPath),
+            "Legacy multi-file saves are refused rather than replaced by a fresh session.");
+        PersistentSession migrated = PersistentSession.Load(bootPath, gamePath,
+            LegacySaveFixture.Import(bootPath, gamePath, legacyPath));
+        Expect(migrated.OfflineSeconds(3000) == 1000 && migrated.RestoreSession(),
+            "A migrated legacy save keeps its checkpoint and timestamp.");
 
         PersistentSession disabled = PersistentSession.Load(bootPath, gamePath);
         int filesBefore = Directory.GetFiles(directory.Path).Length;
@@ -105,11 +103,7 @@ static class PersistenceTests
             "Save destinations cannot replace source ROMs.");
         File.WriteAllBytes(savePath, [1]);
         ExpectThrows<InvalidDataException>(() => PersistentSession.Load(bootPath, gamePath, savePath),
-            "Truncated flash saves are rejected.");
-        File.WriteAllBytes(savePath, game);
-        File.WriteAllBytes(savePath + ".rtc", [1]);
-        ExpectThrows<InvalidDataException>(() => PersistentSession.Load(bootPath, gamePath, savePath),
-            "Truncated RTC saves are rejected.");
+            "Files that are not current save containers are rejected.");
         Expect(File.ReadAllBytes(bootPath).AsSpan().SequenceEqual(boot) && File.ReadAllBytes(gamePath).AsSpan().SequenceEqual(game),
             "Persistence tests leave source boot and game images unchanged.");
 

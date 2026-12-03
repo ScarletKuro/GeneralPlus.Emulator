@@ -95,7 +95,8 @@ public sealed class SaveContainerTests
     }
 
     [Theory]
-    [InlineData(8, 2)]
+    [InlineData(8, 1)]
+    [InlineData(8, 3)]
     [InlineData(16, 512)]
     [InlineData(20, -1)]
     [InlineData(32, int.MaxValue)]
@@ -124,7 +125,7 @@ public sealed class SaveContainerTests
         byte[] file = File.ReadAllBytes(files.SavePath);
         using var payload = new MemoryStream();
         using (var input = new MemoryStream(file, 72, file.Length - 72 - 32))
-        using (var decoder = new BrotliStream(input, CompressionMode.Decompress))
+        using (var decoder = new DeflateStream(input, CompressionMode.Decompress))
         {
             decoder.CopyTo(payload);
         }
@@ -132,7 +133,7 @@ public sealed class SaveContainerTests
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(264), sector);
         using var rewritten = new MemoryStream();
         rewritten.Write(file.AsSpan(0, 72));
-        using (var encoder = new BrotliStream(rewritten, CompressionLevel.Optimal, leaveOpen: true))
+        using (var encoder = new DeflateStream(rewritten, CompressionLevel.SmallestSize, leaveOpen: true))
         {
             encoder.Write(bytes);
         }

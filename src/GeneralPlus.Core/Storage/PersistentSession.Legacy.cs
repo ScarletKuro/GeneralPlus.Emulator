@@ -57,11 +57,11 @@ public sealed partial class PersistentSession
         }
         if (File.Exists(source) && SaveContainer.IsContainer(source))
         {
-            throw new InvalidDataException("The input is already a compact save container.");
+            throw new InvalidDataException("The input is a save container, not a legacy save.");
         }
 
         BootMode mode = bootPath is null ? BootMode.Independent : BootMode.ReferenceRom;
-        PersistentSession imported = LoadCore(bootPath, gamePath, source, mode);
+        PersistentSession imported = LoadCore(bootPath, gamePath, source, mode, legacyFiles: true);
         if (imported.ClockWarning is not null || imported._checkpointLoadError is not null)
         {
             throw new InvalidDataException(imported.ClockWarning ?? imported._checkpointLoadError);

@@ -192,7 +192,8 @@ static class RomDifferentialTests
                     }
                     GeneralPlus.Testing.LegacySaveFixture.Write(machine, managedSave, 1000);
                     File.WriteAllBytes(managedSave + ".resume", nativeCheckpoint);
-                    session = PersistentSession.Load(args[1], args[2], managedSave);
+                    session = PersistentSession.Load(args[1], args[2],
+                        GeneralPlus.Testing.LegacySaveFixture.Import(args[1], args[2], managedSave));
                     if (!session.RestoreSession())
                     {
                         throw new Exception($"Managed ROM checkpoint restore failed: {session.LastRestoreError}");

@@ -96,14 +96,16 @@ internal static class BootCheckpointCompatibilityTests
             byte[] original = source.CreateCheckpoint();
             File.WriteAllBytes(save, source.Bus.Flash.Data.ToArray());
             File.WriteAllBytes(save + ".resume", original);
-            PersistentSession managedReference = PersistentSession.Load(boot, game, save);
+            PersistentSession managedReference = PersistentSession.Load(boot, game,
+                GeneralPlus.Testing.LegacySaveFixture.Import(boot, game, save, ".reference"));
             Expect(managedReference.RestoreSession(), "Managed reference imports " + name);
             byte[] normalized = managedReference.Machine.CreateCheckpoint();
             EqualRuntime(original, normalized);
             Native(0);
             Expect(File.ReadAllBytes(save + ".imported").AsSpan().SequenceEqual(normalized),
                 "C++ imports the same native layout and restores the destination BIOS: " + name);
-            PersistentSession managedIndependent = PersistentSession.LoadIndependent(game, save);
+            PersistentSession managedIndependent = PersistentSession.LoadIndependent(game,
+                GeneralPlus.Testing.LegacySaveFixture.Import(null, game, save, ".independent"));
             Expect(managedIndependent.RestoreSession()
                 && managedIndependent.Machine.CreateCheckpoint().AsSpan().SequenceEqual(normalized),
                 "Independent imports the native reference checkpoint exactly: " + name);

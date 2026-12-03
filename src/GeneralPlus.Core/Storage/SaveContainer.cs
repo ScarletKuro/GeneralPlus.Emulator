@@ -1,19 +1,35 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using GeneralPlus.Core.Hardware;
 
 namespace GeneralPlus.Core.Storage;
 
+/// <summary>
+/// The compact <c>.sav</c> container, version 2 (docs/SAVE_FORMAT.md), with a
+/// Deflate-compressed payload. Earlier formats are converted by the migration
+/// tool, not read here.
+/// </summary>
 internal static class SaveContainer
 {
-    private const int Version = 1;
+    private const int Version = 2;
     private const int SectorSize = 4096;
     private const int HeaderSize = 72;
     private const int DigestSize = 32;
     private const int RtcSize = 264;
     private static ReadOnlySpan<byte> Magic => "GPLSAVE\0"u8;
 
+    /// <summary>Whether a file is a current container; any other file is a save the emulator does not read.</summary>
+    public static bool IsCurrent(string path)
+    {
+        using var input = File.OpenRead(path);
+        Span<byte> header = stackalloc byte[12];
+        return input.Read(header) == header.Length && header[..8].SequenceEqual(Magic)
+            && BinaryPrimitives.ReadInt32LittleEndian(header[8..]) == Version;
+    }
+
+    /// <summary>Whether a file starts like a container of any version.</summary>
     public static bool IsContainer(string path)
     {
         using var input = File.OpenRead(path);
@@ -67,7 +83,7 @@ internal static class SaveContainer
         writer.Write(checked((int)payload.Length));
         writer.Write(sourceHash.IsEmpty ? SHA256.HashData(original) : sourceHash);
         writer.Flush();
-        using (var compressed = new BrotliStream(output, CompressionLevel.Optimal, leaveOpen: true))
+        using (var compressed = new DeflateStream(output, CompressionLevel.SmallestSize, leaveOpen: true))
         {
             payload.Position = 0;
             payload.CopyTo(compressed);
@@ -119,7 +135,7 @@ internal static class SaveContainer
 
         var payload = new byte[payloadLength];
         using (var compressedInput = new MemoryStream(file, HeaderSize, file.Length - HeaderSize - DigestSize))
-        using (var decompressor = new BrotliStream(compressedInput, CompressionMode.Decompress))
+        using (var decompressor = new DeflateStream(compressedInput, CompressionMode.Decompress))
         {
             decompressor.ReadExactly(payload);
             if (decompressor.ReadByte() != -1)

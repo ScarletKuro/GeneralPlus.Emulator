@@ -12,7 +12,11 @@ public sealed partial class PersistentSession
         return LoadCore(null, gamePath, savePath, BootMode.Independent);
     }
 
-    private static PersistentSession LoadCore(string? bootPath, string gamePath, string? savePath, BootMode bootMode)
+    /// <param name="legacyFiles">
+    /// Read the save as legacy flash and sidecar files; only migration does.
+    /// </param>
+    private static PersistentSession LoadCore(string? bootPath, string gamePath, string? savePath, BootMode bootMode,
+        bool legacyFiles = false)
     {
         string? boot = bootPath is null ? null : Path.GetFullPath(bootPath);
         string game = Path.GetFullPath(gamePath);
@@ -33,21 +37,24 @@ public sealed partial class PersistentSession
         byte[] gameImage = SpiImageEncoding.Normalize(sourceImage);
         var machine = new Gpl951xx(bootImage, gameImage, bootMode: bootMode);
         var session = new PersistentSession(machine, save, gameImage, sourceHash);
-        if (save is not null)
+        if (save is not null && legacyFiles)
         {
-            if (File.Exists(save) && SaveContainer.IsContainer(save))
+            session.LoadLegacyFiles(save, gameImage.Length);
+        }
+        else if (save is not null && File.Exists(save))
+        {
+            if (!SaveContainer.IsCurrent(save))
             {
-                SaveContents contents = SaveContainer.Read(save, gameImage, sourceHash);
-                machine.Bus.Flash.LoadPersistentImage(contents.Flash);
-                machine.Rtc.ImportPersistentState(contents.Rtc);
-                session._checkpoint = contents.Checkpoint;
-                session._savedHostSeconds = contents.HostSeconds;
-                session._savedRtcHash = PersistenceHash.Compute(contents.Rtc);
+                // Starting fresh would let the next save replace this progress.
+                throw new InvalidDataException("This save uses an older format. Convert it with the "
+                    + "GeneralPlus.SaveMigration tool (tool/GeneralPlus.SaveMigration) and load the converted file.");
             }
-            else
-            {
-                session.LoadLegacyFiles(save, gameImage.Length);
-            }
+            SaveContents contents = SaveContainer.Read(save, gameImage, sourceHash);
+            machine.Bus.Flash.LoadPersistentImage(contents.Flash);
+            machine.Rtc.ImportPersistentState(contents.Rtc);
+            session._checkpoint = contents.Checkpoint;
+            session._savedHostSeconds = contents.HostSeconds;
+            session._savedRtcHash = PersistenceHash.Compute(contents.Rtc);
         }
 
         machine.Reset();

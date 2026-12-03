@@ -21,7 +21,7 @@ static class PersistenceDifferentialTests
             string expected = Path.Combine(directory.Path, $"expected{seed}.sav");
             string managed = Path.Combine(directory.Path, $"managed{seed}.sav");
             Copy(reference, managed);
-            PersistentSession session = PersistentSession.Load(boot, game, managed);
+            PersistentSession session = PersistentSession.Load(boot, game, LegacySaveFixture.Import(boot, game, managed));
             if (session.OfflineSeconds(1000 + seed + 25 * 3600) != 25 * 3600UL || !session.RestoreSession())
             {
                 throw new Exception($"Managed restore rejected native case {seed}: {session.LastRestoreError}");
