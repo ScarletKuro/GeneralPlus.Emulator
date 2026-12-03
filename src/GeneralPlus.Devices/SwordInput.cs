@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Hardware;
 
-namespace GeneralPlus.Desktop;
+namespace GeneralPlus.Devices;
 
 /// <summary>The board's sword identity contacts and two-phase insertion encoder.</summary>
-internal sealed class SwordInput
+public sealed class SwordInput
 {
     private readonly SwordProfile _profile;
     public int MaximumDepth => _profile.MaximumDepth;

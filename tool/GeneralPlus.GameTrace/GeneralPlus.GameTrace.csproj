@@ -10,12 +10,7 @@
 
   <ItemGroup Label="Project references">
     <ProjectReference Include="../../src/GeneralPlus.Core/GeneralPlus.Core.csproj" />
-  </ItemGroup>
-
-  <ItemGroup Label="Linked source files">
-    <!-- Board wiring is applied by the same profile code the desktop uses. -->
-    <Compile Include="../../src/GeneralPlus.Desktop/HandheldControls.cs" Link="Frontend/HandheldControls.cs" />
-    <Compile Include="../../src/GeneralPlus.Desktop/Profiles/*.cs" Link="Frontend/Profiles/%(Filename)%(Extension)" />
+    <ProjectReference Include="../../src/GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
   </ItemGroup>
 
   <ItemGroup Label="Content files">

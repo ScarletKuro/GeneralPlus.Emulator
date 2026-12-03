@@ -12,7 +12,7 @@ internal sealed class KeyboardBindings
     {
         try
         {
-            BindingConfiguration definition = ConfigurationJson.Read<BindingConfiguration>(path);
+            BindingConfiguration definition = ConfigurationJson.Read(path, DesktopJsonContext.Default.BindingConfiguration);
             if (definition.Keyboard is null || definition.Keyboard.Count == 0)
             {
                 throw new InvalidDataException("Bindings must contain a keyboard action map.");

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-namespace GeneralPlus.Desktop;
+namespace GeneralPlus.Devices;
 
-internal sealed partial class DeviceProfile
+public sealed partial class DeviceProfile
 {
     public string Id { get; init; } = "";
     public string Name { get; init; } = "";

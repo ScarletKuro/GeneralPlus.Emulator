@@ -2,7 +2,7 @@
 using System.Diagnostics;
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Core.Storage;
-using GeneralPlus.Desktop;
+using GeneralPlus.Devices;
 
 static class RomDifferentialTests
 {

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Hardware;
 
-namespace GeneralPlus.Desktop;
+namespace GeneralPlus.Devices;
 
 /// <summary>Device wiring loaded from JSON; the core receives generic hardware inputs.</summary>
-internal sealed class HandheldControls
+public sealed class HandheldControls
 {
     private static readonly string[] DirectionNames = ["left", "right", "up", "down"];
     private readonly string[] _buttonIds;

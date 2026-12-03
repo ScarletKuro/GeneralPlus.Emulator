@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Security.Cryptography;
-using GeneralPlus.Desktop;
+using GeneralPlus.Devices;
 
 internal static class ProfileTests
 {

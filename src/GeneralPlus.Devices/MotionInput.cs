@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Hardware;
 
-namespace GeneralPlus.Desktop;
+namespace GeneralPlus.Devices;
 
-internal sealed class MotionInput
+public sealed class MotionInput
 {
     private readonly bool[] _directions = new bool[4];
     private int _gesture;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Desktop;
+namespace GeneralPlus.Devices;
 
-internal sealed class SwordProfile
+public sealed class SwordProfile
 {
     public InputSignal[] IdentityPins { get; init; } = [];
     public InputSignal[] EncoderPins { get; init; } = [];

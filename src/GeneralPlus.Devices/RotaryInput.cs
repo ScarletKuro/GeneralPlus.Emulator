@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Hardware;
 
-namespace GeneralPlus.Desktop;
+namespace GeneralPlus.Devices;
 
-internal sealed class RotaryInput(RotaryProfile profile)
+public sealed class RotaryInput(RotaryProfile profile)
 {
     private static readonly int[] Phases = [0, 1, 3, 2];
     private int _phase;

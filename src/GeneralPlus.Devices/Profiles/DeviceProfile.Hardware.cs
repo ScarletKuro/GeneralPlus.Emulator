@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Hardware;
 
-namespace GeneralPlus.Desktop;
+namespace GeneralPlus.Devices;
 
-internal sealed partial class DeviceProfile
+public sealed partial class DeviceProfile
 {
     public bool HasSameHardware(DeviceProfile other)
     {

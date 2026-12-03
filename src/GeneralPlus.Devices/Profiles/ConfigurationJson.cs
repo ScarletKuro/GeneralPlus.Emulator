@@ -1,27 +1,40 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Text.Json;
-using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
-namespace GeneralPlus.Desktop;
+namespace GeneralPlus.Devices;
 
-internal static class ConfigurationJson
+/// <summary>
+/// Strict JSON for user-editable configuration: bounded size and depth, no
+/// duplicate or unknown properties.
+/// </summary>
+/// <remarks>
+/// Callers pass source-generated type information (see
+/// <see cref="DeviceProfileJsonContext"/>), which carries the naming and
+/// unknown-member rules and survives trimming in the browser frontend.
+/// </remarks>
+public static class ConfigurationJson
 {
-    public static T Read<T>(string path)
+    private const int MaximumLength = 262144;
+
+    public static T Read<T>(string path, JsonTypeInfo<T> type)
     {
-        if (new FileInfo(path).Length > 262144)
+        if (new FileInfo(path).Length > MaximumLength)
         {
             throw new InvalidDataException("Configuration files may not exceed 256 KiB.");
         }
-        string text = File.ReadAllText(path);
+        return Parse(File.ReadAllText(path), type);
+    }
+
+    public static T Parse<T>(string text, JsonTypeInfo<T> type)
+    {
+        if (text.Length > MaximumLength)
+        {
+            throw new InvalidDataException("Configuration files may not exceed 256 KiB.");
+        }
         using JsonDocument document = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 32 });
         CheckProperties(document.RootElement);
-        var options = new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-            MaxDepth = 32
-        };
-        return JsonSerializer.Deserialize<T>(text, options) ?? throw new InvalidDataException("The configuration is empty.");
+        return JsonSerializer.Deserialize(text, type) ?? throw new InvalidDataException("The configuration is empty.");
     }
 
     private static void CheckProperties(JsonElement element)

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
 using GeneralPlus.Core.Hardware;
-using GeneralPlus.Desktop;
+using GeneralPlus.Devices;
 using GeneralPlus.Core.Storage;
 
 internal static class PunirunesSessionTests

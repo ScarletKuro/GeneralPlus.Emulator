@@ -16,6 +16,11 @@
 
   <ItemGroup Label="Project references">
     <ProjectReference Include="../GeneralPlus.Core/GeneralPlus.Core.csproj" />
+    <ProjectReference Include="../GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Usings">
+    <Using Include="GeneralPlus.Devices" />
   </ItemGroup>
 
   <ItemGroup Label="Content files">

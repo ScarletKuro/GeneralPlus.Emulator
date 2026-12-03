@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Desktop;
+namespace GeneralPlus.Devices;
 
-internal sealed class SelectorProfile
+public sealed class SelectorProfile
 {
     public string Name { get; init; } = "Accessory";
     public InputSignal[] Pins { get; init; } = [];

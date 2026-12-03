@@ -10,12 +10,7 @@
 
   <ItemGroup Label="Project references">
     <ProjectReference Include="../GeneralPlus.Core/GeneralPlus.Core.csproj" />
-  </ItemGroup>
-
-  <ItemGroup Label="Linked source files">
-    <!-- ROM scenarios wire boards with the same profile code the desktop uses. -->
-    <Compile Include="../GeneralPlus.Desktop/HandheldControls.cs" Link="Frontend/HandheldControls.cs" />
-    <Compile Include="../GeneralPlus.Desktop/Profiles/*.cs" Link="Frontend/Profiles/%(Filename)%(Extension)" />
+    <ProjectReference Include="../GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
   </ItemGroup>
 
   <ItemGroup Label="Content files">
