@@ -14,7 +14,13 @@ $root = Join-Path $output 'wwwroot'
 
 if (-not $NoBuild) {
     # The interpreter used by dotnet run is far too slow for the CPU core.
-    & dotnet publish (Join-Path $repository 'src/GeneralPlus.Web') -c Release -o $output --nologo
+    # AOT code must match every assembly it was compiled against; reusing
+    # intermediates from an earlier build can ship a mismatch that fails at
+    # startup, so publish from scratch into an empty folder.
+    if (Test-Path $output) {
+        Remove-Item -LiteralPath $output -Recurse -Force
+    }
+    & dotnet publish (Join-Path $repository 'src/GeneralPlus.Web') -c Release -o $output --no-incremental --nologo
     if ($LASTEXITCODE -ne 0) { throw 'Publishing the web frontend failed.' }
 }
 if (-not (Test-Path (Join-Path $root 'index.html'))) {
