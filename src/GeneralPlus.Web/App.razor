@@ -1,0 +1,167 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+@implements IDisposable
+@inject HttpClient Http
+
+<main class="emulator">
+    <header>
+        <h1>GeneralPlus</h1>
+        <label class="button primary">
+            Open ROM
+            <InputFile OnChange="OpenAsync" accept=".bin,.rom" disabled="@(_catalog is null)" />
+        </label>
+        @if (_runner.Session is { } session)
+        {
+            <span class="game">@session.Controls.Name</span>
+            <button class="button" @onclick="() => _runner.SetPaused(!_runner.Paused)">
+                @(_runner.Paused ? "Resume" : "Pause")
+            </button>
+            <button class="button" @onclick="() => _runner.SaveAsync()">Save</button>
+            <button class="button" @onclick="() => _runner.SetMuted(!_runner.Muted)">
+                @(_runner.Muted ? "Unmute" : "Mute")
+            </button>
+            <span class="speed">@(_runner.Paused ? "Paused" : $"{_runner.Speed:P0}")</span>
+        }
+    </header>
+
+    <section class="screen">
+        <canvas id="screen" width="320" height="240"></canvas>
+    </section>
+
+    @if (_runner.Session is { } controls)
+    {
+        <section class="controls">
+            @if (controls.Controls.HasDirections)
+            {
+                <div class="pad">
+                    <button class="up" @onpointerdown="() => Press(KeyboardMap.FirstDirection + 2)"
+                            @onpointerup="() => Release(KeyboardMap.FirstDirection + 2)"
+                            @onpointerleave="() => Release(KeyboardMap.FirstDirection + 2)">▲</button>
+                    <button class="left" @onpointerdown="() => Press(KeyboardMap.FirstDirection)"
+                            @onpointerup="() => Release(KeyboardMap.FirstDirection)"
+                            @onpointerleave="() => Release(KeyboardMap.FirstDirection)">◀</button>
+                    <button class="right" @onpointerdown="() => Press(KeyboardMap.FirstDirection + 1)"
+                            @onpointerup="() => Release(KeyboardMap.FirstDirection + 1)"
+                            @onpointerleave="() => Release(KeyboardMap.FirstDirection + 1)">▶</button>
+                    <button class="down" @onpointerdown="() => Press(KeyboardMap.FirstDirection + 3)"
+                            @onpointerup="() => Release(KeyboardMap.FirstDirection + 3)"
+                            @onpointerleave="() => Release(KeyboardMap.FirstDirection + 3)">▼</button>
+                </div>
+            }
+            <div class="buttons">
+                @for (int button = 0; button < Math.Min(controls.Controls.ButtonCount, KeyboardMap.FirstDirection); button++)
+                {
+                    int input = button;
+                    string id = controls.Controls.ButtonId(input);
+                    <button @onpointerdown="() => Press(input)" @onpointerup="() => Release(input)"
+                            @onpointerleave="() => Release(input)">
+                        <span class="label">@controls.Controls.ButtonLabel(input)</span>
+                        <span class="key">@(KeyboardMap.KeyFor(id) ?? id)</span>
+                    </button>
+                }
+                @if (controls.Controls.HasFinger)
+                {
+                    <button @onpointerdown="() => Press(KeyboardMap.FingerContact)"
+                            @onpointerup="() => Release(KeyboardMap.FingerContact)"
+                            @onpointerleave="() => Release(KeyboardMap.FingerContact)">
+                        <span class="label">Touch</span>
+                        <span class="key">V</span>
+                    </button>
+                }
+            </div>
+        </section>
+    }
+
+    @if (_runner.Error is not null)
+    {
+        <p class="message error">Emulation stopped: @_runner.Error</p>
+    }
+    else if ((_message ?? _runner.Status) is { } message)
+    {
+        <p class="message">@message</p>
+    }
+
+    <footer>
+        Arrows: directions · Z X C V: buttons A–D · Space: pause · M: mute.
+        Saves stay in this browser. Only independent boot is available.
+    </footer>
+</main>
+
+@code {
+    private const long MaximumRomSize = 32 * 1024 * 1024;
+    private readonly EmulatorRunner _runner = new();
+    private readonly HashSet<int> _pointerHeld = new();
+    private DeviceProfileCatalog? _catalog;
+    private string? _message = "Loading…";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+        _runner.Changed += OnRunnerChanged;
+        BrowserCallbacks.Host = _runner;
+        await BrowserBridge.Start("screen");
+        try
+        {
+            _catalog = await ProfileLoader.LoadAsync(Http);
+            _message = "Open a ROM to start.";
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidDataException)
+        {
+            _message = "Device profiles could not be loaded: " + exception.Message;
+        }
+        StateHasChanged();
+    }
+
+    private async Task OpenAsync(InputFileChangeEventArgs change)
+    {
+        if (_catalog is null)
+        {
+            return;
+        }
+        BrowserBridge.ResumeAudio();
+        _pointerHeld.Clear();
+        try
+        {
+            _message = $"Opening {change.File.Name}…";
+            using var input = new MemoryStream();
+            await change.File.OpenReadStream(MaximumRomSize).CopyToAsync(input);
+            await _runner.OpenAsync(input.ToArray(), _catalog);
+            _message = null;
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException
+            or ArgumentException or JSException)
+        {
+            _message = $"{change.File.Name} could not be opened: {exception.Message}";
+        }
+    }
+
+    private void Press(int input)
+    {
+        BrowserBridge.ResumeAudio();
+        if (_pointerHeld.Add(input))
+        {
+            _runner.SetInput(input, true);
+        }
+    }
+
+    private void Release(int input)
+    {
+        if (_pointerHeld.Remove(input))
+        {
+            _runner.SetInput(input, false);
+        }
+    }
+
+    private void OnRunnerChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        _runner.Changed -= OnRunnerChanged;
+        BrowserCallbacks.Host = null;
+    }
+}

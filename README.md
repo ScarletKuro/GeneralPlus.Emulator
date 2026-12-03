@@ -1,6 +1,6 @@
 # GeneralPlus.Emulator
 
-A C#/.NET 11 emulator for GeneralPlus GPL951xx handheld devices, with a Windows desktop frontend.
+A C#/.NET 11 emulator for GeneralPlus GPL951xx handheld devices, with a Windows desktop frontend and a browser frontend.
 
 **This emulator does not include or distribute commercial game ROMs, proprietary BIOS/firmware, or game assets. You must provide your own lawfully obtained dumps. ROM downloads are not provided.**
 
@@ -28,6 +28,18 @@ You can also launch a ROM from the command line:
 dotnet run --project src/GeneralPlus.Desktop -c Release -- --rom "D:\Games\game.rom"
 ```
 
+## Browser
+
+`src/GeneralPlus.Web` is a Blazor WebAssembly frontend that runs entirely in the browser. Open a ROM from your disk; it is not uploaded anywhere. It offers independent boot, the on-screen and keyboard controls below, sound and automatic saves, which stay in the browser's IndexedDB storage and resume when the same ROM is opened again. Reference BIOS mode and the finger, microphone, motion, sword and rotary inputs are desktop-only for now.
+
+Publish it for real use: ahead-of-time compilation makes the CPU core an order of magnitude faster than the interpreter that `dotnet run` uses. Publishing requires the `wasm-tools` workload (`dotnet workload install wasm-tools`).
+
+```powershell
+dotnet publish src/GeneralPlus.Web -c Release -o artifacts/web
+```
+
+Serve `artifacts/web/wwwroot` with any static web server.
+
 ## Controls
 
 | Input | Action |
@@ -53,7 +65,7 @@ Saves/
 
 The emulator offers to advance the game clock by the time spent away when reopening a save. Use `--save PATH` for a different save location, or `--no-save` to disable saving.
 
-See [save migration](tool/GeneralPlus.SaveMigration/README.md) to convert an old `.sav` and its sidecars while keeping the originals. Legacy saves also load directly; their next save replaces the `.sav` with the compact format and leaves the old sidecars untouched. Once compact, only the `.sav` is used.
+Saves in older formats do not load; [save migration](tool/GeneralPlus.SaveMigration/README.md) converts them while keeping the originals.
 
 ## Compatibility
 

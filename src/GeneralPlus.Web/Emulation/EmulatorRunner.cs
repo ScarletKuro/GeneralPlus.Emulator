@@ -1,0 +1,243 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.JavaScript;
+using GeneralPlus.Core.Audio;
+using GeneralPlus.Devices;
+using GeneralPlus.Web.Interop;
+
+namespace GeneralPlus.Web.Emulation;
+
+/// <summary>
+/// Runs the open session from animation frames: paces emulated frames,
+/// applies input, presents video and audio and saves periodically.
+/// </summary>
+/// <remarks>
+/// Everything runs on the browser's main thread; a heavy frame delays the
+/// page by its duration.
+/// </remarks>
+internal sealed class EmulatorRunner : IBrowserHost
+{
+    // As the desktop: save every 30 emulated seconds.
+    private const int FramesPerSave = 900;
+    private const int InputCount = 8;
+    private readonly FramePacer _pacer = new();
+    private readonly int[] _inputSources = new int[InputCount];
+    private uint[] _rgba = [];
+    private short[] _audio = [];
+    private int _framesSinceSave;
+    private double _speedStarted = double.NaN;
+    private int _speedFrames;
+
+    /// <summary>Raised when status shown on the page changes.</summary>
+    public event Action? Changed;
+
+    public BrowserSession? Session { get; private set; }
+
+    public bool Paused { get; private set; }
+
+    public bool Muted { get; private set; }
+
+    /// <summary>Emulated speed relative to the hardware, measured each second.</summary>
+    public double Speed { get; private set; }
+
+    public string? Error { get; private set; }
+
+    public string? Status { get; private set; }
+
+    public async Task OpenAsync(byte[] rom, DeviceProfileCatalog catalog)
+    {
+        await SaveAsync();
+        Session = null;
+        Error = null;
+        Array.Clear(_inputSources);
+        Session = await BrowserSession.OpenAsync(rom, catalog);
+        Status = Session.Resumed
+            ? Session.AdvancedSeconds > 0
+                ? $"Resumed; the clock advanced {TimeSpan.FromSeconds(Session.AdvancedSeconds):g} for time away."
+                : "Resumed."
+            : "Started.";
+        _framesSinceSave = 0;
+        _pacer.Reset();
+        Present();
+        Changed?.Invoke();
+    }
+
+    public void SetPaused(bool paused)
+    {
+        Paused = paused;
+        _pacer.Reset();
+        _speedStarted = double.NaN;
+        Changed?.Invoke();
+    }
+
+    public void SetMuted(bool muted)
+    {
+        Muted = muted;
+        BrowserBridge.SetMuted(muted);
+        Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Press or release an input (a HandheldControls index). The keyboard and
+    /// the on-screen buttons count separately, so either can hold it down.
+    /// </summary>
+    public void SetInput(int input, bool down)
+    {
+        if (Session is null || input < 0 || input >= InputCount)
+        {
+            return;
+        }
+        _inputSources[input] = Math.Max(0, _inputSources[input] + (down ? 1 : -1));
+        Session.Controls.SetButton(Session.Machine, input, _inputSources[input] != 0);
+    }
+
+    public async Task SaveAsync()
+    {
+        if (Session is null)
+        {
+            return;
+        }
+        try
+        {
+            await Session.SaveAsync();
+            _framesSinceSave = 0;
+            Status = $"Saved at {DateTime.Now:T}.";
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or JSException)
+        {
+            Status = "Saving failed: " + exception.Message;
+        }
+        Changed?.Invoke();
+    }
+
+    void IBrowserHost.OnAnimationFrame(double now)
+    {
+        if (Session is null || Paused || Error is not null)
+        {
+            return;
+        }
+        int frames = _pacer.FramesDue(now);
+        if (frames == 0)
+        {
+            return;
+        }
+        try
+        {
+            for (int frame = 0; frame < frames; frame++)
+            {
+                Session.Machine.RunFrame();
+                QueueAudio();
+            }
+            Present();
+        }
+        catch (Exception exception)
+        {
+            // An emulation fault stops the session; the page shows the reason.
+            Error = exception.Message;
+            Changed?.Invoke();
+            return;
+        }
+        _framesSinceSave += frames;
+        if (_framesSinceSave >= FramesPerSave)
+        {
+            _framesSinceSave = 0;
+            _ = SaveAsync();
+        }
+        MeasureSpeed(now, frames);
+    }
+
+    bool IBrowserHost.OnKey(string code, bool down, bool repeat)
+    {
+        if (code == "Space" || code == "KeyM")
+        {
+            if (down && !repeat)
+            {
+                if (code == "Space")
+                {
+                    SetPaused(!Paused);
+                }
+                else
+                {
+                    SetMuted(!Muted);
+                }
+            }
+            return true;
+        }
+        if (Session is null)
+        {
+            return false;
+        }
+        int input = KeyboardMap.InputFor(code, Session.Controls);
+        if (input < 0)
+        {
+            return false;
+        }
+        if (!repeat)
+        {
+            SetInput(input, down);
+        }
+        return true;
+    }
+
+    void IBrowserHost.OnPageHidden()
+    {
+        _ = SaveAsync();
+    }
+
+    private void MeasureSpeed(double now, int frames)
+    {
+        if (double.IsNaN(_speedStarted))
+        {
+            _speedStarted = now;
+            _speedFrames = 0;
+            return;
+        }
+        _speedFrames += frames;
+        double elapsed = now - _speedStarted;
+        if (elapsed >= 1000)
+        {
+            Speed = _speedFrames / 30.0 / (elapsed / 1000);
+            _speedStarted = now;
+            _speedFrames = 0;
+            Changed?.Invoke();
+        }
+    }
+
+    /// <summary>Queue the frame's audio, mixed to centred mono as the desktop does by default.</summary>
+    /// <remarks>Boards often drive one channel only, which would play in one ear.</remarks>
+    private void QueueAudio()
+    {
+        List<short> samples = Session!.Machine.Audio;
+        if (Muted || samples.Count == 0)
+        {
+            return;
+        }
+        if (_audio.Length < samples.Count)
+        {
+            _audio = new short[samples.Count];
+        }
+        Span<short> output = _audio.AsSpan(0, samples.Count);
+        CollectionsMarshal.AsSpan(samples).CopyTo(output);
+        AudioOutput.CenterMono(output);
+        BrowserBridge.QueueAudio(MemoryMarshal.AsBytes(output));
+    }
+
+    /// <summary>Convert the machine's ARGB pixels to the canvas's RGBA bytes and draw them.</summary>
+    private void Present()
+    {
+        var machine = Session!.Machine;
+        uint[] pixels = machine.Pixels;
+        int count = machine.PixelWidth * machine.PixelHeight;
+        if (_rgba.Length != count)
+        {
+            _rgba = new uint[count];
+        }
+        for (int index = 0; index < count; index++)
+        {
+            // Little-endian RGBA bytes read as a word are 0xAABBGGRR.
+            uint pixel = pixels[index];
+            _rgba[index] = (pixel & 0xff00ff00) | ((pixel >> 16) & 0xff) | ((pixel & 0xff) << 16);
+        }
+        BrowserBridge.DrawFrame(MemoryMarshal.AsBytes(_rgba.AsSpan()), machine.PixelWidth, machine.PixelHeight);
+    }
+}

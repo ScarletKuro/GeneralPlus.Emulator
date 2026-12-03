@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <PropertyGroup Label="Build">
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Publish">
+    <!-- The interpreter runs the CPU core an order of magnitude slower. -->
+    <RunAOTCompilation>true</RunAOTCompilation>
+  </PropertyGroup>
+
+  <ItemGroup Label="Package references">
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Gateway" Version="11.0.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup Label="Project references">
+    <ProjectReference Include="../GeneralPlus.Core/GeneralPlus.Core.csproj" />
+    <ProjectReference Include="../GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Device profiles">
+    <!-- Served from the web root; the browser cannot list a directory, so
+         the file names travel as assembly metadata. -->
+    <ProfileJson Include="../../profiles/*.json" />
+    <Content Include="@(ProfileJson)" Link="wwwroot/profiles/%(Filename)%(Extension)" />
+    <AssemblyMetadata Include="DeviceProfiles" Value="@(ProfileJson->'%(Filename)%(Extension)', ';')" />
+  </ItemGroup>
+
+</Project>

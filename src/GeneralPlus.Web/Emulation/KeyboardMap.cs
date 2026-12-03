@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Devices;
+
+namespace GeneralPlus.Web.Emulation;
+
+/// <summary>
+/// Default keys by <c>KeyboardEvent.code</c>, matching the desktop's
+/// bindings.json: Z, X, C and V for buttons A to D (V is the finger contact
+/// on boards with one), arrows for directions.
+/// </summary>
+internal static class KeyboardMap
+{
+    public const int FingerContact = 3;
+    public const int FirstDirection = 4;
+
+    private static readonly Dictionary<string, string> Buttons = new(StringComparer.Ordinal)
+    {
+        ["KeyZ"] = "A",
+        ["KeyX"] = "B",
+        ["KeyC"] = "C",
+        ["KeyV"] = "D"
+    };
+
+    // HandheldControls numbers directions left, right, up, down from button 4.
+    private static readonly Dictionary<string, int> Directions = new(StringComparer.Ordinal)
+    {
+        ["ArrowLeft"] = FirstDirection,
+        ["ArrowRight"] = FirstDirection + 1,
+        ["ArrowUp"] = FirstDirection + 2,
+        ["ArrowDown"] = FirstDirection + 3
+    };
+
+    /// <summary>The key shown for a button id, such as "Z" for A.</summary>
+    public static string? KeyFor(string buttonId)
+    {
+        foreach ((string code, string id) in Buttons)
+        {
+            if (id == buttonId)
+            {
+                return code[3..];
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The HandheldControls input index of a key, or -1.</summary>
+    public static int InputFor(string code, HandheldControls controls)
+    {
+        if (Directions.TryGetValue(code, out int direction))
+        {
+            return controls.HasDirections ? direction : -1;
+        }
+        if (code == "KeyV" && controls.HasFinger)
+        {
+            return FingerContact;
+        }
+        return Buttons.TryGetValue(code, out string? id) ? controls.ButtonIndex(id) : -1;
+    }
+}
