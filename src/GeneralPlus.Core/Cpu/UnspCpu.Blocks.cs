@@ -58,11 +58,11 @@ public sealed partial class UnspCpu
         return pending != 0 && (pending & AcceptableInterruptLines()) != 0;
     }
 
-    /// <summary>Whether blocks may run now: no wait-state model, loop recording or boot-region trap.</summary>
+    /// <summary>Whether blocks may run now: no wait-state model or loop recording.</summary>
     private bool BlocksAllowed
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        get => MemoryWaitCycles is null && !ObserveEveryInstruction && DirectRamWrites && !TrapEmptyBootRegion;
+        get => MemoryWaitCycles is null && !ObserveEveryInstruction && DirectRamWrites;
     }
 
     /// <summary>The block starting at an address, decoding it on first use; null where none can start.</summary>
@@ -83,7 +83,8 @@ public sealed partial class UnspCpu
     private DecodedBlock DecodeBlock(uint start)
     {
         uint regionEnd;
-        if (start - BootRomStart < BootRomEnd - BootRomStart && _directRam is not null)
+        // An empty boot region (independent boot) traps instead.
+        if (start - BootRomStart < BootRomEnd - BootRomStart && _directRam is not null && !TrapEmptyBootRegion)
         {
             regionEnd = BootRomEnd;
         }

@@ -76,4 +76,54 @@ public sealed class BlockExecutionTests
 
         Assert.NotNull(machine.Bus.Flash.ContentsChanged);
     }
+
+    /// <summary>
+    /// Blocks run during independent boot, but none starts in the empty boot
+    /// region: its zero words decode as ALU instructions a block could hold,
+    /// and execution there must reach the trap instead.
+    /// </summary>
+    [Fact]
+    public void AnEmptyBootRegionTrapsWithBlocksEnabled()
+    {
+        var memory = new ushort[0x400000];
+        var cpu = new UnspCpu(new ArrayBus(memory));
+        cpu.MapDirectMemory(memory, []);
+        memory[0x8fff] = 0x8000;
+        cpu.Reset();
+        cpu.TrapEmptyBootRegion = true;
+        var host = new TrapHost(cpu);
+
+        cpu.BeginExecution();
+        cpu.Run(host, observeLoops: false);
+        cpu.EndExecution();
+
+        Assert.Equal(0x8000u, host.TrapAddress);
+    }
+
+    private sealed class TrapHost(UnspCpu cpu) : ICpuHost
+    {
+        public uint? TrapAddress { get; private set; }
+
+        public void OnEmptyBootRegion(uint address)
+        {
+            TrapAddress = address;
+            cpu.StopRequested = true;
+        }
+
+        public void OnCycleBudgetReached()
+        {
+        }
+
+        public void OnClockChanged()
+        {
+        }
+
+        public void OnInterruptEntered(int entryCycles)
+        {
+        }
+
+        public void ObserveLoopInstruction(int cycles, int entryCycles, ulong romInstruction)
+        {
+        }
+    }
 }

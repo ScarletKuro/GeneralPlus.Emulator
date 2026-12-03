@@ -27,8 +27,24 @@ public sealed partial class UnspCpu
     /// <summary>Set by the host while every instruction must be observed (loop recording).</summary>
     internal bool ObserveEveryInstruction;
 
-    /// <summary>Set by the host when the boot region holds no code (independent boot).</summary>
-    internal bool TrapEmptyBootRegion;
+    /// <summary>
+    /// Set by the host when the boot region holds no code (independent boot).
+    /// No blocks start there then, so execution there reaches the trap.
+    /// </summary>
+    internal bool TrapEmptyBootRegion
+    {
+        get => _trapEmptyBootRegion;
+        set
+        {
+            if (_trapEmptyBootRegion != value)
+            {
+                _trapEmptyBootRegion = value;
+                InvalidateDecodedBlocks();
+            }
+        }
+    }
+
+    private bool _trapEmptyBootRegion;
 
     internal ulong InstructionCount;
 
