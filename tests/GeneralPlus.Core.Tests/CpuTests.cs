@@ -120,7 +120,7 @@ public sealed class CpuTests
         var memory = new ushort[0x400000];
         memory[0x8fff] = 0x8000;
         program.CopyTo(memory, 0x8000);
-        var cpu = new UnspCpu(address => memory[address], (address, value) => memory[address] = value);
+        var cpu = new UnspCpu(new ArrayBus(memory));
         cpu.Reset();
         return (cpu, memory);
     }

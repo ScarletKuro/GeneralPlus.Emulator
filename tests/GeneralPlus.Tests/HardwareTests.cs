@@ -77,7 +77,7 @@ static partial class HardwareTests
         bus.Write(0x79f4, 9);
         Expect(callbackMatched, "SoC write callback receives old/new values after the backing write.");
 
-        var cpu = new UnspCpu(bus.Read, bus.Write);
+        var cpu = new UnspCpu(bus);
         cpu.Reset();
         Expect(cpu.ProgramCounter == 0x8000, "CPU reset fetches its vector through the bus.");
         bus.Reset();

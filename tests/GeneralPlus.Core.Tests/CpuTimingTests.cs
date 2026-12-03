@@ -168,7 +168,7 @@ public sealed class CpuTimingTests
         var memory = new ushort[0x10000];
         words.CopyTo(memory, 0x8000);
         memory[0x8fff] = 0x8000;
-        var cpu = new UnspCpu(address => memory[address], (address, value) => memory[address] = value);
+        var cpu = new UnspCpu(new ArrayBus(memory));
         cpu.Reset();
         cpu.State.Registers[0] = 0x200;
         cpu.State.Registers[2] = 0x100;

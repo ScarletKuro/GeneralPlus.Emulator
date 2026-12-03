@@ -16,7 +16,7 @@ public sealed class BlockExecutionTests
     public void BlockOpcodesMakeTheDataAccessesTheirTimingAssumes()
     {
         var memory = new ushort[0x400000];
-        var cpu = new UnspCpu(address => memory[address], (address, value) => memory[address] = value);
+        var cpu = new UnspCpu(new ArrayBus(memory));
         int checkedOpcodes = 0;
         for (int opcode = 0; opcode < 0x10000; opcode++)
         {

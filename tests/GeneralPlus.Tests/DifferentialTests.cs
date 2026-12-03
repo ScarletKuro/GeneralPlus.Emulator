@@ -101,7 +101,7 @@ static partial class DifferentialTests
             return;
         }
         var bus = new Bus();
-        var cpu = new UnspCpu(bus.Read, bus.Write);
+        var cpu = new UnspCpu(bus);
         cpu.InterruptAcknowledged = line =>
         {
             bus.Mix(2);

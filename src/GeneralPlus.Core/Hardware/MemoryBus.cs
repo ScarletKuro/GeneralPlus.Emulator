@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Managed adaptation of src/machine.cpp.
 // GPL951xx reference copyright David Haywood; video reference copyright Ryan Holtz.
+using GeneralPlus.Core.Cpu;
+
 namespace GeneralPlus.Core.Hardware;
 
 /// <summary>Word-addressed RAM, hardware registers, boot ROM, banked video windows, XIP and SPI registers.</summary>
-public sealed partial class MemoryBus
+public sealed partial class MemoryBus : ICpuBus
 {
     public const uint AddressMask = 0x3fffff;
     public const int BootRomSize = 8192;

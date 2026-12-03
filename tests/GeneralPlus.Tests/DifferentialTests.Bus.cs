@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Cpu;
 
 static partial class DifferentialTests
 {
-    private sealed class Bus
+    private sealed class Bus : ICpuBus
     {
         public readonly Dictionary<uint, ushort> Memory = [];
         public uint Hash = 2166136261u;

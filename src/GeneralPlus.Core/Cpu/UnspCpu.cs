@@ -45,6 +45,8 @@ public sealed partial class UnspCpu
     private const uint UNSP_Z = Zero;
     private const uint UNSP_S = Sign;
     private const uint UNSP_C = Carry;
+    // The bus methods, bound once: under WebAssembly a delegate call costs
+    // less than an interface call (Tetris about 2%).
     private readonly Func<uint, ushort> _read;
     private readonly Action<uint, ushort> _write;
     private const int m_iso = 20;
@@ -70,10 +72,11 @@ public sealed partial class UnspCpu
     // The register file of State, held directly for the hot execution paths.
     private uint[] _registers;
 
-    public UnspCpu(Func<uint, ushort> read, Action<uint, ushort> write)
+    public UnspCpu(ICpuBus bus)
     {
-        _read = read ?? throw new ArgumentNullException(nameof(read));
-        _write = write ?? throw new ArgumentNullException(nameof(write));
+        ArgumentNullException.ThrowIfNull(bus);
+        _read = bus.Read;
+        _write = bus.Write;
         _state = new();
         _registers = _state.Registers;
     }

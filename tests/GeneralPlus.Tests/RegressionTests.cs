@@ -17,7 +17,7 @@ static class RegressionTests
     private static (UnspCpu Cpu, ushort[] Memory) Program(params ushort[] code)
     {
         var memory = new ushort[0x400000];
-        var cpu = new UnspCpu(a => memory[a], (a, v) => memory[a] = v);
+        var cpu = new UnspCpu(new ArrayBus(memory));
         memory[0x8fff] = 0x8000;
         code.CopyTo(memory, 0x8000);
         cpu.Reset();

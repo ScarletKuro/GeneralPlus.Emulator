@@ -128,7 +128,7 @@ public sealed class BlockDifferentialTests
         return memory;
     }
 
-    private sealed class Run : ICpuHost
+    private sealed class Run : ICpuHost, ICpuBus
     {
         private const int Callbacks = 400;
         private readonly Random _random;
@@ -138,7 +138,7 @@ public sealed class BlockDifferentialTests
         {
             Memory = (ushort[])code.Clone();
             _random = new Random(seed * 7919);
-            Cpu = new UnspCpu(Read, Write);
+            Cpu = new UnspCpu(this);
             Cpu.MapDirectMemory(Memory, []);
             Cpu.Reset();
             for (int register = 0; register < 6; register++)
@@ -176,12 +176,12 @@ public sealed class BlockDifferentialTests
             Cpu.EndExecution();
         }
 
-        private ushort Read(uint address)
+        public ushort Read(uint address)
         {
             return Memory[address & 0x3fffff];
         }
 
-        private void Write(uint address, ushort value)
+        public void Write(uint address, ushort value)
         {
             address &= 0x3fffff;
             if (address >= 0x8000)

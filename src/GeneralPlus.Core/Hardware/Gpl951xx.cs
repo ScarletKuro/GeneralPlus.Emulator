@@ -111,7 +111,7 @@ public sealed partial class Gpl951xx
         _romIdentity = PersistenceHash.Compute(flashImage, bootHash);
         _memory = Bus.Memory;
         _sound = sound ?? new SpgSoundProcessor(Bus.ReadDevice);
-        Cpu = new UnspCpu(Bus.Read, Bus.Write);
+        Cpu = new UnspCpu(Bus);
         // RAM and the XIP flash image have no access side effects; the CPU reads
         // them directly. Flash is mapped as the exact array the bus reads.
         if (!MemoryMarshal.TryGetArray(Bus.Flash.Data, out ArraySegment<byte> flash)
