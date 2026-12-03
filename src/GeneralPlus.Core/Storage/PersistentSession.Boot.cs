@@ -43,12 +43,6 @@ public sealed partial class PersistentSession
         }
         else if (save is not null && File.Exists(save))
         {
-            if (!SaveContainer.IsCurrent(save))
-            {
-                // Starting fresh would let the next save replace this progress.
-                throw new InvalidDataException("This save uses an older format. Convert it with the "
-                    + "GeneralPlus.SaveMigration tool (tool/GeneralPlus.SaveMigration) and load the converted file.");
-            }
             SaveContents contents = SaveContainer.Read(save, gameImage, sourceHash);
             machine.Bus.Flash.LoadPersistentImage(contents.Flash);
             machine.Rtc.ImportPersistentState(contents.Rtc);

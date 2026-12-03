@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using GeneralPlus.Core.Hardware;
@@ -19,15 +18,6 @@ internal static class SaveContainer
     private const int DigestSize = 32;
     private const int RtcSize = 264;
     private static ReadOnlySpan<byte> Magic => "GPLSAVE\0"u8;
-
-    /// <summary>Whether a file is a current container; any other file is a save the emulator does not read.</summary>
-    public static bool IsCurrent(string path)
-    {
-        using var input = File.OpenRead(path);
-        Span<byte> header = stackalloc byte[12];
-        return input.Read(header) == header.Length && header[..8].SequenceEqual(Magic)
-            && BinaryPrimitives.ReadInt32LittleEndian(header[8..]) == Version;
-    }
 
     /// <summary>Whether a file starts like a container of any version.</summary>
     public static bool IsContainer(string path)
