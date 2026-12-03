@@ -32,11 +32,14 @@ public sealed partial class UnspCpu
             case BlockInstructionKind.AluRegister:
                 return ExecuteAluRegister(op, pc, operation);
             case BlockInstructionKind.AluImmediate16:
-                return ExecuteAluImmediate16(op, pc, operation);
+                ApplyAluImmediate16(op, operation, instruction.Operand);
+                return (pc + 1) & ProgramCounterMask;
             case BlockInstructionKind.AluDirect16:
-                return ExecuteAluDirect16(op, pc, operation);
+                ApplyAluDirect16(op, operation, instruction.Operand);
+                return (pc + 1) & ProgramCounterMask;
             case BlockInstructionKind.AluStoreDirect16:
-                return ExecuteAluStoreDirect16(op, pc, operation);
+                ApplyAluStoreDirect16(op, operation, instruction.Operand);
+                return (pc + 1) & ProgramCounterMask;
             case BlockInstructionKind.AluIndirect:
                 return ExecuteAluIndirect(op, pc, operation);
             case BlockInstructionKind.AluDirect6:

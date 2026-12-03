@@ -124,6 +124,12 @@ public sealed partial class UnspCpu
             {
                 break;
             }
+            if (instruction.Kind is BlockInstructionKind.AluImmediate16 or BlockInstructionKind.AluDirect16
+                or BlockInstructionKind.AluStoreDirect16)
+            {
+                // The code is read-only while the block exists.
+                instruction.Operand = ReadMemory(pc + 1);
+            }
             instructions.Add(instruction);
             pc += (uint)words;
             if (ClassifyInstruction(op) == InstructionForm.Jump && (op >> 12) == AlwaysCondition)

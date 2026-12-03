@@ -231,40 +231,58 @@ public sealed partial class UnspCpu
         return pc;
     }
 
-    /// <summary>r = rb op imm16</summary>
+    /// <summary>r = rb op imm16, fetching the immediate.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private uint ExecuteAluImmediate16(ushort op, uint pc, ushort operation)
     {
-        ushort left = (ushort)_registers[op & 7];
-        ushort immediate = ReadInstructionWord(pc);
-        ExecuteAlu(op, operation, left, immediate, 0);
+        ApplyAluImmediate16(op, operation, ReadInstructionWord(pc));
         return (pc + 1) & ProgramCounterMask;
     }
 
-    /// <summary>r = rb op [imm16]</summary>
+    /// <summary>r = rb op [imm16], fetching the address.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private uint ExecuteAluDirect16(ushort op, uint pc, ushort operation)
     {
-        ushort left = (ushort)_registers[op & 7];
-        uint address = ReadInstructionWord(pc);
-        ushort operand = operation == 0xd ? (ushort)0 : Read16(address);
-        ExecuteAlu(op, operation, left, operand, address);
+        ApplyAluDirect16(op, operation, ReadInstructionWord(pc));
         return (pc + 1) & ProgramCounterMask;
     }
 
-    /// <summary>[imm16] = rb op r</summary>
+    /// <summary>[imm16] = rb op r, fetching the address.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private uint ExecuteAluStoreDirect16(ushort op, uint pc, ushort operation)
     {
+        ApplyAluStoreDirect16(op, operation, ReadInstructionWord(pc));
+        return (pc + 1) & ProgramCounterMask;
+    }
+
+    /// <summary>r = rb op imm16, given the instruction's second word; blocks pass it from decoding.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void ApplyAluImmediate16(ushort op, ushort operation, ushort immediate)
+    {
+        ushort left = (ushort)_registers[op & 7];
+        ExecuteAlu(op, operation, left, immediate, 0);
+    }
+
+    /// <summary>r = rb op [imm16], given the instruction's second word.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void ApplyAluDirect16(ushort op, ushort operation, uint address)
+    {
+        ushort left = (ushort)_registers[op & 7];
+        ushort operand = operation == 0xd ? (ushort)0 : Read16(address);
+        ExecuteAlu(op, operation, left, operand, address);
+    }
+
+    /// <summary>[imm16] = rb op r, given the instruction's second word.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void ApplyAluStoreDirect16(ushort op, ushort operation, uint address)
+    {
         ushort right = (ushort)_registers[(op >> 9) & 7];
         ushort left = (ushort)_registers[op & 7];
-        uint address = ReadInstructionWord(pc);
         uint result = 0;
         if (do_basic_alu_ops(operation, ref result, left, right, address, ((op >> 9) & 7) != 7))
         {
             Write16(address, result);
         }
-        return (pc + 1) & ProgramCounterMask;
     }
 
     /// <summary>r, [r] and [DS:r] with optional pointer update</summary>
