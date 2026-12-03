@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- The .NET 10 SDK or a newer SDK that supports targeting .NET 10.
+- The .NET 11 SDK or a newer SDK that supports targeting .NET 11.
 - Git.
 - Windows to run the desktop frontend and its checks. Core unit tests run on Windows and Linux.
 - PowerShell 7.2 or newer to use the optional verification script.
@@ -93,7 +93,7 @@ The script writes generated output under `artifacts/`.
 
 ## Continuous Integration
 
-[Core unit tests](.github/workflows/core-tests.yml) run on GitHub Actions for pushes and pull requests, using .NET 10 on Windows and Linux. Each run uploads its TRX results. The workflow can also be started manually.
+[Core unit tests](.github/workflows/core-tests.yml) run on GitHub Actions for pushes and pull requests, using .NET 11 on Windows and Linux. Each run uploads its TRX results. The workflow can also be started manually.
 
 ## Making Changes
 

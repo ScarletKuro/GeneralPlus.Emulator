@@ -1,6 +1,6 @@
 # GeneralPlus.Emulator
 
-A C#/.NET 10 emulator for GeneralPlus GPL951xx handheld devices, with a Windows desktop frontend.
+A C#/.NET 11 emulator for GeneralPlus GPL951xx handheld devices, with a Windows desktop frontend.
 
 **This emulator does not include or distribute commercial game ROMs, proprietary BIOS/firmware, or game assets. You must provide your own lawfully obtained dumps. ROM downloads are not provided.**
 
@@ -14,7 +14,7 @@ A C#/.NET 10 emulator for GeneralPlus GPL951xx handheld devices, with a Windows 
 
 ## Running
 
-Requires Windows and the .NET 10 SDK.
+Requires Windows and the .NET 11 SDK.
 
 1. Run `run.cmd` to build and launch the emulator.
 2. Select **File → Open ROM…** and choose your local game dump.
