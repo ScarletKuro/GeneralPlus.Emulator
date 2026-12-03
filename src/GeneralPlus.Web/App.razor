@@ -19,12 +19,17 @@
             <button class="button" @onclick="() => _runner.SetMuted(!_runner.Muted)">
                 @(_runner.Muted ? "Unmute" : "Mute")
             </button>
+            <button class="button @(_showFps ? "active" : "")" @onclick="ToggleFps">FPS</button>
             <span class="speed">@(_runner.Paused ? "Paused" : $"{_runner.Speed:P0}")</span>
         }
     </header>
 
     <section class="screen">
         <canvas id="screen" width="320" height="240"></canvas>
+        @if (_showFps && _runner.Session is not null)
+        {
+            <span class="fps">@($"{_runner.FramesPerSecond:F1} fps")</span>
+        }
     </section>
 
     @if (_runner.Session is { } controls)
@@ -91,7 +96,9 @@
     private readonly EmulatorRunner _runner = new();
     private readonly HashSet<int> _pointerHeld = new();
     private DeviceProfileCatalog? _catalog;
+    private const string ShowFpsSetting = "showFps";
     private string? _message = "Loading…";
+    private bool _showFps;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -102,6 +109,7 @@
         _runner.Changed += OnRunnerChanged;
         BrowserCallbacks.Host = _runner;
         await BrowserBridge.Start("screen");
+        _showFps = BrowserBridge.LoadSetting(ShowFpsSetting) == "true";
         try
         {
             _catalog = await ProfileLoader.LoadAsync(Http);
@@ -152,6 +160,12 @@
         {
             _runner.SetInput(input, false);
         }
+    }
+
+    private void ToggleFps()
+    {
+        _showFps = !_showFps;
+        BrowserBridge.StoreSetting(ShowFpsSetting, _showFps ? "true" : "false");
     }
 
     private void OnRunnerChanged()

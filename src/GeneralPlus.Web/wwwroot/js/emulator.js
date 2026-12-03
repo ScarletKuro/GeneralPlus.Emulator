@@ -154,3 +154,12 @@ export async function storeSave(key, view) {
         transaction.onerror = () => reject(transaction.error);
     });
 }
+
+// Display preferences, kept between visits.
+export function loadSetting(name) {
+    return localStorage.getItem('GeneralPlus.' + name);
+}
+
+export function storeSetting(name, value) {
+    localStorage.setItem('GeneralPlus.' + name, value);
+}

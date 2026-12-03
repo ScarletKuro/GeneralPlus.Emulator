@@ -33,4 +33,11 @@ internal static partial class BrowserBridge
 
     [JSImport("storeSave", Module)]
     public static partial Task StoreSave(string key, [JSMarshalAs<JSType.MemoryView>] ArraySegment<byte> container);
+
+    /// <summary>A display preference kept in the browser, or null.</summary>
+    [JSImport("loadSetting", Module)]
+    public static partial string? LoadSetting(string name);
+
+    [JSImport("storeSetting", Module)]
+    public static partial void StoreSetting(string name, string value);
 }

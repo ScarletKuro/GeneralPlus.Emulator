@@ -37,8 +37,11 @@ internal sealed class EmulatorRunner : IBrowserHost
 
     public bool Muted { get; private set; }
 
-    /// <summary>Emulated speed relative to the hardware, measured each second.</summary>
-    public double Speed { get; private set; }
+    /// <summary>Emulated frames per second, measured each second; the hardware runs 30.</summary>
+    public double FramesPerSecond { get; private set; }
+
+    /// <summary>Emulated speed relative to the hardware.</summary>
+    public double Speed => FramesPerSecond / 30;
 
     public string? Error { get; private set; }
 
@@ -196,7 +199,7 @@ internal sealed class EmulatorRunner : IBrowserHost
         double elapsed = now - _speedStarted;
         if (elapsed >= 1000)
         {
-            Speed = _speedFrames / 30.0 / (elapsed / 1000);
+            FramesPerSecond = _speedFrames / (elapsed / 1000);
             _speedStarted = now;
             _speedFrames = 0;
             Changed?.Invoke();
