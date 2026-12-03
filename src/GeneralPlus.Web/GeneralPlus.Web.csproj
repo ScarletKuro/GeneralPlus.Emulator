@@ -35,20 +35,21 @@
   </ItemGroup>
 
   <ItemGroup Label="Device profiles">
-    <!-- Served from the web root; the browser cannot list a directory, so
-         the file names travel as assembly metadata. -->
     <ProfileJson Include="../../profiles/*.json" />
-    <AssemblyMetadata Include="DeviceProfiles" Value="@(ProfileJson->'%(Filename)%(Extension)', ';')" />
   </ItemGroup>
 
   <!-- The repository's profiles are copied into wwwroot/profiles, which git
        ignores: the development server reads files from the web root itself,
-       and serves files linked from elsewhere as empty responses. -->
+       and serves files linked from elsewhere as empty responses. A browser
+       cannot list a directory, so index.txt names the profiles. -->
   <Target Name="CopyDeviceProfiles" BeforeTargets="BeforeBuild">
     <Copy SourceFiles="@(ProfileJson)" DestinationFolder="wwwroot/profiles" SkipUnchangedFiles="true" />
+    <WriteLinesToFile File="wwwroot/profiles/index.txt" Lines="@(ProfileJson->'%(Filename)%(Extension)')"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
-      <Content Remove="wwwroot/profiles/*.json" />
+      <Content Remove="wwwroot/profiles/**" />
       <Content Include="@(ProfileJson->'wwwroot/profiles/%(Filename)%(Extension)')" />
+      <Content Include="wwwroot/profiles/index.txt" />
     </ItemGroup>
   </Target>
 
