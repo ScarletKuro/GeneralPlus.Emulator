@@ -16,11 +16,15 @@ if (-not $NoBuild) {
     # The interpreter used by dotnet run is far too slow for the CPU core.
     # AOT code must match every assembly it was compiled against; reusing
     # intermediates from an earlier build can ship a mismatch that fails at
-    # startup, so publish from scratch into an empty folder.
-    if (Test-Path $output) {
-        Remove-Item -LiteralPath $output -Recurse -Force
+    # startup. dotnet clean keeps the trimmed assemblies and AOT objects, so
+    # remove the project's Release build output and the last publish.
+    $project = Join-Path $repository 'src/GeneralPlus.Web'
+    foreach ($stale in (Join-Path $project 'obj/Release'), (Join-Path $project 'bin/Release'), $output) {
+        if (Test-Path $stale) {
+            Remove-Item -LiteralPath $stale -Recurse -Force
+        }
     }
-    & dotnet publish (Join-Path $repository 'src/GeneralPlus.Web') -c Release -o $output --no-incremental --nologo
+    & dotnet publish $project -c Release -o $output --nologo
     if ($LASTEXITCODE -ne 0) { throw 'Publishing the web frontend failed.' }
 }
 if (-not (Test-Path (Join-Path $root 'index.html'))) {
