@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
 using GeneralPlus.Core.Audio;
@@ -27,6 +28,8 @@ internal sealed class EmulatorRunner : IBrowserHost
     private int _framesSinceSave;
     private double _speedStarted = double.NaN;
     private int _speedFrames;
+    private double _frameTimeTotal;
+    private double _frameTimeWorst;
 
     /// <summary>Raised when status shown on the page changes.</summary>
     public event Action? Changed;
@@ -42,6 +45,18 @@ internal sealed class EmulatorRunner : IBrowserHost
 
     /// <summary>Emulated speed relative to the hardware.</summary>
     public double Speed => FramesPerSecond / 30;
+
+    /// <summary>
+    /// Mean host milliseconds per emulated frame over the last second:
+    /// emulation, audio and drawing. Above 33.3 the host cannot keep up.
+    /// </summary>
+    public double AverageFrameTime { get; private set; }
+
+    /// <summary>
+    /// The slowest frame of the last second. The pacer catches up after a
+    /// slow frame, so it shows hitches the frame rate hides.
+    /// </summary>
+    public double WorstFrameTime { get; private set; }
 
     public string? Error { get; private set; }
 
@@ -128,10 +143,16 @@ internal sealed class EmulatorRunner : IBrowserHost
         {
             for (int frame = 0; frame < frames; frame++)
             {
+                long started = Stopwatch.GetTimestamp();
                 Session.Machine.RunFrame();
                 QueueAudio();
+                if (frame == frames - 1)
+                {
+                    // Only the last frame of a callback is drawn.
+                    Present();
+                }
+                RecordFrameTime(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             }
-            Present();
         }
         catch (Exception exception)
         {
@@ -187,12 +208,18 @@ internal sealed class EmulatorRunner : IBrowserHost
         _ = SaveAsync();
     }
 
+    private void RecordFrameTime(double milliseconds)
+    {
+        _frameTimeTotal += milliseconds;
+        _frameTimeWorst = Math.Max(_frameTimeWorst, milliseconds);
+    }
+
+    /// <summary>Publish the frame rate and frame times once a second.</summary>
     private void MeasureSpeed(double now, int frames)
     {
         if (double.IsNaN(_speedStarted))
         {
-            _speedStarted = now;
-            _speedFrames = 0;
+            StartMeasurement(now);
             return;
         }
         _speedFrames += frames;
@@ -200,10 +227,19 @@ internal sealed class EmulatorRunner : IBrowserHost
         if (elapsed >= 1000)
         {
             FramesPerSecond = _speedFrames / (elapsed / 1000);
-            _speedStarted = now;
-            _speedFrames = 0;
+            AverageFrameTime = _frameTimeTotal / _speedFrames;
+            WorstFrameTime = _frameTimeWorst;
+            StartMeasurement(now);
             Changed?.Invoke();
         }
+    }
+
+    private void StartMeasurement(double now)
+    {
+        _speedStarted = now;
+        _speedFrames = 0;
+        _frameTimeTotal = 0;
+        _frameTimeWorst = 0;
     }
 
     /// <summary>Queue the frame's audio, mixed to centred mono as the desktop does by default.</summary>
