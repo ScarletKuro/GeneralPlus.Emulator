@@ -134,25 +134,17 @@ internal sealed class EmulatorRunner : IBrowserHost
         {
             return;
         }
-        int frames = _pacer.FramesDue(now);
-        if (frames == 0)
+        if (!_pacer.FrameDue(now))
         {
             return;
         }
         try
         {
-            for (int frame = 0; frame < frames; frame++)
-            {
-                long started = Stopwatch.GetTimestamp();
-                Session.Machine.RunFrame();
-                QueueAudio();
-                if (frame == frames - 1)
-                {
-                    // Only the last frame of a callback is drawn.
-                    Present();
-                }
-                RecordFrameTime(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
-            }
+            long started = Stopwatch.GetTimestamp();
+            Session.Machine.RunFrame();
+            QueueAudio();
+            Present();
+            RecordFrameTime(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         }
         catch (Exception exception)
         {
@@ -161,13 +153,13 @@ internal sealed class EmulatorRunner : IBrowserHost
             Changed?.Invoke();
             return;
         }
-        _framesSinceSave += frames;
+        _framesSinceSave++;
         if (_framesSinceSave >= FramesPerSave)
         {
             _framesSinceSave = 0;
             _ = SaveAsync();
         }
-        MeasureSpeed(now, frames);
+        MeasureSpeed(now);
     }
 
     bool IBrowserHost.OnKey(string code, bool down, bool repeat)
@@ -215,14 +207,14 @@ internal sealed class EmulatorRunner : IBrowserHost
     }
 
     /// <summary>Publish the frame rate and frame times once a second.</summary>
-    private void MeasureSpeed(double now, int frames)
+    private void MeasureSpeed(double now)
     {
         if (double.IsNaN(_speedStarted))
         {
             StartMeasurement(now);
             return;
         }
-        _speedFrames += frames;
+        _speedFrames++;
         double elapsed = now - _speedStarted;
         if (elapsed >= 1000)
         {

@@ -5,35 +5,36 @@ namespace GeneralPlus.Web.Emulation;
 /// Turns animation-frame timestamps into emulated frames at 30 per second.
 /// </summary>
 /// <remarks>
-/// Displays refresh at 60 Hz or more, so most callbacks run zero or one
-/// frame. A short stall is caught up a frame or two at a time; a longer one,
-/// or a host too slow for full speed, slows emulation down instead of
-/// queueing work it can never finish.
+/// Displays refresh at 60 Hz or more, so a callback runs at most one frame:
+/// after a slow frame, the next frames follow on the next refreshes instead
+/// of running back to back, which would block input and drawing for two
+/// frames and skip presenting the first. A longer stall, or a host too slow
+/// for full speed, slows emulation down instead of queueing work it can
+/// never finish.
 /// </remarks>
 internal sealed class FramePacer
 {
     private const double FramePeriod = 1000.0 / 30;
-    private const int MaximumFramesPerCallback = 2;
     private const double MaximumLag = FramePeriod * 4;
     private double _due = double.NaN;
 
-    public int FramesDue(double now)
+    /// <summary>Whether an emulated frame is due at this animation frame.</summary>
+    public bool FrameDue(double now)
     {
         if (double.IsNaN(_due))
         {
             _due = now;
         }
-        int frames = 0;
-        while (now >= _due && frames < MaximumFramesPerCallback)
-        {
-            frames++;
-            _due += FramePeriod;
-        }
         if (now - _due > MaximumLag)
         {
             _due = now;
         }
-        return frames;
+        if (now < _due)
+        {
+            return false;
+        }
+        _due += FramePeriod;
+        return true;
     }
 
     /// <summary>Start timing afresh, after a pause or a new game.</summary>
