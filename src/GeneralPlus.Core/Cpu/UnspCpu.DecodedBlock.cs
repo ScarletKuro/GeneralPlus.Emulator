@@ -23,7 +23,7 @@ public sealed partial class UnspCpu
 
         /// <summary>
         /// The most cycles the instructions from each index to the end can take,
-        /// entry stalls and a taken final branch included; index 0 covers the block.
+        /// entry stalls and a taken branch included; index 0 covers the block.
         /// </summary>
         public int[] RemainingMaximumCycles { get; }
 

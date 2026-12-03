@@ -42,7 +42,10 @@ public sealed partial class UnspCpu
             case BlockInstructionKind.AluDirect6:
                 return ExecuteAluDirect6(op, pc, operation);
             case BlockInstructionKind.Jump:
-                return ExecuteJump(op, pc);
+                pc = ExecuteJump(op, pc);
+                // A taken jump leaves the block like an access.
+                _busAccess |= (_instructionAccess & AccessBranchTaken) != 0;
+                return pc;
             case BlockInstructionKind.ControlGroup0:
                 execute_fxxx_000_group(op);
                 return pc;

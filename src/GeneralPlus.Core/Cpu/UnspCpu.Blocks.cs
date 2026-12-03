@@ -11,10 +11,11 @@ namespace GeneralPlus.Core.Cpu;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A block holds specialized ALU forms and ends at a jump or at the first
-/// other instruction. Their memory accesses are fixed by the opcode, none
-/// changes the register bank, the interrupt state or the program counter
-/// other than by a final jump, so dependency stalls between instructions of
+/// A block holds specialized ALU forms and conditional jumps, and ends at an
+/// unconditional jump or at the first other instruction. Their memory
+/// accesses are fixed by the opcode and none changes the register bank or the
+/// interrupt state. The block follows the fall-through path of its jumps and
+/// is left where one is taken, so dependency stalls between instructions of
 /// the block are resolved when it is decoded. The first two instructions
 /// depend on the instructions before the block and are timed when it runs.
 /// </para>
@@ -35,11 +36,12 @@ public sealed partial class UnspCpu
 {
     private const int BlockCacheSize = 4096;
     private const int MaximumBlockLength = 32;
+    private const int AlwaysCondition = 14;
 
     private readonly DecodedBlock?[] _blockCache = new DecodedBlock?[BlockCacheSize];
 
-    // Set by the memory paths that go through the bus; a block stops after
-    // the instruction that did so.
+    // Set by the memory paths that go through the bus and by taken jumps in
+    // blocks; a block checks whether to stop after the instruction that did so.
     private bool _busAccess;
 
     /// <summary>Forget decoded blocks: the code they were decoded from may have changed.</summary>
@@ -119,8 +121,9 @@ public sealed partial class UnspCpu
             }
             instructions.Add(instruction);
             pc += (uint)words;
-            if (ClassifyInstruction(op) == InstructionForm.Jump)
+            if (ClassifyInstruction(op) == InstructionForm.Jump && (op >> 12) == AlwaysCondition)
             {
+                // Conditional jumps continue the block on their fall-through path.
                 break;
             }
         }
@@ -137,7 +140,9 @@ public sealed partial class UnspCpu
             instruction.Cycles += Stalls(in instruction, decoded[index - 1].Hazards, decoded[index - 2].Hazards);
         }
         var remaining = new int[decoded.Length + 1];
-        remaining[decoded.Length] = 3; // a taken final branch
+        // A taken branch costs three more cycles. One taken earlier skips the
+        // instructions after it, which take at least as many.
+        remaining[decoded.Length] = 3;
         for (int index = decoded.Length - 1; index >= 0; index--)
         {
             // Entry-dependent stalls are at most two cycles each.
@@ -274,13 +279,13 @@ public sealed partial class UnspCpu
     }
 
     /// <summary>
-    /// Run a block, or its prefix up to an instruction that accessed the bus.
-    /// Returns the next program counter; <paramref name="lastCycles"/> is the
-    /// cost of the last instruction run.
+    /// Run a block, or its prefix up to an instruction that accessed the bus
+    /// or a taken jump. Returns the next program counter;
+    /// <paramref name="lastCycles"/> is the cost of the last instruction run.
     /// </summary>
     /// <remarks>
     /// Per instruction only the handler call, its cycles and the bus check
-    /// remain. Instruction counts, the cost of a taken final branch and the
+    /// remain. Instruction counts, the cost of a taken branch and the
     /// pipeline state left behind are settled when the block stops; nothing
     /// reads them in between.
     /// </remarks>
@@ -314,7 +319,8 @@ public sealed partial class UnspCpu
                 // The access may have processed an edge, changed interrupt
                 // lines or the clock, or stopped the run. Continue only where
                 // the run loop would find nothing to do after this instruction.
-                if (StopRequested || ClockChangePending
+                // A taken jump leaves the block.
+                if ((_instructionAccess & AccessBranchTaken) != 0 || StopRequested || ClockChangePending
                     || PendingCycles + block.RemainingMaximumCycles[index] >= EventCycleBudget || InterruptAcceptable())
                 {
                     break;
@@ -325,7 +331,7 @@ public sealed partial class UnspCpu
 
         if ((_instructionAccess & AccessBranchTaken) != 0)
         {
-            // Only the final instruction can branch: three more cycles and a flush.
+            // The block stopped at a taken jump: three more cycles and a flush.
             cycles += 3;
             PendingCycles += 3;
             state.PipelineHazards = 0;
