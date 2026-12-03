@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 
 namespace GeneralPlus.Core.Cpu;
@@ -33,6 +35,10 @@ public sealed partial class UnspCpu
     /// </summary>
     internal void MapDirectMemory(ushort[] ram, byte[] flash)
     {
+        if (flash.Length != 0 && (flash.Length < 2 || !BitOperations.IsPow2(flash.Length)))
+        {
+            throw new ArgumentException("Directly mapped flash must be a power-of-two size of at least two bytes.", nameof(flash));
+        }
         _directRam = ram;
         _directFlash = flash.Length == 0 ? null : flash;
         _directFlashMask = (uint)flash.Length - 1;
@@ -49,9 +55,10 @@ public sealed partial class UnspCpu
         }
         if (address - FlashWindowStart < FlashWindowEnd - FlashWindowStart && _directFlash is byte[] flash)
         {
-            uint low = ((address - FlashWindowStart) * 2) & _directFlashMask;
-            uint high = (low + 1) & _directFlashMask;
-            return (ushort)(flash[low] | (flash[high] << 8));
+            // The offset is even and the size a power of two, so both bytes
+            // lie inside the image.
+            int offset = (int)(((address - FlashWindowStart) * 2) & _directFlashMask);
+            return BinaryPrimitives.ReadUInt16LittleEndian(flash.AsSpan(offset, 2));
         }
         _busAccess = true;
         return _read(address);
