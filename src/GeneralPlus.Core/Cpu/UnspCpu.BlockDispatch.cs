@@ -58,6 +58,12 @@ public sealed partial class UnspCpu
             case BlockInstructionKind.Pop:
                 ExecutePop(op);
                 return pc;
+            case BlockInstructionKind.Shifted:
+                execute_remaining(op);
+                return pc;
+            case BlockInstructionKind.SignedMultiply:
+                execute_fxxx_100_group(op);
+                return pc;
             case BlockInstructionKind.Call:
                 // As the register-based handlers: PC and SR go through the
                 // register file.

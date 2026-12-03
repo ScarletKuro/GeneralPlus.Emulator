@@ -11,7 +11,8 @@ namespace GeneralPlus.Core.Cpu;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A block holds specialized ALU forms, pushes and pops of general registers
+/// A block holds specialized ALU forms, shifted and rotated register
+/// operations, signed multiplies, pushes and pops of general registers
 /// and conditional jumps, and ends at an unconditional jump or at the first
 /// other instruction. Their memory
 /// accesses are fixed by the opcode and none changes the register bank or the
@@ -168,8 +169,9 @@ public sealed partial class UnspCpu
 
     /// <summary>
     /// Decode one instruction a block may hold: a specialized ALU form, a
-    /// jump or a push or pop of general registers, with fixed cycles and no
-    /// pipeline flush; or a call or return, which ends the block.
+    /// shifted or rotated register operation, a signed multiply, a jump or a
+    /// push or pop of general registers, with fixed cycles and no pipeline
+    /// flush; or a call or return, which ends the block.
     /// </summary>
     private static bool TryDecodeBlockInstruction(ushort op, out DecodedInstruction instruction, out int words)
     {
@@ -177,6 +179,8 @@ public sealed partial class UnspCpu
         words = 1;
         InstructionForm form = ClassifyInstruction(op);
         bool stack = IsGeneralRegisterStackOperation(op, form);
+        bool shifted = form == InstructionForm.Other && IsGeneralRegisterShift(op);
+        bool multiply = form == InstructionForm.ControlGroup && IsGeneralRegisterSignedMultiply(op);
         bool call = IsCall(op);
         bool @return = IsReturn(op, form);
         bool simple = form is InstructionForm.Jump or InstructionForm.AluBpOffset or InstructionForm.AluImmediate6
@@ -187,7 +191,8 @@ public sealed partial class UnspCpu
             || (form == InstructionForm.ControlGroup && ((op >> 6) & 7) == 0 && (op & 0xf1f8) != 0xf038);
         bool terminator = call || @return;
         InstructionTiming timing = BaseTimings[op];
-        if (!(simple || stack || terminator) || op == 0xff80 || (simple && UsesProgramCounterRegisters(op))
+        if (!(simple || stack || shifted || multiply || terminator) || op == 0xff80
+            || (simple && UsesProgramCounterRegisters(op))
             || timing.Cycles == 0
             || (!terminator && (timing.Has(TimingTraits.Flush) || timing.Has(TimingTraits.TargetFetch))))
         {
@@ -200,7 +205,11 @@ public sealed partial class UnspCpu
         }
 
         uint access = BlockInstructionAccess(op, form);
-        instruction.Kind = call ? BlockInstructionKind.Call : @return ? BlockInstructionKind.Return : form switch
+        instruction.Kind = call ? BlockInstructionKind.Call
+            : @return ? BlockInstructionKind.Return
+            : shifted ? BlockInstructionKind.Shifted
+            : multiply ? BlockInstructionKind.SignedMultiply
+            : form switch
         {
             InstructionForm.AluBpOffset => BlockInstructionKind.AluBpOffset,
             InstructionForm.AluImmediate6 => BlockInstructionKind.AluImmediate6,
@@ -226,6 +235,27 @@ public sealed partial class UnspCpu
         instruction.Hazards = timing.Hazards | (access & AccessDataWrite);
         instruction.Flushes = timing.Has(TimingTraits.Flush);
         return true;
+    }
+
+    /// <summary>
+    /// An ALU operation on a shifted or rotated register (r op rb asr/lsl/
+    /// lsr/rol/ror n): it reads and writes registers and the shift context
+    /// only. SR and PC are excluded, as the block keeps the program counter
+    /// out of the register file, and so is the store code, which writes memory.
+    /// </summary>
+    private static bool IsGeneralRegisterShift(ushort op)
+    {
+        int operation = op >> 12;
+        int mode = (op >> 6) & 7;
+        int form = (op >> 3) & 7;
+        bool shiftedOperand = (mode == 4 && form >= 4) || mode is 5 or 6;
+        return shiftedOperand && operation <= 0xc && ((op >> 9) & 7) < REG_SR && (op & 7) < REG_SR;
+    }
+
+    /// <summary>mul rd, rs (signed): R4:R3 from two general registers.</summary>
+    private static bool IsGeneralRegisterSignedMultiply(ushort op)
+    {
+        return (op & 0xf1f8) == 0xf108 && ((op >> 9) & 7) < REG_SR && (op & 7) < REG_SR;
     }
 
     /// <summary>call A22: pushes PC and SR, then jumps.</summary>
