@@ -47,3 +47,6 @@ publish/
 TestResults/
 Thumbs.db
 .DS_Store
+
+# Copied from profiles/ by the web project build.
+src/GeneralPlus.Web/wwwroot/profiles/
