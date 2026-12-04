@@ -3,10 +3,10 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
 
-namespace GeneralPlus.Replay;
+namespace GeneralPlus.Diagnostics;
 
 /// <summary>Writes the machine's ARGB frame buffer as an 8-bit RGB PNG.</summary>
-internal static class PngWriter
+public static class PngWriter
 {
     private static readonly byte[] Signature = [0x89, (byte)'P', (byte)'N', (byte)'G', 0x0d, 0x0a, 0x1a, 0x0a];
     private static readonly uint[] CrcTable = CreateCrcTable();

@@ -1,140 +1,116 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
-using GeneralPlus.Core.Hardware;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
+using GeneralPlus.Diagnostics;
 
 namespace GeneralPlus.Replay;
 
-/// <summary>
-/// Opens a game as the frontends do, optionally from a save, and plays an
-/// input script: one screenshot per step, and the cost and watched RAM of
-/// every frame.
-/// </summary>
-/// <remarks>
-/// Emulation is deterministic, so repeated runs execute the same frames; their
-/// fastest times show what a frame costs without host interruptions.
-/// </remarks>
-internal sealed class ReplayRunner
+internal sealed class ReplayRunner(ReplayOptions options)
 {
-    private static readonly string[] DirectionNames = ["left", "right", "up", "down"];
-    private const int FirstDirection = 4;
-    private const int InputSlots = 8;
-    private readonly ReplayOptions _options;
-    private readonly IReadOnlyList<InputStep> _steps;
-    private readonly DeviceProfileCatalog _catalog;
-
-    public ReplayRunner(ReplayOptions options, IReadOnlyList<InputStep> steps)
-    {
-        _options = options;
-        _steps = steps;
-        _catalog = DeviceProfileCatalog.LoadDirectory(Path.Combine(AppContext.BaseDirectory, "profiles"));
-    }
-
-    /// <summary>The resolved board, set by <see cref="Run"/>.</summary>
     public HandheldControls? Controls { get; private set; }
-
-    /// <summary>Whether the save's running checkpoint was restored, rather than booting.</summary>
     public bool Resumed { get; private set; }
-
-    /// <summary>Whether every run executed the same instruction counts.</summary>
-    public bool Deterministic { get; private set; } = true;
+    public string ScenarioName { get; private set; } = "";
 
     public IReadOnlyList<FrameRecord> Run()
     {
-        Directory.CreateDirectory(_options.Output);
+        string[] outputNames = ["run.json", "metadata.json", "report.json", "frames.csv", "frames.jsonl", "frames.jsonl.gz"];
+        OutputProtection.EnsureDistinct(outputNames.Select(name => Path.Combine(options.Output, name)),
+            [options.Rom, options.Boot, options.Save, options.Script, options.Expect]);
+        Directory.CreateDirectory(options.Output);
+        File.WriteAllText(Path.Combine(options.Output, "report.json"), DiagnosticJson.Serialize(new { Version = 1, Passed = false, Status = "running" }));
+        RunEnvironment.Write(options.Output);
+        ReplayScenario? declared = File.ReadAllText(options.Script).TrimStart().StartsWith('{')
+            ? DiagnosticJson.Deserialize<ReplayScenario>(File.ReadAllText(options.Script)) : null;
+        string? save = options.Save ?? (declared?.InitialSave is string initial
+            ? Path.GetFullPath(initial, Path.GetDirectoryName(Path.GetFullPath(options.Script))!) : null);
+        string profile = options.Profile == "auto" ? declared?.Profile ?? "auto" : options.Profile;
+        string archive = Path.Combine(options.Output, "frames.jsonl.gz");
+        if (options.Expect is not null && Path.GetFullPath(options.Expect).Equals(Path.GetFullPath(archive), StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException("Output must be separate from the baseline directory.");
+        }
         FrameRecord[]? best = null;
-        for (int run = 0; run < _options.Repeat; run++)
+        for (int run = 0; run < options.Repeat; run++)
         {
-            bool last = run == _options.Repeat - 1;
-            FrameRecord[] frames = RunOnce(writeScreenshots: last);
-            best = best is null ? frames : Fastest(best, frames);
-        }
-        return best!;
-    }
-
-    private FrameRecord[] RunOnce(bool writeScreenshots)
-    {
-        // Loading reads the save; nothing here writes it back.
-        PersistentSession session = _options.Boot is null
-            ? PersistentSession.LoadIndependent(_options.Rom, _options.Save)
-            : PersistentSession.Load(_options.Boot, _options.Rom, _options.Save);
-        HandheldControls controls = _catalog.Resolve(File.ReadAllBytes(_options.Rom), _options.Profile);
-        Gpl951xx machine = session.Machine;
-        Resumed = session.RestoreSession() && controls.Definition.MatchesCheckpointHardware(machine);
-        if (_options.Save is not null && !Resumed)
-        {
-            // As the frontends: a checkpoint from a different board keeps its
-            // flash and clock but boots again.
-            machine.Reset();
-        }
-        controls.ConfigureHardware(machine);
-        Controls = controls;
-
-        var frames = new List<FrameRecord>();
-        uint held = 0;
-        for (int stepIndex = 0; stepIndex < _steps.Count; stepIndex++)
-        {
-            InputStep step = _steps[stepIndex];
-            uint wanted = InputMask(step, controls);
-            for (int slot = 0; slot < InputSlots; slot++)
+            var loaded = new DiagnosticSession(options.Rom, options.Boot, save, profile, options.Profiles);
+            PersistentSession session = loaded.Session;
+            var machine = session.Machine;
+            Controls = loaded.Controls;
+            Resumed = loaded.Resumed;
+            ReplayScenario scenario = ScenarioFile.Read(options.Script, Controls);
+            ScenarioName = scenario.Name;
+            TraceMetadata metadata = TraceMetadata.Create(options.Rom, options.Boot, save, Controls, options.Script);
+            metadata.Validate(scenario);
+            if (scenario.InitialSave is not null && !Resumed)
             {
-                uint bit = 1u << slot;
-                if (((wanted ^ held) & bit) != 0)
-                {
-                    controls.SetButton(machine, slot, (wanted & bit) != 0);
-                }
+                throw new InvalidDataException("Recorded scenarios require their initial running checkpoint.");
             }
-            held = wanted;
-            for (int frame = 0; frame < step.Frames; frame++)
+            File.WriteAllText(Path.Combine(options.Output, "metadata.json"), DiagnosticJson.Serialize(metadata));
+            var inputs = new DeviceInputs(machine, Controls);
+            var playback = new ScenarioPlayback(scenario, inputs);
+            using var history = new HardwareHistory(machine);
+            using FrameTraceWriter? writer = run == 0 && (options.Diagnostics || options.Repeat > 1) ? new(archive, metadata) : null;
+            using FrameVerifier? repeated = run > 0 ? new(archive, metadata, Path.Combine(options.Output, "divergence")) : null;
+            using FrameVerifier? expected = options.Expect is null ? null : new(options.Expect, metadata, Path.Combine(options.Output, "divergence"));
+            var frames = new FrameRecord[scenario.Frames];
+            int step = 0;
+            for (int frame = 0; frame < scenario.Frames; frame++)
             {
-                ulong instructions = machine.Instructions;
+                playback.BeforeFrame(frame);
+                ulong before = machine.Instructions;
                 long started = Stopwatch.GetTimestamp();
                 machine.RunFrame();
                 double milliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-                frames.Add(new FrameRecord(frames.Count, stepIndex, milliseconds, machine.Instructions - instructions,
-                    _options.Watches.Select(address => machine.Bus.Read(address)).ToArray()));
+                bool full = writer is not null || repeated is not null || expected is not null;
+                FrameSnapshot? snapshot = full ? FrameSnapshot.Capture(machine, frame + 1, history) : null;
+                FrameFingerprint fingerprint = snapshot?.Fingerprint ?? FrameFingerprint.Capture(machine, frame + 1);
+                writer?.Write(snapshot!);
+                repeated?.Check(snapshot!);
+                expected?.Check(snapshot!);
+                foreach (ScenarioAssertion check in scenario.Assertions.Where(check => check.Frame == frame + 1))
+                {
+                    string? failure = AssertionEvaluator.Check(check, machine, fingerprint, Resumed);
+                    if (failure is not null)
+                    {
+                        DivergenceReport.Write(Path.Combine(options.Output, "divergence"), null,
+                            snapshot ?? FrameSnapshot.Capture(machine, frame + 1, history), failure);
+                        throw new VerificationException(failure);
+                    }
+                }
+                string actions = string.Join("+", scenario.Events.Where(input => input.Frame == frame)
+                    .Select(input => input.Action + "=" + input.Value));
+                frames[frame] = new FrameRecord(frame, step, actions.Length == 0 ? "-" : actions, milliseconds,
+                    machine.Instructions - before, options.Watches.Select(address => machine.Bus.Memory[address]).ToArray(), fingerprint);
+                if (scenario.Screenshots.Contains(frame + 1) || frame + 1 == scenario.Frames)
+                {
+                    step++;
+                    if (run == options.Repeat - 1)
+                    {
+                        PngWriter.Write(Path.Combine(options.Output, $"step-{step:D3}-frame-{frame + 1:D5}.png"),
+                            machine.Pixels, machine.PixelWidth, machine.PixelHeight);
+                    }
+                }
             }
-            if (writeScreenshots)
+            repeated?.Complete();
+            expected?.Complete();
+            if (best is null)
             {
-                string name = $"step-{stepIndex + 1:D3}-frame-{frames.Count:D5}.png";
-                PngWriter.Write(Path.Combine(_options.Output, name), machine.Pixels, machine.PixelWidth, machine.PixelHeight);
+                best = frames;
+            }
+            else
+            {
+                for (int index = 0; index < best.Length; index++)
+                {
+                    best[index] = best[index] with { Milliseconds = Math.Min(best[index].Milliseconds, frames[index].Milliseconds) };
+                }
+            }
+            if (run == options.Repeat - 1 && options.ExportSave is string export)
+            {
+                using var file = new FileStream(export, FileMode.CreateNew, FileAccess.Write);
+                file.Write(session.CreateSaveContainer(0));
             }
         }
-        return frames.ToArray();
-    }
-
-    /// <summary>Input slots held during a step: buttons by profile id, then directions.</summary>
-    private static uint InputMask(InputStep step, HandheldControls controls)
-    {
-        uint mask = 0;
-        foreach (string name in step.Inputs)
-        {
-            int direction = Array.IndexOf(DirectionNames, name.ToLowerInvariant());
-            int slot = direction >= 0 ? FirstDirection + direction : controls.ButtonIndex(name);
-            if (slot < 0)
-            {
-                string buttons = string.Join(", ", Enumerable.Range(0, controls.ButtonCount).Select(controls.ButtonId));
-                throw new FormatException(
-                    $"Script line {step.Line}: unknown input '{name}'. {controls.Name} has buttons {buttons} and directions left, right, up, down.");
-            }
-            mask |= 1u << slot;
-        }
-        return mask;
-    }
-
-    private FrameRecord[] Fastest(FrameRecord[] best, FrameRecord[] run)
-    {
-        var result = new FrameRecord[best.Length];
-        for (int index = 0; index < best.Length; index++)
-        {
-            if (best[index].Instructions != run[index].Instructions)
-            {
-                Deterministic = false;
-            }
-            // Keep the latest run's values; only the time is the minimum.
-            result[index] = run[index] with { Milliseconds = Math.Min(best[index].Milliseconds, run[index].Milliseconds) };
-        }
-        return result;
+        return best!;
     }
 }

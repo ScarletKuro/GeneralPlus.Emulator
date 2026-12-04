@@ -1,0 +1,186 @@
+# Reproducing and investigating emulator behavior
+
+The [guest debugger](../tool/GeneralPlus.Debug/README.md),
+[Replay](../tool/GeneralPlus.Replay/README.md) and
+[GameTrace](../tool/GeneralPlus.GameTrace/README.md) share the diagnostics library
+under `src/GeneralPlus.Diagnostics`. Desktop and headless replays use
+`GeneralPlus.Devices.DeviceInputs` for timed board inputs.
+
+## Record a reproduction
+
+Use the desktop's **File → Record replay…** and **Stop recording**, or start recording
+at startup:
+
+```powershell
+dotnet run --project src/GeneralPlus.Desktop -c Release -- --rom D:\Games\game.bin --record artifacts/reproduction.json
+```
+
+Recording creates an initial `reproduction.json.sav` and, on stopping or closing,
+a versioned JSON scenario. It records resolved device actions at frame boundaries,
+including mouse inputs and device-specific controls. Pause time is excluded.
+ROM, boot-mode and device-profile changes or cold boot stop the recording.
+
+Recording begins with neutral host input models: held inputs and motion gestures
+are released, the sword is withdrawn and the accessory selector returns to its first
+choice. The resulting machine state is captured before execution continues. This
+makes host-side sensor timelines reproducible without changing the save format.
+The recording includes final machine, video, audio and flash assertions.
+
+Replay it headlessly; its initial save and profile are selected automatically:
+
+```powershell
+dotnet run --project tool/GeneralPlus.Replay -c Release -- --rom D:\Games\game.bin --script artifacts/reproduction.json --output artifacts/replayed --repeat 2
+```
+
+Recorded reference-BIOS sessions also need the same `--boot BIOS`. The original ROM,
+BIOS, initial save and device profile are verified by hash. Keep the scenario and its
+initial save together. A recording containing no completed frames does not produce
+a scenario. Existing recording filenames are refused.
+
+The desktop also accepts `--input artifacts/reproduction.json`; it selects the
+scenario's initial save and profile, runs its frame count by default, and keeps that
+save read only. It keeps the initial clock by default, without a time-away dialog.
+Select the corresponding BIOS mode when replaying a reference session.
+JSON playback is input playback; use the headless tool to evaluate scenario assertions.
+
+## Shared scenario format
+
+```json
+{
+  "version": 1,
+  "name": "finger-up",
+  "profile": "punirunes",
+  "frames": 120,
+  "events": [
+    { "frame": 30, "action": "finger.contact", "value": 1 },
+    { "frame": 30, "action": "direction.up", "value": 1 },
+    { "frame": 60, "action": "release", "value": 1 }
+  ],
+  "screenshots": [30, 60, 120],
+  "assertions": [
+    { "frame": 120, "kind": "nonblack", "operator": "ge", "expected": "1" }
+  ]
+}
+```
+
+Events are ordered by zero-based frame number and apply **before** that frame.
+Same-frame actions retain file order. Assertions and screenshots use completed-frame
+counts: `frame: 1` observes the first frame's result. The emulator runs 30 frames per
+second. Unsupported actions and invalid values fail explicitly.
+
+| Action | Value | Meaning |
+| --- | --- | --- |
+| `button.ID` | 0 / 1 | Release / hold a profile's case-sensitive button ID |
+| `direction.left/right/up/down` | 0 / 1 | Joystick, finger, tilt or crank direction |
+| `finger.contact` | 0 / 1 | Finger contact |
+| `microphone` | 0 / 1 | Silence / profile's simulated microphone level |
+| `microphone.level` | −32768…32767 | Explicit signed ADC sample |
+| `motion.shake`, `motion.throw` | 1 | Start a timed gesture |
+| `rotary.direction` | −1 / 0 / 1 | Turn backwards / stop / forwards |
+| `sword.select` | 1…identity count | Select while fully withdrawn |
+| `sword.depth` | 0…maximum depth | Set timed insertion target |
+| `sword.hold` | 0 / 1 | Withdraw / fully insert |
+| `selector.select` | 0…choice count−1 | Select an accessory |
+| `release` | 1 | Release held inputs, cancel motion and hold sword at its current depth |
+
+Optional identity fields are `romSha256`, `bootSha256`, `bootMode` (`independent` or
+`reference`), `profileSha256`, `initialSave` (relative to the scenario) and `saveSha256`.
+Recordings populate them; handwritten scenarios may omit them. An explicitly supplied
+`--save` overrides `initialSave` but must still satisfy any recorded hash.
+
+Assertions support `ram`, `pc`, `sleeping`, `resumed`, `rtcTicks`, `nonblack`, `video`,
+`machine`, `audio` and `flash`. Operators are `eq`/`ne`, plus `ge`/`le` for numeric
+observations. `expected` is a string; numeric values and RAM `address` accept `0x`
+hexadecimal or decimal. RAM assertions and `--watch` only inspect plain RAM below
+word address `0x7000`. An assertion failure exits 2 and writes diagnostics.
+
+Legacy `FRAMES INPUTS` scripts and desktop `frame,button,down` CSV files are imported
+through the same parser. Use JSON for device actions beyond button/direction holds.
+
+## Named scenarios and checkpoint continuation
+
+`--scenario NAME` selects a checked-in scenario from `scenarios/`:
+
+| Name | Check |
+| --- | --- |
+| `boot` | Run 300 frames and capture startup; no universal playability assertion |
+| `resume` | Require an actual restored running checkpoint, then run 60 frames |
+| `chiikawa-setup` | Complete setup and assert the main-clock state at frame 1500 |
+| `chiikawa-menu` | Complete setup, open the menu and assert its firmware state |
+| `chiikawa-sleep-wake` | Complete setup, assert natural standby, hold center and assert visible wake |
+
+The Chiikawa scenarios were exercised with the local original dump in independent
+boot mode; their RAM assertions are specific to that firmware's layout.
+
+`--export-save NEW_PATH` exports a new compact save after successful verification.
+Use it with `--scenario resume --save NEW_PATH` to continue an investigation. Input
+ROMs and saves are never written by the command-line tools. Host input models are
+not saved in the compact container; use recordings to preserve an entire timed
+interaction, rather than expecting an export to preserve an in-progress gesture.
+
+## Find the first divergence
+
+Record a detailed baseline before a behavior-preserving change:
+
+```powershell
+dotnet run --project tool/GeneralPlus.Replay -c Release -- --rom D:\Games\game.bin --script play.json --output artifacts/before --diagnostics
+dotnet run --project tool/GeneralPlus.Replay -c Release -- --rom D:\Games\game.bin --script play.json --output artifacts/after --expect artifacts/before
+```
+
+Replay always writes `frames.csv`, `frames.jsonl` fingerprints, `metadata.json`,
+`run.json` and `report.json`, plus screenshots at requested frames and the end.
+`--diagnostics` also writes `frames.jsonl.gz`: a streaming identity header followed
+by complete frame observations. Repeated runs create this archive automatically and
+compare **every frame** against the first run, while retaining each frame's fastest
+emulation time. Verification compares serialized machine state, external input
+levels, full flash contents, pixels, PCM and machine counters. Matching instruction
+counts alone never count as determinism.
+
+Comparisons reject changed input identities and both shorter and longer traces.
+A first-frame mismatch exits 2 and writes `divergence/` containing:
+
+- `difference.json`: first differing completed frame, fingerprints and changed memory,
+  palette and sprite words;
+- `expected.json` / `actual.json`: CPU registers, flags and interrupt contexts,
+  plus the latest 256 hardware-register accesses;
+- expected/actual PNG screenshots, raw stereo signed 16-bit 48 kHz PCM and
+  little-endian word-memory dumps;
+- opaque `.state` diagnostic payloads, which are not loadable save files.
+
+Hardware history records scheduler master ticks. Its PC is null because optimized
+execution keeps PC in a local between scheduler callbacks; the debugger's per-step
+CPU watchpoints report the instruction PC. Register history excludes direct palette
+and sprite RAM accesses. State formats can change between revisions; compare matching
+diagnostic formats and regenerate baselines when intentionally changing their layout.
+
+`metadata.json` identifies ROM, BIOS, initial save, profile configuration and script by
+hash. `run.json` records runtime/OS/architecture, source version and assembly hashes;
+producer differences do not prevent comparing two builds. Diagnostic archives contain
+private game state and captured graphics/audio and belong under ignored `artifacts/`.
+
+GameTrace can use the same script and per-frame archive:
+
+```powershell
+dotnet run --project tool/GeneralPlus.GameTrace -c Release -- --rom D:\Games\game.bin --script play.json --diagnostics artifacts/trace-before
+dotnet run --project tool/GeneralPlus.GameTrace -c Release -- --rom D:\Games\game.bin --script play.json --expect-frames artifacts/trace-before/frames.jsonl.gz --diagnostics artifacts/trace-after
+```
+
+Existing second-level `.trace` baselines remain supported. They identify a differing
+second, but cannot retrospectively supply the missing frame-by-frame observations.
+Use a detailed baseline for first-frame diagnostics. Replay timing excludes snapshot
+and hashing work; for speed comparisons use the existing default GameTrace and
+`scripts/compare-speed.ps1` without detailed diagnostics.
+
+## Verification
+
+`scripts/verify.ps1` builds the solution, runs core tests, diagnostics/tool tests and
+synthetic regressions, plus desktop checks on Windows. The diagnostics tests use
+synthetic images; CLI tests verify success/failure exits and cross-tool archives.
+Windows recording tests exercise buttons, finger, microphone, motion, sword, rotary
+and selector input through the desktop and replay the resulting scenarios headlessly.
+
+For optional disassembler parity against the standalone C++ reference, run
+`node scripts/verify-disassembler.cjs PATH_TO_NATIVE_DISASM`. It generates synthetic
+images and compares 583,461 decoded instructions over all base opcodes and three
+extension patterns. Node.js and the native reference are only needed for this optional
+check. Maintain the C# disassembler directly; normal .NET tool use requires neither.

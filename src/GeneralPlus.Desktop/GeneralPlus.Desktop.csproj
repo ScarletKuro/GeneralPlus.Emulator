@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup Label="Project references">
+    <ProjectReference Include="../GeneralPlus.Diagnostics/GeneralPlus.Diagnostics.csproj" />
     <ProjectReference Include="../GeneralPlus.Core/GeneralPlus.Core.csproj" />
     <ProjectReference Include="../GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
   </ItemGroup>

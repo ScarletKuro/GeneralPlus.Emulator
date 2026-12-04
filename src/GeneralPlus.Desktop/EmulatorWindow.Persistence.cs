@@ -79,6 +79,12 @@ internal sealed partial class EmulatorWindow
     private void BeginSession()
     {
         ConfigureControls();
+        if (!_commandRecordingStarted && _options.RecordPath is string recording)
+        {
+            _commandRecordingStarted = true;
+            StartRecording(recording);
+        }
+        PrepareReplay();
         _initialFrame = Machine.Frames;
         _nextSave = Machine.Frames + 900;
         _presentedFrame = -1;
@@ -126,6 +132,11 @@ internal sealed partial class EmulatorWindow
 
     private void SaveSessionCore()
     {
+        if (_replayReadOnly)
+        {
+            _nextSave = Machine.Frames + 900;
+            return;
+        }
         if (_options.SavePath is not null)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_options.SavePath))!);
@@ -167,6 +178,7 @@ internal sealed partial class EmulatorWindow
         if (MessageBox.Show(this, "Cold boot the firmware? This can return to date/time setup.", "Cold boot",
             MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK)
         {
+            StopRecording();
             Machine.Reset();
             _controls.ConfigureHardware(Machine);
             if (_controls.HasSword)
@@ -188,8 +200,9 @@ internal sealed partial class EmulatorWindow
         {
             try
             {
+                StopRecording();
                 SaveSession();
-                _savedOnClose = _options.SavePath is not null;
+                _savedOnClose = _options.SavePath is not null && !_replayReadOnly;
                 WriteDiagnostics();
             }
             catch (Exception exception)

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../GeneralPlus.Core/GeneralPlus.Core.csproj" />
+    <ProjectReference Include="../GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
+  </ItemGroup>
+</Project>

@@ -20,6 +20,19 @@ public sealed partial class Gpl951xx
 
     private const uint CheckpointVersion = 6;
 
+    /// <summary>Serializes machine state for diagnostic hashing, without hashing the flash image.</summary>
+    /// <remarks>This is an opaque diagnostic payload, not a save format. Hash flash and frame outputs separately.</remarks>
+    public byte[] CreateDiagnosticState()
+    {
+        SynchronizePeripherals();
+        using var payload = new SessionArchive();
+        ArchiveState(payload, CheckpointVersion);
+        payload.Values(Buttons);
+        payload.Values(_inputDefaults);
+        payload.I16(MicrophoneSample);
+        return payload.ToArray();
+    }
+
     /// <summary>
     /// Serialize the complete machine state at the current time into a
     /// checkpoint file bound to the loaded ROM and current flash contents.

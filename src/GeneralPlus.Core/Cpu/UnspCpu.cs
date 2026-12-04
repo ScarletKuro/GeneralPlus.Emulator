@@ -55,8 +55,8 @@ public sealed partial class UnspCpu
     private const uint UNSP_C = Carry;
     // The bus methods, bound once: under WebAssembly a delegate call costs
     // less than an interface call (about 2% of a display-bound game).
-    private readonly Func<uint, ushort> _read;
-    private readonly Action<uint, ushort> _write;
+    private Func<uint, ushort> _read;
+    private Action<uint, ushort> _write;
     private const int m_iso = 20;
     /// <summary>Base word address of the interrupt vector table: the FIQ vector is at +6 and IRQn's at +8+n.</summary>
     public ushort VectorBase { get; set; } = 0xfff0;

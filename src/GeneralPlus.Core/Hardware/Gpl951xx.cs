@@ -203,6 +203,7 @@ public sealed partial class Gpl951xx
     /// </summary>
     public void Reset()
     {
+        _debugFrameCompleted = false;
         Bus.Reset();
         _memory[0x7817] = PllSelectionResetValue;
         ResetMotionBus();
@@ -256,6 +257,7 @@ public sealed partial class Gpl951xx
     public void RunFrame()
     {
         Audio.Clear();
+        _debugFrameCompleted = false;
         // The frame boundary is a scheduled event, so peripheral time reaches
         // it exactly when the CPU crosses it.
         Cpu.BeginExecution();
@@ -281,6 +283,11 @@ public sealed partial class Gpl951xx
             Cpu.EndExecution();
         }
 
+        CompleteFrame();
+    }
+
+    private void CompleteFrame()
+    {
         UpdateInterrupts();
         Render();
         RenderFrame?.Invoke();

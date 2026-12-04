@@ -9,6 +9,11 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         try
         {
+            if (arguments.Length == 1 && arguments[0] == "--recording-tests")
+            {
+                RecordingTests.Run();
+                return 0;
+            }
             if (arguments.Length == 1 && arguments[0] == "--input-configuration-tests")
             {
                 InputConfigurationTests.Run();

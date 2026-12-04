@@ -62,12 +62,8 @@ internal sealed partial class EmulatorWindow
             {
                 _directionSources[direction] &= ~source;
             }
-            _controls.SetDirection(Machine, direction, _directionSources[direction] != 0);
-            _motion?.SetDirection(direction, _directionSources[direction] != 0);
-            if (_rotary is not null)
-            {
-                _rotary.Direction = (_directionSources[1] != 0 ? 1 : 0) - (_directionSources[0] != 0 ? 1 : 0);
-            }
+            _deviceInputs?.Apply(new InputCommand("direction." + new[] { "left", "right", "up", "down" }[direction],
+                _directionSources[direction] != 0 ? 1 : 0));
         }
     }
 
@@ -123,6 +119,7 @@ internal sealed partial class EmulatorWindow
             if (_session is not null)
             {
                 _controls.ConfigureHardware(Machine);
+                _deviceInputs = new DeviceInputs(Machine, _controls);
             }
             ConfigureSwordControls();
             ConfigureMotionControls();

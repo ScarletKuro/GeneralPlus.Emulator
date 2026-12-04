@@ -30,7 +30,11 @@ internal sealed partial class EmulatorWindow
         _menuSave.Click += (_, _) => SaveFromControl();
         var exit = new ToolStripMenuItem("Exit");
         exit.Click += (_, _) => Close();
-        file.DropDownItems.AddRange([open, new ToolStripSeparator(), _menuSave, exit]);
+        var record = new ToolStripMenuItem("Record replay…");
+        record.Click += (_, _) => ChooseRecording();
+        var stopRecord = new ToolStripMenuItem("Stop recording");
+        stopRecord.Click += (_, _) => StopRecording();
+        file.DropDownItems.AddRange([open, new ToolStripSeparator(), _menuSave, record, stopRecord, exit]);
 
         var boot = new ToolStripMenuItem("Boot mode");
         _referenceModeItem.Click += (_, _) => SelectBootMode(BootMode.ReferenceRom);
@@ -166,7 +170,7 @@ internal sealed partial class EmulatorWindow
             _options = selection;
             _restored = restored;
             _framesRun = 0;
-            _replay.Clear();
+            _playback = null;
             ExitCode = 0;
             _selectionSaves[SelectionKey(selection)] = selection.SavePath;
             previousLock?.Dispose();
@@ -182,6 +186,7 @@ internal sealed partial class EmulatorWindow
 
     private void WithPausedSelection(Action action)
     {
+        StopRecording();
         bool paused = _paused;
         _timer.Stop();
         SetPaused(true);

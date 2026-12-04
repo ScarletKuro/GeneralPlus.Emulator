@@ -61,19 +61,15 @@ internal sealed partial class EmulatorWindow
         _sword = null;
         if (_session is not null)
         {
-            Machine.SampleInputs = null;
             if (active)
             {
                 SwordProfile profile = _controls.Definition.Sword!;
-                _sword = new SwordInput(profile);
+                _sword = _deviceInputs!.Sword!;
                 _swordSelection.Items.Clear();
                 _swordSelection.Items.AddRange(profile.Identities.Select(identity => (object)identity.Name).ToArray());
                 _swordSelection.SelectedIndex = 0;
                 _swordDepth.Maximum = profile.MaximumDepth;
                 _sword.Reset(Machine);
-                SwordInput input = _sword;
-                GeneralPlus.Core.Hardware.Gpl951xx machine = Machine;
-                machine.SampleInputs = cycles => input.Sample(machine, cycles);
             }
         }
         _swordHelp.Text = $"Select a sword while withdrawn · Hold {_bindings.Describe("sword.hold")} to insert, release to withdraw\n"
@@ -121,14 +117,16 @@ internal sealed partial class EmulatorWindow
         if (action.StartsWith("sword.select.", StringComparison.Ordinal))
         {
             int sword = action[^1] - '0';
-            if (_sword.SelectSword(sword))
+            if (_sword.CanChangeSword && sword >= 1 && sword <= _controls.Definition.Sword!.Identities.Length)
             {
+                _deviceInputs!.Apply(new InputCommand("sword.select", sword));
                 _swordSelection.SelectedIndex = sword - 1;
             }
         }
         else if (action is "sword.increase" or "sword.decrease")
         {
-            _sword.MoveTo(_sword.TargetDepth + (action == "sword.increase" ? 1 : -1));
+            _deviceInputs!.Apply(new InputCommand("sword.depth",
+                Math.Clamp(_sword.TargetDepth + (action == "sword.increase" ? 1 : -1), 0, _sword.MaximumDepth)));
         }
         else
         {
@@ -142,7 +140,10 @@ internal sealed partial class EmulatorWindow
     {
         lock (_emulation.Gate)
         {
-            _sword?.SelectSword(sword);
+            if (_sword is not null && _sword.CanChangeSword && sword >= 1 && sword <= _controls.Definition.Sword!.Identities.Length)
+            {
+                _deviceInputs!.Apply(new InputCommand("sword.select", sword));
+            }
         }
     }
 
@@ -150,7 +151,10 @@ internal sealed partial class EmulatorWindow
     {
         lock (_emulation.Gate)
         {
-            _sword?.MoveTo(depth);
+            if (_sword is not null)
+            {
+                _deviceInputs!.Apply(new InputCommand("sword.depth", depth));
+            }
         }
     }
 }

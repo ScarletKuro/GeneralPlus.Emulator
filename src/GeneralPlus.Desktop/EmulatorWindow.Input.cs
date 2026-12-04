@@ -31,10 +31,10 @@ internal sealed partial class EmulatorWindow
             {
                 _inputSources[button] &= ~source;
             }
-            _controls.SetButton(Machine, button, _inputSources[button] != 0);
-            if (_controls.HasSword && button == 3 && _sword is not null)
+            if (button < _controls.ButtonCount || button == 3 && (_controls.HasSword || _controls.HasFinger))
             {
-                _sword.MoveTo(_inputSources[button] != 0 ? _sword.MaximumDepth : 0);
+                _deviceInputs?.Apply(new InputCommand(GeneralPlus.Diagnostics.ScenarioFile.ButtonAction(_controls, button),
+                    _inputSources[button] != 0 ? 1 : 0));
             }
         }
     }
@@ -48,16 +48,9 @@ internal sealed partial class EmulatorWindow
             Array.Clear(_inputSources);
             Array.Clear(_directionSources);
             _microphoneSources = 0;
-            _sword?.Stop();
-            _motion?.Stop();
-            if (_rotary is not null)
-            {
-                _rotary.Direction = 0;
-            }
             if (_session is not null)
             {
-                _controls.Release(Machine);
-                Machine.MicrophoneSample = 0;
+                _deviceInputs?.Apply(new InputCommand("release"));
             }
         }
     }

@@ -9,13 +9,13 @@ internal sealed partial class EmulatorWindow
 
     private void RunEmulationFrame()
     {
-        while (_replay.TryPeek(out ReplayInput input) && input.Frame == _framesRun)
-        {
-            _replay.Dequeue();
-            SetInput(input.Button, 4, input.Down);
-        }
+        _playback?.BeforeFrame(_framesRun);
         Machine.RunFrame();
         _framesRun++;
+        if (_recorder is not null)
+        {
+            _recordLastFrame = GeneralPlus.Diagnostics.FrameFingerprint.Capture(Machine, _framesRun - _recordStart);
+        }
         _audio?.Submit(Machine.Audio);
         if (Machine.Frames >= _nextSave)
         {

@@ -38,6 +38,6 @@ internal sealed partial class EmulatorWindow
         }
         // A manual signed ADC signal: hold for a blow/voice, release for silence,
         // or press briefly for a tap. Firmware performs its own level detection.
-        Machine.MicrophoneSample = _microphoneSources != 0 ? _controls.Definition.Microphone!.Level!.Value : (short)0;
+        _deviceInputs?.Apply(new InputCommand("microphone", _microphoneSources != 0 ? 1 : 0));
     }
 }

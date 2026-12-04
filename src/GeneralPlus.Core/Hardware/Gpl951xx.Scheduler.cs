@@ -34,6 +34,7 @@ namespace GeneralPlus.Core.Hardware;
 /// </remarks>
 public sealed partial class Gpl951xx : ICpuHost
 {
+    private bool _debugFrameCompleted;
     // Machine time of the next edge, and the time continuous peripheral state
     // has been advanced to. No edge lies between _peripheralTime and Cycles.
     // Pending CPU cycles and the cycle budget to the next edge live on the
@@ -58,20 +59,32 @@ public sealed partial class Gpl951xx : ICpuHost
     /// <summary>Execute one instruction and bring peripherals up to the current time.</summary>
     public void StepInstruction()
     {
+        if (_debugFrameCompleted)
+        {
+            Audio.Clear();
+            _debugFrameCompleted = false;
+        }
         Cpu.BeginExecution();
         try
         {
             if (Waiting || Sleeping)
             {
-                AdvanceIdle(1000);
-                return;
+                AdvanceIdle(Math.Min(1000, _nextFrame - Cycles));
             }
-            Cpu.Run(this, observeLoops: false, maximumInstructions: 1);
-            SynchronizePeripherals();
+            else
+            {
+                Cpu.Run(this, observeLoops: false, maximumInstructions: 1);
+                SynchronizePeripherals();
+            }
         }
         finally
         {
             Cpu.EndExecution();
+        }
+        if (Cycles >= _nextFrame)
+        {
+            CompleteFrame();
+            _debugFrameCompleted = true;
         }
     }
 

@@ -25,6 +25,11 @@ internal sealed class ReplayOptions
     /// <summary>Times the script runs; frame times are the fastest of all runs.</summary>
     public int Repeat { get; private set; } = 1;
 
+    public bool Diagnostics { get; private set; }
+    public string? Expect { get; private set; }
+    public string? ExportSave { get; private set; }
+    public string? Profiles { get; private set; }
+
     public static ReplayOptions Parse(string[] arguments)
     {
         var options = new ReplayOptions();
@@ -54,6 +59,26 @@ internal sealed class ReplayOptions
                 case "--script":
                     options.Script = Value();
                     break;
+                case "--scenario":
+                    string name = Value();
+                    options.Script = Path.Combine(AppContext.BaseDirectory, "scenarios", name + ".json");
+                    break;
+                case "--diagnostics":
+                    options.Diagnostics = true;
+                    break;
+                case "--expect":
+                    options.Expect = Value();
+                    if (Directory.Exists(options.Expect))
+                    {
+                        options.Expect = Path.Combine(options.Expect, "frames.jsonl.gz");
+                    }
+                    break;
+                case "--export-save":
+                    options.ExportSave = Value();
+                    break;
+                case "--profiles":
+                    options.Profiles = Value();
+                    break;
                 case "--output":
                     options.Output = Value();
                     break;
@@ -78,6 +103,19 @@ internal sealed class ReplayOptions
         {
             throw new ArgumentException("--rom, --script and --output are required.");
         }
+        if (File.ReadAllText(options.Script).TrimStart().StartsWith('{'))
+        {
+            var scenario = GeneralPlus.Diagnostics.DiagnosticJson.Deserialize<GeneralPlus.Diagnostics.ReplayScenario>(File.ReadAllText(options.Script));
+            scenario.Validate();
+            if (options.Save is null && scenario.InitialSave is string initial)
+            {
+                options.Save = Path.GetFullPath(initial, Path.GetDirectoryName(Path.GetFullPath(options.Script))!);
+            }
+            if (options.Profile == "auto" && scenario.Profile is string profile)
+            {
+                options.Profile = profile;
+            }
+        }
         return options;
     }
 
@@ -88,6 +126,7 @@ internal sealed class ReplayOptions
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(address => uint.Parse(address.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? address[2..] : address,
                 NumberStyles.HexNumber, CultureInfo.InvariantCulture))
+            .Select(address => address < 0x7000 ? address : throw new ArgumentException("Watches must be plain RAM below word address 0x7000."))
             .ToArray();
     }
 }

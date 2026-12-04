@@ -43,3 +43,19 @@ The Basic Fun board profiles and SPI descrambling derive from MAME's `src/mame/h
 Internal MADC channels 6/7 model the bandgap and LDOV50 supply monitor identified in MAME's register descriptions. The 12-bit left-aligned conversion and selectable 1.50–1.65 V reference scaling were cross-checked against firmware battery measurement arithmetic. Supply defaults to 3 V; this is a bounded electrical model, without battery discharge. Display synchronization GPIO wiring is inferred from firmware polling sequences. These additions are independently implemented and apply in both BIOS modes.
 
 SH3001 identity, register layout and scale behavior are independently implemented from the [Senodia datasheet, revision 1.7](https://www.smart-chips.cn/wp-content/uploads/2024/08/SH3001_DS_20230406.pdf). Register range encodings were cross-checked with [SunFounder's driver](https://github.com/sunfounder/python-sh3001/blob/master/sh3001/sh3001.py); no driver implementation is incorporated. GPIO-driven I²C implements address selection, ACK/NACK, repeated START, register writes and sequential reads. Sensor FIFO, factory calibration details and gesture interrupts remain incomplete. The board profiles carry wiring; the core contains no game identities or execution patches.
+
+## Managed disassembler
+
+The diagnostics disassembler adapts the retained MAME `unspdasm*.cpp` reference at
+revision `ef4b85092f1b3709ddca0ee74ce5cc5de5d2793e`. The native 1.0/1.2/2.0 inheritance
+is flattened into static helpers for 2.0; base fallback helpers and lookup tables
+remain represented, including helpers unused by 2.0, to preserve reference structure.
+The C# source is maintained directly. Instruction semantics and CPU timing are not
+taken from the disassembler.
+
+The optional `verify-disassembler.cjs` check compares addresses and text with the
+standalone native disassembler over synthetic images containing every base opcode
+and three extension patterns: 583,461 decoded instructions matched. The managed tests
+also decode every base opcode for those extension values and cover multiword alignment
+and unsigned backward-branch formatting. No vendor firmware or extracted game assets
+are included in these checks.

@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup Label="Project references">
+    <ProjectReference Include="../../src/GeneralPlus.Diagnostics/GeneralPlus.Diagnostics.csproj" />
     <ProjectReference Include="../../src/GeneralPlus.Core/GeneralPlus.Core.csproj" />
     <ProjectReference Include="../../src/GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
   </ItemGroup>

@@ -164,7 +164,9 @@ public sealed partial class MemoryBus : ICpuBus
         {
             Clock?.UpdateTime();
         }
-        return register.Reader is RegisterReader reader ? reader(address) : Memory[address];
+        ushort value = register.Reader is RegisterReader reader ? reader(address) : Memory[address];
+        RegisterAccessed?.Invoke(address, value, false);
+        return value;
     }
 
     private void WriteRegister(uint address, ushort value)
@@ -186,6 +188,7 @@ public sealed partial class MemoryBus : ICpuBus
         {
             Clock?.ReevaluateEdges();
         }
+        RegisterAccessed?.Invoke(address, value, true);
     }
 
     /// <summary>Registers implemented by the bus itself.</summary>

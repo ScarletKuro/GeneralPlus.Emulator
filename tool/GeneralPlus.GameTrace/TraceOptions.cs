@@ -9,6 +9,11 @@ internal sealed class TraceOptions
     public string? Output { get; private set; }
     public string? Expect { get; private set; }
     public int? MaxHostMilliseconds { get; private set; }
+    public string? Script { get; private set; }
+    public string? Save { get; private set; }
+    public string Profile { get; private set; } = "auto";
+    public string? Diagnostics { get; private set; }
+    public string? ExpectFrames { get; private set; }
 
     public static TraceOptions Parse(string[] arguments)
     {
@@ -27,6 +32,21 @@ internal sealed class TraceOptions
 
             switch (option)
             {
+                case "--script":
+                    options.Script = Value();
+                    break;
+                case "--save":
+                    options.Save = Value();
+                    break;
+                case "--profile":
+                    options.Profile = Value();
+                    break;
+                case "--diagnostics":
+                    options.Diagnostics = Value();
+                    break;
+                case "--expect-frames":
+                    options.ExpectFrames = Value();
+                    break;
                 case "--rom":
                     options.Rom = Value();
                     break;
@@ -56,6 +76,24 @@ internal sealed class TraceOptions
         if (options.Rom.Length == 0)
         {
             throw new ArgumentException("--rom is required.");
+        }
+        if (options.Output is not null)
+        {
+            if (options.Script is string script && File.ReadAllText(script).TrimStart().StartsWith('{'))
+            {
+                var scenario = GeneralPlus.Diagnostics.DiagnosticJson.Deserialize<GeneralPlus.Diagnostics.ReplayScenario>(File.ReadAllText(script));
+                if (options.Save is null && scenario.InitialSave is string initial)
+                {
+                    options.Save = Path.GetFullPath(initial, Path.GetDirectoryName(Path.GetFullPath(script))!);
+                }
+            }
+            foreach (string? source in new[] { options.Rom, options.Boot, options.Save, options.Script, options.Expect, options.ExpectFrames })
+            {
+                if (source is not null && Path.GetFullPath(source).Equals(Path.GetFullPath(options.Output), StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new ArgumentException("Trace output must not overwrite an input or baseline.");
+                }
+            }
         }
         return options;
     }

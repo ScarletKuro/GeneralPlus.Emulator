@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+namespace GeneralPlus.Core.Hardware;
+
+public sealed partial class MemoryBus
+{
+    /// <summary>Optional hardware-register read/write diagnostics: word address, value and write flag.</summary>
+    /// <remarks>Called only for register handlers; debugger inspection through Peek never invokes it.</remarks>
+    public Action<uint, ushort, bool>? RegisterAccessed { get; set; }
+
+    /// <summary>Inspects CPU-visible memory without executing register reads or advancing machine time.</summary>
+    /// <remarks>Peripheral addresses return their stored register shadows, not FIFO, ADC or RNG reads.</remarks>
+    public ushort Peek(uint address)
+    {
+        address &= AddressMask;
+        if (address is >= 0x7000 and < 0x7300 || address is >= 0x7800 and < 0x8000)
+        {
+            return Memory[address];
+        }
+        return Read(address);
+    }
+}

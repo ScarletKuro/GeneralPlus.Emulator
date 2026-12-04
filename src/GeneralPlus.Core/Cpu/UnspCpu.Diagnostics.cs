@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+namespace GeneralPlus.Core.Cpu;
+
+public sealed partial class UnspCpu
+{
+    private MemoryObservation? _memoryObservation;
+
+    /// <summary>Observes CPU bus reads (including instruction fetches) and writes until disposed.</summary>
+    /// <remarks>Use machine StepInstruction while attached. Direct memory and decoded blocks are disabled.
+    /// DMA and other device accesses are outside this CPU-only observer. Observers must not mutate the CPU.</remarks>
+    public IDisposable ObserveMemoryAccesses(Action<uint, ushort, bool> observer)
+    {
+        ArgumentNullException.ThrowIfNull(observer);
+        if (_memoryObservation is not null || _executing)
+        {
+            throw new InvalidOperationException("CPU observation is already active or the CPU is running.");
+        }
+        _memoryObservation = new MemoryObservation(this, observer);
+        return _memoryObservation;
+    }
+
+    private sealed class MemoryObservation : IDisposable
+    {
+        private readonly UnspCpu _cpu;
+        private readonly Func<uint, ushort> _read;
+        private readonly Action<uint, ushort> _write;
+        private readonly ushort[]? _ram;
+        private readonly byte[]? _flash;
+        private readonly bool _directWrites;
+
+        public MemoryObservation(UnspCpu cpu, Action<uint, ushort, bool> observer)
+        {
+            _cpu = cpu;
+            _read = cpu._read;
+            _write = cpu._write;
+            _ram = cpu._directRam;
+            _flash = cpu._directFlash;
+            _directWrites = cpu.DirectRamWrites;
+            cpu._directRam = null;
+            cpu._directFlash = null;
+            cpu.DirectRamWrites = false;
+            cpu.InvalidateDecodedBlocks();
+            cpu._read = address =>
+            {
+                ushort value = _read(address);
+                observer(address, value, false);
+                return value;
+            };
+            cpu._write = (address, value) =>
+            {
+                _write(address, value);
+                observer(address, value, true);
+            };
+        }
+
+        public void Dispose()
+        {
+            if (_cpu._memoryObservation != this)
+            {
+                return;
+            }
+            _cpu._read = _read;
+            _cpu._write = _write;
+            _cpu._directRam = _ram;
+            _cpu._directFlash = _flash;
+            _cpu.DirectRamWrites = _directWrites;
+            _cpu.InvalidateDecodedBlocks();
+            _cpu._memoryObservation = null;
+        }
+    }
+}

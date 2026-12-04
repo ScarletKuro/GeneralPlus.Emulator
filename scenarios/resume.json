@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "name": "resume",
+  "frames": 60,
+  "events": [],
+  "screenshots": [1, 60],
+  "assertions": [{ "frame": 1, "kind": "resumed", "expected": "true" }]
+}

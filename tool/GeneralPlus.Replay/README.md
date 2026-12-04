@@ -2,6 +2,13 @@
 
 Plays a game headlessly with an input script, from boot or from a save, and records what happened: a screenshot after every script step, the host time and instruction count of every frame, and the values of chosen RAM words. Board wiring comes from the same device profiles the frontends use.
 
+Also accepts the [shared JSON scenario format](../../docs/DEVELOPMENT_TOOLS.md),
+including desktop recordings, motion/microphone/rotary/sword/selector inputs and
+assertions. `--scenario NAME` selects a bundled scenario. `--diagnostics` records
+complete frame observations; `--expect BASELINE_DIRECTORY` compares them and
+writes a first-frame divergence report. `--export-save NEW_PATH` exports a new
+session for continuation. `--profiles DIR` selects a custom profile directory.
+
 Use it to reproduce a report ("after this, the character does that"), to look at a game screen without playing by hand, or to see what particular frames cost.
 
 ```powershell
@@ -12,7 +19,7 @@ dotnet run --project tool/GeneralPlus.Replay -c Release -- --rom "D:\Games\game.
 - `--boot` uses the reference BIOS; omit it for independent mode.
 - `--profile` selects a board profile by id when automatic detection does not match.
 - `--watch` takes hexadecimal RAM word addresses, recorded after every frame. Searching for a value that changes with an input (a position that grows while Right is held, for example) finds where a game keeps it.
-- `--repeat N` runs the script `N` times and reports each frame's fastest time. Emulation is deterministic, so the runs execute the same frames; the fastest time shows the frame's own cost without host interruptions.
+- `--repeat N` runs the script `N` times, compares complete machine/flash/video/audio fingerprints after every frame and reports each frame's fastest emulation time, excluding diagnostic serialization. A mismatch fails immediately.
 
 ## Scripts
 
@@ -39,4 +46,10 @@ In the output folder:
 
 The console shows the frame-time median, 95th percentile and maximum, the slowest frames with their step, and the watched words at the end of each step.
 
-Exit codes: 0 success, 1 invalid arguments, script or I/O failure, 4 the game cannot run in the requested mode.
+The output also includes `frames.jsonl`, `metadata.json`, `run.json` and `report.json`.
+With `--diagnostics` or `--repeat`, `frames.jsonl.gz` stores detailed observations.
+
+Exit codes: 0 success; 1 invalid arguments, input, unsupported mode or I/O failure;
+2 assertion, baseline or determinism failure. Watches accept plain RAM below
+word address `0x7000`. Supplied initial saves must exist; rejected checkpoints
+fail instead of silently cold booting.

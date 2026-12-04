@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Globalization;
+using GeneralPlus.Devices;
+
+namespace GeneralPlus.Diagnostics;
+
+/// <summary>The shared scenario format plus import of the two historical text formats.</summary>
+public static class ScenarioFile
+{
+    private static readonly string[] Directions = ["left", "right", "up", "down"];
+
+    public static ReplayScenario Read(string path, HandheldControls controls)
+    {
+        string text = File.ReadAllText(path);
+        ReplayScenario scenario;
+        if (text.TrimStart().StartsWith('{'))
+        {
+            scenario = DiagnosticJson.Deserialize<ReplayScenario>(text);
+        }
+        else
+        {
+            scenario = ReadLegacy(text, controls);
+            scenario.Name = Path.GetFileNameWithoutExtension(path);
+        }
+        scenario.Validate();
+        return scenario;
+    }
+
+    public static void Write(string path, ReplayScenario scenario)
+    {
+        scenario.Validate();
+        File.WriteAllText(path, DiagnosticJson.Serialize(scenario));
+    }
+
+    public static string ButtonAction(HandheldControls controls, int button)
+    {
+        return button switch
+        {
+            3 when controls.HasSword => "sword.hold",
+            3 when controls.HasFinger => "finger.contact",
+            8 when controls.HasMicrophone => "microphone",
+            >= 4 and <= 7 => "direction." + Directions[button - 4],
+            >= 0 and < 4 when button < controls.ButtonCount => "button." + controls.ButtonId(button),
+            _ => throw new FormatException($"Button slot {button} is not wired on {controls.Id}.")
+        };
+    }
+
+    private static ReplayScenario ReadLegacy(string text, HandheldControls controls)
+    {
+        var scenario = new ReplayScenario { Profile = controls.Id };
+        string[] lines = text.Split('\n');
+        var held = new HashSet<string>(StringComparer.Ordinal);
+        bool? csv = null;
+        foreach ((string source, int line) in lines.Select((source, line) => (source, line + 1)))
+        {
+            string value = source.Split('#')[0].Trim();
+            if (value.Length == 0)
+            {
+                continue;
+            }
+            int comma = value.IndexOf(',');
+            bool rowIsCsv = comma >= 0 && int.TryParse(value[..comma], out _);
+            csv ??= rowIsCsv;
+            if (csv.Value)
+            {
+                string[] fields = value.Split(',', StringSplitOptions.TrimEntries);
+                if (fields.Length != 3 || !int.TryParse(fields[0], out int frame) || frame < 0
+                    || !int.TryParse(fields[1], out int button) || !int.TryParse(fields[2], out int down) || down is not (0 or 1))
+                {
+                    throw new FormatException($"Line {line}: expected frame,button,down.");
+                }
+                scenario.Events.Add(new InputEvent(frame, ButtonAction(controls, button), down));
+                scenario.Frames = Math.Max(scenario.Frames, checked(frame + 1));
+                continue;
+            }
+            string[] parts = value.Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries);
+            if (!int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int frames) || frames <= 0)
+            {
+                throw new FormatException($"Line {line}: expected positive FRAMES followed by inputs.");
+            }
+            string[] names = parts.Length == 1 || parts[1] == "-" ? [] : parts[1].Split(',', StringSplitOptions.TrimEntries);
+            var wanted = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string name in names)
+            {
+                string action = Directions.Contains(name) ? "direction." + name
+                    : name.Contains('.') ? name : "button." + name;
+                wanted.Add(action);
+            }
+            foreach (string release in held.Except(wanted))
+            {
+                scenario.Events.Add(new InputEvent(scenario.Frames, release, 0));
+            }
+            foreach (string press in wanted.Except(held))
+            {
+                scenario.Events.Add(new InputEvent(scenario.Frames, press, 1));
+            }
+            held = wanted;
+            scenario.Frames = checked(scenario.Frames + frames);
+            scenario.Screenshots.Add(scenario.Frames);
+        }
+        if (csv == true)
+        {
+            scenario.Events = scenario.Events.OrderBy(input => input.Frame).ToList();
+            scenario.Screenshots.Add(scenario.Frames);
+        }
+        return scenario;
+    }
+}

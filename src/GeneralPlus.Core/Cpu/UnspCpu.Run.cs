@@ -88,7 +88,7 @@ public sealed partial class UnspCpu
         uint pc = _pc;
         // Blocks skip per-instruction checks, so they never run when a caller
         // limits the instruction count (single stepping).
-        bool blocks = maximumInstructions == int.MaxValue;
+        bool blocks = maximumInstructions == int.MaxValue && _memoryObservation is null;
         for (int executed = 0; executed < maximumInstructions && !StopRequested; executed++)
         {
             int cycles;

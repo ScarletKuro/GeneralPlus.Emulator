@@ -16,6 +16,7 @@ internal sealed class DesktopOptions
     public int Volume { get; private set; } = 50;
     public int? FrameLimit { get; private set; }
     public string? InputPath { get; private set; }
+    public string? RecordPath { get; private set; }
     public string? ReportPath { get; private set; }
     public string? CapturePath { get; private set; }
     public string Controls { get; private set; } = "auto";
@@ -35,6 +36,7 @@ internal sealed class DesktopOptions
             Muted = Muted,
             Volume = Volume,
             FrameLimit = FrameLimit,
+            RecordPath = RecordPath,
             ReportPath = ReportPath,
             CapturePath = CapturePath,
             Controls = Controls,
@@ -56,6 +58,7 @@ internal sealed class DesktopOptions
     {
         var options = new DesktopOptions();
         bool explicitSave = false;
+        bool explicitOfflineTime = false;
         for (int index = 0; index < arguments.Length; index++)
         {
             string option = arguments[index];
@@ -110,6 +113,7 @@ internal sealed class DesktopOptions
                     options.ColdBoot = true;
                     break;
                 case "--offline-time":
+                    explicitOfflineTime = true;
                     options.OfflineTime = Value();
                     if (options.OfflineTime is not ("ask" or "keep" or "advance"))
                     {
@@ -139,6 +143,9 @@ internal sealed class DesktopOptions
                 case "--input":
                     options.InputPath = Value();
                     break;
+                case "--record":
+                    options.RecordPath = Value();
+                    break;
                 case "--report":
                     options.ReportPath = Value();
                     break;
@@ -147,6 +154,25 @@ internal sealed class DesktopOptions
                     break;
                 default:
                     throw new ArgumentException($"Unknown option: {option}.");
+            }
+        }
+        if (options.InputPath is string input && File.ReadAllText(input).TrimStart().StartsWith('{'))
+        {
+            var scenario = GeneralPlus.Diagnostics.DiagnosticJson.Deserialize<GeneralPlus.Diagnostics.ReplayScenario>(File.ReadAllText(input));
+            scenario.Validate();
+            if (!explicitOfflineTime)
+            {
+                options.OfflineTime = "keep";
+            }
+            if (!explicitSave && scenario.InitialSave is string initial)
+            {
+                options.SavePath = Path.GetFullPath(initial, Path.GetDirectoryName(Path.GetFullPath(input))!);
+                explicitSave = true;
+            }
+            options.FrameLimit ??= scenario.Frames;
+            if (options.Controls == "auto" && scenario.Profile is string profile)
+            {
+                options.Controls = profile;
             }
         }
         if (!explicitSave)

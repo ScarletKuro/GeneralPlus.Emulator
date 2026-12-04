@@ -52,6 +52,9 @@ dotnet test --project tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj
 
 ## Game Traces and Speed
 
+For interactive guest debugging, desktop input recording, named replay scenarios,
+assertions and first-frame divergence reports, see [development tools](docs/DEVELOPMENT_TOOLS.md).
+
 Changes that should not alter emulated behaviour, such as refactors and performance work, can be checked against local game dumps. The [trace tool](tool/GeneralPlus.GameTrace/README.md) fingerprints RAM, video, audio and machine time after every emulated second and reports host time per emulated second:
 
 ```powershell
@@ -89,7 +92,8 @@ To also trace local game dumps, require real-time speed and optionally match a b
 pwsh -File scripts/verify.ps1 -RomDirectory D:\Games -Boot D:\Firmware\gpl951.bin -TraceBaseline artifacts/traces/before
 ```
 
-The script writes generated output under `artifacts/`.
+The script writes generated output under `artifacts/`. It also runs the synthetic
+diagnostics/CLI tests and, on Windows, desktop recording/replay checks.
 
 ## Continuous Integration
 

@@ -63,14 +63,7 @@ internal sealed partial class EmulatorWindow
             {
                 _selector.SelectedIndex = index;
             }
-            int value = profile.Choices[index].Value;
-            for (int bit = 0; bit < profile.Pins.Length; bit++)
-            {
-                InputSignal pin = profile.Pins[bit];
-                bool active = (value & (1 << bit)) != 0;
-                bool high = pin.ActiveLow!.Value ? !active : active;
-                Machine.SetInputDefault(pin.Port![0] - 'A', pin.Bit!.Value, high);
-            }
+            _deviceInputs?.Apply(new InputCommand("selector.select", index));
         }
     }
 }

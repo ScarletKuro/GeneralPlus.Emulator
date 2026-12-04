@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "name": "chiikawa-menu",
+  "frames": 1560,
+  "profile": "chiikawa",
+  "events": [
+    {
+      "frame": 300,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 320,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 420,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 440,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 540,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 560,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 660,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 680,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 780,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 800,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 900,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 920,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 1020,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 1040,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 1140,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 1160,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 1260,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 1280,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 1380,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 1400,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 1500,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 1504,
+      "action": "button.B",
+      "value": 0
+    }
+  ],
+  "screenshots": [
+    1500,
+    1560
+  ],
+  "assertions": [
+    {
+      "frame": 1560,
+      "kind": "ram",
+      "address": "0x1ed6",
+      "expected": "7"
+    },
+    {
+      "frame": 1500,
+      "kind": "ram",
+      "address": "0x1ed6",
+      "expected": "6"
+    },
+    {
+      "frame": 1560,
+      "kind": "nonblack",
+      "expected": "1",
+      "operator": "ge"
+    }
+  ]
+}

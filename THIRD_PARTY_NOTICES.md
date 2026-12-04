@@ -8,6 +8,10 @@ Reference MAME revision: ef4b85092f1b3709ddca0ee74ce5cc5de5d2793e. Per-file lice
 
 The µ'nSP CPU interpreter and disassembly code is GPL-2.0-or-later, copyright Segher Boessenkool, Ryan Holtz, and David Haywood. The complete GPL version 2 text is in `LICENSE`. This project is distributed under GPL-2.0-or-later.
 
+`src/GeneralPlus.Diagnostics/UnspDisassembler.cs` is an altered managed adaptation
+of the retained MAME `unspdasm*.cpp` files at the revision above, copyright Segher
+Boessenkool and David Haywood, under GPL-2.0-or-later.
+
 The C# CPU in `src/GeneralPlus.Core/Cpu/` is an altered, managed adaptation of the standalone C++ interpreter and retains these GPL terms and copyright notices. The managed IMA ADPCM decoder is an altered adaptation of `src/imaadpcm.cpp`, BSD-3-Clause, copyright Andrew Gardner and Aaron Giles. It retains the BSD terms reproduced below. These managed sources are not the original MAME implementation.
 
 The managed renderer in `src/GeneralPlus.Core/Video/` is an altered adaptation of `src/renderer.cpp` and `src/renderer.hpp`, BSD-3-Clause, copyright David Haywood and Ryan Holtz. Its source headers retain those notices and the BSD terms below apply. The managed machine's rendering integration derives from `Machine::render` in the GPL-2.0-or-later `src/machine.cpp`.

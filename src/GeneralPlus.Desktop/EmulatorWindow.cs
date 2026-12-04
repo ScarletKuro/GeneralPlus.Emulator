@@ -41,7 +41,6 @@ internal sealed partial class EmulatorWindow : Form
     };
     private readonly HashSet<Keys> _keysDown = new();
     private readonly int[] _inputSources = new int[4];
-    private readonly Queue<ReplayInput> _replay;
     private AudioPlayer? _audio;
     private bool _paused;
     private bool _started;
@@ -70,7 +69,6 @@ internal sealed partial class EmulatorWindow : Form
         _bindings = KeyboardBindings.Load(options.BindingsPath);
         _controls = _profiles.Fallback;
         _menuSaveDirectory = options.SavePath is null ? null : Path.GetDirectoryName(Path.GetFullPath(options.SavePath));
-        _replay = ReplayInput.Load(options.InputPath);
         ClientSize = new Size(600, 714);
         MinimumSize = new Size(480, 594);
         StartPosition = FormStartPosition.CenterScreen;
@@ -241,10 +239,11 @@ internal sealed partial class EmulatorWindow : Form
         }
         string audio = _audioError is null ? "" : " · Audio unavailable: " + _audioError;
         string save = _options.SavePath is null ? " · Saving disabled" : "";
+        string recording = _recorder is null ? "" : " · Recording replay";
         double fps = _emulation.FramesPerSecond;
         string speed = _paused ? "" : fps > 0
             ? $" · {fps:F1} FPS · {fps / 30:P0} speed" : " · Measuring speed";
-        _status.Text = $"{state}{speed} · Frame {Machine.Frames:N0}{save}{audio}";
+        _status.Text = $"{state}{speed} · Frame {Machine.Frames:N0}{save}{audio}{recording}";
     }
 
     protected override void Dispose(bool disposing)

@@ -16,11 +16,13 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
     & dotnet test --project tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj --configuration Release --no-build --artifacts-path $artifacts --report-trx --results-directory (Join-Path $artifacts 'core-tests')
     if ($LASTEXITCODE -ne 0) { throw 'Core unit tests failed.' }
+    & dotnet test --project tests/GeneralPlus.Diagnostics.Tests/GeneralPlus.Diagnostics.Tests.csproj --configuration Release --no-build --artifacts-path $artifacts --report-trx --results-directory (Join-Path $artifacts 'diagnostics-tests')
+    if ($LASTEXITCODE -ne 0) { throw 'Diagnostics and tool tests failed.' }
     & dotnet (Join-Path $artifacts 'bin/GeneralPlus.Tests/release/GeneralPlus.Tests.dll')
     if ($LASTEXITCODE -ne 0) { throw 'Core regression checks failed.' }
     if ($IsWindows) {
         $desktop = Join-Path $artifacts 'bin/GeneralPlus.Desktop.Tests/release/GeneralPlus.Desktop.Tests.dll'
-        foreach ($check in @('--startup-tests', '--input-configuration-tests', '--audio-stream-tests', '--emulation-loop-tests')) {
+        foreach ($check in @('--startup-tests', '--input-configuration-tests', '--audio-stream-tests', '--emulation-loop-tests', '--recording-tests')) {
             & dotnet $desktop $check
             if ($LASTEXITCODE -ne 0) { throw "Desktop checks failed: $check" }
         }

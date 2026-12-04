@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "name": "boot",
+  "frames": 300,
+  "events": [],
+  "screenshots": [30, 150, 300],
+  "assertions": []
+}

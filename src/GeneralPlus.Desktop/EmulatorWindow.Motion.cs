@@ -30,8 +30,8 @@ internal sealed partial class EmulatorWindow
 
     private void ConfigureMotionControls()
     {
-        _motion = _controls.HasMotion ? new MotionInput() : null;
-        _rotary = _controls.HasRotary ? new RotaryInput(_controls.Definition.Rotary!) : null;
+        _motion = _deviceInputs?.Motion;
+        _rotary = _deviceInputs?.Rotary;
         _shakeButton.Visible = _controls.HasMotion;
         _throwButton.Visible = _controls.HasMotion;
         _shakeButton.Text = $"Shake · {_bindings.Describe("motion.shake")}";
@@ -39,17 +39,6 @@ internal sealed partial class EmulatorWindow
         if (_session is null)
         {
             return;
-        }
-        MotionInput? motion = _motion;
-        RotaryInput? rotary = _rotary;
-        GeneralPlus.Core.Hardware.Gpl951xx machine = Machine;
-        if (motion is not null)
-        {
-            machine.SampleInputs = cycles => motion.Sample(machine, cycles);
-        }
-        else if (rotary is not null)
-        {
-            machine.SampleInputs = cycles => rotary.Sample(machine, cycles);
         }
     }
 
@@ -59,7 +48,7 @@ internal sealed partial class EmulatorWindow
         {
             if (_session is not null && !_paused)
             {
-                _motion?.Gesture(throwing, Machine.Cycles);
+                _deviceInputs?.Apply(new InputCommand(throwing ? "motion.throw" : "motion.shake"));
             }
         }
     }

@@ -2,7 +2,21 @@
 
 Runs a game headlessly with a fixed input script and prints one line per emulated second: SHA-256 fingerprints of RAM plus the frame buffer and of the cumulative audio stream, the instruction and master-tick counts, and the host time that second took. Board wiring comes from the same device profiles the desktop uses.
 
-Two builds that produce identical fingerprints emulate identically: same CPU execution, interrupt timing, video and audio. Use this before and after a change that should not alter behaviour, such as a refactor or a performance optimization.
+Matching fingerprints show that two builds produced the same sampled RAM/video,
+cumulative audio and execution counters. Use this before and after a change that
+should not alter behaviour, such as a refactor or a performance optimization.
+
+These second-level fingerprints observe RAM, pixels, cumulative PCM and execution
+counters; they do not prove equality of every internal hardware field. For stronger
+verification, `--script SCENARIO --diagnostics DIR` writes full per-frame observations.
+Compare them with `--expect-frames DIR/frames.jsonl.gz` to stop at the first differing
+frame and write CPU/memory/video/audio diagnostics. Replay and GameTrace accept the
+same scenario and detailed archive formats. See [development tools](../../docs/DEVELOPMENT_TOOLS.md).
+
+`--save SAVE` starts from an existing save, and `--profile ID` selects device wiring.
+JSON scenarios can also name their initial save and profile. With `--script`, the
+scenario's frame count replaces `--seconds` (the last output second can be partial).
+Without a script, the existing periodic button pattern and `.trace` format are preserved.
 
 ## One game
 
