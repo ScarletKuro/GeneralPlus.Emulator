@@ -24,6 +24,7 @@ public sealed partial class UnspCpu
         Pop,
         Shifted,
         SignedMultiply,
+        Goto,
         Return,
         ExtendedRegister,
         ExtendedImmediate6,

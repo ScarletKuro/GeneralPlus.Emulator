@@ -12,14 +12,17 @@ namespace GeneralPlus.Core.Cpu;
 /// <remarks>
 /// <para>
 /// A block holds specialized ALU forms, shifted and rotated register
-/// operations, signed multiplies, pushes and pops of general registers
-/// and conditional jumps, and ends at an unconditional jump or at the first
-/// other instruction. Their memory
-/// accesses are fixed by the opcode and none changes the register bank or the
-/// interrupt state. The block follows the fall-through path of its jumps and
-/// is left where one is taken, so dependency stalls between instructions of
-/// the block are resolved when it is decoded. The first two instructions
-/// depend on the instructions before the block and are timed when it runs.
+/// operations, signed multiplies, pushes and pops of general registers,
+/// conditional jumps, calls, gotos and returns, and ends at an unconditional
+/// relative jump or at the first other instruction. Their memory accesses are
+/// fixed by the opcode and none changes the register bank or the interrupt
+/// state. The block follows the fall-through path of its jumps and is left
+/// where one is taken. It follows calls and gotos to their targets in the same
+/// memory region and predicts that a return goes back to a call it followed,
+/// leaving the block when it does not. Dependency stalls between instructions
+/// of the block are therefore resolved when it is decoded; calls, gotos and
+/// returns empty the pipeline. The first two instructions depend on the
+/// instructions before the block and are timed when it runs.
 /// </para>
 /// <para>
 /// Each instruction still adds its cycles and counts as it completes, so a
@@ -42,12 +45,17 @@ public sealed partial class UnspCpu
     private const int BlockCacheSize = 65536;
     private const int MaximumBlockLength = 32;
     private const int AlwaysCondition = 14;
+    // A return target no block predicted.
+    private const uint NoTarget = uint.MaxValue;
 
     private readonly DecodedBlock?[] _blockCache = new DecodedBlock?[BlockCacheSize];
 
     // Set by the memory paths that go through the bus and by taken jumps in
     // blocks; a block checks whether to stop after the instruction that did so.
     private bool _busAccess;
+
+    // Set when a return goes elsewhere than the block predicted.
+    private bool _leaveBlock;
 
     /// <summary>Forget decoded blocks: the code they were decoded from may have changed.</summary>
     internal void InvalidateDecodedBlocks()
@@ -87,14 +95,17 @@ public sealed partial class UnspCpu
     [MethodImpl(MethodImplOptions.NoInlining)]
     private DecodedBlock DecodeBlock(uint start)
     {
+        uint regionStart;
         uint regionEnd;
         // An empty boot region (independent boot) traps instead.
         if (start - BootRomStart < BootRomEnd - BootRomStart && _directRam is not null && !TrapEmptyBootRegion)
         {
+            regionStart = BootRomStart;
             regionEnd = BootRomEnd;
         }
         else if (start - FlashWindowStart < FlashWindowEnd - FlashWindowStart && _directFlash is not null)
         {
+            regionStart = FlashWindowStart;
             regionEnd = FlashWindowEnd;
         }
         else
@@ -103,8 +114,10 @@ public sealed partial class UnspCpu
         }
 
         var instructions = new List<DecodedInstruction>();
+        // Return addresses of the calls this block followed, innermost last.
+        var returns = new Stack<uint>();
         uint pc = start;
-        while (instructions.Count < MaximumBlockLength && pc < regionEnd)
+        while (instructions.Count < MaximumBlockLength && pc - regionStart < regionEnd - regionStart)
         {
             ushort op = ReadMemory(pc);
             DecodedInstruction instruction;
@@ -131,14 +144,43 @@ public sealed partial class UnspCpu
                 // The code is read-only while the block exists.
                 instruction.Operand = ReadMemory(pc + 1);
             }
-            instructions.Add(instruction);
-            pc += (uint)words;
-            if (ClassifyInstruction(op) == InstructionForm.Jump && (op >> 12) == AlwaysCondition)
+            uint next = pc + (uint)words;
+            bool end = ClassifyInstruction(op) == InstructionForm.Jump && (op >> 12) == AlwaysCondition;
+            if (instruction.Kind is BlockInstructionKind.Call or BlockInstructionKind.Goto)
             {
-                // Conditional jumps continue the block on their fall-through path.
-                break;
+                // The target is in the instruction: follow it within the region.
+                uint target = ((uint)(op & 0x3f) << 16) | ReadMemory(pc + 1);
+                if (target - regionStart < regionEnd - regionStart)
+                {
+                    if (instruction.Kind == BlockInstructionKind.Call)
+                    {
+                        returns.Push(next);
+                    }
+                    next = target;
+                }
+                else
+                {
+                    end = true;
+                }
             }
-            if (instruction.Kind is BlockInstructionKind.Call or BlockInstructionKind.Return)
+            else if (instruction.Kind == BlockInstructionKind.Return)
+            {
+                // Predict a return to the followed call; the executor leaves
+                // the block when the popped address differs.
+                if (returns.TryPop(out uint returnAddress))
+                {
+                    instruction.Target = returnAddress;
+                    next = returnAddress;
+                }
+                else
+                {
+                    end = true;
+                }
+            }
+            instructions.Add(instruction);
+            pc = next;
+            // Conditional jumps continue the block on their fall-through path.
+            if (end)
             {
                 break;
             }
@@ -153,7 +195,9 @@ public sealed partial class UnspCpu
         for (int index = 2; index < decoded.Length; index++)
         {
             ref DecodedInstruction instruction = ref decoded[index];
-            instruction.Cycles += Stalls(in instruction, decoded[index - 1].Hazards, decoded[index - 2].Hazards);
+            // A flush empties the pipeline: nothing before it can stall the next two.
+            uint older = decoded[index - 1].Flushes ? 0 : decoded[index - 2].Hazards;
+            instruction.Cycles += Stalls(in instruction, decoded[index - 1].Hazards, older);
         }
         var remaining = new int[decoded.Length + 1];
         // A taken branch costs three more cycles. One taken earlier skips the
@@ -182,6 +226,7 @@ public sealed partial class UnspCpu
         bool shifted = form == InstructionForm.Other && IsGeneralRegisterShift(op);
         bool multiply = form == InstructionForm.ControlGroup && IsGeneralRegisterSignedMultiply(op);
         bool call = IsCall(op);
+        bool @goto = IsGoto(op);
         bool @return = IsReturn(op, form);
         bool simple = form is InstructionForm.Jump or InstructionForm.AluBpOffset or InstructionForm.AluImmediate6
             or InstructionForm.AluRegister or InstructionForm.AluImmediate16 or InstructionForm.AluDirect16
@@ -189,7 +234,7 @@ public sealed partial class UnspCpu
             // Control group 0: DS moves, FR reads and MUL change registers
             // only. FR writes change the register bank and interrupt state.
             || (form == InstructionForm.ControlGroup && ((op >> 6) & 7) == 0 && (op & 0xf1f8) != 0xf038);
-        bool terminator = call || @return;
+        bool terminator = call || @goto || @return;
         InstructionTiming timing = BaseTimings[op];
         if (!(simple || stack || shifted || multiply || terminator) || op == 0xff80
             || (simple && UsesProgramCounterRegisters(op))
@@ -199,13 +244,14 @@ public sealed partial class UnspCpu
             return false;
         }
         if (form is InstructionForm.AluImmediate16 or InstructionForm.AluDirect16 or InstructionForm.AluStoreDirect16
-            || call)
+            || call || @goto)
         {
             words = 2;
         }
 
         uint access = BlockInstructionAccess(op, form);
         instruction.Kind = call ? BlockInstructionKind.Call
+            : @goto ? BlockInstructionKind.Goto
             : @return ? BlockInstructionKind.Return
             : shifted ? BlockInstructionKind.Shifted
             : multiply ? BlockInstructionKind.SignedMultiply
@@ -232,8 +278,10 @@ public sealed partial class UnspCpu
         instruction.PreviousStalls = timing.PreviousStalls
             | ((access & AccessDataRead) * (PipelineHazards.DataWrite | PipelineHazards.Branch));
         instruction.OlderStalls = timing.OlderStalls;
-        instruction.Hazards = timing.Hazards | (access & AccessDataWrite);
         instruction.Flushes = timing.Has(TimingTraits.Flush);
+        // A flush empties the pipeline, so a flushing instruction leaves no hazards.
+        instruction.Hazards = instruction.Flushes ? 0 : timing.Hazards | (access & AccessDataWrite);
+        instruction.Target = NoTarget;
         return true;
     }
 
@@ -262,6 +310,12 @@ public sealed partial class UnspCpu
     private static bool IsCall(ushort op)
     {
         return (op & 0xf3c0) == 0xf040;
+    }
+
+    /// <summary>goto A22 (JMPF): jumps to the code-segment bits and the next word.</summary>
+    private static bool IsGoto(ushort op)
+    {
+        return (op & 0xffc0) == 0xfe80;
     }
 
     /// <summary>
@@ -405,6 +459,7 @@ public sealed partial class UnspCpu
         uint entryOlder = state.PipelineOlderHazards;
         DecodedInstruction[] instructions = block.Instructions;
         _busAccess = false;
+        _leaveBlock = false;
         _instructionAccess = 0;
         int cycles = 0;
         int index = 0;
@@ -416,7 +471,7 @@ public sealed partial class UnspCpu
             {
                 // Stalls on instructions before the block.
                 uint previous = index == 0 ? entryPrevious : instructions[0].Hazards;
-                uint older = index == 0 ? entryOlder : entryPrevious;
+                uint older = index == 0 ? entryOlder : instructions[0].Flushes ? 0 : entryPrevious;
                 cycles += Stalls(in instruction, previous, older);
             }
             pc = ExecuteBlockInstruction(in instruction, (pc + instruction.HandlerOffset) & ProgramCounterMask);
@@ -427,8 +482,8 @@ public sealed partial class UnspCpu
                 // The access may have processed an edge, changed interrupt
                 // lines or the clock, or stopped the run. Continue only where
                 // the run loop would find nothing to do after this instruction.
-                // A taken jump leaves the block.
-                if ((_instructionAccess & AccessBranchTaken) != 0 || StopRequested || ClockChangePending
+                // A taken jump or an unpredicted return leaves the block.
+                if ((_instructionAccess & AccessBranchTaken) != 0 || _leaveBlock || StopRequested || ClockChangePending
                     || PendingCycles + block.RemainingMaximumCycles[index] >= EventCycleBudget || InterruptAcceptable())
                 {
                     break;

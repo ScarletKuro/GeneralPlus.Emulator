@@ -65,19 +65,46 @@ public sealed partial class UnspCpu
                 execute_fxxx_100_group(op);
                 return pc;
             case BlockInstructionKind.Call:
-                // As the register-based handlers: PC and SR go through the
-                // register file.
-                SetRegisterProgramCounter(pc);
-                execute_fxxx_001_group(op);
-                return RegisterProgramCounter;
+            case BlockInstructionKind.Goto:
             case BlockInstructionKind.Return:
-                SetRegisterProgramCounter(pc);
-                ExecutePop(op);
-                return RegisterProgramCounter;
+                return ExecuteBlockTransfer(in instruction, pc);
             case BlockInstructionKind.ExtendedRegister:
                 return ExecuteExtendedRegister(op, pc, operation);
             default:
                 return ExecuteExtendedImmediate6(op, pc, operation);
+        }
+    }
+
+    /// <summary>A call, goto or return in a block.</summary>
+    /// <remarks>
+    /// Out of line: they run about once per block, and inlined into the
+    /// executor's loop they slowed every other instruction under WebAssembly.
+    /// As the register-based handlers, PC and SR go through the register file.
+    /// </remarks>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private uint ExecuteBlockTransfer(in DecodedInstruction instruction, uint pc)
+    {
+        ushort op = instruction.Opcode;
+        SetRegisterProgramCounter(pc);
+        switch (instruction.Kind)
+        {
+            case BlockInstructionKind.Call:
+                // The target is fixed, so the block follows it.
+                execute_fxxx_001_group(op);
+                return RegisterProgramCounter;
+            case BlockInstructionKind.Goto:
+                execute_fxxx_010_group(op);
+                return RegisterProgramCounter;
+            default:
+                ExecutePop(op);
+                pc = RegisterProgramCounter;
+                if (pc != instruction.Target)
+                {
+                    // Not the return the block predicted: leave like an access.
+                    _busAccess = true;
+                    _leaveBlock = true;
+                }
+                return pc;
         }
     }
 }

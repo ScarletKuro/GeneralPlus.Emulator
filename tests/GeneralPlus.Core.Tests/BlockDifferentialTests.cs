@@ -36,6 +36,38 @@ public sealed class BlockDifferentialTests
         Assert.True(reference.Memory.AsSpan().SequenceEqual(blockRun.Memory), $"Seed {seed}: memory differs.");
     }
 
+    /// <summary>
+    /// A followed call flushes the pipeline, so a multiplier result read just
+    /// after it, two instructions after the multiply, does not stall. Random
+    /// code rarely builds that sequence; this code repeats it.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void FollowedCallsEmptyThePipeline(int seed)
+    {
+        ushort[] code = CreateMemory(seed);
+        for (uint address = CodeStart; address + 4 <= CodeEnd; address += 4)
+        {
+            code[address] = 0xf20a; // mul r1, r2: results in R3 and R4
+            code[address + 1] = 0xf040; // call to the next instruction
+            code[address + 2] = (ushort)(address + 3);
+            code[address + 3] = 0x9303; // r1 = r3
+        }
+        var blockRun = new Run(code, seed);
+        var reference = new Run(code, seed);
+
+        blockRun.Execute(singleStep: false);
+        reference.Execute(singleStep: true);
+
+        int mismatch = FirstMismatch(reference.Log, blockRun.Log);
+        Assert.True(mismatch < 0, mismatch < 0 ? "" : $"Seed {seed}: event {mismatch} differs: expected [{Entry(reference.Log, mismatch)}], blocks gave [{Entry(blockRun.Log, mismatch)}].");
+        Assert.Equal(reference.Cpu.PendingCycles, blockRun.Cpu.PendingCycles);
+        Assert.Equal(reference.Cpu.InstructionCount, blockRun.Cpu.InstructionCount);
+    }
+
     private static int FirstMismatch(List<string> expected, List<string> actual)
     {
         for (int index = 0; index < Math.Max(expected.Count, actual.Count); index++)
@@ -87,8 +119,9 @@ public sealed class BlockDifferentialTests
 
     /// <summary>
     /// Boot ROM words: mostly instructions blocks can hold, with FR writes
-    /// (bank and interrupt changes, which end blocks) mixed in, and interrupt
-    /// vectors pointing back into the code.
+    /// (bank and interrupt changes, which end blocks) mixed in, calls and
+    /// gotos into the code, which blocks follow, returns, which blocks
+    /// predict, and interrupt vectors pointing back into the code.
     /// </summary>
     private static ushort[] CreateMemory(int seed)
     {
@@ -105,11 +138,20 @@ public sealed class BlockDifferentialTests
         for (uint address = CodeStart; address < CodeEnd; address++)
         {
             int choice = random.Next(100);
+            if (choice is >= 4 and < 7)
+            {
+                // call (2%) or goto (1%) into the code: the second word is the target.
+                memory[address] = choice < 6 ? (ushort)0xf040 : (ushort)0xfe80;
+                memory[++address] = (ushort)(CodeStart + random.Next((int)(CodeEnd - CodeStart)));
+                continue;
+            }
             memory[address] = choice switch
             {
                 < 3 => (ushort)(0xf038 | random.Next(6)), // fr = r0-r5
                 // reti: interrupt sampling waits one instruction after it.
                 < 4 => 0x9a98,
+                // retf: a predicted return when it matches a followed call.
+                < 9 => 0x9a90,
                 // Every word is executable: jumps and vectors may land on what
                 // another instruction uses as its operand.
                 _ => blockOpcodes[random.Next(blockOpcodes.Count)]
