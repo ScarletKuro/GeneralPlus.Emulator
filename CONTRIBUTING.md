@@ -55,7 +55,7 @@ dotnet test --project tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj
 For interactive guest debugging, desktop input recording, named replay scenarios,
 assertions and first-frame divergence reports, see [development tools](docs/DEVELOPMENT_TOOLS.md).
 
-Changes that should not alter emulated behaviour, such as refactors and performance work, can be checked against local game dumps. The [trace tool](tool/GeneralPlus.GameTrace/README.md) fingerprints RAM, video, audio and machine time after every emulated second and reports host time per emulated second:
+Changes that should not alter emulated behaviour, such as refactors and performance work, can be checked against local game dumps. The [replay tool](tool/GeneralPlus.Replay/README.md) fingerprints RAM, video, audio and machine time after every emulated second and reports host time per emulated second:
 
 ```powershell
 ./scripts/trace-roms.ps1 -RomDirectory D:\Games -Boot D:\Firmware\gpl951.bin -Output artifacts/traces/before

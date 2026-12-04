@@ -1,9 +1,9 @@
 # Reproducing and investigating emulator behavior
 
-The [guest debugger](../tool/GeneralPlus.Debug/README.md),
-[Replay](../tool/GeneralPlus.Replay/README.md) and
-[GameTrace](../tool/GeneralPlus.GameTrace/README.md) share the diagnostics library
-under `src/GeneralPlus.Diagnostics`. Desktop and headless replays use
+The [guest debugger](../tool/GeneralPlus.Debug/README.md) and
+[Replay](../tool/GeneralPlus.Replay/README.md), which also records the per-second
+traces of whole-ROM verification, share the diagnostics library under
+`src/GeneralPlus.Diagnostics`. Desktop and headless replays use
 `GeneralPlus.Devices.DeviceInputs` for timed board inputs.
 
 ## Record a reproduction
@@ -158,24 +158,19 @@ hash. `run.json` records runtime/OS/architecture, source version and assembly ha
 producer differences do not prevent comparing two builds. Diagnostic archives contain
 private game state and captured graphics/audio and belong under ignored `artifacts/`.
 
-GameTrace can use the same script and per-frame archive:
-
-```powershell
-dotnet run --project tool/GeneralPlus.GameTrace -c Release -- --rom D:\Games\game.bin --script play.json --diagnostics artifacts/trace-before
-dotnet run --project tool/GeneralPlus.GameTrace -c Release -- --rom D:\Games\game.bin --script play.json --expect-frames artifacts/trace-before/frames.jsonl.gz --diagnostics artifacts/trace-after
-```
-
-Existing second-level `.trace` baselines remain supported. They identify a differing
-second, but cannot retrospectively supply the missing frame-by-frame observations.
-Use a detailed baseline for first-frame diagnostics. Replay timing excludes snapshot
-and hashing work; for speed comparisons use the existing default GameTrace and
-`scripts/compare-speed.ps1` without detailed diagnostics.
+Every replay also writes the second-level trace (`trace.txt`, or `--trace FILE`);
+without a script it plays the attract input that `scripts/trace-roms.ps1` and
+`scripts/compare-speed.ps1` use. A trace identifies a differing second, but cannot
+retrospectively supply the missing frame-by-frame observations: use a detailed
+baseline for first-frame diagnostics. Replay timing excludes snapshot and hashing
+work, but for speed comparisons run without detailed diagnostics, as
+`scripts/compare-speed.ps1` does.
 
 ## Verification
 
 `scripts/verify.ps1` builds the solution, runs core tests, diagnostics/tool tests and
 synthetic regressions, plus desktop checks on Windows. The diagnostics tests use
-synthetic images; CLI tests verify success/failure exits and cross-tool archives.
+synthetic images; CLI tests verify success/failure exits, archives and traces.
 Windows recording tests exercise buttons, finger, microphone, motion, sword, rotary
 and selector input through the desktop and replay the resulting scenarios headlessly.
 

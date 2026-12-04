@@ -1,116 +1,200 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using GeneralPlus.Core.Hardware;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Diagnostics;
 
 namespace GeneralPlus.Replay;
 
+/// <summary>
+/// Plays a scenario, or the attract input, frame by frame: checks assertions
+/// and baselines, records each frame's cost, and fingerprints RAM, the frame
+/// buffer, the audio stream and machine time after every emulated second.
+/// Identical fingerprints show two builds emulate identically.
+/// </summary>
 internal sealed class ReplayRunner(ReplayOptions options)
 {
-    public HandheldControls? Controls { get; private set; }
-    public bool Resumed { get; private set; }
-    public string ScenarioName { get; private set; } = "";
+    private const int FramesPerSecond = 30;
 
-    public IReadOnlyList<FrameRecord> Run()
+    private static readonly string[] OutputNames =
+        ["run.json", "metadata.json", "report.json", "frames.csv", "frames.jsonl", "frames.jsonl.gz", "trace.txt"];
+
+    public ReplayResult Run()
     {
-        string[] outputNames = ["run.json", "metadata.json", "report.json", "frames.csv", "frames.jsonl", "frames.jsonl.gz"];
-        OutputProtection.EnsureDistinct(outputNames.Select(name => Path.Combine(options.Output, name)),
-            [options.Rom, options.Boot, options.Save, options.Script, options.Expect]);
-        Directory.CreateDirectory(options.Output);
-        File.WriteAllText(Path.Combine(options.Output, "report.json"), DiagnosticJson.Serialize(new ReplayReportDocument(1, Passed: false, Status: "running"),
-            ReplayJsonContext.Default.ReplayReportDocument));
-        RunEnvironment.Write(options.Output);
-        ReplayScenario? declared = ScenarioFile.TryReadJson(options.Script);
-        string? save = options.Save ?? (declared?.InitialSave is { } initial
-            ? Path.GetFullPath(initial, Path.GetDirectoryName(Path.GetFullPath(options.Script))!) : null);
-        string profile = options.Profile == "auto" ? declared?.Profile ?? "auto" : options.Profile;
-        string archive = Path.Combine(options.Output, "frames.jsonl.gz");
-        if (options.Expect is not null && Path.GetFullPath(options.Expect).Equals(Path.GetFullPath(archive), StringComparison.OrdinalIgnoreCase))
+        string? output = options.Output;
+        if (output is not null)
+        {
+            OutputProtection.EnsureDistinct(OutputNames.Select(name => Path.Combine(output, name)), options.Inputs);
+            Directory.CreateDirectory(output);
+            File.WriteAllText(Path.Combine(output, "report.json"), DiagnosticJson.Serialize(
+                new ReplayReportDocument(1, Passed: false, Status: "running"), ReplayJsonContext.Default.ReplayReportDocument));
+            RunEnvironment.Write(output);
+        }
+        if (options.Trace is not null)
+        {
+            OutputProtection.EnsureDistinct([options.Trace], options.Inputs);
+        }
+        string? archive = output is null ? null : Path.Combine(output, "frames.jsonl.gz");
+        if (options.Expect is not null && archive is not null
+            && Path.GetFullPath(options.Expect).Equals(Path.GetFullPath(archive), StringComparison.OrdinalIgnoreCase))
         {
             throw new ArgumentException("Output must be separate from the baseline directory.");
         }
-        FrameRecord[]? best = null;
+        ReplayResult? best = null;
         for (int run = 0; run < options.Repeat; run++)
         {
-            var loaded = new DiagnosticSession(options.Rom, options.Boot, save, profile, options.Profiles);
-            PersistentSession session = loaded.Session;
-            var machine = session.Machine;
-            Controls = loaded.Controls;
-            Resumed = loaded.Resumed;
-            ReplayScenario scenario = ScenarioFile.Read(options.Script, Controls);
-            ScenarioName = scenario.Name;
-            TraceMetadata metadata = TraceMetadata.Create(options.Rom, options.Boot, save, Controls, options.Script);
+            ReplayResult result = RunOnce(run, archive);
+            best = best is null ? result : best with { Frames = Fastest(best.Frames, result.Frames) };
+        }
+        return best! with { Seconds = HostTimes(best.Seconds, best.Frames) };
+    }
+
+    private ReplayResult RunOnce(int run, string? archive)
+    {
+        string? output = options.Output;
+        var loaded = new DiagnosticSession(options.Rom, options.Boot, options.Save, options.Profile, options.Profiles);
+        PersistentSession session = loaded.Session;
+        Gpl951xx machine = session.Machine;
+        HandheldControls controls = loaded.Controls;
+        ReplayScenario? scenario = options.Script is null ? null : ScenarioFile.Read(options.Script, controls);
+        TraceMetadata metadata = TraceMetadata.Create(options.Rom, options.Boot, options.Save, controls, options.Script);
+        if (scenario is not null)
+        {
             metadata.Validate(scenario);
-            if (scenario.InitialSave is not null && !Resumed)
+            if (scenario.InitialSave is not null && !loaded.Resumed)
             {
                 throw new InvalidDataException("Recorded scenarios require their initial running checkpoint.");
             }
-            File.WriteAllText(Path.Combine(options.Output, "metadata.json"), DiagnosticJson.Serialize(metadata, DiagnosticJsonContext.Default.TraceMetadata));
-            var inputs = new DeviceInputs(machine, Controls);
-            var playback = new ScenarioPlayback(scenario, inputs);
-            using var history = new HardwareHistory(machine);
-            using FrameTraceWriter? writer = run == 0 && (options.Diagnostics || options.Repeat > 1) ? new(archive, metadata) : null;
-            using FrameVerifier? repeated = run > 0 ? new(archive, metadata, Path.Combine(options.Output, "divergence")) : null;
-            using FrameVerifier? expected = options.Expect is null ? null : new(options.Expect, metadata, Path.Combine(options.Output, "divergence"));
-            var frames = new FrameRecord[scenario.Frames];
-            int step = 0;
-            for (int frame = 0; frame < scenario.Frames; frame++)
+        }
+        if (output is not null)
+        {
+            File.WriteAllText(Path.Combine(output, "metadata.json"), DiagnosticJson.Serialize(metadata, DiagnosticJsonContext.Default.TraceMetadata));
+        }
+        ScenarioPlayback? playback = scenario is null ? null : new(scenario, new DeviceInputs(machine, controls));
+        string divergence = Path.Combine(output ?? "", "divergence");
+        using FrameTraceWriter? writer = archive is not null && run == 0 && (options.Diagnostics || options.Repeat > 1) ? new(archive, metadata) : null;
+        using FrameVerifier? repeated = run > 0 ? new(archive!, metadata, divergence) : null;
+        using FrameVerifier? expected = options.Expect is null ? null : new(options.Expect, metadata, divergence);
+        bool full = writer is not null || repeated is not null || expected is not null;
+        using HardwareHistory? history = full ? new(machine) : null;
+        int count = scenario?.Frames ?? checked(options.Seconds * FramesPerSecond);
+        var frames = new FrameRecord[count];
+        var seconds = new List<TraceSecond>();
+        using var audio = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        int step = 0;
+        for (int frame = 0; frame < count; frame++)
+        {
+            int completed = frame + 1;
+            long started = Stopwatch.GetTimestamp();
+            if (playback is null)
             {
-                playback.BeforeFrame(frame);
-                ulong before = machine.Instructions;
-                long started = Stopwatch.GetTimestamp();
-                machine.RunFrame();
-                double milliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-                bool full = writer is not null || repeated is not null || expected is not null;
-                FrameSnapshot? snapshot = full ? FrameSnapshot.Capture(machine, frame + 1, history) : null;
-                FrameFingerprint fingerprint = snapshot?.Fingerprint ?? FrameFingerprint.Capture(machine, frame + 1);
-                writer?.Write(snapshot!);
-                repeated?.Check(snapshot!);
-                expected?.Check(snapshot!);
-                foreach (ScenarioAssertion check in scenario.Assertions.Where(check => check.Frame == frame + 1))
-                {
-                    string? failure = AssertionEvaluator.Check(check, machine, fingerprint, Resumed);
-                    if (failure is not null)
-                    {
-                        DivergenceReport.Write(Path.Combine(options.Output, "divergence"), null,
-                            snapshot ?? FrameSnapshot.Capture(machine, frame + 1, history), failure);
-                        throw new VerificationException(failure);
-                    }
-                }
-                string actions = string.Join("+", scenario.Events.Where(input => input.Frame == frame)
-                    .Select(input => input.Action + "=" + input.Value));
-                frames[frame] = new FrameRecord(frame, step, actions.Length == 0 ? "-" : actions, milliseconds,
-                    machine.Instructions - before, options.Watches.Select(address => machine.Bus.Memory[address]).ToArray(), fingerprint);
-                if (scenario.Screenshots.Contains(frame + 1) || frame + 1 == scenario.Frames)
-                {
-                    step++;
-                    if (run == options.Repeat - 1)
-                    {
-                        PngWriter.Write(Path.Combine(options.Output, $"step-{step:D3}-frame-{frame + 1:D5}.png"),
-                            machine.Pixels, machine.PixelWidth, machine.PixelHeight);
-                    }
-                }
-            }
-            repeated?.Complete();
-            expected?.Complete();
-            if (best is null)
-            {
-                best = frames;
+                PressAttractButtons(machine, controls, frame);
             }
             else
             {
-                for (int index = 0; index < best.Length; index++)
+                playback.BeforeFrame(frame);
+            }
+            ulong before = machine.Instructions;
+            machine.RunFrame();
+            audio.AppendData(MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(machine.Audio)));
+            double milliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+
+            ScenarioAssertion[] checks = scenario?.Assertions.Where(check => check.Frame == completed).ToArray() ?? [];
+            FrameSnapshot? snapshot = full ? FrameSnapshot.Capture(machine, completed, history) : null;
+            FrameFingerprint? fingerprint = snapshot?.Fingerprint
+                ?? (output is not null || checks.Length > 0 ? FrameFingerprint.Capture(machine, completed) : null);
+            if (snapshot is not null)
+            {
+                writer?.Write(snapshot);
+                repeated?.Check(snapshot);
+                expected?.Check(snapshot);
+            }
+            foreach (ScenarioAssertion check in checks)
+            {
+                string? failure = AssertionEvaluator.Check(check, machine, fingerprint!, loaded.Resumed);
+                if (failure is not null)
                 {
-                    best[index] = best[index] with { Milliseconds = Math.Min(best[index].Milliseconds, frames[index].Milliseconds) };
+                    if (output is not null)
+                    {
+                        DivergenceReport.Write(divergence, null, snapshot ?? FrameSnapshot.Capture(machine, completed, history), failure);
+                    }
+                    throw new VerificationException(failure);
                 }
             }
-            if (run == options.Repeat - 1 && options.ExportSave is string export)
+            frames[frame] = new FrameRecord(frame, step, Inputs(scenario, frame), milliseconds, machine.Instructions - before,
+                options.Watches.Select(address => machine.Bus.Memory[address]).ToArray(), fingerprint);
+            if (scenario?.Screenshots.Contains(completed) == true || completed == count)
             {
-                using var file = new FileStream(export, FileMode.CreateNew, FileAccess.Write);
-                file.Write(session.CreateSaveContainer(0));
+                step++;
+                if (output is not null && run == options.Repeat - 1)
+                {
+                    PngWriter.Write(Path.Combine(output, $"step-{step:D3}-frame-{completed:D5}.png"),
+                        machine.Pixels, machine.PixelWidth, machine.PixelHeight);
+                }
+            }
+            if (completed % FramesPerSecond == 0 || completed == count)
+            {
+                seconds.Add(new TraceSecond(seconds.Count, StateHash(machine), Hex(audio.GetCurrentHash()),
+                    machine.Instructions, machine.Cycles, 0));
             }
         }
-        return best!;
+        repeated?.Complete();
+        expected?.Complete();
+        if (run == options.Repeat - 1 && options.ExportSave is string export)
+        {
+            using var file = new FileStream(export, FileMode.CreateNew, FileAccess.Write);
+            file.Write(session.CreateSaveContainer(0));
+        }
+        return new ReplayResult(controls.Name, scenario?.Name ?? "attract", loaded.Resumed, frames, seconds.ToArray());
+    }
+
+    /// <summary>Without a script: press the profile's second button every three seconds and its first every 1.5 seconds.</summary>
+    private static void PressAttractButtons(Gpl951xx machine, HandheldControls controls, int frame)
+    {
+        if (controls.ButtonCount > 1)
+        {
+            controls.SetButton(machine, 1, frame % 90 < 4);
+        }
+        if (controls.ButtonCount > 0)
+        {
+            controls.SetButton(machine, 0, frame % 45 >= 20 && frame % 45 < 24);
+        }
+    }
+
+    private static string Inputs(ReplayScenario? scenario, int frame)
+    {
+        string actions = scenario is null ? "" : string.Join("+", scenario.Events.Where(input => input.Frame == frame)
+            .Select(input => input.Action + "=" + input.Value));
+        return actions.Length == 0 ? "-" : actions;
+    }
+
+    private static FrameRecord[] Fastest(FrameRecord[] best, FrameRecord[] frames)
+    {
+        return best.Zip(frames, (fastest, frame) => fastest with { Milliseconds = Math.Min(fastest.Milliseconds, frame.Milliseconds) }).ToArray();
+    }
+
+    /// <summary>Each second's host time: the sum of its frames' fastest times.</summary>
+    private static TraceSecond[] HostTimes(TraceSecond[] seconds, FrameRecord[] frames)
+    {
+        return seconds.Select(second => second with
+        {
+            HostMilliseconds = (long)frames.Skip(second.Second * FramesPerSecond).Take(FramesPerSecond).Sum(frame => frame.Milliseconds)
+        }).ToArray();
+    }
+
+    private static string StateHash(Gpl951xx machine)
+    {
+        using var state = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        state.AppendData(MemoryMarshal.AsBytes(machine.Bus.Memory.AsSpan(0, 0x8000)));
+        state.AppendData(MemoryMarshal.AsBytes(machine.Pixels.AsSpan()));
+        return Hex(state.GetCurrentHash());
+    }
+
+    private static string Hex(byte[] hash)
+    {
+        return Convert.ToHexString(hash, 0, 8);
     }
 }

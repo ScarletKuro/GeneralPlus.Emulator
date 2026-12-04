@@ -105,30 +105,42 @@ public sealed class ToolTests
     }
 
     [Fact]
-    public void GameTraceRejectsBaselinePrefixes()
+    public void TracesRejectBaselinePrefixes()
     {
         using var directory = new TemporaryDirectory();
         string game = Game(directory);
         string baseline = directory.File("before.trace");
-        var first = ToolProcess.Run("GeneralPlus.GameTrace", ["--rom", game, "--seconds", "2", "--output", baseline]);
+        var first = ToolProcess.Run("GeneralPlus.Replay", ["--rom", game, "--seconds", "2", "--trace", baseline]);
         Assert.True(first.ExitCode == 0, first.Error);
-        var shorter = ToolProcess.Run("GeneralPlus.GameTrace", ["--rom", game, "--seconds", "1", "--expect", baseline]);
+        Assert.Equal(2, File.ReadAllLines(baseline).Length);
+        var shorter = ToolProcess.Run("GeneralPlus.Replay", ["--rom", game, "--seconds", "1", "--expect-trace", baseline]);
         Assert.Equal(2, shorter.ExitCode);
         Assert.Contains("lengths differ", shorter.Error);
     }
 
+    /// <summary>The attract input traces the same with and without an output directory's per-frame captures.</summary>
     [Fact]
-    public void GameTraceAndReplayConsumeTheSameScenarioAndFrameArchive()
+    public void AttractTraceIsTheSameWithOrWithoutOutput()
     {
         using var directory = new TemporaryDirectory();
         string game = Game(directory);
-        string script = directory.File("play.json");
-        ScenarioFile.Write(script, new ReplayScenario { Frames = 4, Events = [new(0, "button.B"), new(2, "button.B", 0)] });
-        string output = directory.File("replay");
-        var first = ToolProcess.Run("GeneralPlus.Replay", ["--rom", game, "--script", script, "--output", output, "--diagnostics"]);
-        Assert.True(first.ExitCode == 0, first.Error);
-        var trace = ToolProcess.Run("GeneralPlus.GameTrace", ["--rom", game, "--script", script, "--expect-frames", Path.Combine(output, "frames.jsonl.gz")]);
-        Assert.True(trace.ExitCode == 0, trace.Error);
+        string output = directory.File("output");
+        var full = ToolProcess.Run("GeneralPlus.Replay", ["--rom", game, "--seconds", "2", "--output", output, "--diagnostics"]);
+        Assert.True(full.ExitCode == 0, full.Error);
+        Assert.StartsWith("Host time per emulated second", full.Output.TrimEnd().Split('\n')[^1]);
+        var bare = ToolProcess.Run("GeneralPlus.Replay", ["--rom", game, "--seconds", "2", "--expect-trace", Path.Combine(output, "trace.txt")]);
+        Assert.True(bare.ExitCode == 0, bare.Error);
+    }
+
+    [Fact]
+    public void SecondsAndScriptsAreExclusiveAndDiagnosticsNeedOutput()
+    {
+        using var directory = new TemporaryDirectory();
+        string game = Game(directory);
+        string script = directory.File("play.txt");
+        File.WriteAllText(script, "2 -\n");
+        Assert.Equal(1, ToolProcess.Run("GeneralPlus.Replay", ["--rom", game, "--script", script, "--seconds", "1"]).ExitCode);
+        Assert.Equal(1, ToolProcess.Run("GeneralPlus.Replay", ["--rom", game, "--diagnostics"]).ExitCode);
     }
 
     [Fact]

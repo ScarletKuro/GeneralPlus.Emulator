@@ -5,7 +5,7 @@ Compares emulation speed of the working tree against a git revision on every
 game image in a directory, and checks that both emulate identically.
 
 .DESCRIPTION
-Builds tool/GeneralPlus.GameTrace from the working tree and from -Baseline (a
+Builds tool/GeneralPlus.Replay from the working tree and from -Baseline (a
 git revision, checked out in a temporary worktree), then runs both on each
 *.bin below -RomDirectory (except the boot ROM): in independent mode, and in
 reference-BIOS mode when -Boot is given. Runs are sequential and alternate
@@ -28,27 +28,34 @@ $ErrorActionPreference = 'Stop'
 $repository = Split-Path $PSScriptRoot -Parent
 $output = Join-Path $repository 'artifacts/speed'
 $worktree = Join-Path $output 'baseline-source'
-$project = 'tool/GeneralPlus.GameTrace/GeneralPlus.GameTrace.csproj'
 
+# The trace tool and the option that writes its trace file. Revisions before
+# GeneralPlus.Replay absorbed it had a separate GeneralPlus.GameTrace tool.
 function Build-Trace([string]$source, [string]$name) {
     $artifacts = Join-Path $output $name
-    # Only the tool path is the function's result; build messages go to the console.
-    & dotnet build (Join-Path $source $project) -c Release --artifacts-path $artifacts --nologo -v quiet | Out-Host
+    $tool = (Test-Path (Join-Path $source 'tool/GeneralPlus.GameTrace/GeneralPlus.GameTrace.csproj')) ? 'GeneralPlus.GameTrace' : 'GeneralPlus.Replay'
+    # Only the tool is the function's result; build messages go to the console.
+    & dotnet build (Join-Path $source "tool/$tool/$tool.csproj") -c Release --artifacts-path $artifacts --nologo -v quiet | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "Building the $name trace tool failed." }
-    Join-Path $artifacts 'bin/GeneralPlus.GameTrace/release/GeneralPlus.GameTrace.dll'
+    [pscustomobject]@{
+        Path = Join-Path $artifacts "bin/$tool/release/$tool.dll"
+        TraceOption = ($tool -eq 'GeneralPlus.GameTrace') ? '--output' : '--trace'
+        TraceFile = Join-Path $output "$name.trace"
+    }
 }
 
 # One run: host milliseconds over seconds 1..N-1, and the deterministic fingerprints.
-function Invoke-Trace([string]$tool, $job) {
-    $arguments = @($tool, '--rom', $job.Rom, '--seconds', $Seconds)
+function Invoke-Trace($tool, $job) {
+    $arguments = @($tool.Path, '--rom', $job.Rom, '--seconds', $Seconds, $tool.TraceOption, $tool.TraceFile)
     if ($job.Mode -eq 'reference') {
         $arguments += @('--boot', $bootPath)
     }
-    $lines = @(& dotnet @arguments 2>$null)
+    & dotnet @arguments *> $null
     if ($LASTEXITCODE -eq 4) {
         return $null
     }
     if ($LASTEXITCODE -ne 0) { throw "Tracing $($job.Name) ($($job.Mode)) failed with exit code $LASTEXITCODE." }
+    $lines = @(Get-Content $tool.TraceFile)
     $total = 0
     $fingerprints = foreach ($line in $lines) {
         $parts = $line -split ' host_ms='

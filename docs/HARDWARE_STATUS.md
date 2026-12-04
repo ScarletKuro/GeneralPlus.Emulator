@@ -49,7 +49,7 @@ The model's instruction throughput is therefore at most about 11% higher than ha
 
 - **Unit and regression tests** (`tests/`) build synthetic instruction sequences, register patterns and archives in code.
 - **Reference fixtures** from the standalone C++ implementation compare every CPU opcode, renderer scenes, sound and hardware behaviour. Their cycle counts predate the documented timing model, so CPU comparisons check semantics; timing has its own synthetic tests.
-- **Whole-ROM traces** (`tool/GeneralPlus.GameTrace`, `scripts/trace-roms.ps1`) fingerprint RAM, frames, audio and time once per emulated second. Performance and structural changes must leave every trace identical.
+- **Whole-ROM traces** (`tool/GeneralPlus.Replay`, `scripts/trace-roms.ps1`) fingerprint RAM, frames, audio and time once per emulated second. Performance and structural changes must leave every trace identical.
 
 ## Adding to this list
 

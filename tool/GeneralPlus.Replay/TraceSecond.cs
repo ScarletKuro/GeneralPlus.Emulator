@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.GameTrace;
+namespace GeneralPlus.Replay;
 
 /// <summary>Machine state fingerprint after one emulated second, and the host time it took.</summary>
 internal sealed record TraceSecond(

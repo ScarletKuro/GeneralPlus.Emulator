@@ -4,7 +4,7 @@
 Records emulation traces and host speed for every game image in a directory.
 
 .DESCRIPTION
-Runs tool/GeneralPlus.GameTrace for each *.bin below -RomDirectory (except the
+Runs tool/GeneralPlus.Replay for each *.bin below -RomDirectory (except the
 boot ROM), in reference-BIOS mode when -Boot is given and in independent
 mode. Traces are written to -Output. With -Baseline, each trace must match
 the fingerprints recorded there, proving a change emulates identically.
@@ -30,10 +30,10 @@ if (-not $Output) {
     $Output = Join-Path $artifacts 'traces'
 }
 if (-not $NoBuild) {
-    & dotnet build (Join-Path $repository 'tool/GeneralPlus.GameTrace/GeneralPlus.GameTrace.csproj') -c Release --artifacts-path $artifacts --nologo -v quiet
+    & dotnet build (Join-Path $repository 'tool/GeneralPlus.Replay/GeneralPlus.Replay.csproj') -c Release --artifacts-path $artifacts --nologo -v quiet
     if ($LASTEXITCODE -ne 0) { throw 'Trace tool build failed.' }
 }
-$tool = Join-Path $artifacts 'bin/GeneralPlus.GameTrace/release/GeneralPlus.GameTrace.dll'
+$tool = Join-Path $artifacts 'bin/GeneralPlus.Replay/release/GeneralPlus.Replay.dll'
 New-Item -ItemType Directory -Force $Output | Out-Null
 
 $bootPath = if ($Boot) { (Resolve-Path $Boot).Path } else { $null }
@@ -54,12 +54,12 @@ $jobs = foreach ($rom in Get-ChildItem $root -Filter '*.bin' -Recurse -File) {
 $results = $jobs | ForEach-Object -ThrottleLimit $ThrottleLimit -Parallel {
     $job = $_
     $trace = Join-Path $using:Output "$($job.Name).$($job.Mode).trace"
-    $arguments = @($using:tool, '--rom', $job.Rom, '--seconds', $using:Seconds, '--output', $trace)
+    $arguments = @($using:tool, '--rom', $job.Rom, '--seconds', $using:Seconds, '--trace', $trace)
     if ($job.Mode -eq 'reference') {
         $arguments += @('--boot', $using:bootPath)
     }
     if ($using:Baseline) {
-        $arguments += @('--expect', (Join-Path $using:Baseline "$($job.Name).$($job.Mode).trace"))
+        $arguments += @('--expect-trace', (Join-Path $using:Baseline "$($job.Name).$($job.Mode).trace"))
     }
     if ($using:MaxHostMs) {
         $arguments += @('--max-host-ms', $using:MaxHostMs)

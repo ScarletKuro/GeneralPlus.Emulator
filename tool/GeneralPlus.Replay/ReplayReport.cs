@@ -5,25 +5,60 @@ using GeneralPlus.Diagnostics;
 
 namespace GeneralPlus.Replay;
 
-/// <summary>Writes frames.csv and prints a summary: frame cost, the slowest frames and watched values per step.</summary>
+/// <summary>
+/// Writes the trace, the output directory's reports and a console summary:
+/// frame cost, the slowest frames, watched values per step and host time per
+/// emulated second, which is always the last line.
+/// </summary>
 internal static class ReplayReport
 {
     private const int SlowestShown = 10;
 
-    public static void Write(ReplayOptions options, IReadOnlyList<FrameRecord> frames,
-        ReplayRunner runner, TextWriter console)
+    /// <summary>The trace goes to --trace, else into the output directory, else nowhere.</summary>
+    public static void WriteTrace(ReplayOptions options, TraceSecond[] seconds)
     {
-        WriteCsv(Path.Combine(options.Output, "frames.csv"), options, frames);
-        File.WriteAllLines(Path.Combine(options.Output, "frames.jsonl"), frames.Select(frame => DiagnosticJson.Serialize(frame.Fingerprint, DiagnosticJsonContext.Default.FrameFingerprint)));
-        File.WriteAllText(Path.Combine(options.Output, "report.json"), DiagnosticJson.Serialize(
-            new ReplayReportDocument(1, Passed: true, Frames: frames.Count, Runs: options.Repeat, Scenario: runner.ScenarioName,
-                Resumed: runner.Resumed, DeterminismChecked: options.Repeat > 1, Deterministic: options.Repeat > 1 ? true : null,
-                BaselineMatched: options.Expect is not null, Final: frames[^1].Fingerprint),
-            ReplayJsonContext.Default.ReplayReportDocument));
+        string? path = options.Trace ?? (options.Output is null ? null : Path.Combine(options.Output, "trace.txt"));
+        if (path is not null)
+        {
+            File.WriteAllLines(path, seconds.Select(second => second.ToString()));
+        }
+    }
+
+    /// <summary>Throws when the fingerprints differ from an earlier trace; host times may differ.</summary>
+    public static void CompareTrace(string path, TraceSecond[] seconds)
+    {
+        string[] expected = File.ReadAllLines(path);
+        foreach (TraceSecond second in seconds)
+        {
+            if (second.Second >= expected.Length || TraceSecond.FingerprintOf(expected[second.Second]) != second.Fingerprint)
+            {
+                throw new VerificationException($"Trace mismatch at emulated second {second.Second}.");
+            }
+        }
+        if (seconds.Length != expected.Length)
+        {
+            throw new VerificationException("Trace lengths differ; the run ended before the baseline.");
+        }
+    }
+
+    public static void Write(ReplayOptions options, ReplayResult result, TextWriter console)
+    {
+        FrameRecord[] frames = result.Frames;
+        if (options.Output is string output)
+        {
+            WriteCsv(Path.Combine(output, "frames.csv"), options, frames);
+            File.WriteAllLines(Path.Combine(output, "frames.jsonl"),
+                frames.Select(frame => DiagnosticJson.Serialize(frame.Fingerprint!, DiagnosticJsonContext.Default.FrameFingerprint)));
+            File.WriteAllText(Path.Combine(output, "report.json"), DiagnosticJson.Serialize(
+                new ReplayReportDocument(1, Passed: true, Frames: frames.Length, Runs: options.Repeat, Scenario: result.Scenario,
+                    Resumed: result.Resumed, DeterminismChecked: options.Repeat > 1, Deterministic: options.Repeat > 1 ? true : null,
+                    BaselineMatched: options.Expect is not null, Final: frames[^1].Fingerprint),
+                ReplayJsonContext.Default.ReplayReportDocument));
+        }
 
         double[] times = frames.Select(frame => frame.Milliseconds).Order().ToArray();
         string timing = options.Repeat > 1 ? $"fastest of {options.Repeat} runs" : "one run";
-        console.WriteLine(Invariant($"{frames.Count} frames ({timing}): median {Percentile(times, 0.5):F2} ms, 95th percentile {Percentile(times, 0.95):F2} ms, max {times[^1]:F2} ms;"));
+        console.WriteLine(Invariant($"{frames.Length} frames ({timing}): median {Percentile(times, 0.5):F2} ms, 95th percentile {Percentile(times, 0.95):F2} ms, max {times[^1]:F2} ms;"));
         console.WriteLine(Invariant($"{frames.Average(frame => (double)frame.Instructions):F0} instructions per frame."));
 
         console.WriteLine("Slowest frames:");
@@ -33,21 +68,22 @@ internal static class ReplayReport
                 $"  frame {frame.Frame,5} (step {frame.Step + 1}, {frame.Inputs}): {frame.Milliseconds:F2} ms, {frame.Instructions} instructions"));
         }
 
-        if (options.Watches.Count == 0)
+        if (options.Watches.Count > 0)
         {
-            return;
+            console.WriteLine("Watched words at the end of each step:");
+            console.WriteLine("  step  frame  inputs        " + string.Join("  ", options.Watches.Select(address => $"{address:x4}")));
+            foreach (FrameRecord frame in frames.Where(frame => frame.Frame == frames.Length - 1 || frames[frame.Frame + 1].Step != frame.Step))
+            {
+                string values = string.Join("  ", frame.Watches.Select(value => $"{value:x4}"));
+                console.WriteLine($"  {frame.Step + 1,4}  {frame.Frame,5}  {frame.Inputs,-12}  {values}");
+            }
         }
-        console.WriteLine("Watched words at the end of each step:");
-        console.WriteLine("  step  frame  inputs        " + string.Join("  ", options.Watches.Select(address => $"{address:x4}")));
-        foreach (FrameRecord frame in frames.Where(frame => frame.Frame == frames.Count - 1 || frames[frame.Frame + 1].Step != frame.Step))
-        {
-            string values = string.Join("  ", frame.Watches.Select(value => $"{value:x4}"));
-            console.WriteLine($"  {frame.Step + 1,4}  {frame.Frame,5}  {frame.Inputs,-12}  {values}");
-        }
+
+        long[] hosts = result.Seconds.Select(second => second.HostMilliseconds).ToArray();
+        console.WriteLine(Invariant($"Host time per emulated second: average {hosts.Sum() / hosts.Length} ms, worst {hosts.Max()} ms."));
     }
 
-    private static void WriteCsv(string path, ReplayOptions options,
-        IReadOnlyList<FrameRecord> frames)
+    private static void WriteCsv(string path, ReplayOptions options, FrameRecord[] frames)
     {
         var text = new StringBuilder();
         text.Append("frame,step,inputs,ms,instructions");
@@ -81,14 +117,14 @@ internal static class ReplayReport
 
     public static void WriteFailure(ReplayOptions? options, string error, int exitCode)
     {
-        if (options is null || !Directory.Exists(options.Output))
+        if (options?.Output is not string output || !Directory.Exists(output))
         {
             return;
         }
         try
         {
-            string path = Path.Combine(options.Output, "report.json");
-            OutputProtection.EnsureDistinct([path], [options.Rom, options.Boot, options.Save, options.Script, options.Expect]);
+            string path = Path.Combine(output, "report.json");
+            OutputProtection.EnsureDistinct([path], options.Inputs);
             File.WriteAllText(path, DiagnosticJson.Serialize(new ReplayReportDocument(1, Passed: false, Error: error, ExitCode: exitCode),
                 ReplayJsonContext.Default.ReplayReportDocument));
         }

@@ -13,7 +13,6 @@
     <ProjectReference Include="../../src/GeneralPlus.Diagnostics/GeneralPlus.Diagnostics.csproj" />
     <ProjectReference Include="../../tool/GeneralPlus.Debug/GeneralPlus.Debug.csproj" />
     <ProjectReference Include="../../tool/GeneralPlus.Replay/GeneralPlus.Replay.csproj" />
-    <ProjectReference Include="../../tool/GeneralPlus.GameTrace/GeneralPlus.GameTrace.csproj" />
     <Content Include="../../profiles/*.json" Link="profiles/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
