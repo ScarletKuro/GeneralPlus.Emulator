@@ -16,6 +16,11 @@
                 @(_client.Paused ? "Resume" : "Pause")
             </button>
             <button class="button" @onclick="() => _client.Save()">Save</button>
+            <button class="button" @onclick="ExportSaveAsync">Export save</button>
+            <label class="button">
+                Import save
+                <InputFile OnChange="ImportSaveAsync" accept=".sav" />
+            </label>
             <button class="button" @onclick="() => _client.SetMuted(!_client.Muted)">
                 @(_client.Muted ? "Unmute" : "Mute")
             </button>
@@ -150,6 +155,34 @@
             or ArgumentException or JSException)
         {
             _message = $"{change.File.Name} could not be opened: {exception.Message}";
+        }
+    }
+
+    private async Task ImportSaveAsync(InputFileChangeEventArgs change)
+    {
+        _pointerHeld.Clear();
+        try
+        {
+            using var input = new MemoryStream();
+            await change.File.OpenReadStream(MaximumRomSize).CopyToAsync(input);
+            await _client.ImportSaveAsync(input.ToArray());
+            _message = null;
+        }
+        catch (Exception exception) when (exception is IOException or JSException)
+        {
+            _message = $"{change.File.Name} could not be imported: {exception.Message}";
+        }
+    }
+
+    private async Task ExportSaveAsync()
+    {
+        try
+        {
+            await _client.ExportSaveAsync();
+        }
+        catch (JSException exception)
+        {
+            _message = "The save could not be exported: " + exception.Message;
         }
     }
 

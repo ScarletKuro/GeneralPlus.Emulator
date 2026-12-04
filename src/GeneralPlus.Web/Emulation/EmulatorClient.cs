@@ -79,6 +79,25 @@ internal sealed class EmulatorClient : IPageHost
     }
 
     /// <summary>
+    /// Continue the open game from a save container, such as one exported
+    /// here or written by the desktop. A container for another game is
+    /// refused with a JSException.
+    /// </summary>
+    public async Task ImportSaveAsync(byte[] container)
+    {
+        ReleaseInputs();
+        Error = null;
+        Status = await PageBridge.ImportSave(container);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Save and download the save container, in the desktop's .sav format.</summary>
+    public Task ExportSaveAsync()
+    {
+        return PageBridge.ExportSave();
+    }
+
+    /// <summary>
     /// Press or release an input (a HandheldControls index). The keyboard and
     /// the on-screen buttons count separately, so either can hold it down.
     /// </summary>

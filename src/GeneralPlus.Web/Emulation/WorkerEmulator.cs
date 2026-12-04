@@ -26,6 +26,8 @@ internal sealed class WorkerEmulator
     private readonly InputLatch _inputs = new();
     private uint _appliedInputs;
     private BrowserSession? _session;
+    // The open game's ROM file, to reopen it with an imported save.
+    private byte[]? _rom;
     private bool _paused;
     private bool _muted;
     private bool _stopped;
@@ -50,15 +52,56 @@ internal sealed class WorkerEmulator
         await SaveAsync();
         _session?.Close();
         _session = null;
+        Start(await BrowserSession.OpenAsync(rom, _catalog), rom);
+        return StartStatus();
+    }
+
+    /// <summary>
+    /// Replace the open game's save with a save container, such as one
+    /// exported from another browser or written by the desktop, and continue
+    /// from it. A container for another game is refused and the game runs on.
+    /// </summary>
+    public async Task<string> ImportSaveAsync(byte[] container)
+    {
+        if (_rom is null)
+        {
+            throw new InvalidOperationException("Open the game the save belongs to first.");
+        }
+        // Not saved first: that would only be overwritten. The new session
+        // writes the same in-memory save file, so the old one is not closed.
+        Start(await BrowserSession.OpenAsync(_rom, _catalog, container), _rom);
+        return "Imported the save. " + StartStatus();
+    }
+
+    /// <summary>Save, then send the save container to the page as a file to download.</summary>
+    public async Task ExportSaveAsync()
+    {
+        if (_session is null)
+        {
+            throw new InvalidOperationException("No game is open.");
+        }
+        await SaveAsync();
+        string name = string.Concat(_session.Controls.Name.Select(
+            character => Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
+        WorkerBridge.PostSaveFile(_session.ReadContainer(), name + ".sav");
+    }
+
+    private void Start(BrowserSession session, byte[] rom)
+    {
+        _session = session;
+        _rom = rom;
         _stopped = false;
         _inputs.Clear();
         _appliedInputs = 0;
-        _session = await BrowserSession.OpenAsync(rom, _catalog);
         _framesSinceSave = 0;
         _pacer.Reset();
         _speedStarted = double.NaN;
         Present();
-        if (!_session.Resumed)
+    }
+
+    private string StartStatus()
+    {
+        if (!_session!.Resumed)
         {
             return "Started.";
         }

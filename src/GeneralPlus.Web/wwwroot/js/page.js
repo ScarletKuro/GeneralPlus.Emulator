@@ -9,7 +9,9 @@ const SampleRate = 48000;
 let callbacks = null;
 let worker = null;
 let audio = null;
-let pendingOpen = null;
+// Requests awaiting the worker's reply, by id.
+const pendingRequests = new Map();
+let lastRequest = 0;
 
 export async function start(canvasId, profileNames, profileTexts) {
     const runtime = await globalThis.getDotnetRuntime(0);
@@ -66,16 +68,18 @@ async function startAudio() {
 function onWorkerMessage(event) {
     const message = event.data;
     switch (message.type) {
-        case 'opened':
-            if (pendingOpen !== null) {
-                const { resolve, reject } = pendingOpen;
-                pendingOpen = null;
-                if (message.error) {
-                    reject(new Error(message.error));
-                } else {
-                    resolve(message.status);
-                }
+        case 'reply': {
+            const { resolve, reject } = pendingRequests.get(message.id);
+            pendingRequests.delete(message.id);
+            if (message.error) {
+                reject(new Error(message.error));
+            } else {
+                resolve(message.result);
             }
+            break;
+        }
+        case 'download':
+            download(message.bytes, message.fileName);
             break;
         case 'status':
             callbacks.Status(message.text);
@@ -103,13 +107,38 @@ function onKey(event, down) {
     }
 }
 
-// The ROM bytes as a status line once the worker has opened them.
-export function openGame(rom) {
+// Ask the worker for something it answers, with the bytes moved to it.
+function request(method, bytes) {
     return new Promise((resolve, reject) => {
-        pendingOpen = { resolve, reject };
-        const bytes = new Uint8Array(rom);
-        worker.postMessage({ type: 'open', rom: bytes }, [bytes.buffer]);
+        const id = ++lastRequest;
+        pendingRequests.set(id, { resolve, reject });
+        const data = bytes === undefined ? undefined : new Uint8Array(bytes);
+        worker.postMessage({ type: 'request', id, method, data }, data === undefined ? [] : [data.buffer]);
     });
+}
+
+function download(bytes, fileName) {
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+}
+
+// The ROM bytes; resolves with the status line once the worker has opened them.
+export function openGame(rom) {
+    return request('open', rom);
+}
+
+// A save container for the open game; resolves with the status line.
+export function importSave(container) {
+    return request('importSave', container);
+}
+
+// The worker saves and sends the container back as a download.
+export function exportSave() {
+    return request('exportSave');
 }
 
 export function setInput(input, down) {

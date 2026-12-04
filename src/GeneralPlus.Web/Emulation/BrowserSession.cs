@@ -43,7 +43,12 @@ internal sealed class BrowserSession
     /// <summary>Seconds the game clock advanced for time away, when resumed.</summary>
     public ulong AdvancedSeconds { get; private set; }
 
-    public static async Task<BrowserSession> OpenAsync(byte[] rom, DeviceProfileCatalog catalog)
+    /// <summary>
+    /// Open a game with its save from IndexedDB or, when given, with an
+    /// imported save container, which replaces the stored save once the
+    /// session has loaded it: a container for another game is refused.
+    /// </summary>
+    public static async Task<BrowserSession> OpenAsync(byte[] rom, DeviceProfileCatalog catalog, byte[]? importedSave = null)
     {
         string key = "save:" + Convert.ToHexString(SHA256.HashData(rom));
         Directory.CreateDirectory(GameDirectory);
@@ -51,14 +56,18 @@ internal sealed class BrowserSession
         string gamePath = Path.Combine(GameDirectory, key[5..] + ".bin");
         string savePath = Path.Combine(SaveDirectory, key[5..] + ".sav");
         await File.WriteAllBytesAsync(gamePath, rom);
-        string? stored = await WorkerBridge.LoadSave(key);
-        if (stored is null)
+        byte[]? save = importedSave;
+        if (save is null && await WorkerBridge.LoadSave(key) is { } stored)
+        {
+            save = Convert.FromBase64String(stored);
+        }
+        if (save is null)
         {
             File.Delete(savePath);
         }
         else
         {
-            await File.WriteAllBytesAsync(savePath, Convert.FromBase64String(stored));
+            await File.WriteAllBytesAsync(savePath, save);
         }
 
         PersistentSession session;
@@ -72,6 +81,10 @@ internal sealed class BrowserSession
             // hold another ROM's worth of browser memory.
             File.Delete(gamePath);
         }
+        if (importedSave is not null)
+        {
+            await WorkerBridge.StoreSave(key, importedSave);
+        }
         HandheldControls controls = catalog.Resolve(rom, "auto");
         var browser = new BrowserSession(key, savePath, session, controls);
         browser.Restore();
@@ -80,7 +93,7 @@ internal sealed class BrowserSession
 
     /// <summary>
     /// Write the running session to the in-memory file, then to IndexedDB.
-    /// Returns the milliseconds it blocked the page before handing the
+    /// Returns the milliseconds it blocked emulation before handing the
     /// container to IndexedDB.
     /// </summary>
     public async Task<double> SaveAsync()
@@ -91,6 +104,12 @@ internal sealed class BrowserSession
         double blocked = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
         await WorkerBridge.StoreSave(_key, container);
         return blocked;
+    }
+
+    /// <summary>The save container last written by <see cref="SaveAsync"/>, the same format as the desktop's .sav files.</summary>
+    public byte[] ReadContainer()
+    {
+        return File.ReadAllBytes(_savePath);
     }
 
     /// <summary>Remove the in-memory save file once the session ends; IndexedDB keeps the save.</summary>

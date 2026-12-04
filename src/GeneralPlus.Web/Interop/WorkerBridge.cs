@@ -26,6 +26,10 @@ internal static partial class WorkerBridge
     [JSImport("storeSave", Module)]
     public static partial Task StoreSave(string key, [JSMarshalAs<JSType.MemoryView>] ArraySegment<byte> container);
 
+    /// <summary>Hand a save container to the page, which offers it as a download.</summary>
+    [JSImport("postSaveFile", Module)]
+    public static partial void PostSaveFile([JSMarshalAs<JSType.MemoryView>] Span<byte> container, string fileName);
+
     /// <summary>A status line for the page.</summary>
     [JSImport("postStatus", Module)]
     public static partial void PostStatus(string text);

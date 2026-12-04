@@ -22,8 +22,8 @@ self.addEventListener('message', event => {
         case 'audio':
             audioPort = message.port;
             break;
-        case 'open':
-            open(message.rom);
+        case 'request':
+            answer(message);
             break;
         case 'input':
             callbacks.SetInput(message.input, message.down);
@@ -46,7 +46,7 @@ async function start({ dotnetUrl, canvas, profileNames, profileTexts }) {
         const { dotnet } = await import(dotnetUrl);
         const runtime = await dotnet.create();
         runtime.setModuleImports('worker', {
-            drawFrame, queueAudio, loadSave, storeSave, postStatus, postStopped, postStats
+            drawFrame, queueAudio, loadSave, storeSave, postSaveFile, postStatus, postStopped, postStats
         });
         const exports = await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName);
         callbacks = exports.GeneralPlus.Web.Interop.WorkerCallbacks;
@@ -65,13 +65,32 @@ function onAnimationFrame(now) {
     self.requestAnimationFrame(onAnimationFrame);
 }
 
-async function open(rom) {
+// A page request that expects an answer: opening a ROM, importing or exporting a save.
+async function answer({ id, method, data }) {
     try {
-        const status = await callbacks.Open(rom);
-        self.postMessage({ type: 'opened', status });
+        let result;
+        switch (method) {
+            case 'open':
+                result = await callbacks.Open(data);
+                break;
+            case 'importSave':
+                result = await callbacks.ImportSave(data);
+                break;
+            case 'exportSave':
+                result = await callbacks.ExportSave();
+                break;
+            default:
+                throw new Error(`Unknown request ${method}.`);
+        }
+        self.postMessage({ type: 'reply', id, result });
     } catch (error) {
-        self.postMessage({ type: 'opened', error: error?.message ?? String(error) });
+        self.postMessage({ type: 'reply', id, error: error?.message ?? String(error) });
     }
+}
+
+function postSaveFile(view, fileName) {
+    const bytes = view.slice();
+    self.postMessage({ type: 'download', bytes, fileName }, [bytes.buffer]);
 }
 
 function drawFrame(view, width, height) {

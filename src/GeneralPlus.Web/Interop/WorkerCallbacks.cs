@@ -30,6 +30,20 @@ internal static partial class WorkerCallbacks
         return Emulator.OpenAsync(rom);
     }
 
+    /// <summary>Continue the open game from a save container; returns the status line, or rejects with the reason.</summary>
+    [JSExport]
+    public static Task<string> ImportSave(byte[] container)
+    {
+        return Emulator.ImportSaveAsync(container);
+    }
+
+    /// <summary>Save and send the container to the page as a file; rejects when no game is open.</summary>
+    [JSExport]
+    public static Task ExportSave()
+    {
+        return Emulator.ExportSaveAsync();
+    }
+
     [JSExport]
     public static void Frame(double now)
     {

@@ -20,6 +20,14 @@ internal static partial class PageBridge
     [JSImport("openGame", Module)]
     public static partial Task<string> OpenGame(byte[] rom);
 
+    /// <summary>Continue the open game from a save container; returns the status line or rejects with the reason.</summary>
+    [JSImport("importSave", Module)]
+    public static partial Task<string> ImportSave(byte[] container);
+
+    /// <summary>Save the open game and download its save container.</summary>
+    [JSImport("exportSave", Module)]
+    public static partial Task ExportSave();
+
     [JSImport("setInput", Module)]
     public static partial void SetInput(int input, bool down);
 
