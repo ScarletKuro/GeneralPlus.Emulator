@@ -83,17 +83,33 @@ internal static class SaveContainer
         return output.ToArray();
     }
 
+    /// <summary>Reads a container file, refusing an implausible size before reading it.</summary>
     public static SaveContents Read(string path, ReadOnlySpan<byte> original, ReadOnlySpan<byte> sourceHash = default)
     {
-        int maximumPayload = RtcSize + original.Length + original.Length / SectorSize * sizeof(int)
-            + Gpl951xx.MaximumCheckpointSize;
         long length = new FileInfo(path).Length;
-        if (length < HeaderSize + DigestSize || length > HeaderSize + maximumPayload + 65536 + DigestSize)
+        if (!IsPlausibleLength(length, original.Length))
         {
             throw new InvalidDataException("Invalid save container length.");
         }
         byte[] file = File.ReadAllBytes(path);
-        if (file.Length != length || !CryptographicOperations.FixedTimeEquals(
+        if (file.Length != length)
+        {
+            throw new InvalidDataException("Save container changed while reading.");
+        }
+        return Read(file, original, sourceHash);
+    }
+
+    /// <summary>Reads a container held in memory.</summary>
+    /// <param name="file">The container bytes.</param>
+    /// <param name="original">The decoded flash image of the game the save belongs to.</param>
+    /// <param name="sourceHash">SHA-256 of the ROM file as supplied; empty to hash <paramref name="original"/>.</param>
+    public static SaveContents Read(byte[] file, ReadOnlySpan<byte> original, ReadOnlySpan<byte> sourceHash = default)
+    {
+        if (!IsPlausibleLength(file.Length, original.Length))
+        {
+            throw new InvalidDataException("Invalid save container length.");
+        }
+        if (!CryptographicOperations.FixedTimeEquals(
             SHA256.HashData(file.AsSpan(0, file.Length - DigestSize)), file.AsSpan(file.Length - DigestSize)))
         {
             throw new InvalidDataException("Save container checksum failed.");
@@ -156,5 +172,13 @@ internal static class SaveContainer
             }
         }
         return new SaveContents(flash, rtc, decoded.ReadBytes(checkpointLength), hostSeconds == -1 ? null : hostSeconds);
+    }
+
+    /// <summary>Whether a container of this length could hold a save for a flash image of this size.</summary>
+    private static bool IsPlausibleLength(long length, int originalLength)
+    {
+        int maximumPayload = RtcSize + originalLength + originalLength / SectorSize * sizeof(int)
+            + Gpl951xx.MaximumCheckpointSize;
+        return length >= HeaderSize + DigestSize && length <= HeaderSize + maximumPayload + 65536 + DigestSize;
     }
 }

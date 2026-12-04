@@ -41,6 +41,48 @@ public sealed class SaveContainerTests
         Assert.True(session.Machine.CreateCheckpoint().AsSpan().SequenceEqual(loaded.Machine.CreateCheckpoint()));
     }
 
+    /// <summary>
+    /// The in-memory API reads and writes the same containers as the file API:
+    /// a container captured from memory loads from a file and the reverse.
+    /// </summary>
+    [Fact]
+    public void InMemorySessionsShareTheFileContainer()
+    {
+        using var files = new SaveTestFiles();
+        byte[] rom = File.ReadAllBytes(files.RomPath);
+        PersistentSession session = PersistentSession.LoadIndependent(rom, null);
+        SaveTestFiles.ProgramFlash(session.Machine, 0x1234, 0x42);
+        session.Machine.RunFrame();
+        byte[] checkpoint = session.Machine.CreateCheckpoint();
+
+        byte[] container = session.CreateSaveContainer(1000);
+
+        Assert.False(session.Machine.Bus.Flash.Dirty);
+        File.WriteAllBytes(files.SavePath, container);
+        PersistentSession fromFile = files.Load();
+        Assert.Equal((byte)0x42, fromFile.Machine.Bus.Flash.Data.Span[0x1234]);
+        Assert.True(fromFile.RestoreSession(), fromFile.LastRestoreError);
+        Assert.True(checkpoint.AsSpan().SequenceEqual(fromFile.Machine.CreateCheckpoint()));
+
+        fromFile.SaveSession(2000);
+        PersistentSession fromMemory = PersistentSession.LoadIndependent(rom, File.ReadAllBytes(files.SavePath));
+        Assert.Equal(1000ul, fromMemory.OfflineSeconds(3000));
+        Assert.True(fromMemory.RestoreSession(), fromMemory.LastRestoreError);
+        Assert.True(checkpoint.AsSpan().SequenceEqual(fromMemory.Machine.CreateCheckpoint()));
+    }
+
+    [Fact]
+    public void InMemoryContainersForAnotherGameAreRefused()
+    {
+        using var files = new SaveTestFiles();
+        byte[] rom = File.ReadAllBytes(files.RomPath);
+        byte[] container = PersistentSession.LoadIndependent(rom, null).CreateSaveContainer(1000);
+        byte[] otherRom = (byte[])rom.Clone();
+        otherRom[^1] ^= 0xff;
+
+        Assert.Throws<InvalidDataException>(() => PersistentSession.LoadIndependent(otherRom, container));
+    }
+
     [Fact]
     public void UnmodifiedFlashIsNotStoredAndRevertedSectorsDisappear()
     {

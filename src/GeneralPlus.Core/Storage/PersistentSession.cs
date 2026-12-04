@@ -60,6 +60,18 @@ public sealed partial class PersistentSession
         WriteContainer(Machine.CreateCheckpoint(), hostSeconds);
     }
 
+    /// <summary>
+    /// Captures flash changes, RTC state and a checkpoint of the running machine
+    /// as a save container, for hosts that store saves themselves; the session
+    /// then counts as saved, as after <see cref="SaveSession"/>.
+    /// </summary>
+    /// <param name="hostSeconds">Host time in Unix seconds, recorded so the next load can measure time away.</param>
+    /// <returns>The container, in the same format as <c>.sav</c> files.</returns>
+    public byte[] CreateSaveContainer(long hostSeconds)
+    {
+        return EncodeContainer(Machine.CreateCheckpoint(), hostSeconds);
+    }
+
     /// <summary>Resumes the machine from the checkpoint stored in the save, if there is one.</summary>
     /// <returns><see langword="true"/> if the checkpoint was restored; on failure <see cref="LastRestoreError"/> says why.</returns>
     public bool RestoreSession()
@@ -69,7 +81,7 @@ public sealed partial class PersistentSession
         {
             return false;
         }
-        if (_savePath is null || _checkpoint.Length == 0)
+        if (_checkpoint.Length == 0)
         {
             return false;
         }
@@ -94,8 +106,23 @@ public sealed partial class PersistentSession
             return;
         }
         byte[] rtc = Machine.Rtc.ExportPersistentState();
-        byte[] file = SaveContainer.Encode(_originalFlash, Machine.Bus.Flash.Data.Span, rtc, checkpoint, hostSeconds, _sourceHash);
-        AtomicFile.Write(_savePath, file);
+        byte[] container = SaveContainer.Encode(_originalFlash, Machine.Bus.Flash.Data.Span, rtc, checkpoint, hostSeconds, _sourceHash);
+        // Only a written file counts as saved.
+        AtomicFile.Write(_savePath, container);
+        RecordSaved(checkpoint, hostSeconds, rtc);
+    }
+
+    private byte[] EncodeContainer(byte[] checkpoint, long? hostSeconds)
+    {
+        byte[] rtc = Machine.Rtc.ExportPersistentState();
+        byte[] container = SaveContainer.Encode(_originalFlash, Machine.Bus.Flash.Data.Span, rtc, checkpoint, hostSeconds, _sourceHash);
+        RecordSaved(checkpoint, hostSeconds, rtc);
+        return container;
+    }
+
+    /// <summary>Makes a written save the reference for flash changes, resuming and time away.</summary>
+    private void RecordSaved(byte[] checkpoint, long? hostSeconds, byte[] rtc)
+    {
         Machine.Bus.Flash.MarkSaved();
         _checkpoint = checkpoint;
         _checkpointLoadError = null;

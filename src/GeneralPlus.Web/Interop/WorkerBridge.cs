@@ -19,9 +19,14 @@ internal static partial class WorkerBridge
     [JSImport("queueAudio", Module)]
     public static partial void QueueAudio([JSMarshalAs<JSType.MemoryView>] Span<byte> samples);
 
-    /// <summary>The stored save container as base64, or null.</summary>
+    /// <summary>The stored save container as a JavaScript byte array, or null; read it with <see cref="BytesOf"/>.</summary>
+    /// <remarks>A promise of an array cannot be marshalled directly, so the bytes come back as an object first.</remarks>
     [JSImport("loadSave", Module)]
-    public static partial Task<string?> LoadSave(string key);
+    public static partial Task<JSObject?> LoadSave(string key);
+
+    /// <summary>Copy a JavaScript byte array into .NET.</summary>
+    [JSImport("bytesOf", Module)]
+    public static partial byte[] BytesOf(JSObject bytes);
 
     [JSImport("storeSave", Module)]
     public static partial Task StoreSave(string key, [JSMarshalAs<JSType.MemoryView>] ArraySegment<byte> container);

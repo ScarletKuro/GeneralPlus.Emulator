@@ -46,7 +46,7 @@ async function start({ dotnetUrl, canvas, profileNames, profileTexts }) {
         const { dotnet } = await import(dotnetUrl);
         const runtime = await dotnet.create();
         runtime.setModuleImports('worker', {
-            drawFrame, queueAudio, loadSave, storeSave, postSaveFile, postStatus, postStopped, postStats
+            drawFrame, queueAudio, loadSave, bytesOf, storeSave, postSaveFile, postStatus, postStopped, postStats
         });
         const exports = await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName);
         callbacks = exports.GeneralPlus.Web.Interop.WorkerCallbacks;
@@ -148,22 +148,20 @@ function openDatabase() {
     return database;
 }
 
-// A save container as base64, or null when there is none.
+// A save container as a Uint8Array, or null when there is none.
 async function loadSave(key) {
     const db = await openDatabase();
-    const bytes = await new Promise((resolve, reject) => {
+    return await new Promise((resolve, reject) => {
         const request = db.transaction('saves', 'readonly').objectStore('saves').get(key);
         request.onsuccess = () => resolve(request.result ?? null);
         request.onerror = () => reject(request.error);
     });
-    if (bytes === null) {
-        return null;
-    }
-    let text = '';
-    for (let offset = 0; offset < bytes.length; offset += 32768) {
-        text += String.fromCharCode(...bytes.subarray(offset, offset + 32768));
-    }
-    return btoa(text);
+}
+
+// .NET cannot take an array from a promise, so it receives the save as an
+// object and reads its bytes through this.
+function bytesOf(bytes) {
+    return bytes;
 }
 
 async function storeSave(key, view) {

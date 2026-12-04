@@ -53,7 +53,6 @@ internal sealed class WorkerEmulator
     public async Task<string> OpenAsync(byte[] rom)
     {
         await SaveAsync();
-        _session?.Close();
         _session = null;
         Start(await BrowserSession.OpenAsync(rom, _catalog), rom);
         return StartStatus();
@@ -70,8 +69,7 @@ internal sealed class WorkerEmulator
         {
             throw new InvalidOperationException("Open the game the save belongs to first.");
         }
-        // Not saved first: that would only be overwritten. The new session
-        // writes the same in-memory save file, so the old one is not closed.
+        // Not saved first: that would only be overwritten.
         Start(await BrowserSession.OpenAsync(_rom, _catalog, container), _rom);
         return "Imported the save. " + StartStatus();
     }
@@ -83,10 +81,10 @@ internal sealed class WorkerEmulator
         {
             throw new InvalidOperationException("No game is open.");
         }
-        await SaveAsync();
+        byte[] container = await SaveAsync() ?? throw new IOException("The game could not be saved.");
         string name = string.Concat(_session.Controls.Name.Select(
             character => Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
-        WorkerBridge.PostSaveFile(_session.ReadContainer(), name + ".sav");
+        WorkerBridge.PostSaveFile(container, name + ".sav");
     }
 
     private void Start(BrowserSession session, byte[] rom)
@@ -136,21 +134,24 @@ internal sealed class WorkerEmulator
         }
     }
 
-    public async Task SaveAsync()
+    /// <summary>Save the open game to IndexedDB; returns the container, or null without a game or when saving failed.</summary>
+    public async Task<byte[]?> SaveAsync()
     {
         if (_session is null)
         {
-            return;
+            return null;
         }
         try
         {
-            double blocked = await _session.SaveAsync();
+            byte[] container = await _session.SaveAsync();
             _framesSinceSave = 0;
-            WorkerBridge.PostStatus($"Saved at {DateTime.Now:T} ({blocked:F0} ms).");
+            WorkerBridge.PostStatus($"Saved at {DateTime.Now:T} ({_session.LastSaveMilliseconds:F0} ms).");
+            return container;
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or JSException)
         {
             WorkerBridge.PostStatus("Saving failed: " + exception.Message);
+            return null;
         }
     }
 

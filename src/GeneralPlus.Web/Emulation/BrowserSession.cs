@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
+using System.Runtime.InteropServices.JavaScript;
 using System.Security.Cryptography;
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Core.Storage;
@@ -9,8 +10,8 @@ using GeneralPlus.Web.Interop;
 namespace GeneralPlus.Web.Emulation;
 
 /// <summary>
-/// A game session in the browser: the core's file-based session over the
-/// in-memory file system, with its save container kept in IndexedDB.
+/// A game session in the browser: the core's session over the ROM and save
+/// bytes, with its save container kept in IndexedDB.
 /// </summary>
 /// <remarks>
 /// Saves are keyed by the SHA-256 of the ROM file, so the same game finds its
@@ -18,15 +19,11 @@ namespace GeneralPlus.Web.Emulation;
 /// </remarks>
 internal sealed class BrowserSession
 {
-    private const string GameDirectory = "/games";
-    private const string SaveDirectory = "/saves";
     private readonly string _key;
-    private readonly string _savePath;
 
-    private BrowserSession(string key, string savePath, PersistentSession session, HandheldControls controls)
+    private BrowserSession(string key, PersistentSession session, HandheldControls controls)
     {
         _key = key;
-        _savePath = savePath;
         Session = session;
         Controls = controls;
     }
@@ -43,6 +40,9 @@ internal sealed class BrowserSession
     /// <summary>Seconds the game clock advanced for time away, when resumed.</summary>
     public ulong AdvancedSeconds { get; private set; }
 
+    /// <summary>Milliseconds the last save held up emulation, before IndexedDB took the container.</summary>
+    public double LastSaveMilliseconds { get; private set; }
+
     /// <summary>
     /// Open a game with its save from IndexedDB or, when given, with an
     /// imported save container, which replaces the stored save once the
@@ -51,71 +51,35 @@ internal sealed class BrowserSession
     public static async Task<BrowserSession> OpenAsync(byte[] rom, DeviceProfileCatalog catalog, byte[]? importedSave = null)
     {
         string key = "save:" + Convert.ToHexString(SHA256.HashData(rom));
-        Directory.CreateDirectory(GameDirectory);
-        Directory.CreateDirectory(SaveDirectory);
-        string gamePath = Path.Combine(GameDirectory, key[5..] + ".bin");
-        string savePath = Path.Combine(SaveDirectory, key[5..] + ".sav");
-        await File.WriteAllBytesAsync(gamePath, rom);
-        byte[]? save = importedSave;
-        if (save is null && await WorkerBridge.LoadSave(key) is { } stored)
-        {
-            save = Convert.FromBase64String(stored);
-        }
-        if (save is null)
-        {
-            File.Delete(savePath);
-        }
-        else
-        {
-            await File.WriteAllBytesAsync(savePath, save);
-        }
-
-        PersistentSession session;
-        try
-        {
-            session = PersistentSession.LoadIndependent(gamePath, savePath);
-        }
-        finally
-        {
-            // The session keeps the image in memory; the file copy would only
-            // hold another ROM's worth of browser memory.
-            File.Delete(gamePath);
-        }
+        byte[]? save = importedSave ?? await LoadStoredSaveAsync(key);
+        PersistentSession session = PersistentSession.LoadIndependent(rom, save);
         if (importedSave is not null)
         {
             await WorkerBridge.StoreSave(key, importedSave);
         }
         HandheldControls controls = catalog.Resolve(rom, "auto");
-        var browser = new BrowserSession(key, savePath, session, controls);
+        var browser = new BrowserSession(key, session, controls);
         browser.Restore();
         return browser;
     }
 
     /// <summary>
-    /// Write the running session to the in-memory file, then to IndexedDB.
-    /// Returns the milliseconds it blocked emulation before handing the
-    /// container to IndexedDB.
+    /// Capture the running session and store it in IndexedDB; returns the
+    /// container, the same format as the desktop's .sav files.
     /// </summary>
-    public async Task<double> SaveAsync()
+    public async Task<byte[]> SaveAsync()
     {
         long started = Stopwatch.GetTimestamp();
-        Session.SaveSession(HostSeconds());
-        byte[] container = File.ReadAllBytes(_savePath);
-        double blocked = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        byte[] container = Session.CreateSaveContainer(HostSeconds());
+        LastSaveMilliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
         await WorkerBridge.StoreSave(_key, container);
-        return blocked;
+        return container;
     }
 
-    /// <summary>The save container last written by <see cref="SaveAsync"/>, the same format as the desktop's .sav files.</summary>
-    public byte[] ReadContainer()
+    private static async Task<byte[]?> LoadStoredSaveAsync(string key)
     {
-        return File.ReadAllBytes(_savePath);
-    }
-
-    /// <summary>Remove the in-memory save file once the session ends; IndexedDB keeps the save.</summary>
-    public void Close()
-    {
-        File.Delete(_savePath);
+        using JSObject? stored = await WorkerBridge.LoadSave(key);
+        return stored is null ? null : WorkerBridge.BytesOf(stored);
     }
 
     private void Restore()
