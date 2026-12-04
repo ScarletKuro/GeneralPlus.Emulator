@@ -1,12 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
+
+  <PropertyGroup Label="Build">
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
-  <ItemGroup>
+
+  <PropertyGroup Label="Native AOT">
+    <!-- Also enables the trim and AOT analyzers: reflection-based JSON is a build warning. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <VerifyReferenceAotCompatibility>true</VerifyReferenceAotCompatibility>
+  </PropertyGroup>
+
+  <ItemGroup Label="Project references">
     <ProjectReference Include="../GeneralPlus.Core/GeneralPlus.Core.csproj" />
     <ProjectReference Include="../GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
   </ItemGroup>
+
 </Project>

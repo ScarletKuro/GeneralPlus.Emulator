@@ -8,6 +8,12 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
+  <PropertyGroup Label="Native AOT">
+    <!-- Also enables the trim and AOT analyzers: reflection-based JSON is a build warning. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <VerifyReferenceAotCompatibility>true</VerifyReferenceAotCompatibility>
+  </PropertyGroup>
+
   <ItemGroup Label="Project references">
     <ProjectReference Include="../../src/GeneralPlus.Diagnostics/GeneralPlus.Diagnostics.csproj" />
     <ProjectReference Include="../../src/GeneralPlus.Core/GeneralPlus.Core.csproj" />

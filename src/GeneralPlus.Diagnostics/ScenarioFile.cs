@@ -11,9 +11,9 @@ public static class ScenarioFile
     {
         string text = File.ReadAllText(path);
         ReplayScenario scenario;
-        if (text.TrimStart().StartsWith('{'))
+        if (IsJson(text))
         {
-            scenario = DiagnosticJson.Deserialize<ReplayScenario>(text);
+            scenario = DiagnosticJson.Deserialize(text, DiagnosticJsonContext.Default.ReplayScenario);
         }
         else
         {
@@ -25,10 +25,31 @@ public static class ScenarioFile
         return scenario;
     }
 
+    /// <summary>
+    /// Reads a JSON scenario without a board, for what it declares (profile,
+    /// initial save); returns null for a text script, which declares nothing.
+    /// </summary>
+    public static ReplayScenario? TryReadJson(string path)
+    {
+        string text = File.ReadAllText(path);
+        if (!IsJson(text))
+        {
+            return null;
+        }
+        ReplayScenario scenario = DiagnosticJson.Deserialize(text, DiagnosticJsonContext.Default.ReplayScenario);
+        scenario.Validate();
+        return scenario;
+    }
+
     public static void Write(string path, ReplayScenario scenario)
     {
         scenario.Validate();
-        File.WriteAllText(path, DiagnosticJson.Serialize(scenario));
+        File.WriteAllText(path, DiagnosticJson.Serialize(scenario, DiagnosticJsonContext.Default.ReplayScenario));
+    }
+
+    private static bool IsJson(string text)
+    {
+        return text.TrimStart().StartsWith('{');
     }
 
     private static ReplayScenario ReadLegacy(string text, HandheldControls controls)

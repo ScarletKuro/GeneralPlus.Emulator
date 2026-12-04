@@ -43,8 +43,8 @@ internal static class Program
                 try
                 {
                     request = DebugProtocol.Parse(line);
-                    object result = protocol.Execute(request);
-                    Console.WriteLine(DiagnosticJson.Serialize(new { Version = 1, request.Id, Ok = true, Result = result }));
+                    JsonElement result = protocol.Execute(request);
+                    WriteResponse(Console.Out, new DebugResponse(1, request.Id, Ok: true, Result: result));
                     if (request.Command == "quit")
                     {
                         break;
@@ -54,7 +54,7 @@ internal static class Program
                     or NotSupportedException or OverflowException or JsonException)
                 {
                     failed = true;
-                    Console.WriteLine(DiagnosticJson.Serialize(new { Version = 1, Id = request?.Id, Ok = false, Error = exception.Message }));
+                    WriteResponse(Console.Out, new DebugResponse(1, request?.Id, Ok: false, Error: exception.Message));
                 }
             }
             return failed ? 1 : 0;
@@ -62,8 +62,13 @@ internal static class Program
         catch (Exception exception) when (exception is ArgumentException or IOException or FormatException or NotSupportedException
             or UnauthorizedAccessException or JsonException)
         {
-            Console.Error.WriteLine(DiagnosticJson.Serialize(new { Version = 1, Ok = false, Error = exception.Message }));
+            WriteResponse(Console.Error, new DebugResponse(1, null, Ok: false, Error: exception.Message));
             return 1;
         }
+    }
+
+    private static void WriteResponse(TextWriter output, DebugResponse response)
+    {
+        output.WriteLine(DiagnosticJson.Serialize(response, DebugJsonContext.Default.DebugResponse));
     }
 }

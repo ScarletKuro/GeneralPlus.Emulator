@@ -18,10 +18,10 @@ internal sealed class ReplayRunner(ReplayOptions options)
         OutputProtection.EnsureDistinct(outputNames.Select(name => Path.Combine(options.Output, name)),
             [options.Rom, options.Boot, options.Save, options.Script, options.Expect]);
         Directory.CreateDirectory(options.Output);
-        File.WriteAllText(Path.Combine(options.Output, "report.json"), DiagnosticJson.Serialize(new { Version = 1, Passed = false, Status = "running" }));
+        File.WriteAllText(Path.Combine(options.Output, "report.json"), DiagnosticJson.Serialize(new ReplayReportDocument(1, Passed: false, Status: "running"),
+            ReplayJsonContext.Default.ReplayReportDocument));
         RunEnvironment.Write(options.Output);
-        ReplayScenario? declared = File.ReadAllText(options.Script).TrimStart().StartsWith('{')
-            ? DiagnosticJson.Deserialize<ReplayScenario>(File.ReadAllText(options.Script)) : null;
+        ReplayScenario? declared = ScenarioFile.TryReadJson(options.Script);
         string? save = options.Save ?? (declared?.InitialSave is string initial
             ? Path.GetFullPath(initial, Path.GetDirectoryName(Path.GetFullPath(options.Script))!) : null);
         string profile = options.Profile == "auto" ? declared?.Profile ?? "auto" : options.Profile;
@@ -46,7 +46,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
             {
                 throw new InvalidDataException("Recorded scenarios require their initial running checkpoint.");
             }
-            File.WriteAllText(Path.Combine(options.Output, "metadata.json"), DiagnosticJson.Serialize(metadata));
+            File.WriteAllText(Path.Combine(options.Output, "metadata.json"), DiagnosticJson.Serialize(metadata, DiagnosticJsonContext.Default.TraceMetadata));
             var inputs = new DeviceInputs(machine, Controls);
             var playback = new ScenarioPlayback(scenario, inputs);
             using var history = new HardwareHistory(machine);

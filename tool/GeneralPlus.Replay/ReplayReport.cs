@@ -14,14 +14,12 @@ internal static class ReplayReport
         ReplayRunner runner, TextWriter console)
     {
         WriteCsv(Path.Combine(options.Output, "frames.csv"), options, frames);
-        File.WriteAllLines(Path.Combine(options.Output, "frames.jsonl"), frames.Select(frame => DiagnosticJson.Serialize(frame.Fingerprint)));
-        File.WriteAllText(Path.Combine(options.Output, "report.json"), DiagnosticJson.Serialize(new
-        {
-            Version = 1, Passed = true, Frames = frames.Count, Runs = options.Repeat,
-            Scenario = runner.ScenarioName, runner.Resumed,
-            DeterminismChecked = options.Repeat > 1, Deterministic = options.Repeat > 1 ? true : (bool?)null,
-            BaselineMatched = options.Expect is not null, Final = frames[^1].Fingerprint
-        }));
+        File.WriteAllLines(Path.Combine(options.Output, "frames.jsonl"), frames.Select(frame => DiagnosticJson.Serialize(frame.Fingerprint, DiagnosticJsonContext.Default.FrameFingerprint)));
+        File.WriteAllText(Path.Combine(options.Output, "report.json"), DiagnosticJson.Serialize(
+            new ReplayReportDocument(1, Passed: true, Frames: frames.Count, Runs: options.Repeat, Scenario: runner.ScenarioName,
+                Resumed: runner.Resumed, DeterminismChecked: options.Repeat > 1, Deterministic: options.Repeat > 1 ? true : null,
+                BaselineMatched: options.Expect is not null, Final: frames[^1].Fingerprint),
+            ReplayJsonContext.Default.ReplayReportDocument));
 
         double[] times = frames.Select(frame => frame.Milliseconds).Order().ToArray();
         string timing = options.Repeat > 1 ? $"fastest of {options.Repeat} runs" : "one run";
@@ -91,7 +89,8 @@ internal static class ReplayReport
         {
             string path = Path.Combine(options.Output, "report.json");
             OutputProtection.EnsureDistinct([path], [options.Rom, options.Boot, options.Save, options.Script, options.Expect]);
-            File.WriteAllText(path, DiagnosticJson.Serialize(new { Version = 1, Passed = false, Error = error, ExitCode = exitCode }));
+            File.WriteAllText(path, DiagnosticJson.Serialize(new ReplayReportDocument(1, Passed: false, Error: error, ExitCode: exitCode),
+                ReplayJsonContext.Default.ReplayReportDocument));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
         {

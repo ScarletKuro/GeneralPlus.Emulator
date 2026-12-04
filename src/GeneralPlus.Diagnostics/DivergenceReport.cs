@@ -8,15 +8,10 @@ public static class DivergenceReport
     public static void Write(string directory, FrameSnapshot? expected, FrameSnapshot actual, string reason)
     {
         Directory.CreateDirectory(directory);
-        File.WriteAllText(Path.Combine(directory, "difference.json"), DiagnosticJson.Serialize(new
-        {
-            Version = 1,
-            Reason = reason,
-            Frame = actual.Fingerprint.Frame,
-            Expected = expected?.Fingerprint,
-            Actual = actual.Fingerprint,
-            Memory = expected is null ? [] : Differences(expected, actual)
-        }));
+        File.WriteAllText(Path.Combine(directory, "difference.json"), DiagnosticJson.Serialize(
+            new DivergenceSummary(1, reason, actual.Fingerprint.Frame, expected?.Fingerprint, actual.Fingerprint,
+                expected is null ? [] : Differences(expected, actual)),
+            DiagnosticJsonContext.Default.DivergenceSummary));
         WriteSide(directory, "actual", actual);
         if (expected is not null)
         {
@@ -46,13 +41,9 @@ public static class DivergenceReport
 
     private static void WriteSide(string directory, string name, FrameSnapshot snapshot)
     {
-        File.WriteAllText(Path.Combine(directory, name + ".json"), DiagnosticJson.Serialize(new
-        {
-            snapshot.Fingerprint,
-            snapshot.Registers,
-            snapshot.Cpu,
-            snapshot.RecentEvents
-        }));
+        File.WriteAllText(Path.Combine(directory, name + ".json"), DiagnosticJson.Serialize(
+            new DivergenceSide(snapshot.Fingerprint, snapshot.Registers, snapshot.Cpu, snapshot.RecentEvents),
+            DiagnosticJsonContext.Default.DivergenceSide));
         File.WriteAllBytes(Path.Combine(directory, name + ".state"), snapshot.State);
         File.WriteAllBytes(Path.Combine(directory, name + ".memory"), MemoryMarshal.AsBytes(snapshot.Memory.AsSpan()).ToArray());
         File.WriteAllBytes(Path.Combine(directory, name + ".pcm"), MemoryMarshal.AsBytes(snapshot.Audio.AsSpan()).ToArray());

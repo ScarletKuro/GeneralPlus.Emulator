@@ -20,8 +20,7 @@ internal static class TraceRecorder
 
     public static IEnumerable<TraceSecond> Record(TraceOptions options)
     {
-        ReplayScenario? declared = options.Script is not null && File.ReadAllText(options.Script).TrimStart().StartsWith('{')
-            ? DiagnosticJson.Deserialize<ReplayScenario>(File.ReadAllText(options.Script)) : null;
+        ReplayScenario? declared = options.Script is null ? null : ScenarioFile.TryReadJson(options.Script);
         string? save = options.Save ?? (declared?.InitialSave is string initial
             ? Path.GetFullPath(initial, Path.GetDirectoryName(Path.GetFullPath(options.Script!))!) : null);
         string profile = options.Profile == "auto" ? declared?.Profile ?? "auto" : options.Profile;

@@ -11,15 +11,19 @@ public static class RunEnvironment
 {
     public static void Write(string directory)
     {
-        File.WriteAllText(Path.Combine(directory, "run.json"), DiagnosticJson.Serialize(new
-        {
-            Version = 1,
-            Runtime = RuntimeInformation.FrameworkDescription,
-            OS = RuntimeInformation.OSDescription,
-            Architecture = RuntimeInformation.ProcessArchitecture.ToString(),
-            SourceVersion = typeof(Gpl951xx).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
-            Assemblies = new[] { typeof(Gpl951xx).Assembly, typeof(DeviceInputs).Assembly, typeof(RunEnvironment).Assembly }
-                .ToDictionary(assembly => assembly.GetName().Name!, assembly => TraceMetadata.HashFile(assembly.Location))
-        }));
+        File.WriteAllText(Path.Combine(directory, "run.json"), DiagnosticJson.Serialize(
+            new RunEnvironmentReport(1, RuntimeInformation.FrameworkDescription, RuntimeInformation.OSDescription,
+                RuntimeInformation.ProcessArchitecture.ToString(),
+                typeof(Gpl951xx).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
+                new[] { typeof(Gpl951xx).Assembly, typeof(DeviceInputs).Assembly, typeof(RunEnvironment).Assembly }
+                    .ToDictionary(assembly => assembly.GetName().Name!, HashAssembly)),
+            DiagnosticJsonContext.Default.RunEnvironmentReport));
+    }
+
+    // Assembly.Location is empty in single-file and AOT builds; the files sit beside the app.
+    private static string HashAssembly(Assembly assembly)
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, assembly.GetName().Name + ".dll");
+        return File.Exists(path) ? TraceMetadata.HashFile(path) : "unavailable";
     }
 }

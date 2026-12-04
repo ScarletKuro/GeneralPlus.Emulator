@@ -13,7 +13,7 @@ public sealed class FrameTraceWriter : IDisposable
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         _writer = new StreamWriter(new GZipStream(File.Create(path), CompressionLevel.Fastest));
-        _writer.WriteLine(DiagnosticJson.Serialize(metadata));
+        _writer.WriteLine(DiagnosticJson.Serialize(metadata, DiagnosticJsonContext.Default.TraceMetadata));
     }
 
     public void Write(FrameSnapshot snapshot)
@@ -22,7 +22,7 @@ public sealed class FrameTraceWriter : IDisposable
         {
             throw new InvalidDataException("Frame traces must contain consecutive completed frames starting at 1.");
         }
-        _writer.WriteLine(DiagnosticJson.Serialize(snapshot));
+        _writer.WriteLine(DiagnosticJson.Serialize(snapshot, DiagnosticJsonContext.Default.FrameSnapshot));
         _last++;
     }
 

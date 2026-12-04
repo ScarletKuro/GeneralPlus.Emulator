@@ -14,7 +14,7 @@ public sealed class FrameTraceReader : IDisposable
         _reader = new StreamReader(new GZipStream(File.OpenRead(path), CompressionMode.Decompress));
         try
         {
-            Metadata = DiagnosticJson.Deserialize<TraceMetadata>(_reader.ReadLine() ?? throw new InvalidDataException("Empty frame trace."));
+            Metadata = DiagnosticJson.Deserialize(_reader.ReadLine() ?? throw new InvalidDataException("Empty frame trace."), DiagnosticJsonContext.Default.TraceMetadata);
             if (Metadata.Version != 1)
             {
                 throw new InvalidDataException("Unsupported frame trace version.");
@@ -34,7 +34,7 @@ public sealed class FrameTraceReader : IDisposable
         {
             return null;
         }
-        FrameSnapshot snapshot = DiagnosticJson.Deserialize<FrameSnapshot>(line);
+        FrameSnapshot snapshot = DiagnosticJson.Deserialize(line, DiagnosticJsonContext.Default.FrameSnapshot);
         if (snapshot.Fingerprint.Frame != ++_last)
         {
             throw new InvalidDataException("Frame trace contains a missing or reordered frame.");

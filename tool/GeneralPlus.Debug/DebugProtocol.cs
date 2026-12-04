@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
@@ -10,7 +12,8 @@ public sealed class DebugProtocol(PersistentSession session, HandheldControls co
 {
     public DebugSession Debugger { get; } = new(session.Machine, controls);
 
-    public object Execute(DebugRequest request)
+    /// <summary>Runs one command; its result is serialized through the command's own source-generated metadata.</summary>
+    public JsonElement Execute(DebugRequest request)
     {
         Gpl951xx machine = Debugger.Machine;
         uint Address() => checked((uint)AssertionEvaluator.ParseNumber(request.Address
@@ -18,22 +21,23 @@ public sealed class DebugProtocol(PersistentSession session, HandheldControls co
         switch (request.Command)
         {
             case "help":
-                return new { Commands = new[] { "state", "step", "run", "memory", "peripherals", "disasm", "break", "unbreak", "watch", "unwatch", "clear", "input", "capture", "save", "quit" } };
+                return Result(new DebugCommands(["state", "step", "run", "memory", "peripherals", "disasm", "break", "unbreak", "watch", "unwatch", "clear", "input", "capture", "save", "quit"]), Json.DebugCommands);
             case "state":
-                return new { machine.Frames, machine.Cycles, machine.Instructions, machine.Sleeping, machine.Waiting,
-                    ProgramCounter = machine.Cpu.ProgramCounter, Cpu = machine.Cpu.State, RtcTicks = machine.Rtc.Ticks,
-                    machine.Buttons, machine.Adc, machine.MicrophoneSample, Debugger.Breakpoints, Debugger.Watchpoints };
+                return Result(new DebugMachineState(machine.Frames, machine.Cycles, machine.Instructions, machine.Sleeping,
+                    machine.Waiting, machine.Cpu.ProgramCounter, machine.Cpu.State, machine.Rtc.Ticks, machine.Buttons, machine.Adc,
+                    machine.MicrophoneSample, Debugger.Breakpoints.ToArray(), Debugger.Watchpoints.ToArray()), Json.DebugMachineState);
             case "step":
-                return Debugger.Run(request.Count, stopAtBreakpoints: false);
+                return Result(Debugger.Run(request.Count, stopAtBreakpoints: false), Json.DebugStop);
             case "run":
-                return Debugger.Run(request.Count);
+                return Result(Debugger.Run(request.Count), Json.DebugStop);
             case "memory":
-                return new { Address = Address(), Words = Debugger.ReadMemory(Address(), request.Count) };
+                return Result(new DebugMemory(Address(), Debugger.ReadMemory(Address(), request.Count)), Json.DebugMemory);
             case "peripherals":
-                return new { Address = 0x7000, RegisterShadows = Debugger.ReadMemory(0x7000, 0x1000),
-                    Flash = machine.Bus.Flash.CaptureState(), RtcTicks = machine.Rtc.Ticks };
+                return Result(new DebugPeripherals(0x7000, Debugger.ReadMemory(0x7000, 0x1000), machine.Bus.Flash.CaptureState(),
+                    machine.Rtc.Ticks), Json.DebugPeripherals);
             case "disasm":
-                return Debugger.Disassemble(request.Address is null ? machine.Cpu.ProgramCounter : Address(), request.Count);
+                return Result(Debugger.Disassemble(request.Address is null ? machine.Cpu.ProgramCounter : Address(), request.Count),
+                    Json.DisassembledInstructionArray);
             case "break":
                 uint breakpoint = Address();
                 if (breakpoint > MemoryBus.AddressMask)
@@ -41,37 +45,38 @@ public sealed class DebugProtocol(PersistentSession session, HandheldControls co
                     throw new ArgumentOutOfRangeException(nameof(request.Address));
                 }
                 Debugger.Breakpoints.Add(breakpoint);
-                return Debugger.Breakpoints.ToArray();
+                return Result(Debugger.Breakpoints.ToArray(), Json.UInt32Array);
             case "unbreak":
-                return new { Removed = Debugger.Breakpoints.Remove(Address()) };
+                return Result(new DebugBreakpointRemoval(Debugger.Breakpoints.Remove(Address())), Json.DebugBreakpointRemoval);
             case "watch":
                 var point = new MemoryWatchpoint(Address(), checked((uint)request.Count), request.Access);
                 point.Validate();
                 Debugger.Watchpoints.Add(point);
-                return Debugger.Watchpoints.ToArray();
+                return Result(Debugger.Watchpoints.ToArray(), Json.MemoryWatchpointArray);
             case "unwatch":
-                return new { Removed = Debugger.Watchpoints.RemoveAll(point => point.Address == Address()) };
+                return Result(new DebugWatchpointRemoval(Debugger.Watchpoints.RemoveAll(point => point.Address == Address())),
+                    Json.DebugWatchpointRemoval);
             case "clear":
                 Debugger.Breakpoints.Clear();
                 Debugger.Watchpoints.Clear();
-                return new { Cleared = true };
+                return Result(new DebugCleared(true), Json.DebugCleared);
             case "input":
                 Debugger.Inputs.Apply(new InputCommand(request.Action ?? throw new ArgumentException("input needs action."), request.Value));
-                return new { Applied = true };
+                return Result(new DebugApplied(true), Json.DebugApplied);
             case "capture":
                 machine.Render();
                 string capture = NewPath(request.Path);
                 PngWriter.Write(capture, machine.Pixels, machine.PixelWidth, machine.PixelHeight);
-                return new { Path = capture, machine.PixelWidth, machine.PixelHeight };
+                return Result(new DebugCapture(capture, machine.PixelWidth, machine.PixelHeight), Json.DebugCapture);
             case "save":
                 string save = NewPath(request.Path);
                 using (var file = new FileStream(save, FileMode.CreateNew, FileAccess.Write))
                 {
                     file.Write(session.CreateSaveContainer(0));
                 }
-                return new { Path = save };
+                return Result(new DebugSaved(save), Json.DebugSaved);
             case "quit":
-                return new { Closed = true };
+                return Result(new DebugClosed(true), Json.DebugClosed);
             default:
                 throw new ArgumentException($"Unknown command '{request.Command}'.");
         }
@@ -81,7 +86,7 @@ public sealed class DebugProtocol(PersistentSession session, HandheldControls co
     {
         if (line.TrimStart().StartsWith('{'))
         {
-            return DiagnosticJson.Deserialize<DebugRequest>(line);
+            return DiagnosticJson.Deserialize(line, Json.DebugRequest);
         }
         string[] fields = line.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (fields.Length == 0)
@@ -115,6 +120,13 @@ public sealed class DebugProtocol(PersistentSession session, HandheldControls co
                 break;
         }
         return request;
+    }
+
+    private static DebugJsonContext Json => DebugJsonContext.Default;
+
+    private static JsonElement Result<T>(T value, JsonTypeInfo<T> type)
+    {
+        return JsonSerializer.SerializeToElement(value, type);
     }
 
     private static string NewPath(string? path)

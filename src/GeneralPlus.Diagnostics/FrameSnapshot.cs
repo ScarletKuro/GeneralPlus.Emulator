@@ -13,6 +13,6 @@ public sealed record FrameSnapshot(FrameFingerprint Fingerprint, byte[] State, u
         return new(FrameFingerprint.Capture(machine, frame, state), state, (ushort[])machine.Bus.Memory.Clone(),
             (ushort[])machine.Bus.Palette.Clone(), (ushort[])machine.Bus.Sprites.Clone(), (uint[])machine.Pixels.Clone(),
             machine.PixelWidth, machine.PixelHeight, machine.Audio.ToArray(), (uint[])machine.Cpu.State.Registers.Clone(),
-            JsonSerializer.SerializeToElement(machine.Cpu.State, DiagnosticJson.Options), history?.Events ?? []);
+            JsonSerializer.SerializeToElement(machine.Cpu.State, DiagnosticJsonContext.Default.CpuState), history?.Events ?? []);
     }
 }

@@ -79,9 +79,8 @@ internal sealed class TraceOptions
         }
         if (options.Output is not null)
         {
-            if (options.Script is string script && File.ReadAllText(script).TrimStart().StartsWith('{'))
+            if (options.Script is string script && GeneralPlus.Diagnostics.ScenarioFile.TryReadJson(script) is { } scenario)
             {
-                var scenario = GeneralPlus.Diagnostics.DiagnosticJson.Deserialize<GeneralPlus.Diagnostics.ReplayScenario>(File.ReadAllText(script));
                 if (options.Save is null && scenario.InitialSave is string initial)
                 {
                     options.Save = Path.GetFullPath(initial, Path.GetDirectoryName(Path.GetFullPath(script))!);

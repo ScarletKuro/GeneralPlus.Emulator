@@ -17,7 +17,7 @@ public sealed record TraceMetadata(int Version, string RomSha256, string? BootSh
     public static string HashFile(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
 
     public static string HashProfile(HandheldControls controls) => Convert.ToHexString(
-        SHA256.HashData(Encoding.UTF8.GetBytes(DiagnosticJson.Serialize(controls.Definition))));
+        SHA256.HashData(Encoding.UTF8.GetBytes(DiagnosticJson.Serialize(controls.Definition, DiagnosticJsonContext.Default.DeviceProfile))));
 
     public void Validate(ReplayScenario scenario)
     {

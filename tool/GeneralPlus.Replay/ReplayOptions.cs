@@ -103,10 +103,8 @@ internal sealed class ReplayOptions
         {
             throw new ArgumentException("--rom, --script and --output are required.");
         }
-        if (File.ReadAllText(options.Script).TrimStart().StartsWith('{'))
+        if (GeneralPlus.Diagnostics.ScenarioFile.TryReadJson(options.Script) is { } scenario)
         {
-            var scenario = GeneralPlus.Diagnostics.DiagnosticJson.Deserialize<GeneralPlus.Diagnostics.ReplayScenario>(File.ReadAllText(options.Script));
-            scenario.Validate();
             if (options.Save is null && scenario.InitialSave is string initial)
             {
                 options.Save = Path.GetFullPath(initial, Path.GetDirectoryName(Path.GetFullPath(options.Script))!);

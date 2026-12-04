@@ -156,10 +156,8 @@ internal sealed class DesktopOptions
                     throw new ArgumentException($"Unknown option: {option}.");
             }
         }
-        if (options.InputPath is string input && File.ReadAllText(input).TrimStart().StartsWith('{'))
+        if (options.InputPath is string input && GeneralPlus.Diagnostics.ScenarioFile.TryReadJson(input) is { } scenario)
         {
-            var scenario = GeneralPlus.Diagnostics.DiagnosticJson.Deserialize<GeneralPlus.Diagnostics.ReplayScenario>(File.ReadAllText(input));
-            scenario.Validate();
             if (!explicitOfflineTime)
             {
                 options.OfflineTime = "keep";
