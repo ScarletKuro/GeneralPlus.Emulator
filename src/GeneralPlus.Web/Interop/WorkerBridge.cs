@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Runtime.InteropServices.JavaScript;
+
+namespace GeneralPlus.Web.Interop;
+
+/// <summary>
+/// Calls from the emulation worker's .NET runtime into wwwroot/js/worker.js,
+/// which registers these functions as the "worker" module.
+/// </summary>
+internal static partial class WorkerBridge
+{
+    public const string Module = "worker";
+
+    /// <summary>Present a frame of RGBA bytes on the worker's canvas.</summary>
+    [JSImport("drawFrame", Module)]
+    public static partial void DrawFrame([JSMarshalAs<JSType.MemoryView>] Span<byte> rgba, int width, int height);
+
+    /// <summary>Send one frame of 16-bit mono samples at 48 kHz, as bytes, to the audio worklet.</summary>
+    [JSImport("queueAudio", Module)]
+    public static partial void QueueAudio([JSMarshalAs<JSType.MemoryView>] Span<byte> samples);
+
+    /// <summary>The stored save container as base64, or null.</summary>
+    [JSImport("loadSave", Module)]
+    public static partial Task<string?> LoadSave(string key);
+
+    [JSImport("storeSave", Module)]
+    public static partial Task StoreSave(string key, [JSMarshalAs<JSType.MemoryView>] ArraySegment<byte> container);
+
+    /// <summary>A status line for the page.</summary>
+    [JSImport("postStatus", Module)]
+    public static partial void PostStatus(string text);
+
+    /// <summary>Emulation stopped with a fault; the page shows the reason.</summary>
+    [JSImport("postStopped", Module)]
+    public static partial void PostStopped(string reason);
+
+    /// <summary>The last second's frame rate, frame times and garbage-collection figures.</summary>
+    [JSImport("postStats", Module)]
+    public static partial void PostStats(double framesPerSecond, double averageFrameTime, double worstFrameTime,
+        int collections, double allocatedKilobytes);
+}

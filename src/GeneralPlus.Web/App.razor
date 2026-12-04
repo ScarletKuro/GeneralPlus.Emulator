@@ -9,33 +9,33 @@
             Open ROM
             <InputFile OnChange="OpenAsync" accept=".bin,.rom" disabled="@(_catalog is null)" />
         </label>
-        @if (_runner.Session is { } session)
+        @if (_client.Controls is { } game)
         {
-            <span class="game">@session.Controls.Name</span>
-            <button class="button" @onclick="() => _runner.SetPaused(!_runner.Paused)">
-                @(_runner.Paused ? "Resume" : "Pause")
+            <span class="game">@game.Name</span>
+            <button class="button" @onclick="() => _client.SetPaused(!_client.Paused)">
+                @(_client.Paused ? "Resume" : "Pause")
             </button>
-            <button class="button" @onclick="() => _runner.SaveAsync()">Save</button>
-            <button class="button" @onclick="() => _runner.SetMuted(!_runner.Muted)">
-                @(_runner.Muted ? "Unmute" : "Mute")
+            <button class="button" @onclick="() => _client.Save()">Save</button>
+            <button class="button" @onclick="() => _client.SetMuted(!_client.Muted)">
+                @(_client.Muted ? "Unmute" : "Mute")
             </button>
             <button class="button @(_showFps ? "active" : "")" @onclick="ToggleFps">FPS</button>
-            <span class="speed">@(_runner.Paused ? "Paused" : $"{_runner.Speed:P0}")</span>
+            <span class="speed">@(_client.Paused ? "Paused" : $"{_client.Speed:P0}")</span>
         }
     </header>
 
     <section class="screen">
         <canvas id="screen" width="320" height="240"></canvas>
-        @if (_showFps && _runner.Session is not null)
+        @if (_showFps && _client.Controls is not null)
         {
-            <span class="fps">@($"{_runner.FramesPerSecond:F1} fps · {_runner.AverageFrameTime:F1} ms avg · {_runner.WorstFrameTime:F1} ms worst · GC {_runner.Collections} · {_runner.AllocatedKilobytes:F0} KB/s")</span>
+            <span class="fps">@($"{_client.FramesPerSecond:F1} fps · {_client.AverageFrameTime:F1} ms avg · {_client.WorstFrameTime:F1} ms worst · GC {_client.Collections} · {_client.AllocatedKilobytes:F0} KB/s")</span>
         }
     </section>
 
-    @if (_runner.Session is { } controls)
+    @if (_client.Controls is { } controls)
     {
         <section class="controls">
-            @if (controls.Controls.HasDirections)
+            @if (controls.HasDirections)
             {
                 <div class="pad">
                     <button class="up" @onpointerdown="() => Press(KeyboardMap.FirstDirection + 2)"
@@ -53,17 +53,17 @@
                 </div>
             }
             <div class="buttons">
-                @for (int button = 0; button < Math.Min(controls.Controls.ButtonCount, KeyboardMap.FirstDirection); button++)
+                @for (int button = 0; button < Math.Min(controls.ButtonCount, KeyboardMap.FirstDirection); button++)
                 {
                     int input = button;
-                    string id = controls.Controls.ButtonId(input);
+                    string id = controls.ButtonId(input);
                     <button @onpointerdown="() => Press(input)" @onpointerup="() => Release(input)"
                             @onpointerleave="() => Release(input)">
-                        <span class="label">@controls.Controls.ButtonLabel(input)</span>
+                        <span class="label">@controls.ButtonLabel(input)</span>
                         <span class="key">@(KeyboardMap.KeyFor(id) ?? id)</span>
                     </button>
                 }
-                @if (controls.Controls.HasFinger)
+                @if (controls.HasFinger)
                 {
                     <button @onpointerdown="() => Press(KeyboardMap.FingerContact)"
                             @onpointerup="() => Release(KeyboardMap.FingerContact)"
@@ -76,11 +76,11 @@
         </section>
     }
 
-    @if (_runner.Error is not null)
+    @if (_client.Error is not null)
     {
-        <p class="message error">Emulation stopped: @_runner.Error</p>
+        <p class="message error">Emulation stopped: @_client.Error</p>
     }
-    else if ((_message ?? _runner.Status) is { } message)
+    else if ((_message ?? _client.Status) is { } message)
     {
         <p class="message">@message</p>
     }
@@ -93,7 +93,7 @@
 
 @code {
     private const long MaximumRomSize = 32 * 1024 * 1024;
-    private readonly EmulatorRunner _runner = new();
+    private readonly EmulatorClient _client = new();
     private readonly HashSet<int> _pointerHeld = new();
     private DeviceProfileCatalog? _catalog;
     private const string ShowFpsSetting = "showFps";
@@ -106,18 +106,26 @@
         {
             return;
         }
-        _runner.Changed += OnRunnerChanged;
-        BrowserCallbacks.Host = _runner;
-        await BrowserBridge.Start("screen");
-        _showFps = BrowserBridge.LoadSetting(ShowFpsSetting) == "true";
+        _client.Changed += OnClientChanged;
+        PageCallbacks.Host = _client;
+        _showFps = PageBridge.LoadSetting(ShowFpsSetting) == "true";
         try
         {
-            _catalog = await ProfileLoader.LoadAsync(Http);
+            (string Name, string Json)[] profiles = await ProfileLoader.LoadAsync(Http);
+            var catalog = DeviceProfileCatalog.Load(profiles);
+            // The worker builds the same catalog from the same texts.
+            await PageBridge.Start("screen", profiles.Select(profile => profile.Name).ToArray(),
+                profiles.Select(profile => profile.Json).ToArray());
+            _catalog = catalog;
             _message = "Open a ROM to start.";
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidDataException)
         {
             _message = "Device profiles could not be loaded: " + exception.Message;
+        }
+        catch (JSException exception)
+        {
+            _message = "The emulation worker could not start: " + exception.Message;
         }
         StateHasChanged();
     }
@@ -128,14 +136,14 @@
         {
             return;
         }
-        BrowserBridge.ResumeAudio();
+        PageBridge.ResumeAudio();
         _pointerHeld.Clear();
         try
         {
             _message = $"Opening {change.File.Name}…";
             using var input = new MemoryStream();
             await change.File.OpenReadStream(MaximumRomSize).CopyToAsync(input);
-            await _runner.OpenAsync(input.ToArray(), _catalog);
+            await _client.OpenAsync(input.ToArray(), _catalog);
             _message = null;
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException
@@ -147,10 +155,10 @@
 
     private void Press(int input)
     {
-        BrowserBridge.ResumeAudio();
+        PageBridge.ResumeAudio();
         if (_pointerHeld.Add(input))
         {
-            _runner.SetInput(input, true);
+            _client.SetInput(input, true);
         }
     }
 
@@ -158,24 +166,24 @@
     {
         if (_pointerHeld.Remove(input))
         {
-            _runner.SetInput(input, false);
+            _client.SetInput(input, false);
         }
     }
 
     private void ToggleFps()
     {
         _showFps = !_showFps;
-        BrowserBridge.StoreSetting(ShowFpsSetting, _showFps ? "true" : "false");
+        PageBridge.StoreSetting(ShowFpsSetting, _showFps ? "true" : "false");
     }
 
-    private void OnRunnerChanged()
+    private void OnClientChanged()
     {
         _ = InvokeAsync(StateHasChanged);
     }
 
     public void Dispose()
     {
-        _runner.Changed -= OnRunnerChanged;
-        BrowserCallbacks.Host = null;
+        _client.Changed -= OnClientChanged;
+        PageCallbacks.Host = null;
     }
 }

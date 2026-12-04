@@ -15,7 +15,7 @@ public class Program
         builder.RootComponents.Add<App>("#app");
         builder.RootComponents.Add<HeadOutlet>("head::after");
         builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
-        await JSHost.ImportAsync(BrowserBridge.Module, BrowserBridge.ModulePath);
+        await JSHost.ImportAsync(PageBridge.Module, PageBridge.ModulePath);
         await builder.Build().RunAsync();
     }
 }

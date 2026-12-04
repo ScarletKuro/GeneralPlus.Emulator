@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// The emulation worker. It boots a .NET runtime of its own from the app's
+// _framework files, without running Main, and drives WorkerCallbacks from
+// the worker's animation frames. The functions below are the "worker"
+// module that WorkerBridge imports: drawing to the canvas the page
+// transferred, sending audio to the page's worklet, IndexedDB saves and
+// status messages for the page.
+
+let callbacks = null;
+let context = null;
+let image = null;
+let imageBytes = null;
+let audioPort = null;
+let database = null;
+
+self.addEventListener('message', event => {
+    const message = event.data;
+    switch (message.type) {
+        case 'start':
+            start(message);
+            break;
+        case 'audio':
+            audioPort = message.port;
+            break;
+        case 'open':
+            open(message.rom);
+            break;
+        case 'input':
+            callbacks.SetInput(message.input, message.down);
+            break;
+        case 'pause':
+            callbacks.SetPaused(message.paused);
+            break;
+        case 'mute':
+            callbacks.SetMuted(message.muted);
+            break;
+        case 'save':
+            callbacks.Save();
+            break;
+    }
+});
+
+async function start({ dotnetUrl, canvas, profileNames, profileTexts }) {
+    try {
+        context = canvas.getContext('2d');
+        const { dotnet } = await import(dotnetUrl);
+        const runtime = await dotnet.create();
+        runtime.setModuleImports('worker', {
+            drawFrame, queueAudio, loadSave, storeSave, postStatus, postStopped, postStats
+        });
+        const exports = await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName);
+        callbacks = exports.GeneralPlus.Web.Interop.WorkerCallbacks;
+        callbacks.Initialize(profileNames, profileTexts);
+        self.requestAnimationFrame(onAnimationFrame);
+        self.postMessage({ type: 'ready' });
+    } catch (error) {
+        self.postMessage({ type: 'failed', message: error?.message ?? String(error) });
+    }
+}
+
+// Dedicated workers with an OffscreenCanvas get animation frames, timed to
+// the display as on the page.
+function onAnimationFrame(now) {
+    callbacks.Frame(now);
+    self.requestAnimationFrame(onAnimationFrame);
+}
+
+async function open(rom) {
+    try {
+        const status = await callbacks.Open(rom);
+        self.postMessage({ type: 'opened', status });
+    } catch (error) {
+        self.postMessage({ type: 'opened', error: error?.message ?? String(error) });
+    }
+}
+
+function drawFrame(view, width, height) {
+    const canvas = context.canvas;
+    if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+        image = null;
+    }
+    if (image === null) {
+        image = context.createImageData(width, height);
+        // copyTo accepts a Uint8Array, not the image's Uint8ClampedArray.
+        imageBytes = new Uint8Array(image.data.buffer);
+    }
+    view.copyTo(imageBytes);
+    context.putImageData(image, 0, 0);
+}
+
+// 16-bit mono samples of one emulated frame, sent to the worklet as floats.
+function queueAudio(view) {
+    if (audioPort === null) {
+        return;
+    }
+    const bytes = view.slice();
+    const samples = new Int16Array(bytes.buffer, 0, bytes.byteLength >> 1);
+    const output = new Float32Array(samples.length);
+    for (let index = 0; index < samples.length; index++) {
+        output[index] = samples[index] / 32768;
+    }
+    audioPort.postMessage(output, [output.buffer]);
+}
+
+function postStatus(text) {
+    self.postMessage({ type: 'status', text });
+}
+
+function postStopped(reason) {
+    self.postMessage({ type: 'stopped', reason });
+}
+
+function postStats(framesPerSecond, averageFrameTime, worstFrameTime, collections, allocatedKilobytes) {
+    self.postMessage({ type: 'stats', framesPerSecond, averageFrameTime, worstFrameTime, collections, allocatedKilobytes });
+}
+
+function openDatabase() {
+    if (database === null) {
+        database = new Promise((resolve, reject) => {
+            const request = indexedDB.open('GeneralPlus.Emulator', 1);
+            request.onupgradeneeded = () => request.result.createObjectStore('saves');
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+    }
+    return database;
+}
+
+// A save container as base64, or null when there is none.
+async function loadSave(key) {
+    const db = await openDatabase();
+    const bytes = await new Promise((resolve, reject) => {
+        const request = db.transaction('saves', 'readonly').objectStore('saves').get(key);
+        request.onsuccess = () => resolve(request.result ?? null);
+        request.onerror = () => reject(request.error);
+    });
+    if (bytes === null) {
+        return null;
+    }
+    let text = '';
+    for (let offset = 0; offset < bytes.length; offset += 32768) {
+        text += String.fromCharCode(...bytes.subarray(offset, offset + 32768));
+    }
+    return btoa(text);
+}
+
+async function storeSave(key, view) {
+    // The view is only valid until the first await.
+    const bytes = view.slice();
+    const db = await openDatabase();
+    await new Promise((resolve, reject) => {
+        const transaction = db.transaction('saves', 'readwrite');
+        transaction.objectStore('saves').put(bytes, key);
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+    });
+}

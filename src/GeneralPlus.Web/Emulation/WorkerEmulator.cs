@@ -1,0 +1,239 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.JavaScript;
+using GeneralPlus.Devices;
+using GeneralPlus.Web.Interop;
+
+namespace GeneralPlus.Web.Emulation;
+
+/// <summary>
+/// Runs the open session in the emulation worker, from the worker's
+/// animation frames: paces emulated frames, applies input, draws to the
+/// worker's canvas, sends audio to the page's audio worklet and saves
+/// periodically.
+/// </summary>
+/// <remarks>
+/// The page's main thread only shows the interface, so a heavy frame delays
+/// neither its input events nor its rendering.
+/// </remarks>
+internal sealed class WorkerEmulator
+{
+    // As the desktop: save every 30 emulated seconds.
+    private const int FramesPerSave = 900;
+    private readonly DeviceProfileCatalog _catalog;
+    private readonly FramePacer _pacer = new();
+    private readonly InputLatch _inputs = new();
+    private uint _appliedInputs;
+    private BrowserSession? _session;
+    private bool _paused;
+    private bool _muted;
+    private bool _stopped;
+    private uint[] _rgba = [];
+    private short[] _audio = [];
+    private int _framesSinceSave;
+    private double _speedStarted = double.NaN;
+    private int _speedFrames;
+    private double _frameTimeTotal;
+    private double _frameTimeWorst;
+    private int _collectionsAtStart;
+    private long _allocatedAtStart;
+
+    public WorkerEmulator(DeviceProfileCatalog catalog)
+    {
+        _catalog = catalog;
+    }
+
+    /// <summary>Open a game, saving the previous one first; returns the status line.</summary>
+    public async Task<string> OpenAsync(byte[] rom)
+    {
+        await SaveAsync();
+        _session?.Close();
+        _session = null;
+        _stopped = false;
+        _inputs.Clear();
+        _appliedInputs = 0;
+        _session = await BrowserSession.OpenAsync(rom, _catalog);
+        _framesSinceSave = 0;
+        _pacer.Reset();
+        _speedStarted = double.NaN;
+        Present();
+        if (!_session.Resumed)
+        {
+            return "Started.";
+        }
+        return _session.AdvancedSeconds > 0
+            ? $"Resumed; the clock advanced {TimeSpan.FromSeconds(_session.AdvancedSeconds):g} for time away."
+            : "Resumed.";
+    }
+
+    public void SetPaused(bool paused)
+    {
+        _paused = paused;
+        _pacer.Reset();
+        _speedStarted = double.NaN;
+    }
+
+    public void SetMuted(bool muted)
+    {
+        _muted = muted;
+    }
+
+    /// <summary>Press or release an input (a HandheldControls index); it applies from the next frame.</summary>
+    public void SetInput(int input, bool down)
+    {
+        if (input is >= 0 and < 32)
+        {
+            _inputs.Set(input, down);
+        }
+    }
+
+    public async Task SaveAsync()
+    {
+        if (_session is null)
+        {
+            return;
+        }
+        try
+        {
+            double blocked = await _session.SaveAsync();
+            _framesSinceSave = 0;
+            WorkerBridge.PostStatus($"Saved at {DateTime.Now:T} ({blocked:F0} ms).");
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or JSException)
+        {
+            WorkerBridge.PostStatus("Saving failed: " + exception.Message);
+        }
+    }
+
+    public void OnAnimationFrame(double now)
+    {
+        if (_session is null || _paused || _stopped || !_pacer.FrameDue(now))
+        {
+            return;
+        }
+        try
+        {
+            long started = Stopwatch.GetTimestamp();
+            ApplyInputs();
+            _session.Machine.RunFrame();
+            _inputs.FrameRan();
+            QueueAudio();
+            Present();
+            RecordFrameTime(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+        }
+        catch (Exception exception)
+        {
+            // An emulation fault stops the session; the page shows the reason.
+            _stopped = true;
+            WorkerBridge.PostStopped(exception.Message);
+            return;
+        }
+        _framesSinceSave++;
+        if (_framesSinceSave >= FramesPerSave)
+        {
+            _framesSinceSave = 0;
+            _ = SaveAsync();
+        }
+        MeasureSpeed(now);
+    }
+
+    /// <summary>Set the buttons whose state changed since the last frame.</summary>
+    private void ApplyInputs()
+    {
+        uint state = _inputs.FrameState;
+        uint changed = state ^ _appliedInputs;
+        HandheldControls controls = _session!.Controls;
+        for (int input = 0; changed != 0; input++, changed >>= 1)
+        {
+            if ((changed & 1) != 0)
+            {
+                controls.SetButton(_session.Machine, input, (state & (1u << input)) != 0);
+            }
+        }
+        _appliedInputs = state;
+    }
+
+    private void RecordFrameTime(double milliseconds)
+    {
+        _frameTimeTotal += milliseconds;
+        _frameTimeWorst = Math.Max(_frameTimeWorst, milliseconds);
+    }
+
+    /// <summary>Send the frame rate, frame times and collections to the page once a second.</summary>
+    private void MeasureSpeed(double now)
+    {
+        if (double.IsNaN(_speedStarted))
+        {
+            StartMeasurement(now);
+            return;
+        }
+        _speedFrames++;
+        double elapsed = now - _speedStarted;
+        if (elapsed >= 1000)
+        {
+            double seconds = elapsed / 1000;
+            WorkerBridge.PostStats(
+                _speedFrames / seconds,
+                _frameTimeTotal / _speedFrames,
+                _frameTimeWorst,
+                GC.CollectionCount(0) - _collectionsAtStart,
+                (GC.GetAllocatedBytesForCurrentThread() - _allocatedAtStart) / 1024.0 / seconds);
+            StartMeasurement(now);
+        }
+    }
+
+    private void StartMeasurement(double now)
+    {
+        _speedStarted = now;
+        _speedFrames = 0;
+        _frameTimeTotal = 0;
+        _frameTimeWorst = 0;
+        _collectionsAtStart = GC.CollectionCount(0);
+        _allocatedAtStart = GC.GetAllocatedBytesForCurrentThread();
+    }
+
+    /// <summary>
+    /// Send the frame's audio as one channel, mixed as the desktop's centred
+    /// mono (AudioOutput.CenterMono); the browser plays it in both ears.
+    /// </summary>
+    /// <remarks>Boards often drive one channel only, which would play in one ear.</remarks>
+    private void QueueAudio()
+    {
+        ReadOnlySpan<short> stereo = CollectionsMarshal.AsSpan(_session!.Machine.Audio);
+        int frames = stereo.Length / 2;
+        if (_muted || frames == 0)
+        {
+            return;
+        }
+        if (_audio.Length < frames)
+        {
+            _audio = new short[frames];
+        }
+        Span<short> mono = _audio.AsSpan(0, frames);
+        for (int frame = 0; frame < frames; frame++)
+        {
+            mono[frame] = (short)Math.Clamp(stereo[2 * frame] + stereo[2 * frame + 1], short.MinValue, short.MaxValue);
+        }
+        WorkerBridge.QueueAudio(MemoryMarshal.AsBytes(mono));
+    }
+
+    /// <summary>Convert the machine's ARGB pixels to the canvas's RGBA bytes and draw them.</summary>
+    private void Present()
+    {
+        var machine = _session!.Machine;
+        uint[] pixels = machine.Pixels;
+        int count = machine.PixelWidth * machine.PixelHeight;
+        if (_rgba.Length != count)
+        {
+            _rgba = new uint[count];
+        }
+        for (int index = 0; index < count; index++)
+        {
+            // Little-endian RGBA bytes read as a word are 0xAABBGGRR.
+            uint pixel = pixels[index];
+            _rgba[index] = (pixel & 0xff00ff00) | ((pixel >> 16) & 0xff) | ((pixel & 0xff) << 16);
+        }
+        WorkerBridge.DrawFrame(MemoryMarshal.AsBytes(_rgba.AsSpan()), machine.PixelWidth, machine.PixelHeight);
+    }
+}

@@ -51,7 +51,7 @@ internal sealed class BrowserSession
         string gamePath = Path.Combine(GameDirectory, key[5..] + ".bin");
         string savePath = Path.Combine(SaveDirectory, key[5..] + ".sav");
         await File.WriteAllBytesAsync(gamePath, rom);
-        string? stored = await BrowserBridge.LoadSave(key);
+        string? stored = await WorkerBridge.LoadSave(key);
         if (stored is null)
         {
             File.Delete(savePath);
@@ -89,7 +89,7 @@ internal sealed class BrowserSession
         Session.SaveSession(HostSeconds());
         byte[] container = File.ReadAllBytes(_savePath);
         double blocked = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-        await BrowserBridge.StoreSave(_key, container);
+        await WorkerBridge.StoreSave(_key, container);
         return blocked;
     }
 
