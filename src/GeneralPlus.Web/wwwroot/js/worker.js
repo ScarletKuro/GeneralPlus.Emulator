@@ -59,7 +59,8 @@ async function start({ dotnetUrl, canvas, profileNames, profileTexts }) {
 }
 
 // Dedicated workers with an OffscreenCanvas get animation frames, timed to
-// the display as on the page.
+// the display as on the page. A timer-driven loop, which does not wait for
+// refreshes, measured the same frame gaps in Edge.
 function onAnimationFrame(now) {
     callbacks.Frame(now);
     self.requestAnimationFrame(onAnimationFrame);
@@ -131,8 +132,8 @@ function postStopped(reason) {
     self.postMessage({ type: 'stopped', reason });
 }
 
-function postStats(framesPerSecond, averageFrameTime, worstFrameTime, collections, allocatedKilobytes) {
-    self.postMessage({ type: 'stats', framesPerSecond, averageFrameTime, worstFrameTime, collections, allocatedKilobytes });
+function postStats(framesPerSecond, averageFrameTime, worstFrameTime, worstGap, collections, allocatedKilobytes) {
+    self.postMessage({ type: 'stats', framesPerSecond, averageFrameTime, worstFrameTime, worstGap, collections, allocatedKilobytes });
 }
 
 function openDatabase() {

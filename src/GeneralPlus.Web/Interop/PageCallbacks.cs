@@ -27,9 +27,9 @@ internal static partial class PageCallbacks
     }
 
     [JSExport]
-    public static void Stats(double framesPerSecond, double averageFrameTime, double worstFrameTime, int collections,
+    public static void Stats(double framesPerSecond, double averageFrameTime, double worstFrameTime, double worstGap, int collections,
         double allocatedKilobytes)
     {
-        Host?.OnStats(framesPerSecond, averageFrameTime, worstFrameTime, collections, allocatedKilobytes);
+        Host?.OnStats(framesPerSecond, averageFrameTime, worstFrameTime, worstGap, collections, allocatedKilobytes);
     }
 }

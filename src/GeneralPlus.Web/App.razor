@@ -33,7 +33,7 @@
         <canvas id="screen" width="320" height="240"></canvas>
         @if (_showFps && _client.Controls is not null)
         {
-            <span class="fps">@($"{_client.FramesPerSecond:F1} fps · {_client.AverageFrameTime:F1} ms avg · {_client.WorstFrameTime:F1} ms worst · GC {_client.Collections} · {_client.AllocatedKilobytes:F0} KB/s")</span>
+            <span class="fps">@($"{_client.FramesPerSecond:F1} fps · {_client.AverageFrameTime:F1} ms avg · {_client.WorstFrameTime:F1} ms worst · {_client.WorstGap:F0} ms gap · GC {_client.Collections} · {_client.AllocatedKilobytes:F0} KB/s")</span>
         }
     </section>
 

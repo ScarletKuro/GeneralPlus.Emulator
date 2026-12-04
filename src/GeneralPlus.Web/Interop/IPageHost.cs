@@ -14,6 +14,6 @@ internal interface IPageHost
     void OnStopped(string reason);
 
     /// <summary>The last second's frame rate, frame times and garbage-collection figures from the worker.</summary>
-    void OnStats(double framesPerSecond, double averageFrameTime, double worstFrameTime, int collections,
+    void OnStats(double framesPerSecond, double averageFrameTime, double worstFrameTime, double worstGap, int collections,
         double allocatedKilobytes);
 }

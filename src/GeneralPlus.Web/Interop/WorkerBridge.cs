@@ -40,6 +40,6 @@ internal static partial class WorkerBridge
 
     /// <summary>The last second's frame rate, frame times and garbage-collection figures.</summary>
     [JSImport("postStats", Module)]
-    public static partial void PostStats(double framesPerSecond, double averageFrameTime, double worstFrameTime,
+    public static partial void PostStats(double framesPerSecond, double averageFrameTime, double worstFrameTime, double worstGap,
         int collections, double allocatedKilobytes);
 }

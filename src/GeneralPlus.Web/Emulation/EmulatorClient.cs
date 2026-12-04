@@ -38,6 +38,13 @@ internal sealed class EmulatorClient : IPageHost
     /// <summary>The slowest frame of the last second, which the frame rate hides.</summary>
     public double WorstFrameTime { get; private set; }
 
+    /// <summary>
+    /// The longest time between the starts of two emulated frames in the last
+    /// second; 33.3 ms when frames keep time. Longer gaps show as judder and
+    /// late input.
+    /// </summary>
+    public double WorstGap { get; private set; }
+
     /// <summary>Garbage collections in the worker in the last second; each pauses a frame.</summary>
     public int Collections { get; private set; }
 
@@ -161,12 +168,13 @@ internal sealed class EmulatorClient : IPageHost
         Changed?.Invoke();
     }
 
-    void IPageHost.OnStats(double framesPerSecond, double averageFrameTime, double worstFrameTime, int collections,
+    void IPageHost.OnStats(double framesPerSecond, double averageFrameTime, double worstFrameTime, double worstGap, int collections,
         double allocatedKilobytes)
     {
         FramesPerSecond = framesPerSecond;
         AverageFrameTime = averageFrameTime;
         WorstFrameTime = worstFrameTime;
+        WorstGap = worstGap;
         Collections = collections;
         AllocatedKilobytes = allocatedKilobytes;
         Changed?.Invoke();

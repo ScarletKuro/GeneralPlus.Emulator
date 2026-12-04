@@ -38,6 +38,9 @@ internal sealed class WorkerEmulator
     private int _speedFrames;
     private double _frameTimeTotal;
     private double _frameTimeWorst;
+    // When the last frame started; NaN after a pause or a new game.
+    private double _lastFrameAt = double.NaN;
+    private double _gapWorst;
     private int _collectionsAtStart;
     private long _allocatedAtStart;
 
@@ -96,6 +99,7 @@ internal sealed class WorkerEmulator
         _framesSinceSave = 0;
         _pacer.Reset();
         _speedStarted = double.NaN;
+        _lastFrameAt = double.NaN;
         Present();
     }
 
@@ -115,6 +119,7 @@ internal sealed class WorkerEmulator
         _paused = paused;
         _pacer.Reset();
         _speedStarted = double.NaN;
+        _lastFrameAt = double.NaN;
     }
 
     public void SetMuted(bool muted)
@@ -157,6 +162,11 @@ internal sealed class WorkerEmulator
         }
         try
         {
+            if (!double.IsNaN(_lastFrameAt))
+            {
+                _gapWorst = Math.Max(_gapWorst, now - _lastFrameAt);
+            }
+            _lastFrameAt = now;
             long started = Stopwatch.GetTimestamp();
             ApplyInputs();
             _session.Machine.RunFrame();
@@ -220,6 +230,7 @@ internal sealed class WorkerEmulator
                 _speedFrames / seconds,
                 _frameTimeTotal / _speedFrames,
                 _frameTimeWorst,
+                _gapWorst,
                 GC.CollectionCount(0) - _collectionsAtStart,
                 (GC.GetAllocatedBytesForCurrentThread() - _allocatedAtStart) / 1024.0 / seconds);
             StartMeasurement(now);
@@ -232,6 +243,7 @@ internal sealed class WorkerEmulator
         _speedFrames = 0;
         _frameTimeTotal = 0;
         _frameTimeWorst = 0;
+        _gapWorst = 0;
         _collectionsAtStart = GC.CollectionCount(0);
         _allocatedAtStart = GC.GetAllocatedBytesForCurrentThread();
     }

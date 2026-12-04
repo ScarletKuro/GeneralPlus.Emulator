@@ -88,7 +88,7 @@ function onWorkerMessage(event) {
             callbacks.Stopped(message.reason);
             break;
         case 'stats':
-            callbacks.Stats(message.framesPerSecond, message.averageFrameTime, message.worstFrameTime,
+            callbacks.Stats(message.framesPerSecond, message.averageFrameTime, message.worstFrameTime, message.worstGap,
                 message.collections, message.allocatedKilobytes);
             break;
     }
