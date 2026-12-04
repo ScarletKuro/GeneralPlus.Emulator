@@ -28,7 +28,7 @@
         <canvas id="screen" width="320" height="240"></canvas>
         @if (_showFps && _runner.Session is not null)
         {
-            <span class="fps">@($"{_runner.FramesPerSecond:F1} fps · {_runner.AverageFrameTime:F1} ms avg · {_runner.WorstFrameTime:F1} ms worst")</span>
+            <span class="fps">@($"{_runner.FramesPerSecond:F1} fps · {_runner.AverageFrameTime:F1} ms avg · {_runner.WorstFrameTime:F1} ms worst · GC {_runner.Collections} · {_runner.AllocatedKilobytes:F0} KB/s")</span>
         }
     </section>
 

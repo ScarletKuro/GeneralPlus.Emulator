@@ -29,6 +29,8 @@ internal sealed class EmulatorRunner : IBrowserHost
     private double _speedStarted = double.NaN;
     private int _speedFrames;
     private double _frameTimeTotal;
+    private int _collectionsAtStart;
+    private long _allocatedAtStart;
     private double _frameTimeWorst;
 
     /// <summary>Raised when status shown on the page changes.</summary>
@@ -57,6 +59,12 @@ internal sealed class EmulatorRunner : IBrowserHost
     /// slow frame, so it shows hitches the frame rate hides.
     /// </summary>
     public double WorstFrameTime { get; private set; }
+    /// <summary>Garbage collections in the last second; each pauses a frame.</summary>
+    public int Collections { get; private set; }
+
+    /// <summary>Kilobytes allocated per second on the page thread, which drives collections.</summary>
+    public double AllocatedKilobytes { get; private set; }
+
 
     public string? Error { get; private set; }
 
@@ -221,6 +229,8 @@ internal sealed class EmulatorRunner : IBrowserHost
             FramesPerSecond = _speedFrames / (elapsed / 1000);
             AverageFrameTime = _frameTimeTotal / _speedFrames;
             WorstFrameTime = _frameTimeWorst;
+            Collections = GC.CollectionCount(0) - _collectionsAtStart;
+            AllocatedKilobytes = (GC.GetAllocatedBytesForCurrentThread() - _allocatedAtStart) / 1024.0 / (elapsed / 1000);
             StartMeasurement(now);
             Changed?.Invoke();
         }
@@ -232,6 +242,8 @@ internal sealed class EmulatorRunner : IBrowserHost
         _speedFrames = 0;
         _frameTimeTotal = 0;
         _frameTimeWorst = 0;
+        _collectionsAtStart = GC.CollectionCount(0);
+        _allocatedAtStart = GC.GetAllocatedBytesForCurrentThread();
     }
 
     /// <summary>Queue the frame's audio, mixed to centred mono as the desktop does by default.</summary>
