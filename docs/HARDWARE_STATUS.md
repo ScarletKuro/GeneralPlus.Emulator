@@ -15,6 +15,7 @@ Sources, in the order this project trusts them: the GPL95101UA datasheet and `GP
 | Interrupts | `GPL951_Body.h`, MAME | Synthetic tests; whole-ROM traces | Entry costs 4 cycles (nested IRQ 5) from the timing model; not measured |
 | Timers and timebases | `GPL951_Body.h`, MAME | Batched versus per-instruction tests; whole-ROM traces | Timer sources follow the selected system clock; crystal timebases follow elapsed time |
 | Event scheduling and loop fast-forward | Exact by construction: peripheral state changes only at edges and register writes | Batched versus stepped execution tests; bit-identical whole-ROM traces | None known: these are not approximations of the hardware |
+| Block execution | Exact by construction: pre-decoded runs of read-only code with timing resolved at decode; a block leaves at bus accesses, taken jumps, unpredicted returns and wherever an event or interrupt could fall | Randomized block versus instruction-by-instruction differential tests; per-opcode access tests; bit-identical whole-ROM traces | None known: not an approximation of the hardware |
 | CPU WAIT, HALT and sleep | `GPL951_Body.h` keys | Firmware power and wake tests | — |
 | Display timing | Provisional | Firmware runs and polls blanking correctly | 30 Hz frame and a blank over the final 10% of the frame are provisional; TFT pixel-clock and porch registers are not decoded |
 | PPU rendering | MAME SPG2xx/GPL951xx renderer | C++ video fixture (446 scenes and scanlines, RGB555 tables); traces hash frames | — |
