@@ -120,4 +120,36 @@ public sealed class WaitTests
         machine.Cpu.State.EnableIrq = 1;
         machine.Cpu.State.Registers[0] = 0x1000;
     }
+
+    /// <summary>
+    /// Stepping a sleeping machine advances idle time in slices, and must end
+    /// each frame exactly where running it does: an idle slice that crossed
+    /// the frame boundary would complete the frame late.
+    /// </summary>
+    [Fact]
+    public void SteppingWhileAsleepEndsFramesWhereRunningDoes()
+    {
+        var stepped = SyntheticMachine.Create();
+        var running = SyntheticMachine.Create();
+        // Fall asleep off a 1000-tick boundary, as firmware does after running
+        // code: idle slices then end short of the frame boundary.
+        stepped.Advance(123);
+        running.Advance(123);
+        stepped.Bus.Write(0x780d, 0x500a);
+        running.Bus.Write(0x780d, 0x500a);
+
+        for (ulong frame = 1; frame <= 2; frame++)
+        {
+            while (stepped.Frames < frame)
+            {
+                stepped.StepInstruction();
+            }
+            running.RunFrame();
+
+            Assert.True(stepped.Sleeping);
+            Assert.Equal(frame * Gpl951xx.FrameCycles, stepped.Cycles);
+            Assert.Equal(running.Cycles, stepped.Cycles);
+            Assert.Equal(running.CreateCheckpoint(), stepped.CreateCheckpoint());
+        }
+    }
 }
