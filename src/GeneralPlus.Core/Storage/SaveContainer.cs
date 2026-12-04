@@ -73,7 +73,7 @@ internal static class SaveContainer
         writer.Write(checked((int)payload.Length));
         writer.Write(sourceHash.IsEmpty ? SHA256.HashData(original) : sourceHash);
         writer.Flush();
-        using (var compressed = new DeflateStream(output, CompressionLevel.SmallestSize, leaveOpen: true))
+        using (var compressed = new DeflateStream(output, CompressionLevel.Optimal, leaveOpen: true))
         {
             payload.Position = 0;
             payload.CopyTo(compressed);

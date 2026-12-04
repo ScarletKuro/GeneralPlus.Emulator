@@ -117,9 +117,9 @@ internal sealed class EmulatorRunner : IBrowserHost
         }
         try
         {
-            await Session.SaveAsync();
+            double blocked = await Session.SaveAsync();
             _framesSinceSave = 0;
-            Status = $"Saved at {DateTime.Now:T}.";
+            Status = $"Saved at {DateTime.Now:T} ({blocked:F0} ms).";
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or JSException)
         {

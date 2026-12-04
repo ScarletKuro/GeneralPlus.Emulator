@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics;
 using System.Security.Cryptography;
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Core.Storage;
@@ -67,12 +68,19 @@ internal sealed class BrowserSession
         return browser;
     }
 
-    /// <summary>Write the running session to the in-memory file, then to IndexedDB.</summary>
-    public async Task SaveAsync()
+    /// <summary>
+    /// Write the running session to the in-memory file, then to IndexedDB.
+    /// Returns the milliseconds it blocked the page before handing the
+    /// container to IndexedDB.
+    /// </summary>
+    public async Task<double> SaveAsync()
     {
+        long started = Stopwatch.GetTimestamp();
         Session.SaveSession(HostSeconds());
-        byte[] container = await File.ReadAllBytesAsync(_savePath);
+        byte[] container = File.ReadAllBytes(_savePath);
+        double blocked = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
         await BrowserBridge.StoreSave(_key, container);
+        return blocked;
     }
 
     private void Restore()
