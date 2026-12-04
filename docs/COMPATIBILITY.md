@@ -52,17 +52,19 @@ Use the arrow keys or drag the on-screen joystick for directions. X is Start/Pau
 | Spy Hunter | Action (C13) | Start | Action 2 (C14) |
 | Tetris | Rotate counterclockwise | Start/Pause | Rotate clockwise |
 
-Tetris uses a menu: select New Game and confirm with Start. Left/right move the piece, Down soft drops and Up hard drops. Its two physical rotation buttons are documented in the [Basic Fun instructions](https://www.basicfun.com/wp-content/uploads/2025/06/09686_1L_IM.pdf). Firmware input tracing and gameplay comparisons identify their contacts as C13/C14; C3 is an output, so the former generic action mapping could not rotate. Spy Hunter also masks out C3 and uses C13/C14; its action labels remain generic pending a verified manual for that revision. The other titles also need their normal title/start sequence; an opening logo or instruction screen is not yet active gameplay.
+Every title needs its normal title and start sequence: an opening logo or instruction screen is not yet gameplay.
 
-Dig Dug uses the same documented CPU timing and firmware-controlled clocks as every other ROM. Its former per-profile speed workaround has been removed. The inherited older instruction costs made sprite preparation overrun the interval between display interrupts and prevented foreground input processing. Movement/digging and Tetris rotation checks compare actual input against no-input playback from the same checkpoint in both BIOS modes. Chip-specific cache/SPI latency and exact panel timing remain unverified; see [the reference audit](REFERENCE_AUDIT.md).
+Tetris uses a menu: select New Game and confirm with Start. Left/right move the piece, Down soft drops and Up hard drops. Its two rotation buttons, documented in the [Basic Fun instructions](https://www.basicfun.com/wp-content/uploads/2025/06/09686_1L_IM.pdf), are wired to C13/C14, as firmware input tracing shows; C3 is an output. Spy Hunter also reads C13/C14; its action labels stay generic until a manual for that revision is verified.
+
+Dig Dug turns only on its 16-pixel grid. A turn pressed just after a grid point first continues to the next one, about a third of a second later. That is the game's own movement, not input lag.
 
 The six profile hashes match MAME's [GPL951xx driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp). Their SPI images use word scrambling, decoded automatically without modifying the source file. The boards have 320×240 displays, active-high port C controls and GigaDevice flash identification. Tetris drives an external I80 LCD controller through CPU register writes instead of the usual tile/sprite output.
 
-Startup, audio output and exact save/resume restoration have been exercised in both BIOS modes on the listed revisions. Follow-up gameplay checks compare Dig Dug movement/digging and both Tetris rotations against no-input playback from the same checkpoint in each mode. These are bounded checks, not complete-game walkthroughs; title or attract-mode animation alone does not establish working gameplay controls. Audio accuracy and optional peripherals remain subject to the limitations above.
+Startup, audio output and exact save/resume have been exercised in both BIOS modes on the listed revisions. Gameplay checks compare Dig Dug movement and digging and both Tetris rotations against no-input playback from the same checkpoint. These are bounded checks, not complete-game walkthroughs. Instruction cache and SPI latency and exact panel timing are not modelled; see [hardware model status](HARDWARE_STATUS.md).
 
 ### Additional handhelds
 
-The additional handheld fingerprints also match the GPL951xx MAME driver. They have separate board profiles; sharing the default profile gives incorrect input levels or missing controls. These checks are separate from the arcade gameplay checks above:
+The additional handheld fingerprints also match the GPL951xx MAME driver. They have separate board profiles; sharing the default profile gives incorrect input levels or missing controls.
 
 | Software | Bounded checks in both BIOS modes |
 | --- | --- |
