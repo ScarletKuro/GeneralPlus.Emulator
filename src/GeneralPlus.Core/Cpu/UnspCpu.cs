@@ -4,6 +4,7 @@
 // See LICENSE and THIRD_PARTY_NOTICES.md at the repository root.
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 namespace GeneralPlus.Core.Cpu;
 
 public sealed partial class UnspCpu
@@ -70,7 +71,27 @@ public sealed partial class UnspCpu
 
     private CpuState _state;
     // The register file of State, held directly for the hot execution paths.
+    // CpuState always allocates its 16 entries.
     private uint[] _registers;
+
+    /// <summary>A register of the register file, without a bounds check.</summary>
+    /// <remarks>
+    /// Indexes are REG_ constants and 3- or 4-bit opcode fields, all below the
+    /// 16 entries. The desktop JIT drops most array bounds checks by itself;
+    /// the browser's AOT compiler keeps one at every register access.
+    /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private ref uint RegisterAt(int index)
+    {
+        return ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(_registers), index);
+    }
+
+    /// <inheritdoc cref="RegisterAt(int)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private ref uint RegisterAt(uint index)
+    {
+        return ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(_registers), (nint)index);
+    }
 
     public UnspCpu(ICpuBus bus)
     {
@@ -82,7 +103,7 @@ public sealed partial class UnspCpu
     }
 
     /// <summary>The program counter held in the PC register and the SR code-segment bits.</summary>
-    private uint RegisterProgramCounter => ((_registers[REG_SR] & 63) << 16) | _registers[REG_PC];
+    private uint RegisterProgramCounter => ((RegisterAt(REG_SR) & 63) << 16) | RegisterAt(REG_PC);
 
     /// <summary>Address of the most recently executed instruction.</summary>
     internal uint InstructionAddress { get; private set; }
@@ -95,8 +116,8 @@ public sealed partial class UnspCpu
 
     private void SetRegisterProgramCounter(uint value)
     {
-        _registers[REG_PC] = value & 65535;
-        _registers[REG_SR] = (_registers[REG_SR] & 0xffc0) | ((value >> 16) & 63);
+        RegisterAt(REG_PC) = value & 65535;
+        RegisterAt(REG_SR) = (RegisterAt(REG_SR) & 0xffc0) | ((value >> 16) & 63);
     }
 
     private void add_lpc(int n)
@@ -111,7 +132,7 @@ public sealed partial class UnspCpu
 
     private uint LongRegister(int r)
     {
-        return ((_registers[REG_SR] << 6) & 0x3f0000) | _registers[r];
+        return ((RegisterAt(REG_SR) << 6) & 0x3f0000) | RegisterAt(r);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -241,7 +262,7 @@ public sealed partial class UnspCpu
         uint sign = carry ^ Bit(r0 ^ r1, 15);
         uint negative = Bit(value, 15);
         uint zero = (ushort)value == 0 ? 1u : 0u;
-        _registers[REG_SR] = (_registers[REG_SR] & ~(UNSP_N | UNSP_Z | UNSP_S | UNSP_C))
+        RegisterAt(REG_SR) = (RegisterAt(REG_SR) & ~(UNSP_N | UNSP_Z | UNSP_S | UNSP_C))
             | (negative << UNSP_N_SHIFT)
             | (zero << UNSP_Z_SHIFT)
             | (sign << UNSP_S_SHIFT)
@@ -252,7 +273,7 @@ public sealed partial class UnspCpu
     {
         uint negative = Bit(value, 15);
         uint zero = (ushort)value == 0 ? 1u : 0u;
-        _registers[REG_SR] = (_registers[REG_SR] & ~(UNSP_N | UNSP_Z))
+        RegisterAt(REG_SR) = (RegisterAt(REG_SR) & ~(UNSP_N | UNSP_Z))
             | (negative << UNSP_N_SHIFT)
             | (zero << UNSP_Z_SHIFT);
     }
@@ -276,15 +297,15 @@ public sealed partial class UnspCpu
             return;
         }
 
-        standard_irq_callback(UNSP_FIQ_LINE, _registers[REG_PC]);
+        standard_irq_callback(UNSP_FIQ_LINE, RegisterAt(REG_PC));
         _interruptCycles += 4;
         ClearPipeline();
         State.Fiq = 1;
 
-        Push(_registers[REG_PC], ref _registers[REG_SP]);
-        Push(_registers[REG_SR], ref _registers[REG_SP]);
-        _registers[REG_PC] = Read16(VectorBase + 0x06);
-        _registers[REG_SR] = 0;
+        Push(RegisterAt(REG_PC), ref RegisterAt(REG_SP));
+        Push(RegisterAt(REG_SR), ref RegisterAt(REG_SP));
+        RegisterAt(REG_PC) = Read16(VectorBase + 0x06);
+        RegisterAt(REG_SR) = 0;
     }
 
     private void trigger_irq(int line)
@@ -295,16 +316,16 @@ public sealed partial class UnspCpu
             return;
         }
 
-        standard_irq_callback(UNSP_IRQ0_LINE + line, _registers[REG_PC]);
+        standard_irq_callback(UNSP_IRQ0_LINE + line, RegisterAt(REG_PC));
         _interruptCycles += State.NestedInterrupts != 0 ? 5 : 4;
         ClearPipeline();
         State.Irq = 1;
 
-        Push(_registers[REG_PC], ref _registers[REG_SP]);
-        Push(_registers[REG_SR], ref _registers[REG_SP]);
+        Push(RegisterAt(REG_PC), ref RegisterAt(REG_SP));
+        Push(RegisterAt(REG_SR), ref RegisterAt(REG_SP));
         if ((State.NestedInterrupts) != 0)
         {
-            Push(get_fr(), ref _registers[REG_SP]);
+            Push(get_fr(), ref RegisterAt(REG_SP));
         }
 
         if ((State.NestedInterrupts) != 0)
@@ -312,8 +333,8 @@ public sealed partial class UnspCpu
             State.Priority = (uint)(line);
         }
 
-        _registers[REG_PC] = Read16(VectorBase + 0x08 + line);
-        _registers[REG_SR] = 0;
+        RegisterAt(REG_PC) = Read16(VectorBase + 0x08 + line);
+        RegisterAt(REG_SR) = 0;
     }
 
     private void check_irqs()
@@ -376,13 +397,13 @@ public sealed partial class UnspCpu
 
     private ushort get_ds()
     {
-        return (ushort)((_registers[REG_SR] >> 10) & 0x3f);
+        return (ushort)((RegisterAt(REG_SR) >> 10) & 0x3f);
     }
 
     private void set_ds(ushort ds)
     {
-        _registers[REG_SR] &= 0x03ff;
-        _registers[REG_SR] = (uint)(_registers[REG_SR] | ((uint)(ds & 0x3f) << 10));
+        RegisterAt(REG_SR) &= 0x03ff;
+        RegisterAt(REG_SR) = (uint)(RegisterAt(REG_SR) | ((uint)(ds & 0x3f) << 10));
     }
 
     private void set_fr(ushort fr)
@@ -392,10 +413,10 @@ public sealed partial class UnspCpu
         State.Bank = Bit(fr, 13);
         if (State.Bank != old_bank)
         {
-            (_registers[REG_R1], State.SecondaryBank[REG_SR1]) = (State.SecondaryBank[REG_SR1], _registers[REG_R1]);
-            (_registers[REG_R2], State.SecondaryBank[REG_SR2]) = (State.SecondaryBank[REG_SR2], _registers[REG_R2]);
-            (_registers[REG_R3], State.SecondaryBank[REG_SR3]) = (State.SecondaryBank[REG_SR3], _registers[REG_R3]);
-            (_registers[REG_R4], State.SecondaryBank[REG_SR4]) = (State.SecondaryBank[REG_SR4], _registers[REG_R4]);
+            (RegisterAt(REG_R1), State.SecondaryBank[REG_SR1]) = (State.SecondaryBank[REG_SR1], RegisterAt(REG_R1));
+            (RegisterAt(REG_R2), State.SecondaryBank[REG_SR2]) = (State.SecondaryBank[REG_SR2], RegisterAt(REG_R2));
+            (RegisterAt(REG_R3), State.SecondaryBank[REG_SR3]) = (State.SecondaryBank[REG_SR3], RegisterAt(REG_R3));
+            (RegisterAt(REG_R4), State.SecondaryBank[REG_SR4]) = (State.SecondaryBank[REG_SR4], RegisterAt(REG_R4));
         }
         State.Fraction = Bit(fr, 12);
         State.FirMove = Bit(fr, 11);
@@ -431,7 +452,7 @@ public sealed partial class UnspCpu
         int stack = op & 7;
         while (count-- != 0)
         {
-            Push(_registers[register--], ref _registers[stack]);
+            Push(RegisterAt(register--), ref RegisterAt(stack));
         }
     }
 
@@ -442,11 +463,11 @@ public sealed partial class UnspCpu
         {
             if ((State.NestedInterrupts) != 0)
             {
-                set_fr(Pop(ref _registers[REG_SP]));
+                set_fr(Pop(ref RegisterAt(REG_SP)));
             }
 
-            _registers[REG_SR] = Pop(ref _registers[REG_SP]);
-            _registers[REG_PC] = Pop(ref _registers[REG_SP]);
+            RegisterAt(REG_SR) = Pop(ref RegisterAt(REG_SP));
+            RegisterAt(REG_PC) = Pop(ref RegisterAt(REG_SP));
 
             if ((State.Fiq) != 0)
             {
@@ -470,7 +491,7 @@ public sealed partial class UnspCpu
         int stack = op & 7;
         while (count-- != 0)
         {
-            _registers[++register] = Pop(ref _registers[stack]);
+            RegisterAt(++register) = Pop(ref RegisterAt(stack));
         }
     }
 
@@ -508,10 +529,10 @@ public sealed partial class UnspCpu
                         r1 = Read16(r2);
                     }
 
-                    _registers[opb] = (ushort)(_registers[opb] - 1);
-                    if (_registers[opb] == 0xffff)
+                    RegisterAt(opb) = (ushort)(RegisterAt(opb) - 1);
+                    if (RegisterAt(opb) == 0xffff)
                     {
-                        _registers[REG_SR] -= 0x0400;
+                        RegisterAt(REG_SR) -= 0x0400;
                     }
 
                     break;
@@ -522,18 +543,18 @@ public sealed partial class UnspCpu
                         r1 = Read16(r2);
                     }
 
-                    _registers[opb] = (ushort)(_registers[opb] + 1);
-                    if (_registers[opb] == 0x0000)
+                    RegisterAt(opb) = (ushort)(RegisterAt(opb) + 1);
+                    if (RegisterAt(opb) == 0x0000)
                     {
-                        _registers[REG_SR] += 0x0400;
+                        RegisterAt(REG_SR) += 0x0400;
                     }
 
                     break;
                 case 3: // r, [<ds:>++r]
-                    _registers[opb] = (ushort)(_registers[opb] + 1);
-                    if (_registers[opb] == 0x0000)
+                    RegisterAt(opb) = (ushort)(RegisterAt(opb) + 1);
+                    if (RegisterAt(opb) == 0x0000)
                     {
-                        _registers[REG_SR] += 0x0400;
+                        RegisterAt(REG_SR) += 0x0400;
                     }
 
                     r2 = LongRegister(opb);
@@ -550,7 +571,7 @@ public sealed partial class UnspCpu
             switch (lsbits)
             {
                 case 0: // r, [r]
-                    r2 = _registers[opb];
+                    r2 = RegisterAt(opb);
                     if (op0 != 0x0d)
                     {
                         r1 = Read16(r2);
@@ -558,26 +579,26 @@ public sealed partial class UnspCpu
 
                     break;
                 case 1: // r, [r--]
-                    r2 = _registers[opb];
+                    r2 = RegisterAt(opb);
                     if (op0 != 0x0d)
                     {
                         r1 = Read16(r2);
                     }
 
-                    _registers[opb] = (ushort)(_registers[opb] - 1);
+                    RegisterAt(opb) = (ushort)(RegisterAt(opb) - 1);
                     break;
                 case 2: // r, [r++]
-                    r2 = _registers[opb];
+                    r2 = RegisterAt(opb);
                     if (op0 != 0x0d)
                     {
                         r1 = Read16(r2);
                     }
 
-                    _registers[opb] = (ushort)(_registers[opb] + 1);
+                    RegisterAt(opb) = (ushort)(RegisterAt(opb) + 1);
                     break;
                 case 3: // r, [++r]
-                    _registers[opb] = (ushort)(_registers[opb] + 1);
-                    r2 = _registers[opb];
+                    RegisterAt(opb) = (ushort)(RegisterAt(opb) + 1);
+                    r2 = RegisterAt(opb);
                     if (op0 != 0x0d)
                     {
                         r1 = Read16(r2);
@@ -618,13 +639,13 @@ public sealed partial class UnspCpu
 
         // At this point, we should be dealing solely with ALU ops.
 
-        r0 = (ushort)(_registers[opa]);
+        r0 = (ushort)(RegisterAt(opa));
 
         switch (op1)
         {
             case 0x00: // r, [bp+imm6]
 
-                r2 = (ushort)(_registers[REG_BP] + (op & 0x3f));
+                r2 = (ushort)(RegisterAt(REG_BP) + (op & 0x3f));
                 if (op0 != 0x0d)
                 {
                     r1 = Read16(r2);
@@ -646,19 +667,19 @@ public sealed partial class UnspCpu
                 {
                     case 0x00: // r
 
-                        r1 = (ushort)(_registers[opb]);
+                        r1 = (ushort)(RegisterAt(opb));
                         break;
 
                     case 0x01: // imm16
 
-                        r0 = (ushort)(_registers[opb]);
+                        r0 = (ushort)(RegisterAt(opb));
                         r1 = ReadInstructionWord();
                         add_lpc(1);
                         break;
 
                     case 0x02: // [imm16]
 
-                        r0 = (ushort)(_registers[opb]);
+                        r0 = (ushort)(RegisterAt(opb));
                         r2 = ReadInstructionWord();
                         add_lpc(1);
 
@@ -671,7 +692,7 @@ public sealed partial class UnspCpu
                     case 0x03: // store [imm16], r
 
                         r1 = r0;
-                        r0 = (ushort)(_registers[opb]);
+                        r0 = (ushort)(RegisterAt(opb));
                         r2 = ReadInstructionWord();
                         add_lpc(1);
                         // additional special case 'if (op1 == 0x04 && opn == 0x03)' write logic below
@@ -680,7 +701,7 @@ public sealed partial class UnspCpu
                     default: // Shifted ops
                         {
 
-                            uint shift = (_registers[opb] << 4) | ShiftContext;
+                            uint shift = (RegisterAt(opb) << 4) | ShiftContext;
                             if ((shift & 0x80000) != 0)
                             {
                                 shift |= 0xf00000;
@@ -698,13 +719,13 @@ public sealed partial class UnspCpu
 
                 if ((opn & 4) != 0) // Shift right
                 {
-                    uint shift = ((_registers[opb] << 4) | ShiftContext) >> (opn - 3);
+                    uint shift = ((RegisterAt(opb) << 4) | ShiftContext) >> (opn - 3);
                     ShiftContext = shift & 0x0f;
                     r1 = (ushort)(shift >> 4);
                 }
                 else // Shift left
                 {
-                    uint shift = ((ShiftContext << 16) | _registers[opb]) << (opn + 1);
+                    uint shift = ((ShiftContext << 16) | RegisterAt(opb)) << (opn + 1);
                     ShiftContext = (shift >> 16) & 0x0f;
                     r1 = (ushort)shift;
                 }
@@ -713,7 +734,7 @@ public sealed partial class UnspCpu
             case 0x06: // Rotated ops
                 {
 
-                    uint shift = (((ShiftContext << 16) | _registers[opb]) << 4) | ShiftContext;
+                    uint shift = (((ShiftContext << 16) | RegisterAt(opb)) << 4) | ShiftContext;
                     if ((opn & 4) != 0) // Rotate right
                     {
                         shift >>= (opn - 3);
@@ -748,7 +769,7 @@ public sealed partial class UnspCpu
             }
             else
             {
-                _registers[opa] = (ushort)lres;
+                RegisterAt(opa) = (ushort)lres;
             }
         }
     }
@@ -770,7 +791,7 @@ public sealed partial class UnspCpu
                 }
             case 0x01: // Add w/ carry
                 {
-                    uint c = ((_registers[REG_SR] & UNSP_C) != 0) ? 1u : 0u;
+                    uint c = ((RegisterAt(REG_SR) & UNSP_C) != 0) ? 1u : 0u;
                     lres = (uint)(r0 + r1 + c);
                     if (update_flags)
                     {
@@ -789,7 +810,7 @@ public sealed partial class UnspCpu
                 break;
             case 0x03: // Subtract w/ carry
                 {
-                    uint c = ((_registers[REG_SR] & UNSP_C) != 0) ? 1u : 0u;
+                    uint c = ((RegisterAt(REG_SR) & UNSP_C) != 0) ? 1u : 0u;
                     lres = (uint)(r0 + (ushort)(~r1) + c);
                     if (update_flags)
                     {
@@ -935,10 +956,10 @@ public sealed partial class UnspCpu
             byte rd = (byte)((op & 0x0e00) >> 9);
             byte rs = (byte)((op & 0x0007) >> 0);
 
-            byte offset = (byte)((_registers[rs] & 0xf));
+            byte offset = (byte)((RegisterAt(rs) & 0xf));
 
-            _registers[REG_SR] &= ~UNSP_Z;
-            _registers[REG_SR] |= (Bit(_registers[rd], offset) != 0) ? 0 : UNSP_Z;
+            RegisterAt(REG_SR) &= ~UNSP_Z;
+            RegisterAt(REG_SR) |= (Bit(RegisterAt(rd), offset) != 0) ? 0 : UNSP_Z;
 
             switch (bitop)
             {
@@ -946,15 +967,15 @@ public sealed partial class UnspCpu
                     return;
 
                 case 0x01: // setb
-                    _registers[rd] = (uint)(_registers[rd] | ((1u << offset)));
+                    RegisterAt(rd) = (uint)(RegisterAt(rd) | ((1u << offset)));
                     return;
 
                 case 0x02: // clrb
-                    _registers[rd] = (uint)(_registers[rd] & (~(1u << offset)));
+                    RegisterAt(rd) = (uint)(RegisterAt(rd) & (~(1u << offset)));
                     return;
 
                 case 0x03:
-                    _registers[rd] ^= (uint)((1u << offset));
+                    RegisterAt(rd) ^= (uint)((1u << offset));
                     return;
             }
             return;
@@ -965,8 +986,8 @@ public sealed partial class UnspCpu
             byte bitop = (byte)((op & 0x0030) >> 4);
             byte rd = (byte)((op & 0x0e00) >> 9);
             byte offset = (byte)((op & 0x000f) >> 0);
-            _registers[REG_SR] &= ~UNSP_Z;
-            _registers[REG_SR] |= (Bit(_registers[rd], offset) != 0) ? 0 : UNSP_Z;
+            RegisterAt(REG_SR) &= ~UNSP_Z;
+            RegisterAt(REG_SR) |= (Bit(RegisterAt(rd), offset) != 0) ? 0 : UNSP_Z;
 
             switch (bitop)
             {
@@ -974,15 +995,15 @@ public sealed partial class UnspCpu
                     return;
 
                 case 0x01: // setb
-                    _registers[rd] = (uint)(_registers[rd] | ((1u << offset)));
+                    RegisterAt(rd) = (uint)(RegisterAt(rd) | ((1u << offset)));
                     return;
 
                 case 0x02: // clrb
-                    _registers[rd] = (uint)(_registers[rd] & (~(1u << offset)));
+                    RegisterAt(rd) = (uint)(RegisterAt(rd) & (~(1u << offset)));
                     return;
 
                 case 0x03:
-                    _registers[rd] ^= (uint)((1u << offset));
+                    RegisterAt(rd) ^= (uint)((1u << offset));
                     return;
             }
             return;
@@ -993,10 +1014,10 @@ public sealed partial class UnspCpu
             byte bitop = (byte)((op & 0x0030) >> 4);
             byte rd = (byte)((op & 0x0e00) >> 9);
             byte offset = (byte)((op & 0x000f) >> 0);
-            ushort addr = (ushort)(_registers[rd]);
+            ushort addr = (ushort)(RegisterAt(rd));
             ushort orig = Read16(addr);
-            _registers[REG_SR] &= ~UNSP_Z;
-            _registers[REG_SR] |= (Bit(orig, offset) != 0) ? 0 : UNSP_Z;
+            RegisterAt(REG_SR) &= ~UNSP_Z;
+            RegisterAt(REG_SR) |= (Bit(orig, offset) != 0) ? 0 : UNSP_Z;
 
             switch (bitop)
             {
@@ -1023,10 +1044,10 @@ public sealed partial class UnspCpu
             byte bitop = (byte)((op & 0x0030) >> 4);
             byte rd = (byte)((op & 0x0e00) >> 9);
             byte offset = (byte)((op & 0x000f) >> 0);
-            uint addr = (uint)(_registers[rd] | ((uint)get_ds() << 16));
+            uint addr = (uint)(RegisterAt(rd) | ((uint)get_ds() << 16));
             ushort orig = Read16(addr);
-            _registers[REG_SR] &= ~UNSP_Z;
-            _registers[REG_SR] |= (Bit(orig, offset) != 0) ? 0 : UNSP_Z;
+            RegisterAt(REG_SR) &= ~UNSP_Z;
+            RegisterAt(REG_SR) |= (Bit(orig, offset) != 0) ? 0 : UNSP_Z;
 
             switch (bitop)
             {
@@ -1053,11 +1074,11 @@ public sealed partial class UnspCpu
             byte bitop = (byte)((op & 0x0030) >> 4);
             byte rd = (byte)((op & 0x0e00) >> 9);
             byte rs = (byte)((op & 0x0007) >> 0);
-            byte offset = (byte)((_registers[rs] & 0xf));
-            ushort addr = (ushort)(_registers[rd]);
+            byte offset = (byte)((RegisterAt(rs) & 0xf));
+            ushort addr = (ushort)(RegisterAt(rd));
             ushort orig = Read16(addr);
-            _registers[REG_SR] &= ~UNSP_Z;
-            _registers[REG_SR] |= (Bit(orig, offset) != 0) ? 0 : UNSP_Z;
+            RegisterAt(REG_SR) &= ~UNSP_Z;
+            RegisterAt(REG_SR) |= (Bit(orig, offset) != 0) ? 0 : UNSP_Z;
 
             switch (bitop)
             {
@@ -1084,11 +1105,11 @@ public sealed partial class UnspCpu
             byte bitop = (byte)((op & 0x0030) >> 4);
             byte rd = (byte)((op & 0x0e00) >> 9);
             byte rs = (byte)((op & 0x0007) >> 0);
-            byte offset = (byte)((_registers[rs] & 0xf));
-            uint addr = (uint)(_registers[rd] | ((uint)get_ds() << 16));
+            byte offset = (byte)((RegisterAt(rs) & 0xf));
+            uint addr = (uint)(RegisterAt(rd) | ((uint)get_ds() << 16));
             ushort orig = Read16(addr);
-            _registers[REG_SR] &= ~UNSP_Z;
-            _registers[REG_SR] |= (Bit(orig, offset) != 0) ? 0 : UNSP_Z;
+            RegisterAt(REG_SR) &= ~UNSP_Z;
+            RegisterAt(REG_SR) |= (Bit(orig, offset) != 0) ? 0 : UNSP_Z;
 
             switch (bitop)
             {
@@ -1121,9 +1142,9 @@ public sealed partial class UnspCpu
             ushort opa = (ushort)((op >> 9) & 7);
             ushort opb = (ushort)(op & 7);
 
-            lres = _registers[opa] * _registers[opb];
-            _registers[REG_R4] = lres >> 16;
-            _registers[REG_R3] = (ushort)lres;
+            lres = RegisterAt(opa) * RegisterAt(opb);
+            RegisterAt(REG_R4) = lres >> 16;
+            RegisterAt(REG_R3) = (ushort)lres;
 
             return;
         }
@@ -1146,26 +1167,26 @@ public sealed partial class UnspCpu
                 case 0x00: // jak_smwm train movement
                     {
 
-                        short rdval = (short)((ushort)_registers[rd]);
-                        int shiftCount = (int)((_registers[rs] & 0x1f));
+                        short rdval = (short)((ushort)RegisterAt(rd));
+                        int shiftCount = (int)((RegisterAt(rs) & 0x1f));
                         uint res;
                         res = (uint)(rdval >> shiftCount);
 
                         // Registers are 16 bits. The C++ reference stores the
                         // sign-extended 32-bit result, which later leaks into
                         // 22-bit addresses built from the register.
-                        _registers[rd] = (ushort)res;
+                        RegisterAt(rd) = (ushort)res;
                         return;
                     }
 
                 case 0x01: // jak_car2 on starting a game, myac220 'piggy golf' ball movement
                     {
 
-                        int rdval = (int)(_registers[rd] << 16);
-                        int shiftCount = (int)((_registers[rs] & 0x1f));
+                        int rdval = (int)(RegisterAt(rd) << 16);
+                        int shiftCount = (int)((RegisterAt(rs) & 0x1f));
                         uint res = (uint)(rdval >> shiftCount);
-                        _registers[REG_R3] |= (ushort)res;
-                        _registers[REG_R4] = (ushort)(res >> 16);
+                        RegisterAt(REG_R3) |= (ushort)res;
+                        RegisterAt(REG_R4) = (ushort)(res >> 16);
 
                         return;
                     }
@@ -1173,11 +1194,11 @@ public sealed partial class UnspCpu
                 case 0x02:
                     {
 
-                        uint rdval = (ushort)(_registers[rd]);
-                        int shiftCount = (int)((_registers[rs] & 0x1f));
+                        uint rdval = (ushort)(RegisterAt(rd));
+                        int shiftCount = (int)((RegisterAt(rs) & 0x1f));
                         uint res = (ushort)(rdval << shiftCount);
 
-                        _registers[rd] = res;
+                        RegisterAt(rd) = res;
                         return;
                     }
 
@@ -1185,11 +1206,11 @@ public sealed partial class UnspCpu
                     {
                         // wrlshunt uses this
 
-                        uint rdval = (ushort)_registers[rd];
-                        int shiftCount = (int)((_registers[rs] & 0x1f));
+                        uint rdval = (ushort)RegisterAt(rd);
+                        int shiftCount = (int)((RegisterAt(rs) & 0x1f));
                         uint res = rdval << shiftCount;
-                        _registers[REG_R3] = (ushort)res;
-                        _registers[REG_R4] |= (ushort)(res >> 16);
+                        RegisterAt(REG_R3) = (ushort)res;
+                        RegisterAt(REG_R4) |= (ushort)(res >> 16);
 
                         return;
                     }
@@ -1198,22 +1219,22 @@ public sealed partial class UnspCpu
                     {
                         // smartfp loops increasing shift by 4 up to values of 28
 
-                        uint rdval = (ushort)(_registers[rd]);
-                        int shiftCount = (int)((_registers[rs] & 0x1f));
+                        uint rdval = (ushort)(RegisterAt(rd));
+                        int shiftCount = (int)((RegisterAt(rs) & 0x1f));
                         uint res = (ushort)(rdval >> shiftCount);
 
-                        _registers[rd] = res;
+                        RegisterAt(rd) = res;
                         return;
                     }
 
                 case 0x05:
                     {
 
-                        uint rdval = _registers[rd] << 16;
-                        int shiftCount = (int)((_registers[rs] & 0x1f));
+                        uint rdval = RegisterAt(rd) << 16;
+                        int shiftCount = (int)((RegisterAt(rs) & 0x1f));
                         uint res = rdval >> shiftCount;
-                        _registers[REG_R3] |= (ushort)res;
-                        _registers[REG_R4] = (ushort)(res >> 16);
+                        RegisterAt(REG_R3) |= (ushort)res;
+                        RegisterAt(REG_R4) = (ushort)(res >> 16);
 
                         return;
                     }
@@ -1261,8 +1282,8 @@ public sealed partial class UnspCpu
                     byte ra = (byte)((ximm & 0x0e00) >> 9);
                     ra = (byte)(ra | ((ximm & 0x0100) >> 5));
 
-                    ushort b = (ushort)(_registers[ra]);
-                    ushort c = (ushort)(_registers[rb]);
+                    ushort b = (ushort)(RegisterAt(ra));
+                    ushort c = (ushort)(RegisterAt(rb));
                     uint lres = 0;
                     uint storeaddr = b; // dest address for STORE
 
@@ -1271,7 +1292,7 @@ public sealed partial class UnspCpu
                     if (write)
                     {
                         // a = Ra
-                        _registers[ra] = (ushort)lres;
+                        RegisterAt(ra) = (ushort)lres;
                     }
 
                     return;
@@ -1292,7 +1313,7 @@ public sealed partial class UnspCpu
 
                         while (size-- != 0)
                         {
-                            Push(_registers[((rx--) & 7) + 8], ref _registers[rb]);
+                            Push(RegisterAt(((rx--) & 7) + 8), ref RegisterAt(rb));
                         }
                         return;
                     }
@@ -1309,7 +1330,7 @@ public sealed partial class UnspCpu
 
                         while (size-- != 0)
                         {
-                            _registers[((++rx) & 7) + 8] = Pop(ref _registers[rb]);
+                            RegisterAt(((++rx) & 7) + 8) = Pop(ref RegisterAt(rb));
                         }
                         return;
                     }
@@ -1328,9 +1349,9 @@ public sealed partial class UnspCpu
                     byte ra = (byte)((ximm & 0x0e00) >> 9);
                     ra = (byte)(ra | ((ximm & 0x0100) >> 5));
 
-                    ushort b = (ushort)(_registers[rb]);
+                    ushort b = (ushort)(RegisterAt(rb));
                     uint lres = 0;
-                    uint storeaddr = 0;// _registers[ra]; // dest address for STORE (invalid anyway?)
+                    uint storeaddr = 0;// RegisterAt(ra); // dest address for STORE (invalid anyway?)
 
                     if (aluop == 0xd)
                     {
@@ -1343,7 +1364,7 @@ public sealed partial class UnspCpu
                     if (write)
                     {
                         // a = Ra
-                        _registers[ra] = (ushort)lres;
+                        RegisterAt(ra) = (ushort)lres;
                     }
 
                     return;
@@ -1363,7 +1384,7 @@ public sealed partial class UnspCpu
                     byte ra = (byte)((ximm & 0x0e00) >> 9);
                     ra = (byte)(ra | ((ximm & 0x0100) >> 5));
 
-                    ushort b = (ushort)(_registers[rb]);
+                    ushort b = (ushort)(RegisterAt(rb));
                     ushort c = Read16(imm16_2);
                     uint storeaddr = imm16_2; // dest address for STORE
                     uint lres = 0;
@@ -1373,7 +1394,7 @@ public sealed partial class UnspCpu
                     if (write)
                     {
                         // a = Ra
-                        _registers[ra] = (ushort)lres;
+                        RegisterAt(ra) = (ushort)lres;
                     }
 
                     return;
@@ -1394,8 +1415,8 @@ public sealed partial class UnspCpu
                     ra = (byte)(ra | ((ximm & 0x0100) >> 5));
 
                     ushort a = imm16_2;
-                    ushort b = (ushort)(_registers[ra]);
-                    ushort c = (ushort)(_registers[rb]);
+                    ushort b = (ushort)(RegisterAt(ra));
+                    ushort c = (ushort)(RegisterAt(rb));
                     uint lres = 0;
                     uint r2 = a;
 
@@ -1425,12 +1446,12 @@ public sealed partial class UnspCpu
                     byte use_ds = (byte)(Bit(ximm, 5));
                     byte form = (byte)((ximm & 0x0018) >> 3);
 
-                    r0 = (ushort)(_registers[rx]);
+                    r0 = (ushort)(RegisterAt(rx));
 
                     switch (form)
                     {
                         case 0x0: // Rx, [<ds:>Ry]
-                            r2 = (use_ds != 0) ? LongRegister(ry) : _registers[ry];
+                            r2 = (use_ds != 0) ? LongRegister(ry) : RegisterAt(ry);
                             if (aluop != 0x0d)
                             {
                                 r1 = Read16(r2);
@@ -1438,41 +1459,41 @@ public sealed partial class UnspCpu
 
                             break;
                         case 0x1: // Rx, [<ds:>Ry--]
-                            r2 = (use_ds != 0) ? LongRegister(ry) : _registers[ry];
+                            r2 = (use_ds != 0) ? LongRegister(ry) : RegisterAt(ry);
                             if (aluop != 0x0d)
                             {
                                 r1 = Read16(r2);
                             }
 
-                            _registers[ry] = (ushort)(_registers[ry] - 1);
-                            if (_registers[ry] == 0xffff && use_ds != 0)
+                            RegisterAt(ry) = (ushort)(RegisterAt(ry) - 1);
+                            if (RegisterAt(ry) == 0xffff && use_ds != 0)
                             {
-                                _registers[REG_SR] -= 0x0400;
+                                RegisterAt(REG_SR) -= 0x0400;
                             }
 
                             break;
                         case 0x2: // Rx, [<ds:>Ry++]
-                            r2 = (use_ds != 0) ? LongRegister(ry) : _registers[ry];
+                            r2 = (use_ds != 0) ? LongRegister(ry) : RegisterAt(ry);
                             if (aluop != 0x0d)
                             {
                                 r1 = Read16(r2);
                             }
 
-                            _registers[ry] = (ushort)(_registers[ry] + 1);
-                            if (_registers[ry] == 0x0000 && use_ds != 0)
+                            RegisterAt(ry) = (ushort)(RegisterAt(ry) + 1);
+                            if (RegisterAt(ry) == 0x0000 && use_ds != 0)
                             {
-                                _registers[REG_SR] += 0x0400;
+                                RegisterAt(REG_SR) += 0x0400;
                             }
 
                             break;
                         case 0x3: // Rx, [<ds:>++Ry]
-                            _registers[ry] = (ushort)(_registers[ry] + 1);
-                            if (_registers[ry] == 0x0000 && use_ds != 0)
+                            RegisterAt(ry) = (ushort)(RegisterAt(ry) + 1);
+                            if (RegisterAt(ry) == 0x0000 && use_ds != 0)
                             {
-                                _registers[REG_SR] += 0x0400;
+                                RegisterAt(REG_SR) += 0x0400;
                             }
 
-                            r2 = (use_ds != 0) ? LongRegister(ry) : _registers[ry];
+                            r2 = (use_ds != 0) ? LongRegister(ry) : RegisterAt(ry);
                             if (aluop != 0x0d)
                             {
                                 r1 = Read16(r2);
@@ -1483,7 +1504,7 @@ public sealed partial class UnspCpu
 
                     if (do_basic_alu_ops(aluop, ref lres, r0, r1, r2, (aluop != 7) ? true : false))
                     {
-                        _registers[rx] = (ushort)lres;
+                        RegisterAt(rx) = (ushort)lres;
                     }
 
                     return;
@@ -1501,7 +1522,7 @@ public sealed partial class UnspCpu
                     byte rx = (byte)((ximm & 0x0e00) >> 9);
                     byte imm6 = (byte)((ximm & 0x003f) >> 0);
 
-                    ushort b = (ushort)(_registers[rx + 8]);
+                    ushort b = (ushort)(RegisterAt(rx + 8));
                     ushort c = imm6;
 
                     uint storeaddr = 0; // dest address for STORE
@@ -1518,7 +1539,7 @@ public sealed partial class UnspCpu
                     if (write)
                     {
                         // A = Rx
-                        _registers[rx + 8] = (ushort)lres;
+                        RegisterAt(rx + 8) = (ushort)lres;
                     }
 
                     return;
@@ -1537,9 +1558,9 @@ public sealed partial class UnspCpu
                     byte rx = (byte)((ximm & 0x0e00) >> 9);
                     byte imm6 = (byte)((ximm & 0x003f) >> 0);
 
-                    uint addr = (ushort)(_registers[REG_BP] + (imm6 & 0x3f));
+                    uint addr = (ushort)(RegisterAt(REG_BP) + (imm6 & 0x3f));
 
-                    ushort b = (ushort)(_registers[rx + 8]);
+                    ushort b = (ushort)(RegisterAt(rx + 8));
                     ushort c = aluop == 0x0d ? (ushort)0 : Read16(addr);
 
                     uint storeaddr = addr; // dest address for STORE
@@ -1550,7 +1571,7 @@ public sealed partial class UnspCpu
                     if (write)
                     {
                         // A = Rx
-                        _registers[rx + 8] = (ushort)lres;
+                        RegisterAt(rx + 8) = (ushort)lres;
                     }
 
                     return;
@@ -1569,7 +1590,7 @@ public sealed partial class UnspCpu
                     byte rx = (byte)((ximm & 0x0e00) >> 9);
                     byte a6 = (byte)((ximm & 0x003f) >> 0);
 
-                    ushort b = (ushort)(_registers[rx + 8]);
+                    ushort b = (ushort)(RegisterAt(rx + 8));
                     ushort c = aluop == 0x0d ? (ushort)0 : Read16(a6);
 
                     uint storeaddr = a6; // dest address for STORE
@@ -1580,7 +1601,7 @@ public sealed partial class UnspCpu
                     if (write)
                     {
                         // A = Rx
-                        _registers[rx + 8] = (ushort)lres;
+                        RegisterAt(rx + 8) = (ushort)lres;
                     }
 
                     return;
@@ -1616,26 +1637,26 @@ public sealed partial class UnspCpu
         if (((op & 0xf1f8) == 0xf020) && m_iso >= 12)
         {
             // rx = ds
-            _registers[op & 0x7] = get_ds();
+            RegisterAt(op & 0x7) = get_ds();
             return;
         }
 
         if (((op & 0xf1f8) == 0xf028) && m_iso >= 12)
         {
             // ds = rx
-            set_ds((ushort)_registers[op & 0x7]);
+            set_ds((ushort)RegisterAt(op & 0x7));
             return;
         }
 
         if (((op & 0xf1f8) == 0xf030) && m_iso >= 12)
         {
-            _registers[op & 0x7] = get_fr();
+            RegisterAt(op & 0x7) = get_fr();
             return;
         }
 
         if (((op & 0xf1f8) == 0xf038) && m_iso >= 12)
         {
-            set_fr((ushort)_registers[op & 0x7]);
+            set_fr((ushort)RegisterAt(op & 0x7));
             return;
         }
 
@@ -1647,13 +1668,13 @@ public sealed partial class UnspCpu
         ushort opa = (ushort)((op >> 9) & 7);
         ushort opb = (ushort)(op & 7);
 
-        uint lres = _registers[opa] * _registers[opb];
-        if ((_registers[opb] & 0x8000) != 0)
+        uint lres = RegisterAt(opa) * RegisterAt(opb);
+        if ((RegisterAt(opb) & 0x8000) != 0)
         {
-            lres -= _registers[opa] << 16;
+            lres -= RegisterAt(opa) << 16;
         }
-        _registers[REG_R4] = lres >> 16;
-        _registers[REG_R3] = (ushort)lres;
+        RegisterAt(REG_R4) = lres >> 16;
+        RegisterAt(REG_R3) = (ushort)lres;
 
         return;
     }
@@ -1668,11 +1689,11 @@ public sealed partial class UnspCpu
 
             ushort r1 = ReadInstructionWord();
             add_lpc(1);
-            Push(_registers[REG_PC], ref _registers[REG_SP]);
-            Push(_registers[REG_SR], ref _registers[REG_SP]);
-            _registers[REG_PC] = r1;
-            _registers[REG_SR] &= 0xffc0;
-            _registers[REG_SR] = (uint)(_registers[REG_SR] | (uint)(op & 0x3f));
+            Push(RegisterAt(REG_PC), ref RegisterAt(REG_SP));
+            Push(RegisterAt(REG_SR), ref RegisterAt(REG_SP));
+            RegisterAt(REG_PC) = r1;
+            RegisterAt(REG_SR) &= 0xffc0;
+            RegisterAt(REG_SR) = (uint)(RegisterAt(REG_SR) | (uint)(op & 0x3f));
             return;
         }
         // MEM bitop   1 1 1 1   - D 1 0   0 1 b b   o o o o   (+imm16)   ( BITOP {ds:}[A16],offset )
@@ -1691,8 +1712,8 @@ public sealed partial class UnspCpu
 
                 // manual seems to indicate that the zero flag always gets changed based on original value
                 // even for opcodes other than tstb
-                _registers[REG_SR] &= ~UNSP_Z;
-                _registers[REG_SR] |= (Bit(orig, offset) != 0) ? 0 : UNSP_Z;
+                RegisterAt(REG_SR) &= ~UNSP_Z;
+                RegisterAt(REG_SR) |= (Bit(orig, offset) != 0) ? 0 : UNSP_Z;
 
                 switch (bitop)
                 {
@@ -1725,8 +1746,8 @@ public sealed partial class UnspCpu
 
                 // manual seems to indicate that the zero flag always gets changed based on original value
                 // even for opcodes other than tstb
-                _registers[REG_SR] &= ~UNSP_Z;
-                _registers[REG_SR] |= (Bit(orig, offset) != 0) ? 0 : UNSP_Z;
+                RegisterAt(REG_SR) &= ~UNSP_Z;
+                RegisterAt(REG_SR) |= (Bit(orig, offset) != 0) ? 0 : UNSP_Z;
 
                 switch (bitop)
                 {
@@ -1769,9 +1790,9 @@ public sealed partial class UnspCpu
         if ((op & 0xffc0) == 0xfe80) // apparently 1.2 and above, but jak_capb needs it and otherwise seems 1.0 / 1.1?
         {
 
-            _registers[REG_PC] = ReadInstructionWord();
-            _registers[REG_SR] &= 0xffc0;
-            _registers[REG_SR] = (uint)(_registers[REG_SR] | (uint)(op & 0x3f));
+            RegisterAt(REG_PC) = ReadInstructionWord();
+            RegisterAt(REG_SR) &= 0xffc0;
+            RegisterAt(REG_SR) = (uint)(RegisterAt(REG_SR) | (uint)(op & 0x3f));
             return;
         }
 
@@ -1790,9 +1811,9 @@ public sealed partial class UnspCpu
         if (((op & 0xffc0) == 0xfec0) && m_iso >= 12)
         {
 
-            _registers[REG_PC] = _registers[REG_R3];
-            _registers[REG_SR] &= 0xffc0;
-            _registers[REG_SR] |= _registers[REG_R4] & 0x3f;
+            RegisterAt(REG_PC) = RegisterAt(REG_R3);
+            RegisterAt(REG_SR) &= 0xffc0;
+            RegisterAt(REG_SR) |= RegisterAt(REG_R4) & 0x3f;
             return;
         }
 
@@ -1815,17 +1836,17 @@ public sealed partial class UnspCpu
             ushort opa = (ushort)((op >> 9) & 7);
             ushort opb = (ushort)(op & 7);
 
-            uint lres = _registers[opa] * _registers[opb];
-            if ((_registers[opb] & 0x8000) != 0)
+            uint lres = RegisterAt(opa) * RegisterAt(opb);
+            if ((RegisterAt(opb) & 0x8000) != 0)
             {
-                lres -= _registers[opa] << 16;
+                lres -= RegisterAt(opa) << 16;
             }
-            if ((_registers[opa] & 0x8000) != 0)
+            if ((RegisterAt(opa) & 0x8000) != 0)
             {
-                lres -= _registers[opb] << 16;
+                lres -= RegisterAt(opb) << 16;
             }
-            _registers[REG_R4] = lres >> 16;
-            _registers[REG_R3] = (ushort)lres;
+            RegisterAt(REG_R4) = lres >> 16;
+            RegisterAt(REG_R3) = (ushort)lres;
 
             return;
         }
@@ -1839,8 +1860,8 @@ public sealed partial class UnspCpu
         if (State.DivisionBit == uint.MaxValue)
         {
             State.DivisionBit = 15;
-            State.DivisionDividend = (_registers[REG_R4] << 16) | _registers[REG_R3];
-            State.DivisionDivisor = _registers[REG_R2];
+            State.DivisionDividend = (RegisterAt(REG_R4) << 16) | RegisterAt(REG_R3);
+            State.DivisionDivisor = RegisterAt(REG_R2);
             State.DivisionAccumulator = 0;
         }
         State.Aq = Bit(State.DivisionAccumulator, 31);
@@ -1855,7 +1876,7 @@ public sealed partial class UnspCpu
         State.DivisionDividend <<= 1;
         State.DivisionDividend++;
         State.DivisionDividend ^= Bit(State.DivisionAccumulator, 31);
-        _registers[REG_R3] = (ushort)State.DivisionDividend;
+        RegisterAt(REG_R3) = (ushort)State.DivisionDividend;
         State.DivisionBit--;
     }
 
@@ -1904,10 +1925,10 @@ public sealed partial class UnspCpu
             case 0xff4a:
                 if ((State.Bank) != 0)
                 {
-                    (_registers[REG_R1], State.SecondaryBank[REG_SR1]) = (State.SecondaryBank[REG_SR1], _registers[REG_R1]);
-                    (_registers[REG_R2], State.SecondaryBank[REG_SR2]) = (State.SecondaryBank[REG_SR2], _registers[REG_R2]);
-                    (_registers[REG_R3], State.SecondaryBank[REG_SR3]) = (State.SecondaryBank[REG_SR3], _registers[REG_R3]);
-                    (_registers[REG_R4], State.SecondaryBank[REG_SR4]) = (State.SecondaryBank[REG_SR4], _registers[REG_R4]);
+                    (RegisterAt(REG_R1), State.SecondaryBank[REG_SR1]) = (State.SecondaryBank[REG_SR1], RegisterAt(REG_R1));
+                    (RegisterAt(REG_R2), State.SecondaryBank[REG_SR2]) = (State.SecondaryBank[REG_SR2], RegisterAt(REG_R2));
+                    (RegisterAt(REG_R3), State.SecondaryBank[REG_SR3]) = (State.SecondaryBank[REG_SR3], RegisterAt(REG_R3));
+                    (RegisterAt(REG_R4), State.SecondaryBank[REG_SR4]) = (State.SecondaryBank[REG_SR4], RegisterAt(REG_R4));
                 }
                 State.Bank = 0;
                 return;
@@ -1922,10 +1943,10 @@ public sealed partial class UnspCpu
             case 0xff4b:
                 if (State.Bank == 0)
                 {
-                    (_registers[REG_R1], State.SecondaryBank[REG_SR1]) = (State.SecondaryBank[REG_SR1], _registers[REG_R1]);
-                    (_registers[REG_R2], State.SecondaryBank[REG_SR2]) = (State.SecondaryBank[REG_SR2], _registers[REG_R2]);
-                    (_registers[REG_R3], State.SecondaryBank[REG_SR3]) = (State.SecondaryBank[REG_SR3], _registers[REG_R3]);
-                    (_registers[REG_R4], State.SecondaryBank[REG_SR4]) = (State.SecondaryBank[REG_SR4], _registers[REG_R4]);
+                    (RegisterAt(REG_R1), State.SecondaryBank[REG_SR1]) = (State.SecondaryBank[REG_SR1], RegisterAt(REG_R1));
+                    (RegisterAt(REG_R2), State.SecondaryBank[REG_SR2]) = (State.SecondaryBank[REG_SR2], RegisterAt(REG_R2));
+                    (RegisterAt(REG_R3), State.SecondaryBank[REG_SR3]) = (State.SecondaryBank[REG_SR3], RegisterAt(REG_R3));
+                    (RegisterAt(REG_R4), State.SecondaryBank[REG_SR4]) = (State.SecondaryBank[REG_SR4], RegisterAt(REG_R4));
                 }
                 State.Bank = 1;
                 return;
@@ -2007,12 +2028,12 @@ public sealed partial class UnspCpu
             case 0xfd79:
             case 0xff79:
                 {
-                    uint addr = _registers[REG_R3] | ((_registers[REG_R4] & 0x3f) << 16);
-                    Push(_registers[REG_PC], ref _registers[REG_SP]);
-                    Push(_registers[REG_SR], ref _registers[REG_SP]);
-                    _registers[REG_PC] = addr & 0x0000ffff;
-                    _registers[REG_SR] &= 0xffc0;
-                    _registers[REG_SR] |= ((addr & 0x003f0000) >> 16);
+                    uint addr = RegisterAt(REG_R3) | ((RegisterAt(REG_R4) & 0x3f) << 16);
+                    Push(RegisterAt(REG_PC), ref RegisterAt(REG_SP));
+                    Push(RegisterAt(REG_SR), ref RegisterAt(REG_SP));
+                    RegisterAt(REG_PC) = addr & 0x0000ffff;
+                    RegisterAt(REG_SR) &= 0xffc0;
+                    RegisterAt(REG_SR) |= ((addr & 0x003f0000) >> 16);
                     return;
                 }
 
@@ -2120,15 +2141,15 @@ public sealed partial class UnspCpu
             case 0xfd7c:
             case 0xff7c:
                 {
-                    ushort r4 = (ushort)(_registers[REG_R4]);
+                    ushort r4 = (ushort)(RegisterAt(REG_R4));
 
                     if ((r4 & 0x8000) != 0)
                     {
-                        _registers[REG_R2] = (uint)((BitOperations.LeadingZeroCount((uint)(ushort)~r4) - 16) - 1);
+                        RegisterAt(REG_R2) = (uint)((BitOperations.LeadingZeroCount((uint)(ushort)~r4) - 16) - 1);
                     }
                     else
                     {
-                        _registers[REG_R2] = (uint)((BitOperations.LeadingZeroCount((uint)r4) - 16) - 1);
+                        RegisterAt(REG_R2) = (uint)((BitOperations.LeadingZeroCount((uint)r4) - 16) - 1);
                     }
 
                     return;
@@ -2373,8 +2394,8 @@ public sealed partial class UnspCpu
 
     private void execute_muls_ss(ushort rd, ushort rs, ushort size)
     {
-        uint rdv = _registers[rd];
-        uint rsv = _registers[rs];
+        uint rdv = RegisterAt(rd);
+        uint rsv = RegisterAt(rs);
         long lres = 0;
         // Operands of one MULS; at most 16 words, so they live on the stack.
         Span<ushort> values = stackalloc ushort[16];
@@ -2409,10 +2430,10 @@ public sealed partial class UnspCpu
                 Write16(rdv + i, values[i - 1]);
             }
         }
-        _registers[rd] += size;
-        _registers[rs] += size;
-        _registers[REG_R4] = (ushort)(lres >> 16);
-        _registers[REG_R3] = (ushort)lres;
+        RegisterAt(rd) += size;
+        RegisterAt(rs) += size;
+        RegisterAt(REG_R4) = (ushort)(lres >> 16);
+        RegisterAt(REG_R3) = (ushort)lres;
     }
 
     private void execute_fxxx_111_group(ushort op)

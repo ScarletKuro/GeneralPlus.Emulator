@@ -210,7 +210,7 @@ public sealed partial class UnspCpu
     /// <summary>Conditional relative jump.</summary>
     private uint ExecuteJump(ushort op, uint pc)
     {
-        uint flags = (_registers[REG_SR] >> UNSP_C_SHIFT) & 15;
+        uint flags = (RegisterAt(REG_SR) >> UNSP_C_SHIFT) & 15;
         if (!JumpConditions[((op >> 12) << 4) | (int)flags])
         {
             return pc;
@@ -225,9 +225,9 @@ public sealed partial class UnspCpu
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private uint ExecuteAluBpOffset(ushort op, uint pc, ushort operation)
     {
-        uint address = (ushort)(_registers[REG_BP] + (op & 0x3f));
+        uint address = (ushort)(RegisterAt(REG_BP) + (op & 0x3f));
         ushort operand = operation == 0xd ? (ushort)0 : Read16(address);
-        ExecuteAlu(op, operation, (ushort)_registers[(op >> 9) & 7], operand, address);
+        ExecuteAlu(op, operation, (ushort)RegisterAt((op >> 9) & 7), operand, address);
         return pc;
     }
 
@@ -259,7 +259,7 @@ public sealed partial class UnspCpu
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void ApplyAluImmediate16(ushort op, ushort operation, ushort immediate)
     {
-        ushort left = (ushort)_registers[op & 7];
+        ushort left = (ushort)RegisterAt(op & 7);
         ExecuteAlu(op, operation, left, immediate, 0);
     }
 
@@ -267,7 +267,7 @@ public sealed partial class UnspCpu
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void ApplyAluDirect16(ushort op, ushort operation, uint address)
     {
-        ushort left = (ushort)_registers[op & 7];
+        ushort left = (ushort)RegisterAt(op & 7);
         ushort operand = operation == 0xd ? (ushort)0 : Read16(address);
         ExecuteAlu(op, operation, left, operand, address);
     }
@@ -276,8 +276,8 @@ public sealed partial class UnspCpu
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void ApplyAluStoreDirect16(ushort op, ushort operation, uint address)
     {
-        ushort right = (ushort)_registers[(op >> 9) & 7];
-        ushort left = (ushort)_registers[op & 7];
+        ushort right = (ushort)RegisterAt((op >> 9) & 7);
+        ushort left = (ushort)RegisterAt(op & 7);
         uint result = 0;
         if (do_basic_alu_ops(operation, ref result, left, right, address, ((op >> 9) & 7) != 7))
         {
@@ -290,7 +290,7 @@ public sealed partial class UnspCpu
     private uint ExecuteAluIndirect(ushort op, uint pc, ushort operation)
     {
         // Read the target before the pointer update, which may change it.
-        ushort left = (ushort)_registers[(op >> 9) & 7];
+        ushort left = (ushort)RegisterAt((op >> 9) & 7);
         ushort operand = ReadIndirectOperand(op, out uint address);
         ExecuteAlu(op, operation, left, operand, address);
         return pc;
@@ -302,7 +302,7 @@ public sealed partial class UnspCpu
     {
         uint address = (uint)(op & 0x3f);
         ushort operand = operation == 0xd ? (ushort)0 : Read16(address);
-        ExecuteAlu(op, operation, (ushort)_registers[(op >> 9) & 7], operand, address);
+        ExecuteAlu(op, operation, (ushort)RegisterAt((op >> 9) & 7), operand, address);
         return pc;
     }
 
@@ -314,7 +314,7 @@ public sealed partial class UnspCpu
         uint result = 0;
         if (do_basic_alu_ops(operation, ref result, left, right, address, target != 7))
         {
-            _registers[target] = (ushort)result;
+            RegisterAt(target) = (ushort)result;
         }
     }
 
@@ -322,7 +322,7 @@ public sealed partial class UnspCpu
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private uint ExecuteAluImmediate6(ushort op, uint pc, ushort operation)
     {
-        ExecuteAlu(op, operation, (ushort)_registers[(op >> 9) & 7], (ushort)(op & 0x3f), 0);
+        ExecuteAlu(op, operation, (ushort)RegisterAt((op >> 9) & 7), (ushort)(op & 0x3f), 0);
         return pc;
     }
 
@@ -330,7 +330,7 @@ public sealed partial class UnspCpu
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private uint ExecuteAluRegister(ushort op, uint pc, ushort operation)
     {
-        ExecuteAlu(op, operation, (ushort)_registers[(op >> 9) & 7], (ushort)_registers[op & 7], 0);
+        ExecuteAlu(op, operation, (ushort)RegisterAt((op >> 9) & 7), (ushort)RegisterAt(op & 7), 0);
         return pc;
     }
 
@@ -339,11 +339,11 @@ public sealed partial class UnspCpu
     private uint ExecuteExtendedRegister(ushort extension, uint pc, ushort operation)
     {
         int ra = ((extension >> 9) & 7) | ((extension >> 5) & 8);
-        ushort left = (ushort)_registers[ra];
+        ushort left = (ushort)RegisterAt(ra);
         uint result = 0;
-        if (do_basic_alu_ops(operation, ref result, left, (ushort)_registers[extension & 15], left, true))
+        if (do_basic_alu_ops(operation, ref result, left, (ushort)RegisterAt(extension & 15), left, true))
         {
-            _registers[ra] = (ushort)result;
+            RegisterAt(ra) = (ushort)result;
         }
         return pc;
     }
@@ -354,9 +354,9 @@ public sealed partial class UnspCpu
     {
         int rx = ((extension >> 9) & 7) + 8;
         uint result = 0;
-        if (do_basic_alu_ops(operation, ref result, (ushort)_registers[rx], (ushort)(extension & 0x3f), 0, true))
+        if (do_basic_alu_ops(operation, ref result, (ushort)RegisterAt(rx), (ushort)(extension & 0x3f), 0, true))
         {
-            _registers[rx] = (ushort)result;
+            RegisterAt(rx) = (ushort)result;
         }
         return pc;
     }

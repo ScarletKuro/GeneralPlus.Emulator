@@ -2,6 +2,7 @@
 using System.Buffers.Binary;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace GeneralPlus.Core.Cpu;
 
@@ -39,6 +40,11 @@ public sealed partial class UnspCpu
         {
             throw new ArgumentException("Directly mapped flash must be a power-of-two size of at least two bytes.", nameof(flash));
         }
+        if (ram.Length < BootRomEnd)
+        {
+            // Direct reads skip bounds checks: every address they take is below BootRomEnd.
+            throw new ArgumentException("Directly mapped RAM must cover the boot ROM, up to 0x9000.", nameof(ram));
+        }
         _directRam = ram;
         _directFlash = flash.Length == 0 ? null : flash;
         _directFlashMask = (uint)flash.Length - 1;
@@ -51,14 +57,15 @@ public sealed partial class UnspCpu
         // RAM below 0x7000 and the boot ROM at 0x8000-0x8fff are plain words.
         if ((address < DirectRamLimit || address - BootRomStart < BootRomEnd - BootRomStart) && _directRam is ushort[] ram)
         {
-            return ram[address];
+            return Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(ram), (nint)address);
         }
         if (address - FlashWindowStart < FlashWindowEnd - FlashWindowStart && _directFlash is byte[] flash)
         {
             // The offset is even and the size a power of two, so both bytes
             // lie inside the image.
             int offset = (int)(((address - FlashWindowStart) * 2) & _directFlashMask);
-            return BinaryPrimitives.ReadUInt16LittleEndian(flash.AsSpan(offset, 2));
+            return BinaryPrimitives.ReadUInt16LittleEndian(
+                MemoryMarshal.CreateReadOnlySpan(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(flash), offset), 2));
         }
         _busAccess = true;
         return _read(address);
@@ -70,7 +77,7 @@ public sealed partial class UnspCpu
     {
         if (address < DirectRamLimit && DirectRamWrites && _directRam is ushort[] ram)
         {
-            ram[address] = value;
+            Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(ram), (nint)address) = value;
             return;
         }
         _busAccess = true;

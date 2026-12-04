@@ -84,8 +84,8 @@ public sealed partial class UnspCpu
     {
         int count = (op >> 3) & 15;
         count = count == 0 ? 16 : count;
-        uint left = _registers[(op >> 9) & 7];
-        uint right = _registers[op & 7];
+        uint left = RegisterAt((op >> 9) & 7);
+        uint right = RegisterAt(op & 7);
         bool conflict = (MemoryRegion?.Invoke(left) ?? 0) == (MemoryRegion?.Invoke(right) ?? 0);
         bool move = State.FirMove != 0;
         if (conflict)
