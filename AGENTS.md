@@ -8,6 +8,15 @@
 - Keep task scope tied to the user's request. New files or ROMs appearing during work do not authorize additional device support; finish the requested work and report back before expanding scope.
 - Before removing unused reference-derived members or arguments, check the production C++ implementation. Preserve members unused there too, and record the reason in `docs/REFERENCE_AUDIT.md`. Fix missing managed call paths when C++ actively uses them.
 
+## Verification and performance
+
+- Run `scripts/verify.ps1` before committing core changes; emulation changes must keep ROM traces bit-exact (`-RomDirectory`, `-TraceBaseline`).
+- Judge performance changes across all available ROMs, and web changes in the browser with an AOT publish (`scripts/run-web.ps1`). Keep only measurable gains.
+
+## Web frontend
+
+- Emulation runs in a Web Worker with its own .NET runtime (`WorkerEmulator`, `wwwroot/js/worker.js`); the page (`App.razor`, `EmulatorClient`, `page.js`) shows the interface and exchanges messages with it. Keep machine access out of page code.
+
 ## Repository layout
 
 - `global.json` may select Microsoft.Testing.Platform as the test runner. Do not add SDK-version pins or SDK-selection settings unless explicitly requested by the user.
