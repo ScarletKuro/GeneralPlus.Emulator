@@ -61,7 +61,17 @@ internal sealed class BrowserSession
             await File.WriteAllBytesAsync(savePath, Convert.FromBase64String(stored));
         }
 
-        PersistentSession session = PersistentSession.LoadIndependent(gamePath, savePath);
+        PersistentSession session;
+        try
+        {
+            session = PersistentSession.LoadIndependent(gamePath, savePath);
+        }
+        finally
+        {
+            // The session keeps the image in memory; the file copy would only
+            // hold another ROM's worth of browser memory.
+            File.Delete(gamePath);
+        }
         HandheldControls controls = catalog.Resolve(rom, "auto");
         var browser = new BrowserSession(key, savePath, session, controls);
         browser.Restore();
@@ -81,6 +91,12 @@ internal sealed class BrowserSession
         double blocked = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
         await BrowserBridge.StoreSave(_key, container);
         return blocked;
+    }
+
+    /// <summary>Remove the in-memory save file once the session ends; IndexedDB keeps the save.</summary>
+    public void Close()
+    {
+        File.Delete(_savePath);
     }
 
     private void Restore()

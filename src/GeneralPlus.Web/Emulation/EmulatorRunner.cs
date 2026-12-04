@@ -2,7 +2,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
-using GeneralPlus.Core.Audio;
 using GeneralPlus.Devices;
 using GeneralPlus.Web.Interop;
 
@@ -29,9 +28,9 @@ internal sealed class EmulatorRunner : IBrowserHost
     private double _speedStarted = double.NaN;
     private int _speedFrames;
     private double _frameTimeTotal;
+    private double _frameTimeWorst;
     private int _collectionsAtStart;
     private long _allocatedAtStart;
-    private double _frameTimeWorst;
 
     /// <summary>Raised when status shown on the page changes.</summary>
     public event Action? Changed;
@@ -59,12 +58,12 @@ internal sealed class EmulatorRunner : IBrowserHost
     /// slow frame, so it shows hitches the frame rate hides.
     /// </summary>
     public double WorstFrameTime { get; private set; }
+
     /// <summary>Garbage collections in the last second; each pauses a frame.</summary>
     public int Collections { get; private set; }
 
     /// <summary>Kilobytes allocated per second on the page thread, which drives collections.</summary>
     public double AllocatedKilobytes { get; private set; }
-
 
     public string? Error { get; private set; }
 
@@ -73,6 +72,7 @@ internal sealed class EmulatorRunner : IBrowserHost
     public async Task OpenAsync(byte[] rom, DeviceProfileCatalog catalog)
     {
         await SaveAsync();
+        Session?.Close();
         Session = null;
         Error = null;
         Array.Clear(_inputSources);
@@ -246,23 +246,29 @@ internal sealed class EmulatorRunner : IBrowserHost
         _allocatedAtStart = GC.GetAllocatedBytesForCurrentThread();
     }
 
-    /// <summary>Queue the frame's audio, mixed to centred mono as the desktop does by default.</summary>
+    /// <summary>
+    /// Queue the frame's audio as one channel, mixed as the desktop's centred
+    /// mono (AudioOutput.CenterMono); the browser plays it in both ears.
+    /// </summary>
     /// <remarks>Boards often drive one channel only, which would play in one ear.</remarks>
     private void QueueAudio()
     {
-        List<short> samples = Session!.Machine.Audio;
-        if (Muted || samples.Count == 0)
+        ReadOnlySpan<short> stereo = CollectionsMarshal.AsSpan(Session!.Machine.Audio);
+        int frames = stereo.Length / 2;
+        if (Muted || frames == 0)
         {
             return;
         }
-        if (_audio.Length < samples.Count)
+        if (_audio.Length < frames)
         {
-            _audio = new short[samples.Count];
+            _audio = new short[frames];
         }
-        Span<short> output = _audio.AsSpan(0, samples.Count);
-        CollectionsMarshal.AsSpan(samples).CopyTo(output);
-        AudioOutput.CenterMono(output);
-        BrowserBridge.QueueAudio(MemoryMarshal.AsBytes(output));
+        Span<short> mono = _audio.AsSpan(0, frames);
+        for (int frame = 0; frame < frames; frame++)
+        {
+            mono[frame] = (short)Math.Clamp(stereo[2 * frame] + stereo[2 * frame + 1], short.MinValue, short.MaxValue);
+        }
+        BrowserBridge.QueueAudio(MemoryMarshal.AsBytes(mono));
     }
 
     /// <summary>Convert the machine's ARGB pixels to the canvas's RGBA bytes and draw them.</summary>

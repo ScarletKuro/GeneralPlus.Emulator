@@ -83,23 +83,21 @@ export function setMuted(muted) {
     }
 }
 
-// Interleaved 16-bit stereo samples of one emulated frame.
+// 16-bit mono samples of one emulated frame; a one-channel buffer plays in both ears.
 export function queueAudio(view) {
     if (audio === null || audio.state !== 'running') {
         return;
     }
     const bytes = view.slice();
     const samples = new Int16Array(bytes.buffer, 0, bytes.byteLength >> 1);
-    const frames = samples.length >> 1;
+    const frames = samples.length;
     if (frames === 0) {
         return;
     }
-    const buffer = audio.createBuffer(2, frames, SampleRate);
-    const left = buffer.getChannelData(0);
-    const right = buffer.getChannelData(1);
+    const buffer = audio.createBuffer(1, frames, SampleRate);
+    const channel = buffer.getChannelData(0);
     for (let index = 0; index < frames; index++) {
-        left[index] = samples[2 * index] / 32768;
-        right[index] = samples[2 * index + 1] / 32768;
+        channel[index] = samples[index] / 32768;
     }
     const source = audio.createBufferSource();
     source.buffer = buffer;

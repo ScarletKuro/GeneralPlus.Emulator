@@ -68,6 +68,17 @@ try {
                 $extension = [System.IO.Path]::GetExtension($file).ToLowerInvariant()
                 $response.ContentType = $types[$extension] ?? 'application/octet-stream'
                 $response.Headers['Cache-Control'] = 'no-cache'
+                $response.Headers['Vary'] = 'Accept-Encoding'
+                # Publishing writes Brotli and gzip copies beside the larger
+                # files; send one when the browser accepts it.
+                $accepted = $context.Request.Headers['Accept-Encoding'] ?? ''
+                foreach ($encoding in @(@{ Name = 'br'; Suffix = '.br' }, @{ Name = 'gzip'; Suffix = '.gz' })) {
+                    if ($accepted -match "\b$($encoding.Name)\b" -and (Test-Path ($file + $encoding.Suffix) -PathType Leaf)) {
+                        $file += $encoding.Suffix
+                        $response.Headers['Content-Encoding'] = $encoding.Name
+                        break
+                    }
+                }
                 $bytes = [System.IO.File]::ReadAllBytes($file)
                 $response.ContentLength64 = $bytes.Length
                 $response.OutputStream.Write($bytes, 0, $bytes.Length)
