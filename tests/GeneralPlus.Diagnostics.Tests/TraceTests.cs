@@ -44,8 +44,12 @@ public sealed class TraceTests
         using var verifier = new FrameVerifier(path, TestMachine.Metadata, directory.File("difference"));
         Assert.Throws<VerificationException>(verifier.Complete);
         using var reader = new FrameTraceReader(path);
-        Assert.Equal(1, reader.Read()!.Fingerprint.Frame);
-        Assert.Equal(2, reader.Read()!.Fingerprint.Frame);
+        FrameSnapshot? first = reader.Read();
+        FrameSnapshot? second = reader.Read();
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        Assert.Equal(1, first.Fingerprint.Frame);
+        Assert.Equal(2, second.Fingerprint.Frame);
         Assert.Null(reader.Read());
     }
 

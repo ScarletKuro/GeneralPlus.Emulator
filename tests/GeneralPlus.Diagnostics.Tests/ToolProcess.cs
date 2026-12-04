@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
+using Xunit;
 
 namespace GeneralPlus.Diagnostics.Tests;
 
@@ -18,7 +19,8 @@ internal static class ToolProcess
         {
             start.ArgumentList.Add(argument);
         }
-        using Process process = Process.Start(start)!;
+        using Process? process = Process.Start(start);
+        Assert.NotNull(process);
         Task<string> output = process.StandardOutput.ReadToEndAsync();
         Task<string> error = process.StandardError.ReadToEndAsync();
         process.StandardInput.Write(input);

@@ -77,7 +77,7 @@ public sealed class MemoryBusTests
 
         bus.Write(0x79f4, 9);
 
-        Assert.Equal((0x79f4u, (ushort)0, (ushort)9), observed!.Value);
+        Assert.Equal((0x79f4u, (ushort)0, (ushort)9), observed);
         Assert.Equal((ushort)9, bus.Memory[0x79f4]);
     }
 

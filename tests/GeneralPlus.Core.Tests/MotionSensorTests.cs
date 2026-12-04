@@ -44,7 +44,8 @@ public sealed class MotionSensorTests
     {
         var machine = SyntheticMachine.Create();
         machine.ConfigureMotionSensor(5, 13, 5, 14);
-        machine.MotionSensor!.SetAcceleration(1000, -1000, 0);
+        Assert.NotNull(machine.MotionSensor);
+        machine.MotionSensor.SetAcceleration(1000, -1000, 0);
         var master = new I2cTestMaster(machine);
         master.Start();
         Assert.True(master.Write(0x6c));

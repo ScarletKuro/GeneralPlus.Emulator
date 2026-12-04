@@ -48,15 +48,17 @@ public sealed class ToolTests
         var recorded = ToolProcess.Run("GeneralPlus.Replay", ["--rom", game, "--script", script, "--output", output, "--diagnostics"]);
         Assert.True(recorded.ExitCode == 0, recorded.Error);
         TraceMetadata metadata;
-        FrameSnapshot first;
-        FrameSnapshot second;
+        FrameSnapshot? first;
+        FrameSnapshot? second;
         string archive = Path.Combine(output, "frames.jsonl.gz");
         using (var reader = new FrameTraceReader(archive))
         {
             metadata = reader.Metadata;
-            first = reader.Read()!;
-            second = reader.Read()!;
+            first = reader.Read();
+            second = reader.Read();
         }
+        Assert.NotNull(first);
+        Assert.NotNull(second);
         using (var writer = new FrameTraceWriter(archive, metadata))
         {
             writer.Write(first with { Fingerprint = first.Fingerprint with { Machine = "different hidden state" } });

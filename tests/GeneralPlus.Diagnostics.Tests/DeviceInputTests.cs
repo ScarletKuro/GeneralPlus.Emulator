@@ -30,7 +30,8 @@ public sealed class DeviceInputTests
         {
             machine.RunFrame();
         }
-        Assert.Equal(2, inputs.Sword!.Sword);
+        Assert.NotNull(inputs.Sword);
+        Assert.Equal(2, inputs.Sword.Sword);
         Assert.Equal(8, inputs.Sword.Depth);
         Assert.Throws<ArgumentException>(() => inputs.Apply(new InputCommand("sword.select", 3)));
         inputs.Apply(new InputCommand("sword.depth", 0));
@@ -47,7 +48,8 @@ public sealed class DeviceInputTests
         var machine = TestMachine.Create("sumikko-gacha");
         var inputs = new DeviceInputs(machine, TestMachine.Controls("sumikko-gacha"));
         inputs.Apply(new InputCommand("direction.right"));
-        Assert.Equal(1, inputs.Rotary!.Direction);
+        Assert.NotNull(inputs.Rotary);
+        Assert.Equal(1, inputs.Rotary.Direction);
         machine.RunFrame();
         inputs.Apply(new InputCommand("direction.right", 0));
         Assert.Equal(0, inputs.Rotary.Direction);
@@ -76,7 +78,8 @@ public sealed class DeviceInputTests
             }
             if (controls.HasSelector)
             {
-                inputs.Apply(new InputCommand("selector.select", controls.Definition.Selector!.Choices.Length - 1));
+                Assert.NotNull(controls.Definition.Selector);
+                inputs.Apply(new InputCommand("selector.select", controls.Definition.Selector.Choices.Length - 1));
             }
             inputs.Apply(new InputCommand("release"));
         }
@@ -136,7 +139,8 @@ public sealed class DeviceInputTests
         }
 
         Assert.Equal(2, freshCatch.SelectedAccessory);
-        Assert.Equal(3, freshSword.Sword!.Sword);
+        Assert.NotNull(freshSword.Sword);
+        Assert.Equal(3, freshSword.Sword.Sword);
     }
 
     [Fact]
@@ -151,7 +155,8 @@ public sealed class DeviceInputTests
         }
 
         Assert.False(inputs.TrySelectSword(2));
-        Assert.Equal(1, inputs.Sword!.Sword);
+        Assert.NotNull(inputs.Sword);
+        Assert.Equal(1, inputs.Sword.Sword);
         Assert.Throws<ArgumentException>(() => inputs.Apply(new InputCommand("sword.select", 2)));
     }
 }

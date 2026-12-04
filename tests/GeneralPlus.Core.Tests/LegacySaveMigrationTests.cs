@@ -23,11 +23,12 @@ public sealed class LegacySaveMigrationTests
         original.Machine.Bus.Write(0x123, 0x5678);
         LegacySaveFixture.Write(original.Machine, files.SavePath, 1000);
         var backups = Directory.GetFiles(files.DirectoryPath).ToDictionary(path => path, File.ReadAllBytes);
-        string output = Path.Combine(files.DirectoryPath, "migrated", "progress.sav");
+        string outputDirectory = Path.Combine(files.DirectoryPath, "migrated");
+        string output = Path.Combine(outputDirectory, "progress.sav");
 
         LegacySaveMigration.Migrate(files.RomPath, files.SavePath, output, reference ? files.BootPath : null);
 
-        Assert.Single(Directory.GetFiles(Path.GetDirectoryName(output)!));
+        Assert.Single(Directory.GetFiles(outputDirectory));
         Assert.True(new FileInfo(output).Length < 65536);
         PersistentSession migrated = files.Load(reference, output);
         Assert.Equal(25ul, migrated.OfflineSeconds(1025));

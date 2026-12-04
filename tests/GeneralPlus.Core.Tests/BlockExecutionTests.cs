@@ -130,7 +130,8 @@ public sealed class BlockExecutionTests
             if (address == PatchRegister)
             {
                 memory[0x8002] = 0x0442; // r2 += 2
-                Cpu!.InvalidateDecodedBlocks();
+                Assert.NotNull(Cpu);
+                Cpu.InvalidateDecodedBlocks();
                 Patched = true;
                 return;
             }

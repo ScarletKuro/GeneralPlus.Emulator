@@ -117,9 +117,12 @@ public sealed class LoopFastForwardTests
         {
             BinaryPrimitives.WriteUInt16LittleEndian(boot.AsSpan(index * 2), program[index]);
         }
-        for (int index = 0; index < (subroutine?.Length ?? 0); index++)
+        if (subroutine is not null)
         {
-            BinaryPrimitives.WriteUInt16LittleEndian(boot.AsSpan(0x20 + index * 2), subroutine![index]);
+            for (int index = 0; index < subroutine.Length; index++)
+            {
+                BinaryPrimitives.WriteUInt16LittleEndian(boot.AsSpan(0x20 + index * 2), subroutine[index]);
+            }
         }
         BinaryPrimitives.WriteUInt16LittleEndian(boot.AsSpan(boot.Length - 2), 0x8000);
         var machine = new Gpl951xx(boot);

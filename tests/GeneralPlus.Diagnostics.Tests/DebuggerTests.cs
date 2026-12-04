@@ -141,7 +141,8 @@ public sealed class DebuggerTests
         DebugStop stop = debugger.Run(100);
 
         Assert.Equal("watchpoint", stop.Reason);
-        Assert.Equal((ushort)3, stop.Access!.Value);
+        Assert.NotNull(stop.Access);
+        Assert.Equal((ushort)3, stop.Access.Value);
         Assert.Equal((ushort)3, machine.Bus.Memory[0x0200]);
     }
 
@@ -194,7 +195,8 @@ public sealed class DebuggerTests
         Assert.Equal("watchpoint", stop.Reason);
         Assert.Equal(2, stop.Steps);
         Assert.Equal((ushort)1, machine.Bus.Memory[0x200]);
-        Assert.Equal(0x200u, stop.Access!.Address);
+        Assert.NotNull(stop.Access);
+        Assert.Equal(0x200u, stop.Access.Address);
         Assert.True(stop.Access.Write);
     }
 
