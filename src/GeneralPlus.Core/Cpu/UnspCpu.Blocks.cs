@@ -62,10 +62,18 @@ public sealed partial class UnspCpu
     private bool _leaveBlock;
 
     /// <summary>Forget decoded blocks: the code they were decoded from may have changed.</summary>
+    /// <remarks>
+    /// A flash erase or program arrives as a bus write inside a running block,
+    /// whose remaining instructions were decoded before the change: that block
+    /// leaves after the write, as after an unpredicted return. Outside a block
+    /// the flags have no effect; each block clears them when it starts.
+    /// </remarks>
     internal void InvalidateDecodedBlocks()
     {
         Array.Clear(_blockCache);
         Array.Clear(_olderBlocks);
+        _busAccess = true;
+        _leaveBlock = true;
     }
 
     /// <summary>Whether a pending interrupt would be accepted after the next instruction.</summary>
