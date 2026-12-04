@@ -39,16 +39,20 @@ namespace GeneralPlus.Core.Cpu;
 /// </remarks>
 public sealed partial class UnspCpu
 {
-    // Direct-mapped by address. Games run several thousand distinct blocks;
-    // with 4096 slots Kenshi no Michi decoded about 220,000 blocks per busy
-    // second again after collisions.
-    private const int BlockCacheSize = 65536;
+    // Two-way set-associative by address: the most recently used block of a
+    // set in _blockCache, the other in _olderBlocks. Games run several
+    // thousand distinct blocks; with 4096 slots Kenshi no Michi decoded about
+    // 220,000 blocks per busy second again after collisions. Games also run
+    // the same offsets of two 64K-word pages in turn: direct-mapped, Dig Dug
+    // decoded about 28 blocks a frame again (80 KB of garbage a frame).
+    private const int BlockCacheSets = 65536;
     private const int MaximumBlockLength = 32;
     private const int AlwaysCondition = 14;
     // A return target no block predicted.
     private const uint NoTarget = uint.MaxValue;
 
-    private readonly DecodedBlock?[] _blockCache = new DecodedBlock?[BlockCacheSize];
+    private readonly DecodedBlock?[] _blockCache = new DecodedBlock?[BlockCacheSets];
+    private readonly DecodedBlock?[] _olderBlocks = new DecodedBlock?[BlockCacheSets];
 
     // Set by the memory paths that go through the bus and by taken jumps in
     // blocks; a block checks whether to stop after the instruction that did so.
@@ -61,6 +65,7 @@ public sealed partial class UnspCpu
     internal void InvalidateDecodedBlocks()
     {
         Array.Clear(_blockCache);
+        Array.Clear(_olderBlocks);
     }
 
     /// <summary>Whether a pending interrupt would be accepted after the next instruction.</summary>
@@ -82,14 +87,32 @@ public sealed partial class UnspCpu
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private DecodedBlock? FindBlock(uint pc)
     {
-        int slot = (int)(pc % BlockCacheSize);
-        DecodedBlock? block = _blockCache[slot];
+        int set = (int)(pc % BlockCacheSets);
+        DecodedBlock? block = _blockCache[set];
+        if (block is null || block.Start != pc)
+        {
+            block = FindOtherBlock(pc, set);
+        }
+        return block.Instructions.Length == 0 ? null : block;
+    }
+
+    /// <summary>
+    /// A block not in the first way of its set: from the second way, or
+    /// decoded. Either becomes the first way, the other way being the least
+    /// recently used.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private DecodedBlock FindOtherBlock(uint pc, int set)
+    {
+        DecodedBlock? recent = _blockCache[set];
+        DecodedBlock? block = _olderBlocks[set];
         if (block is null || block.Start != pc)
         {
             block = DecodeBlock(pc);
-            _blockCache[slot] = block;
         }
-        return block.Instructions.Length == 0 ? null : block;
+        _olderBlocks[set] = recent;
+        _blockCache[set] = block;
+        return block;
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -110,7 +133,9 @@ public sealed partial class UnspCpu
         }
         else
         {
-            return new DecodedBlock(start, [], [0], 0);
+            // Code running from RAM, which may change: cached as empty, so
+            // finding that out again stays cheap.
+            return DecodedBlock.Empty(start);
         }
 
         var instructions = new List<DecodedInstruction>();
@@ -187,7 +212,7 @@ public sealed partial class UnspCpu
         }
         if (instructions.Count == 0)
         {
-            return new DecodedBlock(start, [], [0], 0);
+            return DecodedBlock.Empty(start);
         }
 
         DecodedInstruction[] decoded = instructions.ToArray();

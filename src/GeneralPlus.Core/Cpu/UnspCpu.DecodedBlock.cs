@@ -6,8 +6,8 @@ public sealed partial class UnspCpu
     /// <summary>A straight run of instructions from read-only code, decoded once.</summary>
     private sealed class DecodedBlock
     {
-        /// <summary>Marks an address where no block can start.</summary>
-        public static readonly DecodedBlock None = new(uint.MaxValue, [], [0], 0);
+        // Shared by every empty block: they run no instructions.
+        private static readonly int[] NoCycles = [0];
 
         public DecodedBlock(uint start, DecodedInstruction[] instructions, int[] remainingMaximumCycles, ulong romInstruction)
         {
@@ -15,6 +15,12 @@ public sealed partial class UnspCpu
             Instructions = instructions;
             RemainingMaximumCycles = remainingMaximumCycles;
             RomInstruction = romInstruction;
+        }
+
+        /// <summary>An address where no block can start: in RAM, or at an instruction blocks cannot hold.</summary>
+        public static DecodedBlock Empty(uint start)
+        {
+            return new DecodedBlock(start, [], NoCycles, 0);
         }
 
         public uint Start { get; }
