@@ -32,3 +32,13 @@ Exit codes: 0 success, 1 invalid arguments or I/O failure, 2 trace mismatch, 3 s
 ```
 
 Runs are sequential by default so the speed figures are meaningful. Pass `-ThrottleLimit 8` for faster trace comparisons when speed does not matter. `scripts/verify.ps1 -RomDirectory … -Boot …` adds the same step to the full verification, failing if any emulated second takes longer than real time (`-MaxHostMs`, default 1000).
+
+## Speed against another revision
+
+`scripts/compare-speed.ps1` builds this tool from the working tree and from a git revision, runs both on every game in both modes, alternating and keeping each build's fastest of several rounds, and prints the change per game with whether the traces match:
+
+```powershell
+./scripts/compare-speed.ps1 -RomDirectory D:\Games -Boot D:\Firmware\gpl951.bin -Baseline HEAD -Rounds 2
+```
+
+It exits 2 when any trace differs, since a performance change must not alter emulation.

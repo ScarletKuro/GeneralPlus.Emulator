@@ -11,7 +11,8 @@
 ## Verification and performance
 
 - Run `scripts/verify.ps1` before committing core changes; emulation changes must keep ROM traces bit-exact (`-RomDirectory`, `-TraceBaseline`).
-- Judge performance changes across all available ROMs, and web changes in the browser with an AOT publish (`scripts/run-web.ps1`). Keep only measurable gains.
+- Judge performance changes across all available ROMs (`scripts/compare-speed.ps1 -Baseline <revision>`), and web changes in the browser with an AOT publish (`scripts/run-web.ps1`). Keep only measurable gains.
+- Reproduce game-screen reports with `tool/GeneralPlus.Replay`: a save plus an input script gives screenshots, per-frame cost and watched RAM.
 
 ## Web frontend
 
