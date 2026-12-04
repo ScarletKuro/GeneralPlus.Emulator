@@ -75,7 +75,7 @@ public sealed partial class UnspCpu
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void WriteMemory(uint address, ushort value)
     {
-        if (address < DirectRamLimit && DirectRamWrites && _directRam is ushort[] ram)
+        if (address < DirectRamLimit && DirectRamWrites && _directRam is { } ram)
         {
             Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(ram), (nint)address) = value;
             return;

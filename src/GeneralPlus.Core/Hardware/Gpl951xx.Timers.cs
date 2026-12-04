@@ -89,35 +89,25 @@ public sealed partial class Gpl951xx
 
     private static int TimerPreload(int timer)
     {
-        if (timer < 4)
+        return timer switch
         {
-            return 0x7a02 + timer * 8;
-        }
-        if (timer < 6)
-        {
-            return 0x7a24 + timer - 4;
-        }
-
-        return 0x78e2 + (timer - 6) * 8;
+            < 4 => 0x7a02 + timer * 8,
+            < 6 => 0x7a24 + timer - 4,
+            _ => 0x78e2 + (timer - 6) * 8
+        };
     }
 
     private ulong TimerSourceHz(int timer)
     {
-        switch (_memory[TimerBase(timer)] & 15)
+        return (_memory[TimerBase(timer)] & 15) switch
         {
-            case 0:
-            case 1:
-                return SystemClockHz;
-            case 2:
-                return 32768;
-            case 3:
-                return 8192;
-            case 4:
-                return 4096;
-            default:
-                // External/chained clock sources are not synthesized here.
-                return 0;
-        }
+            0 or 1 => SystemClockHz,
+            2 => 32768,
+            3 => 8192,
+            4 => 4096,
+            // External/chained clock sources are not synthesized here.
+            _ => 0
+        };
     }
 
     private ulong TimerDivider(int timer)
@@ -146,7 +136,7 @@ public sealed partial class Gpl951xx
             }
 
             ulong period = (65536UL - _memory[TimerPreload(timer)]) * TimebaseHz * TimerDivider(timer);
-            UInt128 phase = (UInt128)_timerPhases[timer] + (UInt128)count * TimerSourceHz(timer);
+            UInt128 phase = _timerPhases[timer] + (UInt128)count * TimerSourceHz(timer);
             while (phase >= period)
             {
                 phase -= period;

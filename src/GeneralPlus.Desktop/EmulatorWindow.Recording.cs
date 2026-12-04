@@ -22,7 +22,7 @@ internal sealed partial class EmulatorWindow
     {
         _playback = null;
         _replayReadOnly = false;
-        if (_options.InputPath is not string path)
+        if (_options.InputPath is not { } path)
         {
             return;
         }

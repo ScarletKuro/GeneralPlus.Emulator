@@ -9,7 +9,7 @@ namespace GeneralPlus.Desktop;
 internal sealed partial class EmulatorWindow
 {
     private readonly Dictionary<string, string?> _selectionSaves = new(StringComparer.OrdinalIgnoreCase);
-    private readonly List<Control> _sessionControls = new();
+    private readonly List<Control> _sessionControls = [];
     private readonly string? _menuSaveDirectory;
     private readonly ToolStripMenuItem _referenceModeItem = new("Reference BIOS");
     private readonly ToolStripMenuItem _independentModeItem = new("Independent (no BIOS)");

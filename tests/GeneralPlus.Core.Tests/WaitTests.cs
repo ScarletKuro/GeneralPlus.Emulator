@@ -107,7 +107,7 @@ public sealed class WaitTests
         BinaryPrimitives.WriteUInt32LittleEndian(previous.AsSpan(8), 5);
         BinaryPrimitives.WriteUInt64LittleEndian(previous.AsSpan(28), (ulong)(previous.Length - Gpl951xx.CheckpointHeaderSize));
         BinaryPrimitives.WriteUInt64LittleEndian(previous.AsSpan(36),
-            GeneralPlus.Core.Storage.PersistenceHash.Compute(previous.AsSpan(Gpl951xx.CheckpointHeaderSize)));
+            Storage.PersistenceHash.Compute(previous.AsSpan(Gpl951xx.CheckpointHeaderSize)));
         source.Bus.Write(0x780c, 0x5005);
         Assert.True(source.TryRestoreCheckpoint(previous, out string? error), error);
         Assert.False(source.Waiting);

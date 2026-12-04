@@ -86,12 +86,12 @@ public sealed partial class SpgSoundProcessor
 
             if (IsSet(m_audio_ctrl_regs[AUDIO_WAVE_IN_L]))
             {
-                left_total += (int)(m_audio_ctrl_regs[AUDIO_WAVE_IN_L] - 0x8000);
+                left_total += m_audio_ctrl_regs[AUDIO_WAVE_IN_L] - 0x8000;
             }
 
             if (IsSet(m_audio_ctrl_regs[AUDIO_WAVE_IN_R]))
             {
-                right_total += (int)(m_audio_ctrl_regs[AUDIO_WAVE_IN_R] - 0x8000);
+                right_total += m_audio_ctrl_regs[AUDIO_WAVE_IN_R] - 0x8000;
             }
 
             switch (get_vol_sel())

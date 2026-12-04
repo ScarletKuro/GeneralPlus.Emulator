@@ -157,19 +157,19 @@ internal sealed class DesktopOptions
                     throw new ArgumentException($"Unknown option: {option}.");
             }
         }
-        if (options.InputPath is string input && ScenarioFile.TryReadJson(input) is { } scenario)
+        if (options.InputPath is { } input && ScenarioFile.TryReadJson(input) is { } scenario)
         {
             if (!explicitOfflineTime)
             {
                 options.OfflineTime = "keep";
             }
-            if (!explicitSave && scenario.InitialSave is string initial)
+            if (!explicitSave && scenario.InitialSave is { } initial)
             {
                 options.SavePath = Path.GetFullPath(initial, Path.GetDirectoryName(Path.GetFullPath(input))!);
                 explicitSave = true;
             }
             options.FrameLimit ??= scenario.Frames;
-            if (options.Controls == "auto" && scenario.Profile is string profile)
+            if (options.Controls == "auto" && scenario.Profile is { } profile)
             {
                 options.Controls = profile;
             }

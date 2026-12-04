@@ -12,15 +12,14 @@ internal static class IndependentBootTests
         byte[] game = CreateGame();
         ulong sourceHash = PersistenceHash.Compute(game);
         var machine = new Gpl951xx(flashImage: game, bootMode: BootMode.Independent);
-        Expect(machine.BootMode == BootMode.Independent && machine.Cpu.ProgramCounter == 0x9040,
+        Expect(machine is { BootMode: BootMode.Independent, Cpu.ProgramCounter: 0x9040 },
             "Independent boot enters the cartridge header's entry point.");
-        Expect(machine.Cpu.State.Registers[0] == 0x27ff && machine.Cpu.State.EnableIrq == 0
-            && machine.Cpu.State.EnableFiq == 0 && machine.Cycles == 0,
+        Expect(machine.Cpu.State.Registers[0] == 0x27ff && machine.Cpu.State is { EnableIrq: 0, EnableFiq: 0 } && machine.Cycles == 0,
             "Independent boot supplies a stack with interrupts off, without vendor instruction timing.");
         Expect(machine.Bus.Memory[0x15] == 0 && machine.Bus.Memory[0x4] == 0,
             "Independent boot does not clone vendor scratch RAM or a boot handoff snapshot.");
         machine.RunFrame();
-        Expect(machine.Frames == 1 && machine.Cpu.ProgramCounter == 0x9040,
+        Expect(machine is { Frames: 1, Cpu.ProgramCounter: 0x9040 },
             "Synthetic XIP code executes without a vendor BIOS.");
         byte[] checkpoint = machine.CreateCheckpoint();
         var restored = new Gpl951xx(flashImage: game, bootMode: BootMode.Independent);
@@ -54,7 +53,7 @@ internal static class IndependentBootTests
         Expect(machine.Cpu.ProgramCounter == 0x9040 && machine.Bus.Memory[0x50] == 0,
             "Cold boot reruns independent header loading after resetting RAM.");
         machine.Cpu.SetProgramCounter(0x8000);
-        Throws<NotSupportedException>(() => machine.RunFrame(), "Unsupported runtime BIOS services fail explicitly.");
+        Throws<NotSupportedException>(machine.RunFrame, "Unsupported runtime BIOS services fail explicitly.");
         Throws<ArgumentException>(() => new Gpl951xx(new byte[MemoryBus.BootRomSize], game, bootMode: BootMode.Independent),
             "Independent mode refuses supplied vendor BIOS bytes.");
         Throws<InvalidDataException>(() => new Gpl951xx(bootMode: BootMode.Independent), "Independent mode requires a cartridge.");

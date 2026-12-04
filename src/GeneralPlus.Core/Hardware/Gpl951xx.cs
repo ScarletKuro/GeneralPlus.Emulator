@@ -104,16 +104,14 @@ public sealed partial class Gpl951xx
     /// </summary>
     public bool Sleeping
     {
-        get => _sleeping;
+        get;
         private set
         {
-            _sleeping = value;
+            field = value;
             // A halted CPU stops executing at the end of the current instruction.
             Cpu.StopRequested |= value;
         }
     }
-
-    private bool _sleeping;
 
     /// <summary>How reset reaches the game's startup code: through a vendor boot ROM or directly.</summary>
     public BootMode BootMode { get; }

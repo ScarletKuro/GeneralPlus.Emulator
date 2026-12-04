@@ -9,33 +9,27 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         try
         {
-            if (arguments.Length == 1 && arguments[0] == "--recording-tests")
+            switch (arguments)
             {
-                RecordingTests.Run();
-                return 0;
+                case ["--recording-tests"]:
+                    RecordingTests.Run();
+                    return 0;
+                case ["--input-configuration-tests"]:
+                    InputConfigurationTests.Run();
+                    return 0;
+                case ["--startup-tests"]:
+                    StartupTests.Run();
+                    return 0;
+                case ["--audio-stream-tests"]:
+                    AudioStreamTests.Run();
+                    return 0;
+                case ["--emulation-loop-tests"]:
+                    EmulationLoopTests.Run();
+                    return 0;
+                default:
+                    DesktopMenuTests.Run(arguments[0]);
+                    return 0;
             }
-            if (arguments.Length == 1 && arguments[0] == "--input-configuration-tests")
-            {
-                InputConfigurationTests.Run();
-                return 0;
-            }
-            if (arguments.Length == 1 && arguments[0] == "--startup-tests")
-            {
-                StartupTests.Run();
-                return 0;
-            }
-            if (arguments.Length == 1 && arguments[0] == "--audio-stream-tests")
-            {
-                AudioStreamTests.Run();
-                return 0;
-            }
-            if (arguments.Length == 1 && arguments[0] == "--emulation-loop-tests")
-            {
-                EmulationLoopTests.Run();
-                return 0;
-            }
-            DesktopMenuTests.Run(arguments[0]);
-            return 0;
         }
         catch (Exception exception)
         {

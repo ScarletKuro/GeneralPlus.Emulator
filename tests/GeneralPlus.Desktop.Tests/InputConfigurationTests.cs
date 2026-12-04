@@ -88,8 +88,7 @@ internal static partial class InputConfigurationTests
         var session = (PersistentSession)window.GetType().GetField("_session", BindingFlags.NonPublic | BindingFlags.Instance)!
             .GetValue(window)!;
         var machine = session.Machine;
-        Expect(machine.PixelWidth == 320 && machine.PixelHeight == 240
-            && machine.Bus.Flash.ManufacturerId == 0xc8 && machine.Bus.Flash.MemoryType == 0x40,
+        Expect(machine is { PixelWidth: 320, PixelHeight: 240, Bus.Flash: { ManufacturerId: 0xc8, MemoryType: 0x40 } },
             "The selected board configures its screen and flash chip before execution.");
         Expect(machine.Buttons[5] == 4096, "Board defaults must preserve the configured inactive strap levels.");
         Expect((machine.Bus.Read(0x7860) & 1) == 0, "The selected display connects its synchronization pin.");

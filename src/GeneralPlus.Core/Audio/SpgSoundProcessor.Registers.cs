@@ -572,7 +572,7 @@ public sealed partial class SpgSoundProcessor
         {
         case AUDIO_PHASE_HIGH:
             m_audio_phase_regs[offset] = (ushort)(data & AUDIO_PHASE_HIGH_MASK);
-            m_channel_rate[channel] = ((double)get_phase(channel) * 140625.0 * 2.0) / (double)(1 << 19);
+            m_channel_rate[channel] = get_phase(channel) * 140625.0 * 2.0 / (1 << 19);
             m_channel_rate_accum[channel] = 0.0;
 
             break;
@@ -594,7 +594,7 @@ public sealed partial class SpgSoundProcessor
 
         case AUDIO_PHASE:
             m_audio_phase_regs[offset] = data;
-            m_channel_rate[channel] = ((double)get_phase(channel) * 140625.0 * 2.0) / (double)(1 << 19);
+            m_channel_rate[channel] = get_phase(channel) * 140625.0 * 2.0 / (1 << 19);
             m_channel_rate_accum[channel] = 0.0;
 
             break;

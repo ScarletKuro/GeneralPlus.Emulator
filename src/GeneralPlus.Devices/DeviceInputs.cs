@@ -26,9 +26,9 @@ public sealed class DeviceInputs
     {
         _machine = machine;
         _controls = controls;
-        Sword = controls.Definition.Sword is SwordProfile sword ? new SwordInput(sword) : null;
+        Sword = controls.Definition.Sword is { } sword ? new SwordInput(sword) : null;
         Motion = controls.HasMotion ? new MotionInput() : null;
-        Rotary = controls.Definition.Rotary is RotaryProfile rotary ? new RotaryInput(rotary) : null;
+        Rotary = controls.Definition.Rotary is { } rotary ? new RotaryInput(rotary) : null;
         Sword?.Reset(machine);
         if (controls.HasSelector)
         {

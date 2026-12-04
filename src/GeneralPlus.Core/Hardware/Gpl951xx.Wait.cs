@@ -6,15 +6,13 @@ public sealed partial class Gpl951xx
     /// <summary>WAIT gates CPU execution while peripheral clocks continue running.</summary>
     public bool Waiting
     {
-        get => _waiting;
+        get;
         private set
         {
-            _waiting = value;
+            field = value;
             Cpu.StopRequested |= value;
         }
     }
-
-    private bool _waiting;
 
     /// <summary>Advance time while the CPU is stopped by WAIT or HALT, by at most the given ticks.</summary>
     private void AdvanceIdle(ulong maximum)

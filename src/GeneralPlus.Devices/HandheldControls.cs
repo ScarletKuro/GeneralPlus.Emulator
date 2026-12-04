@@ -131,7 +131,7 @@ public sealed class HandheldControls
         machine.ConfigureDisplaySync(sync is null ? -1 : sync.Port![0] - 'A', sync?.Bit ?? 0, sync?.ActiveLow ?? false);
         machine.Bus.Flash.ManufacturerId = Definition.Flash.ManufacturerId;
         machine.Bus.Flash.MemoryType = Definition.Flash.MemoryType;
-        if (Definition.Motion is MotionProfile motion)
+        if (Definition.Motion is { } motion)
         {
             machine.ConfigureMotionSensor(motion.Clock.Port![0] - 'A', motion.Clock.Bit!.Value,
                 motion.Data.Port![0] - 'A', motion.Data.Bit!.Value, motion.Address);

@@ -16,7 +16,7 @@ public sealed partial class DeviceProfile
         {
             throw new InvalidDataException("Invalid display or flash chip configuration.");
         }
-        if (Display.SyncPin is InputSignal sync)
+        if (Display.SyncPin is { } sync)
         {
             sync.Validate();
             if (sync.Type != "gpio")
@@ -88,15 +88,14 @@ public sealed partial class DeviceProfile
             ValidateSignals(Sword.IdentityPins);
             ValidateSignals(Sword.EncoderPins);
             if (Sword.IdentityPins.Length != 2 || Sword.EncoderPins.Length != 2
-                || Sword.IdentityPins.Concat(Sword.EncoderPins).Any(signal => signal.Type != "gpio")
-                || Sword.Identities is null || Sword.Identities.Length is < 1 or > 3
-                || Sword.Identities.Any(identity => identity is null || string.IsNullOrWhiteSpace(identity.Name)
-                    || identity.Value is < 1 or > 3)
-                || Sword.Identities.Select(identity => identity.Value).Distinct().Count() != Sword.Identities.Length
-                || Sword.MaximumDepth is < 1 or > 10000 || Sword.TransitionsPerSecond is < 1 or > 48000
-                || Sword.EntryFrames is < 1 or > 30 || Sword.Phases is null
-                || Sword.Phases.Length != 4 || Sword.Phases[0] != 0
-                || !Sword.Phases.Order().SequenceEqual(new[] { 0, 1, 2, 3 }))
+                                               || Sword.IdentityPins.Concat(Sword.EncoderPins).Any(signal => signal.Type != "gpio") || Sword.Identities.Length is < 1 or > 3
+                                               || Sword.Identities.Any(identity => string.IsNullOrWhiteSpace(identity.Name)
+                                                   || identity.Value is < 1 or > 3)
+                                               || Sword.Identities.Select(identity => identity.Value).Distinct().Count() != Sword.Identities.Length
+                                               || Sword.MaximumDepth is < 1 or > 10000 || Sword.TransitionsPerSecond is < 1 or > 48000
+                                               || Sword.EntryFrames is < 1 or > 30
+                                               || Sword.Phases.Length != 4 || Sword.Phases[0] != 0
+                                               || !Sword.Phases.Order().SequenceEqual([0, 1, 2, 3]))
             {
                 throw new InvalidDataException("Invalid sword pins, identities, depth, timing or encoder phases.");
             }
@@ -134,8 +133,8 @@ public sealed partial class DeviceProfile
             if (string.IsNullOrWhiteSpace(Selector.Name) || Selector.Pins.Length > 4
                 || Selector.Pins.Any(pin => pin.Type != "gpio") || Selector.Choices is null
                 || Selector.Choices.Length is < 1 or > 4 || Selector.Choices[0]?.Value != 0
-                || Selector.Choices.Any(choice => choice is null || string.IsNullOrWhiteSpace(choice.Name)
-                    || choice.Value < 0 || choice.Value >= 1 << Selector.Pins.Length)
+                || Selector.Choices.Any(choice => string.IsNullOrWhiteSpace(choice.Name)
+                                                        || choice.Value < 0 || choice.Value >= 1 << Selector.Pins.Length)
                 || Selector.Choices.Select(choice => choice.Value).Distinct().Count() != Selector.Choices.Length)
             {
                 throw new InvalidDataException("Invalid accessory identity contacts or choices.");
@@ -153,7 +152,7 @@ public sealed partial class DeviceProfile
         var pins = new HashSet<string>(StringComparer.Ordinal);
         IEnumerable<InputSignal> allSignals = Buttons.Values.SelectMany(signals => signals)
             .Concat(Directions.Values.SelectMany(signals => signals));
-        if (Display.SyncPin is InputSignal syncPin)
+        if (Display.SyncPin is { } syncPin)
         {
             allSignals = allSignals.Append(syncPin);
         }

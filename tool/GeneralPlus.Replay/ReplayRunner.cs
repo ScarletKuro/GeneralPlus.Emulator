@@ -22,7 +22,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
             ReplayJsonContext.Default.ReplayReportDocument));
         RunEnvironment.Write(options.Output);
         ReplayScenario? declared = ScenarioFile.TryReadJson(options.Script);
-        string? save = options.Save ?? (declared?.InitialSave is string initial
+        string? save = options.Save ?? (declared?.InitialSave is { } initial
             ? Path.GetFullPath(initial, Path.GetDirectoryName(Path.GetFullPath(options.Script))!) : null);
         string profile = options.Profile == "auto" ? declared?.Profile ?? "auto" : options.Profile;
         string archive = Path.Combine(options.Output, "frames.jsonl.gz");

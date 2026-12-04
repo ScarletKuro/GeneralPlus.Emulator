@@ -6,7 +6,7 @@ internal sealed partial class EmulatorWindow
     private readonly DeviceProfileCatalog _profiles;
     private readonly KeyboardBindings _bindings;
     private HandheldControls _controls = null!;
-    private readonly List<GameButton> _gameButtons = new();
+    private readonly List<GameButton> _gameButtons = [];
     private readonly Dictionary<string, ToolStripMenuItem> _controlsItems = new();
     private readonly Label? _controlHelp;
     private readonly FingerPad _fingerPad = new();

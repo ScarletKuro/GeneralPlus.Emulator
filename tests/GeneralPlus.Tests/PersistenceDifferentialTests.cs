@@ -99,9 +99,11 @@ static class PersistenceDifferentialTests
 
     private static void Oracle(string executable, params string[] arguments)
     {
-        var start = new ProcessStartInfo(Path.GetFullPath(executable));
-        start.UseShellExecute = false;
-        start.CreateNoWindow = true;
+        var start = new ProcessStartInfo(Path.GetFullPath(executable))
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
         foreach (string argument in arguments)
         {
             start.ArgumentList.Add(argument);

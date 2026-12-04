@@ -14,7 +14,7 @@ internal sealed partial class EmulatorWindow
                 SetMicrophoneInput(source, down);
                 return;
             }
-            if (button >= 4 && button < 8)
+            if (button is >= 4 and < 8)
             {
                 SetDirection(button - 4, source, down);
                 return;

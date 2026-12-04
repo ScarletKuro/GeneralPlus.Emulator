@@ -2,7 +2,7 @@
 
 try
 {
-    if (args.Length == 1 && args[0] is "--flash-input-tests" or "--device-input-tests")
+    if (args is ["--flash-input-tests" or "--device-input-tests"])
     {
         HardwareTests.Run();
         SoundTests.Run();
@@ -12,7 +12,7 @@ try
         ProfileTests.Run();
         return 0;
     }
-    if (args.Length == 1 && args[0] == "--sound-input-tests")
+    if (args is ["--sound-input-tests"])
     {
         SoundTests.Run();
         HandheldControlsTests.Run();

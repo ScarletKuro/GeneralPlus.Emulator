@@ -398,7 +398,7 @@ public sealed partial class UnspCpu
 
     private void set_state_unsynced(int inputnum, int state)
     {
-        State.PendingInterrupts = (uint)(State.PendingInterrupts & (~(1u << inputnum)));
+        State.PendingInterrupts &= ~(1u << inputnum);
 
         if (state == 0)
         {
@@ -416,7 +416,7 @@ public sealed partial class UnspCpu
             case UNSP_IRQ6_LINE:
             case UNSP_IRQ7_LINE:
             case UNSP_FIQ_LINE:
-                State.PendingInterrupts = (uint)(State.PendingInterrupts | ((1u << inputnum)));
+                State.PendingInterrupts |= 1u << inputnum;
                 break;
             case UNSP_BRK_LINE:
                 break;
@@ -431,7 +431,7 @@ public sealed partial class UnspCpu
     private void set_ds(ushort ds)
     {
         RegisterAt(REG_SR) &= 0x03ff;
-        RegisterAt(REG_SR) = (uint)(RegisterAt(REG_SR) | ((uint)(ds & 0x3f) << 10));
+        RegisterAt(REG_SR) = RegisterAt(REG_SR) | ((uint)(ds & 0x3f) << 10);
     }
 
     private void set_fr(ushort fr)
@@ -802,7 +802,7 @@ public sealed partial class UnspCpu
         }
     }
 
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool do_basic_alu_ops(ushort op0, ref uint lres, ushort r0, ushort r1, uint r2, bool update_flags)
     {
         switch (op0)
@@ -995,15 +995,15 @@ public sealed partial class UnspCpu
                     return;
 
                 case 0x01: // setb
-                    RegisterAt(rd) = (uint)(RegisterAt(rd) | ((1u << offset)));
+                    RegisterAt(rd) = RegisterAt(rd) | (1u << offset);
                     return;
 
                 case 0x02: // clrb
-                    RegisterAt(rd) = (uint)(RegisterAt(rd) & (~(1u << offset)));
+                    RegisterAt(rd) = RegisterAt(rd) & ~(1u << offset);
                     return;
 
                 case 0x03:
-                    RegisterAt(rd) ^= (uint)((1u << offset));
+                    RegisterAt(rd) ^= 1u << offset;
                     return;
             }
             return;
@@ -1023,15 +1023,15 @@ public sealed partial class UnspCpu
                     return;
 
                 case 0x01: // setb
-                    RegisterAt(rd) = (uint)(RegisterAt(rd) | ((1u << offset)));
+                    RegisterAt(rd) = RegisterAt(rd) | (1u << offset);
                     return;
 
                 case 0x02: // clrb
-                    RegisterAt(rd) = (uint)(RegisterAt(rd) & (~(1u << offset)));
+                    RegisterAt(rd) = RegisterAt(rd) & ~(1u << offset);
                     return;
 
                 case 0x03:
-                    RegisterAt(rd) ^= (uint)((1u << offset));
+                    RegisterAt(rd) ^= 1u << offset;
                     return;
             }
             return;
@@ -1102,11 +1102,11 @@ public sealed partial class UnspCpu
             byte bitop = (byte)((op & 0x0030) >> 4);
             byte rd = (byte)((op & 0x0e00) >> 9);
             byte rs = (byte)((op & 0x0007) >> 0);
-            byte offset = (byte)((RegisterAt(rs) & 0xf));
-            ushort addr = (ushort)(RegisterAt(rd));
+            byte offset = (byte)(RegisterAt(rs) & 0xf);
+            ushort addr = (ushort)RegisterAt(rd);
             ushort orig = Read16(addr);
             RegisterAt(REG_SR) &= ~UNSP_Z;
-            RegisterAt(REG_SR) |= (Bit(orig, offset) != 0) ? 0 : UNSP_Z;
+            RegisterAt(REG_SR) |= Bit(orig, offset) != 0 ? 0 : UNSP_Z;
 
             switch (bitop)
             {
@@ -1127,14 +1127,14 @@ public sealed partial class UnspCpu
             }
             return;
         }
-        else if (((op & 0xf1c8) == 0xe140))
+        else if ((op & 0xf1c8) == 0xe140)
         {
             // Memory BITOP    BITOP ds:[Rd], Rs
             byte bitop = (byte)((op & 0x0030) >> 4);
             byte rd = (byte)((op & 0x0e00) >> 9);
             byte rs = (byte)((op & 0x0007) >> 0);
             byte offset = (byte)((RegisterAt(rs) & 0xf));
-            uint addr = (uint)(RegisterAt(rd) | ((uint)get_ds() << 16));
+            uint addr = RegisterAt(rd) | ((uint)get_ds() << 16);
             ushort orig = Read16(addr);
             RegisterAt(REG_SR) &= ~UNSP_Z;
             RegisterAt(REG_SR) |= (Bit(orig, offset) != 0) ? 0 : UNSP_Z;
@@ -1158,7 +1158,7 @@ public sealed partial class UnspCpu
             }
             return;
         }
-        else if (((op & 0xf1f8) == 0xe008))
+        else if ((op & 0xf1f8) == 0xe008)
         {
             // MUL operations
             // MUL      1 1 1 0*  r r r S*  0 0 0 0   1 r r r     (* = sign bit, fixed here)
@@ -1176,7 +1176,7 @@ public sealed partial class UnspCpu
 
             return;
         }
-        else if (((op & 0xf180) == 0xe080))
+        else if ((op & 0xf180) == 0xe080)
         {
             // MULS     1 1 1 0*  r r r S*  1 s s s   s r r r    (* = sign bit, fixed here)
 
