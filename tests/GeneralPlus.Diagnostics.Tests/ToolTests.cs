@@ -132,26 +132,26 @@ public sealed class ToolTests
     }
 
     [Fact]
-    public void DebuggerKeepsStateAcrossJsonAndTextCommandsAndReturnsStructuredErrors()
+    public void DebuggerKeepsStateAcrossCommandsAndReportsErrorsInline()
     {
         using var directory = new TemporaryDirectory();
         string game = Game(directory);
         var result = ToolProcess.Run("GeneralPlus.Debug", ["--rom", game], """
-            {"id":1,"command":"step","count":2}
+            step 2
             state
-            {"id":2,"command":"memory","address":"0x70e0","count":1}
-            {"id":3,"command":"unknown"}
+            memory 0x70e0
+            unknown
+            frames 2
             quit
             """);
         Assert.Equal(1, result.ExitCode);
-        string[] lines = result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal(5, lines.Length);
-        using JsonDocument step = JsonDocument.Parse(lines[0]);
-        using JsonDocument state = JsonDocument.Parse(lines[1]);
-        using JsonDocument error = JsonDocument.Parse(lines[3]);
-        Assert.Equal(2ul, step.RootElement.GetProperty("result").GetProperty("instructions").GetUInt64());
-        Assert.Equal(2ul, state.RootElement.GetProperty("result").GetProperty("instructions").GetUInt64());
-        Assert.False(error.RootElement.GetProperty("ok").GetBoolean());
-        Assert.Equal(3, error.RootElement.GetProperty("id").GetInt32());
+        string output = result.Output.ReplaceLineEndings("\n");
+        Assert.Contains("> step 2\nstop limit after 2 steps", output);
+        Assert.Contains("instructions 2,", output);
+        Assert.Contains("0070e0: ", output);
+        Assert.Contains("> unknown\nerror: Unknown command 'unknown'", output);
+        Assert.Contains("stop frames after", output);
+        Assert.Contains("frame 2,", output);
+        Assert.EndsWith("> quit\nbye", output.TrimEnd());
     }
 }

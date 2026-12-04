@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-
 using System.Text.Json;
 using GeneralPlus.Diagnostics;
 
@@ -12,8 +11,9 @@ internal static class Program
         if (arguments.Length == 0 || arguments.Contains("--help"))
         {
             Console.WriteLine("GeneralPlus.Debug --rom ROM [--boot BIOS] [--save SAVE] [--profile ID] [--commands FILE]");
-            Console.WriteLine("Persistent guest debugger. Read text commands or JSON objects, one per line, from stdin.");
-            Console.WriteLine("Every response is versioned JSONL. Try help, state, disasm, step 1, run 10000, quit.");
+            Console.WriteLine("Persistent guest debugger: one text command per line from stdin or FILE; '#' starts a comment.");
+            Console.WriteLine("Each command echoes as '> command', then its result; failures print 'error: ...' and the exit code is 1.");
+            Console.WriteLine(DebugProtocol.Help);
             return arguments.Length == 0 ? 1 : 0;
         }
         try
@@ -39,22 +39,21 @@ internal static class Program
                 {
                     continue;
                 }
-                DebugRequest? request = null;
+                Console.WriteLine("> " + line.Trim());
                 try
                 {
-                    request = DebugProtocol.Parse(line);
-                    JsonElement result = protocol.Execute(request);
-                    WriteResponse(Console.Out, new DebugResponse(1, request.Id, Ok: true, Result: result));
+                    DebugRequest request = DebugProtocol.Parse(line);
+                    Console.WriteLine(protocol.Execute(request));
                     if (request.Command == "quit")
                     {
                         break;
                     }
                 }
                 catch (Exception exception) when (exception is ArgumentException or IOException or FormatException or InvalidOperationException
-                    or NotSupportedException or OverflowException or JsonException)
+                    or NotSupportedException or OverflowException)
                 {
                     failed = true;
-                    WriteResponse(Console.Out, new DebugResponse(1, request?.Id, Ok: false, Error: exception.Message));
+                    Console.WriteLine("error: " + exception.Message);
                 }
             }
             return failed ? 1 : 0;
@@ -62,13 +61,8 @@ internal static class Program
         catch (Exception exception) when (exception is ArgumentException or IOException or FormatException or NotSupportedException
             or UnauthorizedAccessException or JsonException)
         {
-            WriteResponse(Console.Error, new DebugResponse(1, null, Ok: false, Error: exception.Message));
+            Console.Error.WriteLine("error: " + exception.Message);
             return 1;
         }
-    }
-
-    private static void WriteResponse(TextWriter output, DebugResponse response)
-    {
-        output.WriteLine(DiagnosticJson.Serialize(response, DebugJsonContext.Default.DebugResponse));
     }
 }

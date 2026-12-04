@@ -12,65 +12,74 @@ Add `--boot BIOS`, `--save SAVE`, `--profile ID` or `--profiles DIR` as needed.
 `--commands FILE` reads a batch instead of standard input. No vendor images are
 required for the debugger's synthetic tests.
 
-Enter text commands or JSON objects, one per line. All responses are JSONL with
-`version: 1`, the request's optional `id`, `ok`, and either `result` or `error`.
-There are no prompts or banners on standard output.
+Commands are text, one per line; `#` starts a comment. Each command is echoed as
+`> command`, followed by its result as compact text. A failed command prints
+`error: ...`, and the process then exits 1, otherwise 0. Piping a whole batch in
+and reading the transcript is the intended use:
 
 ```text
-state
-disasm 0x9040 16
-backtrace
-break 0x9050
-run 100000
-step 1
-watch 0x1726 2 w
-memory 0x1726 8
-input button.B 1
-run 100000
-input button.B 0
-peripherals
+frames 60
+input direction.right 1
+frames 10
+watch 0x1901 2
+hits 4
+disasm 0x19d60 24
+break 0x19d71
+run 1000000
+memory 0x1900 8
 capture D:\Debug\screen.png
 save D:\Debug\new-session.sav
 quit
 ```
 
-The same commands in structured form:
-
-```json
-{"id":"next","command":"step","count":1}
-{"id":"code","command":"disasm","address":"0x9040","count":16}
-{"id":"watch","command":"watch","address":"0x1726","count":2,"access":"rw"}
-{"id":"continue","command":"run","count":100000}
-{"id":"button","command":"input","action":"button.B","value":1}
+```text
+> hits 4
+hits 4 of 4 (count) in 3103557 steps
+frame 10124  write [001901] = 00a0 by 019d71  calls 019e51 < 011425 < 010f73
+frame 10124  write [001901] = 00a1 by 019d71  calls 019e51 < 011425 < 010f73
+...
 ```
 
-- Addresses are **word addresses**; use `0x` for hexadecimal. Memory and disassembly
-  commands accept at most 4,096 words/instructions per response.
-- `run` and `step` accept 1–10,000,000 scheduler steps; the default is 1. Sleeping
-  steps advance peripheral time without executing a CPU instruction.
+- Addresses are **word addresses** printed in hexadecimal; on input use `0x` for
+  hexadecimal. `memory ADDRESS [WORDS]` and `disasm [ADDRESS] [COUNT]` (default:
+  the PC and 16 instructions) accept at most 4,096 words or instructions.
+- `step N` and `run N` accept 1–10,000,000 scheduler steps; the default is 1. Sleeping
+  steps advance peripheral time without executing a CPU instruction. `step` ignores
+  breakpoints.
+- `frames N` (1–1,000) runs to the frame boundary N frames ahead. With no breakpoint
+  or watchpoint set it runs at full emulation speed; the calls made meanwhile are
+  then unknown, so the call stack and instruction history start afresh. Otherwise it
+  steps and stops at the first breakpoint or watchpoint.
+- `hits N [STEPS]` steps until the watchpoints have been hit N times (1–10,000),
+  printing each hit's frame, access, writer and call stack. It ends early at a
+  breakpoint or after STEPS scheduler steps (default 10,000,000).
 - Breakpoints stop **before** the instruction, including the current PC. Use
   `step 1` to leave a breakpoint. `unbreak ADDRESS` removes one; `clear` removes
   all breakpoints and watchpoints.
-- Watchpoints stop **after** the accessing instruction. `r` includes instruction
-  fetches; `w` includes writes even when the value stays the same. These are CPU
-  accesses, including interrupt stack/vector accesses, not DMA or renderer accesses.
-  `unwatch ADDRESS` removes watchpoints starting at that address.
-- Stops include a bounded history of the latest 64 decoded instructions and a `callStack`:
-  the return addresses of the calls in progress, innermost first. `backtrace` reports the same
-  for the current position. The session tracks the calls it steps, so the list is exact but
-  starts at the first call stepped: calls already in progress when it started are not known.
-- `state` includes CPU registers, flags, interrupt contexts, division progress,
-  RTC ticks and input levels. `peripherals` and `memory` inspect banked memory and
-  register **shadows** without consuming FIFOs, reading the RNG or advancing time.
-  Shadows can differ from a live peripheral read.
-- `input` accepts the [shared device actions](../../docs/DEVELOPMENT_TOOLS.md).
-- Captures and exported saves require a new filename; existing files are preserved.
+- `watch ADDRESS [WORDS] [r|w|rw]` stops **after** the accessing instruction. `r`
+  includes instruction fetches; `w` includes writes even when the value stays the
+  same. These are CPU accesses, including interrupt stack/vector accesses, not DMA
+  or renderer accesses. `unwatch ADDRESS` removes watchpoints starting there.
+- A stop prints its reason, frame and PC, the access for a watchpoint, the call
+  stack and the last 16 instructions stepped (decoded from memory as it is at the
+  stop). The call stack lists the return addresses of the calls in progress,
+  innermost first; `backtrace` prints it for the current position. The session
+  tracks the calls it steps, so the list is exact but starts at the first call
+  stepped: calls already in progress when stepping began are not known.
+- `state` prints frame, cycle and instruction counts, the PC and run mode,
+  registers, interrupt enables, RTC ticks, input levels, breakpoints and
+  watchpoints. `peripherals` prints the non-zero register **shadows** at
+  0x7000–0x7FFF, the serial flash state and RTC ticks. `peripherals` and `memory`
+  do not consume FIFOs, read the RNG or advance time; shadows can differ from a
+  live peripheral read.
+- `input ACTION [VALUE]` accepts the [shared device actions](../../docs/DEVELOPMENT_TOOLS.md).
+- `capture PATH` and `save PATH` require a new filename; existing files are preserved.
 - A guest execution error leaves the session available for inspection, but further
-  execution requires a fresh debugger process. Command errors return `ok: false`;
-  the process exits 1 if any command failed, otherwise 0.
+  execution requires a fresh debugger process.
 
-Debug stepping prioritizes observation over speed. It disables CPU direct memory
-access while observing it. Normal emulation keeps its optimized execution paths.
-The disassembler is a managed adaptation of the retained MAME reference. Maintain
-the C# source directly; the optional `scripts/verify-disassembler.cjs` compares it
-with the standalone native reference.
+Debug stepping prioritizes observation over speed: about a microsecond per
+instruction, against tens of nanoseconds when running frames. It disables CPU
+direct memory access while observing it. Normal emulation keeps its optimized
+execution paths. The disassembler is a managed adaptation of the retained MAME
+reference. Maintain the C# source directly; the optional
+`scripts/verify-disassembler.cjs` compares it with the standalone native reference.

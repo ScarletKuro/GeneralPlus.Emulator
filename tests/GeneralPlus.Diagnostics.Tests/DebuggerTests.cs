@@ -74,6 +74,68 @@ public sealed class DebuggerTests
     }
 
     [Fact]
+    public void RunFramesStopsAtTheFrameBoundary()
+    {
+        var machine = TestMachine.Create();
+        var debugger = new DebugSession(machine, TestMachine.Controls("chiikawa"));
+        DebugStop stop = debugger.RunFrames(2);
+        Assert.Equal("frames", stop.Reason);
+        Assert.Equal(2ul, stop.Frame);
+        Assert.Equal(2ul, machine.Frames);
+    }
+
+    [Fact]
+    public void RunFramesStopsAtABreakpointBeforeTheBoundary()
+    {
+        var machine = TestMachine.Create();
+        var debugger = new DebugSession(machine, TestMachine.Controls("chiikawa"));
+        debugger.Breakpoints.Add(1);
+        DebugStop stop = debugger.RunFrames(2);
+        Assert.Equal("breakpoint", stop.Reason);
+        Assert.Equal(1u, stop.ProgramCounter);
+        Assert.Equal(0ul, machine.Frames);
+    }
+
+    /// <summary>A loop writes the watched word repeatedly; each hit is recorded with its callers.</summary>
+    [Fact]
+    public void CollectHitsRecordsEveryHitWithItsCallStack()
+    {
+        var machine = TestMachine.Create();
+        ushort[] memory = machine.Bus.Memory;
+        memory[0x0000] = 0xf040; // call 0x000010
+        memory[0x0001] = 0x0010;
+        memory[0x0010] = 0x9241; // r1 = 1
+        memory[0x0011] = 0xd319; // [0x0200] = r1
+        memory[0x0012] = 0x0200;
+        memory[0x0013] = 0xee44; // jmp 0x000010
+        machine.Cpu.State.Registers[0] = 0x6000;
+        var debugger = new DebugSession(machine, TestMachine.Controls("chiikawa"));
+        debugger.Watchpoints.Add(new MemoryWatchpoint(0x0200));
+
+        DebugHits hits = debugger.CollectHits(3, 1000);
+
+        Assert.Equal("count", hits.Reason);
+        Assert.Equal(3, hits.Hits.Length);
+        Assert.All(hits.Hits, hit =>
+        {
+            Assert.Equal(0x0200u, hit.Access.Address);
+            Assert.Equal([0x0002u], hit.CallStack);
+        });
+    }
+
+    [Fact]
+    public void CollectHitsStopsAtTheStepLimit()
+    {
+        var machine = TestMachine.Create();
+        var debugger = new DebugSession(machine, TestMachine.Controls("chiikawa"));
+        debugger.Watchpoints.Add(new MemoryWatchpoint(0x3000));
+        DebugHits hits = debugger.CollectHits(1, 50);
+        Assert.Equal("limit", hits.Reason);
+        Assert.Equal(50, hits.Steps);
+        Assert.Empty(hits.Hits);
+    }
+
+    [Fact]
     public void WatchpointSeesWritesThatNormallyBypassBus()
     {
         var machine = TestMachine.Create();

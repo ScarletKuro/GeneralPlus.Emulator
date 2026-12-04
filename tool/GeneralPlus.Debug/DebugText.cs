@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Globalization;
+using System.Text;
+using GeneralPlus.Core.Hardware;
+using GeneralPlus.Diagnostics;
+
+namespace GeneralPlus.Debug;
+
+/// <summary>
+/// The debugger's output: compact text, one fact per line, with addresses in
+/// hexadecimal and the context a reader needs at a stop (access, callers and
+/// the last instructions).
+/// </summary>
+internal static class DebugText
+{
+    public static string Stop(DebugStop stop)
+    {
+        var text = new StringBuilder();
+        text.Append(Invariant($"stop {stop.Reason} after {stop.Steps} steps, frame {stop.Frame}, pc {Address(stop.ProgramCounter)}"));
+        if (stop.Access is { } access)
+        {
+            text.Append('\n').Append(Access(access));
+        }
+        text.Append('\n').Append(Calls(stop.CallStack));
+        foreach (DisassembledInstruction instruction in stop.RecentInstructions)
+        {
+            text.Append("\n  ").Append(Instruction(instruction));
+        }
+        return text.ToString();
+    }
+
+    public static string Hits(DebugHits hits, int requested)
+    {
+        var text = new StringBuilder(Invariant($"hits {hits.Hits.Length} of {requested} ({hits.Reason}) in {hits.Steps} steps"));
+        foreach (DebugHit hit in hits.Hits)
+        {
+            text.Append('\n').Append(Invariant($"frame {hit.Frame}  {Access(hit.Access)}  {Calls(hit.CallStack)}"));
+        }
+        return text.ToString();
+    }
+
+    public static string State(Gpl951xx machine, DebugSession debugger)
+    {
+        uint[] registers = machine.Cpu.State.Registers;
+        string mode = machine.Sleeping ? "sleeping" : machine.Waiting ? "waiting" : "running";
+        return string.Join('\n',
+            Invariant($"frame {machine.Frames}, instructions {machine.Instructions}, cycles {machine.Cycles}, pc {Address(machine.Cpu.ProgramCounter)}, {mode}"),
+            $"sp {Word(registers[0])} r1 {Word(registers[1])} r2 {Word(registers[2])} r3 {Word(registers[3])} r4 {Word(registers[4])} bp {Word(registers[5])} sr {Word(registers[6])}",
+            Invariant($"irq {(machine.Cpu.State.EnableIrq != 0 ? "on" : "off")}, fiq {(machine.Cpu.State.EnableFiq != 0 ? "on" : "off")}, rtc {machine.Rtc.Ticks}, microphone {machine.MicrophoneSample}"),
+            "buttons " + string.Join(' ', machine.Buttons.Select(word => Word(word))) + ", adc " + string.Join(' ', machine.Adc.Select(word => Word(word))),
+            Breakpoints(debugger.Breakpoints),
+            Watchpoints(debugger.Watchpoints));
+    }
+
+    /// <summary>Words in rows of eight; with <paramref name="skipZeroRows"/>, all-zero rows are left out.</summary>
+    public static string Memory(uint address, ushort[] words, bool skipZeroRows = false)
+    {
+        var rows = new List<string>();
+        for (int offset = 0; offset < words.Length; offset += 8)
+        {
+            ushort[] row = words.Skip(offset).Take(8).ToArray();
+            if (skipZeroRows && row.All(word => word == 0))
+            {
+                continue;
+            }
+            rows.Add(Address(address + (uint)offset) + ": " + string.Join(' ', row.Select(word => Word(word))));
+        }
+        return rows.Count == 0 ? "all zero" : string.Join('\n', rows);
+    }
+
+    public static string Disassembly(DisassembledInstruction[] instructions)
+    {
+        return string.Join('\n', instructions.Select(Instruction));
+    }
+
+    public static string Calls(uint[] callStack)
+    {
+        return callStack.Length == 0 ? "calls none" : "calls " + string.Join(" < ", callStack.Select(Address));
+    }
+
+    public static string Breakpoints(IEnumerable<uint> breakpoints)
+    {
+        string list = string.Join(' ', breakpoints.Order().Select(Address));
+        return "breakpoints " + (list.Length == 0 ? "none" : list);
+    }
+
+    public static string Watchpoints(IEnumerable<MemoryWatchpoint> watchpoints)
+    {
+        string list = string.Join(' ', watchpoints.Select(point => Invariant($"[{Address(point.Address)}]+{point.Length} {point.Access}")));
+        return "watchpoints " + (list.Length == 0 ? "none" : list);
+    }
+
+    private static string Access(HardwareEvent access)
+    {
+        string by = access.ProgramCounter is uint pc ? " by " + Address(pc) : "";
+        return $"{(access.Write ? "write" : "read")} [{Address(access.Address)}] = {Word(access.Value)}{by}";
+    }
+
+    private static string Instruction(DisassembledInstruction instruction)
+    {
+        string words = string.Join(' ', instruction.Words.Select(word => Word(word)));
+        return $"{Address(instruction.Address)}  {words,-15} {instruction.Text}";
+    }
+
+    public static string Address(uint address)
+    {
+        return address.ToString("x6", CultureInfo.InvariantCulture);
+    }
+
+    private static string Word(uint value)
+    {
+        return value.ToString("x4", CultureInfo.InvariantCulture);
+    }
+
+    private static string Invariant(FormattableString text)
+    {
+        return text.ToString(CultureInfo.InvariantCulture);
+    }
+}
