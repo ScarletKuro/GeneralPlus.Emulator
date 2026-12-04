@@ -14,7 +14,11 @@ internal sealed partial class EmulatorWindow
         _framesRun++;
         if (_recorder is not null)
         {
-            _recordLastFrame = GeneralPlus.Diagnostics.FrameFingerprint.Capture(Machine, _framesRun - _recordStart);
+            // Inputs between frames change the machine state, so it is kept
+            // at each frame boundary; flash, video and audio stay as the frame
+            // left them and are only hashed when recording stops.
+            _recordFrameState = Machine.CreateDiagnosticState();
+            _recordStateFrame = _framesRun - _recordStart;
         }
         _audio?.Submit(Machine.Audio);
         if (Machine.Frames >= _nextSave)

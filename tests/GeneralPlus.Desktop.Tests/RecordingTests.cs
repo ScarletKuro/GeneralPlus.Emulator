@@ -45,7 +45,23 @@ internal static class RecordingTests
         void Call(string name, params object[] values) => windowType.GetMethod(name, members)!.Invoke(window, values);
         Call("ConfigureControls");
         string recording = Path.Combine(directory, profile + ".json");
+        // Accessory setup chosen before recording must survive its start and replay.
+        switch (profile)
+        {
+            case "kenshi-no-michi":
+                Call("SelectSword", 3);
+                break;
+            case "sumikko-catch":
+                Call("SelectAccessory", 1);
+                break;
+        }
         Call("StartRecording", recording);
+        var deviceInputs = (DeviceInputs)windowType.GetField("_deviceInputs", members)!.GetValue(window)!;
+        if ((profile == "kenshi-no-michi" && deviceInputs.Sword!.Sword != 3)
+            || (profile == "sumikko-catch" && deviceInputs.SelectedAccessory != 1))
+        {
+            throw new Exception(profile + ": starting a recording reset the accessory setup.");
+        }
         Call("SetInput", 0, 1, true);
         switch (profile)
         {

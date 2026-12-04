@@ -11,7 +11,9 @@ internal sealed partial class EmulatorWindow
     private ReplayScenario? _playbackScenario;
     private ScenarioRecorder? _recorder;
     private ReplayScenario? _recordScenario;
-    private FrameFingerprint? _recordLastFrame;
+    // Machine state after the last completed frame of the recording, and that frame.
+    private byte[]? _recordFrameState;
+    private int _recordStateFrame;
     private string? _recordPath;
     private int _recordStart;
     private bool _commandRecordingStarted;
@@ -35,7 +37,7 @@ internal sealed partial class EmulatorWindow
             _options.SavePath is string save && File.Exists(save) ? save : null, _controls, path).Validate(scenario);
         _playbackScenario = scenario;
         _playback = new ScenarioPlayback(scenario, _deviceInputs!);
-        _replayReadOnly = File.ReadAllText(path).TrimStart().StartsWith('{');
+        _replayReadOnly = !scenario.FromTextScript;
     }
 
     private void ChooseRecording()
@@ -79,9 +81,13 @@ internal sealed partial class EmulatorWindow
             {
                 throw new IOException("Choose a new recording filename; existing recordings and initial saves are preserved.");
             }
-            // Start from neutral host-side sensor models, which are not part of machine checkpoints.
+            // Checkpoints do not hold the host-side sword, motion and encoder
+            // models, so they start neutral, as a replay's fresh ones do. The
+            // game keeps its selector choice and sword identity: the recording
+            // stores them as its first actions.
             ReleaseInputs();
-            ConfigureControls();
+            _deviceInputs!.ResetHostModels();
+            UpdateSwordControls();
             using (var file = new FileStream(save, FileMode.CreateNew, FileAccess.Write))
             {
                 file.Write(_session!.CreateSaveContainer(0));
@@ -99,9 +105,13 @@ internal sealed partial class EmulatorWindow
             };
             _recordStart = _framesRun;
             _recordPath = full;
-            _recordLastFrame = null;
+            _recordFrameState = null;
             _recorder = new ScenarioRecorder(_recordScenario, () => _framesRun - _recordStart);
-            _deviceInputs!.Applied = _recorder.Record;
+            foreach (InputCommand setup in _deviceInputs.SetupCommands())
+            {
+                _recorder.Record(setup);
+            }
+            _deviceInputs.Applied = _recorder.Record;
         }
     }
 
@@ -114,8 +124,9 @@ internal sealed partial class EmulatorWindow
                 return;
             }
             _deviceInputs!.Applied = null;
-            if (_recordLastFrame is FrameFingerprint final)
+            if (_recordFrameState is byte[] state)
             {
+                FrameFingerprint final = FrameFingerprint.Capture(Machine, _recordStateFrame, state);
                 _recordScenario!.Assertions.AddRange([
                     new(final.Frame, "machine", final.Machine), new(final.Frame, "video", final.Video),
                     new(final.Frame, "audio", final.Audio), new(final.Frame, "flash", final.Flash)
@@ -125,6 +136,7 @@ internal sealed partial class EmulatorWindow
             _recorder = null;
             _recordScenario = null;
             _recordPath = null;
+            _recordFrameState = null;
         }
     }
 }
