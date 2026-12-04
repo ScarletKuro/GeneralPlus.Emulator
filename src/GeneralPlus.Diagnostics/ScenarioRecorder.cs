@@ -10,12 +10,12 @@ public sealed class ScenarioRecorder(ReplayScenario scenario, Func<int> frame)
 
     public void Record(InputCommand command)
     {
-        bool impulse = command.Action is "motion.shake" or "motion.throw" or "release";
+        bool impulse = InputActions.IsImpulse(command.Action);
         if (!impulse && _held.TryGetValue(command.Action, out int old) && old == command.Value)
         {
             return;
         }
-        if (command.Action == "release")
+        if (command.Action == InputActions.Release)
         {
             _held.Clear();
         }

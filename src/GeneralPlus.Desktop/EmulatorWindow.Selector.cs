@@ -63,7 +63,7 @@ internal sealed partial class EmulatorWindow
             {
                 _selector.SelectedIndex = index;
             }
-            _deviceInputs?.Apply(new InputCommand("selector.select", index));
+            _deviceInputs?.SelectAccessory(index);
         }
     }
 }

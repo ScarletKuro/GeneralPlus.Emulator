@@ -3,22 +3,23 @@ using GeneralPlus.Core.Hardware;
 
 namespace GeneralPlus.Devices;
 
-/// <summary>Shared device actions for interactive hosts, recordings and headless replays.</summary>
+/// <summary>
+/// The device actions of a board, shared by interactive hosts, recordings and
+/// headless replays: buttons, directions and the accessories (finger pad,
+/// microphone, motion sensor, rotary encoder, sword and selector).
+/// </summary>
+/// <remarks>
+/// Hosts call the typed methods; recordings and scenarios store the same
+/// actions as <see cref="InputCommand"/>s, which <see cref="Apply"/> turns back
+/// into those calls. Every applied action is reported through
+/// <see cref="Applied"/> in its stored form. Actions a board does not support
+/// fail explicitly.
+/// </remarks>
 public sealed class DeviceInputs
 {
-    private static readonly string[] Directions = ["left", "right", "up", "down"];
     private readonly Gpl951xx _machine;
     private readonly HandheldControls _controls;
     private readonly bool[] _directions = new bool[4];
-
-    /// <summary>Active sword encoder, when present.</summary>
-    public SwordInput? Sword { get; }
-    /// <summary>Active motion model, when present.</summary>
-    public MotionInput? Motion { get; }
-    /// <summary>Active rotary encoder, when present.</summary>
-    public RotaryInput? Rotary { get; }
-    /// <summary>Called after an action is successfully applied; hosts can record it at the next frame boundary.</summary>
-    public Action<InputCommand>? Applied { get; set; }
 
     /// <summary>Connects the profile's timed input models to an already configured machine.</summary>
     public DeviceInputs(Gpl951xx machine, HandheldControls controls)
@@ -33,88 +34,160 @@ public sealed class DeviceInputs
         {
             SelectAccessory(0);
         }
-        if (Sword is not null || Motion is not null || Rotary is not null)
-        {
-            machine.SampleInputs = Sample;
-        }
-        else
-        {
-            machine.SampleInputs = null;
-        }
+        machine.SampleInputs = Sword is not null || Motion is not null || Rotary is not null ? Sample : null;
     }
 
-    /// <summary>Validates and applies a semantic action. Unsupported device actions fail explicitly.</summary>
-    public void Apply(InputCommand command)
+    /// <summary>Active sword encoder, when present.</summary>
+    public SwordInput? Sword { get; }
+
+    /// <summary>Active motion model, when present.</summary>
+    public MotionInput? Motion { get; }
+
+    /// <summary>Active rotary encoder, when present.</summary>
+    public RotaryInput? Rotary { get; }
+
+    /// <summary>The selected accessory choice on boards with a selector, or -1.</summary>
+    public int SelectedAccessory { get; private set; } = -1;
+
+    /// <summary>Called after an action is applied, in its stored form; hosts can record it at the next frame boundary.</summary>
+    public Action<InputCommand>? Applied { get; set; }
+
+    /// <summary>Presses or releases a profile button by slot, below <see cref="HandheldControls.ButtonCount"/>.</summary>
+    public void SetButton(int button, bool down)
     {
-        string action = command.Action;
-        int value = command.Value;
-        if (action.StartsWith("button.", StringComparison.Ordinal))
+        Require(button >= 0 && button < _controls.ButtonCount, $"button slot {button}");
+        _controls.SetButton(_machine, button, down);
+        Report(InputActions.Button(_controls.ButtonId(button)), down);
+    }
+
+    /// <summary>Presses or releases a direction: 0 left, 1 right, 2 up, 3 down.</summary>
+    /// <remarks>On motion and rotary boards the directions drive those models instead of GPIO contacts.</remarks>
+    public void SetDirection(int direction, bool down)
+    {
+        Require(direction is >= 0 and < 4 && _controls.HasDirections, $"direction {direction}");
+        _directions[direction] = down;
+        _controls.SetDirection(_machine, direction, down);
+        Motion?.SetDirection(direction, down);
+        if (Rotary is not null)
         {
-            int button = _controls.ButtonIndex(action[7..]);
-            Require(button >= 0, action);
-            _controls.SetButton(_machine, button, Held(value));
+            Rotary.Direction = (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);
         }
-        else if (action.StartsWith("direction.", StringComparison.Ordinal))
+        Report(InputActions.Direction(direction), down);
+    }
+
+    /// <summary>Touches or lifts the finger pad's contact.</summary>
+    public void SetFingerContact(bool down)
+    {
+        Require(_controls.HasFinger, InputActions.FingerContact);
+        _controls.SetButton(_machine, 3, down);
+        Report(InputActions.FingerContact, down);
+    }
+
+    /// <summary>Makes the microphone hear sound at the profile's level, or silence.</summary>
+    public void SetMicrophone(bool sounding)
+    {
+        Require(_controls.HasMicrophone, InputActions.Microphone);
+        _machine.MicrophoneSample = sounding ? _controls.Definition.Microphone!.Level!.Value : (short)0;
+        Report(InputActions.Microphone, sounding);
+    }
+
+    /// <summary>Sets the microphone's signed ADC sample directly.</summary>
+    public void SetMicrophoneLevel(short level)
+    {
+        Require(_controls.HasMicrophone, InputActions.MicrophoneLevel);
+        _machine.MicrophoneSample = level;
+        Applied?.Invoke(new InputCommand(InputActions.MicrophoneLevel, level));
+    }
+
+    /// <summary>Starts a shake or throw gesture on the motion sensor.</summary>
+    public void Gesture(bool throwing)
+    {
+        Require(Motion is not null, throwing ? InputActions.MotionThrow : InputActions.MotionShake);
+        Motion!.Gesture(throwing, _machine.Cycles);
+        Applied?.Invoke(new InputCommand(throwing ? InputActions.MotionThrow : InputActions.MotionShake));
+    }
+
+    /// <summary>Turns the rotary encoder: -1 one way, 1 the other, 0 to stop.</summary>
+    public void SetRotaryDirection(int direction)
+    {
+        Require(Rotary is not null && direction is >= -1 and <= 1, InputActions.RotaryDirection);
+        Rotary!.Direction = direction;
+        Applied?.Invoke(new InputCommand(InputActions.RotaryDirection, direction));
+    }
+
+    /// <summary>
+    /// Selects the identity the sword reports on its next insertion. Returns
+    /// false, changing nothing, while the sword is inserted or for an unknown identity.
+    /// </summary>
+    public bool TrySelectSword(int sword)
+    {
+        Require(Sword is not null, InputActions.SwordSelect);
+        if (!Sword!.SelectSword(sword))
         {
-            int direction = Array.IndexOf(Directions, action[10..]);
-            Require(direction >= 0 && _controls.HasDirections, action);
-            bool down = Held(value);
-            _directions[direction] = down;
-            _controls.SetDirection(_machine, direction, down);
-            Motion?.SetDirection(direction, down);
-            if (Rotary is not null)
-            {
-                Rotary.Direction = (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);
-            }
+            return false;
         }
-        else
+        Applied?.Invoke(new InputCommand(InputActions.SwordSelect, sword));
+        return true;
+    }
+
+    /// <summary>Moves the sword towards a depth, clamped to 0 through its maximum; 0 withdraws it.</summary>
+    public void MoveSword(int depth)
+    {
+        Require(Sword is not null, InputActions.SwordDepth);
+        int target = Math.Clamp(depth, 0, Sword!.MaximumDepth);
+        Sword.MoveTo(target);
+        Applied?.Invoke(new InputCommand(InputActions.SwordDepth, target));
+    }
+
+    /// <summary>Inserts the sword fully, or withdraws it.</summary>
+    public void HoldSword(bool inserted)
+    {
+        Require(Sword is not null, InputActions.SwordHold);
+        Sword!.MoveTo(inserted ? Sword.MaximumDepth : 0);
+        Report(InputActions.SwordHold, inserted);
+    }
+
+    /// <summary>Selects an accessory choice on the board's selector pins.</summary>
+    public void SelectAccessory(int index)
+    {
+        SelectorProfile? profile = _controls.Definition.Selector;
+        Require(profile is not null && index >= 0 && index < profile.Choices.Length, InputActions.SelectorSelect);
+        int value = profile!.Choices[index].Value;
+        for (int bit = 0; bit < profile.Pins.Length; bit++)
         {
-            switch (action)
-            {
-                case "finger.contact":
-                    Require(_controls.HasFinger, action);
-                    _controls.SetButton(_machine, 3, Held(value));
-                    break;
-                case "microphone":
-                    Require(_controls.HasMicrophone, action);
-                    _machine.MicrophoneSample = Held(value) ? _controls.Definition.Microphone!.Level!.Value : (short)0;
-                    break;
-                case "microphone.level":
-                    Require(_controls.HasMicrophone && value is >= short.MinValue and <= short.MaxValue, action);
-                    _machine.MicrophoneSample = (short)value;
-                    break;
-                case "motion.shake":
-                case "motion.throw":
-                    Require(Motion is not null && value == 1, action);
-                    Motion!.Gesture(action == "motion.throw", _machine.Cycles);
-                    break;
-                case "rotary.direction":
-                    Require(Rotary is not null && value is >= -1 and <= 1, action);
-                    Rotary!.Direction = value;
-                    break;
-                case "sword.select":
-                    Require(Sword is not null && Sword.SelectSword(value), action);
-                    break;
-                case "sword.depth":
-                    Require(Sword is not null && value >= 0 && value <= Sword.MaximumDepth, action);
-                    Sword!.MoveTo(value);
-                    break;
-                case "sword.hold":
-                    Require(Sword is not null, action);
-                    Sword!.MoveTo(Held(value) ? Sword.MaximumDepth : 0);
-                    break;
-                case "selector.select":
-                    SelectAccessory(value);
-                    break;
-                case "release":
-                    Require(value == 1, action);
-                    Release();
-                    break;
-                default:
-                    throw new ArgumentException($"Unknown device action '{action}'.");
-            }
+            InputSignal pin = profile.Pins[bit];
+            bool active = (value & (1 << bit)) != 0;
+            _machine.SetInputDefault(pin.Port![0] - 'A', pin.Bit!.Value, pin.ActiveLow!.Value ? !active : active);
         }
-        Applied?.Invoke(command);
+        SelectedAccessory = index;
+        Applied?.Invoke(new InputCommand(InputActions.SelectorSelect, index));
+    }
+
+    /// <summary>
+    /// Presses or releases a <see cref="HandheldControls"/> input slot as
+    /// <see cref="InputActions.ForSlot"/> names it: a button, the finger contact
+    /// or sword on slot 3, a direction, or the microphone on slot 8.
+    /// </summary>
+    public void SetSlot(int slot, bool down)
+    {
+        switch (slot)
+        {
+            case 3 when _controls.HasSword:
+                HoldSword(down);
+                break;
+            case 3 when _controls.HasFinger:
+                SetFingerContact(down);
+                break;
+            case >= 4 and <= 7:
+                SetDirection(slot - 4, down);
+                break;
+            case 8:
+                SetMicrophone(down);
+                break;
+            default:
+                SetButton(slot, down);
+                break;
+        }
     }
 
     /// <summary>Releases held inputs and cancels motion, holding a sword at its current depth.</summary>
@@ -129,18 +202,103 @@ public sealed class DeviceInputs
         {
             Rotary.Direction = 0;
         }
+        Applied?.Invoke(new InputCommand(InputActions.Release));
     }
 
-    private void SelectAccessory(int index)
+    /// <summary>
+    /// Returns the host-side models that checkpoints do not hold to their
+    /// neutral state: the sword withdrawn, motion still and the encoder
+    /// stopped. Recordings start here, as a replay's fresh models do.
+    /// </summary>
+    public void ResetHostModels()
     {
-        SelectorProfile? profile = _controls.Definition.Selector;
-        Require(profile is not null && index >= 0 && index < profile.Choices.Length, "selector.select");
-        int value = profile!.Choices[index].Value;
-        for (int bit = 0; bit < profile.Pins.Length; bit++)
+        Sword?.Reset(_machine);
+        Motion?.Stop();
+        if (Rotary is not null)
         {
-            InputSignal pin = profile.Pins[bit];
-            bool active = (value & (1 << bit)) != 0;
-            _machine.SetInputDefault(pin.Port![0] - 'A', pin.Bit!.Value, pin.ActiveLow!.Value ? !active : active);
+            Rotary.Direction = 0;
+        }
+    }
+
+    /// <summary>
+    /// The actions that recreate the current accessory setup on fresh models:
+    /// the selector choice and the sword identity. A recording stores them first.
+    /// </summary>
+    public IEnumerable<InputCommand> SetupCommands()
+    {
+        if (SelectedAccessory >= 0)
+        {
+            yield return new InputCommand(InputActions.SelectorSelect, SelectedAccessory);
+        }
+        if (Sword is not null)
+        {
+            yield return new InputCommand(InputActions.SwordSelect, Sword.Sword);
+        }
+    }
+
+    /// <summary>Applies a stored action, validating it: held actions take 0 or 1.</summary>
+    /// <exception cref="ArgumentException">The action is unknown, invalid, or unsupported on this board.</exception>
+    public void Apply(InputCommand command)
+    {
+        string action = command.Action;
+        int value = command.Value;
+        if (InputActions.IsHeld(action) && value is not (0 or 1))
+        {
+            throw new ArgumentException($"Held input '{action}' takes 0 or 1, not {value}.");
+        }
+        bool held = value == 1;
+        if (action.StartsWith(InputActions.ButtonPrefix, StringComparison.Ordinal))
+        {
+            int button = _controls.ButtonIndex(action[InputActions.ButtonPrefix.Length..]);
+            Require(button >= 0, action);
+            SetButton(button, held);
+            return;
+        }
+        if (action.StartsWith(InputActions.DirectionPrefix, StringComparison.Ordinal))
+        {
+            int direction = IndexOf(InputActions.Directions, action[InputActions.DirectionPrefix.Length..]);
+            SetDirection(direction, held);
+            return;
+        }
+        switch (action)
+        {
+            case InputActions.FingerContact:
+                SetFingerContact(held);
+                break;
+            case InputActions.Microphone:
+                SetMicrophone(held);
+                break;
+            case InputActions.MicrophoneLevel:
+                Require(value is >= short.MinValue and <= short.MaxValue, action);
+                SetMicrophoneLevel((short)value);
+                break;
+            case InputActions.MotionShake:
+            case InputActions.MotionThrow:
+                Require(value == 1, action);
+                Gesture(action == InputActions.MotionThrow);
+                break;
+            case InputActions.RotaryDirection:
+                SetRotaryDirection(value);
+                break;
+            case InputActions.SwordSelect:
+                Require(TrySelectSword(value), action);
+                break;
+            case InputActions.SwordDepth:
+                Require(Sword is not null && value >= 0 && value <= Sword.MaximumDepth, action);
+                MoveSword(value);
+                break;
+            case InputActions.SwordHold:
+                HoldSword(held);
+                break;
+            case InputActions.SelectorSelect:
+                SelectAccessory(value);
+                break;
+            case InputActions.Release:
+                Require(value == 1, action);
+                Release();
+                break;
+            default:
+                throw new ArgumentException($"Unknown device action '{action}'.");
         }
     }
 
@@ -151,13 +309,21 @@ public sealed class DeviceInputs
         Rotary?.Sample(_machine, cycles);
     }
 
-    private static bool Held(int value)
+    private void Report(string action, bool down)
     {
-        if (value is not (0 or 1))
+        Applied?.Invoke(new InputCommand(action, down ? 1 : 0));
+    }
+
+    private static int IndexOf(IReadOnlyList<string> names, string name)
+    {
+        for (int index = 0; index < names.Count; index++)
         {
-            throw new ArgumentException("Held input values must be 0 or 1.");
+            if (names[index] == name)
+            {
+                return index;
+            }
         }
-        return value != 0;
+        return -1;
     }
 
     private void Require(bool condition, string action)

@@ -7,8 +7,6 @@ namespace GeneralPlus.Diagnostics;
 /// <summary>The shared scenario format plus import of the two historical text formats.</summary>
 public static class ScenarioFile
 {
-    private static readonly string[] Directions = ["left", "right", "up", "down"];
-
     public static ReplayScenario Read(string path, HandheldControls controls)
     {
         string text = File.ReadAllText(path);
@@ -21,6 +19,7 @@ public static class ScenarioFile
         {
             scenario = ReadLegacy(text, controls);
             scenario.Name = Path.GetFileNameWithoutExtension(path);
+            scenario.FromTextScript = true;
         }
         scenario.Validate();
         return scenario;
@@ -30,19 +29,6 @@ public static class ScenarioFile
     {
         scenario.Validate();
         File.WriteAllText(path, DiagnosticJson.Serialize(scenario));
-    }
-
-    public static string ButtonAction(HandheldControls controls, int button)
-    {
-        return button switch
-        {
-            3 when controls.HasSword => "sword.hold",
-            3 when controls.HasFinger => "finger.contact",
-            8 when controls.HasMicrophone => "microphone",
-            >= 4 and <= 7 => "direction." + Directions[button - 4],
-            >= 0 and < 4 when button < controls.ButtonCount => "button." + controls.ButtonId(button),
-            _ => throw new FormatException($"Button slot {button} is not wired on {controls.Id}.")
-        };
     }
 
     private static ReplayScenario ReadLegacy(string text, HandheldControls controls)
@@ -69,7 +55,7 @@ public static class ScenarioFile
                 {
                     throw new FormatException($"Line {line}: expected frame,button,down.");
                 }
-                scenario.Events.Add(new InputEvent(frame, ButtonAction(controls, button), down));
+                scenario.Events.Add(new InputEvent(frame, InputActions.ForSlot(controls, button), down));
                 scenario.Frames = Math.Max(scenario.Frames, checked(frame + 1));
                 continue;
             }
@@ -82,8 +68,8 @@ public static class ScenarioFile
             var wanted = new HashSet<string>(StringComparer.Ordinal);
             foreach (string name in names)
             {
-                string action = Directions.Contains(name) ? "direction." + name
-                    : name.Contains('.') ? name : "button." + name;
+                string action = InputActions.Directions.Contains(name) ? InputActions.DirectionPrefix + name
+                    : name.Contains('.') ? name : InputActions.Button(name);
                 wanted.Add(action);
             }
             foreach (string release in held.Except(wanted))

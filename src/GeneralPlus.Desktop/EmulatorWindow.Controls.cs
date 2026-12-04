@@ -62,8 +62,7 @@ internal sealed partial class EmulatorWindow
             {
                 _directionSources[direction] &= ~source;
             }
-            _deviceInputs?.Apply(new InputCommand("direction." + new[] { "left", "right", "up", "down" }[direction],
-                _directionSources[direction] != 0 ? 1 : 0));
+            _deviceInputs?.SetDirection(direction, _directionSources[direction] != 0);
         }
     }
 

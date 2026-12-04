@@ -37,7 +37,7 @@ public sealed class ScenarioTests
     [InlineData("punirunes", 4, "direction.left")]
     public void LegacySlotsHaveSemanticNames(string profile, int button, string action)
     {
-        Assert.Equal(action, ScenarioFile.ButtonAction(TestMachine.Controls(profile), button));
+        Assert.Equal(action, InputActions.ForSlot(TestMachine.Controls(profile), button));
     }
 
     [Fact]

@@ -30,11 +30,21 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
         }
         HardwareEvent? hit = null;
         uint instructionPc = Machine.Cpu.ProgramCounter;
+        // Checked on every CPU access: a plain loop over a fixed array allocates nothing.
+        MemoryWatchpoint[] watchpoints = Watchpoints.ToArray();
         using IDisposable observation = Machine.Cpu.ObserveMemoryAccesses((address, value, write) =>
         {
-            if (hit is null && Watchpoints.Any(point => point.Matches(address, write)))
+            if (hit is not null)
             {
-                hit = new HardwareEvent(Machine.Cycles, instructionPc, address, value, write);
+                return;
+            }
+            foreach (MemoryWatchpoint point in watchpoints)
+            {
+                if (point.Matches(address, write))
+                {
+                    hit = new HardwareEvent(Machine.Cycles, instructionPc, address, value, write);
+                    return;
+                }
             }
         });
         int steps = 0;

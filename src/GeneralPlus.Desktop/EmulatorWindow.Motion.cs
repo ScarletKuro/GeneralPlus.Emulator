@@ -48,7 +48,7 @@ internal sealed partial class EmulatorWindow
         {
             if (_session is not null && !_paused)
             {
-                _deviceInputs?.Apply(new InputCommand(throwing ? "motion.throw" : "motion.shake"));
+                _deviceInputs?.Gesture(throwing);
             }
         }
     }

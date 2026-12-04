@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Text.Json.Serialization;
+
 namespace GeneralPlus.Diagnostics;
 
 public sealed class ReplayScenario
@@ -16,6 +18,14 @@ public sealed class ReplayScenario
     public List<InputEvent> Events { get; set; } = [];
     public List<ScenarioAssertion> Assertions { get; set; } = [];
     public List<int> Screenshots { get; set; } = [];
+
+    /// <summary>
+    /// Whether the scenario was imported from a text input script rather than
+    /// read as JSON. Not stored: JSON scenarios are recordings and fixtures,
+    /// which replay without saving over the game.
+    /// </summary>
+    [JsonIgnore]
+    public bool FromTextScript { get; set; }
 
     public void Validate()
     {

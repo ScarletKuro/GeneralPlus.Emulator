@@ -117,16 +117,14 @@ internal sealed partial class EmulatorWindow
         if (action.StartsWith("sword.select.", StringComparison.Ordinal))
         {
             int sword = action[^1] - '0';
-            if (_sword.CanChangeSword && sword >= 1 && sword <= _controls.Definition.Sword!.Identities.Length)
+            if (_deviceInputs!.TrySelectSword(sword))
             {
-                _deviceInputs!.Apply(new InputCommand("sword.select", sword));
                 _swordSelection.SelectedIndex = sword - 1;
             }
         }
         else if (action is "sword.increase" or "sword.decrease")
         {
-            _deviceInputs!.Apply(new InputCommand("sword.depth",
-                Math.Clamp(_sword.TargetDepth + (action == "sword.increase" ? 1 : -1), 0, _sword.MaximumDepth)));
+            _deviceInputs!.MoveSword(_sword.TargetDepth + (action == "sword.increase" ? 1 : -1));
         }
         else
         {
@@ -140,9 +138,9 @@ internal sealed partial class EmulatorWindow
     {
         lock (_emulation.Gate)
         {
-            if (_sword is not null && _sword.CanChangeSword && sword >= 1 && sword <= _controls.Definition.Sword!.Identities.Length)
+            if (_sword is not null)
             {
-                _deviceInputs!.Apply(new InputCommand("sword.select", sword));
+                _deviceInputs!.TrySelectSword(sword);
             }
         }
     }
@@ -153,7 +151,7 @@ internal sealed partial class EmulatorWindow
         {
             if (_sword is not null)
             {
-                _deviceInputs!.Apply(new InputCommand("sword.depth", depth));
+                _deviceInputs!.MoveSword(depth);
             }
         }
     }

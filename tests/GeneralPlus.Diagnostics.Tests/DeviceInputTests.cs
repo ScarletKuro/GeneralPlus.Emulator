@@ -94,4 +94,64 @@ public sealed class DeviceInputTests
         var inputs = new DeviceInputs(machine, TestMachine.Controls("chiikawa"));
         Assert.Throws<ArgumentException>(() => inputs.Apply(new InputCommand(action, value)));
     }
+
+    [Fact]
+    public void TypedActionsReportTheirStoredCommands()
+    {
+        var machine = TestMachine.Create("punirunes");
+        var inputs = new DeviceInputs(machine, TestMachine.Controls("punirunes"));
+        var applied = new List<InputCommand>();
+        inputs.Applied = applied.Add;
+
+        inputs.SetSlot(3, true);
+        inputs.SetDirection(2, true);
+        inputs.SetSlot(0, false);
+        inputs.Release();
+
+        Assert.Equal(
+            [new InputCommand("finger.contact", 1), new InputCommand("direction.up", 1),
+                new InputCommand("button.A", 0), new InputCommand("release")],
+            applied);
+    }
+
+    [Fact]
+    public void SetupCommandsRecreateTheAccessoryStateOnFreshModels()
+    {
+        var catchMachine = TestMachine.Create("sumikko-catch");
+        var catchInputs = new DeviceInputs(catchMachine, TestMachine.Controls("sumikko-catch"));
+        catchInputs.SelectAccessory(2);
+        var swordMachine = TestMachine.Create("kenshi-no-michi");
+        var swordInputs = new DeviceInputs(swordMachine, TestMachine.Controls("kenshi-no-michi"));
+        Assert.True(swordInputs.TrySelectSword(3));
+
+        var freshCatch = new DeviceInputs(TestMachine.Create("sumikko-catch"), TestMachine.Controls("sumikko-catch"));
+        foreach (InputCommand command in catchInputs.SetupCommands())
+        {
+            freshCatch.Apply(command);
+        }
+        var freshSword = new DeviceInputs(TestMachine.Create("kenshi-no-michi"), TestMachine.Controls("kenshi-no-michi"));
+        foreach (InputCommand command in swordInputs.SetupCommands())
+        {
+            freshSword.Apply(command);
+        }
+
+        Assert.Equal(2, freshCatch.SelectedAccessory);
+        Assert.Equal(3, freshSword.Sword!.Sword);
+    }
+
+    [Fact]
+    public void SwordIdentityCannotChangeWhileInserted()
+    {
+        var machine = TestMachine.Create("kenshi-no-michi");
+        var inputs = new DeviceInputs(machine, TestMachine.Controls("kenshi-no-michi"));
+        inputs.HoldSword(true);
+        for (int frame = 0; frame < 30; frame++)
+        {
+            machine.RunFrame();
+        }
+
+        Assert.False(inputs.TrySelectSword(2));
+        Assert.Equal(1, inputs.Sword!.Sword);
+        Assert.Throws<ArgumentException>(() => inputs.Apply(new InputCommand("sword.select", 2)));
+    }
 }

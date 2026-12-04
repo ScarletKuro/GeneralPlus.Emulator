@@ -33,8 +33,7 @@ internal sealed partial class EmulatorWindow
             }
             if (button < _controls.ButtonCount || button == 3 && (_controls.HasSword || _controls.HasFinger))
             {
-                _deviceInputs?.Apply(new InputCommand(GeneralPlus.Diagnostics.ScenarioFile.ButtonAction(_controls, button),
-                    _inputSources[button] != 0 ? 1 : 0));
+                _deviceInputs?.SetSlot(button, _inputSources[button] != 0);
             }
         }
     }
@@ -50,7 +49,7 @@ internal sealed partial class EmulatorWindow
             _microphoneSources = 0;
             if (_session is not null)
             {
-                _deviceInputs?.Apply(new InputCommand("release"));
+                _deviceInputs?.Release();
             }
         }
     }
