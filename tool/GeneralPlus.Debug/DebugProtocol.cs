@@ -21,7 +21,7 @@ public sealed class DebugProtocol(PersistentSession session, HandheldControls co
         switch (request.Command)
         {
             case "help":
-                return Result(new DebugCommands(["state", "step", "run", "memory", "peripherals", "disasm", "break", "unbreak", "watch", "unwatch", "clear", "input", "capture", "save", "quit"]), Json.DebugCommands);
+                return Result(new DebugCommands(["state", "step", "run", "memory", "peripherals", "disasm", "backtrace", "break", "unbreak", "watch", "unwatch", "clear", "input", "capture", "save", "quit"]), Json.DebugCommands);
             case "state":
                 return Result(new DebugMachineState(machine.Frames, machine.Cycles, machine.Instructions, machine.Sleeping,
                     machine.Waiting, machine.Cpu.ProgramCounter, machine.Cpu.State, machine.Rtc.Ticks, machine.Buttons, machine.Adc,
@@ -38,6 +38,8 @@ public sealed class DebugProtocol(PersistentSession session, HandheldControls co
             case "disasm":
                 return Result(Debugger.Disassemble(request.Address is null ? machine.Cpu.ProgramCounter : Address(), request.Count),
                     Json.DisassembledInstructionArray);
+            case "backtrace":
+                return Result(Debugger.CallStack(), Json.UInt32Array);
             case "break":
                 uint breakpoint = Address();
                 if (breakpoint > MemoryBus.AddressMask)

@@ -19,6 +19,7 @@ There are no prompts or banners on standard output.
 ```text
 state
 disasm 0x9040 16
+backtrace
 break 0x9050
 run 100000
 step 1
@@ -54,7 +55,10 @@ The same commands in structured form:
   fetches; `w` includes writes even when the value stays the same. These are CPU
   accesses, including interrupt stack/vector accesses, not DMA or renderer accesses.
   `unwatch ADDRESS` removes watchpoints starting at that address.
-- Stops include a bounded history of the latest 64 decoded instructions.
+- Stops include a bounded history of the latest 64 decoded instructions and a `callStack`:
+  the return addresses of the calls in progress, innermost first. `backtrace` reports the same
+  for the current position. The session tracks the calls it steps, so the list is exact but
+  starts at the first call stepped: calls already in progress when it started are not known.
 - `state` includes CPU registers, flags, interrupt contexts, division progress,
   RTC ticks and input levels. `peripherals` and `memory` inspect banked memory and
   register **shadows** without consuming FIFOs, reading the RNG or advancing time.

@@ -8,7 +8,6 @@
   </PropertyGroup>
 
   <PropertyGroup Label="Native AOT">
-    <!-- Also enables the trim and AOT analyzers: reflection-based JSON is a build warning. -->
     <IsAotCompatible>true</IsAotCompatible>
     <VerifyReferenceAotCompatibility>true</VerifyReferenceAotCompatibility>
   </PropertyGroup>

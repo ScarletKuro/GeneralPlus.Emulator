@@ -11,6 +11,9 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
     public DeviceInputs Inputs { get; } = new(machine, controls);
     public HashSet<uint> Breakpoints { get; } = [];
     public List<MemoryWatchpoint> Watchpoints { get; } = [];
+    // Calls in progress, innermost on top: each call's return address and
+    // the stack pointer just after it pushed its return frame.
+    private readonly Stack<(uint ReturnAddress, uint StackPointer)> _calls = new();
     private readonly Queue<DisassembledInstruction> _recent = new();
     private bool _faulted;
 
@@ -65,6 +68,8 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
                 _recent.Enqueue(UnspDisassembler.Decode(Machine.Cpu.ProgramCounter, Machine.Bus.Peek));
             }
             instructionPc = Machine.Cpu.ProgramCounter;
+            bool call = !Machine.Sleeping && !Machine.Waiting && IsCall(Machine.Bus.Peek(instructionPc));
+            uint stackPointer = StackPointer;
             try
             {
                 Machine.StepInstruction();
@@ -74,6 +79,7 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
                 _faulted = true;
                 throw;
             }
+            TrackCalls(call, instructionPc, stackPointer);
             steps++;
             if (hit is not null)
             {
@@ -82,7 +88,8 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
             }
         }
         Machine.Render();
-        return new(reason, steps, Machine.Cpu.ProgramCounter, Machine.Instructions, Machine.Cycles, hit, _recent.ToArray());
+        return new(reason, steps, Machine.Cpu.ProgramCounter, Machine.Instructions, Machine.Cycles, hit, _recent.ToArray(),
+            CallStack());
     }
 
     public DisassembledInstruction[] Disassemble(uint address, int count)
@@ -107,5 +114,45 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
             throw new ArgumentOutOfRangeException(nameof(count));
         }
         return Enumerable.Range(0, count).Select(index => Machine.Bus.Peek(address + (uint)index)).ToArray();
+    }
+
+    /// <summary>
+    /// Return addresses of the calls in progress, innermost first, as stepped
+    /// by this session: calls made before it started stepping are not known.
+    /// </summary>
+    /// <remarks>
+    /// Compiled firmware routes most work through shared helpers, so a stop
+    /// inside one means little without its callers. Tracking the calls the
+    /// session steps is exact, where scanning the stack would also report the
+    /// stale frames compiled code leaves in its reserved argument space.
+    /// </remarks>
+    public uint[] CallStack()
+    {
+        return _calls.Select(frame => frame.ReturnAddress).ToArray();
+    }
+
+    private uint StackPointer => Machine.Cpu.State.Registers[0];
+
+    /// <summary>CALL with a 22-bit target: the return frame is two words, PC then SR.</summary>
+    private static bool IsCall(ushort opcode)
+    {
+        return (opcode & 0xf3c0) == 0xf040;
+    }
+
+    /// <summary>
+    /// Records a stepped call, then forgets calls whose return frame the
+    /// stack pointer has risen above: returned, or unwound by a RETI or by
+    /// stack adjustment.
+    /// </summary>
+    private void TrackCalls(bool call, uint instruction, uint stackPointerBefore)
+    {
+        if (call)
+        {
+            _calls.Push(((instruction + 2) & MemoryBus.AddressMask, (stackPointerBefore - 2) & 0xffff));
+        }
+        while (_calls.Count > 0 && StackPointer > _calls.Peek().StackPointer)
+        {
+            _calls.Pop();
+        }
     }
 }

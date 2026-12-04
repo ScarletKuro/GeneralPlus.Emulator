@@ -19,6 +19,60 @@ public sealed class DebuggerTests
         Assert.Equal(1, stop.Steps);
     }
 
+    /// <summary>
+    /// A watchpoint inside a helper reports the callers: main calls a helper,
+    /// which calls the routine that writes.
+    /// </summary>
+    [Fact]
+    public void StopsListTheReturnAddressesOfCallsInProgress()
+    {
+        var machine = TestMachine.Create();
+        ushort[] memory = machine.Bus.Memory;
+        memory[0x0000] = 0xf040; // call 0x000010
+        memory[0x0001] = 0x0010;
+        memory[0x0010] = 0xf040; // call 0x000020
+        memory[0x0011] = 0x0020;
+        memory[0x0020] = 0x9241; // r1 = 1
+        memory[0x0021] = 0xd319; // [0x0200] = r1
+        memory[0x0022] = 0x0200;
+        machine.Cpu.State.Registers[0] = 0x6000;
+        var debugger = new DebugSession(machine, TestMachine.Controls("chiikawa"));
+        debugger.Watchpoints.Add(new MemoryWatchpoint(0x0200));
+
+        DebugStop stop = debugger.Run(10);
+
+        Assert.Equal("watchpoint", stop.Reason);
+        Assert.Equal([0x0012u, 0x0002u], stop.CallStack);
+        Assert.Equal(stop.CallStack, debugger.CallStack());
+    }
+
+    /// <summary>
+    /// A call that returned is not listed, though its frame is still in stack
+    /// memory: main calls a helper that returns, then the routine that writes.
+    /// </summary>
+    [Fact]
+    public void ReturnedCallsLeaveTheCallStack()
+    {
+        var machine = TestMachine.Create();
+        ushort[] memory = machine.Bus.Memory;
+        memory[0x0000] = 0xf040; // call 0x000010, which returns at once
+        memory[0x0001] = 0x0010;
+        memory[0x0002] = 0xf040; // call 0x000020
+        memory[0x0003] = 0x0020;
+        memory[0x0010] = 0x9a90; // retf
+        memory[0x0020] = 0x9241; // r1 = 1
+        memory[0x0021] = 0xd319; // [0x0200] = r1
+        memory[0x0022] = 0x0200;
+        machine.Cpu.State.Registers[0] = 0x6000;
+        var debugger = new DebugSession(machine, TestMachine.Controls("chiikawa"));
+        debugger.Watchpoints.Add(new MemoryWatchpoint(0x0200));
+
+        DebugStop stop = debugger.Run(10);
+
+        Assert.Equal("watchpoint", stop.Reason);
+        Assert.Equal([0x0004u], stop.CallStack);
+    }
+
     [Fact]
     public void WatchpointSeesWritesThatNormallyBypassBus()
     {
