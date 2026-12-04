@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 namespace GeneralPlus.Diagnostics;
 
-public sealed record MemoryWatchpoint(uint Address, uint Length = 1, string Access = "w")
+/// <summary>
+/// CPU accesses to a word range; with <paramref name="Value"/>, only accesses
+/// that read or write that value.
+/// </summary>
+public sealed record MemoryWatchpoint(uint Address, uint Length = 1, string Access = "w", ushort? Value = null)
 {
     public void Validate()
     {
@@ -11,6 +15,7 @@ public sealed record MemoryWatchpoint(uint Address, uint Length = 1, string Acce
         }
     }
 
-    public bool Matches(uint address, bool write) => address >= Address && address - Address < Length
-        && (Access == "rw" || Access == (write ? "w" : "r"));
+    public bool Matches(uint address, ushort value, bool write) => address >= Address && address - Address < Length
+        && (Access == "rw" || Access == (write ? "w" : "r"))
+        && (Value is null || Value == value);
 }

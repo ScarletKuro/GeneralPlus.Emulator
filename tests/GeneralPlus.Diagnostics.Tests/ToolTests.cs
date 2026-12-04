@@ -162,8 +162,44 @@ public sealed class ToolTests
         Assert.Contains("instructions 2,", output);
         Assert.Contains("0070e0: ", output);
         Assert.Contains("> unknown\nerror: Unknown command 'unknown'", output);
-        Assert.Contains("stop frames after", output);
+        Assert.Contains("stop frames, frame 2,", output);
         Assert.Contains("frame 2,", output);
         Assert.EndsWith("> quit\nbye", output.TrimEnd());
+    }
+
+    /// <summary>Labels name addresses in output, stand in for addresses in commands and persist in their file.</summary>
+    [Fact]
+    public void DebuggerLabelsPersistAndNameAddresses()
+    {
+        using var directory = new TemporaryDirectory();
+        string game = Game(directory);
+        string labels = directory.File("game.labels");
+        string script = directory.File("play.txt");
+        File.WriteAllText(script, "2 B\n1 -\n");
+        var first = ToolProcess.Run("GeneralPlus.Debug", ["--rom", game, "--labels", labels], $"""
+            step 1
+            label 0x200 counter written by the loop
+            watch counter 2 rw =0x1
+            play {script}
+            quit
+            """);
+        Assert.True(first.ExitCode == 0, first.Output);
+        string output = first.Output.ReplaceLineEndings("\n");
+        Assert.Contains("watchpoints [000200 counter]+2 rw =0001", output);
+        Assert.Contains("played 3 of 3 frames\nstop frames", output);
+        Assert.Equal("000200 counter written by the loop", File.ReadAllText(labels).Trim());
+
+        var second = ToolProcess.Run("GeneralPlus.Debug", ["--rom", game, "--labels", labels], """
+            labels
+            label 0x9040 entry
+            disasm entry 1
+            break entry
+            quit
+            """);
+        Assert.True(second.ExitCode == 0, second.Output);
+        output = second.Output.ReplaceLineEndings("\n");
+        Assert.Contains("> labels\n000200 counter  # written by the loop", output);
+        Assert.Contains("entry:\n009040  ", output);
+        Assert.Contains("breakpoints 009040 entry", output);
     }
 }

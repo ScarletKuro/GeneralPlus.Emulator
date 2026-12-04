@@ -63,8 +63,31 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
         }
         _calls.Clear();
         _recentCount = 0;
-        return new("frames", (long)(Machine.Instructions - instructions), Machine.Cpu.ProgramCounter, Machine.Instructions,
-            Machine.Cycles, Machine.Frames, null, [], []);
+        return new("frames", 0, Machine.Cpu.ProgramCounter, Machine.Instructions, Machine.Cycles, Machine.Frames, null, [], []);
+    }
+
+    /// <summary>
+    /// Plays a scenario's inputs from the current state, frame by frame as
+    /// <see cref="RunFrames"/> runs them, until it ends or a breakpoint or
+    /// watchpoint stops it. Its initial save, profile and assertions are not used.
+    /// </summary>
+    public DebugPlayed Play(ReplayScenario scenario)
+    {
+        var playback = new ScenarioPlayback(scenario, Inputs);
+        long steps = 0;
+        DebugStop? stop = null;
+        for (int frame = 0; frame < scenario.Frames; frame++)
+        {
+            playback.BeforeFrame(frame);
+            stop = RunFrames(1);
+            steps += stop.Steps;
+            if (stop.Reason != "frames")
+            {
+                return new DebugPlayed(frame, scenario.Frames, stop with { Steps = steps });
+            }
+        }
+        stop ??= new("frames", 0, Machine.Cpu.ProgramCounter, Machine.Instructions, Machine.Cycles, Machine.Frames, null, [], CallStack());
+        return new DebugPlayed(scenario.Frames, scenario.Frames, stop with { Steps = steps });
     }
 
     /// <summary>
@@ -118,7 +141,7 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
             }
             foreach (MemoryWatchpoint point in watchpoints)
             {
-                if (point.Matches(address, write))
+                if (point.Matches(address, value, write))
                 {
                     hit = new HardwareEvent(Machine.Cycles, instructionPc, address, value, write);
                     return;

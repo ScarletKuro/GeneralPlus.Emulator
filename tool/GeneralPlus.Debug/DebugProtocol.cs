@@ -7,11 +7,14 @@ using GeneralPlus.Diagnostics;
 
 namespace GeneralPlus.Debug;
 
-public sealed class DebugProtocol(PersistentSession session, HandheldControls controls)
+internal sealed class DebugProtocol(PersistentSession session, HandheldControls controls, DebugLabels labels)
 {
     public const string Help =
-        "state, step [N], run [N], frames [N], hits N [steps], memory ADDR [N], peripherals, disasm [ADDR] [N], backtrace\n"
-        + "break ADDR, unbreak ADDR, watch ADDR [N] [r|w|rw], unwatch ADDR, clear, input ACTION [VALUE], capture PATH, save PATH, quit";
+        "state, step [N], run [N], frames [N], play SCRIPT, hits N [steps], memory ADDR [N], peripherals, disasm [ADDR] [N], backtrace\n"
+        + "break ADDR, unbreak ADDR, watch ADDR [N] [r|w|rw] [=VALUE], unwatch ADDR, clear, input ACTION [VALUE]\n"
+        + "label ADDR NAME [note], unlabel ADDR, labels, capture PATH, save PATH, quit; ADDR may be a label name";
+
+    private readonly DebugText _text = new(labels);
 
     public DebugSession Debugger { get; } = new(session.Machine, controls);
 
@@ -19,34 +22,37 @@ public sealed class DebugProtocol(PersistentSession session, HandheldControls co
     public string Execute(DebugRequest request)
     {
         Gpl951xx machine = Debugger.Machine;
-        uint Address() => checked((uint)AssertionEvaluator.ParseNumber(request.Address
-            ?? throw new ArgumentException("This command needs an address; use 0x for hexadecimal.")));
+        uint Address() => ResolveAddress(request.Address
+            ?? throw new ArgumentException("This command needs an address: a label, or a number with 0x for hexadecimal."));
         switch (request.Command)
         {
             case "help":
                 return Help;
             case "state":
-                return DebugText.State(machine, Debugger);
+                return _text.State(machine, Debugger);
             case "step":
-                return DebugText.Stop(Debugger.Run(request.Count, stopAtBreakpoints: false));
+                return _text.Stop(Debugger.Run(request.Count, stopAtBreakpoints: false));
             case "run":
-                return DebugText.Stop(Debugger.Run(request.Count));
+                return _text.Stop(Debugger.Run(request.Count));
             case "frames":
-                return DebugText.Stop(Debugger.RunFrames(request.Count));
+                return _text.Stop(Debugger.RunFrames(request.Count));
+            case "play":
+                string script = Path.GetFullPath(request.Text ?? throw new ArgumentException("play needs a script path."));
+                return _text.Played(Debugger.Play(ScenarioFile.Read(script, controls)));
             case "hits":
-                return DebugText.Hits(Debugger.CollectHits(request.Count, request.Limit), request.Count);
+                return _text.Hits(Debugger.CollectHits(request.Count, request.Limit), request.Count);
             case "memory":
-                return DebugText.Memory(Address(), Debugger.ReadMemory(Address(), request.Count));
+                return _text.Memory(Address(), Debugger.ReadMemory(Address(), request.Count));
             case "peripherals":
                 SpiFlashState flash = machine.Bus.Flash.CaptureState();
-                return DebugText.Memory(0x7000, Debugger.ReadMemory(0x7000, 0x1000), skipZeroRows: true) + "\n"
+                return _text.Memory(0x7000, Debugger.ReadMemory(0x7000, 0x1000), skipZeroRows: true) + "\n"
                     + string.Create(CultureInfo.InvariantCulture,
                         $"flash command {flash.Command:x2} position {flash.Position} address {DebugText.Address(flash.Address)} status {flash.Status:x2} configuration {flash.Configuration:x2} write {(flash.WriteEnabled ? "enabled" : "disabled")}{(flash.Dirty ? " dirty" : "")}\n")
                     + string.Create(CultureInfo.InvariantCulture, $"rtc {machine.Rtc.Ticks}");
             case "disasm":
-                return DebugText.Disassembly(Debugger.Disassemble(request.Address is null ? machine.Cpu.ProgramCounter : Address(), request.Count));
+                return _text.Disassembly(Debugger.Disassemble(request.Address is null ? machine.Cpu.ProgramCounter : Address(), request.Count));
             case "backtrace":
-                return DebugText.Calls(Debugger.CallStack());
+                return _text.Calls(Debugger.CallStack());
             case "break":
                 uint breakpoint = Address();
                 if (breakpoint > MemoryBus.AddressMask)
@@ -54,18 +60,18 @@ public sealed class DebugProtocol(PersistentSession session, HandheldControls co
                     throw new ArgumentOutOfRangeException(nameof(request.Address), "Breakpoints must be within the 22-bit address space.");
                 }
                 Debugger.Breakpoints.Add(breakpoint);
-                return DebugText.Breakpoints(Debugger.Breakpoints);
+                return _text.Breakpoints(Debugger.Breakpoints);
             case "unbreak":
-                return Debugger.Breakpoints.Remove(Address()) ? DebugText.Breakpoints(Debugger.Breakpoints) : "no such breakpoint";
+                return Debugger.Breakpoints.Remove(Address()) ? _text.Breakpoints(Debugger.Breakpoints) : "no such breakpoint";
             case "watch":
-                var point = new MemoryWatchpoint(Address(), checked((uint)request.Count), request.Access);
+                var point = new MemoryWatchpoint(Address(), checked((uint)request.Count), request.Access, request.Match);
                 point.Validate();
                 Debugger.Watchpoints.Add(point);
-                return DebugText.Watchpoints(Debugger.Watchpoints);
+                return _text.Watchpoints(Debugger.Watchpoints);
             case "unwatch":
                 uint watched = Address();
                 return Debugger.Watchpoints.RemoveAll(existing => existing.Address == watched) > 0
-                    ? DebugText.Watchpoints(Debugger.Watchpoints)
+                    ? _text.Watchpoints(Debugger.Watchpoints)
                     : "no such watchpoint";
             case "clear":
                 Debugger.Breakpoints.Clear();
@@ -75,13 +81,21 @@ public sealed class DebugProtocol(PersistentSession session, HandheldControls co
                 var command = new InputCommand(request.Action ?? throw new ArgumentException("input needs an action."), request.Value);
                 Debugger.Inputs.Apply(command);
                 return string.Create(CultureInfo.InvariantCulture, $"input {command.Action} {command.Value}");
+            case "label":
+                uint labelled = Address();
+                labels.Set(labelled, request.Text ?? throw new ArgumentException("label needs a name."), request.Note);
+                return "label " + labels.Data(labelled);
+            case "unlabel":
+                return labels.Remove(Address()) ? "unlabelled" : "no such label";
+            case "labels":
+                return labels.List();
             case "capture":
                 machine.Render();
-                string capture = NewPath(request.Path);
+                string capture = NewPath(request.Text);
                 PngWriter.Write(capture, machine.Pixels, machine.PixelWidth, machine.PixelHeight);
                 return string.Create(CultureInfo.InvariantCulture, $"captured {machine.PixelWidth}x{machine.PixelHeight} {capture}");
             case "save":
-                string save = NewPath(request.Path);
+                string save = NewPath(request.Text);
                 using (var file = new FileStream(save, FileMode.CreateNew, FileAccess.Write))
                 {
                     file.Write(session.CreateSaveContainer(0));
@@ -118,24 +132,55 @@ public sealed class DebugProtocol(PersistentSession session, HandheldControls co
                 break;
             case "memory":
             case "disasm":
-            case "break":
-            case "unbreak":
-            case "watch":
-            case "unwatch":
                 request.Address = fields.Length > 1 ? fields[1] : null;
                 request.Count = fields.Length > 2 ? Integer(fields[2]) : request.Command == "disasm" ? 16 : 1;
-                request.Access = fields.Length > 3 ? fields[3] : "w";
+                break;
+            case "break":
+            case "unbreak":
+            case "unwatch":
+            case "unlabel":
+                request.Address = fields.Length > 1 ? fields[1] : null;
+                break;
+            case "watch":
+                request.Address = fields.Length > 1 ? fields[1] : null;
+                foreach (string field in fields.Skip(2))
+                {
+                    if (field is "r" or "w" or "rw")
+                    {
+                        request.Access = field;
+                    }
+                    else if (field.StartsWith('='))
+                    {
+                        request.Match = checked((ushort)AssertionEvaluator.ParseNumber(field[1..]));
+                    }
+                    else
+                    {
+                        request.Count = Integer(field);
+                    }
+                }
+                break;
+            case "label":
+                request.Address = fields.Length > 1 ? fields[1] : null;
+                request.Text = fields.Length > 2 ? fields[2] : null;
+                request.Note = string.Join(' ', fields.Skip(3));
                 break;
             case "input":
                 request.Action = fields.Length > 1 ? fields[1] : null;
                 request.Value = fields.Length > 2 ? Integer(fields[2]) : 1;
                 break;
+            case "play":
             case "save":
             case "capture":
-                request.Path = fields.Length > 1 ? line.Trim()[fields[0].Length..].Trim().Trim('"') : null;
+                request.Text = fields.Length > 1 ? line.Trim()[fields[0].Length..].Trim().Trim('"') : null;
                 break;
         }
         return request;
+    }
+
+    /// <summary>A label name, or a number: 0x for hexadecimal, otherwise decimal.</summary>
+    private uint ResolveAddress(string text)
+    {
+        return labels.TryFind(text, out uint address) ? address : checked((uint)AssertionEvaluator.ParseNumber(text));
     }
 
     private static int Integer(string text)

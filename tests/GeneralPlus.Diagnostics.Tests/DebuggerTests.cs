@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Devices;
 using Xunit;
 
 namespace GeneralPlus.Diagnostics.Tests;
@@ -121,6 +122,54 @@ public sealed class DebuggerTests
             Assert.Equal(0x0200u, hit.Access.Address);
             Assert.Equal([0x0002u], hit.CallStack);
         });
+    }
+
+    /// <summary>A loop counts up into the watched word; only the write of the chosen value stops.</summary>
+    [Fact]
+    public void ValueWatchpointsStopOnlyAtThatValue()
+    {
+        var machine = TestMachine.Create();
+        ushort[] memory = machine.Bus.Memory;
+        memory[0x0000] = 0x0241; // r1 += 1
+        memory[0x0001] = 0xd319; // [0x0200] = r1
+        memory[0x0002] = 0x0200;
+        memory[0x0003] = 0xee44; // jmp 0x000000
+        machine.Cpu.State.Registers[1] = 0;
+        var debugger = new DebugSession(machine, TestMachine.Controls("chiikawa"));
+        debugger.Watchpoints.Add(new MemoryWatchpoint(0x0200, Value: 3));
+
+        DebugStop stop = debugger.Run(100);
+
+        Assert.Equal("watchpoint", stop.Reason);
+        Assert.Equal((ushort)3, stop.Access!.Value);
+        Assert.Equal((ushort)3, machine.Bus.Memory[0x0200]);
+    }
+
+    [Fact]
+    public void PlayRunsTheScenarioFramesFromTheCurrentState()
+    {
+        var machine = TestMachine.Create();
+        var debugger = new DebugSession(machine, TestMachine.Controls("chiikawa"));
+        var scenario = new ReplayScenario { Frames = 3, Events = [new(1, InputActions.Release)] };
+
+        DebugPlayed played = debugger.Play(scenario);
+
+        Assert.Equal(3, played.Frames);
+        Assert.Equal("frames", played.Stop.Reason);
+        Assert.Equal(3ul, machine.Frames);
+    }
+
+    [Fact]
+    public void PlayStopsAtABreakpointPartWayThrough()
+    {
+        var machine = TestMachine.Create();
+        var debugger = new DebugSession(machine, TestMachine.Controls("chiikawa"));
+        debugger.Breakpoints.Add(1);
+
+        DebugPlayed played = debugger.Play(new ReplayScenario { Frames = 3 });
+
+        Assert.Equal(0, played.Frames);
+        Assert.Equal("breakpoint", played.Stop.Reason);
     }
 
     [Fact]

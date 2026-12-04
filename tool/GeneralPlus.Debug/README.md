@@ -8,9 +8,9 @@ between commands. The source ROM and optional save are read only.
 dotnet run --project tool/GeneralPlus.Debug -c Release -- --rom D:\Games\game.bin
 ```
 
-Add `--boot BIOS`, `--save SAVE`, `--profile ID` or `--profiles DIR` as needed.
-`--commands FILE` reads a batch instead of standard input. No vendor images are
-required for the debugger's synthetic tests.
+Add `--boot BIOS`, `--save SAVE`, `--profile ID`, `--profiles DIR` or
+`--labels FILE` as needed. `--commands FILE` reads a batch instead of standard
+input. No vendor images are required for the debugger's synthetic tests.
 
 Commands are text, one per line; `#` starts a comment. Each command is echoed as
 `> command`, followed by its result as compact text. A failed command prints
@@ -18,11 +18,12 @@ Commands are text, one per line; `#` starts a comment. Each command is echoed as
 and reading the transcript is the intended use:
 
 ```text
-frames 60
-input direction.right 1
-frames 10
-watch 0x1901 2
+play D:\Debug\walk-right.txt
+label 0x1901 player_x horizontal position in pixels
+watch player_x 2
 hits 4
+watch player_x 1 w =0xa2
+frames 30
 disasm 0x19d60 24
 break 0x19d71
 run 1000000
@@ -35,14 +36,19 @@ quit
 ```text
 > hits 4
 hits 4 of 4 (count) in 3103557 steps
-frame 10124  write [001901] = 00a0 by 019d71  calls 019e51 < 011425 < 010f73
-frame 10124  write [001901] = 00a1 by 019d71  calls 019e51 < 011425 < 010f73
+frame 10124  write [001901 player_x] = 00a0 by 019d71  calls 019e51 read_input+0x48 < 011425 < 010f73
+frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0x48 < 011425 < 010f73
 ...
 ```
 
 - Addresses are **word addresses** printed in hexadecimal; on input use `0x` for
-  hexadecimal. `memory ADDRESS [WORDS]` and `disasm [ADDRESS] [COUNT]` (default:
-  the PC and 16 instructions) accept at most 4,096 words or instructions.
+  hexadecimal, or a label name. `memory ADDRESS [WORDS]` and `disasm [ADDRESS] [COUNT]`
+  (default: the PC and 16 instructions) accept at most 4,096 words or instructions.
+- `play SCRIPT` plays a [Replay](../GeneralPlus.Replay/README.md) text script or
+  JSON scenario from the current state, frame by frame as `frames` runs them: at
+  full speed when nothing is set to stop at. A breakpoint or watchpoint stops it
+  part-way, reporting the frames played; playing again starts from the script's
+  first frame. The scenario's initial save, profile and assertions are not used.
 - `step N` and `run N` accept 1–10,000,000 scheduler steps; the default is 1. Sleeping
   steps advance peripheral time without executing a CPU instruction. `step` ignores
   breakpoints.
@@ -56,11 +62,19 @@ frame 10124  write [001901] = 00a1 by 019d71  calls 019e51 < 011425 < 010f73
 - Breakpoints stop **before** the instruction, including the current PC. Use
   `step 1` to leave a breakpoint. `unbreak ADDRESS` removes one; `clear` removes
   all breakpoints and watchpoints.
-- `watch ADDRESS [WORDS] [r|w|rw]` stops **after** the accessing instruction. `r`
-  includes instruction fetches; `w` includes writes even when the value stays the
-  same. These are CPU accesses, including interrupt stack/vector accesses, not DMA
-  or renderer accesses. `unwatch ADDRESS` removes watchpoints starting there.
-- A stop prints its reason, frame and PC, the access for a watchpoint, the call
+- `watch ADDRESS [WORDS] [r|w|rw] [=VALUE]` stops **after** the accessing
+  instruction; with `=VALUE`, only at an access that reads or writes that value.
+  `r` includes instruction fetches; `w` includes writes even when the value stays
+  the same. These are CPU accesses, including interrupt stack/vector accesses, not
+  DMA or renderer accesses. `unwatch ADDRESS` removes watchpoints starting there.
+- `label ADDRESS NAME [note]` names an address, `unlabel ADDRESS` removes the name
+  and `labels` lists them. Code addresses (PCs, callers, breakpoints) show the
+  nearest label at most 0x1000 words before them with an offset, such as
+  `019e51 read_input+0x48`; data addresses show only an exact label. With
+  `--labels FILE`, labels load from the file and each change rewrites it sorted, so
+  findings carry over between sessions; comment lines are not kept. Keep label
+  files with the game images, outside tracked source.
+- A stop prints its reason, the scheduler steps stepped (omitted when frames ran at full speed), frame and PC, the access for a watchpoint, the call
   stack and the last 16 instructions stepped (decoded from memory as it is at the
   stop). The call stack lists the return addresses of the calls in progress,
   innermost first; `backtrace` prints it for the current position. The session
