@@ -3,8 +3,6 @@ namespace GeneralPlus.Desktop;
 
 internal sealed partial class EmulatorWindow
 {
-    private MotionInput? _motion;
-    private RotaryInput? _rotary;
     private readonly GameButton _shakeButton = new("Shake");
     private readonly GameButton _throwButton = new("Throw");
 
@@ -30,8 +28,6 @@ internal sealed partial class EmulatorWindow
 
     private void ConfigureMotionControls()
     {
-        _motion = _deviceInputs?.Motion;
-        _rotary = _deviceInputs?.Rotary;
         _shakeButton.Visible = _controls.HasMotion;
         _throwButton.Visible = _controls.HasMotion;
         _shakeButton.Text = $"Shake · {_bindings.Describe("motion.shake")}";

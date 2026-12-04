@@ -26,8 +26,8 @@ internal static class PunirunesSessionTests
         originals.Add(game, File.ReadAllBytes(game));
         // The bundle uses the old multi-file layout; convert it as a user would.
         string container = GeneralPlus.Testing.LegacySaveFixture.Import(boot, game, save);
-        HandheldControls controls = HandheldControls.Resolve(originals[game]);
-        Expect(controls == HandheldControls.Resolve([], "punirunes"), "The game fingerprint selects Punirunes controls.");
+        HandheldControls controls = DeviceProfileCatalog.Default.Resolve(originals[game], "auto");
+        Expect(controls == DeviceProfileCatalog.Default.Resolve([], "punirunes"), "The game fingerprint selects Punirunes controls.");
         PersistentSession session = Load();
         Expect(session.RestoreSession(), "The desktop checkpoint restores: " + session.LastRestoreError);
         controls.Release(session.Machine);

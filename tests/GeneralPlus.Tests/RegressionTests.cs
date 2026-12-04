@@ -26,7 +26,8 @@ static class RegressionTests
 
     public static void Run()
     {
-        var (cpu, memory) = Program(0x9309, 0xffff, 0x0241, 0x5e01, 0x9243, 0x9247);
+        ushort[] memory;
+        var (cpu, _) = Program(0x9309, 0xffff, 0x0241, 0x5e01, 0x9243, 0x9247);
         Expect(cpu.ProgramCounter == 0x8000, "Reset reads the internal vector.");
         Expect(cpu.Step() == 2 && cpu.State.Registers[1] == 65535, "Immediate load and cycle count.");
         Expect(cpu.Step() == 1 && cpu.State.Registers[1] == 0, "16-bit addition wraps.");
@@ -47,7 +48,7 @@ static class RegressionTests
         cpu.Step();
         Expect(cpu.ProgramCounter == 0x8002 && cpu.State.Registers[0] == 0x200, "Far return stack.");
 
-        (cpu, memory) = Program(0xff80, 0x8e20, 0xff80, 0x0e20);
+        (cpu, _) = Program(0xff80, 0x8e20, 0xff80, 0x0e20);
         cpu.State.Registers[0] = 0x200;
         for (int i = 8; i < 16; i++)
         {
@@ -127,7 +128,7 @@ static class RegressionTests
         cpu.Step();
         Expect(cpu.State.ShiftBuffer == 3, "Nested IRQ restores SB through stacked FR.");
 
-        (cpu, memory) = Program(0xf162);
+        (cpu, _) = Program(0xf162);
         try
         {
             cpu.Step();

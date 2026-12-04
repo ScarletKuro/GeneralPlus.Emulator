@@ -42,27 +42,12 @@ public sealed class HandheldControls
     /// <summary>Whether the board has a microphone that feeds a fixed ADC level while held.</summary>
     public bool HasMicrophone => Definition.Microphone is not null;
 
-    /// <summary>The profile marked as default, used when no ROM fingerprint matches.</summary>
-    public static HandheldControls Default => DeviceProfileCatalog.Default.Fallback;
-
-    /// <summary>Every loaded profile.</summary>
-    public static IReadOnlyList<HandheldControls> All => DeviceProfileCatalog.Default.Profiles;
-
     /// <summary>Wraps a profile, ordering its buttons by ordinal ID to fix their numeric slots.</summary>
     /// <param name="definition">The profile describing the board's wiring.</param>
     public HandheldControls(DeviceProfile definition)
     {
         Definition = definition;
         _buttonIds = definition.Buttons.Keys.Order(StringComparer.Ordinal).ToArray();
-    }
-
-    /// <summary>Selects the profile for a ROM image from the loaded catalog.</summary>
-    /// <param name="game">The complete ROM image, matched by SHA1 in automatic selection.</param>
-    /// <param name="selection">A profile ID, or <c>auto</c> to match the ROM and fall back to the default profile.</param>
-    /// <returns>The selected profile.</returns>
-    public static HandheldControls Resolve(ReadOnlySpan<byte> game, string selection = "auto")
-    {
-        return DeviceProfileCatalog.Default.Resolve(game, selection);
     }
 
     /// <summary>Returns the profile button ID in a numeric button slot.</summary>

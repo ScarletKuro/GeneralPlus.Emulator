@@ -7,7 +7,7 @@ internal static class SwordInputTests
     public static void Run()
     {
         var machine = TimingDifferentialTests.CreateMachine();
-        var sword = new SwordInput(HandheldControls.Resolve([], "kenshi-no-michi").Definition.Sword!);
+        var sword = new SwordInput(DeviceProfileCatalog.Default.Resolve([], "kenshi-no-michi").Definition.Sword!);
         sword.Reset(machine);
         Expect((machine.Buttons[0] & 0x19) == 0x18 && (machine.Buttons[5] & 0x8000) == 0,
             "An empty slot releases identity contacts and rests both encoder signals low.");

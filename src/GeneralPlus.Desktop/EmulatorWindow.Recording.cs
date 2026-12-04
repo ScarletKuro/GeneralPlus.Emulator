@@ -8,7 +8,6 @@ internal sealed partial class EmulatorWindow
 {
     private DeviceInputs? _deviceInputs;
     private ScenarioPlayback? _playback;
-    private ReplayScenario? _playbackScenario;
     private ScenarioRecorder? _recorder;
     private ReplayScenario? _recordScenario;
     // Machine state after the last completed frame of the recording, and that frame.
@@ -21,7 +20,6 @@ internal sealed partial class EmulatorWindow
 
     private void PrepareReplay()
     {
-        _playbackScenario = null;
         _playback = null;
         _replayReadOnly = false;
         if (_options.InputPath is not string path)
@@ -35,7 +33,6 @@ internal sealed partial class EmulatorWindow
         }
         TraceMetadata.Create(_options.GamePath, _options.BootMode == BootMode.Independent ? null : _options.BootPath,
             _options.SavePath is string save && File.Exists(save) ? save : null, _controls, path).Validate(scenario);
-        _playbackScenario = scenario;
         _playback = new ScenarioPlayback(scenario, _deviceInputs!);
         _replayReadOnly = !scenario.FromTextScript;
     }

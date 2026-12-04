@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Core.Hardware;
 using GeneralPlus.Devices;
 
 internal static class HandheldControlsTests
@@ -7,7 +6,7 @@ internal static class HandheldControlsTests
     public static void Run()
     {
         var machine = TimingDifferentialTests.CreateMachine();
-        HandheldControls controls = HandheldControls.Resolve([], "punirunes");
+        HandheldControls controls = DeviceProfileCatalog.Default.Resolve([], "punirunes");
         controls.Release(machine);
         Expect((machine.Bus.Read(0x7868) & 0x20) == 0, "Finger release uses the inactive low level.");
         controls.SetButton(machine, 1, true);
@@ -34,15 +33,15 @@ internal static class HandheldControlsTests
             "Punirunes confirm wakes through port F and records the matching key-change flag.");
         machine.Bus.Write(0x78ae, 0x8000);
         Expect(machine.Bus.Read(0x78ae) == 0, "Port F key-change flags acknowledge by writing one.");
-        Expect(HandheldControls.Resolve([], "punirunes") == controls
-            && HandheldControls.Resolve([]) == HandheldControls.Resolve([], "chiikawa"), "Manual selection and unknown-ROM fallback work.");
-        controls = HandheldControls.Resolve([], "chiikawa");
+        Expect(DeviceProfileCatalog.Default.Resolve([], "punirunes") == controls
+            && DeviceProfileCatalog.Default.Resolve([], "auto") == DeviceProfileCatalog.Default.Resolve([], "chiikawa"), "Manual selection and unknown-ROM fallback work.");
+        controls = DeviceProfileCatalog.Default.Resolve([], "chiikawa");
         controls.ConfigureHardware(machine);
         ushort released = machine.Buttons[1];
         controls.SetButton(machine, 3, true);
         Expect(controls.ButtonCount == 3 && machine.Buttons[1] == released,
             "Chiikawa exposes its three physical buttons without a fictional fourth GPIO contact.");
-        controls = HandheldControls.Resolve([], "monster-ball");
+        controls = DeviceProfileCatalog.Default.Resolve([], "monster-ball");
         controls.Release(machine);
         Expect((machine.Buttons[0] & 15) == 0,
             "Monster Ball releases all three buttons and the lid input at idle.");
@@ -61,8 +60,8 @@ internal static class HandheldControlsTests
             "The microphone ADC exposes the external signed input sample.");
         machine.MicrophoneSample = 0;
         Expect(machine.Bus.Read(0x79b4) == 0, "Microphone release supplies silence.");
-        controls = HandheldControls.Resolve([], "kenshi-no-michi");
-        Expect(controls == HandheldControls.Resolve([], "kenshi-no-michi"),
+        controls = DeviceProfileCatalog.Default.Resolve([], "kenshi-no-michi");
+        Expect(controls == DeviceProfileCatalog.Default.Resolve([], "kenshi-no-michi"),
             "Kenshi no Michi controls can be selected independently of ROM detection.");
         machine.Bus.Write(0x7809, 0x4000);
         controls.SetButton(machine, 1, true);
@@ -78,7 +77,7 @@ internal static class HandheldControlsTests
         foreach (string profile in new[] { "arcade-dig-dug", "arcade-galaga", "arcade-pac-man",
             "arcade-ms-pac-man", "arcade-spy-hunter", "arcade-tetris" })
         {
-            controls = HandheldControls.Resolve([], profile);
+            controls = DeviceProfileCatalog.Default.Resolve([], profile);
             controls.ConfigureHardware(machine);
             Expect(machine.Buttons[2] == 0x1000 && machine.PixelWidth == 320 && machine.PixelHeight == 240,
                 "Arcade boards configure a full-size display and inactive demonstration strap.");
@@ -90,22 +89,22 @@ internal static class HandheldControlsTests
             controls.Release(machine);
             Expect(machine.Buttons[2] == 0x1000, "Releasing arcade input preserves the board strap.");
         }
-        controls = HandheldControls.Resolve([], "arcade-tetris");
+        controls = DeviceProfileCatalog.Default.Resolve([], "arcade-tetris");
         controls.ConfigureHardware(machine);
         controls.SetButton(machine, controls.ButtonIndex("A"), true);
         controls.SetButton(machine, controls.ButtonIndex("C"), true);
         Expect(machine.Buttons[2] == 0x7000,
             "Tetris rotation buttons drive C13/C14, leaving the firmware's C3 output alone.");
-        controls = HandheldControls.Resolve([], "arcade-spy-hunter");
+        controls = DeviceProfileCatalog.Default.Resolve([], "arcade-spy-hunter");
         controls.ConfigureHardware(machine);
         controls.SetButton(machine, controls.ButtonIndex("A"), true);
         controls.SetButton(machine, controls.ButtonIndex("C"), true);
         Expect(machine.Buttons[2] == 0x7000,
             "Spy Hunter actions use C13/C14; its input routine masks out C3.");
-        Expect(HandheldControls.Resolve([], "arcade-dig-dug").ButtonCount == 2
-            && HandheldControls.Resolve([], "arcade-galaga").ButtonCount == 2
-            && HandheldControls.Resolve([], "arcade-pac-man").ButtonCount == 1
-            && HandheldControls.Resolve([], "arcade-ms-pac-man").ButtonCount == 1,
+        Expect(DeviceProfileCatalog.Default.Resolve([], "arcade-dig-dug").ButtonCount == 2
+            && DeviceProfileCatalog.Default.Resolve([], "arcade-galaga").ButtonCount == 2
+            && DeviceProfileCatalog.Default.Resolve([], "arcade-pac-man").ButtonCount == 1
+            && DeviceProfileCatalog.Default.Resolve([], "arcade-ms-pac-man").ButtonCount == 1,
             "Arcade profiles expose game buttons instead of copied unused action contacts.");
         Console.WriteLine("PASS: handheld and arcade input, board configuration, microphone and wake checks.");
     }

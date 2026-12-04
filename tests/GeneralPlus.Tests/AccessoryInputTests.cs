@@ -7,7 +7,7 @@ internal static class AccessoryInputTests
     public static void Run()
     {
         var machine = TimingDifferentialTests.CreateMachine();
-        HandheldControls controls = HandheldControls.Resolve([], "monster-ball-mecha-nage");
+        HandheldControls controls = DeviceProfileCatalog.Default.Resolve([], "monster-ball-mecha-nage");
         controls.ConfigureHardware(machine);
         Expect(machine.MotionSensor is not null && (machine.Buttons[0] & 15) == 0,
             "The motion board connects its sensor and supplies inactive button levels.");
@@ -25,7 +25,7 @@ internal static class AccessoryInputTests
         Expect(machine.MotionSensor.ReadRegister(3) == 0 && machine.MotionSensor.ReadRegister(5) == 0x40,
             "A completed gesture settles without a stuck motion input.");
 
-        controls = HandheldControls.Resolve([], "sumikko-gacha");
+        controls = DeviceProfileCatalog.Default.Resolve([], "sumikko-gacha");
         controls.ConfigureHardware(machine);
         Expect(machine.MotionSensor is null && (machine.Bus.Read(0x7860) & 1) == 0,
             "Changing boards disconnects the IMU and connects the LCD synchronization input.");
