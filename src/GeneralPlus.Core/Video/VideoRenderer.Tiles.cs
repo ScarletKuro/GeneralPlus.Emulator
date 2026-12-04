@@ -6,6 +6,23 @@ public sealed partial class VideoRenderer
 {
     private static readonly byte[] BlendLevels = [8, 16, 24, 32];
 
+    /// <summary>
+    /// Draws one scanline of a tile page into the line buffer if the page is enabled
+    /// and has the given priority, handling bitmap line mode, vertical compression and row scroll.
+    /// </summary>
+    /// <param name="readFromChipSelect">Read graphics through <see cref="ReadCpu"/> and <see cref="ReadChipSelect"/> instead of the CPU bus.</param>
+    /// <param name="clip">Visible area; bounds the bitmap line mode.</param>
+    /// <param name="scanline">Screen line being drawn.</param>
+    /// <param name="priority">Priority level, 0 to 3, the page must have to be drawn.</param>
+    /// <param name="graphicsHigh">
+    /// High graphics segment register: address bits 16 and up in free-size mode;
+    /// bit 15 offsets tile colors by 0x200 palette entries.
+    /// </param>
+    /// <param name="graphicsLow">Low graphics segment register, in 64-word units outside free-size mode.</param>
+    /// <param name="scroll">Horizontal and vertical scroll registers of the page.</param>
+    /// <param name="map">Page attribute, control, tile map pointer and extra attribute map pointer registers.</param>
+    /// <param name="palette">Palette RAM of RGB555 colors.</param>
+    /// <param name="rowScroll">Per-line horizontal scroll table used when the page enables row scroll.</param>
     public void DrawPage(
         bool readFromChipSelect,
         ClipRectangle clip,

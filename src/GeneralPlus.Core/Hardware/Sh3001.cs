@@ -11,6 +11,7 @@ public sealed class Sh3001
     private readonly int[] _acceleration = [0, 0, 1000];
     private readonly int[] _rotation = new int[3];
 
+    /// <summary>Create a sensor at rest with 1 g on +Z and its accelerometer and gyroscope range registers at power-on defaults.</summary>
     public Sh3001()
     {
         _registers[0x25] = 5;
@@ -35,6 +36,12 @@ public sealed class Sh3001
         _rotation[2] = Math.Clamp(z, -2000, 2000);
     }
 
+    /// <summary>
+    /// Read a register over I2C. Registers 0x00-0x0b return the current
+    /// acceleration and angular-rate samples as little-endian 16-bit values
+    /// scaled by the configured ranges; 0x0f returns the chip ID 0x61.
+    /// </summary>
+    /// <param name="register">Register address.</param>
     public byte ReadRegister(byte register)
     {
         if (register == 0x0f)
@@ -63,6 +70,9 @@ public sealed class Sh3001
         return _registers[register];
     }
 
+    /// <summary>Write a register over I2C; the read-only registers below 0x20 and 0xcf ignore writes.</summary>
+    /// <param name="register">Register address.</param>
+    /// <param name="value">Byte written by the firmware.</param>
     public void WriteRegister(byte register, byte value)
     {
         if (register is >= 0x20 and not 0xcf)

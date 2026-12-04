@@ -3,10 +3,13 @@ namespace GeneralPlus.Core.Hardware;
 
 public sealed partial class Gpl951xx
 {
-    // External signed ADC sample supplied by the host. Like a physical input,
-    // the current host signal is released on reopening rather than saved as firmware state.
-    // Analog gain and queued sample history remain unmodeled; data reads use the
-    // current host signal. The conversion count and IRQ latch are hardware state.
+    /// <summary>External signed microphone ADC sample supplied by the host, returned by data reads.</summary>
+    /// <remarks>
+    /// Like a physical input, the current host signal is released on reopening
+    /// rather than saved as firmware state. Analog gain and queued sample
+    /// history remain unmodeled; data reads use the current host signal. The
+    /// conversion count and IRQ latch are hardware state.
+    /// </remarks>
     public short MicrophoneSample { get; set; }
 
     private void MicrophoneTick()

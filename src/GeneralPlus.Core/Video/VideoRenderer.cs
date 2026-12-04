@@ -21,13 +21,35 @@ public sealed partial class VideoRenderer
     private ushort _videoControl;
     private bool _colorsDirty;
 
+    /// <summary>Reads graphics words below <see cref="ChipSelectBase"/> when drawing from chip-select space.</summary>
     public Func<uint, ushort> ReadCpu { get; set; }
+
+    /// <summary>
+    /// Reads graphics words at or above <see cref="ChipSelectBase"/> when drawing from chip-select
+    /// space; receives the offset relative to that base.
+    /// </summary>
     public Func<uint, ushort> ReadChipSelect { get; set; }
+
+    /// <summary>Word address where chip-select graphics reads switch from the CPU bus to the chip-select device.</summary>
     public uint ChipSelectBase { get; set; }
+
+    /// <summary>Mask applied to graphics word addresses read through the CPU bus outside chip-select mode.</summary>
     public uint MemoryAddressMask { get; set; } = 0x3fffff;
+
+    /// <summary>
+    /// Width of the centered sprite coordinate space, or zero to use the screen width;
+    /// <see cref="Render"/> sets it from the free-size width register.
+    /// </summary>
     public int SpriteCoordinateWidth { get; set; }
+
+    /// <summary>Height of the centered sprite coordinate space, or zero to use the screen height.</summary>
     public int SpriteCoordinateHeight { get; set; }
 
+    /// <summary>Creates a renderer in its reset state.</summary>
+    /// <param name="read">
+    /// Reads a word from the CPU bus for tile maps and graphics; also the initial
+    /// <see cref="ReadCpu"/> and <see cref="ReadChipSelect"/>.
+    /// </param>
     public VideoRenderer(Func<uint, ushort> read)
     {
         ArgumentNullException.ThrowIfNull(read);
@@ -50,6 +72,10 @@ public sealed partial class VideoRenderer
         return colors;
     }
 
+    /// <summary>
+    /// Restores power-on video state: no vertical compression, blending or fade,
+    /// neutral saturation and sprites enabled.
+    /// </summary>
     public void Reset()
     {
         _increment = 0;
@@ -64,29 +90,54 @@ public sealed partial class VideoRenderer
         _colorsDirty = true;
     }
 
+    /// <summary>
+    /// Sets the vertical compression rate (register 0x701c): source lines advanced
+    /// per screen line, in units of 1/32 line, for tile pages with compression enabled.
+    /// </summary>
+    /// <param name="value">Register value.</param>
     public void SetCompressionIncrement(ushort value)
     {
         _increment = value;
         UpdateVerticalLines();
     }
 
+    /// <summary>
+    /// Sets the first compressed screen line (register 0x701d); compressed pages draw
+    /// nothing above it.
+    /// </summary>
+    /// <param name="value">Register value.</param>
     public void SetCompressionStart(ushort value)
     {
         _compressionStart = value;
         UpdateVerticalLines();
     }
 
+    /// <summary>
+    /// Sets the signed adjustment of the compression rate applied as each source
+    /// line is consumed (register 0x701e, low byte), producing a perspective effect.
+    /// </summary>
+    /// <param name="value">Register value.</param>
     public void SetCompressionStep(ushort value)
     {
         _compressionStep = value;
         UpdateVerticalLines();
     }
 
+    /// <summary>
+    /// Sets the blend level for tiles marked as blended (register 0x702a); the low
+    /// two bits select 8/32 to 32/32 opacity.
+    /// </summary>
+    /// <param name="value">Register value.</param>
     public void SetBlendControl(ushort value)
     {
         _blendControl = value;
     }
 
+    /// <summary>
+    /// Sets the fade amount (register 0x7030) subtracted from every 8-bit output
+    /// channel, clamped at black.
+    /// </summary>
+    /// <param name="value">Register value.</param>
     public void SetFade(ushort value)
     {
         if (_fade != value)
@@ -97,6 +148,11 @@ public sealed partial class VideoRenderer
         _fade = value;
     }
 
+    /// <summary>
+    /// Sets the output color saturation; a low byte of 0x20 is neutral, larger
+    /// values desaturate toward grayscale at 0xff and smaller values oversaturate.
+    /// </summary>
+    /// <param name="value">Register value.</param>
     public void SetSaturation(ushort value)
     {
         if (_saturation != value)
@@ -107,16 +163,37 @@ public sealed partial class VideoRenderer
         _saturation = value;
     }
 
+    /// <summary>
+    /// Sets the sprite control register (0x7042): enable, absolute rather than
+    /// centered coordinates, extended tile addresses and the sprite count limit
+    /// in the high byte (zero meaning all 256).
+    /// </summary>
+    /// <param name="value">Register value.</param>
     public void SetSpriteControl(ushort value)
     {
         _spriteControl = value;
     }
 
+    /// <summary>
+    /// Sets the PPU control register (0x707f), which selects free-size graphics
+    /// addressing, extended tile and sprite attributes and skipping of tile zero.
+    /// </summary>
+    /// <param name="value">Register value.</param>
     public void SetVideoControl(ushort value)
     {
         _videoControl = value;
     }
 
+    /// <summary>
+    /// Renders a complete frame from the current PPU registers, tile pages and
+    /// sprites, drawing the three pages and sprites in four priority passes per line.
+    /// </summary>
+    /// <param name="memory">Internal RAM and register words, including the PPU registers at 0x7000.</param>
+    /// <param name="palette">Palette RAM of RGB555 colors; bit 15 marks a transparent entry.</param>
+    /// <param name="sprites">Sprite RAM, including the extended attributes at offset 0x400.</param>
+    /// <param name="pixels">Destination of opaque ARGB pixels, row by row.</param>
+    /// <param name="width">Visible columns, 1 to 640.</param>
+    /// <param name="height">Visible scanlines, 1 to 480.</param>
     public void Render(ushort[] memory, ushort[] palette, ushort[] sprites, Span<uint> pixels, int width = 128, int height = 128)
     {
         if (width is < 1 or > 640 || height is < 1 or > 480
@@ -162,6 +239,11 @@ public sealed partial class VideoRenderer
         }
     }
 
+    /// <summary>
+    /// Starts a scanline: applies pending fade and saturation changes and clears
+    /// the line buffer to black within the clip bounds.
+    /// </summary>
+    /// <param name="clip">Visible area whose columns are cleared.</param>
     public void BeginLine(ClipRectangle clip)
     {
         UpdateColors();
@@ -171,6 +253,12 @@ public sealed partial class VideoRenderer
         }
     }
 
+    /// <summary>
+    /// Converts the composed scanline to RGB pixels with fade and saturation applied;
+    /// the alpha byte is left zero.
+    /// </summary>
+    /// <param name="row">Destination starting at the clip's first column.</param>
+    /// <param name="clip">Visible area whose columns are converted.</param>
     public void ApplyPalette(Span<uint> row, ClipRectangle clip)
     {
         ApplyPalette(row, clip, 0);
@@ -189,6 +277,12 @@ public sealed partial class VideoRenderer
         }
     }
 
+    /// <summary>
+    /// Converts RGB555 colors to RGB pixels with the current fade and saturation;
+    /// colors with bit 15 set become black.
+    /// </summary>
+    /// <param name="colors">Source RGB555 colors.</param>
+    /// <param name="pixels">Destination, at least as long as <paramref name="colors"/>.</param>
     public void ConvertColors(ReadOnlySpan<ushort> colors, Span<uint> pixels)
     {
         if (pixels.Length < colors.Length)

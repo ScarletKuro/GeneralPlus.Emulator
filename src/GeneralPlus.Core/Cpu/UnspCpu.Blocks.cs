@@ -41,9 +41,9 @@ public sealed partial class UnspCpu
 {
     // Two-way set-associative by address: the most recently used block of a
     // set in _blockCache, the other in _olderBlocks. Games run several
-    // thousand distinct blocks; with 4096 slots Kenshi no Michi decoded about
+    // thousand distinct blocks; with 4096 slots, one game decoded about
     // 220,000 blocks per busy second again after collisions. Games also run
-    // the same offsets of two 64K-word pages in turn: direct-mapped, Dig Dug
+    // the same offsets of two 64K-word pages in turn: direct-mapped, one game
     // decoded about 28 blocks a frame again (80 KB of garbage a frame).
     private const int BlockCacheSets = 65536;
     private const int MaximumBlockLength = 32;

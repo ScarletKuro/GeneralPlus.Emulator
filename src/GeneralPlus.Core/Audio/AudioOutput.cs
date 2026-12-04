@@ -2,8 +2,11 @@
 // Managed adaptation of src/audio_output.hpp.
 namespace GeneralPlus.Core.Audio;
 
+/// <summary>Host-side post-processing of the SPU's interleaved stereo output.</summary>
 public static class AudioOutput
 {
+    /// <summary>Replaces each left/right pair with their saturated sum so both speakers play the same mono signal.</summary>
+    /// <param name="samples">Interleaved stereo samples, modified in place; a trailing unpaired sample is left untouched.</param>
     public static void CenterMono(Span<short> samples)
     {
         for (int i = 0; i + 1 < samples.Length; i += 2)

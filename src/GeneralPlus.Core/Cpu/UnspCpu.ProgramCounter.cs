@@ -26,6 +26,8 @@ public sealed partial class UnspCpu
     /// <summary>The 22-bit program counter.</summary>
     public uint ProgramCounter => _executing ? _pc : RegisterProgramCounter;
 
+    /// <summary>Sets the 22-bit program counter, updating the PC register and the SR code-segment bits.</summary>
+    /// <param name="value">New word address; bits above 21 are ignored.</param>
     public void SetProgramCounter(uint value)
     {
         SetRegisterProgramCounter(value);

@@ -11,9 +11,9 @@ namespace GeneralPlus.Core.Cpu;
 /// <remarks>
 /// A switch rather than function pointers: WebAssembly compiles it into a jump
 /// table and the bodies are inlined, while its indirect calls are costly
-/// (Tetris under WebAssembly: 27.4 to 23.3 ns per instruction). A case per
+/// (a display-bound game under WebAssembly: 27.4 to 23.3 ns per instruction). A case per
 /// form and operation, with the operation as a constant, makes the executor
-/// too large for the desktop compilers (30-40% slower) without helping Tetris
+/// too large for the desktop compilers (30-40% slower) without helping that game
 /// under WebAssembly, so the operation stays a value.
 /// </remarks>
 public sealed partial class UnspCpu

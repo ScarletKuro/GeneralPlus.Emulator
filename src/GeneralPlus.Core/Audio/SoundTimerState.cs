@@ -3,4 +3,8 @@
 
 namespace GeneralPlus.Core.Audio;
 
+/// <summary>Snapshot of one SPU channel's interrupt timer.</summary>
+/// <param name="Period">Repeat interval in seconds; a very large value means the timer does not repeat.</param>
+/// <param name="Remaining">Seconds until the timer next fires.</param>
+/// <param name="Parameter">Callback parameter stored when the timer was last armed.</param>
 public readonly record struct SoundTimerState(double Period, double Remaining, int Parameter);

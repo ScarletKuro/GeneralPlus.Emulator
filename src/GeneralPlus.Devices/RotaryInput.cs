@@ -3,6 +3,8 @@ using GeneralPlus.Core.Hardware;
 
 namespace GeneralPlus.Devices;
 
+/// <summary>A two-contact quadrature rotary encoder turned by host input.</summary>
+/// <param name="profile">The encoder's GPIO contacts and transition rate.</param>
 public sealed class RotaryInput(RotaryProfile profile)
 {
     private static readonly int[] Phases = [0, 1, 3, 2];
@@ -10,8 +12,15 @@ public sealed class RotaryInput(RotaryProfile profile)
     private ulong _nextEdge;
     private ulong _lastCycles;
 
+    /// <summary>Turning direction: positive and negative turn opposite ways, zero holds the current phase.</summary>
     public int Direction { get; set; }
 
+    /// <summary>
+    /// Advances the Gray-code phase at the profile's transition rate while turning
+    /// and drives both contacts.
+    /// </summary>
+    /// <param name="machine">The emulated SoC whose input ports are driven.</param>
+    /// <param name="cycles">Current machine cycle count.</param>
     public void Sample(Gpl951xx machine, ulong cycles)
     {
         if (cycles < _lastCycles)

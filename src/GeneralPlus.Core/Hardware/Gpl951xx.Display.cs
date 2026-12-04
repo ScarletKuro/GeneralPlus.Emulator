@@ -8,10 +8,22 @@ public sealed partial class Gpl951xx
 {
     private I80LcdController? _lcd;
 
+    /// <summary>Width of the board's display and of <see cref="Pixels"/>, in pixels.</summary>
     public int PixelWidth { get; private set; } = 128;
+
+    /// <summary>Height of the board's display and of <see cref="Pixels"/>, in pixels.</summary>
     public int PixelHeight { get; private set; } = 128;
+
+    /// <summary>Whether frames come from an external LCD driven over the I80 interface instead of the internal PPU.</summary>
     public bool UsesExternalLcd => _lcd is not null;
 
+    /// <summary>
+    /// Set the board's display size and whether it is an external I80 LCD;
+    /// a size change reallocates <see cref="Pixels"/> as black.
+    /// </summary>
+    /// <param name="width">Display width: 1-640, or at most 512 for an external LCD.</param>
+    /// <param name="height">Display height: 1-480, or at most 256 for an external LCD.</param>
+    /// <param name="externalLcd">True to attach an I80 LCD controller, keeping an existing one; false to remove it.</param>
     public void ConfigureDisplay(int width, int height, bool externalLcd = false)
     {
         if (width is < 1 or > 640 || height is < 1 or > 480

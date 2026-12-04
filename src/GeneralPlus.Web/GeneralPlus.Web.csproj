@@ -14,7 +14,7 @@
   <PropertyGroup Label="Publish">
     <!-- The interpreter runs the CPU core an order of magnitude slower. -->
     <RunAOTCompilation>true</RunAOTCompilation>
-    <!-- The AOT-compiled assemblies build with -O2 by default: -O3 made Dig Dug
+    <!-- The AOT-compiled assemblies build with -O2 by default: -O3 made game
          frames about 4.5% faster in Edge, for a 0.5% larger binary. -->
     <WasmBitcodeCompileOptimizationFlag>-O3</WasmBitcodeCompileOptimizationFlag>
     <EmccLinkOptimizationFlag>-O3</EmccLinkOptimizationFlag>

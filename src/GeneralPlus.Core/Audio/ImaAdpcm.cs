@@ -3,23 +3,31 @@
 // License terms: THIRD_PARTY_NOTICES.md at the repository root.
 namespace GeneralPlus.Core.Audio;
 
+/// <summary>IMA ADPCM nibble decoder used by each SPU channel in ADPCM mode.</summary>
 public sealed partial class ImaAdpcm
 {
     private static readonly int[] Differences = BuildDifferences();
     private static readonly int[] IndexShift = [-1, -1, -1, -1, 2, 4, 6, 8];
 
+    /// <summary>Current decoded 16-bit signal level.</summary>
     public int Signal { get; private set; }
 
+    /// <summary>Current index into the 89-entry step-size table.</summary>
     public int Step { get; private set; }
 
+    /// <summary>Signal level captured at the loop point by <see cref="Save"/>.</summary>
     public int LoopSignal { get; private set; }
 
+    /// <summary>Step index captured at the loop point by <see cref="Save"/>.</summary>
     public int LoopStep { get; private set; }
 
+    /// <summary>Whether the loop-point state has been captured since the last <see cref="Reset"/>.</summary>
     public bool Saved { get; private set; }
 
+    /// <summary>Current signal as a signed 16-bit sample.</summary>
     public short Output => (short)Signal;
 
+    /// <summary>Clears the signal, step index and saved loop-point state.</summary>
     public void Reset()
     {
         Signal = 0;
@@ -29,6 +37,9 @@ public sealed partial class ImaAdpcm
         Saved = false;
     }
 
+    /// <summary>Decodes one 4-bit ADPCM code, updating the signal and step index.</summary>
+    /// <param name="nibble">ADPCM code in the low four bits; bit 3 is the sign.</param>
+    /// <returns>The new decoded sample.</returns>
     public short Clock(byte nibble)
     {
         Signal = Math.Clamp(Signal + Differences[Step * 16 + (nibble & 15)], -32768, 32767);
@@ -36,6 +47,7 @@ public sealed partial class ImaAdpcm
         return Output;
     }
 
+    /// <summary>Captures the current signal and step index as the loop point; later calls have no effect until <see cref="Reset"/>.</summary>
     public void Save()
     {
         if (Saved)
@@ -48,6 +60,7 @@ public sealed partial class ImaAdpcm
         Saved = true;
     }
 
+    /// <summary>Returns the decoder to the signal and step index captured at the loop point.</summary>
     public void Restore()
     {
         Signal = LoopSignal;

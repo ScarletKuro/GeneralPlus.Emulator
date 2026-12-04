@@ -17,6 +17,20 @@ public sealed partial class VideoRenderer
     private readonly PreparedSprite[] _framePrepared = new PreparedSprite[SpriteCount];
     private readonly int[] _framePreparedStart = new int[Priorities + 1];
 
+    /// <summary>
+    /// Draws one scanline of every enabled sprite of a priority into the line buffer,
+    /// preparing each sprite from sprite RAM on the spot.
+    /// </summary>
+    /// <param name="readFromChipSelect">Read graphics through <see cref="ReadCpu"/> and <see cref="ReadChipSelect"/> instead of the CPU bus.</param>
+    /// <param name="extendedMode">Palette bank mode; 2 ignores the bank bit of <paramref name="paletteBank"/>.</param>
+    /// <param name="paletteBank">Palette bank register; bit 0 offsets sprite colors by 0x100 entries.</param>
+    /// <param name="highResolution">Use the 640x512 sprite coordinate space instead of 320x256.</param>
+    /// <param name="clip">Visible area; unused, as in the reference renderer.</param>
+    /// <param name="scanline">Screen line being drawn.</param>
+    /// <param name="priority">Priority level, 0 to 3, whose sprites are drawn.</param>
+    /// <param name="graphics">Word address of the sprite graphics segment.</param>
+    /// <param name="palette">Palette RAM of RGB555 colors.</param>
+    /// <param name="sprites">Sprite RAM: four words per sprite, with extended attributes at offset 0x400.</param>
     public void DrawSprites(
         bool readFromChipSelect,
         int extendedMode,

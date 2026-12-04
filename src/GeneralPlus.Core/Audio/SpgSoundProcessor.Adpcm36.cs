@@ -3,6 +3,7 @@
 // See THIRD_PARTY_NOTICES.md for attribution, sources and coefficient limitations.
 namespace GeneralPlus.Core.Audio;
 
+/// <summary>SPG-family 16-channel sound processing unit (SPU) with PCM, IMA ADPCM and 36-sample ADPCM playback.</summary>
 public sealed partial class SpgSoundProcessor
 {
     private static readonly (int First, int Second)[] Adpcm36Filters =

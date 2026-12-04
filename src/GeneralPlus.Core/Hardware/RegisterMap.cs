@@ -20,7 +20,10 @@ namespace GeneralPlus.Core.Hardware;
 /// </remarks>
 public sealed partial class RegisterMap
 {
+    /// <summary>Lowest word address of the register space.</summary>
     public const uint First = 0x7000;
+
+    /// <summary>Highest word address of the register space.</summary>
     public const uint Last = 0x7fff;
 
     private readonly Entry[] _entries = new Entry[Last - First + 1];
@@ -56,21 +59,32 @@ public sealed partial class RegisterMap
         }
     }
 
+    /// <summary>Attach a reader to one declared register.</summary>
+    /// <param name="address">Register word address.</param>
+    /// <param name="reader">Handler that returns the value firmware reads.</param>
     public void MapRead(uint address, RegisterReader reader)
     {
         MapRead(address, address, reader);
     }
 
+    /// <summary>Attach a writer to one declared register.</summary>
+    /// <param name="address">Register word address.</param>
+    /// <param name="writer">Handler run after the written word is stored.</param>
     public void MapWrite(uint address, RegisterWriter writer)
     {
         MapWrite(address, address, writer);
     }
 
+    /// <summary>Whether an address lies in the register space and has been declared; never throws.</summary>
+    /// <param name="address">Word address to test.</param>
     public bool IsDeclared(uint address)
     {
         return address - First < (uint)_entries.Length && _entries[address - First].Declared;
     }
 
+    /// <summary>The timing a declared register was declared with.</summary>
+    /// <param name="address">Register word address.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The register is not declared.</exception>
     public RegisterTiming TimingOf(uint address)
     {
         return DeclaredEntry(address).Timing;

@@ -3,13 +3,26 @@ using GeneralPlus.Core.Hardware;
 
 namespace GeneralPlus.Devices;
 
+/// <summary>
+/// One electrical signal an input drives: a GPIO pin with its polarity, or
+/// the chip's dedicated power key.
+/// </summary>
 public sealed record InputSignal
 {
+    /// <summary><c>gpio</c> (the default) for a port pin, or <c>powerKey</c> for the dedicated power input.</summary>
     public string Type { get; init; } = "gpio";
+    /// <summary>Uppercase GPIO port letter A–F; required for <c>gpio</c> and omitted for <c>powerKey</c>.</summary>
     public string? Port { get; init; }
+    /// <summary>Pin number 0–15 within <see cref="Port"/>; required for <c>gpio</c> and omitted for <c>powerKey</c>.</summary>
     public int? Bit { get; init; }
+    /// <summary>
+    /// Whether the pin reads low while active and high while inactive;
+    /// required for <c>gpio</c> and omitted for <c>powerKey</c>.
+    /// </summary>
     public bool? ActiveLow { get; init; }
 
+    /// <summary>Checks that the signal is a bare <c>powerKey</c>, or a <c>gpio</c> with port, bit and polarity.</summary>
+    /// <exception cref="InvalidDataException">The signal is incomplete or out of range.</exception>
     public void Validate()
     {
         if (Type == "powerKey" && Port is null && Bit is null && ActiveLow is null)
@@ -23,6 +36,9 @@ public sealed record InputSignal
         }
     }
 
+    /// <summary>Drives the signal's pin level, or the power key, for the given logical state.</summary>
+    /// <param name="machine">The machine whose input is driven.</param>
+    /// <param name="active">Whether the signal is asserted, such as a button being pressed.</param>
     public void Apply(Gpl951xx machine, bool active)
     {
         if (Type == "powerKey")

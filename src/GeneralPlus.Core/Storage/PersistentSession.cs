@@ -15,8 +15,11 @@ public sealed partial class PersistentSession
     private long? _savedHostSeconds;
     private ulong _savedRtcHash;
 
+    /// <summary>The emulated machine, with the saved flash and RTC state already loaded.</summary>
     public Gpl951xx Machine { get; }
+    /// <summary>Why a legacy <c>.clock</c> timestamp sidecar was rejected, or <see langword="null"/> if none was rejected.</summary>
     public string? ClockWarning { get; private set; }
+    /// <summary>Why the last <see cref="RestoreSession"/> call failed, or <see langword="null"/> if it succeeded or had no checkpoint.</summary>
     public string? LastRestoreError { get; private set; }
 
     private PersistentSession(Gpl951xx machine, string? savePath, byte[] originalFlash, byte[] sourceHash)
@@ -27,17 +30,26 @@ public sealed partial class PersistentSession
         _sourceHash = sourceHash;
     }
 
+    /// <summary>Loads a cartridge that boots through the reference boot ROM, applying the save container if it exists.</summary>
+    /// <param name="bootPath">Boot ROM image.</param>
+    /// <param name="gamePath">SPI flash image.</param>
+    /// <param name="savePath">Save container to read and later write, or <see langword="null"/> for an unsaved session.</param>
+    /// <returns>A session whose machine has been reset.</returns>
     public static PersistentSession Load(string bootPath, string gamePath, string? savePath = null)
     {
         ArgumentNullException.ThrowIfNull(bootPath);
         return LoadCore(bootPath, gamePath, savePath, BootMode.ReferenceRom);
     }
 
+    /// <summary>Writes flash changes and RTC state without a running checkpoint, discarding any stored one; does nothing without a save path.</summary>
+    /// <param name="hostSeconds">Host time in Unix seconds, recorded so the next load can measure time away.</param>
     public void Save(long hostSeconds)
     {
         WriteContainer([], hostSeconds);
     }
 
+    /// <summary>Writes flash changes, RTC state and a checkpoint of the running machine; does nothing without a save path.</summary>
+    /// <param name="hostSeconds">Host time in Unix seconds, recorded so the next load can measure time away.</param>
     public void SaveSession(long hostSeconds)
     {
         if (_savePath is null)
@@ -48,6 +60,8 @@ public sealed partial class PersistentSession
         WriteContainer(Machine.CreateCheckpoint(), hostSeconds);
     }
 
+    /// <summary>Resumes the machine from the checkpoint stored in the save, if there is one.</summary>
+    /// <returns><see langword="true"/> if the checkpoint was restored; on failure <see cref="LastRestoreError"/> says why.</returns>
     public bool RestoreSession()
     {
         LastRestoreError = _checkpointLoadError;
@@ -89,6 +103,12 @@ public sealed partial class PersistentSession
         _savedRtcHash = PersistenceHash.Compute(rtc);
     }
 
+    /// <summary>Host time elapsed since the last save, for advancing the RTC by the time spent away.</summary>
+    /// <param name="hostSeconds">Current host time in Unix seconds.</param>
+    /// <returns>
+    /// Elapsed seconds, zero if the host clock went backwards, or <see langword="null"/>
+    /// if no timestamp was saved or the RTC state no longer matches the one it was saved with.
+    /// </returns>
     public ulong? OfflineSeconds(long hostSeconds)
     {
         if (!_savedHostSeconds.HasValue || _savedRtcHash != PersistenceHash.Compute(Machine.Rtc.ExportPersistentState()))

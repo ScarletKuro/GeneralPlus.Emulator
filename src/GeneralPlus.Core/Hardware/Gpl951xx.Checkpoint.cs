@@ -9,11 +9,21 @@ namespace GeneralPlus.Core.Hardware;
 
 public sealed partial class Gpl951xx
 {
+    /// <summary>
+    /// Bytes before the checkpoint payload: magic, version, ROM identity,
+    /// flash hash, payload length and payload hash.
+    /// </summary>
     public const int CheckpointHeaderSize = 44;
+
+    /// <summary>Largest checkpoint file, header included, that a restore accepts.</summary>
     public const int MaximumCheckpointSize = 2 * 1024 * 1024;
 
     private const uint CheckpointVersion = 6;
 
+    /// <summary>
+    /// Serialize the complete machine state at the current time into a
+    /// checkpoint file bound to the loaded ROM and current flash contents.
+    /// </summary>
     public byte[] CreateCheckpoint()
     {
         SynchronizePeripherals();
@@ -32,6 +42,13 @@ public sealed partial class Gpl951xx
         return file;
     }
 
+    /// <summary>
+    /// Restore machine state from a checkpoint created for the same ROM and
+    /// flash contents; on failure the previous state is kept.
+    /// </summary>
+    /// <param name="file">The checkpoint file, header included.</param>
+    /// <param name="error">Why the checkpoint was rejected, or null on success.</param>
+    /// <returns>True when the checkpoint was restored.</returns>
     public bool TryRestoreCheckpoint(ReadOnlySpan<byte> file, out string? error)
     {
         SynchronizePeripherals();

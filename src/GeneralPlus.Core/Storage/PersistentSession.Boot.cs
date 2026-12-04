@@ -12,6 +12,10 @@ public sealed partial class PersistentSession
         return LoadCore(null, gamePath, savePath, BootMode.Independent);
     }
 
+    /// <param name="bootPath">Boot ROM image, or <see langword="null"/> for independent boot.</param>
+    /// <param name="gamePath">SPI flash image.</param>
+    /// <param name="savePath">Save to read and later write, or <see langword="null"/> for an unsaved session.</param>
+    /// <param name="bootMode">Whether the machine starts from the boot ROM or the independent bootstrap.</param>
     /// <param name="legacyFiles">
     /// Read the save as legacy flash and sidecar files; only migration does.
     /// </param>

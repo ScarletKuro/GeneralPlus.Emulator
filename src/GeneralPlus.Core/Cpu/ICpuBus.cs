@@ -11,7 +11,13 @@ namespace GeneralPlus.Core.Cpu;
 /// </remarks>
 public interface ICpuBus
 {
+    /// <summary>Reads a 16-bit word, applying any read side effects of the addressed device.</summary>
+    /// <param name="address">22-bit word address.</param>
+    /// <returns>The word at <paramref name="address"/>.</returns>
     ushort Read(uint address);
 
+    /// <summary>Writes a 16-bit word, applying any write side effects of the addressed device.</summary>
+    /// <param name="address">22-bit word address.</param>
+    /// <param name="value">Word to write.</param>
     void Write(uint address, ushort value);
 }

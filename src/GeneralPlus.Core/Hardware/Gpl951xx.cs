@@ -12,9 +12,16 @@ namespace GeneralPlus.Core.Hardware;
 /// <summary>Cycle-driven SoC integration with video, DAC and the reference SPG sound engine.</summary>
 public sealed partial class Gpl951xx
 {
-    // Fixed master ticks, independent of the firmware-selected CPU frequency.
+    /// <summary>
+    /// Rate of the fixed master tick that machine time is counted in,
+    /// independent of the firmware-selected CPU frequency.
+    /// </summary>
     public const ulong TimebaseHz = 48000000;
+
+    /// <summary>Master ticks in one host frame: <see cref="RunFrame"/> advances 1/30 second.</summary>
     public const ulong FrameCycles = TimebaseHz / 30;
+
+    /// <summary>Output rate of <see cref="Audio"/> and of the sound engine's sample clock, in hertz.</summary>
     public const int SampleRate = 48000;
 
     private readonly ushort[] _memory;
@@ -29,9 +36,16 @@ public sealed partial class Gpl951xx
     private uint _rng = 0x951;
     private readonly ulong _romIdentity;
 
+    /// <summary>Memory bus with RAM, hardware registers, boot ROM and the SPI flash the CPU and DMA access.</summary>
     public MemoryBus Bus { get; }
+
+    /// <summary>The unSP CPU core executing firmware from the bus.</summary>
     public UnspCpu Cpu { get; }
+
+    /// <summary>The internal PPU that renders tilemaps and sprites when no external LCD is configured.</summary>
     public VideoRenderer Video { get; }
+
+    /// <summary>Sound engine behind the 0x7b80-0x7fff register banks, ticked on the 48 kHz sample clock.</summary>
     public ISoundProcessor Sound
     {
         get
@@ -39,12 +53,32 @@ public sealed partial class Gpl951xx
             return _sound;
         }
     }
+
+    /// <summary>
+    /// The last rendered frame as 0xAARRGGBB pixels, <see cref="PixelWidth"/> by
+    /// <see cref="PixelHeight"/>; replaced when the display size changes.
+    /// </summary>
     public uint[] Pixels { get; private set; } = new uint[128 * 128];
+
+    /// <summary>The battery-backed real-time clock, whose counter and registers survive a reset.</summary>
     public RealTimeClock Rtc { get; } = new();
+
+    /// <summary>
+    /// External input levels on the six GPIO ports (A-F), one bit per pin;
+    /// a cleared bit is a pressed active-low button.
+    /// </summary>
     public ushort[] Buttons { get; } = new ushort[6];
+
+    /// <summary>Host-supplied conversion results for ADC channels 0-5; all bits set by default.</summary>
     public ushort[] Adc { get; } = new ushort[6];
+
+    /// <summary>Interleaved left/right samples at <see cref="SampleRate"/> produced during the last frame.</summary>
     public List<short> Audio { get; } = new();
+
+    /// <summary>Elapsed machine time since reset, in master ticks at <see cref="TimebaseHz"/>.</summary>
     public ulong Cycles { get; private set; }
+
+    /// <summary>CPU instructions executed since reset.</summary>
     public ulong Instructions
     {
         get => Cpu.InstructionCount;
@@ -57,8 +91,17 @@ public sealed partial class Gpl951xx
         get => Cpu.RomInstructionCount;
         private set => Cpu.RomInstructionCount = value;
     }
+
+    /// <summary>Host frames completed by <see cref="RunFrame"/> since reset.</summary>
     public ulong Frames { get; private set; }
+
+    /// <summary>Firmware writes to the sound channel registers and DAC data FIFOs since reset.</summary>
     public ulong AudioWrites { get; private set; }
+
+    /// <summary>
+    /// Whether the system is halted in its low-power sleep state until a
+    /// key, RTC or power-key wake-up source restarts it.
+    /// </summary>
     public bool Sleeping
     {
         get => _sleeping;
@@ -71,10 +114,18 @@ public sealed partial class Gpl951xx
     }
 
     private bool _sleeping;
+
+    /// <summary>How reset reaches the game's startup code: through a vendor boot ROM or directly.</summary>
     public BootMode BootMode { get; }
+
+    /// <summary>Called at the end of each <see cref="RunFrame"/>, after <see cref="Pixels"/> is rendered.</summary>
     public Action? RenderFrame { get; set; }
-    // Host peripherals can supply timed pin changes on the existing 48 kHz
-    // sample clock. The callback and external signals are not checkpoint state.
+
+    /// <summary>
+    /// Host peripheral callback run on each 48 kHz sample tick with the tick's
+    /// machine time, so it can supply timed pin changes.
+    /// </summary>
+    /// <remarks>The callback and the external signals it drives are not checkpoint state.</remarks>
     public Action<ulong>? SampleInputs
     {
         get => _sampleInputs;
@@ -89,6 +140,11 @@ public sealed partial class Gpl951xx
 
     private Action<ulong>? _sampleInputs;
 
+    /// <summary>Build the SoC around a boot ROM and SPI flash image and reset it.</summary>
+    /// <param name="bootRom">The 8192-byte vendor boot ROM for <see cref="GeneralPlus.Core.Hardware.BootMode.ReferenceRom"/>; must be empty for <see cref="GeneralPlus.Core.Hardware.BootMode.Independent"/>.</param>
+    /// <param name="flashImage">The SPI/XIP flash image holding the game; empty for no flash.</param>
+    /// <param name="sound">Sound engine for the SPU registers; null selects the reference SPG sound processor.</param>
+    /// <param name="bootMode">How reset reaches the game's startup code.</param>
     public Gpl951xx(
         ReadOnlySpan<byte> bootRom = default,
         ReadOnlySpan<byte> flashImage = default,
@@ -140,6 +196,11 @@ public sealed partial class Gpl951xx
         Reset();
     }
 
+    /// <summary>
+    /// Hardware reset: clears RAM, registers, peripherals and counters and
+    /// restarts boot. Flash contents, the battery-backed RTC and board input
+    /// defaults survive.
+    /// </summary>
     public void Reset()
     {
         Bus.Reset();
@@ -188,6 +249,10 @@ public sealed partial class Gpl951xx
         ScheduleNextEvent();
     }
 
+    /// <summary>
+    /// Run the machine for <see cref="FrameCycles"/> master ticks, collecting
+    /// <see cref="Audio"/>, then render <see cref="Pixels"/> and invoke <see cref="RenderFrame"/>.
+    /// </summary>
     public void RunFrame()
     {
         Audio.Clear();
@@ -223,6 +288,11 @@ public sealed partial class Gpl951xx
         _nextFrame = unchecked(_nextFrame + FrameCycles);
     }
 
+    /// <summary>
+    /// Advance the RTC counter by whole seconds without running the CPU, as for
+    /// time spent powered off; raised RTC flags can wake a sleeping system.
+    /// </summary>
+    /// <param name="seconds">Seconds to add to the counter.</param>
     public void AdvanceRtcSeconds(ulong seconds)
     {
         SynchronizePeripherals();
@@ -233,6 +303,7 @@ public sealed partial class Gpl951xx
         ScheduleNextEvent();
     }
 
+    /// <summary>Render the current display contents into <see cref="Pixels"/> from the external LCD or the internal PPU.</summary>
     public void Render()
     {
         if (_lcd is not null)
@@ -245,6 +316,15 @@ public sealed partial class Gpl951xx
         }
     }
 
+    /// <summary>
+    /// Press or release an active-low input pin, latching key-change status
+    /// and waking a sleeping system when that key wake-up is enabled.
+    /// Out-of-range arguments are ignored.
+    /// </summary>
+    /// <param name="button">Button index, counted from <paramref name="firstBit"/>.</param>
+    /// <param name="down">True to drive the pin low (pressed), false to release it high.</param>
+    /// <param name="port">GPIO port index, 0-5 for ports A-F.</param>
+    /// <param name="firstBit">Pin number of button 0 within the port.</param>
     public void SetButton(int button, bool down, int port = 1, int firstBit = 1)
     {
         if (port < 0 || port >= 6 || button < 0 || button >= 16

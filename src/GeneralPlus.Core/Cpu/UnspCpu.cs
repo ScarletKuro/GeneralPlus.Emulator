@@ -21,8 +21,11 @@ public sealed partial class UnspCpu
     private const int REG_SR2 = 1;
     private const int REG_SR3 = 2;
     private const int REG_SR4 = 3;
+    /// <summary>Interrupt input line of the FIQ.</summary>
     public const int FiqLine = 0;
+    /// <summary>Interrupt input line of IRQ0; IRQn uses line <c>Irq0Line + n</c>.</summary>
     public const int Irq0Line = 1;
+    /// <summary>Break input line; accepted by <see cref="SetInterruptLine"/> but has no effect.</summary>
     public const int BreakLine = 9;
     private const int UNSP_FIQ_LINE = 0;
     private const int UNSP_IRQ0_LINE = 1;
@@ -34,9 +37,13 @@ public sealed partial class UnspCpu
     private const int UNSP_IRQ6_LINE = 7;
     private const int UNSP_IRQ7_LINE = 8;
     private const int UNSP_BRK_LINE = 9;
+    /// <summary>SR bit 9: the N (negative) flag, bit 15 of the last ALU result.</summary>
     public const uint Negative = 0x200;
+    /// <summary>SR bit 8: the Z (zero) flag.</summary>
     public const uint Zero = 0x100;
+    /// <summary>SR bit 7: the S flag, the signed-comparison result: carry exclusive-or whether the operands' bit 15 differ.</summary>
     public const uint Sign = 0x80;
+    /// <summary>SR bit 6: the C (carry) flag.</summary>
     public const uint Carry = 0x40;
     private const int UNSP_N_SHIFT = 9;
     private const int UNSP_Z_SHIFT = 8;
@@ -47,18 +54,22 @@ public sealed partial class UnspCpu
     private const uint UNSP_S = Sign;
     private const uint UNSP_C = Carry;
     // The bus methods, bound once: under WebAssembly a delegate call costs
-    // less than an interface call (Tetris about 2%).
+    // less than an interface call (about 2% of a display-bound game).
     private readonly Func<uint, ushort> _read;
     private readonly Action<uint, ushort> _write;
     private const int m_iso = 20;
+    /// <summary>Base word address of the interrupt vector table: the FIQ vector is at +6 and IRQn's at +8+n.</summary>
     public ushort VectorBase { get; set; } = 0xfff0;
 
+    /// <summary>Invoked with the input line number (<see cref="FiqLine"/> or <see cref="Irq0Line"/> + n) when the CPU enters that interrupt.</summary>
     public Action<int>? InterruptAcknowledged
     {
         get;
         set;
     }
 
+    /// <summary>Complete CPU state, including flags, interrupt contexts, banked registers and DIVQ progress.</summary>
+    /// <remarks><see cref="Reset"/> replaces the instance, so callers should not hold on to it across a reset.</remarks>
     public CpuState State
     {
         get => _state;
@@ -93,6 +104,8 @@ public sealed partial class UnspCpu
         return ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(_registers), (nint)index);
     }
 
+    /// <summary>Creates a CPU with zeroed state; call <see cref="Reset"/> to load the reset vector.</summary>
+    /// <param name="bus">Memory for accesses the CPU does not map directly.</param>
     public UnspCpu(ICpuBus bus)
     {
         ArgumentNullException.ThrowIfNull(bus);
@@ -195,6 +208,11 @@ public sealed partial class UnspCpu
         InterruptAcknowledged?.Invoke(line);
     }
 
+    /// <summary>
+    /// Replaces the CPU state with its reset values: PC loaded from the reset
+    /// vector at 0x8fff, FIR_MOV on, IRQ priority 8, no division in progress
+    /// and every other register and flag cleared.
+    /// </summary>
     public void Reset()
     {
         _executingInstructions = false;
@@ -215,6 +233,9 @@ public sealed partial class UnspCpu
         }
     }
 
+    /// <summary>Sets the level of an interrupt input; an asserted line is taken at an instruction boundary once its enable, priority and nesting conditions allow.</summary>
+    /// <param name="line">Input line: <see cref="FiqLine"/>, <see cref="Irq0Line"/> + n for IRQn (n 0-7), or <see cref="BreakLine"/>, which is ignored.</param>
+    /// <param name="asserted">Whether the line is asserted.</param>
     public void SetInterruptLine(int line, bool asserted)
     {
         if ((uint)line > BreakLine)
@@ -225,12 +246,19 @@ public sealed partial class UnspCpu
         set_state_unsynced(line, asserted ? 1 : 0);
     }
 
+    /// <summary>Data segment (SR bits 15-10): the upper six bits of the 22-bit address for D:-prefixed indirect accesses.</summary>
     public ushort DataSegment
     {
         get => get_ds();
         set => set_ds(value);
     }
 
+    /// <summary>
+    /// The FR register as read and written by the FR instructions: AQ (bit 14),
+    /// register bank (13), fraction (12), FIR_MOV (11), the active shift buffer
+    /// (10-7), FIQ enable (6), IRQ enable (5), IRQ nesting (4) and IRQ priority (3-0).
+    /// </summary>
+    /// <remarks>Writing a different bank bit swaps R1-R4 with the secondary bank.</remarks>
     public ushort Flags
     {
         get => get_fr();

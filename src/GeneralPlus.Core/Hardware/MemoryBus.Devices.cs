@@ -14,6 +14,12 @@ public sealed partial class MemoryBus
         return Read(address);
     }
 
+    /// <summary>
+    /// DMA write: addresses in the CPU window behave as <see cref="Write"/>;
+    /// the extended XIP aperture beyond it ignores writes.
+    /// </summary>
+    /// <param name="address">Device word address; the top four bits are ignored.</param>
+    /// <param name="value">Word to store.</param>
     public void WriteDevice(uint address, ushort value)
     {
         address &= 0x0fffffff;

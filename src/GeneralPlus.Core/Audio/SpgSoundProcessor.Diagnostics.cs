@@ -5,6 +5,8 @@ namespace GeneralPlus.Core.Audio;
 
 public sealed partial class SpgSoundProcessor
 {
+    /// <summary>Copies the register files, per-channel playback state and decoders into a detached diagnostic snapshot.</summary>
+    /// <returns>A snapshot that does not alias the processor's internal arrays.</returns>
     public SpgSoundState CaptureState()
     {
         var timers = new SoundTimerState[16];

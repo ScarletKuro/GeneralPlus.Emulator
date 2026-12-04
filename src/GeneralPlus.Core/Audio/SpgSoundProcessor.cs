@@ -24,12 +24,19 @@ public sealed partial class SpgSoundProcessor : ISoundProcessor
     private readonly AudioTimer[] _channelTimers = new AudioTimer[16];
     private const double Never = 1e99;
 
+    /// <summary>Most recent mixed left-channel output sample.</summary>
     public short LeftSample { get; private set; }
+    /// <summary>Most recent mixed right-channel output sample.</summary>
     public short RightSample { get; private set; }
+    /// <summary>Fractional progress, in internal sample periods, towards the next 70.3125 kHz SPU mixing step.</summary>
     public double OutputPhase { get; private set; }
+    /// <summary>Invoked with the new request level when the beat-counter interrupt is asserted or cleared.</summary>
     public Action<bool>? BeatInterrupt { get; set; }
+    /// <summary>Invoked with <see langword="true"/> when a channel timer sets that channel's FIQ status bit.</summary>
     public Action<bool>? ChannelInterrupt { get; set; }
 
+    /// <summary>Creates a sound processor in its reset state.</summary>
+    /// <param name="read">Reads a sample, ADPCM header or envelope word from the system address space during playback.</param>
     public SpgSoundProcessor(Func<uint, ushort> read)
     {
         m_space_read_cb = read ?? throw new ArgumentNullException(nameof(read));
@@ -42,6 +49,7 @@ public sealed partial class SpgSoundProcessor : ISoundProcessor
         Reset();
     }
 
+    /// <summary>Resets the SPU registers, timers and output phase; decoder history and the last output samples are kept.</summary>
     public void Reset()
     {
         // Match Machine::reset: register reset plus output phase reset. Decoder
@@ -50,6 +58,7 @@ public sealed partial class SpgSoundProcessor : ISoundProcessor
         OutputPhase = 0;
     }
 
+    /// <summary>Advances the SPU by one 48 kHz host sample clock, running the beat and channel timers and any due 70.3125 kHz mixing steps.</summary>
     public void Tick()
     {
         AdvanceTimer(_beat, -1);

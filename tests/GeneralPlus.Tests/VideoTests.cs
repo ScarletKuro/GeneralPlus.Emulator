@@ -116,7 +116,7 @@ static partial class VideoTests
 
     private static void SoundRegisterTileTests()
     {
-        // Punirunes temporarily points a tile page into the sound-register
+        // Firmware can temporarily point a tile page into the sound-register
         // windows during startup. Rendering those mapped addresses must not
         // be mistaken for enabling an unsupported upper audio channel.
         foreach (ushort graphics in new ushort[] { 0x7cf0, 0x7ef0 })

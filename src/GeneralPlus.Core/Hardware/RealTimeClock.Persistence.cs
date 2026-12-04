@@ -7,6 +7,10 @@ namespace GeneralPlus.Core.Hardware;
 
 public sealed partial class RealTimeClock
 {
+    /// <summary>
+    /// The battery-backed state kept with save data: the 256 register bytes
+    /// followed by the counter as a little-endian 64-bit value.
+    /// </summary>
     public byte[] ExportPersistentState()
     {
         var data = new byte[264];

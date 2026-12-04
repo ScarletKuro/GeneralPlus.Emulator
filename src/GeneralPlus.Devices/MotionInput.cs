@@ -3,6 +3,10 @@ using GeneralPlus.Core.Hardware;
 
 namespace GeneralPlus.Devices;
 
+/// <summary>
+/// Host tilt and gesture input translated into approximate acceleration and
+/// rotation samples for the board's SH3001 motion sensor.
+/// </summary>
 public sealed class MotionInput
 {
     private readonly bool[] _directions = new bool[4];
@@ -10,23 +14,36 @@ public sealed class MotionInput
     private ulong _start;
     private ulong _lastCycles;
 
+    /// <summary>Holds or releases a tilt direction.</summary>
+    /// <param name="direction">0 left, 1 right, 2 up, 3 down.</param>
+    /// <param name="down">True while the tilt is held.</param>
     public void SetDirection(int direction, bool down)
     {
         _directions[direction] = down;
     }
 
+    /// <summary>Starts a timed shake or throw sample sequence lasting 0.6 seconds of emulated time.</summary>
+    /// <param name="throwing">True for a throw impulse, false for a side-to-side shake.</param>
+    /// <param name="cycles">Current machine cycle count, marking the start of the gesture.</param>
     public void Gesture(bool throwing, ulong cycles)
     {
         _gesture = throwing ? 2 : 1;
         _start = cycles;
     }
 
+    /// <summary>Cancels any gesture and releases every tilt direction.</summary>
     public void Stop()
     {
         _gesture = 0;
         Array.Clear(_directions);
     }
 
+    /// <summary>
+    /// Updates the motion sensor's acceleration and rotation for the current time;
+    /// a cycle count that moved backwards, as after a reset, cancels input.
+    /// </summary>
+    /// <param name="machine">The emulated SoC; nothing happens when it has no motion sensor.</param>
+    /// <param name="cycles">Current machine cycle count.</param>
     public void Sample(Gpl951xx machine, ulong cycles)
     {
         if (cycles < _lastCycles)

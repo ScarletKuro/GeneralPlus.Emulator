@@ -6,6 +6,9 @@ namespace GeneralPlus.Core.Audio;
 
 public sealed partial class SpgSoundProcessor
 {
+    /// <summary>Reads a word from the per-channel register window (wave address, mode, pan/volume, envelope and sample data registers).</summary>
+    /// <param name="offset">Word offset within the 0x200-word window.</param>
+    /// <returns>The stored register value.</returns>
     public ushort ReadRegister(uint offset)
     {
         // Register storage covers the full mapped window. Read access does
@@ -14,12 +17,18 @@ public sealed partial class SpgSoundProcessor
         return m_audio_regs[offset];
     }
 
+    /// <summary>Reads a word from the per-channel phase register window (phase increment, phase accumulator, target phase and ramp-down clock registers).</summary>
+    /// <param name="offset">Word offset within the 0x200-word window.</param>
+    /// <returns>The stored register value.</returns>
     public ushort ReadPhaseRegister(uint offset)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(offset, 0x200u);
         return m_audio_phase_regs[offset];
     }
 
+    /// <summary>Writes a word to the per-channel register window, applying the register's side effects.</summary>
+    /// <param name="offset">Word offset within the 0x200-word window; offsets from 0x100 are stored without side effects.</param>
+    /// <param name="value">Value to write.</param>
     public void WriteRegister(uint offset, ushort value)
     {
         ValidateRegisterOffset(offset);
@@ -31,6 +40,9 @@ public sealed partial class SpgSoundProcessor
         audio_w((int)offset, value);
     }
 
+    /// <summary>Writes a word to the per-channel phase register window, applying the register's side effects.</summary>
+    /// <param name="offset">Word offset within the 0x200-word window; offsets from 0x100 are stored without side effects.</param>
+    /// <param name="value">Value to write.</param>
     public void WritePhaseRegister(uint offset, ushort value)
     {
         ValidateRegisterOffset(offset);
@@ -42,6 +54,9 @@ public sealed partial class SpgSoundProcessor
         audio_phase_w((int)offset, value);
     }
 
+    /// <summary>Reads a word from the global control register window (channel enable and status, beat counter, volume and interrupt registers).</summary>
+    /// <param name="offset">Word offset within the 0x400-word window.</param>
+    /// <returns>The stored register value.</returns>
     public ushort ReadControl(uint offset)
     {
         if (offset >= 0x400)
@@ -52,6 +67,9 @@ public sealed partial class SpgSoundProcessor
         return m_audio_ctrl_regs[offset];
     }
 
+    /// <summary>Writes a word to the global control register window, applying channel start/stop, status-clear and interrupt side effects.</summary>
+    /// <param name="offset">Word offset within the 0x400-word window.</param>
+    /// <param name="value">Value to write.</param>
     public void WriteControl(uint offset, ushort value)
     {
         if (offset >= 0x400)

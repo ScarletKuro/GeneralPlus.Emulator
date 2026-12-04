@@ -47,7 +47,10 @@ public sealed partial class Gpl951xx
         }
     }
 
+    /// <summary>SYSCLK: the selected clock source divided by 2^n, where n is the low three bits of 0x7807.</summary>
     public ulong SystemClockHz => ClockSourceHz >> (_memory[0x7807] & 7);
+
+    /// <summary>The frequency CPU cycles run at, equal to SYSCLK.</summary>
     public ulong CpuClockHz => SystemClockHz;
 
     /// <summary>Convert CPU cycles at the current CPU clock to elapsed master ticks.</summary>

@@ -3,6 +3,12 @@ namespace GeneralPlus.Devices;
 
 public sealed partial class DeviceProfile
 {
+    /// <summary>
+    /// Checks the profile's identity, signal wiring, display and flash
+    /// settings and accessory parameters, and rejects any pin driven by more
+    /// than one input.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The profile is invalid.</exception>
     public void Validate()
     {
         if (Display is null || Display.Width is < 1 or > 640 || Display.Height is < 1 or > 480

@@ -3,10 +3,20 @@
 
 namespace GeneralPlus.Core.Hardware;
 
+/// <summary>
+/// Serial NOR flash holding the game image and saves: JEDEC ID, status and
+/// configuration, read, page program and sector/block erase commands, plus
+/// the word reads of the SoC's XIP window.
+/// </summary>
 public sealed partial class SpiFlash
 {
-    // Default density for absent-flash reference tests; loaded chips use their image size.
+    /// <summary>
+    /// Density in bytes assumed when no image is loaded, used by absent-flash
+    /// reference tests; loaded chips use their image size.
+    /// </summary>
     public const int Capacity = 0x800000;
+
+    /// <summary>Largest supported image: 32 MiB.</summary>
     public const int MaximumCapacity = 0x2000000;
     private readonly byte[] _data;
 
@@ -19,12 +29,23 @@ public sealed partial class SpiFlash
     private byte _status;
     private byte _configuration;
 
+    /// <summary>Whether an erase or program has changed the contents since the image was loaded or last saved.</summary>
     public bool Dirty { get; private set; }
+
+    /// <summary>First JEDEC ID byte, which also selects the vendor's status-register write layout.</summary>
     public byte ManufacturerId { get; set; } = 0xc2;
+
+    /// <summary>Second JEDEC ID byte; the third reports the capacity as log2 of its size in bytes.</summary>
     public byte MemoryType { get; set; } = 0x20;
+
+    /// <summary>The live flash contents, changed in place by erase and program commands.</summary>
     public ReadOnlyMemory<byte> Data { get; }
+
+    /// <summary>Byte address mask of the chip; addresses wrap at its capacity.</summary>
     public uint AddressMask => (uint)(_data.Length == 0 ? Capacity : _data.Length) - 1;
 
+    /// <summary>Whether a size in bytes is a power of two from 1 MiB to <see cref="MaximumCapacity"/>.</summary>
+    /// <param name="size">Image size in bytes.</param>
     public static bool IsSupportedCapacity(long size)
     {
         return size >= 0x100000 && size <= MaximumCapacity && (size & (size - 1)) == 0;
@@ -40,6 +61,8 @@ public sealed partial class SpiFlash
         };
     }
 
+    /// <summary>Create a chip holding a copy of an image.</summary>
+    /// <param name="image">Initial contents with a supported capacity, or empty for absent flash that reads as 0xff.</param>
     public SpiFlash(ReadOnlySpan<byte> image = default)
     {
         if (!image.IsEmpty && !IsSupportedCapacity(image.Length))
@@ -51,6 +74,7 @@ public sealed partial class SpiFlash
         Data = _data;
     }
 
+    /// <summary>A snapshot of the command state, for diagnostics and tests.</summary>
     public SpiFlashState CaptureState()
     {
         return new SpiFlashState(
@@ -63,6 +87,10 @@ public sealed partial class SpiFlash
             Dirty);
     }
 
+    /// <summary>
+    /// End any command in progress and clear the write-enable latch; contents,
+    /// the dirty flag and the status and configuration registers are kept.
+    /// </summary>
     public void Reset()
     {
         // Machine::reset preserves the flash contents, dirty bit and status/configuration.
@@ -72,6 +100,11 @@ public sealed partial class SpiFlash
         _writeEnabled = false;
     }
 
+    /// <summary>
+    /// Select the chip with a new command byte; write enable (0x06) and write
+    /// disable (0x04) take effect immediately.
+    /// </summary>
+    /// <param name="command">SPI flash command opcode.</param>
     public void Begin(byte command)
     {
         _command = command;
@@ -88,6 +121,9 @@ public sealed partial class SpiFlash
         }
     }
 
+    /// <summary>Clock one byte of the current command through the chip.</summary>
+    /// <param name="value">Byte sent to the chip: an address, program or register byte, or a dummy byte.</param>
+    /// <returns>Byte returned by the chip; 0 while it is receiving address or write data.</returns>
     public byte Transfer(byte value)
     {
         if (_command == 0x9f)
@@ -207,6 +243,8 @@ public sealed partial class SpiFlash
         return result;
     }
 
+    /// <summary>XIP read of a little-endian word, wrapping at the chip's capacity; 0xffff for absent flash.</summary>
+    /// <param name="byteAddress">Byte address of the low byte.</param>
     public ushort ReadWord(uint byteAddress)
     {
         if (_data.Length == 0)

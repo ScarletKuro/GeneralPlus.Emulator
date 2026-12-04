@@ -8,15 +8,30 @@ namespace GeneralPlus.Core.Hardware;
 /// <summary>Word-addressed RAM, hardware registers, boot ROM, banked video windows, XIP and SPI registers.</summary>
 public sealed partial class MemoryBus : ICpuBus
 {
+    /// <summary>The CPU's 22-bit word address space; addresses wrap within it.</summary>
     public const uint AddressMask = 0x3fffff;
+
+    /// <summary>Size in bytes of the vendor boot ROM mapped at word address 0x8000.</summary>
     public const int BootRomSize = 8192;
     private ushort _paletteBank;
     private ushort _spriteBank;
 
+    /// <summary>
+    /// Words 0x0000-0x8fff: internal RAM, the stored value of each hardware
+    /// register at 0x7000-0x7fff and the boot ROM at 0x8000-0x8fff.
+    /// </summary>
     public ushort[] Memory { get; } = new ushort[0x9000];
+
+    /// <summary>Palette RAM behind the banked 0x7300-0x73ff window, selected by register 0x703a.</summary>
     public ushort[] Palette { get; } = new ushort[4096];
+
+    /// <summary>Sprite attribute RAM behind the banked 0x7400-0x77ff window, selected by register 0x707e.</summary>
     public ushort[] Sprites { get; } = new ushort[4096];
+
+    /// <summary>The serial flash chip, read directly through the XIP window from word address 0x9000.</summary>
     public SpiFlash Flash { get; }
+
+    /// <summary>The SPI controller at 0x7b40-0x7b48 that issues commands to <see cref="Flash"/>.</summary>
     public SpiController Spi { get; }
 
     /// <summary>
@@ -31,6 +46,9 @@ public sealed partial class MemoryBus : ICpuBus
     /// <summary>Optional observer of writes and register reads; null in normal operation.</summary>
     internal IBusAccessObserver? AccessObserver { get; set; }
 
+    /// <summary>Build the bus with a boot ROM and SPI flash image, declare its registers and reset it.</summary>
+    /// <param name="bootRom">Exactly <see cref="BootRomSize"/> little-endian bytes, or empty for no boot ROM.</param>
+    /// <param name="flashImage">The SPI flash contents, or empty for absent flash that reads as 0xffff.</param>
     public MemoryBus(ReadOnlySpan<byte> bootRom = default, ReadOnlySpan<byte> flashImage = default)
     {
         if (!bootRom.IsEmpty && bootRom.Length != BootRomSize)
@@ -49,6 +67,10 @@ public sealed partial class MemoryBus : ICpuBus
         Reset();
     }
 
+    /// <summary>
+    /// Clear RAM, register storage and the palette and sprite banks, and reset
+    /// the SPI controller; the boot ROM and flash contents are kept.
+    /// </summary>
     public void Reset()
     {
         Array.Clear(Memory, 0, 0x8000);
@@ -60,6 +82,12 @@ public sealed partial class MemoryBus : ICpuBus
         Spi.Reset();
     }
 
+    /// <summary>
+    /// Read a word as the CPU sees it: RAM and boot ROM, the banked palette and
+    /// sprite windows, hardware registers, or flash through the banked XIP window.
+    /// </summary>
+    /// <param name="address">Word address; bits above <see cref="AddressMask"/> are ignored.</param>
+    /// <exception cref="NotSupportedException">The address is an undeclared hardware register.</exception>
     public ushort Read(uint address)
     {
         address &= AddressMask;
@@ -89,6 +117,13 @@ public sealed partial class MemoryBus : ICpuBus
         return ReadRegister(address);
     }
 
+    /// <summary>
+    /// Write a word as the CPU does: RAM, the banked palette and sprite windows
+    /// or a hardware register; writes to the boot ROM and flash are ignored.
+    /// </summary>
+    /// <param name="address">Word address; bits above <see cref="AddressMask"/> are ignored.</param>
+    /// <param name="value">Word to store.</param>
+    /// <exception cref="NotSupportedException">The address is an undeclared hardware register.</exception>
     public void Write(uint address, ushort value)
     {
         address &= AddressMask;

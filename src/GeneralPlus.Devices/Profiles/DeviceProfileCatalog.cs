@@ -4,6 +4,10 @@ using System.Text.Json;
 
 namespace GeneralPlus.Devices;
 
+/// <summary>
+/// A validated set of device profiles with unique IDs and ROM fingerprints,
+/// exactly one of them marked as the default.
+/// </summary>
 public sealed class DeviceProfileCatalog
 {
     private static readonly Lazy<DeviceProfileCatalog> DefaultCatalog = new(() =>
@@ -11,7 +15,9 @@ public sealed class DeviceProfileCatalog
 
     /// <summary>The profiles directory beside the application.</summary>
     public static DeviceProfileCatalog Default => DefaultCatalog.Value;
+    /// <summary>The loaded profiles, ordered by file or source name.</summary>
     public IReadOnlyList<HandheldControls> Profiles { get; }
+    /// <summary>The profile marked <c>isDefault</c>, used when automatic selection finds no fingerprint match.</summary>
     public HandheldControls Fallback { get; }
 
     private DeviceProfileCatalog(List<HandheldControls> profiles)
@@ -76,6 +82,14 @@ public sealed class DeviceProfileCatalog
         return new DeviceProfileCatalog(profiles);
     }
 
+    /// <summary>
+    /// Selects a profile by ID, or for <c>auto</c> by the SHA1 of the complete
+    /// ROM image, falling back to <see cref="Fallback"/>.
+    /// </summary>
+    /// <param name="game">The complete ROM image.</param>
+    /// <param name="selection">A case-insensitive profile ID, or <c>auto</c>.</param>
+    /// <returns>The selected profile.</returns>
+    /// <exception cref="ArgumentException">No profile has the given ID.</exception>
     public HandheldControls Resolve(ReadOnlySpan<byte> game, string selection)
     {
         if (!selection.Equals("auto", StringComparison.OrdinalIgnoreCase))

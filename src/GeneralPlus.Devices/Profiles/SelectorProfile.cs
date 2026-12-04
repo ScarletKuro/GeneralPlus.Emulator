@@ -1,9 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 namespace GeneralPlus.Devices;
 
+/// <summary>
+/// A removable accessory identified by static GPIO contacts; the selected
+/// contacts become input defaults and survive CPU resets.
+/// </summary>
 public sealed class SelectorProfile
 {
+    /// <summary>Display name of the accessory slot; defaults to <c>Accessory</c>.</summary>
     public string Name { get; init; } = "Accessory";
+    /// <summary>Up to four GPIO identity contacts, least significant bit first.</summary>
     public InputSignal[] Pins { get; init; } = [];
+    /// <summary>One to four choices with distinct values that fit the pins; the first must use value zero.</summary>
     public SelectorChoice[] Choices { get; init; } = [];
 }

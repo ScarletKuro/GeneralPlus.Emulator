@@ -4,6 +4,10 @@ using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Core.Video;
 
+/// <summary>
+/// External RGB565 LCD controller with its own frame memory, fed by the CPU
+/// through the SoC's I80 interface on boards that bypass the PPU output.
+/// </summary>
 public sealed class I80LcdController
 {
     private readonly ushort[] _memory = new ushort[512 * 256];
@@ -18,6 +22,11 @@ public sealed class I80LcdController
     private bool _displayOn;
     private bool _sleeping = true;
 
+    /// <summary>
+    /// Latches a command strobe: sleep in/out (0x10/0x11), display off/on
+    /// (0x28/0x29), column/row window (0x2a/0x2b) or memory write (0x2c).
+    /// </summary>
+    /// <param name="command">Command word from the I80 data latch.</param>
     public void WriteCommand(ushort command)
     {
         _command = command;
@@ -43,6 +52,12 @@ public sealed class I80LcdController
         }
     }
 
+    /// <summary>
+    /// Latches a data strobe for the current command: a window coordinate byte,
+    /// or an RGB565 pixel stored at the write cursor, which advances and wraps
+    /// within the window.
+    /// </summary>
+    /// <param name="data">Data word from the I80 data latch.</param>
     public void WriteData(ushort data)
     {
         if (_command is 0x2a or 0x2b && _parameter < 4)
@@ -85,6 +100,13 @@ public sealed class I80LcdController
         _parameter = Math.Min(_parameter + 1, 65536);
     }
 
+    /// <summary>
+    /// Converts the top-left area of frame memory to opaque ARGB pixels; the
+    /// frame is black while the panel sleeps or the display is off.
+    /// </summary>
+    /// <param name="pixels">Destination of <paramref name="width"/> by <paramref name="height"/> pixels.</param>
+    /// <param name="width">Visible columns, at most 512.</param>
+    /// <param name="height">Visible rows, at most 256.</param>
     public void Render(Span<uint> pixels, int width, int height)
     {
         pixels.Fill(0xff000000u);

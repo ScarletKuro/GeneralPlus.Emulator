@@ -2,21 +2,51 @@
 // Managed adaptation of src/machine.cpp. GPL951xx reference copyright David Haywood.
 namespace GeneralPlus.Core.Hardware;
 
+/// <summary>
+/// Battery-backed real-time clock: a 48-bit counter at 32768 Hz with alarm,
+/// flag and wake-enable registers, reached through the SoC's RTC request
+/// registers at 0x79f1-0x79f5.
+/// </summary>
 public sealed partial class RealTimeClock
 {
+    /// <summary>Counter rate: the 32768 Hz crystal.</summary>
     public const ulong TicksPerSecond = 32768;
     private const ulong MaximumCounter = (1UL << 48) - 1;
 
+    /// <summary>
+    /// The byte-addressed RTC register file: counter load at 0x10-0x15, alarm at
+    /// 0x20-0x25, interrupt flags at 0x40 and wake enables at 0x50.
+    /// </summary>
     public byte[] Registers { get; } = new byte[256];
+
+    /// <summary>The running counter, in 32768 Hz ticks.</summary>
     public ulong Ticks { get; private set; }
+
+    /// <summary>
+    /// Elapsed master time not yet worth a whole counter tick, in units of
+    /// 1/<see cref="TicksPerSecond"/> master ticks; always below <see cref="Gpl951xx.TimebaseHz"/>.
+    /// </summary>
     public ulong CycleRemainder { get; private set; }
 
+    /// <summary>
+    /// Discard the sub-tick phase on a machine reset; the battery-backed
+    /// counter and registers are preserved.
+    /// </summary>
     public void ResetPhase()
     {
         // A machine reset preserves the battery-backed counter and registers.
         CycleRemainder = 0;
     }
 
+    /// <summary>
+    /// Perform one access requested through the SoC's RTC request register.
+    /// A write to the flag register clears the bits written as zero; a write to
+    /// 0x15 loads the counter from 0x10-0x15. Reads of 0x30-0x35 return the counter.
+    /// </summary>
+    /// <param name="request">Request bits: bit 0 writes, bit 1 reads.</param>
+    /// <param name="address">RTC register address.</param>
+    /// <param name="value">Byte to write when bit 0 is set.</param>
+    /// <returns>The byte read when bit 1 is set; otherwise null.</returns>
     public byte? Request(ushort request, byte address, byte value)
     {
         if ((request & 1) != 0)
@@ -60,6 +90,10 @@ public sealed partial class RealTimeClock
         return Registers[address];
     }
 
+    /// <summary>Advance the counter by elapsed machine time, raising second, half-second and alarm flags.</summary>
+    /// <param name="cycles">Elapsed master ticks at <see cref="Gpl951xx.TimebaseHz"/>.</param>
+    /// <param name="sleeping">Whether the system is sleeping and can be woken.</param>
+    /// <returns>True when a raised flag with its wake-up enabled should wake the sleeping system.</returns>
     public bool AdvanceCycles(ulong cycles, bool sleeping)
     {
         CycleRemainder = unchecked(CycleRemainder + cycles * TicksPerSecond);
@@ -95,6 +129,11 @@ public sealed partial class RealTimeClock
         }
     }
 
+    /// <summary>Advance the counter by whole seconds, as for time spent powered off.</summary>
+    /// <param name="seconds">Seconds to add.</param>
+    /// <param name="sleeping">Whether the system is sleeping and can be woken.</param>
+    /// <returns>True when a raised flag with its wake-up enabled should wake the sleeping system.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The counter would exceed 48 bits.</exception>
     public bool AdvanceSeconds(ulong seconds, bool sleeping)
     {
         if (Ticks > MaximumCounter || seconds > (MaximumCounter - Ticks) / TicksPerSecond)

@@ -17,6 +17,13 @@ public static class ConfigurationJson
 {
     private const int MaximumLength = 262144;
 
+    /// <summary>Reads and deserializes a configuration file of at most 256 KiB.</summary>
+    /// <typeparam name="T">The configuration type.</typeparam>
+    /// <param name="path">The file to read.</param>
+    /// <param name="type">Source-generated metadata for <typeparamref name="T"/>.</param>
+    /// <returns>The deserialized configuration.</returns>
+    /// <exception cref="InvalidDataException">The file is too large, empty or contains duplicate properties.</exception>
+    /// <exception cref="JsonException">The JSON is malformed, too deep or has unknown properties.</exception>
     public static T Read<T>(string path, JsonTypeInfo<T> type)
     {
         if (new FileInfo(path).Length > MaximumLength)
@@ -26,6 +33,13 @@ public static class ConfigurationJson
         return Parse(File.ReadAllText(path), type);
     }
 
+    /// <summary>Deserializes configuration text of at most 256 KiB and 32 nesting levels.</summary>
+    /// <typeparam name="T">The configuration type.</typeparam>
+    /// <param name="text">The JSON text.</param>
+    /// <param name="type">Source-generated metadata for <typeparamref name="T"/>.</param>
+    /// <returns>The deserialized configuration.</returns>
+    /// <exception cref="InvalidDataException">The text is too large, empty or contains duplicate properties.</exception>
+    /// <exception cref="JsonException">The JSON is malformed, too deep or has unknown properties.</exception>
     public static T Parse<T>(string text, JsonTypeInfo<T> type)
     {
         if (text.Length > MaximumLength)
