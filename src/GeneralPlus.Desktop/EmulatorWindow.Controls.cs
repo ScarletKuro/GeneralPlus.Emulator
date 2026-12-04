@@ -8,7 +8,7 @@ internal sealed partial class EmulatorWindow
     private HandheldControls _controls = null!;
     private readonly List<GameButton> _gameButtons = new();
     private readonly Dictionary<string, ToolStripMenuItem> _controlsItems = new();
-    private Label? _controlHelp;
+    private readonly Label? _controlHelp;
     private readonly FingerPad _fingerPad = new();
     private readonly Label _fingerHelp = new() { AutoSize = true, Padding = new Padding(12, 12, 0, 0) };
     private readonly int[] _directionSources = new int[4];
@@ -194,10 +194,7 @@ internal sealed partial class EmulatorWindow
                         Math.Max(ClientSize.Height, _controls.Definition.Display.Height * 2 + _bottomPanel.Height + 80));
                 }
             }
-            if (_controlHelp is not null)
-            {
-                _controlHelp.Text = _controls.Name + " · " + _controls.Definition.Help;
-            }
+            _controlHelp?.Text = _controls.Name + " · " + _controls.Definition.Help;
         }
     }
 }

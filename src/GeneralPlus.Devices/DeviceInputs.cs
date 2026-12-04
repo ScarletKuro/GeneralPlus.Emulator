@@ -68,10 +68,7 @@ public sealed class DeviceInputs
         _directions[direction] = down;
         _controls.SetDirection(_machine, direction, down);
         Motion?.SetDirection(direction, down);
-        if (Rotary is not null)
-        {
-            Rotary.Direction = (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);
-        }
+        Rotary?.Direction = (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);
         Report(InputActions.Direction(direction), down);
     }
 
@@ -198,10 +195,7 @@ public sealed class DeviceInputs
         _machine.MicrophoneSample = 0;
         Motion?.Stop();
         Sword?.Stop();
-        if (Rotary is not null)
-        {
-            Rotary.Direction = 0;
-        }
+        Rotary?.Direction = 0;
         Applied?.Invoke(new InputCommand(InputActions.Release));
     }
 
@@ -214,10 +208,7 @@ public sealed class DeviceInputs
     {
         Sword?.Reset(_machine);
         Motion?.Stop();
-        if (Rotary is not null)
-        {
-            Rotary.Direction = 0;
-        }
+        Rotary?.Direction = 0;
     }
 
     /// <summary>

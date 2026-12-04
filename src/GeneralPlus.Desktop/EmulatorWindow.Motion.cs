@@ -32,10 +32,6 @@ internal sealed partial class EmulatorWindow
         _throwButton.Visible = _controls.HasMotion;
         _shakeButton.Text = $"Shake · {_bindings.Describe("motion.shake")}";
         _throwButton.Text = $"Throw · {_bindings.Describe("motion.throw")}";
-        if (_session is null)
-        {
-            return;
-        }
     }
 
     private void StartMotionGesture(bool throwing)

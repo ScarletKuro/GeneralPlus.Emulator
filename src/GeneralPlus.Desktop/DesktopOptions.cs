@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Diagnostics;
 using BootMode = GeneralPlus.Core.Hardware.BootMode;
 
 namespace GeneralPlus.Desktop;
@@ -156,7 +157,7 @@ internal sealed class DesktopOptions
                     throw new ArgumentException($"Unknown option: {option}.");
             }
         }
-        if (options.InputPath is string input && GeneralPlus.Diagnostics.ScenarioFile.TryReadJson(input) is { } scenario)
+        if (options.InputPath is string input && ScenarioFile.TryReadJson(input) is { } scenario)
         {
             if (!explicitOfflineTime)
             {

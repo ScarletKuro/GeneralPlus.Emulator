@@ -15,7 +15,7 @@ internal sealed partial class EmulatorWindow
     private readonly ToolStripMenuItem _independentModeItem = new("Independent (no BIOS)");
     private readonly ToolStripMenuItem _biosFileItem = new();
     private readonly ToolStripMenuItem _menuSave = new("Save game");
-    private Button? _saveButton;
+    private readonly Button? _saveButton;
     private bool _menuActive;
 
     private void InitializeMenu()
@@ -239,10 +239,7 @@ internal sealed partial class EmulatorWindow
             control.Enabled = _started;
         }
         _menuSave.Enabled = _started && _options.SavePath is not null;
-        if (_saveButton is not null)
-        {
-            _saveButton.Enabled = _menuSave.Enabled;
-        }
+        _saveButton?.Enabled = _menuSave.Enabled;
         _referenceModeItem.Checked = _options.BootMode == BootMode.ReferenceRom;
         _independentModeItem.Checked = _options.BootMode == BootMode.Independent;
         _biosFileItem.Text = "BIOS: " + Path.GetFileName(_options.BootPath);

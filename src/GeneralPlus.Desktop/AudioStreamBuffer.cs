@@ -8,7 +8,7 @@ internal sealed class AudioStreamBuffer : IWaveProvider
 {
     private const int TransitionFrames = 128;
     private const int PrebufferBytes = 48000 * 4 * 120 / 1000;
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private readonly BufferedWaveProvider _buffer;
     private bool _primed;
     private int _transitionPosition = TransitionFrames;

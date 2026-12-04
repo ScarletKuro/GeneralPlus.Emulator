@@ -54,7 +54,7 @@ public sealed class DebugProtocol(PersistentSession session, HandheldControls co
                 Debugger.Watchpoints.Add(point);
                 return Result(Debugger.Watchpoints.ToArray(), Json.MemoryWatchpointArray);
             case "unwatch":
-                return Result(new DebugWatchpointRemoval(Debugger.Watchpoints.RemoveAll(point => point.Address == Address())),
+                return Result(new DebugWatchpointRemoval(Debugger.Watchpoints.RemoveAll(existing => existing.Address == Address())),
                     Json.DebugWatchpointRemoval);
             case "clear":
                 Debugger.Breakpoints.Clear();
@@ -131,7 +131,7 @@ public sealed class DebugProtocol(PersistentSession session, HandheldControls co
 
     private static string NewPath(string? path)
     {
-        string full = System.IO.Path.GetFullPath(path ?? throw new ArgumentException("This command needs path."));
+        string full = Path.GetFullPath(path ?? throw new ArgumentException("This command needs path."));
         if (File.Exists(full))
         {
             throw new IOException("Output already exists: " + full);
