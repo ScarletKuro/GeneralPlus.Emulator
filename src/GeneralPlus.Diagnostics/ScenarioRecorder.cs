@@ -3,8 +3,11 @@ using GeneralPlus.Devices;
 
 namespace GeneralPlus.Diagnostics;
 
-/// <summary>Records resolved device actions; the host supplies completed-frame counts while holding its emulation lock.</summary>
-public sealed class ScenarioRecorder(ReplayScenario scenario, Func<int> frame)
+/// <summary>
+/// Records resolved device actions into a scenario written to <paramref name="path"/>;
+/// the host supplies completed-frame counts while holding its emulation lock.
+/// </summary>
+public sealed class ScenarioRecorder(ReplayScenario scenario, string path, Func<int> frame)
 {
     private readonly Dictionary<string, int> _held = new(StringComparer.Ordinal);
 
@@ -23,8 +26,16 @@ public sealed class ScenarioRecorder(ReplayScenario scenario, Func<int> frame)
         scenario.Events.Add(new InputEvent(frame(), command.Action, command.Value));
     }
 
-    public void Finish(string path, int frames)
+    /// <summary>
+    /// Writes the recording up to the last completed frame, asserting the
+    /// machine, video, audio and flash state it ended with.
+    /// </summary>
+    public void Finish(int frames, FrameFingerprint final)
     {
+        scenario.Assertions.AddRange([
+            new(final.Frame, "machine", final.Machine), new(final.Frame, "video", final.Video),
+            new(final.Frame, "audio", final.Audio), new(final.Frame, "flash", final.Flash)
+        ]);
         // Actions after the final completed frame have not been emulated.
         scenario.Events.RemoveAll(input => input.Frame >= frames);
         scenario.Frames = frames;

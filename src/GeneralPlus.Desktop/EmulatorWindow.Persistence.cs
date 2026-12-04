@@ -181,10 +181,8 @@ internal sealed partial class EmulatorWindow
             StopRecording();
             Machine.Reset();
             _controls.ConfigureHardware(Machine);
-            if (_controls.HasSword)
-            {
-                _sword?.Reset(Machine);
-            }
+            // Checkpoint-less host models (sword, motion, encoder) restart with the firmware.
+            _deviceInputs?.ResetHostModels();
             ReleaseInputs();
             _nextSave = 900;
             _display.Present(Machine.Pixels, Machine.PixelWidth, Machine.PixelHeight);
