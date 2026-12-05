@@ -48,40 +48,43 @@ internal sealed partial class LoopValueFlow
     private const ushort DataSegment = 0xfc00;
     private const ushort CodeSegment = 0x003f;
 
+    // Reused for every iteration analysed: loop fast-forward runs the proof
+    // at every edge it skips to, many times per frame.
     private readonly Flow[] _registers = new Flow[8];
-    private readonly Dictionary<uint, Flow> _memory = new();
-    private readonly IReadOnlyCollection<uint> _counters;
-    private readonly HashSet<uint> _writtenFirst;
+    private readonly LoopAddressMap<Flow> _memory = new();
+    // Whether the first access of each address in the iteration is a write.
+    private readonly LoopAddressMap<bool> _firstAccessWrites = new();
+    private readonly List<uint> _counters = new();
 
-    private LoopValueFlow(IReadOnlyCollection<uint> counters, HashSet<uint> writtenFirst)
+    /// <summary>Finds the iteration's first access to each address, for <see cref="WrittenBeforeRead"/>.</summary>
+    /// <param name="accesses">The iteration's data accesses, in order.</param>
+    public void FindFirstAccesses(ReadOnlySpan<LoopAccess> accesses)
     {
-        _counters = counters;
-        _writtenFirst = writtenFirst;
-    }
-
-    /// <summary>The addresses whose first access in the iteration is a write.</summary>
-    public static HashSet<uint> WrittenBeforeRead(ReadOnlySpan<LoopAccess> accesses)
-    {
-        var seen = new HashSet<uint>();
-        var writtenFirst = new HashSet<uint>();
+        _firstAccessWrites.Clear();
         foreach (LoopAccess access in accesses)
         {
-            if (seen.Add(access.Address) && access.Write)
-            {
-                writtenFirst.Add(access.Address);
-            }
+            _firstAccessWrites.TryAdd(access.Address, access.Write);
         }
-        return writtenFirst;
+    }
+
+    /// <summary>Whether the first access to the address, as last found by <see cref="FindFirstAccesses"/>, is a write.</summary>
+    public bool WrittenBeforeRead(uint address)
+    {
+        return _firstAccessWrites.TryGetValue(address, out bool write) && write;
     }
 
     /// <summary>Whether the iteration changes the counter words only by adding constants to them.</summary>
     /// <param name="instructions">The executed instructions, in order.</param>
     /// <param name="accesses">Their data accesses: RAM reads, register reads and writes below 0x8000.</param>
     /// <param name="counters">The changed words the iteration reads before writing.</param>
-    public static bool Proves(ReadOnlySpan<LoopInstruction> instructions, ReadOnlySpan<LoopAccess> accesses,
-        IReadOnlyCollection<uint> counters)
+    public bool Proves(ReadOnlySpan<LoopInstruction> instructions, ReadOnlySpan<LoopAccess> accesses,
+        ReadOnlySpan<uint> counters)
     {
-        var flow = new LoopValueFlow(counters, WrittenBeforeRead(accesses));
+        FindFirstAccesses(accesses);
+        Array.Clear(_registers);
+        _memory.Clear();
+        _counters.Clear();
+        _counters.AddRange(counters);
         foreach (LoopInstruction instruction in instructions)
         {
             // Fetches from RAM would be indistinguishable from data reads.
@@ -90,12 +93,12 @@ internal sealed partial class LoopValueFlow
                 return false;
             }
             ReadOnlySpan<LoopAccess> made = accesses.Slice(instruction.FirstAccess, instruction.AccessCount);
-            if (!flow.Step(instruction.Opcode, made) || (flow.Status.Mask & CodeSegment) != 0)
+            if (!Step(instruction.Opcode, made) || (Status.Mask & CodeSegment) != 0)
             {
                 return false;
             }
         }
-        return flow.Finished();
+        return Finished();
     }
 
     private ref Flow Status => ref _registers[StatusRegister];
@@ -109,9 +112,10 @@ internal sealed partial class LoopValueFlow
                 return false;
             }
         }
-        foreach ((uint address, Flow flow) in _memory)
+        foreach (uint address in _memory.Addresses)
         {
-            if (!flow.IsClean && !_writtenFirst.Contains(address) && !(flow == Flow.Of(address) && _counters.Contains(address)))
+            _memory.TryGetValue(address, out Flow flow);
+            if (!flow.IsClean && !WrittenBeforeRead(address) && !(flow == Flow.Of(address) && _counters.Contains(address)))
             {
                 return false;
             }
@@ -397,7 +401,7 @@ internal sealed partial class LoopValueFlow
         {
             return false;
         }
-        _memory[address] = value;
+        _memory.Set(address, value);
         return true;
     }
 

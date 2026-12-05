@@ -80,6 +80,9 @@ public sealed partial class Gpl951xx
     // the counters the last accepted iteration advances, with their steps.
     private readonly List<LoopInstruction> _loopTrace = new();
     private readonly List<(uint Address, ushort Step)> _loopCounters = new();
+    // Analysis state reused for every recorded iteration.
+    private readonly List<(uint Address, ushort Start)> _loopChangedWords = new();
+    private readonly LoopValueFlow _loopValueFlow = new();
     private uint _loopNextAddress;
     private ushort _loopNextOpcode;
     private int _loopFirstAccess;
@@ -254,22 +257,34 @@ public sealed partial class Gpl951xx
     /// </summary>
     private bool FindLoopCounters()
     {
-        List<(uint Address, ushort Start)> changed = _loopObserver.ChangedWords(_memory);
-        // Words the iteration writes before reading are rewritten by the next one.
-        HashSet<uint> writtenFirst = LoopValueFlow.WrittenBeforeRead(CollectionsMarshal.AsSpan(_loopObserver.Accesses));
-        changed.RemoveAll(word => writtenFirst.Contains(word.Address));
-        if (changed.Count > LoopCounterLimit || changed.Exists(word => word.Address >= 0x7000))
+        ReadOnlySpan<LoopAccess> accesses = CollectionsMarshal.AsSpan(_loopObserver.Accesses);
+        _loopObserver.FindChangedWords(_memory, _loopChangedWords);
+        _loopValueFlow.FindFirstAccesses(accesses);
+        Span<uint> counters = stackalloc uint[LoopCounterLimit];
+        int count = 0;
+        foreach ((uint address, _) in CollectionsMarshal.AsSpan(_loopChangedWords))
+        {
+            // Words the iteration writes before reading are rewritten by the next one.
+            if (_loopValueFlow.WrittenBeforeRead(address))
+            {
+                continue;
+            }
+            if (count == LoopCounterLimit || address >= 0x7000)
+            {
+                return false;
+            }
+            counters[count++] = address;
+        }
+        if (!_loopValueFlow.Proves(CollectionsMarshal.AsSpan(_loopTrace), accesses, counters[..count]))
         {
             return false;
         }
-        List<uint> counters = changed.ConvertAll(word => word.Address);
-        if (!LoopValueFlow.Proves(CollectionsMarshal.AsSpan(_loopTrace), CollectionsMarshal.AsSpan(_loopObserver.Accesses), counters))
+        foreach ((uint address, ushort start) in CollectionsMarshal.AsSpan(_loopChangedWords))
         {
-            return false;
-        }
-        foreach ((uint address, ushort start) in changed)
-        {
-            _loopCounters.Add((address, (ushort)(_memory[address] - start)));
+            if (counters[..count].Contains(address))
+            {
+                _loopCounters.Add((address, (ushort)(_memory[address] - start)));
+            }
         }
         return true;
     }
@@ -349,7 +364,7 @@ public sealed partial class Gpl951xx
     private sealed class LoopIterationObserver : IBusAccessObserver
     {
         // Value of each written address before the iteration's first write.
-        private readonly Dictionary<uint, ushort> _originalValues = new();
+        private readonly LoopAddressMap<ushort> _originalValues = new();
 
         public bool FixedPoint { get; private set; }
 
@@ -371,18 +386,18 @@ public sealed partial class Gpl951xx
             Accesses.Clear();
         }
 
-        /// <summary>The written addresses that no longer hold their starting value, with that value.</summary>
-        public List<(uint Address, ushort Start)> ChangedWords(ushort[] memory)
+        /// <summary>Fills <paramref name="changed"/> with the written addresses that no longer hold their starting value, with that value.</summary>
+        public void FindChangedWords(ushort[] memory, List<(uint Address, ushort Start)> changed)
         {
-            var changed = new List<(uint Address, ushort Start)>();
-            foreach ((uint address, ushort value) in _originalValues)
+            changed.Clear();
+            foreach (uint address in _originalValues.Addresses)
             {
+                _originalValues.TryGetValue(address, out ushort value);
                 if (memory[address] != value)
                 {
                     changed.Add((address, value));
                 }
             }
-            return changed;
         }
 
         /// <summary>Whether the iteration wrote the address at any point.</summary>
@@ -394,8 +409,9 @@ public sealed partial class Gpl951xx
         /// <summary>Whether every written address holds its starting value again.</summary>
         public bool RestoredMemory(ushort[] memory)
         {
-            foreach ((uint address, ushort value) in _originalValues)
+            foreach (uint address in _originalValues.Addresses)
             {
+                _originalValues.TryGetValue(address, out ushort value);
                 if (memory[address] != value)
                 {
                     return false;
