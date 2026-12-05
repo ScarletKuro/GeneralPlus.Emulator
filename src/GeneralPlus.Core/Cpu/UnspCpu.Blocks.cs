@@ -55,6 +55,12 @@ public sealed partial class UnspCpu
     private readonly DecodedBlock?[] _blockCache = new DecodedBlock?[BlockCacheSets];
     private readonly DecodedBlock?[] _olderBlocks = new DecodedBlock?[BlockCacheSets];
 
+    // Scratch space for decoding: the instructions so far, and the return
+    // addresses of the calls followed, innermost last. Games keep decoding
+    // a few blocks a frame again after cache conflicts.
+    private readonly List<DecodedInstruction> _decoding = new(MaximumBlockLength);
+    private readonly Stack<uint> _decodingReturns = new();
+
     // Set by the memory paths that go through the bus and by taken jumps in
     // blocks; a block checks whether to stop after the instruction that did so.
     private bool _busAccess;
@@ -147,9 +153,10 @@ public sealed partial class UnspCpu
             return DecodedBlock.Empty(start);
         }
 
-        var instructions = new List<DecodedInstruction>();
-        // Return addresses of the calls this block followed, innermost last.
-        var returns = new Stack<uint>();
+        List<DecodedInstruction> instructions = _decoding;
+        Stack<uint> returns = _decodingReturns;
+        instructions.Clear();
+        returns.Clear();
         uint pc = start;
         while (instructions.Count < MaximumBlockLength && pc - regionStart < regionEnd - regionStart)
         {
