@@ -21,6 +21,7 @@ public sealed partial class UnspCpu
     private const uint FlashWindowEnd = 0x200000;
 
     private ushort[]? _directRam;
+    private ushort[]? _suspendedRam;
     private byte[]? _directFlash;
     private uint _directFlashMask;
 
@@ -45,9 +46,33 @@ public sealed partial class UnspCpu
             // Direct reads skip bounds checks: every address they take is below BootRomEnd.
             throw new ArgumentException("Directly mapped RAM must cover the boot ROM, up to 0x9000.", nameof(ram));
         }
+        _suspendedRam = null;
         _directRam = ram;
         _directFlash = flash.Length == 0 ? null : flash;
         _directFlashMask = (uint)flash.Length - 1;
+    }
+
+    /// <summary>
+    /// Send RAM and boot ROM reads through the bus, so the owner can observe
+    /// them, until <see cref="ResumeDirectRamReads"/>. Writes follow
+    /// <see cref="DirectRamWrites"/>, which the owner clears as well.
+    /// </summary>
+    internal void SuspendDirectRamReads()
+    {
+        if (_directRam is not null)
+        {
+            _suspendedRam = _directRam;
+            _directRam = null;
+        }
+    }
+
+    internal void ResumeDirectRamReads()
+    {
+        if (_suspendedRam is not null)
+        {
+            _directRam = _suspendedRam;
+            _suspendedRam = null;
+        }
     }
 
     /// <summary>Read a 22-bit word address, directly when the memory has no side effects.</summary>

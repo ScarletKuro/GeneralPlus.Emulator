@@ -6,8 +6,10 @@ namespace GeneralPlus.Core.Cpu;
 /// <summary>
 /// Which taken backward branches the run loop reports to the host for loop
 /// fast-forward. A loop the host found not to be a fixed point is muted
-/// until a given instruction count, so tight loops that cannot be skipped
-/// (a pixel transfer loop, for example) cost nothing per iteration.
+/// for an interval of instructions, so tight loops that cannot be skipped
+/// (a pixel transfer loop, for example) cost nothing per iteration. Each
+/// further rejection of the same loop doubles its interval, up to a limit,
+/// until the host accepts it again.
 /// </summary>
 /// <remarks>
 /// Muting is only an optimization of observation: a target evicted by
@@ -16,21 +18,45 @@ namespace GeneralPlus.Core.Cpu;
 public sealed partial class UnspCpu
 {
     private const int MutedLoopSlots = 64;
+    private const int MaximumLoopBackoff = 4;
 
     private readonly uint[] _mutedLoopTargets = CreateMutedLoopTargets();
     private readonly ulong[] _mutedLoopUntil = new ulong[MutedLoopSlots];
+    private readonly byte[] _mutedLoopRejections = new byte[MutedLoopSlots];
 
-    /// <summary>Stop reporting backward branches to a target until <see cref="InstructionCount"/> reaches a value.</summary>
-    internal void MuteLoop(uint target, ulong untilInstruction)
+    /// <summary>
+    /// Stop reporting backward branches to a target for <paramref name="interval"/>
+    /// instructions, doubled for each earlier rejection since it was last accepted.
+    /// </summary>
+    internal void MuteLoop(uint target, ulong interval)
     {
         int slot = (int)(target % MutedLoopSlots);
+        int rejections = _mutedLoopTargets[slot] == target ? _mutedLoopRejections[slot] : 0;
         _mutedLoopTargets[slot] = target;
-        _mutedLoopUntil[slot] = untilInstruction;
+        _mutedLoopUntil[slot] = InstructionCount + (interval << rejections);
+        _mutedLoopRejections[slot] = (byte)Math.Min(rejections + 1, MaximumLoopBackoff);
+    }
+
+    /// <summary>The host accepted a loop: its next rejection waits only the base interval.</summary>
+    internal void AcceptLoop(uint target)
+    {
+        int slot = (int)(target % MutedLoopSlots);
+        if (_mutedLoopTargets[slot] == target)
+        {
+            _mutedLoopRejections[slot] = 0;
+        }
     }
 
     internal void UnmuteLoops()
     {
         Array.Fill(_mutedLoopTargets, uint.MaxValue);
+        Array.Clear(_mutedLoopRejections);
+    }
+
+    /// <summary>Whether backward branches to a target are muted: a loop recently found not to repeat.</summary>
+    internal bool IsMutedLoop(uint target)
+    {
+        return IsLoopMuted(target);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

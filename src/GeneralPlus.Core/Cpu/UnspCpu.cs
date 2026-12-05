@@ -905,6 +905,32 @@ public sealed partial class UnspCpu
     // copyright-holders:Segher Boessenkool, Ryan Holtz, David Haywood
     // Condition (opcode bits 15..12) by flag state (SR bits 9..6: N Z S C).
     private static readonly bool[] JumpConditions = CreateJumpConditionTable();
+    private static readonly uint[] ConditionFlags = CreateConditionFlags();
+
+    /// <summary>The SR flag bits whose value can decide a conditional jump's condition.</summary>
+    internal static uint JumpConditionFlags(int condition)
+    {
+        return ConditionFlags[condition & 15];
+    }
+
+    private static uint[] CreateConditionFlags()
+    {
+        var read = new uint[16];
+        for (int condition = 0; condition < 16; condition++)
+        {
+            for (uint sr = 0; sr < 16u << UNSP_C_SHIFT; sr += 1u << UNSP_C_SHIFT)
+            {
+                foreach (uint flag in (ReadOnlySpan<uint>)[Carry, Zero, Sign, Negative])
+                {
+                    if (JumpCondition(condition, sr) != JumpCondition(condition, sr ^ flag))
+                    {
+                        read[condition] |= flag;
+                    }
+                }
+            }
+        }
+        return read;
+    }
 
     private static bool[] CreateJumpConditionTable()
     {
@@ -1801,10 +1827,15 @@ public sealed partial class UnspCpu
 
         if ((op & 0xffc0) == 0xfe80) // apparently 1.2 and above, but jak_capb needs it and otherwise seems 1.0 / 1.1?
         {
-
+            uint origin = RegisterProgramCounter;
             RegisterAt(REG_PC) = ReadInstructionWord();
             RegisterAt(REG_SR) &= 0xffc0;
             RegisterAt(REG_SR) = (uint)(RegisterAt(REG_SR) | (uint)(op & 0x3f));
+            // Loops also close with a far jump back; only loop observation reads this.
+            if (RegisterProgramCounter < origin)
+            {
+                _instructionAccess |= AccessBackwardBranch;
+            }
             return;
         }
 

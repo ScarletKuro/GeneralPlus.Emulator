@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Runtime.InteropServices;
 using GeneralPlus.Core.Cpu;
 
 namespace GeneralPlus.Core.Hardware;
@@ -15,8 +16,10 @@ namespace GeneralPlus.Core.Hardware;
 /// emulating such firmware at full CPU clock.
 /// </para>
 /// <para>
-/// When a backward branch repeatedly returns to the same address, one full
-/// iteration is recorded. It is a fixed point if it ends in exactly the CPU
+/// When a backward branch (a relative jump, or a far goto) repeatedly returns
+/// to the same address, one full iteration is recorded; inner loops already
+/// found not to repeat are part of it, while a branch back to any other
+/// target ends the recording. It is a fixed point if it ends in exactly the CPU
 /// state it started with (registers, flags, banks, interrupt and pipeline
 /// state), leaves every RAM word it wrote with its starting value (calls may
 /// rewrite stack frames along the way), wrote no register with an effect, read
@@ -28,13 +31,25 @@ namespace GeneralPlus.Core.Hardware;
 /// time to observe the edge, so machine state and timing are identical to
 /// executing every iteration.
 /// </para>
+/// <para>
+/// Many waits also count their iterations in RAM. An iteration that meets
+/// every condition except that it leaves a few RAM words changed is accepted
+/// when <see cref="LoopValueFlow"/> proves from its recorded instructions and
+/// accesses that it only adds a constant to each of those words, and that
+/// their values decide nothing else. The skipped iterations then advance each
+/// counter by that constant per iteration, modulo 65536.
+/// Words the iteration writes before reading may end with other values: the
+/// iteration run normally after every skip rewrites them before the edge.
+/// </para>
 /// </remarks>
 public sealed partial class Gpl951xx
 {
     // Longest iteration recorded, and how many instructions to wait before
     // re-checking a loop that was not a fixed point.
-    private const int LoopIterationLimit = 512;
+    private const int LoopIterationLimit = 4096;
     private const ulong LoopRetryInterval = 65536;
+    // Most counter words an iteration may advance.
+    private const int LoopCounterLimit = 4;
 
     private readonly LoopIterationObserver _loopObserver = new();
     private readonly CpuState _loopStartState = new();
@@ -45,6 +60,12 @@ public sealed partial class Gpl951xx
     private long _loopCycles;
     private int _loopInstructions;
     private ulong _loopRomInstructions;
+    // The recorded iteration's instructions, the address of the next one, and
+    // the counters the last accepted iteration advances, with their steps.
+    private readonly List<LoopInstruction> _loopTrace = new();
+    private readonly List<(uint Address, ushort Step)> _loopCounters = new();
+    private uint _loopNextAddress;
+    private int _loopFirstAccess;
 
     /// <summary>Instructions accounted by fast-forward instead of executed, since reset.</summary>
     public ulong SkippedLoopInstructions { get; private set; }
@@ -52,6 +73,10 @@ public sealed partial class Gpl951xx
     /// <summary>Account one executed instruction while an iteration is being recorded.</summary>
     private void RecordLoopInstruction(int cycles, int entry, ulong romInstruction)
     {
+        int accesses = _loopObserver.Accesses.Count;
+        _loopTrace.Add(new LoopInstruction(_loopNextAddress, _loopFirstAccess, accesses - _loopFirstAccess));
+        _loopFirstAccess = accesses;
+        _loopNextAddress = Cpu.ProgramCounter;
         _loopCycles += cycles + entry;
         _loopInstructions++;
         _loopRomInstructions += romInstruction;
@@ -72,13 +97,16 @@ public sealed partial class Gpl951xx
         uint target = Cpu.ProgramCounter;
         if (Cpu.ObserveEveryInstruction)
         {
+            // A branch back to a loop already found not to repeat is an inner
+            // loop of the iteration; the tests cover whatever the iteration
+            // executed. Any other target is not a simple repetition: stopping
+            // there keeps recordings short.
             if (target == _loopTarget)
             {
                 CompleteLoopIteration();
             }
-            else
+            else if (!Cpu.IsMutedLoop(target))
             {
-                // A nested loop: the outer iteration is not a simple repetition.
                 RejectLoop();
             }
             return;
@@ -104,10 +132,14 @@ public sealed partial class Gpl951xx
         _loopCycles = 0;
         _loopInstructions = 0;
         _loopRomInstructions = 0;
+        _loopTrace.Clear();
+        _loopNextAddress = Cpu.ProgramCounter;
+        _loopFirstAccess = 0;
         _loopObserver.Start();
         Bus.AccessObserver = _loopObserver;
-        // The observer must see RAM writes, so they go through the bus.
+        // The observer must see RAM reads and writes, so they go through the bus.
         Cpu.DirectRamWrites = false;
+        Cpu.SuspendDirectRamReads();
         Cpu.ObserveEveryInstruction = true;
     }
 
@@ -121,16 +153,44 @@ public sealed partial class Gpl951xx
             return;
         }
         Cpu.WriteProgramCounterRegisters();
-        bool fixedPoint = _loopObserver.FixedPoint
-            && _loopObserver.RestoredMemory(_memory)
+        bool repeats = _loopObserver.FixedPoint
             && Cpu.DefersInterruptSample == _loopStartDefersInterrupts
             && Cpu.State.Matches(_loopStartState);
-        if (!fixedPoint)
+        _loopCounters.Clear();
+        if (!repeats || (!_loopObserver.RestoredMemory(_memory) && !FindLoopCounters()))
         {
             PostponeLoop();
             return;
         }
+        Cpu.AcceptLoop(_loopTarget);
         SkipLoopIterations();
+    }
+
+    /// <summary>
+    /// Accept an iteration that left RAM words changed when it provably only
+    /// counts in them, recording each word and its step for the skip.
+    /// </summary>
+    private bool FindLoopCounters()
+    {
+        List<(uint Address, ushort Start)> changed = _loopObserver.ChangedWords(_memory);
+        // Words the iteration writes before reading are rewritten by the next one.
+        HashSet<uint> writtenFirst = LoopValueFlow.WrittenBeforeRead(CollectionsMarshal.AsSpan(_loopObserver.Accesses));
+        changed.RemoveAll(word => writtenFirst.Contains(word.Address));
+        if (changed.Count > LoopCounterLimit || changed.Exists(word => word.Address >= 0x7000))
+        {
+            return false;
+        }
+        List<uint> counters = changed.ConvertAll(word => word.Address);
+        if (!LoopValueFlow.Proves(CollectionsMarshal.AsSpan(_loopTrace), CollectionsMarshal.AsSpan(_loopObserver.Accesses),
+            counters, Bus.Peek))
+        {
+            return false;
+        }
+        foreach ((uint address, ushort start) in changed)
+        {
+            _loopCounters.Add((address, (ushort)(_memory[address] - start)));
+        }
+        return true;
     }
 
     /// <summary>Skip whole iterations that end at least one iteration before the next visible edge.</summary>
@@ -146,6 +206,10 @@ public sealed partial class Gpl951xx
         Instructions += (ulong)(iterations * _loopInstructions);
         SkippedLoopInstructions += (ulong)(iterations * _loopInstructions);
         RomInstructions += (ulong)iterations * _loopRomInstructions;
+        foreach ((uint address, ushort step) in _loopCounters)
+        {
+            _memory[address] = (ushort)(_memory[address] + (ushort)((ulong)iterations * step));
+        }
         // Skipped time may pass audio sample ticks, which nothing in the loop
         // observes; process them now in one batch.
         if (Cpu.PendingCycles >= Cpu.EventCycleBudget)
@@ -164,7 +228,7 @@ public sealed partial class Gpl951xx
     private void PostponeLoop()
     {
         // The CPU stops reporting its backward branches until then.
-        Cpu.MuteLoop(_loopTarget, Instructions + LoopRetryInterval);
+        Cpu.MuteLoop(_loopTarget, LoopRetryInterval);
         _loopRepeats = 0;
     }
 
@@ -180,16 +244,20 @@ public sealed partial class Gpl951xx
         Cpu.ObserveEveryInstruction = false;
         Bus.AccessObserver = null;
         Cpu.DirectRamWrites = true;
+        Cpu.ResumeDirectRamReads();
     }
 
     /// <summary>
     /// Registers whose writes, in this model, only store the value. The
     /// watchdog is not emulated, so clearing it has no effect; modelling it
-    /// must remove it from this set.
+    /// must remove it from this set. The bank switch only selects the flash
+    /// bank later reads use, so an iteration that ends with it unchanged and
+    /// writes it the same value every time repeats.
     /// </summary>
     private static bool IsEffectFreeRegisterWrite(uint address)
     {
-        return address == 0x780b; // P_WatchDog_Clear
+        return address is 0x780b // P_WatchDog_Clear
+            or 0x7810; // P_BankSwitch
     }
 
     /// <summary>Checks the bus effects of one recorded iteration.</summary>
@@ -200,10 +268,28 @@ public sealed partial class Gpl951xx
 
         public bool FixedPoint { get; private set; }
 
+        /// <summary>The data accesses of the iteration, in order.</summary>
+        public List<LoopAccess> Accesses { get; } = new();
+
         public void Start()
         {
             FixedPoint = true;
             _originalValues.Clear();
+            Accesses.Clear();
+        }
+
+        /// <summary>The written addresses that no longer hold their starting value, with that value.</summary>
+        public List<(uint Address, ushort Start)> ChangedWords(ushort[] memory)
+        {
+            var changed = new List<(uint Address, ushort Start)>();
+            foreach ((uint address, ushort value) in _originalValues)
+            {
+                if (memory[address] != value)
+                {
+                    changed.Add((address, value));
+                }
+            }
+            return changed;
         }
 
         /// <summary>Whether every written address holds its starting value again.</summary>
@@ -221,6 +307,7 @@ public sealed partial class Gpl951xx
 
         public void ObserveWrite(uint address, ushort old, ushort value)
         {
+            Accesses.Add(new LoopAccess(address, Write: true));
             // RAM may change during the iteration (stack frames of calls) as
             // long as it ends unchanged; register writes have effects.
             if (address >= 0x7000 && !IsEffectFreeRegisterWrite(address))
@@ -233,10 +320,16 @@ public sealed partial class Gpl951xx
 
         public void ObserveRegisterRead(uint address)
         {
+            Accesses.Add(new LoopAccess(address, Write: false));
             if (!IsEdgeStableRegister(address))
             {
                 FixedPoint = false;
             }
+        }
+
+        public void ObserveRamRead(uint address)
+        {
+            Accesses.Add(new LoopAccess(address, Write: false));
         }
     }
 }

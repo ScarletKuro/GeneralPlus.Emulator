@@ -47,6 +47,147 @@ public sealed class LoopFastForwardTests
     }
 
     [Fact]
+    public void LoopClosedByAFarGotoIsSkippedExactly()
+    {
+        // wait: r1 = [0x100]; cmp r1, 0; goto wait
+        ushort[] program = [0x9311, 0x0100, 0x4240, 0xfe80, 0x8000];
+        Gpl951xx batched = CreateMachine(program);
+        Gpl951xx stepped = CreateMachine(program);
+
+        AssertSameExecution(batched, stepped, frames: 2);
+
+        Assert.True(batched.SkippedLoopInstructions > 0, "A far goto back closes a loop like a relative jump.");
+    }
+
+    /// <summary>An inner loop counts down to the same value every pass, so the outer pass repeats.</summary>
+    [Fact]
+    public void LoopWithAnInnerLoopIsSkippedWhenThePassRepeats()
+    {
+        // outer: r2 = 3; inner: r2 -= 1; jne inner; r1 = [0x100]; goto outer
+        ushort[] program = [0x9443, 0x2441, 0x4e42, 0x9311, 0x0100, 0xfe80, 0x8000];
+        Gpl951xx batched = CreateMachine(program);
+        Gpl951xx stepped = CreateMachine(program);
+
+        AssertSameExecution(batched, stepped, frames: 2);
+
+        Assert.True(batched.SkippedLoopInstructions > 0, "The outer pass, inner loop included, is a fixed point.");
+    }
+
+    // wait: r2 = [0x101]; r2 += 1; [0x101] = r2; r2 = 0   (the counter, register reused)
+    private static readonly ushort[] CountPass = [0x9511, 0x0101, 0x0441, 0xd512, 0x0101, 0x9440];
+
+    [Theory]
+    [InlineData(0x0000)]
+    [InlineData(0xfff0)] // wraps during the skip
+    public void WaitCountingItsPassesIsSkippedExactly(int start)
+    {
+        // CountPass; r1 = [0x100]; cmp r1, 0; je wait
+        ushort[] program = [.. CountPass, 0x9311, 0x0100, 0x4240, 0x5e4a];
+        Gpl951xx batched = CreateMachine(program);
+        Gpl951xx stepped = CreateMachine(program);
+        batched.Bus.Memory[0x101] = (ushort)start;
+        stepped.Bus.Memory[0x101] = (ushort)start;
+
+        AssertSameExecution(batched, stepped, frames: 2);
+
+        Assert.True(batched.SkippedLoopInstructions > 0, "The counter only counts, so passes are skipped.");
+    }
+
+    /// <summary>
+    /// A call right after the increment pushes its flags; they return with it,
+    /// and a later call with clean flags overwrites the stack slot.
+    /// </summary>
+    [Fact]
+    public void CounterFlagsPassingThroughACallStillSkip()
+    {
+        // CountPass; call sub; r1 = [0x100]; cmp r1, 0; call sub; je wait.   sub: retf
+        ushort[] program = [.. CountPass, 0xf040, 0x8010, 0x9311, 0x0100, 0x4240, 0xf040, 0x8010, 0x5e4e];
+        Gpl951xx batched = CreateMachine(program, subroutine: [0x9a90]);
+        Gpl951xx stepped = CreateMachine(program, subroutine: [0x9a90]);
+
+        AssertSameExecution(batched, stepped, frames: 2);
+
+        Assert.True(batched.SkippedLoopInstructions > 0, "The pushed flags end overwritten by clean ones.");
+    }
+
+    [Fact]
+    public void CounterDecidingABranchIsNotSkipped()
+    {
+        // r2 = [0x101]; r2 += 1; [0x101] = r2; cmp r2, 0x3f; jne +5; r3 = [0x102]; r3 += 1;
+        // [0x102] = r3; r2 = 0; r1 = [0x100]; cmp r1, 0; je wait
+        ushort[] program = [0x9511, 0x0101, 0x0441, 0xd512, 0x0101, 0x447f, 0x4e05, 0x9711, 0x0102, 0x0641, 0xd713, 0x0102,
+            0x9440, 0x9311, 0x0100, 0x4240, 0x5e51];
+        Gpl951xx batched = CreateMachine(program);
+        Gpl951xx stepped = CreateMachine(program);
+
+        AssertSameExecution(batched, stepped, frames: 2);
+
+        Assert.Equal(0ul, batched.SkippedLoopInstructions);
+    }
+
+    [Fact]
+    public void CounterUsedAsAnAddressIsNotSkipped()
+    {
+        // r2 = [0x101]; r2 += 1; [0x101] = r2; r1 = [r2]; r2 = 0; cmp r1, 0; je wait
+        ushort[] program = [0x9511, 0x0101, 0x0441, 0xd512, 0x0101, 0x92c2, 0x9440, 0x4240, 0x5e49];
+        Gpl951xx batched = CreateMachine(program);
+        Gpl951xx stepped = CreateMachine(program);
+
+        AssertSameExecution(batched, stepped, frames: 1);
+
+        Assert.Equal(0ul, batched.SkippedLoopInstructions);
+    }
+
+    [Fact]
+    public void WordChangedOtherThanByAddingIsNotSkipped()
+    {
+        // wait: r2 = [0x101]; r2 ^= 1; [0x101] = r2; r2 = 0; r1 = [0x100]; cmp r1, 0; je wait
+        ushort[] program = [0x9511, 0x0101, 0x8441, 0xd512, 0x0101, 0x9440, 0x9311, 0x0100, 0x4240, 0x5e4a];
+        Gpl951xx batched = CreateMachine(program);
+        Gpl951xx stepped = CreateMachine(program);
+
+        AssertSameExecution(batched, stepped, frames: 1);
+
+        Assert.Equal(0ul, batched.SkippedLoopInstructions);
+    }
+
+    /// <summary>
+    /// The increment's flags are pushed and popped back. Crossing 0x8000
+    /// changes the flags left in the stack slot, but every pass writes the
+    /// slot before reading it, and the pass run after each skip rewrites it.
+    /// </summary>
+    [Fact]
+    public void CounterFlagsPushedAndPoppedSkipExactly()
+    {
+        // CountPass; push sr to [sp]; pop sr from [sp]; r1 = [0x100]; cmp r1, 0; je wait
+        ushort[] program = [.. CountPass, 0xdc88, 0x9a88, 0x9311, 0x0100, 0x4240, 0x5e4c];
+        Gpl951xx batched = CreateMachine(program);
+        Gpl951xx stepped = CreateMachine(program);
+        batched.Bus.Memory[0x101] = 0x7ff0;
+        stepped.Bus.Memory[0x101] = 0x7ff0;
+
+        AssertSameExecution(batched, stepped, frames: 1);
+
+        Assert.True(batched.SkippedLoopInstructions > 0, "The stack slot is written before it is read.");
+    }
+
+    /// <summary>A word read first and rewritten as itself plus the counter grows faster than any constant step.</summary>
+    [Fact]
+    public void WordAccumulatingTheCounterIsNotSkipped()
+    {
+        // r2 = [0x101]; r2 += 1; [0x101] = r2; r3 = [0x102]; r3 += r2; [0x102] = r3;
+        // r2 = 0; r3 = 0; r1 = [0x100]; cmp r1, 0; je wait
+        ushort[] program = [0x9511, 0x0101, 0x0441, 0xd512, 0x0101, 0x9711, 0x0102, 0x0702, 0xd713, 0x0102,
+            0x9440, 0x9640, 0x9311, 0x0100, 0x4240, 0x5e50];
+        Gpl951xx batched = CreateMachine(program);
+        Gpl951xx stepped = CreateMachine(program);
+
+        AssertSameExecution(batched, stepped, frames: 1);
+
+        Assert.Equal(0ul, batched.SkippedLoopInstructions);
+    }
+
+    [Fact]
     public void LoopChangingRamIsNotSkipped()
     {
         // loop: r1 = [0x100]; r1 += 1; [0x100] = r1; jmp loop

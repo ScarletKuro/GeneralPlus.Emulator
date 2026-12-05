@@ -14,10 +14,11 @@ namespace GeneralPlus.Core.Cpu;
 /// A block holds specialized ALU forms, shifted and rotated register
 /// operations, signed multiplies, pushes and pops of general registers,
 /// conditional jumps, calls, gotos and returns, and ends at an unconditional
-/// relative jump or at the first other instruction. Their memory accesses are
+/// relative jump, a goto back (both close loops the run loop reports) or at
+/// the first other instruction. Their memory accesses are
 /// fixed by the opcode and none changes the register bank or the interrupt
 /// state. The block follows the fall-through path of its jumps and is left
-/// where one is taken. It follows calls and gotos to their targets in the same
+/// where one is taken. It follows calls and forward gotos to their targets in the same
 /// memory region and predicts that a return goes back to a call it followed,
 /// leaving the block when it does not. Dependency stalls between instructions
 /// of the block are therefore resolved when it is decoded; calls, gotos and
@@ -183,7 +184,10 @@ public sealed partial class UnspCpu
             {
                 // The target is in the instruction: follow it within the region.
                 uint target = ((uint)(op & 0x3f) << 16) | ReadMemory(pc + 1);
-                if (target - regionStart < regionEnd - regionStart)
+                // A goto back closes a loop: end the block so the run loop
+                // reports it, as it does a backward relative jump.
+                bool backwardGoto = instruction.Kind == BlockInstructionKind.Goto && target <= pc;
+                if (!backwardGoto && target - regionStart < regionEnd - regionStart)
                 {
                     if (instruction.Kind == BlockInstructionKind.Call)
                     {

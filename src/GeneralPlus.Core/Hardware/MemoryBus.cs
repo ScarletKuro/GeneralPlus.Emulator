@@ -102,7 +102,12 @@ public sealed partial class MemoryBus : ICpuBus
 
             return Flash.ReadWord(unchecked(offset * 2));
         }
-        if (address >= 0x8000 || address < 0x7000)
+        if (address < 0x7000)
+        {
+            AccessObserver?.ObserveRamRead(address);
+            return Memory[address];
+        }
+        if (address >= 0x8000)
         {
             return Memory[address];
         }
