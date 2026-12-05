@@ -60,7 +60,7 @@ internal static class IndependentBootTests
 
         byte[] invalid = (byte[])game.Clone();
         invalid[0] ^= 1;
-        Throws<InvalidDataException>(() => new Gpl951xx(flashImage: invalid, bootMode: BootMode.Independent), "Invalid SPI signature rejects.");
+        Throws<NotSupportedException>(() => new Gpl951xx(flashImage: invalid, bootMode: BootMode.Independent), "Images without the SPI signature are unsupported.");
         invalid = (byte[])game.Clone();
         invalid[0x20] ^= 1;
         Throws<InvalidDataException>(() => new Gpl951xx(flashImage: invalid, bootMode: BootMode.Independent), "Mismatched verification words reject.");

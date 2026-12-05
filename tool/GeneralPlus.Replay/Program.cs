@@ -64,7 +64,7 @@ internal static class Program
             return Unsupported;
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException
-            or FormatException or OverflowException or System.Text.Json.JsonException)
+            or InvalidDataException or FormatException or OverflowException or System.Text.Json.JsonException)
         {
             Console.Error.WriteLine("Replay failed: " + exception.Message);
             ReplayReport.WriteFailure(options, exception.Message, Failure);

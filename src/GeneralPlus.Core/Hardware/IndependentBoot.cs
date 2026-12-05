@@ -16,9 +16,15 @@ internal static class IndependentBoot
     {
         ReadOnlySpan<byte> flash = machine.Bus.Flash.Data.Span;
         ReadOnlySpan<byte> signature = "GP-SPIF-HEADER--0123456789abcdef"u8;
-        if (!SpiFlash.IsSupportedCapacity(flash.Length) || !flash[..signature.Length].SequenceEqual(signature))
+        if (!SpiFlash.IsSupportedCapacity(flash.Length))
         {
-            throw new InvalidDataException("Independent BIOS requires a GP-SPIF-HEADER SPI/XIP game image.");
+            throw new InvalidDataException("Independent BIOS requires an SPI flash game image of a supported size.");
+        }
+        // Images without the SPI boot header may still run with the reference
+        // BIOS: unsupported in this mode rather than invalid.
+        if (!flash[..signature.Length].SequenceEqual(signature))
+        {
+            throw new NotSupportedException("Independent BIOS requires a GP-SPIF-HEADER SPI/XIP game image; use the reference BIOS.");
         }
         if (!flash.Slice(0x20, 4).SequenceEqual(flash.Slice(0x24, 4)))
         {

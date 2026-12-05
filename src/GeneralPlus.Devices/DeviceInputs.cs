@@ -208,7 +208,7 @@ public sealed class DeviceInputs
     {
         Sword?.Reset(_machine);
         Motion?.Stop();
-        Rotary?.Direction = 0;
+        Rotary?.Reset(_machine);
     }
 
     /// <summary>

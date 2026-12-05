@@ -163,7 +163,7 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
             {
                 _recent[_recentCount++ % _recent.Length] = instructionPc;
             }
-            bool call = executing && IsCall(Machine.Bus.Peek(instructionPc));
+            int callLength = executing ? CallLength(Machine.Bus.Peek(instructionPc)) : 0;
             uint stackPointer = StackPointer;
             try
             {
@@ -174,7 +174,7 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
                 _faulted = true;
                 throw;
             }
-            TrackCalls(call, instructionPc, stackPointer);
+            TrackCalls(callLength, instructionPc, stackPointer);
             steps++;
             if (hit is not null)
             {
@@ -253,10 +253,18 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
 
     private uint StackPointer => Machine.Cpu.State.Registers[0];
 
-    /// <summary>CALL with a 22-bit target: the return frame is two words, PC then SR.</summary>
-    private static bool IsCall(ushort opcode)
+    /// <summary>
+    /// The length in words of a call instruction, or 0 for any other: CALL with
+    /// a 22-bit target is two words, CALL MR (target in R3 and R4) one. Both push
+    /// a two-word return frame, PC then SR.
+    /// </summary>
+    private static int CallLength(ushort opcode)
     {
-        return (opcode & 0xf3c0) == 0xf040;
+        if ((opcode & 0xf3c0) == 0xf040)
+        {
+            return 2;
+        }
+        return (opcode & 0xf1e7) == 0xf161 ? 1 : 0;
     }
 
     /// <summary>
@@ -264,11 +272,11 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
     /// stack pointer has risen above: returned, or unwound by a RETI or by
     /// stack adjustment.
     /// </summary>
-    private void TrackCalls(bool call, uint instruction, uint stackPointerBefore)
+    private void TrackCalls(int callLength, uint instruction, uint stackPointerBefore)
     {
-        if (call)
+        if (callLength > 0)
         {
-            _calls.Push(((instruction + 2) & MemoryBus.AddressMask, (stackPointerBefore - 2) & 0xffff));
+            _calls.Push(((instruction + (uint)callLength) & MemoryBus.AddressMask, (stackPointerBefore - 2) & 0xffff));
         }
         while (_calls.Count > 0 && StackPointer > _calls.Peek().StackPointer)
         {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Hardware;
 using GeneralPlus.Devices;
 using Xunit;
 
@@ -57,6 +58,38 @@ public sealed class DeviceInputTests
         Assert.Equal(-1, inputs.Rotary.Direction);
         inputs.Apply(new InputCommand("release"));
         Assert.Equal(0, inputs.Rotary.Direction);
+    }
+
+    /// <summary>
+    /// A recording started after the encoder has turned replays like one from
+    /// fresh models: the reset returns the phase and edge timing that
+    /// checkpoints do not hold.
+    /// </summary>
+    [Fact]
+    public void ResetEncoderReplaysLikeAFreshOne()
+    {
+        var recorded = TestMachine.Create("sumikko-gacha");
+        var recording = new DeviceInputs(recorded, TestMachine.Controls("sumikko-gacha"));
+        recording.Apply(new InputCommand("rotary.direction", 1));
+        // Turn one and a half edges, so the phase is off its start and an edge is pending.
+        ulong turned = recorded.Cycles + Gpl951xx.TimebaseHz / 120 * 3 / 2;
+        while (recorded.Cycles < turned)
+        {
+            recorded.StepInstruction();
+        }
+        recording.ResetHostModels();
+        var replayed = TestMachine.Create("sumikko-gacha");
+        Assert.True(replayed.TryRestoreCheckpoint(recorded.CreateCheckpoint(), out string? error), error);
+        var replaying = new DeviceInputs(replayed, TestMachine.Controls("sumikko-gacha"));
+
+        foreach ((Gpl951xx machine, DeviceInputs inputs) in new[] { (recorded, recording), (replayed, replaying) })
+        {
+            inputs.Apply(new InputCommand("rotary.direction", 1));
+            machine.RunFrame();
+            machine.RunFrame();
+        }
+
+        Assert.Equal(recorded.CreateDiagnosticState(), replayed.CreateDiagnosticState());
     }
 
     [Fact]

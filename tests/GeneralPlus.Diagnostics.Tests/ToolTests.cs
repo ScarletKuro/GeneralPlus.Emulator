@@ -134,6 +134,18 @@ public sealed class ToolTests
         Assert.True(bare.ExitCode == 0, bare.Error);
     }
 
+    /// <summary>An image without the SPI boot header cannot run in independent mode: unsupported, so batch traces skip it.</summary>
+    [Fact]
+    public void HeaderlessImagesAreUnsupportedInIndependentMode()
+    {
+        using var directory = new TemporaryDirectory();
+        string game = directory.File("headerless.bin");
+        File.WriteAllBytes(game, new byte[0x100000]);
+        var result = ToolProcess.Run("GeneralPlus.Replay", ["--rom", game, "--seconds", "1"]);
+        Assert.Equal(4, result.ExitCode);
+        Assert.Contains("GP-SPIF-HEADER", result.Error);
+    }
+
     [Fact]
     public void SecondsAndScriptsAreExclusiveAndDiagnosticsNeedOutput()
     {

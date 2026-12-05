@@ -33,6 +33,26 @@ public sealed class RotaryInput(RotaryProfile profile)
             _phase = (_phase + (Direction > 0 ? 1 : 3)) & 3;
             _nextEdge = cycles + Gpl951xx.TimebaseHz / (ulong)profile.TransitionsPerSecond;
         }
+        ApplyPins(machine);
+    }
+
+    /// <summary>
+    /// Stops the encoder at its first phase with no edge pending, as a fresh
+    /// model starts, and drives the contacts to match: checkpoints do not hold
+    /// the phase or edge timing.
+    /// </summary>
+    /// <param name="machine">The emulated SoC whose input ports are driven.</param>
+    public void Reset(Gpl951xx machine)
+    {
+        Direction = 0;
+        _phase = 0;
+        _nextEdge = 0;
+        _lastCycles = 0;
+        ApplyPins(machine);
+    }
+
+    private void ApplyPins(Gpl951xx machine)
+    {
         for (int bit = 0; bit < 2; bit++)
         {
             profile.Pins[bit].Apply(machine, (Phases[_phase] & (1 << bit)) != 0);

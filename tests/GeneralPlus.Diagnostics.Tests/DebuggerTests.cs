@@ -47,6 +47,29 @@ public sealed class DebuggerTests
         Assert.Equal(stop.CallStack, debugger.CallStack());
     }
 
+    /// <summary>CALL MR takes its target from R3 and R4 and is one word, so it returns to the next word.</summary>
+    [Fact]
+    public void RegisterCallsListTheirReturnAddress()
+    {
+        var machine = TestMachine.Create();
+        ushort[] memory = machine.Bus.Memory;
+        memory[0x0000] = 0x970b; // r3 = 0x0020
+        memory[0x0001] = 0x0020;
+        memory[0x0002] = 0x9840; // r4 = 0
+        memory[0x0003] = 0xf161; // call mr
+        memory[0x0020] = 0x9241; // r1 = 1
+        memory[0x0021] = 0xd319; // [0x0200] = r1
+        memory[0x0022] = 0x0200;
+        machine.Cpu.State.Registers[0] = 0x6000;
+        var debugger = new DebugSession(machine, TestMachine.Controls("chiikawa"));
+        debugger.Watchpoints.Add(new MemoryWatchpoint(0x0200));
+
+        DebugStop stop = debugger.Run(10);
+
+        Assert.Equal("watchpoint", stop.Reason);
+        Assert.Equal([0x0004u], stop.CallStack);
+    }
+
     /// <summary>
     /// A call that returned is not listed, though its frame is still in stack
     /// memory: main calls a helper that returns, then the routine that writes.
