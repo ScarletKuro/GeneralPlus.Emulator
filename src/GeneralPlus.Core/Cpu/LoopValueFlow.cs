@@ -78,9 +78,8 @@ internal sealed partial class LoopValueFlow
     /// <param name="instructions">The executed instructions, in order.</param>
     /// <param name="accesses">Their data accesses: RAM reads, register reads and writes below 0x8000.</param>
     /// <param name="counters">The changed words the iteration reads before writing.</param>
-    /// <param name="peek">Reads code without side effects.</param>
     public static bool Proves(ReadOnlySpan<LoopInstruction> instructions, ReadOnlySpan<LoopAccess> accesses,
-        IReadOnlyCollection<uint> counters, Func<uint, ushort> peek)
+        IReadOnlyCollection<uint> counters)
     {
         var flow = new LoopValueFlow(counters, WrittenBeforeRead(accesses));
         foreach (LoopInstruction instruction in instructions)
@@ -91,7 +90,7 @@ internal sealed partial class LoopValueFlow
                 return false;
             }
             ReadOnlySpan<LoopAccess> made = accesses.Slice(instruction.FirstAccess, instruction.AccessCount);
-            if (!flow.Step(peek(instruction.Address), made) || (flow.Status.Mask & CodeSegment) != 0)
+            if (!flow.Step(instruction.Opcode, made) || (flow.Status.Mask & CodeSegment) != 0)
             {
                 return false;
             }
@@ -338,16 +337,18 @@ internal sealed partial class LoopValueFlow
         return true;
     }
 
-    /// <summary>Pop rA+1, rA+2, … from [rB].</summary>
+    /// <summary>Pop rA+1, rA+2, … from [rB], one register at a time.</summary>
     private bool StepPop(int registerA, int count, int stack, ReadOnlySpan<LoopAccess> accesses)
     {
-        if (!_registers[stack].IsClean || accesses.Length != count || registerA + count > ProgramCounter)
+        if (accesses.Length != count || registerA + count > ProgramCounter)
         {
             return false;
         }
         for (int index = 0; index < count; index++)
         {
-            if (accesses[index].Write || !SetRegister(registerA + 1 + index, Read(accesses[index].Address)))
+            // Each pop uses the pointer as it stands: an earlier pop of the
+            // same instruction may have loaded the pointer register itself.
+            if (!_registers[stack].IsClean || accesses[index].Write || !SetRegister(registerA + 1 + index, Read(accesses[index].Address)))
             {
                 return false;
             }

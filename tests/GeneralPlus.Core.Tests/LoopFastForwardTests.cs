@@ -187,6 +187,81 @@ public sealed class LoopFastForwardTests
         Assert.Equal(0ul, batched.SkippedLoopInstructions);
     }
 
+    /// <summary>
+    /// pop r1, r2 from [r1] first loads the pointer register with the counter,
+    /// so the second pop reads from an address the counter decides. When that
+    /// word is 1 the loop branches out and writes a marker.
+    /// </summary>
+    [Fact]
+    public void PopThroughThePointerItLoadsIsNotTreatedAsClean()
+    {
+        // CountPass; r1 = 0x100; pop r1, r2 from [r1]; cmp r2, 1; jne +2; goto marker;
+        // r1 = 0; r2 = 0; cmp r1, 0; goto wait.   marker (0x8040): r3 = 1; [0x103] = r3; jmp marker
+        ushort[] main = [.. CountPass, 0x9309, 0x0100, 0x9091, 0x4441, 0x4e02, 0xfe80, 0x8040,
+            0x9240, 0x9440, 0x4240, 0xfe80, 0x8000];
+        var program = new ushort[0x44];
+        main.CopyTo(program, 0);
+        ((ushort[])[0x9641, 0xd713, 0x0103, 0xee41]).CopyTo(program, 0x40);
+        Gpl951xx batched = CreateMachine(program);
+        Gpl951xx stepped = CreateMachine(program);
+        foreach (Gpl951xx machine in new[] { batched, stepped })
+        {
+            machine.Bus.Memory[0x101] = 0x300;
+            machine.Bus.Memory[0x310] = 1;
+        }
+
+        AssertSameExecution(batched, stepped, frames: 2);
+
+        Assert.Equal(1, stepped.Bus.Memory[0x103]);
+    }
+
+    /// <summary>
+    /// The loop switches the flash bank and runs code from the banked window,
+    /// where the two banks hold different first instructions: the one executed
+    /// compares the counter, the other in the bank selected at the end clears a
+    /// register. The proof must analyse the instruction that executed.
+    /// </summary>
+    [Fact]
+    public void LoopSwitchingBanksIsAnalysedAsExecuted()
+    {
+        Gpl951xx batched = CreateBankedMachine();
+        Gpl951xx stepped = CreateBankedMachine();
+
+        AssertSameExecution(batched, stepped, frames: 1);
+
+        Assert.Equal(1, stepped.Bus.Memory[0x103]);
+    }
+
+    private static Gpl951xx CreateBankedMachine()
+    {
+        var boot = new byte[MemoryBus.BootRomSize];
+        void Place(uint address, ushort[] code)
+        {
+            for (int index = 0; index < code.Length; index++)
+            {
+                BinaryPrimitives.WriteUInt16LittleEndian(boot.AsSpan((int)(address - 0x8000 + index) * 2), code[index]);
+            }
+        }
+        // 0x8080: CountPass; r1 = 2; [P_BankSwitch] = r1; cmp r1, 2; r2 = [0x101]; goto 0x200000
+        Place(0x8080, [.. CountPass, 0x9242, 0xd311, 0x7810, 0x4242, 0x9511, 0x0101, 0xfea0, 0x0000]);
+        Place(0x8020, [0xfe80, 0x8080]); // goto 0x8080
+        Place(0x8040, [0x9641, 0xd713, 0x0103, 0xee41]); // marker: r3 = 1; [0x103] = r3; jmp marker
+        Place(0x8fff, [0x8080]); // reset vector
+        // Banked code: cmp r2, 0x10; jne +2; goto marker; r1 = 0; [P_BankSwitch] = r1; r2 = 0;
+        // cmp r1, 0; goto 0x8020. Bank 0 holds r2 = 0 instead of the compare.
+        ushort[] banked = [0x4450, 0x4e02, 0xfe80, 0x8040, 0x9240, 0xd311, 0x7810, 0x9440, 0x4240, 0xfe80, 0x8020];
+        var flash = new byte[0x800000];
+        for (int index = 0; index < banked.Length; index++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(flash.AsSpan(0x7ee000 + index * 2), banked[index]);
+            BinaryPrimitives.WriteUInt16LittleEndian(flash.AsSpan(0x3ee000 + index * 2), index == 0 ? (ushort)0x9440 : banked[index]);
+        }
+        var machine = new Gpl951xx(boot, flash);
+        machine.Bus.Write(0x7807, 0x8009); // 96 MHz PLL / 2 = 48 MHz.
+        machine.Cpu.State.Registers[0] = 0x1000;
+        return machine;
+    }
+
     [Fact]
     public void LoopChangingRamIsNotSkipped()
     {

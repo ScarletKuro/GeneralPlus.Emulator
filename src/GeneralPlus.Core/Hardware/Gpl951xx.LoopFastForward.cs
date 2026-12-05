@@ -65,6 +65,7 @@ public sealed partial class Gpl951xx
     private readonly List<LoopInstruction> _loopTrace = new();
     private readonly List<(uint Address, ushort Step)> _loopCounters = new();
     private uint _loopNextAddress;
+    private ushort _loopNextOpcode;
     private int _loopFirstAccess;
 
     /// <summary>Instructions accounted by fast-forward instead of executed, since reset.</summary>
@@ -74,9 +75,12 @@ public sealed partial class Gpl951xx
     private void RecordLoopInstruction(int cycles, int entry, ulong romInstruction)
     {
         int accesses = _loopObserver.Accesses.Count;
-        _loopTrace.Add(new LoopInstruction(_loopNextAddress, _loopFirstAccess, accesses - _loopFirstAccess));
+        _loopTrace.Add(new LoopInstruction(_loopNextAddress, _loopNextOpcode, _loopFirstAccess, accesses - _loopFirstAccess));
         _loopFirstAccess = accesses;
+        // The next opcode as it will be fetched: no bank switch or interrupt
+        // comes between now and its execution while recording.
         _loopNextAddress = Cpu.ProgramCounter;
+        _loopNextOpcode = Bus.Peek(_loopNextAddress);
         _loopCycles += cycles + entry;
         _loopInstructions++;
         _loopRomInstructions += romInstruction;
@@ -134,6 +138,7 @@ public sealed partial class Gpl951xx
         _loopRomInstructions = 0;
         _loopTrace.Clear();
         _loopNextAddress = Cpu.ProgramCounter;
+        _loopNextOpcode = Bus.Peek(_loopNextAddress);
         _loopFirstAccess = 0;
         _loopObserver.Start();
         Bus.AccessObserver = _loopObserver;
@@ -181,8 +186,7 @@ public sealed partial class Gpl951xx
             return false;
         }
         List<uint> counters = changed.ConvertAll(word => word.Address);
-        if (!LoopValueFlow.Proves(CollectionsMarshal.AsSpan(_loopTrace), CollectionsMarshal.AsSpan(_loopObserver.Accesses),
-            counters, Bus.Peek))
+        if (!LoopValueFlow.Proves(CollectionsMarshal.AsSpan(_loopTrace), CollectionsMarshal.AsSpan(_loopObserver.Accesses), counters))
         {
             return false;
         }
