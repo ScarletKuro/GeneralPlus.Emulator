@@ -9,6 +9,7 @@ public sealed class FrameTraceWriter : IDisposable
     private readonly StreamWriter _writer;
     private int _last;
 
+    /// <summary>Creates the archive at <paramref name="path"/>, with its directory, and writes the identity header.</summary>
     public FrameTraceWriter(string path, TraceMetadata metadata)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
@@ -16,6 +17,8 @@ public sealed class FrameTraceWriter : IDisposable
         _writer.WriteLine(DiagnosticJson.Serialize(metadata, DiagnosticJsonContext.Default.TraceMetadata));
     }
 
+    /// <summary>Appends a frame; frames must be consecutive, starting at 1.</summary>
+    /// <exception cref="InvalidDataException">The frame does not follow the previous one.</exception>
     public void Write(FrameSnapshot snapshot)
     {
         if (snapshot.Fingerprint.Frame != _last + 1)
@@ -26,5 +29,6 @@ public sealed class FrameTraceWriter : IDisposable
         _last++;
     }
 
+    /// <summary>Flushes and closes the archive.</summary>
     public void Dispose() => _writer.Dispose();
 }

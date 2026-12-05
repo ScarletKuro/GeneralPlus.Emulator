@@ -3,6 +3,10 @@ using GeneralPlus.Core.Hardware;
 
 namespace GeneralPlus.Diagnostics.Traces;
 
+/// <summary>
+/// Records the most recent hardware register accesses while attached, for
+/// divergence reports; disposing detaches it and restores any previous observer.
+/// </summary>
 public sealed class HardwareHistory : IDisposable
 {
     private readonly Gpl951xx _machine;
@@ -10,6 +14,8 @@ public sealed class HardwareHistory : IDisposable
     private readonly Queue<HardwareEvent> _events = new();
     private readonly int _capacity;
 
+    /// <summary>Starts recording the last <paramref name="capacity"/> register accesses of <paramref name="machine"/>.</summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="capacity"/> is not positive.</exception>
     public HardwareHistory(Gpl951xx machine, int capacity = 256)
     {
         _machine = machine;
@@ -18,6 +24,7 @@ public sealed class HardwareHistory : IDisposable
         machine.Bus.RegisterAccessed = Observe;
     }
 
+    /// <summary>The recorded accesses, oldest first; their program counter is unknown.</summary>
     public HardwareEvent[] Events => _events.ToArray();
 
     private void Observe(uint address, ushort value, bool write)
@@ -31,5 +38,6 @@ public sealed class HardwareHistory : IDisposable
         _events.Enqueue(new HardwareEvent(_machine.Cycles, null, address, value, write));
     }
 
+    /// <summary>Stops recording and restores the previous register observer.</summary>
     public void Dispose() => _machine.Bus.RegisterAccessed = _previous;
 }

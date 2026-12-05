@@ -5,8 +5,19 @@ using GeneralPlus.Diagnostics.Traces;
 
 namespace GeneralPlus.Diagnostics.Scenarios;
 
+/// <summary>Evaluates scenario assertions against the machine after a frame.</summary>
 public static class AssertionEvaluator
 {
+    /// <summary>
+    /// Compares the observation <paramref name="check"/> names with its expected value: numerically
+    /// for <c>ram</c>, <c>pc</c>, <c>rtcTicks</c> and <c>nonblack</c>, otherwise as case-insensitive text.
+    /// </summary>
+    /// <param name="check">The assertion to evaluate.</param>
+    /// <param name="machine">The machine after the assertion's frame.</param>
+    /// <param name="fingerprint">The machine's fingerprint after that frame, for the hash kinds.</param>
+    /// <param name="resumed">Whether the run resumed a save, for the <c>resumed</c> kind.</param>
+    /// <returns>Null when it holds; otherwise the failure message.</returns>
+    /// <exception cref="FormatException">The kind, operator, address or a number is invalid.</exception>
     public static string? Check(ScenarioAssertion check, Gpl951xx machine, FrameFingerprint fingerprint, bool resumed)
     {
         string actual = check.Kind switch
@@ -37,6 +48,8 @@ public static class AssertionEvaluator
         return passed ? null : $"Frame {check.Frame}: {check.Kind} {check.Address} expected {check.Operator} {check.Expected}, actual {actual}.";
     }
 
+    /// <summary>Parses a plain RAM word address below 0x7000; <c>0x</c> marks hexadecimal.</summary>
+    /// <exception cref="FormatException">The address is missing, malformed or outside plain RAM.</exception>
     public static uint ParseRamAddress(string? text)
     {
         if (text is null)
@@ -51,6 +64,8 @@ public static class AssertionEvaluator
         return (uint)address;
     }
 
+    /// <summary>Parses an unsigned number: hexadecimal after <c>0x</c>, otherwise decimal.</summary>
+    /// <exception cref="FormatException">The text is not such a number.</exception>
     public static ulong ParseNumber(string text) => text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
         ? ulong.Parse(text[2..], NumberStyles.HexNumber, CultureInfo.InvariantCulture)
         : ulong.Parse(text, NumberStyles.None, CultureInfo.InvariantCulture);

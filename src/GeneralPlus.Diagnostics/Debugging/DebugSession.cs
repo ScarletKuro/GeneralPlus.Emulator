@@ -8,12 +8,22 @@ using GeneralPlus.Diagnostics.Traces;
 namespace GeneralPlus.Diagnostics.Debugging;
 
 /// <summary>A bounded, persistent guest debugger. Every step uses the machine scheduler.</summary>
+/// <param name="machine">The machine to step and inspect.</param>
+/// <param name="controls">The board wiring its inputs drive.</param>
 public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
 {
+    /// <summary>The machine the session steps.</summary>
     public Gpl951xx Machine { get; } = machine;
+
+    /// <summary>Device inputs applied between steps and by played scenarios.</summary>
     public DeviceInputs Inputs { get; } = new(machine, controls);
+
+    /// <summary>Word addresses that stop a run before the instruction there executes.</summary>
     public HashSet<uint> Breakpoints { get; } = [];
+
+    /// <summary>Memory ranges whose CPU accesses stop a run after the accessing instruction.</summary>
     public List<MemoryWatchpoint> Watchpoints { get; } = [];
+
     // Calls in progress, innermost on top: each call's return address and
     // the stack pointer just after it pushed its return frame.
     private readonly Stack<(uint ReturnAddress, uint StackPointer)> _calls = new();
@@ -51,7 +61,6 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
             return RunCore(long.MaxValue, stopAtBreakpoints, target);
         }
         EnsureRunnable();
-        ulong instructions = Machine.Instructions;
         try
         {
             while (Machine.Frames < target)
@@ -207,6 +216,8 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
         return result;
     }
 
+    /// <summary>Decodes <paramref name="count"/> consecutive instructions from <paramref name="address"/>, reading memory without side effects.</summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="count"/> is not 1 through 4096.</exception>
     public DisassembledInstruction[] Disassemble(uint address, int count)
     {
         if (count is < 1 or > 4096)
@@ -222,6 +233,11 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
         return result;
     }
 
+    /// <summary>
+    /// Reads <paramref name="count"/> words from <paramref name="address"/> as the CPU sees them, without
+    /// side effects: register words are their stored shadows.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The range is not 1 through 4096 words inside the address space.</exception>
     public ushort[] ReadMemory(uint address, int count)
     {
         if (count is < 1 or > 4096 || address > MemoryBus.AddressMask || (uint)count > 0x400000 - address)

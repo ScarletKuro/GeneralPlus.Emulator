@@ -7,6 +7,11 @@ namespace GeneralPlus.Diagnostics.Scenarios;
 /// <summary>The shared scenario format plus import of the two historical text formats.</summary>
 public static class ScenarioFile
 {
+    /// <summary>
+    /// Reads a JSON scenario, or imports a text input script whose button and
+    /// direction names resolve against <paramref name="controls"/>.
+    /// </summary>
+    /// <exception cref="FormatException">The scenario is malformed or inconsistent.</exception>
     public static ReplayScenario Read(string path, HandheldControls controls)
     {
         string text = File.ReadAllText(path);
@@ -41,6 +46,8 @@ public static class ScenarioFile
         return scenario;
     }
 
+    /// <summary>Validates <paramref name="scenario"/> and writes it as JSON to <paramref name="path"/>.</summary>
+    /// <exception cref="FormatException">The scenario is inconsistent.</exception>
     public static void Write(string path, ReplayScenario scenario)
     {
         scenario.Validate();

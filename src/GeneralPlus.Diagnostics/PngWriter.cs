@@ -11,6 +11,11 @@ public static class PngWriter
     private static readonly byte[] Signature = [0x89, (byte)'P', (byte)'N', (byte)'G', 0x0d, 0x0a, 0x1a, 0x0a];
     private static readonly uint[] CrcTable = CreateCrcTable();
 
+    /// <summary>Writes <paramref name="pixels"/>, row by row from the top, to a new or replaced file at <paramref name="path"/>.</summary>
+    /// <param name="path">The PNG file to write.</param>
+    /// <param name="pixels">ARGB pixels; the alpha byte is ignored.</param>
+    /// <param name="width">Image width in pixels.</param>
+    /// <param name="height">Image height in pixels.</param>
     public static void Write(string path, uint[] pixels, int width, int height)
     {
         using var compressed = new MemoryStream();

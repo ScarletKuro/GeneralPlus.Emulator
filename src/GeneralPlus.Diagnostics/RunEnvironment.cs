@@ -10,6 +10,7 @@ namespace GeneralPlus.Diagnostics;
 /// <summary>Producer details kept outside deterministic trace identity so different builds can be compared.</summary>
 public static class RunEnvironment
 {
+    /// <summary>Writes <c>run.json</c> to <paramref name="directory"/>: runtime, OS, architecture, source version and assembly hashes.</summary>
     public static void Write(string directory)
     {
         File.WriteAllText(Path.Combine(directory, "run.json"), DiagnosticJson.Serialize(

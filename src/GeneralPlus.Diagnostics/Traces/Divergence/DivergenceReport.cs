@@ -3,8 +3,17 @@ using System.Runtime.InteropServices;
 
 namespace GeneralPlus.Diagnostics.Traces.Divergence;
 
+/// <summary>Writes the files that explain where two runs first diverged.</summary>
 public static class DivergenceReport
 {
+    /// <summary>
+    /// Writes <c>difference.json</c> to <paramref name="directory"/>, and for each side its
+    /// JSON summary, machine state, memory, PCM audio and screenshot.
+    /// </summary>
+    /// <param name="directory">The directory to create and write.</param>
+    /// <param name="expected">The baseline frame; null when an assertion failed without one.</param>
+    /// <param name="actual">The frame that failed.</param>
+    /// <param name="reason">Why the frame failed, for the summary.</param>
     public static void Write(string directory, FrameSnapshot? expected, FrameSnapshot actual, string reason)
     {
         Directory.CreateDirectory(directory);
@@ -19,6 +28,7 @@ public static class DivergenceReport
         }
     }
 
+    /// <summary>The memory, palette and sprite words that differ between two frames.</summary>
     public static MemoryDifference[] Differences(FrameSnapshot expected, FrameSnapshot actual)
     {
         var differences = new List<MemoryDifference>();

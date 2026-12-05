@@ -3,12 +3,17 @@ using System.IO.Compression;
 
 namespace GeneralPlus.Diagnostics.Traces;
 
+/// <summary>Reads a frame archive written by <see cref="FrameTraceWriter"/>, frame by frame.</summary>
 public sealed class FrameTraceReader : IDisposable
 {
     private readonly StreamReader _reader;
     private int _last;
+
+    /// <summary>The identity of the run that wrote the archive.</summary>
     public TraceMetadata Metadata { get; }
 
+    /// <summary>Opens the archive at <paramref name="path"/> and reads its header.</summary>
+    /// <exception cref="InvalidDataException">The archive is empty or of an unsupported version.</exception>
     public FrameTraceReader(string path)
     {
         _reader = new StreamReader(new GZipStream(File.OpenRead(path), CompressionMode.Decompress));
@@ -27,6 +32,8 @@ public sealed class FrameTraceReader : IDisposable
         }
     }
 
+    /// <summary>Reads the next frame; null at the end of the archive.</summary>
+    /// <exception cref="InvalidDataException">A frame is missing or out of order.</exception>
     public FrameSnapshot? Read()
     {
         string? line = _reader.ReadLine();
@@ -42,5 +49,6 @@ public sealed class FrameTraceReader : IDisposable
         return snapshot;
     }
 
+    /// <summary>Closes the archive.</summary>
     public void Dispose() => _reader.Dispose();
 }

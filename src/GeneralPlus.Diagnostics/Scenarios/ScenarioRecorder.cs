@@ -8,10 +8,17 @@ namespace GeneralPlus.Diagnostics.Scenarios;
 /// Records resolved device actions into a scenario written to <paramref name="path"/>;
 /// the host supplies completed-frame counts while holding its emulation lock.
 /// </summary>
+/// <param name="scenario">The scenario to fill, carrying the metadata the host set.</param>
+/// <param name="path">The file <see cref="Finish"/> writes.</param>
+/// <param name="frame">Completed frames since recording began.</param>
 public sealed class ScenarioRecorder(ReplayScenario scenario, string path, Func<int> frame)
 {
     private readonly Dictionary<string, int> _held = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Records an applied action at the current frame. Held actions that repeat
+    /// their current value are dropped; a release clears every held action.
+    /// </summary>
     public void Record(InputCommand command)
     {
         bool impulse = InputActions.IsImpulse(command.Action);
