@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Devices;
+namespace GeneralPlus.Devices.Profiles;
 
 /// <summary>
 /// The JEDEC identity the board's SPI flash returns to the ID command; the

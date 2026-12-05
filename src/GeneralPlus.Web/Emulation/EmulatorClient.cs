@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Web.Interop;
 
 namespace GeneralPlus.Web.Emulation;

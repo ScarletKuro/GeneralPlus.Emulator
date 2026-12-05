@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
 using Xunit;
 
 namespace GeneralPlus.Diagnostics.Tests;
@@ -95,7 +96,7 @@ public sealed class DeviceInputTests
     [Fact]
     public void EveryConfiguredDeviceSupportsItsDeclaredSemanticActions()
     {
-        foreach (HandheldControls controls in GeneralPlus.Devices.DeviceProfileCatalog.LoadDirectory(
+        foreach (HandheldControls controls in DeviceProfileCatalog.LoadDirectory(
             System.IO.Path.Combine(AppContext.BaseDirectory, "profiles")).Profiles)
         {
             var machine = TestMachine.Create(controls.Id);

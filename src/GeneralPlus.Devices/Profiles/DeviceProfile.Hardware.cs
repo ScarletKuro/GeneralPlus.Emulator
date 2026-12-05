@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Hardware;
 
-namespace GeneralPlus.Devices;
+namespace GeneralPlus.Devices.Profiles;
 
 public sealed partial class DeviceProfile
 {

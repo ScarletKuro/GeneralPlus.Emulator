@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Storage;
+using GeneralPlus.Devices;
 
 namespace GeneralPlus.Desktop;
 

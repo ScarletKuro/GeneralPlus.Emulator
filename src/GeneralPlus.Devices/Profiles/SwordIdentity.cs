@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Devices;
+namespace GeneralPlus.Devices.Profiles;
 
 /// <summary>One sword a <see cref="SwordProfile"/> can insert, recognised by its identity contacts.</summary>
 public sealed class SwordIdentity

@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
+
 namespace GeneralPlus.Desktop;
 
 internal sealed partial class EmulatorWindow

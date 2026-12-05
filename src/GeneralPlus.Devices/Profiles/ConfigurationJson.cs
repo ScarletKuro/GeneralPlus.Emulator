@@ -2,7 +2,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
-namespace GeneralPlus.Devices;
+namespace GeneralPlus.Devices.Profiles;
 
 /// <summary>
 /// Strict JSON for user-editable configuration: bounded size and depth, no

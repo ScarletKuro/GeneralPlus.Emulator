@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Core.Storage;
+using GeneralPlus.Devices.Profiles;
 using BootMode = GeneralPlus.Core.Hardware.BootMode;
 
 namespace GeneralPlus.Desktop;

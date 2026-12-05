@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Devices;
+namespace GeneralPlus.Devices.Profiles;
 
 /// <summary>A motion sensor attached through I²C bit-banged on two GPIO pins.</summary>
 public sealed record MotionProfile

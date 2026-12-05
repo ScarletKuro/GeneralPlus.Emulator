@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
 using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Web.Interop;
 
 namespace GeneralPlus.Web.Emulation;

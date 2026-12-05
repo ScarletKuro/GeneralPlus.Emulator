@@ -2,7 +2,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 
-namespace GeneralPlus.Devices;
+namespace GeneralPlus.Devices.Profiles;
 
 /// <summary>
 /// A validated set of device profiles with unique IDs and ROM fingerprints,

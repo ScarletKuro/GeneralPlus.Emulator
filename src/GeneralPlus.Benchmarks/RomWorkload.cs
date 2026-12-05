@@ -2,6 +2,7 @@
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Benchmarks;
 

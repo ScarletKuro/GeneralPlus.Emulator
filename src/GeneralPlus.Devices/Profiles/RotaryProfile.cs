@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Devices;
+namespace GeneralPlus.Devices.Profiles;
 
 /// <summary>A quadrature crank turned with the left and right direction inputs.</summary>
 public sealed class RotaryProfile

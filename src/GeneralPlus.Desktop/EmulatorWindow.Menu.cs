@@ -2,6 +2,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using GeneralPlus.Core.Storage;
+using GeneralPlus.Devices;
 using BootMode = GeneralPlus.Core.Hardware.BootMode;
 
 namespace GeneralPlus.Desktop;

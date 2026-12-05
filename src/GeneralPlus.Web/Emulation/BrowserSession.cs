@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Web.Interop;
 
 namespace GeneralPlus.Web.Emulation;

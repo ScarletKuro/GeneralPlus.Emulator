@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Text.Json.Serialization;
 using GeneralPlus.Core.Cpu;
-using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Diagnostics.Scenarios;
 using GeneralPlus.Diagnostics.Traces;
 using GeneralPlus.Diagnostics.Traces.Divergence;

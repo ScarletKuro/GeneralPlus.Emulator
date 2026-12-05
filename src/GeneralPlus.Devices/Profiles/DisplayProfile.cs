@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Devices;
+namespace GeneralPlus.Devices.Profiles;
 
 /// <summary>The board's LCD geometry, controller and optional vertical-blank output.</summary>
 public sealed record DisplayProfile

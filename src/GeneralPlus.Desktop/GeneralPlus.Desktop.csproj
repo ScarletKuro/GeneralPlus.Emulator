@@ -20,10 +20,6 @@
     <ProjectReference Include="../GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
   </ItemGroup>
 
-  <ItemGroup Label="Usings">
-    <Using Include="GeneralPlus.Devices" />
-  </ItemGroup>
-
   <ItemGroup Label="Content files">
     <Content Include="../../bindings.json" Link="bindings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
