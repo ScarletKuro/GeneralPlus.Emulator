@@ -176,6 +176,6 @@ and selector input through the desktop and replay the resulting scenarios headle
 
 For optional disassembler parity against the standalone C++ reference, run
 `node scripts/verify-disassembler.cjs PATH_TO_NATIVE_DISASM`. It generates synthetic
-images and compares 583,461 decoded instructions over all base opcodes and three
-extension patterns. Node.js and the native reference are only needed for this optional
+images and compares 702,245 decoded instructions over all base opcodes with three
+extension patterns and every extended instruction. Node.js and the native reference are only needed for this optional
 check. Maintain the C# disassembler directly; normal .NET tool use requires neither.

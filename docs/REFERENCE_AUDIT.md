@@ -55,7 +55,8 @@ taken from the disassembler.
 
 The optional `verify-disassembler.cjs` check compares addresses and text with the
 standalone native disassembler over synthetic images containing every base opcode
-and three extension patterns: 583,461 decoded instructions matched. The managed tests
-also decode every base opcode for those extension values and cover multiword alignment
-and unsigned backward-branch formatting. No vendor firmware or extracted game assets
+with three extension patterns, and the extended prefix with every second word:
+702,245 decoded instructions matched. The managed tests pin a hash of the listing of
+every opcode with four extension pairs at two addresses and of every extended
+instruction, and cover unsigned backward-branch formatting. No vendor firmware or extracted game assets
 are included in these checks.

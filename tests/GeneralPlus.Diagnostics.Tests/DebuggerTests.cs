@@ -267,36 +267,4 @@ public sealed class DebuggerTests
         stepped.RunFrame();
         Assert.Equal(stepped.CreateDiagnosticState(), restored.CreateDiagnosticState());
     }
-
-    [Theory]
-    [InlineData(0xffff, "--", 1)]
-    [InlineData(0x9241, "r1 = 01", 1)]
-    [InlineData(0xf165, "nop", 1)]
-    [InlineData(0x9a98, "reti", 1)]
-    public void DisassemblerDecodesKnownInstructions(int opcode, string text, int length)
-    {
-        DisassembledInstruction decoded = UnspDisassembler.Decode(0x9000, address => address == 0x9000 ? (ushort)opcode : (ushort)0);
-        Assert.Equal(text, decoded.Text);
-        Assert.Equal(length, decoded.Words.Length);
-    }
-
-    [Fact]
-    public void EveryBaseOpcodeCanBeDecodedWithRepresentativeExtensions()
-    {
-        foreach (ushort extension in new ushort[] { 0, 0x1234, 0xffff })
-        {
-            for (int opcode = 0; opcode <= ushort.MaxValue; opcode++)
-            {
-                DisassembledInstruction instruction = UnspDisassembler.Decode(0x9000, address => address == 0x9000 ? (ushort)opcode : extension);
-                Assert.InRange(instruction.Words.Length, 1, 3);
-                Assert.NotEmpty(instruction.Text);
-            }
-        }
-    }
-
-    [Fact]
-    public void BackwardBranchFormattingPreservesUnsignedReferenceAddress()
-    {
-        Assert.Equal("jmp ffffffc2", UnspDisassembler.Decode(0, _ => 0xee7f).Text);
-    }
 }

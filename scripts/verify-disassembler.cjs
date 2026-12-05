@@ -17,15 +17,24 @@ childProcess.execFileSync('dotnet', ['build', 'tool/GeneralPlus.Debug', '-c', 'R
     { cwd: repository, stdio: 'inherit' });
 const boot = path.join(outputDirectory, 'synthetic-boot.bin');
 fs.writeFileSync(boot, Buffer.alloc(8192));
+
+// Images of three-word slots: every base opcode with one extension word, and
+// the extended prefix with every second word.
+const images = [0, 0x1234, 0xffff].map(extension => ({
+    name: `opcodes with extension ${extension.toString(16)}`,
+    slot: index => [index, extension, 0x1234]
+}));
+images.push({ name: 'extended instructions', slot: index => [0xff80, index, 0x1234] });
+
+// The debugger prints "ADDRESS  WORDS(padded to 15) TEXT" per instruction.
+const instructionLine = /^([0-9a-f]{6})  .{15} (.*)$/;
 let checked = 0;
-for (const extension of [0, 0x1234, 0xffff]) {
+for (const [number, { name, slot }] of images.entries()) {
     const image = Buffer.alloc(0x100000, 0xff);
-    for (let opcode = 0; opcode < 65536; opcode++) {
-        image.writeUInt16LE(opcode, opcode * 6);
-        image.writeUInt16LE(extension, opcode * 6 + 2);
-        image.writeUInt16LE(0x1234, opcode * 6 + 4);
+    for (let index = 0; index < 65536; index++) {
+        slot(index).forEach((word, offset) => image.writeUInt16LE(word, index * 6 + offset * 2));
     }
-    const rom = path.join(outputDirectory, `synthetic-opcodes-${extension}.bin`);
+    const rom = path.join(outputDirectory, `synthetic-${number}.bin`);
     fs.writeFileSync(rom, image);
     const output = childProcess.execFileSync(referenceTool, ['9000', '39000', '-', rom, boot],
         { encoding: 'utf8', maxBuffer: 128 * 1024 * 1024 });
@@ -38,29 +47,34 @@ for (const extension of [0, 0x1234, 0xffff]) {
     });
     const commands = [];
     for (let index = 0; index < reference.length; index += 4096) {
-        commands.push(JSON.stringify({ id: index, command: 'disasm',
-            address: '0x' + reference[index].address.toString(16), count: Math.min(4096, reference.length - index) }));
+        commands.push(`disasm 0x${reference[index].address.toString(16)} ${Math.min(4096, reference.length - index)}`);
     }
-    const script = path.join(outputDirectory, 'commands.jsonl');
+    commands.push('quit');
+    const script = path.join(outputDirectory, `commands-${number}.txt`);
     fs.writeFileSync(script, commands.join('\n'));
     const managed = childProcess.execFileSync('dotnet', [
         'tool/GeneralPlus.Debug/bin/Release/net11.0/GeneralPlus.Debug.dll',
         '--rom', rom, '--boot', boot, '--commands', script
     ], { cwd: repository, encoding: 'utf8', maxBuffer: 128 * 1024 * 1024 });
     let index = 0;
-    for (const line of managed.trim().split(/\r?\n/)) {
-        const response = JSON.parse(line);
-        if (!response.ok) {
-            throw new Error(JSON.stringify(response));
+    for (const line of managed.split(/\r?\n/)) {
+        if (line.startsWith('error:')) {
+            throw new Error(line);
         }
-        for (const instruction of response.result) {
-            const expected = reference[index++];
-            if (instruction.address !== expected.address || instruction.text !== expected.text) {
-                throw new Error(JSON.stringify({ extension, expected, actual: instruction }));
-            }
+        const match = instructionLine.exec(line);
+        if (!match) {
+            continue;
+        }
+        const actual = { address: parseInt(match[1], 16), text: match[2] };
+        const expected = reference[index++];
+        if (actual.address !== expected.address || actual.text !== expected.text) {
+            throw new Error(JSON.stringify({ image: name, expected, actual }));
         }
     }
+    if (index !== reference.length) {
+        throw new Error(`${name}: ${index} managed instructions for ${reference.length} native ones`);
+    }
     checked += index;
-    process.stdout.write(`extension ${extension.toString(16)}: ${index} native/managed instructions match\n`);
+    process.stdout.write(`${name}: ${index} native/managed instructions match\n`);
 }
 process.stdout.write(`PASS: ${checked} reference disassemblies\n`);
