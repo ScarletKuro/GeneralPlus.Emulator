@@ -118,9 +118,6 @@ public sealed partial class UnspCpu
     /// <summary>The program counter held in the PC register and the SR code-segment bits.</summary>
     private uint RegisterProgramCounter => ((RegisterAt(REG_SR) & 63) << 16) | RegisterAt(REG_PC);
 
-    /// <summary>Address of the most recently executed instruction.</summary>
-    internal uint InstructionAddress { get; private set; }
-
     /// <summary>Whether instructions are running; bus accesses made now belong to an instruction.</summary>
     internal bool ExecutingInstruction => _executingInstructions;
 
