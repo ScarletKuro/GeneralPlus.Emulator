@@ -23,7 +23,7 @@ public sealed partial class SpiFlash
             throw new InvalidDataException("Flash save length does not match the loaded image.");
         }
         image.CopyTo(_data);
-        ContentsChanged?.Invoke();
+        ContentsChanged?.Invoke(0, _data.Length);
     }
 
     internal void MarkSaved()

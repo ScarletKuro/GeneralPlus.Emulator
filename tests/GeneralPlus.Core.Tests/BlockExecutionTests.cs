@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.Hardware;
 using Xunit;
@@ -47,8 +48,8 @@ public sealed class BlockExecutionTests
         var image = new byte[0x100000];
         Array.Fill(image, (byte)255);
         var flash = new SpiFlash(image);
-        int notifications = 0;
-        flash.ContentsChanged = () => notifications++;
+        var changes = new List<(int Offset, int Length)>();
+        flash.ContentsChanged = (offset, length) => changes.Add((offset, length));
 
         flash.Begin(6);
         flash.Begin(2);
@@ -56,17 +57,57 @@ public sealed class BlockExecutionTests
         flash.Transfer(0x01);
         flash.Transfer(0x23);
         flash.Transfer(0x42);
-        Assert.Equal(1, notifications);
+        Assert.Equal([(0x0123, 1)], changes);
 
         flash.Begin(6);
         flash.Begin(0x20);
         flash.Transfer(0);
         flash.Transfer(0x01);
         flash.Transfer(0x23);
-        Assert.Equal(2, notifications);
+        Assert.Equal((0, 0x1000), changes[^1]);
 
         flash.LoadPersistentImage(image);
-        Assert.Equal(3, notifications);
+        Assert.Equal((0, 0x100000), changes[^1]);
+    }
+
+    /// <summary>
+    /// Games save to flash while running. A write to a sector no decoded block
+    /// holds code from keeps the blocks; a write to a sector one does discards
+    /// them, so the next run decodes the changed code.
+    /// </summary>
+    [Fact]
+    public void OnlyFlashWritesToDecodedCodeDiscardBlocks()
+    {
+        var memory = new ushort[0x400000];
+        var flash = new byte[0x100000];
+        var cpu = new UnspCpu(new CodePatchingBus(memory));
+        cpu.MapDirectMemory(memory, flash);
+        memory[0x8fff] = 0x9000;
+        // 0x9000 (flash offset 0): r2 += 1, then r3 += 1 to fill the block.
+        BinaryPrimitives.WriteUInt16LittleEndian(flash, 0x0441);
+        for (int word = 1; word < 40; word++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(flash.AsSpan(word * 2), 0x0641);
+        }
+        uint RunFromReset()
+        {
+            cpu.Reset();
+            // Enough for a whole block to start; r2 changes only at its first instruction.
+            cpu.PendingCycles = 0;
+            cpu.EventCycleBudget = 400;
+            cpu.BeginExecution();
+            cpu.Run(new BudgetHost(cpu), observeLoops: false);
+            cpu.EndExecution();
+            return cpu.State.Registers[2];
+        }
+
+        Assert.Equal(1u, RunFromReset());
+        // Change the code to r2 += 2 behind the decoder's back.
+        BinaryPrimitives.WriteUInt16LittleEndian(flash, 0x0442);
+        cpu.OnFlashChanged(0x5000, 1);
+        Assert.Equal(1u, RunFromReset());
+        cpu.OnFlashChanged(0x0000, 1);
+        Assert.Equal(2u, RunFromReset());
     }
 
     [Fact]

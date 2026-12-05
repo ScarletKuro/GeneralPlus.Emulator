@@ -55,6 +55,12 @@ public sealed partial class UnspCpu
     private readonly DecodedBlock?[] _blockCache = new DecodedBlock?[BlockCacheSets];
     private readonly DecodedBlock?[] _olderBlocks = new DecodedBlock?[BlockCacheSets];
 
+    // The 4 KB flash sectors decoded blocks hold code from. Games save to
+    // flash while running, one byte per program command; only writes to
+    // these sectors can change decoded code.
+    private const int FlashSectorShift = 12;
+    private bool[] _decodedFlashSectors = [];
+
     // Scratch space for decoding: the instructions so far, and the return
     // addresses of the calls followed, innermost last. Games keep decoding
     // a few blocks a frame again after cache conflicts.
@@ -79,8 +85,31 @@ public sealed partial class UnspCpu
     {
         Array.Clear(_blockCache);
         Array.Clear(_olderBlocks);
+        Array.Clear(_decodedFlashSectors);
         _busAccess = true;
         _leaveBlock = true;
+    }
+
+    /// <summary>Flash bytes changed: forget decoded blocks if any holds code from their sectors.</summary>
+    /// <param name="offset">Byte offset of the first changed byte in the flash image.</param>
+    /// <param name="length">Number of bytes changed.</param>
+    internal void OnFlashChanged(int offset, int length)
+    {
+        int last = Math.Min((offset + length - 1) >> FlashSectorShift, _decodedFlashSectors.Length - 1);
+        for (int sector = offset >> FlashSectorShift; sector <= last; sector++)
+        {
+            if (_decodedFlashSectors[sector])
+            {
+                InvalidateDecodedBlocks();
+                return;
+            }
+        }
+    }
+
+    /// <summary>Marks the flash sector holding an instruction word decoded into a block.</summary>
+    private void MarkDecodedFlashWord(uint address)
+    {
+        _decodedFlashSectors[(int)((((address - FlashWindowStart) * 2) & _directFlashMask) >> FlashSectorShift)] = true;
     }
 
     /// <summary>Whether a pending interrupt would be accepted after the next instruction.</summary>
@@ -178,6 +207,11 @@ public sealed partial class UnspCpu
             if (pc + (uint)words > regionEnd)
             {
                 break;
+            }
+            if (regionStart == FlashWindowStart)
+            {
+                MarkDecodedFlashWord(pc);
+                MarkDecodedFlashWord(pc + (uint)words - 1);
             }
             if (instruction.Kind is BlockInstructionKind.AluImmediate16 or BlockInstructionKind.AluDirect16
                 or BlockInstructionKind.AluStoreDirect16)

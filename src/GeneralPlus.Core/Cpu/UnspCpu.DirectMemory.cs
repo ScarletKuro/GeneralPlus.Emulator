@@ -50,6 +50,7 @@ public sealed partial class UnspCpu
         _directRam = ram;
         _directFlash = flash.Length == 0 ? null : flash;
         _directFlashMask = (uint)flash.Length - 1;
+        _decodedFlashSectors = new bool[Math.Max(flash.Length >> FlashSectorShift, 1)];
     }
 
     /// <summary>
