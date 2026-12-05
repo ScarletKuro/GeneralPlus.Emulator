@@ -166,6 +166,41 @@ baseline for first-frame diagnostics. Replay timing excludes snapshot and hashin
 work, but for speed comparisons run without detailed diagnostics, as
 `scripts/compare-speed.ps1` does.
 
+## BenchmarkDotNet benchmarks
+
+All benchmarks use BenchmarkDotNet's generated process, warm-up, sampling and
+statistical reports, with `MemoryDiagnoser` for allocations and GC collections.
+Use the standard BenchmarkDotNet CLI: `--list flat` lists benchmarks, `--job short`
+selects a shorter measurement job, and `--artifacts artifacts/benchmarks` chooses
+the report directory. The default directory is `BenchmarkDotNet.Artifacts/`.
+`--job Dry` checks discovery, generated builds, setup and execution; its timing
+results should not be used to judge optimizations.
+
+The project uses BenchmarkDotNet 0.16.0-preview.2 for native .NET 11 support;
+0.15.8 does not recognize this repository's runtime. The runner uses the default
+toolchain and validators, with no custom timing or SDK selection.
+
+Run the existing synthetic and ROM benchmarks in Release without a debugger:
+
+```powershell
+dotnet run --project src/GeneralPlus.Benchmarks -c Release -- --filter '*SyntheticBenchmarks*'
+
+$env:GENERALPLUS_BENCHMARK_ROM = 'D:\Games\game.bin'
+dotnet run --project src/GeneralPlus.Benchmarks -c Release -- --filter '*RomBenchmarks*'
+```
+
+For ROM benchmarks, optionally set `GENERALPLUS_BENCHMARK_BOOT` for reference-BIOS
+mode and `GENERALPLUS_BENCHMARK_SAVE` to resume a save. Leave these variables unset
+for independent boot without a save. Saves are copied and never modified.
+Each operation emulates `Seconds` (currently four) from a freshly constructed
+machine. `IterationSetup` resets the machine and loads images outside timing;
+BenchmarkDotNet uses one invocation per iteration for these macrobenchmarks.
+Reported time and allocations are per operation, not per emulated second.
+
+See BenchmarkDotNet's [getting-started guide](https://benchmarkdotnet.org/articles/guides/getting-started.html)
+and [setup/cleanup documentation](https://benchmarkdotnet.org/articles/features/setup-and-cleanup.html)
+for the measurement lifecycle.
+
 ## Verification
 
 `scripts/verify.ps1` builds the solution, runs core tests, diagnostics/tool tests and

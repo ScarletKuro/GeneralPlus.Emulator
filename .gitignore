@@ -45,6 +45,8 @@ artifacts/
 build*/
 publish/
 TestResults/
+BenchmarkDotNet.Artifacts/
+.bdn/
 Thumbs.db
 .DS_Store
 
