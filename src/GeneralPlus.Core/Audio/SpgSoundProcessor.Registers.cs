@@ -93,11 +93,6 @@ public sealed partial class SpgSoundProcessor
         return IsSet(m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS] & (1 << channel));
     }
 
-    private bool get_manual_envelope_enable(int channel)
-    {
-        return IsSet(m_audio_ctrl_regs[AUDIO_CHANNEL_ENV_MODE] & (1 << channel));
-    }
-
     private ushort get_vol_sel()
     {
         return (ushort)((m_audio_ctrl_regs[AUDIO_CONTROL] & AUDIO_CONTROL_VOLSEL_MASK) >> AUDIO_CONTROL_VOLSEL_SHIFT);

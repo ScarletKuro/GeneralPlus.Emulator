@@ -202,9 +202,8 @@ public sealed partial class UnspCpu
         }
     }
 
-    private void standard_irq_callback(int line, uint pc)
+    private void standard_irq_callback(int line)
     {
-        // C++ accepts this PC argument but deliberately ignores it as well.
         InterruptAcknowledged?.Invoke(line);
     }
 
@@ -270,18 +269,6 @@ public sealed partial class UnspCpu
         throw new NotSupportedException($"Unsupported opcode {op:x4} at word PC {RegisterProgramCounter - 1:x6}");
     }
 
-    private void unimplemented_opcode(ushort op, ushort extra)
-    {
-        // Extra instruction words are also ignored by the native diagnostic overloads.
-        unimplemented_opcode(op);
-    }
-
-    private void unimplemented_opcode(ushort op, ushort extra, ushort extra2)
-    {
-        // Preserve the native overload's signature and primary-opcode diagnostic.
-        unimplemented_opcode(op);
-    }
-
     // Flags are computed arithmetically: ALU results vary between iterations,
     // so conditional updates would mispredict on most instructions.
     private void update_nzsc(uint value, ushort r0, ushort r1)
@@ -325,7 +312,7 @@ public sealed partial class UnspCpu
             return;
         }
 
-        standard_irq_callback(UNSP_FIQ_LINE, RegisterAt(REG_PC));
+        standard_irq_callback(UNSP_FIQ_LINE);
         _interruptCycles += 4;
         ClearPipeline();
         State.Fiq = 1;
@@ -344,7 +331,7 @@ public sealed partial class UnspCpu
             return;
         }
 
-        standard_irq_callback(UNSP_IRQ0_LINE + line, RegisterAt(REG_PC));
+        standard_irq_callback(UNSP_IRQ0_LINE + line);
         _interruptCycles += State.NestedInterrupts != 0 ? 5 : 4;
         ClearPipeline();
         State.Irq = 1;
@@ -1384,7 +1371,7 @@ public sealed partial class UnspCpu
                     if (aluop == 0xd)
                     {
                         // store is invalid?
-                        unimplemented_opcode(op, ximm, imm16_2);
+                        unimplemented_opcode(op);
                     }
 
                     bool write = do_basic_alu_ops(aluop, ref lres, b, imm16_2, storeaddr, (ra != 7));
@@ -1559,7 +1546,7 @@ public sealed partial class UnspCpu
                     if (aluop == 0xd)
                     {
                         // store is invalid?
-                        unimplemented_opcode(op, ximm);
+                        unimplemented_opcode(op);
                     }
 
                     bool write = do_basic_alu_ops(aluop, ref lres, b, c, storeaddr, true);
@@ -1637,7 +1624,7 @@ public sealed partial class UnspCpu
         }
 
         // illegal?
-        unimplemented_opcode(op, ximm);
+        unimplemented_opcode(op);
         return;
     }
 
@@ -1882,9 +1869,8 @@ public sealed partial class UnspCpu
         unimplemented_opcode(op);
     }
 
-    private void execute_divq(ushort op)
+    private void execute_divq()
     {
-        // The native division step uses register state rather than the opcode argument.
         if (State.DivisionBit == uint.MaxValue)
         {
             State.DivisionBit = 15;
@@ -2133,7 +2119,7 @@ public sealed partial class UnspCpu
             case 0xfb7b:
             case 0xfd7b:
             case 0xff7b:
-                execute_divq(op);
+                execute_divq();
                 return;
 
             case 0xf164:

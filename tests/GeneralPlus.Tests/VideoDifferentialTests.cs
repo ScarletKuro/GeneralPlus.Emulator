@@ -144,7 +144,7 @@ static class VideoDifferentialTests
             else
             {
                 video.DrawSprites((flags & 1) != 0, (flags & 4) != 0 ? 2 : 1,
-                    memory[0x703a], (flags & 2) != 0, ClipRectangle.Handheld, scanline,
+                    memory[0x703a], (flags & 2) != 0, scanline,
                     priority, 0x10000, machine.Bus.Palette, machine.Bus.Sprites);
             }
         }

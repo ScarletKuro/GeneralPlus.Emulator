@@ -20,7 +20,7 @@ Sources, in the order this project trusts them: the GPL95101UA datasheet and `GP
 | Display timing | Provisional | Firmware runs and polls blanking correctly | 30 Hz frame and a blank over the final 10% of the frame are provisional; TFT pixel-clock and porch registers are not decoded |
 | PPU rendering | MAME SPG2xx/GPL951xx renderer | C++ video fixture (446 scenes and scanlines, RGB555 tables); traces hash frames | — |
 | External I80 LCD | MAME `unknown_bftetris_lcdc` | Arcade board runs | — |
-| Sound processor | MAME SPG2xx audio | C++ sound fixture; traces hash audio | ADPCM36 coefficients partly provisional; A1800 decoding not implemented |
+| Sound processor | MAME SPG2xx audio | C++ sound fixture; traces hash audio | ADPCM36 coefficients partly provisional; A1800 decoding not implemented; compressor, equalizer, saturation, soft channels, pitch bend and envelope IRQs not modelled (nor in MAME; see [provenance](REFERENCE_AUDIT.md)) |
 | DAC and FIFOs | MAME | Traces hash audio | — |
 | RTC | Firmware behaviour, MAME | Persistence, resume and activity tests | — |
 | SPI flash and controller | MAME, flash datasheets | Save and persistence tests | SPI clock selection (`P_PLL_Sel` bits 13-9) and exact transfer timing are not modelled |

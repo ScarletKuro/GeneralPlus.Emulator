@@ -25,7 +25,6 @@ public sealed partial class VideoRenderer
     /// <param name="extendedMode">Palette bank mode; 2 ignores the bank bit of <paramref name="paletteBank"/>.</param>
     /// <param name="paletteBank">Palette bank register; bit 0 offsets sprite colors by 0x100 entries.</param>
     /// <param name="highResolution">Use the 640x512 sprite coordinate space instead of 320x256.</param>
-    /// <param name="clip">Visible area; unused, as in the reference renderer.</param>
     /// <param name="scanline">Screen line being drawn.</param>
     /// <param name="priority">Priority level, 0 to 3, whose sprites are drawn.</param>
     /// <param name="graphics">Word address of the sprite graphics segment.</param>
@@ -36,15 +35,12 @@ public sealed partial class VideoRenderer
         int extendedMode,
         uint paletteBank,
         bool highResolution,
-        ClipRectangle clip,
         uint scanline,
         int priority,
         uint graphics,
         ReadOnlySpan<ushort> palette,
         ReadOnlySpan<ushort> sprites)
     {
-        // The reference forwards cliprect into its tile-strip routine, where
-        // it is unused. Keep the public argument without inventing clipping.
         int limit = SpriteLimit();
         for (int index = 0; index < limit; index++)
         {

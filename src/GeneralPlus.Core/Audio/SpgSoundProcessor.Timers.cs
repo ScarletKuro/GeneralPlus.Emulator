@@ -14,7 +14,7 @@ public sealed partial class SpgSoundProcessor
             timer.Remaining += timer.Period;
             if (channel < 0)
             {
-                audio_beat_tick(0);
+                audio_beat_tick();
             }
             else
             {
@@ -61,9 +61,8 @@ public sealed partial class SpgSoundProcessor
         }
     }
 
-    private void audio_beat_tick(int param)
+    private void audio_beat_tick()
     {
-        // The reference timer callback retains an unused parameter too.
         if (m_audio_curr_beat_base_count > 0)
         {
             m_audio_curr_beat_base_count--;

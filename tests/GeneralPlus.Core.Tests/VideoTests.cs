@@ -112,7 +112,7 @@ public sealed class VideoTests
             video.BeginLine(clip);
             for (int layer = 0; layer < 4; layer++)
             {
-                video.DrawSprites(false, 1, 0, false, clip, y, layer, 0, palette, sprites);
+                video.DrawSprites(false, 1, 0, false, y, layer, 0, palette, sprites);
             }
             video.ApplyPalette(expected.AsSpan((int)y * 128, 128), clip);
         }

@@ -4,7 +4,9 @@ For what each subsystem rests on and what remains unverified, see [hardware mode
 
 The managed core was ported against a standalone C++ implementation derived from MAME. Source headers retain the original component attribution; full applicable notices are in `THIRD_PARTY_NOTICES.md`. Original C++ filenames in source comments record provenance and are not build dependencies. MAME reference revision: `ef4b85092f1b3709ddca0ee74ce5cc5de5d2793e`.
 
-Reference-derived helpers and arguments that were inactive in C++ are retained where appropriate. Future removals should check their original contracts rather than assuming an unused managed argument is a missing port.
+Reference-derived members and arguments are kept only where the standalone C++ uses them for behaviour; those unused there, or used only by its discarded debug logging, are removed. Before removing one, check its C++ use: an active call path that the managed code lacks is a missing port, not dead code.
+
+The sound processor stores and reads back several register fields that neither the C++ reference nor MAME acts on, so they are not modelled: output saturation, soft channels, the compressor and its control register, the equalizer enable, cut-offs and gains, the control register's no-high, FOF and init bits, soft and FIFO-threshold IRQs, attack and release times, per-channel phase control (pitch-bend offset, sign and time step), envelope IRQ address and enable, the envelope repeat-period bit and the ADPCM36 point number. Their field masks were removed with the other unused reference members; the register map in MAME's `spg2xx_audio.h` documents them.
 
 The independent SPI/XIP bootstrap is separately written host code. It reads a documented image header and enters the cartridge's startup routine. It embeds neither a vendor BIOS implementation nor a captured machine-state handoff. A boot-image fingerprint is retained solely for native checkpoint identity compatibility.
 
