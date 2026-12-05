@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Security.Cryptography;
 using System.Text;
+using GeneralPlus.Diagnostics.Disassembly;
 using Xunit;
 
 namespace GeneralPlus.Diagnostics.Tests;

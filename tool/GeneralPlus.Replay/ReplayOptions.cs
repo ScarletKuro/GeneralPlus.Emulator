@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Globalization;
-using GeneralPlus.Diagnostics;
+using GeneralPlus.Diagnostics.Scenarios;
 
 namespace GeneralPlus.Replay;
 

@@ -8,7 +8,7 @@ Reference MAME revision: ef4b85092f1b3709ddca0ee74ce5cc5de5d2793e. Per-file lice
 
 The µ'nSP CPU interpreter and disassembly code is GPL-2.0-or-later, copyright Segher Boessenkool, Ryan Holtz, and David Haywood. The complete GPL version 2 text is in `LICENSE`. This project is distributed under GPL-2.0-or-later.
 
-`src/GeneralPlus.Diagnostics/UnspDisassembler.cs` is an altered managed adaptation
+`src/GeneralPlus.Diagnostics/Disassembly/UnspDisassembler*.cs` are an altered managed adaptation
 of the retained MAME `unspdasm*.cpp` files at the revision above, copyright Segher
 Boessenkool and David Haywood, under GPL-2.0-or-later.
 

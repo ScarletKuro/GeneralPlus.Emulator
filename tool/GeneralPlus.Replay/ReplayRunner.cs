@@ -6,6 +6,9 @@ using GeneralPlus.Core.Hardware;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Diagnostics;
+using GeneralPlus.Diagnostics.Scenarios;
+using GeneralPlus.Diagnostics.Traces;
+using GeneralPlus.Diagnostics.Traces.Divergence;
 
 namespace GeneralPlus.Replay;
 

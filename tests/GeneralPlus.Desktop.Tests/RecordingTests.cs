@@ -4,6 +4,8 @@ using System.Reflection;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Diagnostics;
+using GeneralPlus.Diagnostics.Scenarios;
+using GeneralPlus.Diagnostics.Traces;
 
 namespace GeneralPlus.Desktop.Tests;
 

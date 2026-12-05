@@ -4,6 +4,8 @@ using GeneralPlus.Core.Hardware;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Diagnostics;
+using GeneralPlus.Diagnostics.Debugging;
+using GeneralPlus.Diagnostics.Scenarios;
 
 namespace GeneralPlus.Debug;
 

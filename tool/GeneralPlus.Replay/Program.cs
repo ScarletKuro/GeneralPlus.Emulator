@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Diagnostics;
+using GeneralPlus.Diagnostics.Traces;
 
 namespace GeneralPlus.Replay;
 

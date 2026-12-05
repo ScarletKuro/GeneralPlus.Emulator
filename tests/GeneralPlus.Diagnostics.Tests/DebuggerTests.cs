@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Devices;
+using GeneralPlus.Diagnostics.Debugging;
+using GeneralPlus.Diagnostics.Scenarios;
 using Xunit;
 
 namespace GeneralPlus.Diagnostics.Tests;

@@ -1,0 +1,289 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Hardware;
+using GeneralPlus.Devices;
+using GeneralPlus.Diagnostics.Disassembly;
+using GeneralPlus.Diagnostics.Scenarios;
+using GeneralPlus.Diagnostics.Traces;
+
+namespace GeneralPlus.Diagnostics.Debugging;
+
+/// <summary>A bounded, persistent guest debugger. Every step uses the machine scheduler.</summary>
+public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
+{
+    public Gpl951xx Machine { get; } = machine;
+    public DeviceInputs Inputs { get; } = new(machine, controls);
+    public HashSet<uint> Breakpoints { get; } = [];
+    public List<MemoryWatchpoint> Watchpoints { get; } = [];
+    // Calls in progress, innermost on top: each call's return address and
+    // the stack pointer just after it pushed its return frame.
+    private readonly Stack<(uint ReturnAddress, uint StackPointer)> _calls = new();
+    // Addresses of the last instructions stepped, oldest overwritten first;
+    // decoded only at a stop, since decoding every step dominates its cost.
+    private readonly uint[] _recent = new uint[16];
+    private long _recentCount;
+    private bool _faulted;
+
+    /// <summary>Runs up to <paramref name="maximumSteps"/> scheduler steps, stopping at a breakpoint or watchpoint.</summary>
+    public DebugStop Run(int maximumSteps, bool stopAtBreakpoints = true)
+    {
+        if (maximumSteps is < 1 or > 10000000)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maximumSteps), "Use 1 through 10000000 scheduler steps per command.");
+        }
+        return RunCore(maximumSteps, stopAtBreakpoints, ulong.MaxValue);
+    }
+
+    /// <summary>Runs to the frame boundary <paramref name="frames"/> frames ahead, unless a breakpoint or watchpoint stops it first.</summary>
+    /// <remarks>
+    /// With nothing to stop at, frames run at full speed instead of being
+    /// stepped; the calls and instructions they made are then unknown, so the
+    /// call stack and history start afresh.
+    /// </remarks>
+    public DebugStop RunFrames(int frames, bool stopAtBreakpoints = true)
+    {
+        if (frames is < 1 or > 1000)
+        {
+            throw new ArgumentOutOfRangeException(nameof(frames), "Use 1 through 1000 frames per command.");
+        }
+        ulong target = Machine.Frames + (ulong)frames;
+        if (Watchpoints.Count > 0 || (stopAtBreakpoints && Breakpoints.Count > 0))
+        {
+            return RunCore(long.MaxValue, stopAtBreakpoints, target);
+        }
+        EnsureRunnable();
+        ulong instructions = Machine.Instructions;
+        try
+        {
+            while (Machine.Frames < target)
+            {
+                Machine.RunFrame();
+            }
+        }
+        catch
+        {
+            _faulted = true;
+            throw;
+        }
+        _calls.Clear();
+        _recentCount = 0;
+        return new("frames", 0, Machine.Cpu.ProgramCounter, Machine.Instructions, Machine.Cycles, Machine.Frames, null, [], []);
+    }
+
+    /// <summary>
+    /// Plays a scenario's inputs from the current state, frame by frame as
+    /// <see cref="RunFrames"/> runs them, until it ends or a breakpoint or
+    /// watchpoint stops it. Its initial save, profile and assertions are not used.
+    /// </summary>
+    public DebugPlayed Play(ReplayScenario scenario)
+    {
+        var playback = new ScenarioPlayback(scenario, Inputs);
+        long steps = 0;
+        DebugStop? stop = null;
+        for (int frame = 0; frame < scenario.Frames; frame++)
+        {
+            playback.BeforeFrame(frame);
+            stop = RunFrames(1);
+            steps += stop.Steps;
+            if (stop.Reason != "frames")
+            {
+                return new DebugPlayed(frame, scenario.Frames, stop with { Steps = steps });
+            }
+        }
+        stop ??= new("frames", 0, Machine.Cpu.ProgramCounter, Machine.Instructions, Machine.Cycles, Machine.Frames, null, [], CallStack());
+        return new DebugPlayed(scenario.Frames, scenario.Frames, stop with { Steps = steps });
+    }
+
+    /// <summary>
+    /// Runs until the watchpoints have been hit <paramref name="count"/> times,
+    /// recording each hit with its frame and call stack; a breakpoint or
+    /// <paramref name="maximumSteps"/> ends it early.
+    /// </summary>
+    public DebugHits CollectHits(int count, long maximumSteps)
+    {
+        if (Watchpoints.Count == 0)
+        {
+            throw new InvalidOperationException("Collecting hits needs a watchpoint.");
+        }
+        if (count is < 1 or > 10000 || maximumSteps is < 1 or > 1000000000)
+        {
+            throw new ArgumentOutOfRangeException(nameof(count), "Use 1 through 10000 hits within 1 through 1000000000 steps.");
+        }
+        var hits = new List<DebugHit>();
+        long steps = 0;
+        string reason = "limit";
+        while (hits.Count < count && steps < maximumSteps)
+        {
+            DebugStop stop = RunCore(maximumSteps - steps, stopAtBreakpoints: true, ulong.MaxValue);
+            steps += stop.Steps;
+            if (stop.Reason != "watchpoint")
+            {
+                reason = stop.Reason;
+                break;
+            }
+            hits.Add(new DebugHit(stop.Frame, stop.Access!, stop.CallStack));
+        }
+        return new DebugHits(hits.Count == count ? "count" : reason, steps, hits.ToArray());
+    }
+
+    private DebugStop RunCore(long maximumSteps, bool stopAtBreakpoints, ulong frameTarget)
+    {
+        EnsureRunnable();
+        foreach (MemoryWatchpoint point in Watchpoints)
+        {
+            point.Validate();
+        }
+        HardwareEvent? hit = null;
+        uint instructionPc = Machine.Cpu.ProgramCounter;
+        // Checked on every CPU access: a plain loop over a fixed array allocates nothing.
+        MemoryWatchpoint[] watchpoints = Watchpoints.ToArray();
+        using IDisposable observation = Machine.Cpu.ObserveMemoryAccesses((address, value, write) =>
+        {
+            if (hit is not null)
+            {
+                return;
+            }
+            foreach (MemoryWatchpoint point in watchpoints)
+            {
+                if (point.Matches(address, value, write))
+                {
+                    hit = new HardwareEvent(Machine.Cycles, instructionPc, address, value, write);
+                    return;
+                }
+            }
+        });
+        long steps = 0;
+        string reason = "limit";
+        while (steps < maximumSteps)
+        {
+            if (stopAtBreakpoints && Breakpoints.Contains(Machine.Cpu.ProgramCounter))
+            {
+                reason = "breakpoint";
+                break;
+            }
+            instructionPc = Machine.Cpu.ProgramCounter;
+            bool executing = !Machine.Sleeping && !Machine.Waiting;
+            if (executing)
+            {
+                _recent[_recentCount++ % _recent.Length] = instructionPc;
+            }
+            int callLength = executing ? CallLength(Machine.Bus.Peek(instructionPc)) : 0;
+            uint stackPointer = StackPointer;
+            try
+            {
+                Machine.StepInstruction();
+            }
+            catch
+            {
+                _faulted = true;
+                throw;
+            }
+            TrackCalls(callLength, instructionPc, stackPointer);
+            steps++;
+            if (hit is not null)
+            {
+                reason = "watchpoint";
+                break;
+            }
+            if (Machine.Frames >= frameTarget)
+            {
+                reason = "frames";
+                break;
+            }
+        }
+        return new(reason, steps, Machine.Cpu.ProgramCounter, Machine.Instructions, Machine.Cycles, Machine.Frames, hit,
+            RecentInstructions(), CallStack());
+    }
+
+    /// <summary>The last instructions stepped, oldest first, decoded from memory as it is now.</summary>
+    private DisassembledInstruction[] RecentInstructions()
+    {
+        int count = (int)Math.Min(_recentCount, _recent.Length);
+        var result = new DisassembledInstruction[count];
+        for (int index = 0; index < count; index++)
+        {
+            uint address = _recent[(_recentCount - count + index) % _recent.Length];
+            result[index] = UnspDisassembler.Decode(address, Machine.Bus.Peek);
+        }
+        return result;
+    }
+
+    public DisassembledInstruction[] Disassemble(uint address, int count)
+    {
+        if (count is < 1 or > 4096)
+        {
+            throw new ArgumentOutOfRangeException(nameof(count));
+        }
+        var result = new DisassembledInstruction[count];
+        for (int index = 0; index < count; index++)
+        {
+            result[index] = UnspDisassembler.Decode(address, Machine.Bus.Peek);
+            address = (address + (uint)result[index].Words.Length) & MemoryBus.AddressMask;
+        }
+        return result;
+    }
+
+    public ushort[] ReadMemory(uint address, int count)
+    {
+        if (count is < 1 or > 4096 || address > MemoryBus.AddressMask || (uint)count > 0x400000 - address)
+        {
+            throw new ArgumentOutOfRangeException(nameof(count));
+        }
+        return Enumerable.Range(0, count).Select(index => Machine.Bus.Peek(address + (uint)index)).ToArray();
+    }
+
+    /// <summary>
+    /// Return addresses of the calls in progress, innermost first, as stepped
+    /// by this session: calls made before it started stepping are not known.
+    /// </summary>
+    /// <remarks>
+    /// Compiled firmware routes most work through shared helpers, so a stop
+    /// inside one means little without its callers. Tracking the calls the
+    /// session steps is exact, where scanning the stack would also report the
+    /// stale frames compiled code leaves in its reserved argument space.
+    /// </remarks>
+    public uint[] CallStack()
+    {
+        return _calls.Select(frame => frame.ReturnAddress).ToArray();
+    }
+
+    private void EnsureRunnable()
+    {
+        if (_faulted)
+        {
+            throw new InvalidOperationException("Execution previously failed; inspect this machine and open a fresh debugger session to run again.");
+        }
+    }
+
+    private uint StackPointer => Machine.Cpu.State.Registers[0];
+
+    /// <summary>
+    /// The length in words of a call instruction, or 0 for any other: CALL with
+    /// a 22-bit target is two words, CALL MR (target in R3 and R4) one. Both push
+    /// a two-word return frame, PC then SR.
+    /// </summary>
+    private static int CallLength(ushort opcode)
+    {
+        if ((opcode & 0xf3c0) == 0xf040)
+        {
+            return 2;
+        }
+        return (opcode & 0xf1e7) == 0xf161 ? 1 : 0;
+    }
+
+    /// <summary>
+    /// Records a stepped call, then forgets calls whose return frame the
+    /// stack pointer has risen above: returned, or unwound by a RETI or by
+    /// stack adjustment.
+    /// </summary>
+    private void TrackCalls(int callLength, uint instruction, uint stackPointerBefore)
+    {
+        if (callLength > 0)
+        {
+            _calls.Push(((instruction + (uint)callLength) & MemoryBus.AddressMask, (stackPointerBefore - 2) & 0xffff));
+        }
+        while (_calls.Count > 0 && StackPointer > _calls.Peek().StackPointer)
+        {
+            _calls.Pop();
+        }
+    }
+}

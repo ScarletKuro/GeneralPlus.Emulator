@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Text;
 using GeneralPlus.Diagnostics;
+using GeneralPlus.Diagnostics.Traces;
 
 namespace GeneralPlus.Replay;
 

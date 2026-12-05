@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Devices;
+using GeneralPlus.Diagnostics.Traces;
 
 namespace GeneralPlus.Diagnostics.Tests;
 

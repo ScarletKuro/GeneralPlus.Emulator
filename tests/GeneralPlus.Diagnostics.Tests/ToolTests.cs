@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
 using System.Text.Json;
+using GeneralPlus.Diagnostics.Scenarios;
+using GeneralPlus.Diagnostics.Traces;
 using Xunit;
 
 namespace GeneralPlus.Diagnostics.Tests;

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Diagnostics.Traces;
+using GeneralPlus.Diagnostics.Traces.Divergence;
 using Xunit;
 
 namespace GeneralPlus.Diagnostics.Tests;

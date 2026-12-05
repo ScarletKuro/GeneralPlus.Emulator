@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Devices;
+using GeneralPlus.Diagnostics.Traces;
 
 namespace GeneralPlus.Diagnostics;
 

@@ -2,7 +2,9 @@
 using System.Globalization;
 using System.Text;
 using GeneralPlus.Core.Hardware;
-using GeneralPlus.Diagnostics;
+using GeneralPlus.Diagnostics.Debugging;
+using GeneralPlus.Diagnostics.Disassembly;
+using GeneralPlus.Diagnostics.Traces;
 
 namespace GeneralPlus.Debug;
 

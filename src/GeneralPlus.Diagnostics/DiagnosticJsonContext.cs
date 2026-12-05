@@ -2,6 +2,9 @@
 using System.Text.Json.Serialization;
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Devices;
+using GeneralPlus.Diagnostics.Scenarios;
+using GeneralPlus.Diagnostics.Traces;
+using GeneralPlus.Diagnostics.Traces.Divergence;
 
 namespace GeneralPlus.Diagnostics;
 

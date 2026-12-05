@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Diagnostics;
+using GeneralPlus.Diagnostics.Scenarios;
+using GeneralPlus.Diagnostics.Traces;
 using BootMode = GeneralPlus.Core.Hardware.BootMode;
 
 namespace GeneralPlus.Desktop;
