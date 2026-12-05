@@ -110,6 +110,47 @@ public sealed class BlockExecutionTests
         Assert.Equal(2u, RunFromReset());
     }
 
+    /// <summary>
+    /// Code that cannot start a block is cached as an empty block. Programming
+    /// block-eligible code there must discard that entry too, or the new code
+    /// would stay on the interpreter.
+    /// </summary>
+    [Fact]
+    public void FlashWritesReplaceACachedEmptyBlock()
+    {
+        var memory = new ushort[0x400000];
+        var flash = new byte[0x100000];
+        var cpu = new UnspCpu(new CodePatchingBus(memory));
+        cpu.MapDirectMemory(memory, flash);
+        memory[0x8fff] = 0x9000;
+        // The whole first sector: int off, which no block holds, so no
+        // block marks the sector.
+        BinaryPrimitives.WriteUInt16LittleEndian(flash, 0xf140);
+        for (int word = 1; word < 0x800; word++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(flash.AsSpan(word * 2), 0xf140);
+        }
+        uint RunFromReset()
+        {
+            cpu.Reset();
+            cpu.PendingCycles = 0;
+            cpu.EventCycleBudget = 400;
+            cpu.BeginExecution();
+            cpu.Run(new BudgetHost(cpu), observeLoops: false);
+            cpu.EndExecution();
+            return cpu.State.Registers[2];
+        }
+
+        Assert.Equal(0u, RunFromReset());
+        // Program r2 += 1 there; the empty entry must go.
+        BinaryPrimitives.WriteUInt16LittleEndian(flash, 0x0441);
+        cpu.OnFlashChanged(0x0000, 1);
+        Assert.Equal(1u, RunFromReset());
+        // A stale result proves the new code now runs as a block.
+        BinaryPrimitives.WriteUInt16LittleEndian(flash, 0x0442);
+        Assert.Equal(1u, RunFromReset());
+    }
+
     [Fact]
     public void TheMachineInvalidatesDecodedBlocksOnFlashChanges()
     {

@@ -187,13 +187,24 @@ public sealed partial class UnspCpu
         instructions.Clear();
         returns.Clear();
         uint pc = start;
+        // Every word inspected decides the cached result, an empty block or
+        // where a block ends included, so a change to its sector discards it.
+        bool fromFlash = regionStart == FlashWindowStart;
         while (instructions.Count < MaximumBlockLength && pc - regionStart < regionEnd - regionStart)
         {
             ushort op = ReadMemory(pc);
+            if (fromFlash)
+            {
+                MarkDecodedFlashWord(pc);
+            }
             DecodedInstruction instruction;
             int words;
             if (op == 0xff80)
             {
+                if (fromFlash && pc + 1 < regionEnd)
+                {
+                    MarkDecodedFlashWord(pc + 1);
+                }
                 if (pc + 1 >= regionEnd || !TryDecodeExtendedBlockInstruction(ReadMemory(pc + 1), out instruction))
                 {
                     break;
@@ -208,9 +219,8 @@ public sealed partial class UnspCpu
             {
                 break;
             }
-            if (regionStart == FlashWindowStart)
+            if (fromFlash)
             {
-                MarkDecodedFlashWord(pc);
                 MarkDecodedFlashWord(pc + (uint)words - 1);
             }
             if (instruction.Kind is BlockInstructionKind.AluImmediate16 or BlockInstructionKind.AluDirect16
