@@ -47,11 +47,13 @@ SH3001 identity, register layout and scale behavior are independently implemente
 ## Managed disassembler
 
 The diagnostics disassembler adapts the retained MAME `unspdasm*.cpp` reference at
-revision `ef4b85092f1b3709ddca0ee74ce5cc5de5d2793e`. The native 1.0/1.2/2.0 inheritance
-is flattened into static helpers for 2.0; base fallback helpers and lookup tables
-remain represented, including helpers unused by 2.0, to preserve reference structure.
-The C# source is maintained directly. Instruction semantics and CPU timing are not
-taken from the disassembler.
+revision `ef4b85092f1b3709ddca0ee74ce5cc5de5d2793e` and reproduces the text of its
+`unsp_20_disassembler`. It is restructured rather than ported line by line: partial
+files by opcode group, table-driven control instructions and parameterized extended
+forms, with branch, call and far-jump targets also returned as data. The 1.0 fallbacks
+that 2.0 overrides and the fixed opcode alignment, unused by the native tools too, are
+kept uncalled in `UnspDisassembler.Reference.cs`. The C# source is maintained
+directly. Instruction semantics and CPU timing are not taken from the disassembler.
 
 The optional `verify-disassembler.cjs` check compares addresses and text with the
 standalone native disassembler over synthetic images containing every base opcode
