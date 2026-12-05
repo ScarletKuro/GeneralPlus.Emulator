@@ -214,6 +214,7 @@ public sealed class ToolTests
         output = second.Output.ReplaceLineEndings("\n");
         Assert.Contains("> labels\n000200 counter  # written by the loop", output);
         Assert.Contains("entry:\n009040  ", output);
+        Assert.Contains("jmp 9040  <entry>", output);
         Assert.Contains("breakpoints 009040 entry", output);
     }
 }

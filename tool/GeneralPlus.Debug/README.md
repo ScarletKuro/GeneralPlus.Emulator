@@ -70,7 +70,8 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
 - `label ADDRESS NAME [note]` names an address, `unlabel ADDRESS` removes the name
   and `labels` lists them. Code addresses (PCs, callers, breakpoints) show the
   nearest label at most 0x1000 words before them with an offset, such as
-  `019e51 read_input+0x48`; data addresses show only an exact label. With
+  `019e51 read_input+0x48`, and so do jump and call targets in disassembly, such as
+  `je 19e47  <read_input+0x3e>`; data addresses show only an exact label. With
   `--labels FILE`, labels load from the file and each change rewrites it sorted, so
   findings carry over between sessions; comment lines are not kept. Keep label
   files with the game images, outside tracked source.

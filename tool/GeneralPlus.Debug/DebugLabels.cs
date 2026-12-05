@@ -96,19 +96,24 @@ internal sealed class DebugLabels
     /// <summary>A code address with the nearest label at or before it: "019d71 move+0x14".</summary>
     public string Code(uint address)
     {
-        string hex = Hex(address);
+        return CodeName(address) is string name ? $"{Hex(address)} {name}" : Hex(address);
+    }
+
+    /// <summary>The nearest label at or before a code address, with any offset: "move+0x14"; null without one in reach.</summary>
+    public string? CodeName(uint address)
+    {
         int index = NearestAtOrBefore(address);
         if (index < 0)
         {
-            return hex;
+            return null;
         }
         uint start = _labels.Keys[index];
         if (address - start >= CodeReach)
         {
-            return hex;
+            return null;
         }
         string name = _labels.Values[index].Name;
-        return address == start ? $"{hex} {name}" : string.Create(CultureInfo.InvariantCulture, $"{hex} {name}+0x{address - start:x}");
+        return address == start ? name : string.Create(CultureInfo.InvariantCulture, $"{name}+0x{address - start:x}");
     }
 
     /// <summary>A data address with its exact label: "001901 player_x".</summary>

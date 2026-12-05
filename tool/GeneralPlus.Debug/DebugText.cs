@@ -118,10 +118,12 @@ internal sealed class DebugText(DebugLabels labels)
         return $"{(access.Write ? "write" : "read")} [{labels.Data(access.Address)}] = {Word(access.Value)}{by}";
     }
 
-    private static string Instruction(DisassembledInstruction instruction)
+    /// <summary>Address, words and text, with the label of a jump or call target: "019d68  4e09  jne 19d72  <move+0x1>".</summary>
+    private string Instruction(DisassembledInstruction instruction)
     {
         string words = string.Join(' ', instruction.Words.Select(word => Word(word)));
-        return $"{Address(instruction.Address)}  {words,-15} {instruction.Text}";
+        string target = instruction.Target is uint address && labels.CodeName(address) is string name ? $"  <{name}>" : "";
+        return $"{Address(instruction.Address)}  {words,-15} {instruction.Text}{target}";
     }
 
     private static string Word(uint value)
