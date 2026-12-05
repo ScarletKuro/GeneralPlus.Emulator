@@ -50,10 +50,12 @@ The diagnostics disassembler adapts the retained MAME `unspdasm*.cpp` reference 
 revision `ef4b85092f1b3709ddca0ee74ce5cc5de5d2793e` and reproduces the text of its
 `unsp_20_disassembler`. It is restructured rather than ported line by line: partial
 files by opcode group, table-driven control instructions and parameterized extended
-forms, with branch, call and far-jump targets also returned as data. The 1.0 fallbacks
-that 2.0 overrides and the fixed opcode alignment, unused by the native tools too, are
-kept uncalled in `UnspDisassembler.Reference.cs`. The C# source is maintained
-directly. Instruction semantics and CPU timing are not taken from the disassembler.
+forms, with branch, call and far-jump targets also returned as data. The reference
+describes ISA 1.0 in its base class and overrides it for 1.2 and 2.0; the 1.0 fallbacks
+that 2.0 overrides (`<UNKNOWN EXTENDED>`, `<DUNNO>`) and MAME's opcode-alignment hook
+are not represented, since GPL951xx is µ'nSP 2.0 and the CPU core implements only 2.0.
+The C# source is maintained directly. Instruction semantics and CPU timing are not
+taken from the disassembler.
 
 The optional `verify-disassembler.cjs` check compares addresses and text with the
 standalone native disassembler over synthetic images containing every base opcode
