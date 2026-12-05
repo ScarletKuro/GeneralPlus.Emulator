@@ -1,0 +1,70 @@
+{
+  "id": "arcade-fix-it-felix",
+  "name": "Fix-It Felix Jr. (mini arcade)",
+  "romSha1": [
+    "4F6CC2E8388E20EB90C6B05265273650EEEA56EB"
+  ],
+  "display": {
+    "width": 320,
+    "height": 240,
+    "externalLcd": false
+  },
+  "flash": {
+    "manufacturerId": 200,
+    "memoryType": 64
+  },
+  "portDefaults": {
+    "C": 4096
+  },
+  "buttons": {
+    "A": [
+      {
+        "bit": 3,
+        "port": "C",
+        "activeLow": false
+      }
+    ],
+    "B": [
+      {
+        "bit": 1,
+        "port": "C",
+        "activeLow": false
+      }
+    ]
+  },
+  "labels": {
+    "A": "Fix",
+    "B": "Start"
+  },
+  "directions": {
+    "left": [
+      {
+        "bit": 5,
+        "port": "C",
+        "activeLow": false
+      }
+    ],
+    "right": [
+      {
+        "bit": 4,
+        "port": "C",
+        "activeLow": false
+      }
+    ],
+    "up": [
+      {
+        "bit": 7,
+        "port": "C",
+        "activeLow": false
+      }
+    ],
+    "down": [
+      {
+        "bit": 6,
+        "port": "C",
+        "activeLow": false
+      }
+    ]
+  },
+  "help": "Use the joystick to move; up jumps to the next floor. Fix repairs the window in front of Felix; Start begins play."
+}

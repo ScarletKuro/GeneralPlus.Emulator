@@ -1,0 +1,78 @@
+{
+  "id": "carmen-sandiego",
+  "name": "Where in the World Is Carmen Sandiego? (handheld)",
+  "romSha1": [
+    "17721C662642A257D3E0F56E351A9A80D75D9110"
+  ],
+  "display": {
+    "width": 320,
+    "height": 240,
+    "externalLcd": false
+  },
+  "flash": {
+    "manufacturerId": 200,
+    "memoryType": 64
+  },
+  "portDefaults": {
+    "C": 4096
+  },
+  "buttons": {
+    "A": [
+      {
+        "bit": 13,
+        "port": "C",
+        "activeLow": false
+      }
+    ],
+    "B": [
+      {
+        "bit": 1,
+        "port": "C",
+        "activeLow": false
+      }
+    ],
+    "C": [
+      {
+        "bit": 14,
+        "port": "C",
+        "activeLow": false
+      }
+    ]
+  },
+  "labels": {
+    "A": "Back",
+    "B": "Select",
+    "C": "Menu"
+  },
+  "directions": {
+    "left": [
+      {
+        "bit": 5,
+        "port": "C",
+        "activeLow": false
+      }
+    ],
+    "right": [
+      {
+        "bit": 4,
+        "port": "C",
+        "activeLow": false
+      }
+    ],
+    "up": [
+      {
+        "bit": 7,
+        "port": "C",
+        "activeLow": false
+      }
+    ],
+    "down": [
+      {
+        "bit": 6,
+        "port": "C",
+        "activeLow": false
+      }
+    ]
+  },
+  "help": "Use the joystick to move between choices. Select confirms, Back closes menus, and Menu opens the game menu."
+}

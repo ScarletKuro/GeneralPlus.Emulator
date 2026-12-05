@@ -18,6 +18,8 @@ Names identify devices and software for compatibility purposes. This project is 
 | Ms. Pac-Man (Basic Fun mini arcade) | `arcade-ms-pac-man` |
 | Spy Hunter (Basic Fun mini arcade) | `arcade-spy-hunter` |
 | Tetris (Basic Fun mini arcade) | `arcade-tetris` |
+| Fix-It Felix Jr. (Basic Fun mini arcade) | `arcade-fix-it-felix` |
+| Where in the World Is Carmen Sandiego? (Basic Fun handheld) | `carmen-sandiego` |
 | Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` |
 | Sumikko Gurashi DX (both listed revisions) | `sumikko-dx` |
 | Sumikko Catch | `sumikko-catch` |
@@ -40,7 +42,7 @@ V closes the lid; B simulates microphone sound. Tap B briefly for a tap gesture,
 
 Select Tanjiro, Zenitsu or Inosuke with 1/2/3 while the sword is withdrawn. Hold V to insert and release to withdraw. The slider or Up/Down controls partial insertion; Insert/Withdraw buttons are also available.
 
-### Basic Fun mini arcades
+### Basic Fun
 
 Use the arrow keys or drag the on-screen joystick for directions. X is Start/Pause; press it after the opening logo. Space pauses the emulator itself. With the default key bindings:
 
@@ -51,16 +53,20 @@ Use the arrow keys or drag the on-screen joystick for directions. X is Start/Pau
 | Pac-Man / Ms. Pac-Man | Unbound | Start/Pause | Unbound |
 | Spy Hunter | Action (C13) | Start | Action 2 (C14) |
 | Tetris | Rotate counterclockwise | Start/Pause | Rotate clockwise |
+| Fix-It Felix Jr. | Fix | Start | Unbound |
+| Carmen Sandiego | Back | Select | Menu |
 
 Every title needs its normal title and start sequence: an opening logo or instruction screen is not yet gameplay.
 
 Tetris uses a menu: select New Game and confirm with Start. Left/right move the piece, Down soft drops and Up hard drops. Its two rotation buttons, documented in the [Basic Fun instructions](https://www.basicfun.com/wp-content/uploads/2025/06/09686_1L_IM.pdf), are wired to C13/C14, as firmware input tracing shows; C3 is an output. Spy Hunter also reads C13/C14; its action labels stay generic until a manual for that revision is verified.
 
+Fix-It Felix Jr. uses Dig Dug's wiring: the joystick moves Felix and Up jumps to the next floor, and its one action button, Fix (C3), repairs the window in front of him, as its instruction screen shows. Carmen Sandiego reads Start's C1 as Select and C13/C14 as Back and Menu, as input tracing and play show; it ignores C3, so MAME's Pac-Man input set does not apply. Its typing intro skips on any key; the name keyboard then takes the joystick and Select.
+
 Dig Dug turns only on its 16-pixel grid. A turn pressed just after a grid point first continues to the next one, about a third of a second later. That is the game's own movement, not input lag.
 
-The six profile hashes match MAME's [GPL951xx driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp). Their SPI images use word scrambling, decoded automatically without modifying the source file. The boards have 320×240 displays, active-high port C controls and GigaDevice flash identification. Tetris drives an external I80 LCD controller through CPU register writes instead of the usual tile/sprite output.
+The eight profile hashes match MAME's [GPL951xx driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp). Their SPI images use word scrambling, decoded automatically without modifying the source file. The boards have 320×240 displays, active-high port C controls and GigaDevice flash identification. Tetris drives an external I80 LCD controller through CPU register writes instead of the usual tile/sprite output.
 
-Startup, audio output and exact save/resume have been exercised in both BIOS modes on the listed revisions. Gameplay checks compare Dig Dug movement and digging and both Tetris rotations against no-input playback from the same checkpoint. These are bounded checks, not complete-game walkthroughs. Instruction cache and SPI latency and exact panel timing are not modelled; see [hardware model status](HARDWARE_STATUS.md).
+Startup, audio output and exact save/resume have been exercised in both BIOS modes on the listed revisions. Gameplay checks compare Dig Dug movement and digging and both Tetris rotations against no-input playback from the same checkpoint. Fix-It Felix Jr. was played through fixing a window and jumping a floor, and Carmen Sandiego through name entry, case briefing and its first city. These are bounded checks, not complete-game walkthroughs. Instruction cache and SPI latency and exact panel timing are not modelled; see [hardware model status](HARDWARE_STATUS.md).
 
 ### Additional handhelds
 

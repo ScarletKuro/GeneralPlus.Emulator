@@ -76,7 +76,7 @@ internal static class HandheldControlsTests
             && (machine.Bus.Read(0x7860) & 6) == 6,
             "Kenshi releases all host button and power inputs.");
         foreach (string profile in new[] { "arcade-dig-dug", "arcade-galaga", "arcade-pac-man",
-            "arcade-ms-pac-man", "arcade-spy-hunter", "arcade-tetris" })
+            "arcade-ms-pac-man", "arcade-spy-hunter", "arcade-tetris", "arcade-fix-it-felix", "carmen-sandiego" })
         {
             controls = DeviceProfileCatalog.Default.Resolve([], profile);
             controls.ConfigureHardware(machine);
@@ -102,8 +102,22 @@ internal static class HandheldControlsTests
         controls.SetButton(machine, controls.ButtonIndex("C"), true);
         Expect(machine.Buttons[2] == 0x7000,
             "Spy Hunter actions use C13/C14; its input routine masks out C3.");
+        controls = DeviceProfileCatalog.Default.Resolve([], "carmen-sandiego");
+        controls.ConfigureHardware(machine);
+        controls.SetButton(machine, controls.ButtonIndex("A"), true);
+        controls.SetButton(machine, controls.ButtonIndex("C"), true);
+        Expect(machine.Buttons[2] == 0x7000,
+            "Carmen Sandiego's Back and Menu buttons use C13/C14; its firmware ignores C3.");
+        controls.Release(machine);
+        controls = DeviceProfileCatalog.Default.Resolve([], "arcade-fix-it-felix");
+        controls.ConfigureHardware(machine);
+        controls.SetButton(machine, controls.ButtonIndex("A"), true);
+        Expect(machine.Buttons[2] == 0x1008, "Fix-It Felix's Fix button uses C3, as Dig Dug's action does.");
+        controls.Release(machine);
         Expect(DeviceProfileCatalog.Default.Resolve([], "arcade-dig-dug").ButtonCount == 2
             && DeviceProfileCatalog.Default.Resolve([], "arcade-galaga").ButtonCount == 2
+            && DeviceProfileCatalog.Default.Resolve([], "arcade-fix-it-felix").ButtonCount == 2
+            && DeviceProfileCatalog.Default.Resolve([], "carmen-sandiego").ButtonCount == 3
             && DeviceProfileCatalog.Default.Resolve([], "arcade-pac-man").ButtonCount == 1
             && DeviceProfileCatalog.Default.Resolve([], "arcade-ms-pac-man").ButtonCount == 1,
             "Arcade profiles expose game buttons instead of copied unused action contacts.");
