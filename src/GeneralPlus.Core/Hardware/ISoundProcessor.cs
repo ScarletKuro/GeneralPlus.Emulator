@@ -17,16 +17,19 @@ public interface ISoundProcessor
     void Tick();
 
     /// <summary>
-    /// How many of the following <see cref="Tick"/> calls certainly leave the
-    /// channel status register (control offset 0x0f) unchanged, provided no
-    /// sound register is written meanwhile. Loop fast-forward uses it to skip
-    /// waits that poll the status. Returning fewer than the true number is
-    /// always correct; 0 disables such skips.
+    /// How many of the following <see cref="Tick"/> calls can run late, in one
+    /// batch after the CPU has executed past them, with identical results,
+    /// provided no sound register is written meanwhile: every memory word the
+    /// engine reads during them is stable, and, when the CPU observes it, the
+    /// channel status register (control offset 0x0f) does not change. Loop
+    /// fast-forward skips CPU time only within this bound. Returning fewer
+    /// than the true number is always correct; 0 limits skips to the next tick.
     /// </summary>
     /// <param name="limit">The most ticks of interest.</param>
-    /// <param name="read">Side-effect-free access to sample memory that cannot change meanwhile.</param>
+    /// <param name="statusObserved">Whether the CPU reads the channel status meanwhile.</param>
+    /// <param name="read">Side-effect-free access to memory words that cannot change meanwhile.</param>
     /// <returns>A tick count from 0 to <paramref name="limit"/>.</returns>
-    int TicksWithStableStatus(int limit, StableWordReader read);
+    int TicksSafeToBatch(int limit, bool statusObserved, StableWordReader read);
 
     /// <summary>Read a channel register in the 0x7c00-0x7dff bank.</summary>
     /// <param name="offset">Word offset from 0x7c00.</param>

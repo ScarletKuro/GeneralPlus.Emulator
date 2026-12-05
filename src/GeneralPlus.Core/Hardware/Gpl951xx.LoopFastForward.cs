@@ -42,11 +42,14 @@ namespace GeneralPlus.Core.Hardware;
 /// iteration run normally after every skip rewrites them before the edge.
 /// </para>
 /// <para>
-/// Sound drivers poll the channel status inside such waits. It changes at
-/// sample ticks, but only when a playing channel stops, which the sound
-/// processor can bound ahead (<see cref="ISoundProcessor.TicksWithStableStatus"/>).
-/// An iteration reading it is accepted when the status is equal at both
-/// ends, and the first tick that might change it is one more edge.
+/// Audio sample ticks inside skipped time run afterwards as one batch. That
+/// is exact only while the sound processor reads no word the iteration
+/// changes, so its next such read is one more edge
+/// (<see cref="ISoundProcessor.TicksSafeToBatch"/>). Sound drivers also poll
+/// the channel status inside waits. It changes at sample ticks, but only
+/// when a playing channel stops, which the sound processor bounds the same
+/// way; an iteration reading it is accepted when the status is equal at both
+/// ends.
 /// </para>
 /// </remarks>
 public sealed partial class Gpl951xx
@@ -180,39 +183,35 @@ public sealed partial class Gpl951xx
             && Cpu.DefersInterruptSample == _loopStartDefersInterrupts
             && Cpu.State.Matches(_loopStartState);
         _loopCounters.Clear();
-        if (!repeats
-            || (_loopObserver.ReadsSoundStatus && _loopObserver.ChangesBank)
-            || (!_loopObserver.RestoredMemory(_memory) && !FindLoopCounters()))
+        if (!repeats || (!_loopObserver.RestoredMemory(_memory) && !FindLoopCounters()))
         {
             PostponeLoop();
             return;
         }
-        ulong edge = _nextVisibleEventTime;
-        if (_loopObserver.ReadsSoundStatus)
+        bool readsStatus = _loopObserver.ReadsSoundStatus;
+        if (readsStatus && _sound.ReadControl(SoundStatusOffset) != _loopStartSoundStatus)
         {
-            if (_sound.ReadControl(SoundStatusOffset) != _loopStartSoundStatus)
-            {
-                // A channel stopped during the iteration. Inconclusive.
-                return;
-            }
-            edge = Math.Min(edge, SoundStatusEdge());
+            // A channel stopped during the iteration. Inconclusive.
+            return;
         }
         Cpu.AcceptLoop(_loopTarget);
-        SkipLoopIterations(edge);
+        SkipLoopIterations(Math.Min(_nextVisibleEventTime, SoundBatchEdge(readsStatus)));
     }
 
     /// <summary>
-    /// Machine time of the first sample tick that may change the sound
-    /// channel status. Ticks before it change only sound state the iteration
-    /// did not read.
+    /// Machine time of the first sample tick that skipped time cannot defer:
+    /// one that may read a word the iteration changes or, if the iteration
+    /// reads the channel status, may change that status.
     /// </summary>
     /// <remarks>
-    /// Channels only clear status bits on their own, so a status equal at
-    /// both ends of the iteration held throughout it. The sound processor
-    /// scans sample memory for end markers; the iteration does not change
-    /// the flash bank, so the fetches it bounds read the words it scans.
+    /// Skipped sample ticks run afterwards in one batch, when RAM holds the
+    /// values of the last iteration (counters advanced, temporary stack words
+    /// restored). Stepping would have run each tick among the iterations, so
+    /// a tick reading such a word could see another value. Channels only clear
+    /// status bits on their own, so a status equal at both ends of the
+    /// iteration held throughout it.
     /// </remarks>
-    private ulong SoundStatusEdge()
+    private ulong SoundBatchEdge(bool readsStatus)
     {
         if (_nextVisibleEventTime <= _nextSample)
         {
@@ -220,20 +219,33 @@ public sealed partial class Gpl951xx
         }
         ulong span = (_nextVisibleEventTime - _nextSample) / SampleTicks + 1;
         _stableSampleReader ??= ReadStableSampleWord;
-        int ticks = _sound.TicksWithStableStatus((int)Math.Min(span, int.MaxValue), _stableSampleReader);
+        int ticks = _sound.TicksSafeToBatch((int)Math.Min(span, int.MaxValue), readsStatus, _stableSampleReader);
         return _nextSample + (ulong)ticks * SampleTicks;
     }
 
-    /// <summary>Flash words as the sound processor would fetch them; RAM and registers may change.</summary>
+    /// <summary>
+    /// Memory words the recorded iteration cannot change: flash, unless it
+    /// is banked and the iteration switches banks, and RAM it never writes.
+    /// </summary>
     private bool ReadStableSampleWord(uint address, out ushort value)
     {
-        if ((address & MemoryBus.AddressMask) < 0x9000)
+        address &= MemoryBus.AddressMask;
+        value = 0;
+        if (address >= 0x9000)
         {
-            value = 0;
-            return false;
+            if (address >= 0x200000 && _loopObserver.ChangesBank)
+            {
+                return false;
+            }
+            value = Bus.ReadDevice(address);
+            return true;
         }
-        value = Bus.ReadDevice(address);
-        return true;
+        if (address < 0x7000 && !_loopObserver.Wrote(address))
+        {
+            value = _memory[address];
+            return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -371,6 +383,12 @@ public sealed partial class Gpl951xx
                 }
             }
             return changed;
+        }
+
+        /// <summary>Whether the iteration wrote the address at any point.</summary>
+        public bool Wrote(uint address)
+        {
+            return _originalValues.ContainsKey(address);
         }
 
         /// <summary>Whether every written address holds its starting value again.</summary>

@@ -278,10 +278,84 @@ public sealed class LoopFastForwardTests
     }
 
     /// <summary>
+    /// A counting wait while a looping voice plays the counter word itself
+    /// from RAM: each sample tick hears the count of the moment.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void VoicePlayingRamTheLoopCountsInIsExact(bool pollsStatus)
+    {
+        // CountPass; then r1 = [0x7b8f]; cmp r1, 1 or r1 = [0x100]; cmp r1, 0; je loop
+        ushort[] program = pollsStatus
+            ? [0x9511, 0x0101, 0x0441, 0xd512, 0x0101, 0x9440, 0x9311, 0x7b8f, 0x4241, 0x5e4a]
+            : [.. CountPass, 0x9311, 0x0100, 0x4240, 0x5e4a];
+        Gpl951xx batched = CreateRamVoiceMachine(program);
+        Gpl951xx stepped = CreateRamVoiceMachine(program);
+
+        AssertSameExecution(batched, stepped, frames: 2);
+    }
+
+    /// <summary>A counting wait while a voice's automatic envelope loads its next step from that RAM.</summary>
+    [Fact]
+    public void EnvelopeLoadingRamTheLoopCountsInIsExact()
+    {
+        ushort[] program = [0x9511, 0x0101, 0x0441, 0xd512, 0x0101, 0x9440, 0x9311, 0x7b8f, 0x4241, 0x5e4a];
+        Gpl951xx batched = CreateEnvelopeMachine(program);
+        Gpl951xx stepped = CreateEnvelopeMachine(program);
+
+        AssertSameExecution(batched, stepped, frames: 2);
+    }
+
+    /// <summary>A counting wait while a voice plays flash it never touches is still skipped.</summary>
+    [Fact]
+    public void CountingWaitWithAFlashVoiceIsSkipped()
+    {
+        // CountPass; r1 = [0x100]; cmp r1, 0; je wait
+        ushort[] program = [.. CountPass, 0x9311, 0x0100, 0x4240, 0x5e4a];
+        Gpl951xx batched = CreateSoundMachine(program);
+        Gpl951xx stepped = CreateSoundMachine(program);
+
+        AssertSameExecution(batched, stepped, frames: 2);
+
+        Assert.True(batched.SkippedLoopInstructions > 0, "Sample ticks reading only flash can run in a batch.");
+    }
+
+    private static Gpl951xx CreateRamVoiceMachine(ushort[] program)
+    {
+        Gpl951xx machine = CreateMachine(program);
+        machine.Bus.Memory[0x102] = 0xffff; // end marker: loop back to the counter
+        machine.Bus.Write(0x7c00, 0x0101); // wave address: the counter word
+        machine.Bus.Write(0x7c01, 0x6000); // 16-bit, looping
+        machine.Bus.Write(0x7c02, 0x0101);
+        machine.Bus.Write(0x7c03, 0x407f);
+        machine.Bus.Write(0x7c05, 0x007f);
+        machine.Bus.Write(0x7e00, 2);
+        machine.Bus.Write(0x7e04, 0);
+        machine.Bus.Write(0x7b81, 0x7f);
+        machine.Bus.Write(0x7b95, 0xffff); // manual envelopes
+        machine.Bus.Write(0x7b80, 1);
+        return machine;
+    }
+
+    private static Gpl951xx CreateEnvelopeMachine(ushort[] program)
+    {
+        return CreateSoundMachine(program, machine =>
+        {
+            machine.Bus.Memory[0x100] = 0x0081; // envelope table: [0x100], then the counter
+            machine.Bus.Write(0x7c04, 0x7f00);
+            machine.Bus.Write(0x7c08, 0x0100); // envelope address
+            machine.Bus.Write(0x7b86, 1);
+            machine.Bus.Write(0x7b86, 0); // fastest envelope clock
+            machine.Bus.Write(0x7b95, 0); // automatic envelopes
+        });
+    }
+
+    /// <summary>
     /// A machine whose channel 0 plays a 16-bit one-shot from flash at one
     /// sample per sound frame: 2000 samples, about 1.7 video frames.
     /// </summary>
-    private static Gpl951xx CreateSoundMachine(ushort[] program)
+    private static Gpl951xx CreateSoundMachine(ushort[] program, Action<Gpl951xx>? configure = null)
     {
         var boot = new byte[MemoryBus.BootRomSize];
         for (int index = 0; index < program.Length; index++)
@@ -306,6 +380,7 @@ public sealed class LoopFastForwardTests
         machine.Bus.Write(0x7e04, 0);
         machine.Bus.Write(0x7b81, 0x7f);
         machine.Bus.Write(0x7b95, 0xffff); // manual envelopes
+        configure?.Invoke(machine);
         machine.Bus.Write(0x7b80, 1);
         return machine;
     }
@@ -370,6 +445,9 @@ public sealed class LoopFastForwardTests
             Assert.Equal(stepped.RomInstructions, batched.RomInstructions);
             Assert.Equal(stepped.Bus.Memory, batched.Bus.Memory);
             Assert.Equal(stepped.Cpu.State.Registers, batched.Cpu.State.Registers);
+            // Sound state and output too: skipped sample ticks run in a batch.
+            Assert.Equal(stepped.Audio, batched.Audio);
+            Assert.Equal(stepped.CreateCheckpoint(), batched.CreateCheckpoint());
         }
         Assert.Equal(0ul, stepped.SkippedLoopInstructions);
     }

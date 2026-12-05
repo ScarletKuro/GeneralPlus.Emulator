@@ -6,20 +6,20 @@ using Xunit;
 namespace GeneralPlus.Core.Tests;
 
 /// <summary>
-/// The channel status bound must never promise more ticks than the status
-/// actually stays unchanged.
+/// The batch bound must never promise ticks during which the engine reads
+/// an unstable word or, when observed, changes the channel status.
 /// </summary>
-public sealed class SoundStatusHorizonTests
+public sealed class SoundBatchHorizonTests
 {
     private const int MemoryWords = 0x4000;
 
     [Fact]
-    public void IdleChannelsKeepTheirStatusIndefinitely()
+    public void IdleChannelsCanBeBatchedIndefinitely()
     {
         var memory = new ushort[MemoryWords];
         var sound = new SpgSoundProcessor(address => memory[address % MemoryWords]);
 
-        Assert.Equal(500, sound.TicksWithStableStatus(500, Reader(memory)));
+        Assert.Equal(500, sound.TicksSafeToBatch(500, statusObserved: true, Reader(memory)));
     }
 
     [Fact]
@@ -31,7 +31,7 @@ public sealed class SoundStatusHorizonTests
         // 16-bit one-shot at one sample per sound frame from 0x1000.
         SpgSoundProcessor sound = OneShot(memory, start: 0x1000);
 
-        int ticks = sound.TicksWithStableStatus(2000, Reader(memory));
+        int ticks = sound.TicksSafeToBatch(2000, statusObserved: true, Reader(memory));
         for (int tick = 0; tick < ticks; tick++)
         {
             sound.Tick();
@@ -47,6 +47,17 @@ public sealed class SoundStatusHorizonTests
     }
 
     [Fact]
+    public void UnobservedStatusDoesNotLimitTheBatch()
+    {
+        var memory = new ushort[MemoryWords];
+        Array.Fill(memory, (ushort)0x1234);
+        memory[0x1000 + 600] = 0xffff;
+        SpgSoundProcessor sound = OneShot(memory, start: 0x1000);
+
+        Assert.Equal(2000, sound.TicksSafeToBatch(2000, statusObserved: false, Reader(memory)));
+    }
+
+    [Fact]
     public void UnstableSampleMemoryAllowsNoTicksBeforeTheNextFetch()
     {
         var memory = new ushort[MemoryWords];
@@ -57,51 +68,80 @@ public sealed class SoundStatusHorizonTests
             return false;
         };
 
-        Assert.Equal(0, sound.TicksWithStableStatus(100, unstable));
+        Assert.Equal(0, sound.TicksSafeToBatch(100, statusObserved: false, unstable));
     }
 
     /// <summary>
-    /// Random voices of every format and tone mode, with envelopes, ramp-downs
-    /// and end markers, checked against the status after every tick.
+    /// Random voices of every format and tone mode, with envelopes, ramp-downs,
+    /// end markers and random unstable words, checked after every tick.
     /// </summary>
     [Fact]
     public void BoundHoldsForRandomVoices()
     {
         int stops = 0;
+        int unstableReads = 0;
         long promised = 0;
         for (int seed = 0; seed < 300; seed++)
         {
             var random = new Random(seed);
             ushort[] memory = RandomMemory(random);
-            SpgSoundProcessor sound = RandomVoices(random, memory);
-            StableWordReader read = Reader(memory);
+            var unstable = new bool[MemoryWords];
+            int unstableCount = random.Next(3) == 0 ? 0 : random.Next(1, 40);
+            for (int index = 0; index < unstableCount; index++)
+            {
+                unstable[random.Next(MemoryWords)] = true;
+            }
             long ticks = 0;
-            long holdUntil = 0;
+            long lastUnstableRead = -1;
+            SpgSoundProcessor sound = RandomVoices(random, address =>
+            {
+                if (unstable[address % MemoryWords])
+                {
+                    lastUnstableRead = ticks;
+                }
+                return memory[address % MemoryWords];
+            });
+            StableWordReader read = (uint address, out ushort value) =>
+            {
+                value = memory[address % MemoryWords];
+                return !unstable[address % MemoryWords];
+            };
+            long statusUntil = 0;
+            long readsUntil = 0;
             ushort held = sound.ReadControl(0x0f);
             for (int step = 0; step < 3000; step++)
             {
                 ushort status = sound.ReadControl(0x0f);
-                int stable = sound.TicksWithStableStatus(random.Next(0, 2000), read);
-                promised += stable;
-                if (ticks + stable > holdUntil)
+                bool observed = random.Next(2) == 0;
+                int batch = sound.TicksSafeToBatch(random.Next(0, 2000), observed, read);
+                promised += batch;
+                readsUntil = Math.Max(readsUntil, ticks + batch);
+                if (observed && ticks + batch > statusUntil)
                 {
-                    holdUntil = ticks + stable;
+                    statusUntil = ticks + batch;
                     held = status;
                 }
-                sound.Tick();
+                // The tick counted here runs as tick number ticks + 1.
                 ticks++;
+                sound.Tick();
                 ushort next = sound.ReadControl(0x0f);
                 if (next != status)
                 {
                     stops++;
                 }
-                if (ticks <= holdUntil)
+                if (lastUnstableRead == ticks)
+                {
+                    unstableReads++;
+                    Assert.True(ticks > readsUntil, $"Seed {seed}, tick {ticks}: an unstable word was read within the bound.");
+                }
+                if (ticks <= statusUntil)
                 {
                     Assert.True(next == held, $"Seed {seed}, tick {ticks}: status {next:x4} changed from {held:x4} within the bound.");
                 }
             }
         }
-        Assert.True(stops > 100, "The voices stop often enough to test the bound.");
+        Assert.True(stops > 100, "The voices stop often enough to test the status bound.");
+        Assert.True(unstableReads > 100, "The voices read unstable words often enough to test the memory bound.");
         Assert.True(promised > 300L * 3000 * 10, "The bound is not trivially zero.");
     }
 
@@ -139,9 +179,9 @@ public sealed class SoundStatusHorizonTests
         return memory;
     }
 
-    private static SpgSoundProcessor RandomVoices(Random random, ushort[] memory)
+    private static SpgSoundProcessor RandomVoices(Random random, Func<uint, ushort> read)
     {
-        var sound = new SpgSoundProcessor(address => memory[address % MemoryWords]);
+        var sound = new SpgSoundProcessor(read);
         int enabled = 0;
         int voices = random.Next(1, 5);
         for (int voice = 0; voice < voices; voice++)

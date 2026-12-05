@@ -25,9 +25,10 @@ static partial class TimingTests
             RightSample = -10000;
         }
 
-        public int TicksWithStableStatus(int limit, StableWordReader read)
+        public int TicksSafeToBatch(int limit, bool statusObserved, StableWordReader read)
         {
-            return 0;
+            // Ticks read no memory and leave the register unchanged.
+            return limit;
         }
 
         public ushort ReadRegister(uint offset)
