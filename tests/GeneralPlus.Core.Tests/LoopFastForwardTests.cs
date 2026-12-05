@@ -263,6 +263,54 @@ public sealed class LoopFastForwardTests
     }
 
     [Fact]
+    public void LoopPollingSoundStatusIsSkippedUntilTheSampleEnds()
+    {
+        // wait: r1 = [0x7b8f]; cmp r1, 1; je wait
+        // marker: r3 = 1; [0x103] = r3; jmp marker
+        ushort[] program = [0x9311, 0x7b8f, 0x4241, 0x5e44, 0x9641, 0xd713, 0x0103, 0xee41];
+        Gpl951xx batched = CreateSoundMachine(program);
+        Gpl951xx stepped = CreateSoundMachine(program);
+
+        AssertSameExecution(batched, stepped, frames: 3);
+
+        Assert.Equal(1, stepped.Bus.Memory[0x103]);
+        Assert.True(batched.SkippedLoopInstructions > 0, "The wait was fast-forwarded while the sample played.");
+    }
+
+    /// <summary>
+    /// A machine whose channel 0 plays a 16-bit one-shot from flash at one
+    /// sample per sound frame: 2000 samples, about 1.7 video frames.
+    /// </summary>
+    private static Gpl951xx CreateSoundMachine(ushort[] program)
+    {
+        var boot = new byte[MemoryBus.BootRomSize];
+        for (int index = 0; index < program.Length; index++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(boot.AsSpan(index * 2), program[index]);
+        }
+        BinaryPrimitives.WriteUInt16LittleEndian(boot.AsSpan(boot.Length - 2), 0x8000);
+        var flash = new byte[0x100000];
+        for (int index = 0; index < 2000; index++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(flash.AsSpan(index * 2), 0x1234);
+        }
+        BinaryPrimitives.WriteUInt16LittleEndian(flash.AsSpan(2000 * 2), 0xffff);
+        var machine = new Gpl951xx(boot, flash);
+        machine.Bus.Write(0x7807, 0x8009); // 96 MHz PLL / 2 = 48 MHz.
+        machine.Cpu.State.Registers[0] = 0x1000;
+        machine.Bus.Write(0x7c00, 0x9000); // wave address: flash word 0
+        machine.Bus.Write(0x7c01, 0x5000); // 16-bit one-shot
+        machine.Bus.Write(0x7c03, 0x407f);
+        machine.Bus.Write(0x7c05, 0x007f);
+        machine.Bus.Write(0x7e00, 2); // phase 0x20000: 70312.5 samples per second
+        machine.Bus.Write(0x7e04, 0);
+        machine.Bus.Write(0x7b81, 0x7f);
+        machine.Bus.Write(0x7b95, 0xffff); // manual envelopes
+        machine.Bus.Write(0x7b80, 1);
+        return machine;
+    }
+
+    [Fact]
     public void LoopChangingRamIsNotSkipped()
     {
         // loop: r1 = [0x100]; r1 += 1; [0x100] = r1; jmp loop

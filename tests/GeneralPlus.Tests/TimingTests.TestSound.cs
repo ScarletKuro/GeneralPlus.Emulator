@@ -25,6 +25,11 @@ static partial class TimingTests
             RightSample = -10000;
         }
 
+        public int TicksWithStableStatus(int limit, StableWordReader read)
+        {
+            return 0;
+        }
+
         public ushort ReadRegister(uint offset)
         {
             return _register;

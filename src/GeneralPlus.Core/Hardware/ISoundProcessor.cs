@@ -16,6 +16,18 @@ public interface ISoundProcessor
     /// <summary>Advance the engine by one 48 kHz output sample period.</summary>
     void Tick();
 
+    /// <summary>
+    /// How many of the following <see cref="Tick"/> calls certainly leave the
+    /// channel status register (control offset 0x0f) unchanged, provided no
+    /// sound register is written meanwhile. Loop fast-forward uses it to skip
+    /// waits that poll the status. Returning fewer than the true number is
+    /// always correct; 0 disables such skips.
+    /// </summary>
+    /// <param name="limit">The most ticks of interest.</param>
+    /// <param name="read">Side-effect-free access to sample memory that cannot change meanwhile.</param>
+    /// <returns>A tick count from 0 to <paramref name="limit"/>.</returns>
+    int TicksWithStableStatus(int limit, StableWordReader read);
+
     /// <summary>Read a channel register in the 0x7c00-0x7dff bank.</summary>
     /// <param name="offset">Word offset from 0x7c00.</param>
     ushort ReadRegister(uint offset);

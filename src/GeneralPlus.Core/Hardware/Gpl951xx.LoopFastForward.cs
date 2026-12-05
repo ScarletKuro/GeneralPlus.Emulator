@@ -41,6 +41,13 @@ namespace GeneralPlus.Core.Hardware;
 /// Words the iteration writes before reading may end with other values: the
 /// iteration run normally after every skip rewrites them before the edge.
 /// </para>
+/// <para>
+/// Sound drivers poll the channel status inside such waits. It changes at
+/// sample ticks, but only when a playing channel stops, which the sound
+/// processor can bound ahead (<see cref="ISoundProcessor.TicksWithStableStatus"/>).
+/// An iteration reading it is accepted when the status is equal at both
+/// ends, and the first tick that might change it is one more edge.
+/// </para>
 /// </remarks>
 public sealed partial class Gpl951xx
 {
@@ -50,6 +57,12 @@ public sealed partial class Gpl951xx
     private const ulong LoopRetryInterval = 65536;
     // Most counter words an iteration may advance.
     private const int LoopCounterLimit = 4;
+    // The sound channel status register, its offset in the control bank,
+    // the flash bank register and master ticks per audio sample.
+    private const uint SoundStatusRegister = 0x7b8f;
+    private const uint SoundStatusOffset = SoundStatusRegister - 0x7b80;
+    private const uint BankSwitchRegister = 0x7810;
+    private const ulong SampleTicks = 1000;
 
     private readonly LoopIterationObserver _loopObserver = new();
     private readonly CpuState _loopStartState = new();
@@ -67,6 +80,10 @@ public sealed partial class Gpl951xx
     private uint _loopNextAddress;
     private ushort _loopNextOpcode;
     private int _loopFirstAccess;
+    // Sound channel status when the recording started; sample memory reads
+    // for the status bound, allocated once.
+    private ushort _loopStartSoundStatus;
+    private StableWordReader? _stableSampleReader;
 
     /// <summary>Instructions accounted by fast-forward instead of executed, since reset.</summary>
     public ulong SkippedLoopInstructions { get; private set; }
@@ -133,6 +150,7 @@ public sealed partial class Gpl951xx
         Cpu.State.CopyTo(_loopStartState);
         _loopStartDefersInterrupts = Cpu.DefersInterruptSample;
         _loopStartEventTime = _nextVisibleEventTime;
+        _loopStartSoundStatus = _sound.ReadControl(SoundStatusOffset);
         _loopCycles = 0;
         _loopInstructions = 0;
         _loopRomInstructions = 0;
@@ -162,13 +180,60 @@ public sealed partial class Gpl951xx
             && Cpu.DefersInterruptSample == _loopStartDefersInterrupts
             && Cpu.State.Matches(_loopStartState);
         _loopCounters.Clear();
-        if (!repeats || (!_loopObserver.RestoredMemory(_memory) && !FindLoopCounters()))
+        if (!repeats
+            || (_loopObserver.ReadsSoundStatus && _loopObserver.ChangesBank)
+            || (!_loopObserver.RestoredMemory(_memory) && !FindLoopCounters()))
         {
             PostponeLoop();
             return;
         }
+        ulong edge = _nextVisibleEventTime;
+        if (_loopObserver.ReadsSoundStatus)
+        {
+            if (_sound.ReadControl(SoundStatusOffset) != _loopStartSoundStatus)
+            {
+                // A channel stopped during the iteration. Inconclusive.
+                return;
+            }
+            edge = Math.Min(edge, SoundStatusEdge());
+        }
         Cpu.AcceptLoop(_loopTarget);
-        SkipLoopIterations();
+        SkipLoopIterations(edge);
+    }
+
+    /// <summary>
+    /// Machine time of the first sample tick that may change the sound
+    /// channel status. Ticks before it change only sound state the iteration
+    /// did not read.
+    /// </summary>
+    /// <remarks>
+    /// Channels only clear status bits on their own, so a status equal at
+    /// both ends of the iteration held throughout it. The sound processor
+    /// scans sample memory for end markers; the iteration does not change
+    /// the flash bank, so the fetches it bounds read the words it scans.
+    /// </remarks>
+    private ulong SoundStatusEdge()
+    {
+        if (_nextVisibleEventTime <= _nextSample)
+        {
+            return _nextSample;
+        }
+        ulong span = (_nextVisibleEventTime - _nextSample) / SampleTicks + 1;
+        _stableSampleReader ??= ReadStableSampleWord;
+        int ticks = _sound.TicksWithStableStatus((int)Math.Min(span, int.MaxValue), _stableSampleReader);
+        return _nextSample + (ulong)ticks * SampleTicks;
+    }
+
+    /// <summary>Flash words as the sound processor would fetch them; RAM and registers may change.</summary>
+    private bool ReadStableSampleWord(uint address, out ushort value)
+    {
+        if ((address & MemoryBus.AddressMask) < 0x9000)
+        {
+            value = 0;
+            return false;
+        }
+        value = Bus.ReadDevice(address);
+        return true;
     }
 
     /// <summary>
@@ -197,10 +262,14 @@ public sealed partial class Gpl951xx
         return true;
     }
 
-    /// <summary>Skip whole iterations that end at least one iteration before the next visible edge.</summary>
-    private void SkipLoopIterations()
+    /// <summary>Skip whole iterations that end at least one iteration before <paramref name="edge"/>.</summary>
+    private void SkipLoopIterations(ulong edge)
     {
-        long untilEdge = (long)CpuCyclesUntil(_nextVisibleEventTime - Cycles) - Cpu.PendingCycles;
+        if (edge <= Cycles)
+        {
+            return;
+        }
+        long untilEdge = (long)CpuCyclesUntil(edge - Cycles) - Cpu.PendingCycles;
         long iterations = (untilEdge - 1) / _loopCycles - 1;
         if (iterations <= 0)
         {
@@ -272,12 +341,20 @@ public sealed partial class Gpl951xx
 
         public bool FixedPoint { get; private set; }
 
+        /// <summary>Whether the iteration read the sound channel status.</summary>
+        public bool ReadsSoundStatus { get; private set; }
+
+        /// <summary>Whether the iteration wrote a different flash bank, even if it restored it.</summary>
+        public bool ChangesBank { get; private set; }
+
         /// <summary>The data accesses of the iteration, in order.</summary>
         public List<LoopAccess> Accesses { get; } = new();
 
         public void Start()
         {
             FixedPoint = true;
+            ReadsSoundStatus = false;
+            ChangesBank = false;
             _originalValues.Clear();
             Accesses.Clear();
         }
@@ -312,6 +389,10 @@ public sealed partial class Gpl951xx
         public void ObserveWrite(uint address, ushort old, ushort value)
         {
             Accesses.Add(new LoopAccess(address, Write: true));
+            if (address == BankSwitchRegister && value != old)
+            {
+                ChangesBank = true;
+            }
             // RAM may change during the iteration (stack frames of calls) as
             // long as it ends unchanged; register writes have effects.
             if (address >= 0x7000 && !IsEffectFreeRegisterWrite(address))
@@ -325,7 +406,12 @@ public sealed partial class Gpl951xx
         public void ObserveRegisterRead(uint address)
         {
             Accesses.Add(new LoopAccess(address, Write: false));
-            if (!IsEdgeStableRegister(address))
+            if (address == SoundStatusRegister)
+            {
+                // Bounded separately: see SoundStatusEdge.
+                ReadsSoundStatus = true;
+            }
+            else if (!IsEdgeStableRegister(address))
             {
                 FixedPoint = false;
             }
