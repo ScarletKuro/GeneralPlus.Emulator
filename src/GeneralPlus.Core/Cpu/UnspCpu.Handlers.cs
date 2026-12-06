@@ -19,7 +19,7 @@ public sealed partial class UnspCpu
 
     private static uint ControlGroup0(UnspCpu cpu, ushort op, uint pc)
     {
-        cpu.execute_fxxx_000_group(op);
+        cpu.ExecuteFxxx000Group(op);
         return pc;
     }
 
@@ -38,7 +38,7 @@ public sealed partial class UnspCpu
     private static uint BitGroupOnRegisters(UnspCpu cpu, ushort op, uint pc)
     {
         cpu.SetRegisterProgramCounter(pc);
-        cpu.execute_exxx_group(op);
+        cpu.ExecuteExxxGroup(op);
         return cpu.RegisterProgramCounter;
     }
 
@@ -59,63 +59,63 @@ public sealed partial class UnspCpu
     private static uint RemainingOnRegisters(UnspCpu cpu, ushort op, uint pc)
     {
         cpu.SetRegisterProgramCounter(pc);
-        cpu.execute_remaining(op);
+        cpu.ExecuteRemaining(op);
         return cpu.RegisterProgramCounter;
     }
 
     private static uint ControlGroup0OnRegisters(UnspCpu cpu, ushort op, uint pc)
     {
         cpu.SetRegisterProgramCounter(pc);
-        cpu.execute_fxxx_000_group(op);
+        cpu.ExecuteFxxx000Group(op);
         return cpu.RegisterProgramCounter;
     }
 
     private static uint ControlGroup1OnRegisters(UnspCpu cpu, ushort op, uint pc)
     {
         cpu.SetRegisterProgramCounter(pc);
-        cpu.execute_fxxx_001_group(op);
+        cpu.ExecuteFxxx001Group(op);
         return cpu.RegisterProgramCounter;
     }
 
     private static uint ControlGroup2OnRegisters(UnspCpu cpu, ushort op, uint pc)
     {
         cpu.SetRegisterProgramCounter(pc);
-        cpu.execute_fxxx_010_group(op);
+        cpu.ExecuteFxxx010Group(op);
         return cpu.RegisterProgramCounter;
     }
 
     private static uint ControlGroup3OnRegisters(UnspCpu cpu, ushort op, uint pc)
     {
         cpu.SetRegisterProgramCounter(pc);
-        cpu.execute_fxxx_011_group(op);
+        cpu.ExecuteFxxx011Group(op);
         return cpu.RegisterProgramCounter;
     }
 
     private static uint ControlGroup4OnRegisters(UnspCpu cpu, ushort op, uint pc)
     {
         cpu.SetRegisterProgramCounter(pc);
-        cpu.execute_fxxx_100_group(op);
+        cpu.ExecuteFxxx100Group(op);
         return cpu.RegisterProgramCounter;
     }
 
     private static uint ControlGroup5OnRegisters(UnspCpu cpu, ushort op, uint pc)
     {
         cpu.SetRegisterProgramCounter(pc);
-        cpu.execute_fxxx_101_group(op);
+        cpu.ExecuteFxxx101Group(op);
         return cpu.RegisterProgramCounter;
     }
 
     private static uint ControlGroup6OnRegisters(UnspCpu cpu, ushort op, uint pc)
     {
         cpu.SetRegisterProgramCounter(pc);
-        cpu.execute_fxxx_110_group(op);
+        cpu.ExecuteFxxx110Group(op);
         return cpu.RegisterProgramCounter;
     }
 
     private static uint ControlGroup7OnRegisters(UnspCpu cpu, ushort op, uint pc)
     {
         cpu.SetRegisterProgramCounter(pc);
-        cpu.execute_fxxx_111_group(op);
+        cpu.ExecuteFxxx111Group(op);
         return cpu.RegisterProgramCounter;
     }
 
@@ -130,7 +130,7 @@ public sealed partial class UnspCpu
     private static uint ExtendedOnRegisters(UnspCpu cpu, ushort extension, uint pc)
     {
         cpu.SetRegisterProgramCounter(pc);
-        cpu.execute_extended_operation(0xff80, extension);
+        cpu.ExecuteExtendedOperation(0xff80, extension);
         return cpu.RegisterProgramCounter;
     }
 }

@@ -9,7 +9,7 @@ public sealed partial class UnspCpu
         int register = op & 7;
         if ((op & 0xffc0) == 0xfe00)
         {
-            timing.Writes = RegisterMask(REG_SR);
+            timing.Writes = RegisterMask(SrIndex);
         }
         else if ((op & 0xf1f8) == 0xf020 || (op & 0xf1f8) == 0xf030)
         {
@@ -18,7 +18,7 @@ public sealed partial class UnspCpu
         else if ((op & 0xf1f8) == 0xf028 || (op & 0xf1f8) == 0xf038)
         {
             timing.Reads = RegisterMask(register);
-            timing.Writes = (op & 0xf1f8) == 0xf028 ? RegisterMask(REG_SR) : 0;
+            timing.Writes = (op & 0xf1f8) == 0xf028 ? RegisterMask(SrIndex) : 0;
         }
         else if ((op & 0xf3c0) == 0xf040)
         {
@@ -36,7 +36,7 @@ public sealed partial class UnspCpu
             if ((op & 0xffc0) == 0xfec0)
             {
                 timing.TargetFetch = true;
-                timing.TargetReads = RegisterMask(REG_R3) | RegisterMask(REG_R4);
+                timing.TargetReads = RegisterMask(R3Index) | RegisterMask(R4Index);
                 timing.Reads = timing.TargetReads;
             }
         }
@@ -44,7 +44,7 @@ public sealed partial class UnspCpu
         {
             timing.Multiply = true;
             timing.Reads = RegisterMask((op >> 9) & 7) | RegisterMask(register);
-            timing.Writes = RegisterMask(REG_R3) | RegisterMask(REG_R4);
+            timing.Writes = RegisterMask(R3Index) | RegisterMask(R4Index);
         }
         else if ((op & 0xf1c0) == 0xf140)
         {
@@ -53,18 +53,18 @@ public sealed partial class UnspCpu
                 timing.Cycles = 4;
                 timing.Flush = true;
                 timing.TargetFetch = true;
-                timing.TargetReads = RegisterMask(REG_R3) | RegisterMask(REG_R4);
+                timing.TargetReads = RegisterMask(R3Index) | RegisterMask(R4Index);
                 timing.Reads = timing.TargetReads;
             }
             else if ((op & 0xf1e7) == 0xf163)
             {
-                timing.Reads = RegisterMask(REG_R2) | RegisterMask(REG_R3) | RegisterMask(REG_R4);
-                timing.Writes = RegisterMask(REG_R3);
+                timing.Reads = RegisterMask(R2Index) | RegisterMask(R3Index) | RegisterMask(R4Index);
+                timing.Writes = RegisterMask(R3Index);
             }
             else if ((op & 0xf1e7) == 0xf164)
             {
-                timing.Reads = RegisterMask(REG_R4);
-                timing.Writes = RegisterMask(REG_R2);
+                timing.Reads = RegisterMask(R4Index);
+                timing.Writes = RegisterMask(R2Index);
             }
         }
         else if (op != 0xff80 && (op & 0xf180) == 0xf180)
@@ -74,7 +74,7 @@ public sealed partial class UnspCpu
             timing.Cycles = 0; // Dynamic FIR state and operand buses select the formula.
             timing.Reads = RegisterMask(left) | RegisterMask(right);
             timing.AddressReads = timing.Reads;
-            timing.Writes = timing.Reads | RegisterMask(REG_R3) | RegisterMask(REG_R4);
+            timing.Writes = timing.Reads | RegisterMask(R3Index) | RegisterMask(R4Index);
             timing.Multiply = true;
         }
         return timing;
@@ -107,7 +107,7 @@ public sealed partial class UnspCpu
         if ((op & 0xf1f8) == 0xe008)
         {
             timing.Reads |= RegisterMask(source);
-            timing.Writes = RegisterMask(REG_R3) | RegisterMask(REG_R4);
+            timing.Writes = RegisterMask(R3Index) | RegisterMask(R4Index);
             timing.Multiply = true;
         }
         else if ((op & 0xf188) == 0xe108)
@@ -116,7 +116,7 @@ public sealed partial class UnspCpu
             timing.ShiftReads = timing.Reads;
             int shift = (op >> 4) & 7;
             timing.Writes = (shift & 1) != 0
-                ? RegisterMask(REG_R3) | RegisterMask(REG_R4) : RegisterMask(destination);
+                ? RegisterMask(R3Index) | RegisterMask(R4Index) : RegisterMask(destination);
         }
         else
         {
@@ -130,7 +130,7 @@ public sealed partial class UnspCpu
                 timing.AddressReads = RegisterMask(destination);
                 if ((op & 0x40) != 0)
                 {
-                    timing.AddressReads |= RegisterMask(REG_SR);
+                    timing.AddressReads |= RegisterMask(SrIndex);
                 }
             }
             else if ((op & 0x30) != 0)

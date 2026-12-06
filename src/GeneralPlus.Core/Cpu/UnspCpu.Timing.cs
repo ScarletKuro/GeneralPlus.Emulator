@@ -45,7 +45,7 @@ public sealed partial class UnspCpu
         {
             // Interrupt entry pushes PC and SR and loads the vector.
             WriteProgramCounterRegisters();
-            check_irqs();
+            CheckIrqs();
             if (_executing)
             {
                 ReadProgramCounterRegisters();
@@ -57,7 +57,7 @@ public sealed partial class UnspCpu
     }
 
     /// <summary>
-    /// Interrupt lines that check_irqs would accept in the current CPU state:
+    /// Interrupt lines that CheckIrqs would accept in the current CPU state:
     /// FIQ when enabled and not active; IRQ lines whose index is within the
     /// priority limit when IRQs are enabled, no FIQ is active and either no
     /// IRQ is active or nesting is enabled.
@@ -272,14 +272,14 @@ public sealed partial class UnspCpu
         {
             case 0:
                 timing.Cycles = operation == 13 ? 1 : 2;
-                timing.AddressReads = RegisterMask(REG_BP);
+                timing.AddressReads = RegisterMask(BpIndex);
                 break;
             case 3:
                 timing.Cycles = (form & 3) == 3 ? 3 : 2;
                 timing.AddressReads = RegisterMask(source);
                 if ((form & 4) != 0)
                 {
-                    timing.AddressReads |= RegisterMask(REG_SR);
+                    timing.AddressReads |= RegisterMask(SrIndex);
                 }
                 if ((form & 3) != 0)
                 {
@@ -320,7 +320,7 @@ public sealed partial class UnspCpu
         {
             timing.Reads |= RegisterMask(destination);
         }
-        if ((timing.Writes & RegisterMask(REG_PC)) != 0)
+        if ((timing.Writes & RegisterMask(PcIndex)) != 0)
         {
             timing.Cycles += 2;
             timing.Flush = true;

@@ -8,7 +8,7 @@ namespace GeneralPlus.Core.Cpu;
 public sealed partial class UnspCpu
 {
     // The standalone C++ reference also retains this predicate without callers.
-    private bool op_is_divq(ushort op)
+    private bool OpIsDivq(ushort op)
     {
         return (op & 0xf163) == 0xf163;
     }

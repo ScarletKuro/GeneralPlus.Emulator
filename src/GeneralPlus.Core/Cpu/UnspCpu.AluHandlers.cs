@@ -5,7 +5,7 @@ namespace GeneralPlus.Core.Cpu;
 /// One handler per defined ALU operation and operand form, each passing its
 /// operation as a constant to the shared form body in UnspCpu.Dispatch.cs.
 /// The bodies are inlined, so the JIT folds the operation switch of
-/// do_basic_alu_ops away; semantics stay in that one method.
+/// DoBasicAluOps away; semantics stay in that one method.
 /// </summary>
 /// <remarks>
 /// These are plain methods rather than generics over the operation: Mono's

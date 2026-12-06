@@ -385,13 +385,13 @@ public sealed partial class UnspCpu
         int mode = (op >> 6) & 7;
         int form = (op >> 3) & 7;
         bool shiftedOperand = (mode == 4 && form >= 4) || mode is 5 or 6;
-        return shiftedOperand && operation <= 0xc && ((op >> 9) & 7) < REG_SR && (op & 7) < REG_SR;
+        return shiftedOperand && operation <= 0xc && ((op >> 9) & 7) < SrIndex && (op & 7) < SrIndex;
     }
 
     /// <summary>mul rd, rs (signed): R4:R3 from two general registers.</summary>
     private static bool IsGeneralRegisterSignedMultiply(ushort op)
     {
-        return (op & 0xf1f8) == 0xf108 && ((op >> 9) & 7) < REG_SR && (op & 7) < REG_SR;
+        return (op & 0xf1f8) == 0xf108 && ((op >> 9) & 7) < SrIndex && (op & 7) < SrIndex;
     }
 
     /// <summary>call A22: pushes PC and SR, then jumps.</summary>
@@ -417,7 +417,7 @@ public sealed partial class UnspCpu
         int register = (op >> 9) & 7;
         int stackPointer = op & 7;
         return form == InstructionForm.PopOrReturn && op != 0x9a98 && count != 0
-            && register + count == REG_PC && stackPointer < REG_SR;
+            && register + count == PcIndex && stackPointer < SrIndex;
     }
 
     /// <summary>
@@ -454,16 +454,16 @@ public sealed partial class UnspCpu
         int count = (op >> 3) & 7;
         int register = (op >> 9) & 7;
         int stackPointer = op & 7;
-        if (count == 0 || stackPointer >= REG_SR)
+        if (count == 0 || stackPointer >= SrIndex)
         {
             return false;
         }
         return form switch
         {
             // push rA, rA-1, ... rA-count+1
-            InstructionForm.Push => register < REG_SR && register - count + 1 >= 0,
+            InstructionForm.Push => register < SrIndex && register - count + 1 >= 0,
             // pop rA+1 ... rA+count
-            InstructionForm.PopOrReturn => register + count < REG_SR,
+            InstructionForm.PopOrReturn => register + count < SrIndex,
             _ => false
         };
     }

@@ -6,7 +6,8 @@ namespace GeneralPlus.Core.Cpu;
 /// <summary>
 /// Table-driven dispatch. Every opcode maps to a handler chosen once by its
 /// form, so executing an instruction is a single indirect call: the nested
-/// decode of execute_one/execute_remaining is resolved ahead of time. ALU
+/// decode of ExecuteInstruction/ExecuteRemaining (the reference's execute_one and
+/// execute_remaining) is resolved ahead of time. ALU
 /// handlers pass their operation to a shared body per operand form (see
 /// UnspCpu.AluHandlers.cs). Handlers reproduce the
 /// corresponding generic decoder cases exactly; other opcodes use it.
@@ -76,7 +77,7 @@ public sealed partial class UnspCpu
         return handlers;
     }
 
-    /// <summary>Follows the group decode of execute_extended_operation.</summary>
+    /// <summary>Follows the group decode of ExecuteExtendedOperation.</summary>
     private static unsafe delegate*<UnspCpu, ushort, uint, uint> SelectExtendedHandler(ushort extension)
     {
         if (!IsSpecializedExtension(extension, out bool register))
@@ -98,7 +99,7 @@ public sealed partial class UnspCpu
         int ra = ((extension >> 9) & 7) | ((extension >> 5) & 8);
         int rb = extension & 15;
         register = group is 0x00 or 0x10
-            && ra is not (REG_SR or REG_PC) && rb is not (REG_SR or REG_PC);
+            && ra is not (SrIndex or PcIndex) && rb is not (SrIndex or PcIndex);
         // Rx is R8-R15. Store has no immediate form.
         bool immediate6 = group is >= 0x18 and <= 0x1b;
         return (register || immediate6) && (extension >> 12) is not (0x5 or 0x7 or >= 0xd);
@@ -128,7 +129,7 @@ public sealed partial class UnspCpu
         };
     }
 
-    /// <summary>Follows the decode order of execute_one and execute_remaining.</summary>
+    /// <summary>Follows the decode order of ExecuteInstruction and ExecuteRemaining.</summary>
     private static InstructionForm ClassifyInstruction(ushort op)
     {
         int op0 = op >> 12;
@@ -173,7 +174,7 @@ public sealed partial class UnspCpu
         // generic, register-based decoder.
         bool usesRegisterB = form is InstructionForm.AluRegister or InstructionForm.AluImmediate16
             or InstructionForm.AluDirect16 or InstructionForm.AluStoreDirect16 or InstructionForm.AluIndirect;
-        if (opa >= REG_SR || (usesRegisterB && (op & 7) >= REG_SR))
+        if (opa >= SrIndex || (usesRegisterB && (op & 7) >= SrIndex))
         {
             return InstructionForm.Other;
         }
@@ -204,13 +205,13 @@ public sealed partial class UnspCpu
         {
             return true;
         }
-        return (op & 0xffc0) != 0xfe00 && (((op >> 9) & 7) >= REG_SR || (op & 7) >= REG_SR);
+        return (op & 0xffc0) != 0xfe00 && (((op >> 9) & 7) >= SrIndex || (op & 7) >= SrIndex);
     }
 
     /// <summary>Conditional relative jump.</summary>
     private uint ExecuteJump(ushort op, uint pc)
     {
-        uint flags = (RegisterAt(REG_SR) >> UNSP_C_SHIFT) & 15;
+        uint flags = (RegisterAt(SrIndex) >> CarryShift) & 15;
         if (!JumpConditions[((op >> 12) << 4) | (int)flags])
         {
             return pc;
@@ -225,7 +226,7 @@ public sealed partial class UnspCpu
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private uint ExecuteAluBpOffset(ushort op, uint pc, ushort operation)
     {
-        uint address = (ushort)(RegisterAt(REG_BP) + (op & 0x3f));
+        uint address = (ushort)(RegisterAt(BpIndex) + (op & 0x3f));
         ushort operand = operation == 0xd ? (ushort)0 : Read16(address);
         ExecuteAlu(op, operation, (ushort)RegisterAt((op >> 9) & 7), operand, address);
         return pc;
@@ -279,7 +280,7 @@ public sealed partial class UnspCpu
         ushort right = (ushort)RegisterAt((op >> 9) & 7);
         ushort left = (ushort)RegisterAt(op & 7);
         uint result = 0;
-        if (do_basic_alu_ops(operation, ref result, left, right, address, ((op >> 9) & 7) != 7))
+        if (DoBasicAluOps(operation, ref result, left, right, address, ((op >> 9) & 7) != 7))
         {
             Write16(address, result);
         }
@@ -312,7 +313,7 @@ public sealed partial class UnspCpu
     {
         int target = (op >> 9) & 7;
         uint result = 0;
-        if (do_basic_alu_ops(operation, ref result, left, right, address, target != 7))
+        if (DoBasicAluOps(operation, ref result, left, right, address, target != 7))
         {
             RegisterAt(target) = (ushort)result;
         }
@@ -341,7 +342,7 @@ public sealed partial class UnspCpu
         int ra = ((extension >> 9) & 7) | ((extension >> 5) & 8);
         ushort left = (ushort)RegisterAt(ra);
         uint result = 0;
-        if (do_basic_alu_ops(operation, ref result, left, (ushort)RegisterAt(extension & 15), left, true))
+        if (DoBasicAluOps(operation, ref result, left, (ushort)RegisterAt(extension & 15), left, true))
         {
             RegisterAt(ra) = (ushort)result;
         }
@@ -354,7 +355,7 @@ public sealed partial class UnspCpu
     {
         int rx = ((extension >> 9) & 7) + 8;
         uint result = 0;
-        if (do_basic_alu_ops(operation, ref result, (ushort)RegisterAt(rx), (ushort)(extension & 0x3f), 0, true))
+        if (DoBasicAluOps(operation, ref result, (ushort)RegisterAt(rx), (ushort)(extension & 0x3f), 0, true))
         {
             RegisterAt(rx) = (ushort)result;
         }

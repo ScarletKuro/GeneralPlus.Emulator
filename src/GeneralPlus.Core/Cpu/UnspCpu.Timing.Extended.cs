@@ -62,7 +62,7 @@ public sealed partial class UnspCpu
                 timing.AddressReads = RegisterMask(pointer);
                 if ((extension & 0x20) != 0)
                 {
-                    timing.AddressReads |= RegisterMask(REG_SR);
+                    timing.AddressReads |= RegisterMask(SrIndex);
                 }
                 if ((extension & 0x18) != 0)
                 {
@@ -72,7 +72,7 @@ public sealed partial class UnspCpu
             else if (group is >= 12 and <= 15)
             {
                 timing.Cycles = operation == 13 ? 2 : 3;
-                timing.AddressReads = RegisterMask(REG_BP);
+                timing.AddressReads = RegisterMask(BpIndex);
             }
         }
         timing.Reads |= timing.AddressReads;
@@ -84,7 +84,7 @@ public sealed partial class UnspCpu
         {
             timing.Writes |= RegisterMask(destination);
         }
-        if ((timing.Writes & RegisterMask(REG_PC)) != 0)
+        if ((timing.Writes & RegisterMask(PcIndex)) != 0)
         {
             timing.Cycles += 2;
             timing.Flush = true;

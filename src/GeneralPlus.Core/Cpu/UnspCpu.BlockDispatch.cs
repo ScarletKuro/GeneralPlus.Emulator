@@ -50,7 +50,7 @@ public sealed partial class UnspCpu
                 _busAccess |= (_instructionAccess & AccessBranchTaken) != 0;
                 return pc;
             case BlockInstructionKind.ControlGroup0:
-                execute_fxxx_000_group(op);
+                ExecuteFxxx000Group(op);
                 return pc;
             case BlockInstructionKind.Push:
                 ExecutePush(op);
@@ -59,10 +59,10 @@ public sealed partial class UnspCpu
                 ExecutePop(op);
                 return pc;
             case BlockInstructionKind.Shifted:
-                execute_remaining(op);
+                ExecuteRemaining(op);
                 return pc;
             case BlockInstructionKind.SignedMultiply:
-                execute_fxxx_100_group(op);
+                ExecuteFxxx100Group(op);
                 return pc;
             case BlockInstructionKind.Call:
             case BlockInstructionKind.Goto:
@@ -90,10 +90,10 @@ public sealed partial class UnspCpu
         {
             case BlockInstructionKind.Call:
                 // The target is fixed, so the block follows it.
-                execute_fxxx_001_group(op);
+                ExecuteFxxx001Group(op);
                 return RegisterProgramCounter;
             case BlockInstructionKind.Goto:
-                execute_fxxx_010_group(op);
+                ExecuteFxxx010Group(op);
                 return RegisterProgramCounter;
             default:
                 ExecutePop(op);
