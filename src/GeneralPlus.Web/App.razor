@@ -2,107 +2,160 @@
 @implements IDisposable
 @inject HttpClient Http
 
-<main class="emulator">
-    <header>
-        <h1>GeneralPlus</h1>
-        <label class="button primary">
-            Open ROM
-            <InputFile OnChange="OpenAsync" accept=".bin,.rom" disabled="@(_catalog is null)" />
-        </label>
-        @if (_client.Controls is { } game)
-        {
-            <span class="game">@game.Name</span>
-            <button class="button" @onclick="() => _client.SetPaused(!_client.Paused)">
-                @(_client.Paused ? "Resume" : "Pause")
-            </button>
-            <button class="button" @onclick="() => _client.Save()">Save</button>
-            <button class="button" @onclick="ExportSaveAsync">Export save</button>
-            <label class="button">
-                Import save
-                <InputFile OnChange="ImportSaveAsync" accept=".sav" />
+<main class="emulator @(_client.Controls is null ? "is-idle" : "is-playing") controls-@_controlLayout"
+      style="@($"--touch-opacity: {_controlOpacity / 100.0:F2}")">
+    <header class="toolbar">
+        <div class="brand">
+            <img src="favicon.svg" width="38" height="38" alt="" />
+            <div class="min-w-0">
+                <h1>GeneralPlus</h1>
+                <p class="game-name" title="@_client.Controls?.Name">@(_client.Controls?.Name ?? "Your pocket arcade")</p>
+            </div>
+        </div>
+        <div class="toolbar-actions">
+            <label class="action primary file-action" title="Open a ROM from your device">
+                <AppIcon Name="folder" /><span>Open ROM</span>
+                <InputFile OnChange="OpenAsync" accept=".bin,.rom" disabled="@(_catalog is null)" aria-label="Open ROM file" />
             </label>
-            <button class="button" @onclick="() => _client.SetMuted(!_client.Muted)">
-                @(_client.Muted ? "Unmute" : "Mute")
-            </button>
-            <button class="button @(_showFps ? "active" : "")" @onclick="ToggleFps">FPS</button>
-            <span class="speed">@(_client.Paused ? "Paused" : $"{_client.Speed:P0}")</span>
-        }
+            @if (_client.Controls is not null)
+            {
+                <button class="action icon-action" @onclick="TogglePaused" aria-label="@(_client.Paused ? "Resume" : "Pause")" title="Pause / resume (Space)">
+                    <AppIcon Name="@(_client.Paused ? "play" : "pause")" />
+                </button>
+                <button class="action icon-action sound-action" @onclick="() => _client.SetMuted(!_client.Muted)"
+                        aria-label="@(_client.Muted ? "Unmute" : "Mute")" title="Sound (M)">
+                    <AppIcon Name="@(_client.Muted ? "muted" : "volume")" />
+                </button>
+            }
+            @if (_fullscreenAvailable)
+            {
+                <button class="action icon-action fullscreen-action" @onclick="ToggleFullscreenAsync"
+                        aria-label="@(_client.Fullscreen ? "Exit fullscreen" : "Enter fullscreen")" title="Fullscreen">
+                    <AppIcon Name="@(_client.Fullscreen ? "collapse" : "expand")" />
+                </button>
+            }
+            <details class="options-menu">
+                <summary class="action icon-action" aria-label="Options" title="Options"><AppIcon Name="settings" /></summary>
+                <div class="options-panel">
+                    <p class="menu-heading">Display & controls</p>
+                    <label class="setting" for="control-layout">
+                        <span>Touch controls</span>
+                        <select id="control-layout" @bind="_controlLayout" @bind:after="SaveControlLayout">
+                            <option value="auto">Automatic</option>
+                            <option value="below">Below the screen</option>
+                            <option value="overlay">Over the screen</option>
+                            <option value="hidden">Hidden</option>
+                        </select>
+                    </label>
+                    <p class="setting-hint">Automatic moves controls over the screen when your phone is sideways.</p>
+                    <label class="setting opacity-setting" for="control-opacity">
+                        <span>Overlay opacity <output>@_controlOpacity%</output></span>
+                        <input id="control-opacity" type="range" min="25" max="100" step="5"
+                               @bind="_controlOpacity" @bind:event="oninput" @bind:after="SaveControlOpacity" />
+                    </label>
+                    <label class="toggle-setting">
+                        <span>Show performance</span>
+                        <input type="checkbox" @bind="_showFps" @bind:after="SaveShowFps" />
+                    </label>
+                    @if (_client.Controls is not null)
+                    {
+                        <div class="menu-divider"></div>
+                        <p class="menu-heading">Your game</p>
+                        <p class="game-help">@_client.Controls.Definition.Help</p>
+                        <button class="menu-action" @onclick="() => _client.Save()"><AppIcon Name="save" />Save now</button>
+                        <button class="menu-action" @onclick="ExportSaveAsync"><AppIcon Name="download" />Export save</button>
+                        <label class="menu-action file-action">
+                            <AppIcon Name="upload" />Import save
+                            <InputFile OnChange="ImportSaveAsync" accept=".sav" aria-label="Import save file" />
+                        </label>
+                        <button class="menu-action menu-sound" @onclick="() => _client.SetMuted(!_client.Muted)">
+                            <AppIcon Name="@(_client.Muted ? "muted" : "volume")" />@(_client.Muted ? "Unmute" : "Mute")
+                        </button>
+                    }
+                    <p class="menu-note"><AppIcon Name="lock" />ROMs and saves stay on your device.</p>
+                </div>
+            </details>
+        </div>
     </header>
 
-    <section class="screen">
-        <canvas id="screen" width="320" height="240"></canvas>
-        @if (_showFps && _client.Controls is not null)
+    <section class="play-area" aria-label="Emulator display and controls">
+        <div class="screen">
+            <canvas id="screen" width="320" height="240" aria-label="Game display"></canvas>
+            @if (_client.Controls is null)
+            {
+                <div class="empty-state">
+                    <div class="empty-icon"><AppIcon Name="handheld" /></div>
+                    <span class="eyebrow">A little nostalgia, anywhere</span>
+                    <h2>Small screen.<br />Big memories.</h2>
+                    <p>Pick a ROM from your device.<br />Your next game is a tap away.</p>
+                    <label class="action primary file-action choose-rom">
+                        <AppIcon Name="folder" /><span>Choose a ROM</span>
+                        <InputFile OnChange="OpenAsync" accept=".bin,.rom" disabled="@(_catalog is null)" aria-label="Choose a ROM file" />
+                    </label>
+                    <span class="privacy-note"><AppIcon Name="lock" />No uploads. Just play.</span>
+                </div>
+            }
+            else if (_client.Paused && _client.Error is null)
+            {
+                <div class="pause-overlay">
+                    <button class="resume-button" @onclick="TogglePaused"><AppIcon Name="play" /><span>Resume game</span></button>
+                </div>
+            }
+            @if (_showFps && _client.Controls is not null)
+            {
+                <div class="performance" title="@($"{_client.WorstFrameTime:F1} ms worst frame · {_client.WorstGap:F0} ms gap · GC {_client.Collections} · {_client.AllocatedKilobytes:F0} KB/s")">
+                    <span><strong>@_client.FramesPerSecond.ToString("F1")</strong> fps</span>
+                    <span>@_client.AverageFrameTime.ToString("F1") ms</span>
+                    <span>@_client.Speed.ToString("P0") speed</span>
+                </div>
+            }
+        </div>
+        @if (_client.Controls is { } controls)
         {
-            <span class="fps">@($"{_client.FramesPerSecond:F1} fps · {_client.AverageFrameTime:F1} ms avg · {_client.WorstFrameTime:F1} ms worst · {_client.WorstGap:F0} ms gap · GC {_client.Collections} · {_client.AllocatedKilobytes:F0} KB/s")</span>
+            <TouchControls Controls="controls" />
         }
     </section>
 
-    @if (_client.Controls is { } controls)
-    {
-        <section class="controls">
-            @if (controls.HasDirections)
-            {
-                <div class="pad">
-                    <button class="up" @onpointerdown="() => Press(KeyboardMap.FirstDirection + 2)"
-                            @onpointerup="() => Release(KeyboardMap.FirstDirection + 2)"
-                            @onpointerleave="() => Release(KeyboardMap.FirstDirection + 2)">▲</button>
-                    <button class="left" @onpointerdown="() => Press(KeyboardMap.FirstDirection)"
-                            @onpointerup="() => Release(KeyboardMap.FirstDirection)"
-                            @onpointerleave="() => Release(KeyboardMap.FirstDirection)">◀</button>
-                    <button class="right" @onpointerdown="() => Press(KeyboardMap.FirstDirection + 1)"
-                            @onpointerup="() => Release(KeyboardMap.FirstDirection + 1)"
-                            @onpointerleave="() => Release(KeyboardMap.FirstDirection + 1)">▶</button>
-                    <button class="down" @onpointerdown="() => Press(KeyboardMap.FirstDirection + 3)"
-                            @onpointerup="() => Release(KeyboardMap.FirstDirection + 3)"
-                            @onpointerleave="() => Release(KeyboardMap.FirstDirection + 3)">▼</button>
-                </div>
-            }
-            <div class="buttons">
-                @for (int button = 0; button < Math.Min(controls.ButtonCount, KeyboardMap.FirstDirection); button++)
+    <footer class="status-bar">
+        @if (_client.Error is not null)
+        {
+            <p class="status-message error" role="alert"><span class="status-dot"></span>Emulation stopped: @_client.Error</p>
+        }
+        else
+        {
+            <p class="status-message" role="status"><span class="status-dot @(_catalog is null ? "loading" : "")"></span>@(_message ?? _client.Status)</p>
+        }
+        @if (_client.Controls is { } currentControls)
+        {
+            string keys = string.Join(" ", Enumerable.Range(0, currentControls.ButtonCount)
+                .Select(input => KeyboardMap.KeyFor(currentControls.ButtonId(input))));
+            <p class="keyboard-hints">
+                @if (currentControls.HasDirections)
                 {
-                    int input = button;
-                    string id = controls.ButtonId(input);
-                    <button @onpointerdown="() => Press(input)" @onpointerup="() => Release(input)"
-                            @onpointerleave="() => Release(input)">
-                        <span class="label">@controls.ButtonLabel(input)</span>
-                        <span class="key">@(KeyboardMap.KeyFor(id) ?? id)</span>
-                    </button>
+                    <kbd>↑↓←→</kbd><span>Move ·</span>
                 }
-                @if (controls.HasFinger)
-                {
-                    <button @onpointerdown="() => Press(KeyboardMap.FingerContact)"
-                            @onpointerup="() => Release(KeyboardMap.FingerContact)"
-                            @onpointerleave="() => Release(KeyboardMap.FingerContact)">
-                        <span class="label">Touch</span>
-                        <span class="key">V</span>
-                    </button>
-                }
-            </div>
-        </section>
-    }
-
-    @if (_client.Error is not null)
-    {
-        <p class="message error">Emulation stopped: @_client.Error</p>
-    }
-    else if ((_message ?? _client.Status) is { } message)
-    {
-        <p class="message">@message</p>
-    }
-
-    <footer>
-        Arrows: directions · Z X C V: buttons A–D · Space: pause · M: mute.
-        Saves stay in this browser. Only independent boot is available.
+                <kbd>@keys@(currentControls.HasFinger ? " V" : "")</kbd> Buttons <span>·</span> <kbd>Space</kbd> Pause
+            </p>
+            <p class="touch-hint">Progress saves automatically</p>
+        }
+        else
+        {
+            <p class="footer-note">Made for your favorite little handhelds</p>
+        }
     </footer>
 </main>
 
 @code {
     private const long MaximumRomSize = 32 * 1024 * 1024;
-    private readonly EmulatorClient _client = new();
-    private readonly HashSet<int> _pointerHeld = new();
-    private DeviceProfileCatalog? _catalog;
     private const string ShowFpsSetting = "showFps";
-    private string? _message = "Loading…";
+    private const string ControlLayoutSetting = "controlLayout";
+    private const string ControlOpacitySetting = "controlOpacity";
+    private readonly EmulatorClient _client = new();
+    private DeviceProfileCatalog? _catalog;
+    private string? _message = "Starting the emulator…";
+    private string _controlLayout = "auto";
+    private int _controlOpacity = 65;
+    private bool _fullscreenAvailable;
     private bool _showFps;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -114,6 +167,13 @@
         _client.Changed += OnClientChanged;
         PageCallbacks.Host = _client;
         _showFps = PageBridge.LoadSetting(ShowFpsSetting) == "true";
+        string? layout = PageBridge.LoadSetting(ControlLayoutSetting);
+        _controlLayout = layout is "below" or "overlay" or "hidden" ? layout : "auto";
+        if (int.TryParse(PageBridge.LoadSetting(ControlOpacitySetting), out int opacity))
+        {
+            _controlOpacity = Math.Clamp(opacity, 25, 100);
+        }
+        _fullscreenAvailable = PageBridge.FullscreenAvailable();
         try
         {
             (string Name, string Json)[] profiles = await ProfileLoader.LoadAsync(Http);
@@ -122,7 +182,7 @@
             await PageBridge.Start("screen", profiles.Select(profile => profile.Name).ToArray(),
                 profiles.Select(profile => profile.Json).ToArray());
             _catalog = catalog;
-            _message = "Open a ROM to start.";
+            _message = "Ready when you are. Open a ROM to begin.";
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidDataException)
         {
@@ -142,7 +202,6 @@
             return;
         }
         PageBridge.ResumeAudio();
-        _pointerHeld.Clear();
         try
         {
             _message = $"Opening {change.File.Name}…";
@@ -160,7 +219,6 @@
 
     private async Task ImportSaveAsync(InputFileChangeEventArgs change)
     {
-        _pointerHeld.Clear();
         try
         {
             using var input = new MemoryStream();
@@ -186,26 +244,36 @@
         }
     }
 
-    private void Press(int input)
+    private void TogglePaused()
     {
         PageBridge.ResumeAudio();
-        if (_pointerHeld.Add(input))
+        _client.SetPaused(!_client.Paused);
+    }
+
+    private async Task ToggleFullscreenAsync()
+    {
+        try
         {
-            _client.SetInput(input, true);
+            await PageBridge.ToggleFullscreen();
+        }
+        catch (JSException)
+        {
+            _message = "Fullscreen is unavailable. You can still play in this window.";
         }
     }
 
-    private void Release(int input)
+    private void SaveControlLayout()
     {
-        if (_pointerHeld.Remove(input))
-        {
-            _client.SetInput(input, false);
-        }
+        PageBridge.StoreSetting(ControlLayoutSetting, _controlLayout);
     }
 
-    private void ToggleFps()
+    private void SaveControlOpacity()
     {
-        _showFps = !_showFps;
+        PageBridge.StoreSetting(ControlOpacitySetting, _controlOpacity.ToString());
+    }
+
+    private void SaveShowFps()
+    {
         PageBridge.StoreSetting(ShowFpsSetting, _showFps ? "true" : "false");
     }
 

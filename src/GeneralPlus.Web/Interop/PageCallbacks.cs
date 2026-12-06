@@ -15,6 +15,18 @@ internal static partial class PageCallbacks
     }
 
     [JSExport]
+    public static void Input(int input, bool down)
+    {
+        Host?.OnInput(input, down);
+    }
+
+    [JSExport]
+    public static void FullscreenChanged(bool active)
+    {
+        Host?.OnFullscreenChanged(active);
+    }
+
+    [JSExport]
     public static void Status(string text)
     {
         Host?.OnStatus(text);

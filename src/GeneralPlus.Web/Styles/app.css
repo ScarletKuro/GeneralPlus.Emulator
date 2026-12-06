@@ -8,199 +8,566 @@
 @layer base {
     :root {
         color-scheme: dark;
-        --background: #15171c;
-        --surface: #23262e;
-        --border: #3a3e48;
-        --text: #e6e8ec;
-        --muted: #9aa0ab;
-        --accent: #5b8def;
-        font-family: system-ui, sans-serif;
-        line-height: normal;
-        background: var(--background);
-        color: var(--text);
+        font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+        color: #e8edf7;
+        background: #10131a;
+        --muted: #8d99ad;
+        --accent: #a7c3ff;
+        --edge: rgb(255 255 255 / 9%);
     }
 
     body {
-        margin: 0;
+        @apply m-0;
+        overscroll-behavior: none;
+        background: radial-gradient(ellipse at 50% 0%, #1b2539 0%, #10131a 60%);
+    }
+
+    button, summary, select, input {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    button, summary, .file-action {
+        touch-action: manipulation;
+    }
+
+    button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible,
+    .file-action:focus-within {
+        outline: 2px solid var(--accent);
+        outline-offset: 4px;
+    }
+
+    button:disabled, .file-action:has(input:disabled) {
+        @apply cursor-wait opacity-50;
+    }
+
+    kbd {
+        font-family: inherit;
     }
 }
 
 @layer components {
-    .loading {
-        padding: 2rem;
+    .icon {
+        @apply h-5 w-5 shrink-0;
+    }
+
+    .emulator {
+        @apply mx-auto flex w-full max-w-[1500px] flex-col gap-4;
+        height: 100dvh;
+        padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+                 max(16px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+    }
+
+    .emulator:fullscreen {
+        max-width: none;
+        background: #10131a;
+    }
+
+    .toolbar {
+        @apply relative z-20 flex shrink-0 items-center justify-between gap-5;
+    }
+
+    .brand {
+        @apply flex min-w-0 items-center gap-3;
+    }
+
+    .brand img {
+        @apply shrink-0 rounded-xl;
+        box-shadow: 0 0 0 1px var(--edge);
+    }
+
+    .brand h1 {
+        @apply text-[1.05rem] font-semibold tracking-[-0.035em];
+    }
+
+    .game-name {
+        @apply mt-0.5 truncate text-xs;
         color: var(--muted);
     }
 
-    /* A full-height column: the screen takes whatever the header, controls and
-       notes leave. */
-    .emulator {
-        @apply flex flex-col items-center gap-3;
-        box-sizing: border-box;
-        height: 100vh;
-        height: 100dvh;
-        padding: 0.75rem 1rem;
+    .toolbar-actions {
+        @apply flex shrink-0 items-center gap-2;
     }
 
-    header {
-        @apply flex w-full flex-wrap items-center gap-2;
+    .action {
+        @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border px-3.5 text-[0.8rem] font-semibold transition-colors;
+        border-color: var(--edge);
+        background: rgb(255 255 255 / 4%);
+        color: #d6dfef;
     }
 
-    h1 {
-        font-size: 1.1rem;
-        font-weight: 700;
-        margin: 0 1rem 0 0;
+    .action:hover, .options-menu[open] summary {
+        background: rgb(255 255 255 / 9%);
+        border-color: rgb(255 255 255 / 18%);
     }
 
-    .button {
-        padding: 0.4rem 0.8rem;
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        background: var(--surface);
-        color: var(--text);
-        font: inherit;
-        cursor: pointer;
+    .action.primary {
+        @apply border-transparent;
+        background: #a7c3ff;
+        color: #14213d;
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%);
     }
 
-    .button.primary {
-        background: var(--accent);
-        border-color: var(--accent);
-        color: white;
+    .action.primary:hover {
+        background: #bfd3ff;
     }
 
-    .button input[type=file] {
+    .icon-action {
+        @apply w-11 p-0;
+    }
+
+    .file-action {
+        @apply relative overflow-hidden;
+    }
+
+    .file-action input {
+        @apply absolute inset-0 h-full w-full cursor-pointer opacity-0;
+        font-size: 0;
+    }
+
+    .options-menu {
+        @apply relative;
+    }
+
+    .options-menu summary {
+        @apply list-none;
+    }
+
+    .options-menu summary::-webkit-details-marker {
         display: none;
     }
 
-    .game {
-        color: var(--muted);
-        margin-right: auto;
+    .options-panel {
+        @apply absolute right-0 mt-3 w-72 overflow-y-auto rounded-2xl border p-4;
+        max-height: calc(100dvh - 100px - env(safe-area-inset-bottom));
+        border-color: rgb(255 255 255 / 12%);
+        background: #1b212d;
+        box-shadow: 0 20px 70px rgb(0 0 0 / 45%);
     }
 
-    .speed {
-        min-width: 4rem;
-        text-align: right;
-        font-variant-numeric: tabular-nums;
+    .menu-heading {
+        @apply mb-3 text-[0.65rem] font-semibold uppercase tracking-[0.16em];
         color: var(--muted);
+    }
+
+    .setting {
+        @apply flex flex-col gap-2 text-xs;
+    }
+
+    .setting select {
+        @apply min-h-11 w-full rounded-lg border px-3 text-sm;
+        border-color: var(--edge);
+        background: #10151e;
+    }
+
+    .setting-hint {
+        @apply mt-2 text-[0.7rem] leading-relaxed;
+        color: var(--muted);
+    }
+
+    .opacity-setting {
+        @apply mt-4;
+    }
+
+    .opacity-setting > span {
+        @apply flex justify-between;
+    }
+
+    .opacity-setting output {
+        color: var(--accent);
+    }
+
+    .opacity-setting input {
+        @apply h-8 w-full cursor-pointer;
+        accent-color: var(--accent);
+    }
+
+    .toggle-setting {
+        @apply mt-4 flex min-h-11 cursor-pointer items-center justify-between gap-3 text-xs;
+    }
+
+    .toggle-setting input {
+        @apply h-4 w-4 cursor-pointer;
+        accent-color: var(--accent);
+    }
+
+    .menu-divider {
+        @apply my-4 border-t;
+        border-color: var(--edge);
+    }
+
+    .menu-action {
+        @apply flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-2 text-left text-xs;
+    }
+
+    .menu-action:hover {
+        background: rgb(255 255 255 / 6%);
+    }
+
+    .menu-note {
+        @apply mt-4 flex items-center gap-2 text-[0.65rem];
+        color: var(--muted);
+    }
+
+    .game-help {
+        @apply mb-2 text-xs leading-relaxed;
+        color: #a9b5ca;
+    }
+
+    .menu-note .icon {
+        @apply h-3.5 w-3.5;
+    }
+
+    .menu-sound {
+        @apply hidden;
+    }
+
+    .play-area {
+        @apply relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] border;
+        border-color: var(--edge);
+        background: #0a0d12;
+        box-shadow: 0 20px 80px rgb(0 0 0 / 18%);
     }
 
     .screen {
-        @apply relative min-h-0 w-full flex-1;
+        @apply relative min-h-0 w-full flex-1 overflow-hidden;
     }
 
-    /* The largest size that keeps the device's aspect ratio, with sharp pixels. */
     .screen canvas {
         @apply block h-full w-full object-contain;
         image-rendering: pixelated;
     }
 
-    .fps {
-        position: absolute;
-        top: 0.5rem;
-        left: 0.5rem;
-        padding: 0.15rem 0.45rem;
-        border-radius: 4px;
-        background: rgb(0 0 0 / 60%);
-        color: #7cf29c;
-        font: 0.8rem ui-monospace, monospace;
-        pointer-events: none;
+    .is-idle .screen canvas {
+        @apply invisible;
     }
 
-    .button.active {
-        border-color: var(--accent);
+    .empty-state {
+        @apply absolute inset-0 flex flex-col items-center justify-center gap-4 overflow-auto px-6 py-5 text-center;
+        background: radial-gradient(ellipse at 50% 40%, #182133 0%, #0c1018 65%);
+    }
+
+    .empty-icon {
+        @apply mb-1 flex h-20 w-20 shrink-0 items-center justify-center rounded-[24px] border;
+        color: var(--accent);
+        border-color: rgb(167 195 255 / 15%);
+        background: linear-gradient(145deg, #253552, #192237);
+        box-shadow: 0 12px 40px rgb(0 0 0 / 15%), inset 0 1px 0 rgb(255 255 255 / 8%);
+        transform: rotate(-7deg);
+    }
+
+    .empty-icon .icon {
+        @apply h-11 w-11;
+    }
+
+    .eyebrow {
+        @apply text-[0.6rem] font-semibold uppercase tracking-[0.18em];
         color: var(--accent);
     }
 
-    .controls {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 2rem;
-        width: min(100%, 720px);
-        user-select: none;
+    .empty-state h2 {
+        @apply text-[clamp(2rem,4vw,3.5rem)] font-semibold leading-[1.08] tracking-[-0.055em];
+        color: #f0f4fc;
+    }
+
+    .empty-state > p {
+        @apply text-sm leading-relaxed;
+        color: var(--muted);
+    }
+
+    .choose-rom {
+        @apply mt-2 min-h-12 px-6 text-sm;
+    }
+
+    .privacy-note {
+        @apply flex items-center gap-1.5 text-[0.65rem];
+        color: #8391a9;
+    }
+
+    .privacy-note .icon {
+        @apply h-3 w-3;
+    }
+
+    .pause-overlay {
+        @apply absolute inset-0 grid place-items-center;
+        background: rgb(5 8 15 / 50%);
+    }
+
+    .resume-button {
+        @apply flex cursor-pointer items-center gap-3 rounded-2xl border px-5 py-4 text-sm font-medium;
+        border-color: rgb(255 255 255 / 16%);
+        background: #1b2539;
+        box-shadow: 0 8px 40px rgb(0 0 0 / 30%);
+    }
+
+    .performance {
+        @apply pointer-events-none absolute left-3 top-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-x-3 gap-y-1 rounded-lg px-3 py-2 font-mono text-[0.65rem];
+        color: #a1e2b9;
+        background: rgb(10 16 24 / 85%);
+    }
+
+    .performance strong {
+        @apply font-semibold;
+    }
+
+    .touch-controls {
+        @apply relative z-10 mx-auto flex w-full max-w-[680px] shrink-0 items-center justify-between gap-3 px-4 py-4 select-none;
+        --pad-key: clamp(3rem, 9vw, 3.125rem);
+        --action-key: clamp(3.25rem, 15vw, 4rem);
         touch-action: none;
     }
 
-    .controls button {
-        border: 1px solid var(--border);
-        background: var(--surface);
-        color: var(--text);
-        border-radius: 50%;
-        font: inherit;
+    .touch-controls.buttons-only {
+        @apply justify-center;
+    }
+
+    .direction-pad {
+        @apply grid shrink-0;
+        grid-template-areas: ". up ." "left center right" ". down .";
+        grid-template-columns: repeat(3, var(--pad-key));
+        grid-template-rows: repeat(3, var(--pad-key));
+    }
+
+    .pad-center {
+        grid-area: center;
+        background: #1c2432;
+        border: 1px solid rgb(255 255 255 / 4%);
+        border-radius: 12px;
+        margin: 5px;
+    }
+
+    .game-button {
+        @apply relative flex cursor-pointer items-center justify-center border text-white;
+        border-color: rgb(255 255 255 / 13%);
+        background: linear-gradient(155deg, #2c3648, #1a2230);
+        box-shadow: 0 3px 0 #070b12, inset 0 1px 0 rgb(255 255 255 / 7%);
         touch-action: none;
+        -webkit-user-select: none;
+        transition: background-color 100ms, transform 100ms, opacity 100ms;
     }
 
-    .controls button:active {
-        background: var(--accent);
+    .game-button:active, .game-button[data-pressed] {
+        color: #eaf1ff;
+        background: #416396;
+        box-shadow: inset 0 2px 6px rgb(0 0 0 / 25%);
+        transform: translateY(2px);
+        opacity: 1;
     }
 
-    .pad {
-        display: grid;
-        grid-template-areas: ". up ." "left . right" ". down .";
-        grid-template-columns: repeat(3, 3.2rem);
-        grid-template-rows: repeat(3, 3.2rem);
+    .direction {
+        @apply rounded-xl;
+        margin: 2px;
     }
 
-    .pad button {
-        border-radius: 8px;
+    .direction .icon {
+        @apply h-6 w-6;
     }
 
-    .pad .up { grid-area: up; }
-    .pad .left { grid-area: left; }
-    .pad .right { grid-area: right; }
-    .pad .down { grid-area: down; }
+    .direction.up { grid-area: up; }
+    .direction.left { grid-area: left; }
+    .direction.right { grid-area: right; }
+    .direction.down { grid-area: down; }
 
-    .buttons {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.75rem;
-        justify-content: flex-end;
+    .action-buttons {
+        @apply grid shrink-0 grid-cols-2 gap-3;
     }
 
-    .buttons button {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        width: 4.5rem;
-        height: 4.5rem;
+    .buttons-only .action-buttons {
+        @apply flex flex-wrap justify-center;
     }
 
-    .buttons .label {
-        font-size: 0.75rem;
+    .action-button {
+        @apply flex-col rounded-full;
+        width: var(--action-key);
+        height: var(--action-key);
     }
 
-    .buttons .key {
-        font-size: 0.7rem;
+    .button-id {
+        @apply text-lg font-semibold leading-none;
+        color: #bad1ff;
+    }
+
+    .button-caption {
+        @apply mt-1 max-w-full px-1 text-[0.6rem] leading-tight;
+        overflow-wrap: anywhere;
+        color: #c9d4e7;
+    }
+
+    .button-key {
+        @apply absolute -bottom-4 text-[0.55rem];
+        color: #75839b;
+    }
+
+    .status-bar {
+        @apply flex min-h-5 shrink-0 items-center justify-between gap-4 px-1 text-[0.65rem];
         color: var(--muted);
     }
 
-    .message {
-        margin: 0;
+    .status-message {
+        @apply flex min-w-0 items-center gap-2 truncate;
+    }
+
+    .status-dot {
+        @apply h-1.5 w-1.5 shrink-0 rounded-full;
+        background: #7ab594;
+    }
+
+    .status-dot.loading { background: #d9b879; }
+    .status-message.error { color: #f6a0a9; }
+    .status-message.error .status-dot { background: #f6a0a9; }
+
+    .keyboard-hints {
+        @apply flex shrink-0 items-center gap-1.5;
+    }
+
+    .keyboard-hints kbd {
+        @apply rounded border px-1 py-0.5 text-[0.6rem];
+        border-color: var(--edge);
+        color: #a9b5ca;
+    }
+
+    .keyboard-hints > span { @apply mx-1; }
+    .footer-note { @apply shrink-0; }
+    .touch-hint { @apply hidden shrink-0; }
+
+    .controls-hidden .touch-controls { @apply hidden; }
+
+    .controls-overlay .touch-controls {
+        @apply pointer-events-none absolute inset-x-0 bottom-5 max-w-none bg-transparent px-6 py-0;
+    }
+
+    .controls-overlay .touch-controls > * { @apply pointer-events-auto; }
+    .controls-overlay .touch-controls.buttons-only { @apply justify-end; }
+    .controls-overlay .buttons-only .action-buttons { @apply grid; }
+    .controls-overlay .buttons-only .action-button:nth-child(odd):last-child {
+        @apply col-span-2 justify-self-center;
+    }
+
+    .controls-overlay .game-button, .controls-overlay .pad-center {
+        opacity: var(--touch-opacity);
+        background: rgb(28 37 53 / 78%);
+        box-shadow: none;
+    }
+
+    .controls-overlay .game-button[data-pressed], .controls-overlay .game-button:active {
+        background: #416396;
+        opacity: 1;
+    }
+
+    .controls-overlay .button-key { @apply hidden; }
+
+    .boot-screen {
+        @apply flex min-h-dvh flex-col items-center justify-center gap-5 text-sm;
         color: var(--muted);
     }
 
-    .message.error {
-        color: #ef6b6b;
-    }
-
-    footer {
-        font-size: 0.8rem;
-        color: var(--muted);
-        text-align: center;
+    .boot-spinner {
+        @apply h-5 w-5 animate-spin rounded-full border-2;
+        border-color: var(--edge);
+        border-top-color: var(--accent);
     }
 
     #blazor-error-ui {
-        display: none;
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        padding: 0.6rem 1rem;
-        background: #5a1d1d;
+        @apply fixed inset-x-0 bottom-0 z-50 hidden px-5 py-4 text-sm;
+        background: #6a2935;
     }
 
-    #blazor-error-ui .dismiss {
-        float: right;
-        cursor: pointer;
+    #blazor-error-ui .reload { @apply ml-3 underline; }
+    #blazor-error-ui .dismiss { @apply float-right cursor-pointer; }
+}
+
+@media (max-width: 640px) {
+    .emulator {
+        gap: 12px;
+        padding: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+                 max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .toolbar { flex-wrap: wrap; gap: 12px; }
+    .brand img { width: 34px; height: 34px; }
+    .brand h1 { font-size: 1rem; }
+    .toolbar-actions { width: 100%; }
+    .toolbar-actions > .primary { flex: 1; }
+    .sound-action { display: none; }
+    .menu-sound { display: flex; }
+    .play-area { border-radius: 20px; }
+    .empty-state { gap: 14px; }
+    .empty-icon { width: 64px; height: 64px; border-radius: 20px; }
+    .empty-icon .icon { width: 36px; height: 36px; }
+    .touch-controls { padding: 14px 12px 20px; }
+    .action-buttons { gap: 8px; }
+    .button-key, .keyboard-hints, .footer-note { display: none; }
+    .touch-hint { display: block; font-size: 0.6rem; }
+    .status-bar { gap: 6px; flex-wrap: wrap; }
+    .status-message { max-width: 100%; }
+    .options-panel { max-height: calc(100dvh - 154px - env(safe-area-inset-bottom)); }
+}
+
+@media (pointer: coarse) {
+    .button-key, .keyboard-hints { display: none; }
+    .touch-hint { display: block; }
+}
+
+@media (orientation: landscape) and (max-height: 600px) {
+    .emulator {
+        gap: 8px;
+        padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+                 max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .toolbar { flex-wrap: nowrap; gap: 16px; }
+    .toolbar-actions { width: auto; }
+    .brand img { width: 32px; height: 32px; }
+    .brand h1 { font-size: 0.9rem; }
+    .game-name { max-width: 200px; font-size: 0.6rem; }
+    .action { min-height: 38px; border-radius: 10px; }
+    .icon-action { width: 38px; }
+    .play-area { border-radius: 16px; }
+    .status-bar { min-height: 14px; flex-wrap: nowrap; font-size: 0.6rem; }
+    .keyboard-hints, .footer-note, .touch-hint { display: none; }
+
+    .controls-auto .touch-controls {
+        position: absolute;
+        inset: auto 0 14px;
+        max-width: none;
+        padding: 0 20px;
+        background: transparent;
+        pointer-events: none;
+    }
+
+    .controls-auto .touch-controls > * { pointer-events: auto; }
+    .controls-auto .touch-controls.buttons-only { justify-content: flex-end; }
+    .controls-auto .buttons-only .action-buttons { display: grid; }
+    .controls-auto .buttons-only .action-button:nth-child(odd):last-child {
+        grid-column: span 2;
+        justify-self: center;
+    }
+    .controls-auto .game-button, .controls-auto .pad-center {
+        opacity: var(--touch-opacity);
+        background: rgb(28 37 53 / 78%);
+        box-shadow: none;
+    }
+
+    .controls-auto .game-button[data-pressed], .controls-auto .game-button:active {
+        background: #416396;
+        opacity: 1;
+    }
+
+    .controls-auto .button-key { display: none; }
+    .touch-controls { --pad-key: 3rem; --action-key: 3.5rem; }
+    .controls-below .touch-controls { --pad-key: 3rem; --action-key: 2.75rem; padding: 4px 16px; }
+    .empty-state { gap: 8px; padding: 10px; }
+    .empty-icon, .eyebrow, .privacy-note { display: none; }
+    .empty-state h2 { font-size: 1.75rem; }
+    .empty-state h2 br { display: none; }
+    .empty-state > p { font-size: 0.75rem; }
+    .empty-state > p br { display: none; }
+    .choose-rom { min-height: 40px; margin-top: 0; }
+    .options-panel { margin-top: 8px; max-height: calc(100dvh - 70px - env(safe-area-inset-bottom)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
     }
 }

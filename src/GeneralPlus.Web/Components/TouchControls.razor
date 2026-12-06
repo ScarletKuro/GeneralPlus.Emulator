@@ -1,0 +1,50 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+@using GeneralPlus.Devices
+
+<section class="touch-controls @(Controls.HasDirections ? "" : "buttons-only")" aria-label="Game controls">
+    @if (Controls.HasDirections)
+    {
+        <div class="direction-pad" aria-label="Directional pad">
+            <span class="pad-center" aria-hidden="true"></span>
+            <button type="button" class="game-button direction up" data-input="@(KeyboardMap.FirstDirection + 2)"
+                    data-key="ArrowUp" aria-label="Up" title="Up (↑)"><AppIcon Name="up" /></button>
+            <button type="button" class="game-button direction left" data-input="@KeyboardMap.FirstDirection"
+                    data-key="ArrowLeft" aria-label="Left" title="Left (←)"><AppIcon Name="left" /></button>
+            <button type="button" class="game-button direction right" data-input="@(KeyboardMap.FirstDirection + 1)"
+                    data-key="ArrowRight" aria-label="Right" title="Right (→)"><AppIcon Name="right" /></button>
+            <button type="button" class="game-button direction down" data-input="@(KeyboardMap.FirstDirection + 3)"
+                    data-key="ArrowDown" aria-label="Down" title="Down (↓)"><AppIcon Name="down" /></button>
+        </div>
+    }
+    <div class="action-buttons">
+        @for (int input = 0; input < Math.Min(Controls.ButtonCount, KeyboardMap.FirstDirection); input++)
+        {
+            string id = Controls.ButtonId(input);
+            string label = Controls.ButtonLabel(input);
+            string? key = KeyboardMap.KeyFor(id);
+            <button type="button" class="game-button action-button" data-input="@input" data-key="@($"Key{key}")"
+                    aria-label="@label" title="@($"{label} ({key ?? id})")">
+                <span class="button-id">@id</span>
+                @if (label != id)
+                {
+                    <span class="button-caption">@label</span>
+                }
+                <kbd class="button-key">@(key ?? id)</kbd>
+            </button>
+        }
+        @if (Controls.HasFinger)
+        {
+            <button type="button" class="game-button action-button" data-input="@KeyboardMap.FingerContact"
+                    data-key="KeyV" aria-label="Touch sensor" title="Touch sensor (V)">
+                <span class="button-id">V</span>
+                <span class="button-caption">Touch</span>
+                <kbd class="button-key">V</kbd>
+            </button>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public HandheldControls Controls { get; set; } = null!;
+}

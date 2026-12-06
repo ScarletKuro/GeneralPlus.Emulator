@@ -44,6 +44,12 @@ internal static partial class PageBridge
     [JSImport("resumeAudio", Module)]
     public static partial void ResumeAudio();
 
+    [JSImport("fullscreenAvailable", Module)]
+    public static partial bool FullscreenAvailable();
+
+    [JSImport("toggleFullscreen", Module)]
+    public static partial Task ToggleFullscreen();
+
     /// <summary>A display preference kept in the browser, or null.</summary>
     [JSImport("loadSetting", Module)]
     public static partial string? LoadSetting(string name);

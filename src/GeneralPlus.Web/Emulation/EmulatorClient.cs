@@ -24,6 +24,8 @@ internal sealed class EmulatorClient : IPageHost
 
     public bool Muted { get; private set; }
 
+    public bool Fullscreen { get; private set; }
+
     /// <summary>Emulated frames per second, measured each second; the hardware runs 30.</summary>
     public double FramesPerSecond { get; private set; }
 
@@ -160,6 +162,17 @@ internal sealed class EmulatorClient : IPageHost
     void IPageHost.OnStatus(string text)
     {
         Status = text;
+        Changed?.Invoke();
+    }
+
+    void IPageHost.OnInput(int input, bool down)
+    {
+        SetInput(input, down);
+    }
+
+    void IPageHost.OnFullscreenChanged(bool active)
+    {
+        Fullscreen = active;
         Changed?.Invoke();
     }
 

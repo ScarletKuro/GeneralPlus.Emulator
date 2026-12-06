@@ -39,6 +39,7 @@ $types = @{
     '.txt' = 'text/plain; charset=utf-8'
     '.wasm' = 'application/wasm'
     '.png' = 'image/png'
+    '.svg' = 'image/svg+xml'
     '.ico' = 'image/x-icon'
 }
 

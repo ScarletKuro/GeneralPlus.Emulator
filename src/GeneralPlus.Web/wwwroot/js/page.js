@@ -9,6 +9,9 @@ const SampleRate = 48000;
 let callbacks = null;
 let worker = null;
 let audio = null;
+const heldKeys = new Set();
+const heldPointers = new Map();
+const heldButtonKeys = new Map();
 // Requests awaiting the worker's reply, by id.
 const pendingRequests = new Map();
 let lastRequest = 0;
@@ -45,9 +48,24 @@ export async function start(canvasId, profileNames, profileTexts) {
 
     window.addEventListener('keydown', event => onKey(event, true));
     window.addEventListener('keyup', event => onKey(event, false));
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('pointerup', releasePointer);
+    document.addEventListener('pointercancel', releasePointer);
+    document.addEventListener('lostpointercapture', releasePointer);
+    window.addEventListener('blur', releaseHeldInputs);
+    window.addEventListener('resize', releaseHeldInputs);
+    document.addEventListener('fullscreenchange', () => callbacks.FullscreenChanged(!!document.fullscreenElement));
+    document.addEventListener('click', event => {
+        for (const menu of document.querySelectorAll('.options-menu[open]')) {
+            if (!menu.contains(event.target) || event.target.closest('button, .file-action')) {
+                menu.open = false;
+            }
+        }
+    });
     // Saving on hide is the last reliable moment before a tab is closed.
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') {
+            releaseHeldInputs();
             worker.postMessage({ type: 'save' });
         }
     });
@@ -95,16 +113,109 @@ function onWorkerMessage(event) {
 }
 
 function onKey(event, down) {
+    if (event.code === 'Escape') {
+        document.querySelectorAll('.options-menu[open]').forEach(menu => menu.open = false);
+    }
+    // Let focused game buttons work with Space and Enter as well as touch.
+    const buttonKey = event.code === 'Space' || event.code === 'Enter';
+    if (!down && heldButtonKeys.has(event.code)) {
+        const button = heldButtonKeys.get(event.code);
+        heldButtonKeys.delete(event.code);
+        callbacks.Input(Number(button.dataset.input), false);
+        updatePressed(button);
+        event.preventDefault();
+        return;
+    }
+    const gameButton = event.target.closest('button[data-input]');
+    if (gameButton && buttonKey) {
+        if (down && !event.repeat) {
+            heldButtonKeys.set(event.code, gameButton);
+            callbacks.Input(Number(gameButton.dataset.input), true);
+            updatePressed(gameButton);
+            resumeAudio();
+        }
+        event.preventDefault();
+        return;
+    }
+    // A held game key must still release after focus moves into a form field.
+    if (!down && heldKeys.delete(event.code)) {
+        callbacks.Key(event.code, false, false);
+        updateKeyPressed(event.code);
+        event.preventDefault();
+        return;
+    }
     // The file picker keeps focus after a ROM is chosen; only text fields take keys.
-    const typing = event.target instanceof HTMLInputElement && event.target.type !== 'file';
-    if (typing || event.ctrlKey || event.metaKey || event.altKey) {
+    const typing = event.target.closest('select, textarea, input:not([type=file]), [contenteditable=true]');
+    const activating = buttonKey && event.target.closest('button, summary, input[type=file]');
+    if (typing || activating || event.ctrlKey || event.metaKey || event.altKey) {
         return;
     }
     // Browsers only allow audio to start after a user gesture.
     resumeAudio();
     if (callbacks.Key(event.code, down, event.repeat)) {
+        if (down) {
+            heldKeys.add(event.code);
+        }
+        updateKeyPressed(event.code);
         event.preventDefault();
     }
+}
+
+function onPointerDown(event) {
+    const button = event.target.closest('button[data-input]');
+    if (!button || event.button !== 0 || heldPointers.has(event.pointerId)) {
+        return;
+    }
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    heldPointers.set(event.pointerId, button);
+    callbacks.Input(Number(button.dataset.input), true);
+    updatePressed(button);
+    resumeAudio();
+}
+
+function releasePointer(event) {
+    const button = heldPointers.get(event.pointerId);
+    if (!button) {
+        return;
+    }
+    heldPointers.delete(event.pointerId);
+    callbacks.Input(Number(button.dataset.input), false);
+    updatePressed(button);
+}
+
+function updateKeyPressed(code) {
+    for (const button of document.querySelectorAll('button[data-key]')) {
+        if (button.dataset.key === code) {
+            updatePressed(button);
+        }
+    }
+}
+
+function updatePressed(button) {
+    const pressed = heldKeys.has(button.dataset.key)
+        || [...heldPointers.values()].includes(button) || [...heldButtonKeys.values()].includes(button);
+    button.toggleAttribute('data-pressed', pressed);
+}
+
+function releaseHeldInputs() {
+    for (const code of heldKeys) {
+        callbacks.Key(code, false, false);
+    }
+    heldKeys.clear();
+    const pointers = [...heldPointers];
+    heldPointers.clear();
+    for (const [pointerId, button] of pointers) {
+        callbacks.Input(Number(button.dataset.input), false);
+        if (button.hasPointerCapture(pointerId)) {
+            button.releasePointerCapture(pointerId);
+        }
+    }
+    for (const button of heldButtonKeys.values()) {
+        callbacks.Input(Number(button.dataset.input), false);
+    }
+    heldButtonKeys.clear();
+    document.querySelectorAll('button[data-pressed]').forEach(button => button.removeAttribute('data-pressed'));
 }
 
 // Ask the worker for something it answers, with the bytes moved to it.
@@ -170,11 +281,31 @@ export function resumeAudio() {
     }
 }
 
+export function fullscreenAvailable() {
+    return !!document.fullscreenEnabled;
+}
+
+export async function toggleFullscreen() {
+    if (document.fullscreenElement) {
+        await document.exitFullscreen();
+    } else {
+        await document.querySelector('.emulator').requestFullscreen();
+    }
+}
+
 // Display preferences, kept between visits.
 export function loadSetting(name) {
-    return localStorage.getItem('GeneralPlus.' + name);
+    try {
+        return localStorage.getItem('GeneralPlus.' + name);
+    } catch {
+        return null;
+    }
 }
 
 export function storeSetting(name, value) {
-    localStorage.setItem('GeneralPlus.' + name, value);
+    try {
+        localStorage.setItem('GeneralPlus.' + name, value);
+    } catch {
+        // Preferences still apply for this visit when browser storage is blocked.
+    }
 }
