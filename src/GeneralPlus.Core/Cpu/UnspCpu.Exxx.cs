@@ -18,14 +18,14 @@ public sealed partial class UnspCpu
         //   Memory BITOP    BITOP [Rd], Rs          1 1 1 0   r r r 1   0 0 b b   0 r r r
         //   Memory BITOP    BITOP ds:[Rd], Rs       1 1 1 0   r r r 1   0 1 b b   0 r r r
 
-        if (((op & 0xf1c8) == 0xe000))
+        if ((op & 0xf1c8) == 0xe000)
         {
             // Register BITOP  BITOP Rd,Rs
             byte bitop = (byte)((op & 0x0030) >> 4);
             byte rd = (byte)((op & 0x0e00) >> 9);
-            byte rs = (byte)((op & 0x0007) >> 0);
+            byte rs = (byte)(op & 0x0007);
 
-            byte offset = (byte)((RegisterAt(rs) & 0xf));
+            byte offset = (byte)(RegisterAt(rs) & 0xf);
 
             RegisterAt(SrIndex) &= ~Zero;
             RegisterAt(SrIndex) |= (Bit(RegisterAt(rd), offset) != 0) ? 0 : Zero;
@@ -49,12 +49,12 @@ public sealed partial class UnspCpu
             }
             return;
         }
-        else if (((op & 0xf1c0) == 0xe040))
+        else if ((op & 0xf1c0) == 0xe040)
         {
             // Register BITOP  BITOP Rd,offset
             byte bitop = (byte)((op & 0x0030) >> 4);
             byte rd = (byte)((op & 0x0e00) >> 9);
-            byte offset = (byte)((op & 0x000f) >> 0);
+            byte offset = (byte)(op & 0x000f);
             RegisterAt(SrIndex) &= ~Zero;
             RegisterAt(SrIndex) |= (Bit(RegisterAt(rd), offset) != 0) ? 0 : Zero;
 
@@ -77,13 +77,13 @@ public sealed partial class UnspCpu
             }
             return;
         }
-        else if (((op & 0xf1c0) == 0xe180))
+        else if ((op & 0xf1c0) == 0xe180)
         {
             // Memory BITOP    BITOP [Rd], offset
             byte bitop = (byte)((op & 0x0030) >> 4);
             byte rd = (byte)((op & 0x0e00) >> 9);
-            byte offset = (byte)((op & 0x000f) >> 0);
-            ushort addr = (ushort)(RegisterAt(rd));
+            byte offset = (byte)(op & 0x000f);
+            ushort addr = (ushort)RegisterAt(rd);
             ushort orig = Read16(addr);
             RegisterAt(SrIndex) &= ~Zero;
             RegisterAt(SrIndex) |= (Bit(orig, offset) != 0) ? 0 : Zero;
@@ -107,13 +107,13 @@ public sealed partial class UnspCpu
             }
             return;
         }
-        else if (((op & 0xf1c0) == 0xe1c0))
+        else if ((op & 0xf1c0) == 0xe1c0)
         {
             // Memory BITOP    BITOP ds:[Rd], offset
             byte bitop = (byte)((op & 0x0030) >> 4);
             byte rd = (byte)((op & 0x0e00) >> 9);
-            byte offset = (byte)((op & 0x000f) >> 0);
-            uint addr = (uint)(RegisterAt(rd) | ((uint)GetDs() << 16));
+            byte offset = (byte)(op & 0x000f);
+            uint addr = RegisterAt(rd) | ((uint)GetDs() << 16);
             ushort orig = Read16(addr);
             RegisterAt(SrIndex) &= ~Zero;
             RegisterAt(SrIndex) |= (Bit(orig, offset) != 0) ? 0 : Zero;
@@ -137,12 +137,12 @@ public sealed partial class UnspCpu
             }
             return;
         }
-        else if (((op & 0xf1c8) == 0xe100))
+        else if ((op & 0xf1c8) == 0xe100)
         {
             // Memory BITOP    BITOP [Rd], Rs
             byte bitop = (byte)((op & 0x0030) >> 4);
             byte rd = (byte)((op & 0x0e00) >> 9);
-            byte rs = (byte)((op & 0x0007) >> 0);
+            byte rs = (byte)(op & 0x0007);
             byte offset = (byte)(RegisterAt(rs) & 0xf);
             ushort addr = (ushort)RegisterAt(rd);
             ushort orig = Read16(addr);
@@ -173,8 +173,8 @@ public sealed partial class UnspCpu
             // Memory BITOP    BITOP ds:[Rd], Rs
             byte bitop = (byte)((op & 0x0030) >> 4);
             byte rd = (byte)((op & 0x0e00) >> 9);
-            byte rs = (byte)((op & 0x0007) >> 0);
-            byte offset = (byte)((RegisterAt(rs) & 0xf));
+            byte rs = (byte)(op & 0x0007);
+            byte offset = (byte)(RegisterAt(rs) & 0xf);
             uint addr = RegisterAt(rd) | ((uint)GetDs() << 16);
             ushort orig = Read16(addr);
             RegisterAt(SrIndex) &= ~Zero;
@@ -223,20 +223,20 @@ public sealed partial class UnspCpu
             UnimplementedOpcode(op);
             return;
         }
-        else if (((op & 0xf188) == 0xe108))
+        else if ((op & 0xf188) == 0xe108)
         {
             // 16 bit Shift    1 1 1 0   r r r 1   0 l l l   1 r r r
             byte rd = (byte)((op & 0x0e00) >> 9);
             byte shift = (byte)((op & 0x0070) >> 4);
-            byte rs = (byte)((op & 0x0007) >> 0);
+            byte rs = (byte)(op & 0x0007);
 
             switch (shift)
             {
                 case 0x00: // jak_smwm train movement
                     {
 
-                        short rdval = (short)((ushort)RegisterAt(rd));
-                        int shiftCount = (int)((RegisterAt(rs) & 0x1f));
+                        short rdval = (short)(ushort)RegisterAt(rd);
+                        int shiftCount = (int)(RegisterAt(rs) & 0x1f);
                         uint res;
                         res = (uint)(rdval >> shiftCount);
 
@@ -251,7 +251,7 @@ public sealed partial class UnspCpu
                     {
 
                         int rdval = (int)(RegisterAt(rd) << 16);
-                        int shiftCount = (int)((RegisterAt(rs) & 0x1f));
+                        int shiftCount = (int)(RegisterAt(rs) & 0x1f);
                         uint res = (uint)(rdval >> shiftCount);
                         RegisterAt(R3Index) |= (ushort)res;
                         RegisterAt(R4Index) = (ushort)(res >> 16);
@@ -262,8 +262,8 @@ public sealed partial class UnspCpu
                 case 0x02:
                     {
 
-                        uint rdval = (ushort)(RegisterAt(rd));
-                        int shiftCount = (int)((RegisterAt(rs) & 0x1f));
+                        uint rdval = (ushort)RegisterAt(rd);
+                        int shiftCount = (int)(RegisterAt(rs) & 0x1f);
                         uint res = (ushort)(rdval << shiftCount);
 
                         RegisterAt(rd) = res;
@@ -275,7 +275,7 @@ public sealed partial class UnspCpu
                         // wrlshunt uses this
 
                         uint rdval = (ushort)RegisterAt(rd);
-                        int shiftCount = (int)((RegisterAt(rs) & 0x1f));
+                        int shiftCount = (int)(RegisterAt(rs) & 0x1f);
                         uint res = rdval << shiftCount;
                         RegisterAt(R3Index) = (ushort)res;
                         RegisterAt(R4Index) |= (ushort)(res >> 16);
@@ -287,8 +287,8 @@ public sealed partial class UnspCpu
                     {
                         // smartfp loops increasing shift by 4 up to values of 28
 
-                        uint rdval = (ushort)(RegisterAt(rd));
-                        int shiftCount = (int)((RegisterAt(rs) & 0x1f));
+                        uint rdval = (ushort)RegisterAt(rd);
+                        int shiftCount = (int)(RegisterAt(rs) & 0x1f);
                         uint res = (ushort)(rdval >> shiftCount);
 
                         RegisterAt(rd) = res;
@@ -299,7 +299,7 @@ public sealed partial class UnspCpu
                     {
 
                         uint rdval = RegisterAt(rd) << 16;
-                        int shiftCount = (int)((RegisterAt(rs) & 0x1f));
+                        int shiftCount = (int)(RegisterAt(rs) & 0x1f);
                         uint res = rdval >> shiftCount;
                         RegisterAt(R3Index) |= (ushort)res;
                         RegisterAt(R4Index) = (ushort)(res >> 16);

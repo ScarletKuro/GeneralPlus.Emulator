@@ -42,7 +42,6 @@ public sealed partial class UnspCpu
     // less than an interface call (about 2% of a display-bound game).
     private Func<uint, ushort> _read;
     private Action<uint, ushort> _write;
-    private const int IsaVersion = 20;
     /// <summary>Base word address of the interrupt vector table: the FIQ vector is at +6 and IRQn's at +8+n.</summary>
     public ushort VectorBase { get; set; } = 0xfff0;
 
@@ -320,14 +319,14 @@ public sealed partial class UnspCpu
 
         Push(RegisterAt(PcIndex), ref RegisterAt(SpIndex));
         Push(RegisterAt(SrIndex), ref RegisterAt(SpIndex));
-        if ((State.NestedInterrupts) != 0)
+        if (State.NestedInterrupts != 0)
         {
             Push(GetFr(), ref RegisterAt(SpIndex));
         }
 
-        if ((State.NestedInterrupts) != 0)
+        if (State.NestedInterrupts != 0)
         {
-            State.Priority = (uint)(line);
+            State.Priority = (uint)line;
         }
 
         RegisterAt(PcIndex) = Read16(VectorBase + 0x08 + line);
@@ -434,7 +433,7 @@ public sealed partial class UnspCpu
         fr = (ushort)(fr | (State.EnableFiq << 6));
         fr = (ushort)(fr | (State.EnableIrq << 5));
         fr = (ushort)(fr | (State.NestedInterrupts << 4));
-        fr = (ushort)(fr | (State.Priority));
+        fr = (ushort)(fr | State.Priority);
         return fr;
     }
 }

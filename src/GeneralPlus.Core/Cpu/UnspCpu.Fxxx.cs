@@ -19,34 +19,34 @@ public sealed partial class UnspCpu
         // does this mean 1.2+ do not store the registers in the upper bits of SR, or is this something else?
         // smartfp IRQ4 reads this and puts in on the stack
 
-        if (((op & 0xffc0) == 0xfe00) && IsaVersion >= 12)
+        if ((op & 0xffc0) == 0xfe00)
         {
             // ds = imm6
             SetDs((ushort)(op & 0x003f));
             return;
         }
 
-        if (((op & 0xf1f8) == 0xf020) && IsaVersion >= 12)
+        if ((op & 0xf1f8) == 0xf020)
         {
             // rx = ds
             RegisterAt(op & 0x7) = GetDs();
             return;
         }
 
-        if (((op & 0xf1f8) == 0xf028) && IsaVersion >= 12)
+        if ((op & 0xf1f8) == 0xf028)
         {
             // ds = rx
             SetDs((ushort)RegisterAt(op & 0x7));
             return;
         }
 
-        if (((op & 0xf1f8) == 0xf030) && IsaVersion >= 12)
+        if ((op & 0xf1f8) == 0xf030)
         {
             RegisterAt(op & 0x7) = GetFr();
             return;
         }
 
-        if (((op & 0xf1f8) == 0xf038) && IsaVersion >= 12)
+        if ((op & 0xf1f8) == 0xf038)
         {
             SetFr((ushort)RegisterAt(op & 0x7));
             return;
@@ -67,8 +67,6 @@ public sealed partial class UnspCpu
         }
         RegisterAt(R4Index) = lres >> 16;
         RegisterAt(R3Index) = (ushort)lres;
-
-        return;
     }
 
     private void ExecuteFxxx001Group(ushort op)
@@ -85,21 +83,21 @@ public sealed partial class UnspCpu
             Push(RegisterAt(SrIndex), ref RegisterAt(SpIndex));
             RegisterAt(PcIndex) = r1;
             RegisterAt(SrIndex) &= 0xffc0;
-            RegisterAt(SrIndex) = (uint)(RegisterAt(SrIndex) | (uint)(op & 0x3f));
+            RegisterAt(SrIndex) = RegisterAt(SrIndex) | (uint)(op & 0x3f);
             return;
         }
         // MEM bitop   1 1 1 1   - D 1 0   0 1 b b   o o o o   (+imm16)   ( BITOP {ds:}[A16],offset )
-        else if (((op & 0xf3c0) == 0xf240) && IsaVersion >= 20)
+        else if ((op & 0xf3c0) == 0xf240)
         {
             byte bitop = (byte)((op & 0x0030) >> 4);
-            byte offset = (byte)((op & 0x000f) >> 0);
-            byte d = (byte)((op & 0x0400) >> 10);
+            byte offset = (byte)(op & 0x000f);
+            bool useDs = (op & 0x0400) != 0;
             ushort imm16 = ReadInstructionWord();
             AddLpc(1);
 
-            if ((d) != 0)
+            if (useDs)
             {
-                uint addr = (uint)(imm16 | ((uint)GetDs() << 16));
+                uint addr = imm16 | ((uint)GetDs() << 16);
                 ushort orig = Read16(addr);
 
                 // manual seems to indicate that the zero flag always gets changed based on original value
@@ -171,7 +169,6 @@ public sealed partial class UnspCpu
         }
 
         UnimplementedOpcode(op);
-        return;
     }
 
     private void ExecuteFxxx010Group(ushort op)
@@ -184,7 +181,7 @@ public sealed partial class UnspCpu
             uint origin = RegisterProgramCounter;
             RegisterAt(PcIndex) = ReadInstructionWord();
             RegisterAt(SrIndex) &= 0xffc0;
-            RegisterAt(SrIndex) = (uint)(RegisterAt(SrIndex) | (uint)(op & 0x3f));
+            RegisterAt(SrIndex) = RegisterAt(SrIndex) | (uint)(op & 0x3f);
             // Loops also close with a far jump back; only loop observation reads this.
             if (RegisterProgramCounter < origin)
             {
@@ -205,7 +202,7 @@ public sealed partial class UnspCpu
     {
         //                         |   | |
         // JMPR    1 1 1 1   1 1 1 0   1 1 - -   - - - -
-        if (((op & 0xffc0) == 0xfec0) && IsaVersion >= 12)
+        if ((op & 0xffc0) == 0xfec0)
         {
 
             RegisterAt(PcIndex) = RegisterAt(R3Index);
@@ -261,7 +258,7 @@ public sealed partial class UnspCpu
             State.DivisionAccumulator = 0;
         }
         State.Aq = Bit(State.DivisionAccumulator, 31);
-        if ((State.Aq) != 0)
+        if (State.Aq != 0)
         {
             State.DivisionAccumulator += State.DivisionAccumulator + Bit(State.DivisionDividend, 15) + State.DivisionDivisor;
         }
@@ -319,7 +316,7 @@ public sealed partial class UnspCpu
             case 0xfb4a:
             case 0xfd4a:
             case 0xff4a:
-                if ((State.Bank) != 0)
+                if (State.Bank != 0)
                 {
                     (RegisterAt(R1Index), State.SecondaryBank[SecondaryR1Index]) = (State.SecondaryBank[SecondaryR1Index], RegisterAt(R1Index));
                     (RegisterAt(R2Index), State.SecondaryBank[SecondaryR2Index]) = (State.SecondaryBank[SecondaryR2Index], RegisterAt(R2Index));
@@ -429,7 +426,7 @@ public sealed partial class UnspCpu
                     Push(RegisterAt(SrIndex), ref RegisterAt(SpIndex));
                     RegisterAt(PcIndex) = addr & 0x0000ffff;
                     RegisterAt(SrIndex) &= 0xffc0;
-                    RegisterAt(SrIndex) |= ((addr & 0x003f0000) >> 16);
+                    RegisterAt(SrIndex) |= (addr & 0x003f0000) >> 16;
                     return;
                 }
 
@@ -537,15 +534,15 @@ public sealed partial class UnspCpu
             case 0xfd7c:
             case 0xff7c:
                 {
-                    ushort r4 = (ushort)(RegisterAt(R4Index));
+                    ushort r4 = (ushort)RegisterAt(R4Index);
 
                     if ((r4 & 0x8000) != 0)
                     {
-                        RegisterAt(R2Index) = (uint)((BitOperations.LeadingZeroCount((uint)(ushort)~r4) - 16) - 1);
+                        RegisterAt(R2Index) = (uint)(BitOperations.LeadingZeroCount((ushort)~r4) - 16 - 1);
                     }
                     else
                     {
-                        RegisterAt(R2Index) = (uint)((BitOperations.LeadingZeroCount((uint)r4) - 16) - 1);
+                        RegisterAt(R2Index) = (uint)(BitOperations.LeadingZeroCount(r4) - 16 - 1);
                     }
 
                     return;
@@ -769,7 +766,7 @@ public sealed partial class UnspCpu
 
         // some sources say this is FFc0, but smartfp clearly uses ff80
         // EXTOP   1 1 1 1   1 1 1 1   1 0 0 0   0 0 0 0    (+16 bit imm)
-        if ((op == 0xff80) && IsaVersion >= 20)
+        if (op == 0xff80)
         {
             {
                 ExecuteExtendedGroup(op);
@@ -816,10 +813,10 @@ public sealed partial class UnspCpu
             {
                 tres -= (uint)(values[i] << 16);
             }
-            lres += (long)(int)tres;
+            lres += (int)tres;
         }
         ShiftContext = 0;
-        if ((State.FirMove) != 0)
+        if (State.FirMove != 0)
         {
             for (ushort i = (ushort)(size - 1); i > 0; i--)
             {

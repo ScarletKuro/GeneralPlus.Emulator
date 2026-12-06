@@ -31,16 +31,16 @@ public sealed partial class UnspCpu
                     // Ra = Ra op Rb
                     // A  = B  op C
                     byte aluop = (byte)((ximm & 0xf000) >> 12);
-                    byte rb = (byte)((ximm & 0x000f) >> 0);
+                    byte rb = (byte)(ximm & 0x000f);
                     byte ra = (byte)((ximm & 0x0e00) >> 9);
                     ra = (byte)(ra | ((ximm & 0x0100) >> 5));
 
-                    ushort b = (ushort)(RegisterAt(ra));
-                    ushort c = (ushort)(RegisterAt(rb));
+                    ushort b = (ushort)RegisterAt(ra);
+                    ushort c = (ushort)RegisterAt(rb);
                     uint lres = 0;
                     uint storeaddr = b; // dest address for STORE
 
-                    bool write = DoBasicAluOps(aluop, ref lres, b, c, storeaddr, (ra != 7));
+                    bool write = DoBasicAluOps(aluop, ref lres, b, c, storeaddr, ra != 7);
 
                     if (write)
                     {
@@ -55,7 +55,7 @@ public sealed partial class UnspCpu
                     // Ext Push/Pop
                     if ((ximm & 0x8000) != 0)
                     {
-                        byte rb = (byte)((ximm & 0x000f) >> 0);
+                        byte rb = (byte)(ximm & 0x000f);
                         byte size = (byte)((ximm & 0x7000) >> 12);
                         byte rx = (byte)((ximm & 0x0e00) >> 9);
 
@@ -66,13 +66,13 @@ public sealed partial class UnspCpu
 
                         while (size-- != 0)
                         {
-                            Push(RegisterAt(((rx--) & 7) + 8), ref RegisterAt(rb));
+                            Push(RegisterAt((rx-- & 7) + 8), ref RegisterAt(rb));
                         }
                         return;
                     }
                     else
                     {
-                        byte rb = (byte)((ximm & 0x000f) >> 0);
+                        byte rb = (byte)(ximm & 0x000f);
                         byte size = (byte)((ximm & 0x7000) >> 12);
                         byte rx = (byte)((ximm & 0x0e00) >> 9);
 
@@ -98,11 +98,11 @@ public sealed partial class UnspCpu
                     // A  = B  op C
 
                     byte aluop = (byte)((ximm & 0xf000) >> 12);
-                    byte rb = (byte)((ximm & 0x000f) >> 0);
+                    byte rb = (byte)(ximm & 0x000f);
                     byte ra = (byte)((ximm & 0x0e00) >> 9);
                     ra = (byte)(ra | ((ximm & 0x0100) >> 5));
 
-                    ushort b = (ushort)(RegisterAt(rb));
+                    ushort b = (ushort)RegisterAt(rb);
                     uint lres = 0;
                     uint storeaddr = 0;// RegisterAt(ra); // dest address for STORE (invalid anyway?)
 
@@ -112,7 +112,7 @@ public sealed partial class UnspCpu
                         UnimplementedOpcode(op);
                     }
 
-                    bool write = DoBasicAluOps(aluop, ref lres, b, secondImm16, storeaddr, (ra != 7));
+                    bool write = DoBasicAluOps(aluop, ref lres, b, secondImm16, storeaddr, ra != 7);
 
                     if (write)
                     {
@@ -133,16 +133,16 @@ public sealed partial class UnspCpu
                     // A  = B  op C
 
                     byte aluop = (byte)((ximm & 0xf000) >> 12);
-                    byte rb = (byte)((ximm & 0x000f) >> 0);
+                    byte rb = (byte)(ximm & 0x000f);
                     byte ra = (byte)((ximm & 0x0e00) >> 9);
                     ra = (byte)(ra | ((ximm & 0x0100) >> 5));
 
-                    ushort b = (ushort)(RegisterAt(rb));
+                    ushort b = (ushort)RegisterAt(rb);
                     ushort c = Read16(secondImm16);
                     uint storeaddr = secondImm16; // dest address for STORE
                     uint lres = 0;
 
-                    bool write = DoBasicAluOps(aluop, ref lres, b, c, storeaddr, (ra != 7));
+                    bool write = DoBasicAluOps(aluop, ref lres, b, c, storeaddr, ra != 7);
 
                     if (write)
                     {
@@ -163,13 +163,13 @@ public sealed partial class UnspCpu
                     // A    = B  op C
 
                     byte aluop = (byte)((ximm & 0xf000) >> 12);
-                    byte rb = (byte)((ximm & 0x000f) >> 0);
+                    byte rb = (byte)(ximm & 0x000f);
                     byte ra = (byte)((ximm & 0x0e00) >> 9);
                     ra = (byte)(ra | ((ximm & 0x0100) >> 5));
 
                     ushort a = secondImm16;
-                    ushort b = (ushort)(RegisterAt(ra));
-                    ushort c = (ushort)(RegisterAt(rb));
+                    ushort b = (ushort)RegisterAt(ra);
+                    ushort c = (ushort)RegisterAt(rb);
                     uint lres = 0;
                     uint r2 = a;
 
@@ -196,15 +196,15 @@ public sealed partial class UnspCpu
                     ushort aluop = (ushort)((ximm & 0xf000) >> 12);
                     byte ry = (byte)((ximm & 0x0007) + 8);
                     byte rx = (byte)(((ximm & 0x0e00) >> 9) + 8);
-                    byte useDs = (byte)(Bit(ximm, 5));
+                    bool useDs = Bit(ximm, 5) != 0;
                     byte form = (byte)((ximm & 0x0018) >> 3);
 
-                    r0 = (ushort)(RegisterAt(rx));
+                    r0 = (ushort)RegisterAt(rx);
 
                     switch (form)
                     {
                         case 0x0: // Rx, [<ds:>Ry]
-                            r2 = (useDs != 0) ? LongRegister(ry) : RegisterAt(ry);
+                            r2 = useDs ? LongRegister(ry) : RegisterAt(ry);
                             if (aluop != 0x0d)
                             {
                                 r1 = Read16(r2);
@@ -212,28 +212,28 @@ public sealed partial class UnspCpu
 
                             break;
                         case 0x1: // Rx, [<ds:>Ry--]
-                            r2 = (useDs != 0) ? LongRegister(ry) : RegisterAt(ry);
+                            r2 = useDs ? LongRegister(ry) : RegisterAt(ry);
                             if (aluop != 0x0d)
                             {
                                 r1 = Read16(r2);
                             }
 
                             RegisterAt(ry) = (ushort)(RegisterAt(ry) - 1);
-                            if (RegisterAt(ry) == 0xffff && useDs != 0)
+                            if (RegisterAt(ry) == 0xffff && useDs)
                             {
                                 RegisterAt(SrIndex) -= 0x0400;
                             }
 
                             break;
                         case 0x2: // Rx, [<ds:>Ry++]
-                            r2 = (useDs != 0) ? LongRegister(ry) : RegisterAt(ry);
+                            r2 = useDs ? LongRegister(ry) : RegisterAt(ry);
                             if (aluop != 0x0d)
                             {
                                 r1 = Read16(r2);
                             }
 
                             RegisterAt(ry) = (ushort)(RegisterAt(ry) + 1);
-                            if (RegisterAt(ry) == 0x0000 && useDs != 0)
+                            if (RegisterAt(ry) == 0x0000 && useDs)
                             {
                                 RegisterAt(SrIndex) += 0x0400;
                             }
@@ -241,12 +241,12 @@ public sealed partial class UnspCpu
                             break;
                         case 0x3: // Rx, [<ds:>++Ry]
                             RegisterAt(ry) = (ushort)(RegisterAt(ry) + 1);
-                            if (RegisterAt(ry) == 0x0000 && useDs != 0)
+                            if (RegisterAt(ry) == 0x0000 && useDs)
                             {
                                 RegisterAt(SrIndex) += 0x0400;
                             }
 
-                            r2 = (useDs != 0) ? LongRegister(ry) : RegisterAt(ry);
+                            r2 = useDs ? LongRegister(ry) : RegisterAt(ry);
                             if (aluop != 0x0d)
                             {
                                 r1 = Read16(r2);
@@ -273,9 +273,9 @@ public sealed partial class UnspCpu
 
                     byte aluop = (byte)((ximm & 0xf000) >> 12);
                     byte rx = (byte)((ximm & 0x0e00) >> 9);
-                    byte imm6 = (byte)((ximm & 0x003f) >> 0);
+                    byte imm6 = (byte)(ximm & 0x003f);
 
-                    ushort b = (ushort)(RegisterAt(rx + 8));
+                    ushort b = (ushort)RegisterAt(rx + 8);
                     ushort c = imm6;
 
                     uint storeaddr = 0; // dest address for STORE
@@ -309,11 +309,11 @@ public sealed partial class UnspCpu
 
                     byte aluop = (byte)((ximm & 0xf000) >> 12);
                     byte rx = (byte)((ximm & 0x0e00) >> 9);
-                    byte imm6 = (byte)((ximm & 0x003f) >> 0);
+                    byte imm6 = (byte)(ximm & 0x003f);
 
                     uint addr = (ushort)(RegisterAt(BpIndex) + (imm6 & 0x3f));
 
-                    ushort b = (ushort)(RegisterAt(rx + 8));
+                    ushort b = (ushort)RegisterAt(rx + 8);
                     ushort c = aluop == 0x0d ? (ushort)0 : Read16(addr);
 
                     uint storeaddr = addr; // dest address for STORE
@@ -341,9 +341,9 @@ public sealed partial class UnspCpu
 
                     byte aluop = (byte)((ximm & 0xf000) >> 12);
                     byte rx = (byte)((ximm & 0x0e00) >> 9);
-                    byte a6 = (byte)((ximm & 0x003f) >> 0);
+                    byte a6 = (byte)(ximm & 0x003f);
 
-                    ushort b = (ushort)(RegisterAt(rx + 8));
+                    ushort b = (ushort)RegisterAt(rx + 8);
                     ushort c = aluop == 0x0d ? (ushort)0 : Read16(a6);
 
                     uint storeaddr = a6; // dest address for STORE
@@ -363,6 +363,5 @@ public sealed partial class UnspCpu
 
         // illegal?
         UnimplementedOpcode(op);
-        return;
     }
 }

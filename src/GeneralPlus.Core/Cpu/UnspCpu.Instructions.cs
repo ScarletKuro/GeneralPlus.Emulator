@@ -25,7 +25,7 @@ public sealed partial class UnspCpu
     {
         if (op == 0x9a98) // reti
         {
-            if ((State.NestedInterrupts) != 0)
+            if (State.NestedInterrupts != 0)
             {
                 SetFr(Pop(ref RegisterAt(SpIndex)));
             }
@@ -33,11 +33,11 @@ public sealed partial class UnspCpu
             RegisterAt(SrIndex) = Pop(ref RegisterAt(SpIndex));
             RegisterAt(PcIndex) = Pop(ref RegisterAt(SpIndex));
 
-            if ((State.Fiq) != 0)
+            if (State.Fiq != 0)
             {
                 State.Fiq = 0;
             }
-            else if ((State.Irq) != 0)
+            else if (State.Irq != 0)
             {
                 State.Irq = 0;
             }
@@ -203,7 +203,7 @@ public sealed partial class UnspCpu
 
         // At this point, we should be dealing solely with ALU ops.
 
-        r0 = (ushort)(RegisterAt(opa));
+        r0 = (ushort)RegisterAt(opa);
 
         switch (op1)
         {
@@ -231,19 +231,19 @@ public sealed partial class UnspCpu
                 {
                     case 0x00: // r
 
-                        r1 = (ushort)(RegisterAt(opb));
+                        r1 = (ushort)RegisterAt(opb);
                         break;
 
                     case 0x01: // imm16
 
-                        r0 = (ushort)(RegisterAt(opb));
+                        r0 = (ushort)RegisterAt(opb);
                         r1 = ReadInstructionWord();
                         AddLpc(1);
                         break;
 
                     case 0x02: // [imm16]
 
-                        r0 = (ushort)(RegisterAt(opb));
+                        r0 = (ushort)RegisterAt(opb);
                         r2 = ReadInstructionWord();
                         AddLpc(1);
 
@@ -256,7 +256,7 @@ public sealed partial class UnspCpu
                     case 0x03: // store [imm16], r
 
                         r1 = r0;
-                        r0 = (ushort)(RegisterAt(opb));
+                        r0 = (ushort)RegisterAt(opb);
                         r2 = ReadInstructionWord();
                         AddLpc(1);
                         // additional special case 'if (op1 == 0x04 && opn == 0x03)' write logic below
@@ -271,7 +271,7 @@ public sealed partial class UnspCpu
                                 shift |= 0xf00000;
                             }
 
-                            shift >>= (opn - 3);
+                            shift >>= opn - 3;
                             ShiftContext = shift & 0x0f;
                             r1 = (ushort)(shift >> 4);
                             break;
@@ -301,12 +301,12 @@ public sealed partial class UnspCpu
                     uint shift = (((ShiftContext << 16) | RegisterAt(opb)) << 4) | ShiftContext;
                     if ((opn & 4) != 0) // Rotate right
                     {
-                        shift >>= (opn - 3);
+                        shift >>= opn - 3;
                         ShiftContext = shift & 0x0f;
                     }
                     else
                     {
-                        shift <<= (opn + 1);
+                        shift <<= opn + 1;
                         ShiftContext = (shift >> 20) & 0x0f;
                     }
                     r1 = (ushort)(shift >> 4);
@@ -365,7 +365,7 @@ public sealed partial class UnspCpu
                     break;
                 }
             case 0x02: // Subtract
-                lres = (uint)(r0 + (ushort)(~r1) + 1u);
+                lres = (uint)(r0 + (ushort)~r1 + 1u);
                 if (updateFlags)
                 {
                     UpdateNzsc(lres, r0, (ushort)~r1);
@@ -375,7 +375,7 @@ public sealed partial class UnspCpu
             case 0x03: // Subtract w/ carry
                 {
                     uint c = ((RegisterAt(SrIndex) & Carry) != 0) ? 1u : 0u;
-                    lres = (uint)(r0 + (ushort)(~r1) + c);
+                    lres = (uint)(r0 + (ushort)~r1 + c);
                     if (updateFlags)
                     {
                         UpdateNzsc(lres, r0, (ushort)~r1);
@@ -384,7 +384,7 @@ public sealed partial class UnspCpu
                     break;
                 }
             case 0x04: // Compare
-                lres = (uint)(r0 + (ushort)(~r1) + 1u);
+                lres = (uint)(r0 + (ushort)~r1 + 1u);
                 if (updateFlags)
                 {
                     UpdateNzsc(lres, r0, (ushort)~r1);
@@ -392,7 +392,7 @@ public sealed partial class UnspCpu
 
                 return false;
             case 0x06: // Negate
-                lres = (uint)(-r1);
+                lres = (uint)-r1;
                 if (updateFlags)
                 {
                     UpdateNz(lres);
