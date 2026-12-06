@@ -17,13 +17,6 @@
     "C": 4096
   },
   "buttons": {
-    "A": [
-      {
-        "bit": 13,
-        "port": "C",
-        "activeLow": false
-      }
-    ],
     "B": [
       {
         "bit": 1,
@@ -41,8 +34,7 @@
   },
   "labels": {
     "B": "Start",
-    "A": "Action",
-    "C": "Action 2"
+    "C": "Fire"
   },
   "directions": {
     "left": [
@@ -74,5 +66,5 @@
       }
     ]
   },
-  "help": "Use the direction keys to move. Start begins play; action buttons depend on the device."
+  "help": "Start begins play. Left/right steer; quickly tap Up twice for high gear and Down once for low gear. Use Fire to shoot."
 }

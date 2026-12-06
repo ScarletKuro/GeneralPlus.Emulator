@@ -51,14 +51,14 @@ Use the arrow keys or drag the on-screen joystick for directions. X is Start/Pau
 | Dig Dug | Pump | Start/Pause | Unbound |
 | Galaga | Fire | Start/Pause | Unbound |
 | Pac-Man / Ms. Pac-Man | Unbound | Start/Pause | Unbound |
-| Spy Hunter | Action (C13) | Start | Action 2 (C14) |
+| Spy Hunter | Unbound | Start | Fire |
 | Tetris | Rotate counterclockwise | Start/Pause | Rotate clockwise |
 | Fix-It Felix Jr. | Fix | Start | Unbound |
 | Carmen Sandiego | Back | Select | Menu |
 
 Every title needs its normal title and start sequence: an opening logo or instruction screen is not yet gameplay.
 
-Tetris uses a menu: select New Game and confirm with Start. Left/right move the piece, Down soft drops and Up hard drops. Its two rotation buttons, documented in the [Basic Fun instructions](https://www.basicfun.com/wp-content/uploads/2025/06/09686_1L_IM.pdf), are wired to C13/C14, as firmware input tracing shows; C3 is an output. Spy Hunter also reads C13/C14; its action labels stay generic until a manual for that revision is verified.
+Tetris uses a menu: select New Game and confirm with Start. Left/right move the piece, Down soft drops and Up hard drops. Its two rotation buttons, documented in the [Basic Fun instructions](https://www.basicfun.com/wp-content/uploads/2025/06/09686_1L_IM.pdf), are wired to C13/C14, as firmware input tracing shows; C3 is an output.
 
 Fix-It Felix Jr. uses Dig Dug's wiring: the joystick moves Felix and Up jumps to the next floor, and its one action button, Fix (C3), repairs the window in front of him, as its instruction screen shows. Carmen Sandiego reads Start's C1 as Select and C13/C14 as Back and Menu, as input tracing and play show; it ignores C3, so MAME's Pac-Man input set does not apply. Its typing intro skips on any key; the name keyboard then takes the joystick and Select.
 

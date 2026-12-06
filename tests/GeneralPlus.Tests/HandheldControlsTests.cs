@@ -98,10 +98,11 @@ internal static class HandheldControlsTests
             "Tetris rotation buttons drive C13/C14, leaving the firmware's C3 output alone.");
         controls = DeviceProfileCatalog.Default.Resolve([], "arcade-spy-hunter");
         controls.ConfigureHardware(machine);
-        controls.SetButton(machine, controls.ButtonIndex("A"), true);
+        Expect(controls.ButtonIndex("A") == -1,
+            "Spy Hunter has no extra action on the unused C13 contact.");
         controls.SetButton(machine, controls.ButtonIndex("C"), true);
-        Expect(machine.Buttons[2] == 0x7000,
-            "Spy Hunter actions use C13/C14; its input routine masks out C3.");
+        Expect(machine.Buttons[2] == 0x5000,
+            "Spy Hunter's Fire button drives C14 without asserting C13 or C3.");
         controls = DeviceProfileCatalog.Default.Resolve([], "carmen-sandiego");
         controls.ConfigureHardware(machine);
         controls.SetButton(machine, controls.ButtonIndex("A"), true);
@@ -116,6 +117,7 @@ internal static class HandheldControlsTests
         controls.Release(machine);
         Expect(DeviceProfileCatalog.Default.Resolve([], "arcade-dig-dug").ButtonCount == 2
             && DeviceProfileCatalog.Default.Resolve([], "arcade-galaga").ButtonCount == 2
+            && DeviceProfileCatalog.Default.Resolve([], "arcade-spy-hunter").ButtonCount == 2
             && DeviceProfileCatalog.Default.Resolve([], "arcade-fix-it-felix").ButtonCount == 2
             && DeviceProfileCatalog.Default.Resolve([], "carmen-sandiego").ButtonCount == 3
             && DeviceProfileCatalog.Default.Resolve([], "arcade-pac-man").ButtonCount == 1
