@@ -33,18 +33,16 @@ public sealed partial class UnspCpu
     /// </summary>
     internal bool TrapEmptyBootRegion
     {
-        get => _trapEmptyBootRegion;
+        get;
         set
         {
-            if (_trapEmptyBootRegion != value)
+            if (field != value)
             {
-                _trapEmptyBootRegion = value;
+                field = value;
                 InvalidateDecodedBlocks();
             }
         }
     }
-
-    private bool _trapEmptyBootRegion;
 
     internal ulong InstructionCount;
 

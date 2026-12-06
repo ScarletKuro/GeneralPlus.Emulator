@@ -90,9 +90,6 @@ public sealed partial class SpgSoundProcessor
                     m_audio_ctrl_regs[AUDIO_BEAT_COUNT] |= AUDIO_BIS_MASK;
                     check_irqs(AUDIO_BIS_MASK);
                 }
-                else
-                {
-                }
             }
         }
     }

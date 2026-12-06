@@ -625,7 +625,7 @@ public sealed partial class UnspCpu
     private void execute_remaining(ushort op)
     {
         uint lres = 0;
-        ushort r0 = 0;
+        ushort r0;
         ushort r1 = 0;
         uint r2 = 0;
 
@@ -1176,11 +1176,10 @@ public sealed partial class UnspCpu
             // only valid if S is 1, otherwise falls through to shifter
 
             // MUL uu (unsigned * unsigned)
-            uint lres = 0;
             ushort opa = (ushort)((op >> 9) & 7);
             ushort opb = (ushort)(op & 7);
 
-            lres = RegisterAt(opa) * RegisterAt(opb);
+            uint lres = RegisterAt(opa) * RegisterAt(opb);
             RegisterAt(REG_R4) = lres >> 16;
             RegisterAt(REG_R3) = (ushort)lres;
 
@@ -1473,7 +1472,7 @@ public sealed partial class UnspCpu
             case 0x0a:
             case 0x0b: // Ext Indirect, Rx = Rx op ds:[Ry@]
                 {
-                    ushort r0 = 0;
+                    ushort r0;
                     ushort r1 = 0;
                     uint r2 = 0;
                     uint lres = 0;

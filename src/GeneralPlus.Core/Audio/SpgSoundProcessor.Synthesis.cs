@@ -118,7 +118,7 @@ public sealed partial class SpgSoundProcessor
 
     private ushort read_space(uint offset)
     {
-        return m_space_read_cb((uint)offset);
+        return m_space_read_cb(offset);
     }
 
     private bool fetch_sample(int channel)
@@ -159,14 +159,11 @@ public sealed partial class SpgSoundProcessor
                     stop_channel(channel);
                     return false;
                 }
-                else
-                {
 
-                    m_sample_count[channel] = 0;
-                    loop_channel(channel);
-                    m_audio_regs[(channel << 4) | AUDIO_MODE] =
-                        (ushort)(m_audio_regs[(channel << 4) | AUDIO_MODE] & (~AUDIO_ADPCM_MASK));
-                }
+                m_sample_count[channel] = 0;
+                loop_channel(channel);
+                m_audio_regs[(channel << 4) | AUDIO_MODE] =
+                    (ushort)(m_audio_regs[(channel << 4) | AUDIO_MODE] & (~AUDIO_ADPCM_MASK));
             }
             else
             {
@@ -196,12 +193,9 @@ public sealed partial class SpgSoundProcessor
                     stop_channel(channel);
                     return false;
                 }
-                else
-                {
 
-                    m_sample_count[channel] = 0;
-                    loop_channel(channel);
-                }
+                m_sample_count[channel] = 0;
+                loop_channel(channel);
             }
             else
             {
@@ -237,12 +231,9 @@ public sealed partial class SpgSoundProcessor
                         stop_channel(channel);
                         return false;
                     }
-                    else
-                    {
 
-                        m_sample_count[channel] = 0;
-                        loop_channel(channel);
-                    }
+                    m_sample_count[channel] = 0;
+                    loop_channel(channel);
                 }
                 else
                 {

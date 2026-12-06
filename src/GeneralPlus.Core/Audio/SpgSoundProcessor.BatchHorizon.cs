@@ -140,8 +140,7 @@ public sealed partial class SpgSoundProcessor
                 count = 1;
                 continue;
             }
-            // This tick reaches a count of zero.
-            count = 0;
+            // This tick reaches a count of zero; the count is reloaded below.
             if (edd != target)
             {
                 if (decreasing)

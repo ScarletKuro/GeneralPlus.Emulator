@@ -623,79 +623,22 @@ public sealed partial class SpgSoundProcessor
             throw new NotSupportedException("SPU channels 16-31 are not implemented");
         }
 
-        int channel = (offset & 0x01f0) >> 4;
-
-        switch (offset & AUDIO_CHAN_OFFSET_MASK)
+        m_audio_regs[offset] = (offset & AUDIO_CHAN_OFFSET_MASK) switch
         {
-        case AUDIO_WAVE_ADDR:
-            m_audio_regs[offset] = data;
-
-            break;
-
-        case AUDIO_MODE:
-            m_audio_regs[offset] = data;
-
-            break;
-
-        case AUDIO_LOOP_ADDR:
-            m_audio_regs[offset] = data;
-
-            break;
-
-        case AUDIO_PAN_VOL:
-            m_audio_regs[offset] = (ushort)(data & AUDIO_PAN_VOL_MASK);
-
-            break;
-
-        case AUDIO_ENVELOPE0:
-            m_audio_regs[offset] = data;
-
-            break;
-
-        case AUDIO_ENVELOPE_DATA:
-            m_audio_regs[offset] = (ushort)(data & AUDIO_ENVELOPE_DATA_MASK);
-
-            break;
-
-        case AUDIO_ENVELOPE1:
-            m_audio_regs[offset] = data;
-
-            break;
-
-        case AUDIO_ENVELOPE_ADDR_HIGH:
-            m_audio_regs[offset] = data;
-
-            break;
-
-        case AUDIO_ENVELOPE_ADDR:
-            m_audio_regs[offset] = data;
-
-            break;
-
-        case AUDIO_WAVE_DATA_PREV:
-            m_audio_regs[offset] = data;
-
-            break;
-
-        case AUDIO_ENVELOPE_LOOP_CTRL:
-            m_audio_regs[offset] = data;
-
-            break;
-
-        case AUDIO_WAVE_DATA:
-            m_audio_regs[offset] = data;
-
-            break;
-
-        case AUDIO_ADPCM_SEL:
-            m_audio_regs[offset] = (ushort)(data & AUDIO_ADPCM_SEL_MASK);
-
-            break;
-
-        default:
-            m_audio_regs[offset] = data;
-
-            break;
-        }
+            AUDIO_WAVE_ADDR => data,
+            AUDIO_MODE => data,
+            AUDIO_LOOP_ADDR => data,
+            AUDIO_PAN_VOL => (ushort)(data & AUDIO_PAN_VOL_MASK),
+            AUDIO_ENVELOPE0 => data,
+            AUDIO_ENVELOPE_DATA => (ushort)(data & AUDIO_ENVELOPE_DATA_MASK),
+            AUDIO_ENVELOPE1 => data,
+            AUDIO_ENVELOPE_ADDR_HIGH => data,
+            AUDIO_ENVELOPE_ADDR => data,
+            AUDIO_WAVE_DATA_PREV => data,
+            AUDIO_ENVELOPE_LOOP_CTRL => data,
+            AUDIO_WAVE_DATA => data,
+            AUDIO_ADPCM_SEL => (ushort)(data & AUDIO_ADPCM_SEL_MASK),
+            _ => data
+        };
     }
 }

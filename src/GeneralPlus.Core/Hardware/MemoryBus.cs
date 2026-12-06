@@ -169,7 +169,7 @@ public sealed partial class MemoryBus : ICpuBus
         {
             Clock?.UpdateTime();
         }
-        ushort value = register.Reader is RegisterReader reader ? reader(address) : Memory[address];
+        ushort value = register.Reader is { } reader ? reader(address) : Memory[address];
         RegisterAccessed?.Invoke(address, value, false);
         return value;
     }
