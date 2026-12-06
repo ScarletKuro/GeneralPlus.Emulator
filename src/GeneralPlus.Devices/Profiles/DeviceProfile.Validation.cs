@@ -120,12 +120,7 @@ public sealed partial class DeviceProfile
         }
         if (Rotary is not null)
         {
-            ValidateSignals(Rotary.Pins);
-            if (Rotary.Pins.Length != 2 || Rotary.Pins.Any(pin => pin.Type != "gpio")
-                || Rotary.TransitionsPerSecond is < 1 or > 48000)
-            {
-                throw new InvalidDataException("A rotary encoder requires two GPIO pins and a valid transition rate.");
-            }
+            ValidateEncoder(Rotary);
         }
         if (Selector is not null)
         {
@@ -138,6 +133,14 @@ public sealed partial class DeviceProfile
                 || Selector.Choices.Select(choice => choice.Value).Distinct().Count() != Selector.Choices.Length)
             {
                 throw new InvalidDataException("Invalid accessory identity contacts or choices.");
+            }
+            if (Selector.Encoder is { } encoder)
+            {
+                ValidateEncoder(encoder);
+                if (encoder.MaximumPosition is null)
+                {
+                    throw new InvalidDataException("A sliding accessory requires bounded encoder travel.");
+                }
             }
         }
         if (new[] { Finger is not null, Microphone is not null, Sword is not null,
@@ -175,6 +178,10 @@ public sealed partial class DeviceProfile
         if (Selector is not null)
         {
             allSignals = allSignals.Concat(Selector.Pins);
+            if (Selector.Encoder is { } encoder)
+            {
+                allSignals = allSignals.Concat(encoder.Pins);
+            }
         }
         foreach (InputSignal signal in allSignals)
         {
@@ -182,6 +189,27 @@ public sealed partial class DeviceProfile
             if (!pins.Add(pin))
             {
                 throw new InvalidDataException($"More than one input drives '{pin}'.");
+            }
+        }
+    }
+
+    private static void ValidateEncoder(RotaryProfile encoder)
+    {
+        ValidateSignals(encoder.Pins);
+        if (encoder.Pins.Length != 2 || encoder.Pins.Any(pin => pin.Type != "gpio")
+            || encoder.TransitionsPerSecond is < 1 or > 48000
+            || encoder.MaximumPosition is < 1 or > 10000 || encoder.EntryFrames is < 0 or > 30
+            || encoder.Phases is null || encoder.Phases.Length != 4 || encoder.Phases[0] != 0
+            || !encoder.Phases.Order().SequenceEqual([0, 1, 2, 3]))
+        {
+            throw new InvalidDataException("Invalid quadrature encoder pins, timing, travel or phases.");
+        }
+        for (int index = 0; index < 4; index++)
+        {
+            int change = encoder.Phases[index] ^ encoder.Phases[(index + 1) % 4];
+            if (change != 1 && change != 2)
+            {
+                throw new InvalidDataException("Each encoder phase must change exactly one pin.");
             }
         }
     }

@@ -78,11 +78,18 @@ The additional handheld fingerprints also match the GPL951xx MAME driver. They h
 | Pokémon to Issho! Monster Ball | Startup and room screen |
 | Sumikko Gurashi DX, both revisions | Date/time setup and running hide-and-seek minigame |
 | Sumikko Gacha | Date/time/birthday setup, crank operation and a character reward |
-| Sumikko Catch | Startup and date entry; progression beyond setup remains unresolved |
+| Sumikko Catch | Startup/date entry; room and stick input additionally checked in independent mode |
 | Mecha Nage | SH3001 initialization, strap/title screens and early interaction; full motion calibration and capture gameplay remain unverified |
 
 Disk save/resume restored exact checkpoint bytes for all eight images in both BIOS modes. These results do not establish complete handheld playability. Catch tool interaction, camera features, sensor timing and Mecha Nage's slow cold startup remain experimental.
 
 Monster Ball's cold initialization can take several seconds: keep OK held through it. Catch combines power and OK on X, while Gacha exposes Power separately on V. DX exposes all four GPIO buttons on Z/X/C/V. On a setup confirmation screen, select Yes before confirming; confirming the default No returns to editing. Gacha supplies the display synchronization input its firmware waits on, and the internal battery ADC reports an emulated supply instead of zero volts.
 
-For Gacha, hold Left or drag the pad left to turn its handle. Mecha Nage exposes tilt on the direction pad, Shake on B and Throw on N; gestures are approximate sensor inputs. Catch exposes three provisional tool identities through the dropdown or 1/2/3, with 0 for no tool and V for tool touch. These accessory controls are implemented independently of the game firmware and still require broader gameplay validation.
+For Gacha, hold Left or drag the pad left to turn its handle. Mecha Nage exposes tilt on the direction pad, Shake on B and Throw on N; gestures are approximate sensor inputs.
+
+| Sumikko Catch | Control |
+| --- | --- |
+| Z / X / C | Select / OK-Power / Cancel |
+| 1 / 2 / 3 | Arm / Food / Hand stick |
+| 0 | Remove stick |
+| Down / Up | Push stick in / pull stick out |

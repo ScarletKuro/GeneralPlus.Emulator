@@ -2,15 +2,14 @@
   "id": "sumikko-catch",
   "name": "Sumikko Catch",
   "romSha1": ["F79862D27152CFF8F96151C672D9762A3897A593"],
-  "portDefaults": { "A": 24 },
+  "portDefaults": { "A": 24, "E": 65471 },
   "buttons": {
     "A": [{ "port": "A", "bit": 1, "activeLow": false }],
     "B": [{ "type": "powerKey" }, { "port": "F", "bit": 14, "activeLow": false }],
-    "C": [{ "port": "A", "bit": 2, "activeLow": false }],
-    "D": [{ "port": "E", "bit": 6, "activeLow": false }]
+    "C": [{ "port": "A", "bit": 2, "activeLow": false }]
   },
-  "labels": { "A": "Select", "B": "OK / Power", "C": "Back", "D": "Tool touch" },
-  "help": "Hold OK to start. Select a tool with 1/2/3; 0 removes it. Hold Tool touch to interact.",
+  "labels": { "A": "Select", "B": "OK / Power", "C": "Cancel" },
+  "help": "Hold OK to start. Select Arm, Food or Hand with 1/2/3; 0 removes it. Down pushes the stick in; Up pulls it out.",
   "selector": {
     "name": "Tool",
     "pins": [
@@ -19,9 +18,19 @@
     ],
     "choices": [
       { "name": "None", "value": 0 },
-      { "name": "Tool 1", "value": 1 },
-      { "name": "Tool 2", "value": 2 },
-      { "name": "Tool 3", "value": 3 }
-    ]
+      { "name": "Arm", "value": 3 },
+      { "name": "Food", "value": 1 },
+      { "name": "Hand", "value": 2 }
+    ],
+    "encoder": {
+      "pins": [
+        { "port": "A", "bit": 0, "activeLow": false },
+        { "port": "F", "bit": 15, "activeLow": false }
+      ],
+      "maximumPosition": 20,
+      "transitionsPerSecond": 120,
+      "entryFrames": 3,
+      "phases": [0, 2, 3, 1]
+    }
   }
 }

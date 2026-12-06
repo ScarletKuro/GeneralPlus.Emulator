@@ -87,10 +87,14 @@ internal static class RecordingTests
                 break;
             case "sumikko-catch":
                 Call("SelectAccessory", 2);
+                Call("SetDirection", 3, 1, true);
                 break;
         }
-        Call("RunEmulationFrame");
-        Call("RunEmulationFrame");
+        int heldFrames = profile == "sumikko-catch" ? 12 : 2;
+        for (int frame = 0; frame < heldFrames; frame++)
+        {
+            Call("RunEmulationFrame");
+        }
         Call("ReleaseInputs");
         Call("RunEmulationFrame");
         Call("RunEmulationFrame");

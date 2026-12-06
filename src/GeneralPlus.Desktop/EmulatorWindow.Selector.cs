@@ -6,7 +6,8 @@ namespace GeneralPlus.Desktop;
 internal sealed partial class EmulatorWindow
 {
     private FlowLayoutPanel? _selectorPanel;
-    private readonly Label _selectorLabel = new() { AutoSize = true, Padding = new Padding(0, 7, 0, 0) };
+    private readonly Label _selectorLabel = new() { AutoSize = true };
+    private readonly List<Button> _selectorMovement = [];
     private readonly ComboBox _selector = new()
     {
         DropDownStyle = ComboBoxStyle.DropDownList,
@@ -21,9 +22,36 @@ internal sealed partial class EmulatorWindow
             Dock = DockStyle.Top,
             Height = 94,
             Padding = new Padding(12, 12, 0, 0),
+            WrapContents = false,
             Visible = false
         };
-        _selectorPanel.Controls.AddRange([_selectorLabel, _selector]);
+        var row = new TableLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 4,
+            RowCount = 1,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+        _selectorMovement.Add(CreateSelectorMovementButton("Pull out ↑", 2));
+        _selectorMovement.Add(CreateSelectorMovementButton("Push in ↓", 3));
+        row.Controls.AddRange([_selectorLabel, _selector, .. _selectorMovement]);
+        foreach (Control control in row.Controls)
+        {
+            control.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            control.Margin = new Padding(0, 0, 8, 0);
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        }
+        row.Layout += (_, _) =>
+        {
+            int height = row.Controls.Cast<Control>().Max(control => control.Height);
+            foreach (Control control in row.Controls)
+            {
+                control.Margin = new Padding(0, (height - control.Height) / 2, 8, 0);
+            }
+        };
+        _selectorPanel.Controls.Add(row);
         _selector.SelectedIndexChanged += (_, _) => SelectAccessory(_selector.SelectedIndex);
         _selector.DropDown += (_, _) =>
         {
@@ -49,7 +77,27 @@ internal sealed partial class EmulatorWindow
             _selectorLabel.Text = profile.Name + ":";
             _selector.Items.AddRange(profile.Choices.Select(choice => (object)choice.Name).ToArray());
             _selector.SelectedIndex = 0;
+            foreach (Button button in _selectorMovement)
+            {
+                button.Visible = profile.Encoder is not null;
+            }
         }
+    }
+
+    private Button CreateSelectorMovementButton(string text, int direction)
+    {
+        var button = new Button { Text = text, AutoSize = true };
+        button.MouseDown += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left)
+            {
+                SetDirection(direction, 4, true);
+            }
+        };
+        button.MouseUp += (_, _) => SetDirection(direction, 4, false);
+        button.MouseLeave += (_, _) => SetDirection(direction, 4, false);
+        _sessionControls.Add(button);
+        return button;
     }
 
     private void SelectAccessory(int index)

@@ -129,11 +129,15 @@ internal static partial class InputConfigurationTests
         SelectBoard("Sumikko Catch");
         ComboBox selector = Descendants(window).OfType<ComboBox>()
             .Single(control => control.AccessibleName == "Accessory selection");
-        Expect(selector.Visible && selector.Items.Count == 4, "Tool identities are available in the desktop selector.");
+        Expect(selector.Visible && selector.Items.Cast<string>().SequenceEqual(["None", "Arm", "Food", "Hand"]),
+            "The three physical stick names are available in the desktop selector.");
+        Expect(Descendants(window).OfType<Button>().Any(button => button.Visible && button.Text == "Push in ↓")
+            && Descendants(window).OfType<Button>().Any(button => button.Visible && button.Text == "Pull out ↑"),
+            "Stick motion has dedicated controls alongside the three face buttons.");
         selector.SelectedIndex = 1;
-        Expect((machine.Buttons[0] & 0x18) == 0x10, "Selecting a tool drives its identity contacts.");
+        Expect((machine.Buttons[0] & 0x18) == 0, "Selecting the Arm stick drives identity three.");
         machine.Reset();
-        Expect((machine.Buttons[0] & 0x18) == 0x10, "A selected physical tool survives a processor reset.");
+        Expect((machine.Buttons[0] & 0x18) == 0, "A selected physical tool survives a processor reset.");
 
         SelectBoard("Mecha Nage Monster Ball");
         Key("OnKeyDown", Keys.Left);

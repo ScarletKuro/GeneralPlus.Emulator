@@ -29,7 +29,12 @@ public sealed class DeviceInputs
         _controls = controls;
         Sword = controls.Definition.Sword is { } sword ? new SwordInput(sword) : null;
         Motion = controls.HasMotion ? new MotionInput() : null;
-        Rotary = controls.Definition.Rotary is { } rotary ? new RotaryInput(rotary) : null;
+        RotaryProfile? rotary = controls.Definition.Rotary ?? controls.Definition.Selector?.Encoder;
+        Rotary = rotary is not null ? new RotaryInput(rotary) : null;
+        if (controls.Definition.Selector?.Encoder is not null)
+        {
+            Rotary!.Reset(machine);
+        }
         Sword?.Reset(machine);
         if (controls.HasSelector)
         {
@@ -44,7 +49,7 @@ public sealed class DeviceInputs
     /// <summary>Active motion model, when present.</summary>
     public MotionInput? Motion { get; }
 
-    /// <summary>Active rotary encoder, when present.</summary>
+    /// <summary>Active quadrature encoder for a crank or sliding accessory, when present.</summary>
     public RotaryInput? Rotary { get; }
 
     /// <summary>The selected accessory choice on boards with a selector, or -1.</summary>
@@ -69,7 +74,12 @@ public sealed class DeviceInputs
         _directions[direction] = down;
         _controls.SetDirection(_machine, direction, down);
         Motion?.SetDirection(direction, down);
-        Rotary?.Direction = (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);
+        if (Rotary is not null)
+        {
+            Rotary.Direction = _controls.HasSelector
+                ? (SelectedAccessory > 0 ? (_directions[3] ? 1 : 0) - (_directions[2] ? 1 : 0) : 0)
+                : (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);
+        }
         Report(InputActions.Direction(direction), down);
     }
 
@@ -108,7 +118,8 @@ public sealed class DeviceInputs
     /// <summary>Turns the rotary encoder: -1 one way, 1 the other, 0 to stop.</summary>
     public void SetRotaryDirection(int direction)
     {
-        Require(Rotary is not null && direction is >= -1 and <= 1, InputActions.RotaryDirection);
+        Require(Rotary is not null && direction is >= -1 and <= 1
+            && (!_controls.HasSelector || SelectedAccessory > 0 || direction == 0), InputActions.RotaryDirection);
         Rotary!.Direction = direction;
         Applied?.Invoke(new InputCommand(InputActions.RotaryDirection, direction));
     }
@@ -150,6 +161,10 @@ public sealed class DeviceInputs
     {
         SelectorProfile? profile = _controls.Definition.Selector;
         Require(profile is not null && index >= 0 && index < profile.Choices.Length, InputActions.SelectorSelect);
+        if (index != SelectedAccessory && profile!.Encoder is not null)
+        {
+            Rotary!.Reset(_machine);
+        }
         int value = profile!.Choices[index].Value;
         for (int bit = 0; bit < profile.Pins.Length; bit++)
         {

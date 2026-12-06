@@ -47,7 +47,64 @@ internal static class AccessoryInputTests
         rotary.Direction = 0;
         rotary.Sample(machine, Gpl951xx.TimebaseHz);
         Expect(Pins() == previous, "Stopping the crank preserves its physical contact position.");
-        Console.WriteLine("PASS: motion gestures, board switching and rotary encoder contacts.");
+
+        controls = DeviceProfileCatalog.Default.Resolve([], "sumikko-catch");
+        controls.ConfigureHardware(machine);
+        var catchInputs = new DeviceInputs(machine, controls);
+        Expect(controls.ButtonCount == 3 && controls.ButtonIndex("D") == -1,
+            "Sumikko Catch exposes three face buttons without a fictional tool-touch button.");
+        Expect(controls.Definition.Selector!.Choices.Select(choice => choice.Name)
+            .SequenceEqual(["None", "Arm", "Food", "Hand"]),
+            "Catch's removable sticks are named independently of its face buttons.");
+        catchInputs.SelectAccessory(1);
+        Expect((machine.Buttons[0] & 0x18) == 0,
+            "The Arm stick reports identity three.");
+        machine.Bus.Write(0x7865, 4);
+        machine.Bus.Write(0x788d, 0x10);
+        machine.Bus.Write(0x78a6, 0x33);
+        catchInputs.SetDirection(3, true);
+        var encoder = catchInputs.Rotary!;
+        ulong catchCycles = machine.Cycles;
+        encoder.Sample(machine, catchCycles);
+        Expect(encoder.Position == 0, "Stick contacts settle before the first movement edge.");
+        catchCycles += Gpl951xx.FrameCycles * 3;
+        for (int step = 0; step < 4; step++)
+        {
+            encoder.Sample(machine, catchCycles);
+            catchCycles += Gpl951xx.TimebaseHz / 120;
+        }
+        Expect(encoder.Position == 4 && (machine.Bus.Read(0x78a0) & 3) == 3,
+            "Pushing a stick drives both quadrature contacts and the firmware's external interrupts.");
+        catchInputs.Release();
+        encoder.Sample(machine, catchCycles);
+        Expect(encoder.Position == 4 && catchInputs.SelectedAccessory == 1,
+            "Releasing motion holds the stick's position and preserves the selected tool.");
+        catchInputs.SetDirection(3, true);
+        for (int step = 0; step < 32; step++)
+        {
+            catchCycles += Gpl951xx.TimebaseHz / 120;
+            encoder.Sample(machine, catchCycles);
+        }
+        Expect(encoder.Position == 20, "A stick stops at the firmware's twenty-step insertion limit.");
+        catchInputs.SetDirection(3, false);
+        catchInputs.SetDirection(2, true);
+        for (int step = 0; step < 32; step++)
+        {
+            catchCycles += Gpl951xx.TimebaseHz / 120;
+            encoder.Sample(machine, catchCycles);
+        }
+        Expect(encoder.Position == 0, "Pulling a stick reverses the encoder and stops when withdrawn.");
+        catchInputs.SelectAccessory(2);
+        Expect((machine.Buttons[0] & 0x18) == 0x10, "The Food stick reports identity one.");
+        catchInputs.SelectAccessory(3);
+        Expect((machine.Buttons[0] & 0x18) == 8, "The Hand stick reports identity two.");
+        catchInputs.SelectAccessory(0);
+        catchInputs.SetDirection(2, false);
+        catchInputs.SetDirection(3, true);
+        encoder.Sample(machine, catchCycles + Gpl951xx.FrameCycles * 4);
+        Expect(encoder.Position == 0 && encoder.Direction == 0 && (machine.Buttons[0] & 0x18) == 0x18,
+            "An empty slot releases the identity contacts and cannot generate stick movement.");
+        Console.WriteLine("PASS: motion gestures, board switching, crank and sliding-tool encoder contacts.");
 
         int Pins()
         {

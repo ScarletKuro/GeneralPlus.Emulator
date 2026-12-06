@@ -176,7 +176,7 @@ internal sealed partial class EmulatorWindow
             if (_fingerPanel is not null && _bottomPanel is not null)
             {
                 bool show = _controls.HasDirections || _controls.HasSword || _controls.HasSelector;
-                _fingerPanel.Visible = _controls.HasDirections;
+                _fingerPanel.Visible = _controls.HasDirections && _controls.Definition.Selector?.Encoder is null;
                 _bottomPanel.Height = show ? 206 : 112;
                 if (_controls.HasMotion)
                 {

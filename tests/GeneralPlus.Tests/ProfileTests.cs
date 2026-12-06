@@ -69,6 +69,29 @@ internal static class ProfileTests
             }
             Expect(rejected, "Invalid pins, missing polarity, duplicate properties and invalid catalogs are rejected.");
         }
+        string sliding = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "profiles", "sumikko-catch.json"))
+            .Replace("\"id\": \"sumikko-catch\"", "\"id\": \"custom-board\", \"isDefault\": true");
+        foreach (string invalid in new[]
+        {
+            sliding.Replace("\"maximumPosition\": 20", "\"maximumPosition\": 0"),
+            sliding.Replace("\"maximumPosition\": 20,", ""),
+            sliding.Replace("\"entryFrames\": 3", "\"entryFrames\": 31"),
+            sliding.Replace("[0, 2, 3, 1]", "[0, 3, 2, 1]"),
+            sliding.Replace("\"bit\": 0", "\"bit\": 3")
+        })
+        {
+            File.WriteAllText(path, invalid);
+            bool rejected = false;
+            try
+            {
+                DeviceProfileCatalog.LoadDirectory(directory.Path);
+            }
+            catch (InvalidDataException)
+            {
+                rejected = true;
+            }
+            Expect(rejected, "Sliding encoders reject invalid travel, timing, phases and shared identity pins.");
+        }
         File.WriteAllText(path, definition);
         File.WriteAllText(Path.Combine(directory.Path, "duplicate.json"), definition);
         bool duplicateRejected = false;

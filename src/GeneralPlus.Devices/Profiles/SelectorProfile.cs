@@ -13,4 +13,6 @@ public sealed class SelectorProfile
     public InputSignal[] Pins { get; init; } = [];
     /// <summary>One to four choices with distinct values that fit the pins; the first must use value zero.</summary>
     public SelectorChoice[] Choices { get; init; } = [];
+    /// <summary>Optional bounded quadrature encoder moved with Up and Down while an accessory is selected.</summary>
+    public RotaryProfile? Encoder { get; init; }
 }

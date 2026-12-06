@@ -26,7 +26,8 @@ public sealed class HandheldControls
     public bool HasFinger => Definition.Finger is not null;
 
     /// <summary>Whether the directional inputs drive anything: a joystick map, finger directions, motion or rotary.</summary>
-    public bool HasDirections => HasFinger || HasMotion || HasRotary || Definition.Directions.Count != 0;
+    public bool HasDirections => HasFinger || HasMotion || HasRotary || Definition.Selector?.Encoder is not null
+        || Definition.Directions.Count != 0;
 
     /// <summary>Whether the board has a motion sensor on GPIO-driven I2C.</summary>
     public bool HasMotion => Definition.Motion is not null;
@@ -113,7 +114,8 @@ public sealed class HandheldControls
     /// <param name="down">True to press, false to release.</param>
     public void SetDirection(Gpl951xx machine, int direction, bool down)
     {
-        if (!HasMotion && !HasRotary && HasDirections && direction >= 0 && direction < DirectionNames.Length)
+        if (!HasMotion && !HasRotary && Definition.Selector?.Encoder is null
+            && HasDirections && direction >= 0 && direction < DirectionNames.Length)
         {
             Dictionary<string, InputSignal[]> directions = Definition.Finger?.Directions ?? Definition.Directions;
             Apply(machine, directions[DirectionNames[direction]], down);
