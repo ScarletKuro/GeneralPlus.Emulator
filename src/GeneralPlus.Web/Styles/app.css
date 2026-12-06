@@ -329,6 +329,55 @@
         grid-template-rows: repeat(3, var(--pad-key));
     }
 
+    .joystick {
+        @apply relative hidden shrink-0 rounded-full border;
+        width: calc(3 * var(--pad-key));
+        height: calc(3 * var(--pad-key));
+        border-color: rgb(167 195 255 / 18%);
+        background: radial-gradient(circle, #121b2b 40%, #222e42 100%);
+        box-shadow: inset 0 2px 12px rgb(0 0 0 / 35%), 0 2px 0 #070b12;
+        touch-action: none;
+        -webkit-user-select: none;
+    }
+
+    .joystick:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .joystick[data-active] { border-color: rgb(167 195 255 / 55%); }
+
+    .joystick-thumb {
+        @apply pointer-events-none absolute rounded-full border;
+        inset: 25%;
+        border-color: rgb(167 195 255 / 25%);
+        background: linear-gradient(145deg, #536580, #27374e);
+        box-shadow: 0 5px 12px rgb(0 0 0 / 40%), inset 0 1px 0 rgb(255 255 255 / 16%);
+        transform: translate(var(--joystick-x, 0px), var(--joystick-y, 0px));
+        transition: transform 120ms ease-out;
+    }
+
+    .joystick-thumb::after {
+        @apply absolute rounded-full border;
+        content: "";
+        inset: 36%;
+        border-color: rgb(167 195 255 / 20%);
+    }
+
+    .joystick[data-active] .joystick-thumb { transition: none; }
+
+    .joystick-mark {
+        @apply pointer-events-none absolute rounded-full;
+        background: #61728a;
+    }
+
+    .joystick-up, .joystick-down { width: 4px; height: 8px; left: calc(50% - 2px); }
+    .joystick-left, .joystick-right { width: 8px; height: 4px; top: calc(50% - 2px); }
+    .joystick-up { top: 9px; }
+    .joystick-down { bottom: 9px; }
+    .joystick-left { left: 9px; }
+    .joystick-right { right: 9px; }
+    .joystick[data-direction="up"] .joystick-up,
+    .joystick[data-direction="down"] .joystick-down,
+    .joystick[data-direction="left"] .joystick-left,
+    .joystick[data-direction="right"] .joystick-right { background: #d3e2ff; }
+
     .pad-center {
         grid-area: center;
         background: #1c2432;
@@ -471,6 +520,14 @@
 
     :is(.controls-overlay, .controls-auto:fullscreen) .button-key { @apply hidden; }
 
+    :is(.controls-overlay, .controls-auto:fullscreen) .joystick {
+        opacity: var(--touch-opacity);
+        background: rgb(28 37 53 / 65%);
+        box-shadow: none;
+    }
+
+    :is(.controls-overlay, .controls-auto:fullscreen) .joystick[data-active] { opacity: 1; }
+
     .boot-screen {
         @apply flex min-h-dvh flex-col items-center justify-center gap-5 text-sm;
         color: var(--muted);
@@ -523,6 +580,11 @@
     .touch-hint { display: block; }
 }
 
+@media (any-pointer: coarse), (max-width: 640px) {
+    .joystick { display: block; }
+    .direction-pad { display: none; }
+}
+
 @media (orientation: landscape) and (max-height: 600px) {
     .emulator {
         gap: 8px;
@@ -567,6 +629,9 @@
         background: #416396;
         opacity: 1;
     }
+
+    .controls-auto .joystick { opacity: var(--touch-opacity); background: rgb(28 37 53 / 65%); box-shadow: none; }
+    .controls-auto .joystick[data-active] { opacity: 1; }
 
     .controls-auto .button-key { display: none; }
     .touch-controls { --pad-key: 3rem; --action-key: 3.5rem; }

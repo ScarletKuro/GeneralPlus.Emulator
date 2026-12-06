@@ -4,11 +4,13 @@
 // forwards keys and commands to it and passes its status back to .NET.
 // .NET calls the exported functions through JSImport (PageBridge) and
 // receives keys and worker status through PageCallbacks.
+import { TouchJoystick } from './joystick.js';
 
 const SampleRate = 48000;
 let callbacks = null;
 let worker = null;
 let audio = null;
+let joystick = null;
 const heldKeys = new Set();
 const heldPointers = new Map();
 const heldButtonKeys = new Map();
@@ -20,6 +22,7 @@ export async function start(canvasId, profileNames, profileTexts) {
     const runtime = await globalThis.getDotnetRuntime(0);
     const exports = await runtime.getAssemblyExports('GeneralPlus.Web.dll');
     callbacks = exports.GeneralPlus.Web.Interop.PageCallbacks;
+    joystick = new TouchJoystick((input, down) => callbacks.Input(input, down), resumeAudio);
 
     worker = new Worker(new URL('worker.js', import.meta.url), { type: 'module' });
     const ready = new Promise((resolve, reject) => {
@@ -49,6 +52,7 @@ export async function start(canvasId, profileNames, profileTexts) {
     window.addEventListener('keydown', event => onKey(event, true));
     window.addEventListener('keyup', event => onKey(event, false));
     document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('pointermove', event => joystick.move(event));
     document.addEventListener('pointerup', releasePointer);
     document.addEventListener('pointercancel', releasePointer);
     document.addEventListener('lostpointercapture', releasePointer);
@@ -62,7 +66,15 @@ export async function start(canvasId, profileNames, profileTexts) {
     };
     new ResizeObserver(updateToolbarBottom).observe(toolbar);
     window.addEventListener('resize', updateToolbarBottom);
-    document.addEventListener('fullscreenchange', () => callbacks.FullscreenChanged(!!document.fullscreenElement));
+    document.addEventListener('fullscreenchange', () => {
+        releaseHeldInputs();
+        callbacks.FullscreenChanged(!!document.fullscreenElement);
+    });
+    document.addEventListener('change', event => {
+        if (event.target.id === 'control-layout' || event.target.matches('input[type=file]')) {
+            releaseHeldInputs();
+        }
+    }, { capture: true });
     document.addEventListener('click', event => {
         for (const menu of document.querySelectorAll('.options-menu[open]')) {
             if (!menu.contains(event.target) || event.target.closest('button, .file-action')) {
@@ -111,6 +123,7 @@ function onWorkerMessage(event) {
             callbacks.Status(message.text);
             break;
         case 'stopped':
+            releaseHeldInputs();
             callbacks.Stopped(message.reason);
             break;
         case 'stats':
@@ -165,6 +178,9 @@ function onKey(event, down) {
     }
     // Browsers only allow audio to start after a user gesture.
     resumeAudio();
+    if (event.code === 'Space' && down && !event.repeat) {
+        joystick.release();
+    }
     if (callbacks.Key(event.code, down, event.repeat)) {
         if (down) {
             heldKeys.add(event.code);
@@ -175,6 +191,12 @@ function onKey(event, down) {
 }
 
 function onPointerDown(event) {
+    if (event.target.closest('.toolbar, .fullscreen-actions')) {
+        releaseHeldInputs();
+    }
+    if (joystick.press(event)) {
+        return;
+    }
     const button = event.target.closest('button[data-input]');
     if (!button || event.button !== 0 || heldPointers.has(event.pointerId)) {
         return;
@@ -188,6 +210,8 @@ function onPointerDown(event) {
 }
 
 function releasePointer(event) {
+    joystick.releasePointer(event);
+    joystick.updateKeys(heldKeys);
     const button = heldPointers.get(event.pointerId);
     if (!button) {
         return;
@@ -198,6 +222,7 @@ function releasePointer(event) {
 }
 
 function updateKeyPressed(code) {
+    joystick.updateKeys(heldKeys);
     for (const button of document.querySelectorAll('button[data-key]')) {
         if (button.dataset.key === code) {
             updatePressed(button);
@@ -212,10 +237,12 @@ function updatePressed(button) {
 }
 
 function releaseHeldInputs() {
+    joystick.release();
     for (const code of heldKeys) {
         callbacks.Key(code, false, false);
     }
     heldKeys.clear();
+    joystick.updateKeys(heldKeys);
     const pointers = [...heldPointers];
     heldPointers.clear();
     for (const [pointerId, button] of pointers) {
@@ -292,6 +319,10 @@ export function resumeAudio() {
     if (audio !== null && audio.state === 'suspended') {
         audio.resume();
     }
+}
+
+export function setJoystickRepeat(enabled) {
+    joystick?.setRepeatEnabled(enabled);
 }
 
 export function fullscreenAvailable() {

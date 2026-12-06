@@ -65,6 +65,11 @@
                                @bind="_controlOpacity" @bind:event="oninput" @bind:after="SaveControlOpacity" />
                     </label>
                     <label class="toggle-setting">
+                        <span>Repeat joystick directions</span>
+                        <input type="checkbox" @bind="_repeatJoystick" @bind:after="SaveJoystickRepeat" />
+                    </label>
+                    <p class="setting-hint">Turn off for games that need a continuous hold to move.</p>
+                    <label class="toggle-setting">
                         <span>Show performance</span>
                         <input type="checkbox" @bind="_showFps" @bind:after="SaveShowFps" />
                     </label>
@@ -165,6 +170,7 @@
     private const string ShowFpsSetting = "showFps";
     private const string ControlLayoutSetting = "controlLayout";
     private const string ControlOpacitySetting = "controlOpacity";
+    private const string JoystickRepeatSetting = "joystickRepeat";
     private readonly EmulatorClient _client = new();
     private DeviceProfileCatalog? _catalog;
     private string? _message = "Starting the emulator…";
@@ -173,6 +179,7 @@
     private bool _fullscreenAvailable;
     private bool _fullscreenToolbarVisible;
     private bool _showFps;
+    private bool _repeatJoystick = true;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -183,6 +190,7 @@
         _client.Changed += OnClientChanged;
         PageCallbacks.Host = _client;
         _showFps = PageBridge.LoadSetting(ShowFpsSetting) == "true";
+        _repeatJoystick = PageBridge.LoadSetting(JoystickRepeatSetting) != "false";
         string? layout = PageBridge.LoadSetting(ControlLayoutSetting);
         _controlLayout = layout is "below" or "overlay" or "hidden" ? layout : "auto";
         if (int.TryParse(PageBridge.LoadSetting(ControlOpacitySetting), out int opacity))
@@ -197,6 +205,7 @@
             // The worker builds the same catalog from the same texts.
             await PageBridge.Start("screen", profiles.Select(profile => profile.Name).ToArray(),
                 profiles.Select(profile => profile.Json).ToArray());
+            PageBridge.SetJoystickRepeat(_repeatJoystick);
             _catalog = catalog;
             _message = "Ready when you are. Open a ROM to begin.";
         }
@@ -291,6 +300,12 @@
     private void SaveShowFps()
     {
         PageBridge.StoreSetting(ShowFpsSetting, _showFps ? "true" : "false");
+    }
+
+    private void SaveJoystickRepeat()
+    {
+        PageBridge.StoreSetting(JoystickRepeatSetting, _repeatJoystick ? "true" : "false");
+        PageBridge.SetJoystickRepeat(_repeatJoystick);
     }
 
     private void OnClientChanged()

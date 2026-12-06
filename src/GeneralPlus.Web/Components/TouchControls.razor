@@ -4,6 +4,15 @@
 <section class="touch-controls @(Controls.HasDirections ? "" : "buttons-only")" aria-label="Game controls">
     @if (Controls.HasDirections)
     {
+        <div class="joystick" data-joystick data-first-input="@KeyboardMap.FirstDirection" role="group"
+             tabindex="0" aria-label="Directional joystick" aria-describedby="joystick-help">
+            <span class="joystick-mark joystick-up" aria-hidden="true"></span>
+            <span class="joystick-mark joystick-right" aria-hidden="true"></span>
+            <span class="joystick-mark joystick-down" aria-hidden="true"></span>
+            <span class="joystick-mark joystick-left" aria-hidden="true"></span>
+            <span class="joystick-thumb" aria-hidden="true"></span>
+            <span id="joystick-help" class="sr-only">Drag from the center to choose a direction. Release to stop. Arrow keys also work.</span>
+        </div>
         <div class="direction-pad" aria-label="Directional pad">
             <span class="pad-center" aria-hidden="true"></span>
             <button type="button" class="game-button direction up" data-input="@(KeyboardMap.FirstDirection + 2)"

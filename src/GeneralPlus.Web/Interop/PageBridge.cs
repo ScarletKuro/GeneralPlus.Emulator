@@ -44,6 +44,9 @@ internal static partial class PageBridge
     [JSImport("resumeAudio", Module)]
     public static partial void ResumeAudio();
 
+    [JSImport("setJoystickRepeat", Module)]
+    public static partial void SetJoystickRepeat(bool enabled);
+
     [JSImport("fullscreenAvailable", Module)]
     public static partial bool FullscreenAvailable();
 

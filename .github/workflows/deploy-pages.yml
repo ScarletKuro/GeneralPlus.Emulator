@@ -71,7 +71,7 @@ jobs:
           done
           cp .nojekyll artifacts/web/wwwroot/.nojekyll
           for f in index.html 404.html robots.txt favicon.svg css/app.css \
-              js/page.js js/worker.js js/audio-processor.js profiles/index.txt; do
+              js/page.js js/joystick.js js/worker.js js/audio-processor.js profiles/index.txt; do
             test -s "artifacts/web/wwwroot/$f" \
               || { echo "::error::missing or empty asset: $f"; exit 1; }
           done
