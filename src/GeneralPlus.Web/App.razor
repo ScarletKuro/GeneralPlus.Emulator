@@ -9,7 +9,7 @@
                 aria-controls="emulator-toolbar" aria-expanded="@(_fullscreenToolbarVisible ? "true" : "false")"
                 aria-label="@(_fullscreenToolbarVisible ? "Hide toolbar" : "Show toolbar")"
                 title="@(_fullscreenToolbarVisible ? "Hide toolbar" : "Show toolbar")">
-            <AppIcon Name="settings" />
+            <AppIcon Name="@(_fullscreenToolbarVisible ? "close" : "menu")" />
         </button>
         <button class="action icon-action" @onclick="ToggleFullscreenAsync" aria-label="Exit fullscreen" title="Exit fullscreen (Esc)">
             <AppIcon Name="collapse" />
