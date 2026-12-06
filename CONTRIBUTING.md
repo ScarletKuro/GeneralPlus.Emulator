@@ -26,6 +26,19 @@ dotnet run --project src/GeneralPlus.Desktop -c Release
 
 The frontend opens without a ROM. Use **File → Open ROM…** to select a dump you provide locally. Close the emulator before rebuilding its output directory to avoid locked files.
 
+## Browser Styles
+
+The web frontend uses Tailwind CSS 4.3.3 through `Scarlet.Tailwind.MSBuild` 1.1.0.
+Edit `src/GeneralPlus.Web/Styles/app.css` or use Tailwind utility classes in Razor
+and HTML files. Build or publish the web project to generate
+`src/GeneralPlus.Web/wwwroot/css/app.css`; the generated CSS and Debug source map
+are ignored by Git. Release builds minify the stylesheet.
+
+The first build downloads the standalone Tailwind executable to
+`artifacts/tailwind`, so it needs network access. No Node.js or npm installation
+is needed. `dotnet watch --project src/GeneralPlus.Web` also watches the stylesheet
+and files that can contain utility classes.
+
 ## Unit Tests
 
 The core test project uses `xunit.v3.aot` with Microsoft Testing Platform v2. Run it from the repository root:
