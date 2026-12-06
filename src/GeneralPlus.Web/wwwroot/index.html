@@ -4,11 +4,29 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate" />
     <title>GeneralPlus Emulator</title>
     <base href="/" />
     <link rel="preload" id="webassembly" />
     <link rel="stylesheet" href="css/app.css" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <script type="importmap"></script>
+    <script>
+        // Restore a deep link redirected here by GitHub Pages' 404 document.
+        try {
+            const redirect = sessionStorage.getItem('generalplus-spa-redirect');
+            sessionStorage.removeItem('generalplus-spa-redirect');
+            if (redirect) {
+                const url = new URL(redirect, location.origin);
+                const base = new URL(document.baseURI);
+                if (url.origin === base.origin && url.pathname.startsWith(base.pathname)) {
+                    history.replaceState(null, '', url.href);
+                }
+            }
+        } catch {
+            // The emulator can still start when session storage is disabled.
+        }
+    </script>
 </head>
 
 <body>

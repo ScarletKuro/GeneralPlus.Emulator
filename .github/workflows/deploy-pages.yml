@@ -1,0 +1,110 @@
+name: Build and deploy GitHub Pages
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: 1
+  APP_PROJECT: src/GeneralPlus.Web/GeneralPlus.Web.csproj
+
+jobs:
+  build:
+    name: Test and publish AOT frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: pages-nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: pages-nuget-${{ runner.os }}-
+
+      - name: Install wasm-tools workload
+        run: dotnet workload install wasm-tools
+
+      - name: Run core unit tests
+        run: dotnet test --project tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj --configuration Release -p:TreatWarningsAsErrors=true
+
+      - name: Publish
+        run: dotnet publish ${{ env.APP_PROJECT }} -c Release -o artifacts/web --nologo --warnaserror
+
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v6
+
+      - name: Prepare and verify Pages assets
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          BASE="${PAGES_BASE_PATH%/}/"
+          for f in index.html 404.html; do
+            sed -i "s|<base href=\"/\" />|<base href=\"$BASE\" />|" "artifacts/web/wwwroot/$f"
+            grep -Fq "<base href=\"$BASE\" />" "artifacts/web/wwwroot/$f" \
+              || { echo "::error::base href rewrite failed in $f"; exit 1; }
+            grep -q 'name="robots"' "artifacts/web/wwwroot/$f" \
+              || { echo "::error::robots meta tag missing in $f"; exit 1; }
+            # Do not serve precompressed HTML containing the old base href.
+            rm -f "artifacts/web/wwwroot/$f.br" "artifacts/web/wwwroot/$f.gz"
+          done
+          cp .nojekyll artifacts/web/wwwroot/.nojekyll
+          for f in index.html 404.html robots.txt favicon.svg css/app.css \
+              js/page.js js/worker.js js/audio-processor.js profiles/index.txt; do
+            test -s "artifacts/web/wwwroot/$f" \
+              || { echo "::error::missing or empty asset: $f"; exit 1; }
+          done
+          test -e artifacts/web/wwwroot/.nojekyll
+          for pattern in 'dotnet.*.js' 'blazor.webassembly*.js' '*.wasm'; do
+            find artifacts/web/wwwroot/_framework -maxdepth 1 -name "$pattern" -type f -print -quit | grep -q . \
+              || { echo "::error::missing runtime assets: $pattern"; exit 1; }
+          done
+          while IFS= read -r profile || [ -n "$profile" ]; do
+            profile="${profile%$'\r'}"
+            test -s "artifacts/web/wwwroot/profiles/$profile" \
+              || { echo "::error::missing device profile: $profile"; exit 1; }
+          done < artifacts/web/wwwroot/profiles/index.txt
+
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: artifacts/web/wwwroot
+          include-hidden-files: true
+
+  deploy:
+    name: Deploy
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
