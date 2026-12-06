@@ -2,9 +2,20 @@
 @implements IDisposable
 @inject HttpClient Http
 
-<main class="emulator @(_client.Controls is null ? "is-idle" : "is-playing") controls-@_controlLayout"
+<main class="emulator @(_client.Controls is null ? "is-idle" : "is-playing") controls-@_controlLayout @(_fullscreenToolbarVisible ? "fullscreen-toolbar-visible" : "")"
       style="@($"--touch-opacity: {_controlOpacity / 100.0:F2}")">
-    <header class="toolbar">
+    <div class="fullscreen-actions" aria-label="Fullscreen controls">
+        <button class="action icon-action" @onclick="() => _fullscreenToolbarVisible = !_fullscreenToolbarVisible"
+                aria-controls="emulator-toolbar" aria-expanded="@(_fullscreenToolbarVisible ? "true" : "false")"
+                aria-label="@(_fullscreenToolbarVisible ? "Hide toolbar" : "Show toolbar")"
+                title="@(_fullscreenToolbarVisible ? "Hide toolbar" : "Show toolbar")">
+            <AppIcon Name="settings" />
+        </button>
+        <button class="action icon-action" @onclick="ToggleFullscreenAsync" aria-label="Exit fullscreen" title="Exit fullscreen (Esc)">
+            <AppIcon Name="collapse" />
+        </button>
+    </div>
+    <header id="emulator-toolbar" class="toolbar">
         <div class="brand">
             <img src="favicon.svg" width="38" height="38" alt="" />
             <div class="min-w-0">
@@ -73,13 +84,14 @@
                         </button>
                     }
                     <p class="menu-note"><AppIcon Name="lock" />ROMs and saves stay on your device.</p>
+                    <BuildVersion />
                 </div>
             </details>
         </div>
     </header>
 
     <section class="play-area" aria-label="Emulator display and controls">
-        <div class="screen">
+        <div class="screen" @onpointerdown="HideFullscreenToolbar">
             <canvas id="screen" width="320" height="240" aria-label="Game display"></canvas>
             @if (_client.Controls is null)
             {
@@ -117,14 +129,17 @@
     </section>
 
     <footer class="status-bar">
-        @if (_client.Error is not null)
-        {
-            <p class="status-message error" role="alert"><span class="status-dot"></span>Emulation stopped: @_client.Error</p>
-        }
-        else
-        {
-            <p class="status-message" role="status"><span class="status-dot @(_catalog is null ? "loading" : "")"></span>@(_message ?? _client.Status)</p>
-        }
+        <div class="status-info">
+            @if (_client.Error is not null)
+            {
+                <p class="status-message error" role="alert"><span class="status-dot"></span>Emulation stopped: @_client.Error</p>
+            }
+            else
+            {
+                <p class="status-message" role="status"><span class="status-dot @(_catalog is null ? "loading" : "")"></span>@(_message ?? _client.Status)</p>
+            }
+            <BuildVersion />
+        </div>
         @if (_client.Controls is { } currentControls)
         {
             string keys = string.Join(" ", Enumerable.Range(0, currentControls.ButtonCount)
@@ -156,6 +171,7 @@
     private string _controlLayout = "auto";
     private int _controlOpacity = 65;
     private bool _fullscreenAvailable;
+    private bool _fullscreenToolbarVisible;
     private bool _showFps;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -279,7 +295,16 @@
 
     private void OnClientChanged()
     {
+        if (!_client.Fullscreen)
+        {
+            _fullscreenToolbarVisible = false;
+        }
         _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void HideFullscreenToolbar()
+    {
+        _fullscreenToolbarVisible = false;
     }
 
     public void Dispose()

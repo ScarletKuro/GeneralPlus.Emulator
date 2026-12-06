@@ -62,6 +62,8 @@
         background: #10131a;
     }
 
+    .fullscreen-actions { @apply hidden; }
+
     .toolbar {
         @apply relative z-20 flex shrink-0 items-center justify-between gap-5;
     }
@@ -406,6 +408,18 @@
         @apply flex min-w-0 items-center gap-2 truncate;
     }
 
+    .status-info { @apply flex min-w-0 flex-1 items-center gap-3; }
+
+    .build-version {
+        @apply inline-flex shrink-0 items-center gap-1.5 rounded px-1 py-1 text-[0.6rem];
+        color: var(--muted);
+    }
+
+    .build-version code { color: #b6c6e2; }
+    .build-version:hover { color: var(--accent); background: rgb(255 255 255 / 5%); }
+    .build-version:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .options-panel .build-version { @apply mt-3; }
+
     .status-dot {
         @apply h-1.5 w-1.5 shrink-0 rounded-full;
         background: #7ab594;
@@ -431,29 +445,31 @@
 
     .controls-hidden .touch-controls { @apply hidden; }
 
-    .controls-overlay .touch-controls {
+    :is(.controls-overlay, .controls-auto:fullscreen) .touch-controls {
         @apply pointer-events-none absolute inset-x-0 bottom-5 max-w-none bg-transparent px-6 py-0;
     }
 
-    .controls-overlay .touch-controls > * { @apply pointer-events-auto; }
-    .controls-overlay .touch-controls.buttons-only { @apply justify-end; }
-    .controls-overlay .buttons-only .action-buttons { @apply grid; }
-    .controls-overlay .buttons-only .action-button:nth-child(odd):last-child {
+    :is(.controls-overlay, .controls-auto:fullscreen) .touch-controls > * { @apply pointer-events-auto; }
+    :is(.controls-overlay, .controls-auto:fullscreen) .touch-controls.buttons-only { @apply justify-end; }
+    :is(.controls-overlay, .controls-auto:fullscreen) .buttons-only .action-buttons { @apply grid; }
+    :is(.controls-overlay, .controls-auto:fullscreen) .buttons-only .action-button:nth-child(odd):last-child {
         @apply col-span-2 justify-self-center;
     }
 
-    .controls-overlay .game-button, .controls-overlay .pad-center {
+    :is(.controls-overlay, .controls-auto:fullscreen) .game-button,
+    :is(.controls-overlay, .controls-auto:fullscreen) .pad-center {
         opacity: var(--touch-opacity);
         background: rgb(28 37 53 / 78%);
         box-shadow: none;
     }
 
-    .controls-overlay .game-button[data-pressed], .controls-overlay .game-button:active {
+    :is(.controls-overlay, .controls-auto:fullscreen) .game-button[data-pressed],
+    :is(.controls-overlay, .controls-auto:fullscreen) .game-button:active {
         background: #416396;
         opacity: 1;
     }
 
-    .controls-overlay .button-key { @apply hidden; }
+    :is(.controls-overlay, .controls-auto:fullscreen) .button-key { @apply hidden; }
 
     .boot-screen {
         @apply flex min-h-dvh flex-col items-center justify-center gap-5 text-sm;
@@ -563,6 +579,91 @@
     .empty-state > p br { display: none; }
     .choose-rom { min-height: 40px; margin-top: 0; }
     .options-panel { margin-top: 8px; max-height: calc(100dvh - 70px - env(safe-area-inset-bottom)); }
+}
+
+.emulator:fullscreen {
+    position: relative;
+    padding: 0;
+    gap: 0;
+}
+
+.emulator:fullscreen > .play-area {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.emulator:fullscreen > .status-bar { display: none; }
+
+.emulator:fullscreen > .status-bar:has(.error) {
+    display: flex;
+    position: absolute;
+    z-index: 25;
+    top: max(76px, calc(env(safe-area-inset-top) + 76px));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    max-height: calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow: auto;
+    padding: 12px;
+    border-radius: 12px;
+    background: rgb(70 25 36 / 95%);
+}
+
+.emulator:fullscreen .status-bar .status-message.error { white-space: normal; overflow-wrap: anywhere; }
+.emulator:fullscreen .status-bar :is(.build-version, .keyboard-hints, .touch-hint, .footer-note) { display: none; }
+
+.emulator:fullscreen > .toolbar {
+    display: none;
+    position: absolute;
+    top: max(72px, calc(env(safe-area-inset-top) + 72px));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    padding: 12px;
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    background: rgb(20 26 38 / 97%);
+    box-shadow: 0 12px 40px rgb(0 0 0 / 30%);
+}
+
+.emulator:fullscreen.fullscreen-toolbar-visible > .toolbar { display: flex; }
+.emulator:fullscreen .fullscreen-action { display: none; }
+
+.emulator:fullscreen .options-panel {
+    max-height: calc(100dvh - var(--toolbar-bottom, 200px) - 24px - env(safe-area-inset-bottom));
+}
+
+.emulator:fullscreen .fullscreen-actions {
+    display: flex;
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    z-index: 30;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    background: rgb(16 22 33 / 80%);
+    opacity: 0.6;
+    transition: opacity 150ms;
+}
+
+.emulator:fullscreen .fullscreen-actions:hover,
+.emulator:fullscreen .fullscreen-actions:focus-within { opacity: 1; }
+.emulator:fullscreen .fullscreen-actions .action { width: 44px; min-height: 44px; }
+
+.emulator:fullscreen:is(.controls-auto, .controls-overlay) .touch-controls {
+    bottom: max(20px, env(safe-area-inset-bottom));
+    padding-left: max(20px, env(safe-area-inset-left));
+    padding-right: max(20px, env(safe-area-inset-right));
+}
+
+@media (min-width: 800px) {
+    .emulator:fullscreen > .toolbar {
+        top: max(12px, env(safe-area-inset-top));
+        right: max(128px, calc(env(safe-area-inset-right) + 128px));
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

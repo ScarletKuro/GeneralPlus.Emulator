@@ -54,6 +54,14 @@ export async function start(canvasId, profileNames, profileTexts) {
     document.addEventListener('lostpointercapture', releasePointer);
     window.addEventListener('blur', releaseHeldInputs);
     window.addEventListener('resize', releaseHeldInputs);
+    // Keep an opened options panel within the viewport when the fullscreen
+    // toolbar wraps into another row or sits below the corner buttons.
+    const toolbar = document.querySelector('.toolbar');
+    const updateToolbarBottom = () => {
+        toolbar.style.setProperty('--toolbar-bottom', `${toolbar.getBoundingClientRect().bottom}px`);
+    };
+    new ResizeObserver(updateToolbarBottom).observe(toolbar);
+    window.addEventListener('resize', updateToolbarBottom);
     document.addEventListener('fullscreenchange', () => callbacks.FullscreenChanged(!!document.fullscreenElement));
     document.addEventListener('click', event => {
         for (const menu of document.querySelectorAll('.options-menu[open]')) {
@@ -115,6 +123,11 @@ function onWorkerMessage(event) {
 function onKey(event, down) {
     if (event.code === 'Escape') {
         document.querySelectorAll('.options-menu[open]').forEach(menu => menu.open = false);
+        if (down && !event.repeat && document.fullscreenElement) {
+            // Some embedded browsers leave Escape handling to the app.
+            document.exitFullscreen().catch(() => {});
+        }
+        return;
     }
     // Let focused game buttons work with Space and Enter as well as touch.
     const buttonKey = event.code === 'Space' || event.code === 'Enter';
@@ -289,7 +302,8 @@ export async function toggleFullscreen() {
     if (document.fullscreenElement) {
         await document.exitFullscreen();
     } else {
-        await document.querySelector('.emulator').requestFullscreen();
+        document.querySelectorAll('.options-menu[open]').forEach(menu => menu.open = false);
+        await document.querySelector('.emulator').requestFullscreen({ navigationUI: 'hide' });
     }
 }
 
