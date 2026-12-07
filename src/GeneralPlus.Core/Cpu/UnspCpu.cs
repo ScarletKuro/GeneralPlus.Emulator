@@ -240,6 +240,10 @@ public sealed partial class UnspCpu
 
     // Flags are computed arithmetically: ALU results vary between iterations,
     // so conditional updates would mispredict on most instructions.
+    // Both are inlined explicitly: Native AOT otherwise calls them at every
+    // flag update (about 9% of an ALU-heavy workload); the JIT inlines them
+    // anyway.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void UpdateNzsc(uint value, ushort r0, ushort r1)
     {
         uint carry = Bit(value, 16);
@@ -253,6 +257,7 @@ public sealed partial class UnspCpu
             | (carry << CarryShift);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void UpdateNz(uint value)
     {
         uint negative = Bit(value, 15);
