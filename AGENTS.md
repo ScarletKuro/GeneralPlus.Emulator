@@ -4,6 +4,7 @@
 - Put partial implementations in `Type.Subsystem.cs`, following `Gpl951xx.Dma.cs`.
 - Keep private nested helper types in an owning partial file such as `SpgSoundProcessor.AudioTimer.cs`; preserve their visibility.
 - Keep methods and control flow readable and multiline.
+- Do not name specific games in code comments, project files or other tracked source; describe the behaviour or workload instead. Commit messages may name games.
 - Prefer maintainable designs over preserving existing structure. Refactor profiles, abstractions, public contracts and subsystem boundaries when that produces clearer code and behavior; breaking changes are acceptable. Update affected callers, tests and documentation together. Do not retain awkward compatibility layers unless the user requires compatibility.
 - Keep task scope tied to the user's request. New files or ROMs appearing during work do not authorize additional device support; finish the requested work and report back before expanding scope.
 - Before removing unused reference-derived members or arguments, check the production C++ implementation. If C++ uses them for behaviour, port the missing call path; if they are unused there too, or used only for logging, remove them and record any hardware feature they describe as a gap in `docs/REFERENCE_AUDIT.md`.
@@ -12,6 +13,8 @@
 
 - Run `scripts/verify.ps1` before committing core changes; emulation changes must keep ROM traces bit-exact (`-RomDirectory`, `-TraceBaseline`).
 - Judge performance changes across all available ROMs (`scripts/compare-speed.ps1 -Baseline <revision>`), and web changes in the browser with an AOT publish (`scripts/run-web.ps1`). Keep only measurable gains.
+- WebAssembly speed in mobile browsers is the performance priority. Measure CPU and core changes under WebAssembly AOT and Native AOT as well as the JIT (`scripts/compare-runtimes.ps1`); keep a change that makes WebAssembly faster and leaves the other runtimes no slower. See `docs/DEVELOPMENT_TOOLS.md` for inspecting the generated code.
+- Compare performance variants as separate builds (worktrees, as the scripts do), never by switching files in one tree between runs.
 - Reproduce game-screen reports with `tool/GeneralPlus.Replay`: a save plus an input script gives screenshots, per-frame cost and watched RAM. Its per-second traces back `scripts/trace-roms.ps1`.
 - Use `tool/GeneralPlus.Debug` for guest instruction stepping, disassembly, breakpoints and CPU watchpoints. See `docs/DEVELOPMENT_TOOLS.md` for shared input scenarios, recording and first-frame divergence reports; keep ROMs, saves and generated diagnostic captures outside tracked source.
 

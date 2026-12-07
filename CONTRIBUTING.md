@@ -77,6 +77,8 @@ Changes that should not alter emulated behaviour, such as refactors and performa
 
 Report real-time speed from these host times. Emulated-time checks alone cannot show whether the emulator keeps up.
 
+To compare speed against a revision, `scripts/compare-speed.ps1` runs every game under the desktop JIT, and `scripts/compare-runtimes.ps1` runs one game and save under WebAssembly AOT (Node.js) and Native AOT. WebAssembly is the priority; see [development tools](docs/DEVELOPMENT_TOOLS.md#speed-under-webassembly-and-native-aot) for both and for inspecting the generated code.
+
 ## Regression and Desktop Checks
 
 The existing console harness provides synthetic regression checks and optional comparisons with externally supplied reference fixtures:

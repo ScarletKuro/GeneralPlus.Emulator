@@ -245,6 +245,83 @@ See BenchmarkDotNet's [getting-started guide](https://benchmarkdotnet.org/articl
 and [setup/cleanup documentation](https://benchmarkdotnet.org/articles/features/setup-and-cleanup.html)
 for the measurement lifecycle.
 
+## Speed under WebAssembly and Native AOT
+
+BenchmarkDotNet and `compare-speed.ps1` measure the desktop JIT. The browser runs
+Mono's WebAssembly AOT code, which reacts differently to the same change: holding
+the CPU state inline in the CPU object was 8% faster there and neutral on the JIT,
+while explicit inlining of the flag updates was 9% faster under Native AOT only.
+Judge CPU and core changes on all three runtimes; WebAssembly comes first.
+
+`scripts/compare-runtimes.ps1` compares the working tree against a revision under
+WebAssembly AOT (run by Node.js) and Native AOT, on one game and optional save:
+
+```powershell
+./scripts/compare-runtimes.ps1 -Rom D:\Games\game.bin -Save D:\Saves\game.sav -Baseline HEAD~1
+```
+
+It publishes `tool/GeneralPlus.RuntimeBench` twice per runtime, once against each
+core, alternates the builds over three rounds and prints the median of the round
+medians, the change and whether both builds reach the same state. The WebAssembly
+build uses the web app's AOT and `-O3` settings, so it measures the code browsers
+run; Node.js runs it within a few percent of desktop Chromium. A save resumed at a
+busy moment of play measures the CPU better than a title screen. Identical builds
+differ by up to about 3% with `-Rounds 2 -Runs 3`; use the defaults or more rounds
+for smaller effects, and check frontend changes in the browser with
+`scripts/run-web.ps1`.
+
+The benchmark can also be published and run by hand. The game and save are
+embedded at build time, as WebAssembly under Node.js has no host file access:
+
+```powershell
+dotnet publish tool/GeneralPlus.RuntimeBench.Wasm -c Release -p:BenchmarkRom=D:\Games\game.bin -p:BenchmarkSave=D:\Saves\game.sav --artifacts-path artifacts/runtimebench
+cd artifacts/runtimebench/publish/GeneralPlus.RuntimeBench.Wasm/release/wwwroot
+node --experimental-wasm-exnref main.mjs --seconds 4 --runs 5
+```
+
+`tool/GeneralPlus.RuntimeBench` takes the same properties with `-r win-x64` (or the
+host's runtime identifier) for Native AOT. Compare variants as separate builds,
+as the script does with a worktree: switching files in one tree between runs has
+produced a false 5% difference.
+
+## Inspect generated code
+
+When a change does not measure as expected, look at what each compiler made of
+the hot methods (`UnspCpu.ExecuteBlock` and `UnspCpu.Run`):
+
+- **Desktop JIT:** set `DOTNET_JitDisasm=ExecuteBlock` (and `DOTNET_JitStdOutFile`)
+  while running a Release build, for example a replay.
+- **Native AOT:** publish with `-p:IlcGenerateMapFile=true` and disassemble the
+  executable with `dumpbin -disasm:nobytes`, which takes labels from the PDB.
+- **WebAssembly:** publish the benchmark with `-p:WasmNativeStrip=false` to keep
+  function names, then disassemble one function with the `llvm-objdump` that the
+  wasm-tools workload installs:
+
+  ```powershell
+  $objdump = Get-ChildItem "$env:ProgramFiles\dotnet\packs\Microsoft.NET.Runtime.Emscripten.*.Sdk.*" -Recurse -Filter llvm-objdump.exe | Select-Object -First 1
+  $module = Get-ChildItem artifacts/runtimebench/publish -Recurse -Filter 'dotnet.native.*.wasm' | Select-Object -First 1
+  & $objdump -d --no-show-raw-insn --disassemble-symbols=GeneralPlus_Core_GeneralPlus_Core_Cpu_UnspCpu_ExecuteBlock_GeneralPlus_Core_Cpu_UnspCpu_DecodedBlock_uint_int__int_ $module > artifacts/ExecuteBlock.txt
+  node scripts/wasm-calls.mjs $module artifacts/ExecuteBlock.txt
+  ```
+
+  `llvm-nm` in the same folder lists the mangled names. `wasm-calls.mjs` prints
+  the functions the disassembly calls, by name and count. For time per function,
+  run the benchmark under `node --cpu-prof`; Node.js attributes WebAssembly time to
+  whole functions, not instructions.
+
+What to look for:
+
+- **Calls to small helpers.** The AOT compilers inline less than the JIT. A
+  one-line helper that appears as a `call` in a hot method is a candidate for
+  `[MethodImpl(MethodImplOptions.AggressiveInlining)]`; keep it only if it
+  measures, since inlining also grows the method.
+- **Delegate wrappers** (`wrapper_delegate_invoke_*`). Mono calls every delegate
+  through a generated wrapper; a virtual call on an abstract class avoids it.
+- **Null checks** (`i32.eqz` then `br_if` to a `throw_nullref` call). WebAssembly
+  cannot trap on a null address, so Mono tests references it cannot prove
+  non-null, including references reloaded from fields. State reached from `this`
+  needs fewer checks than state reached through other objects.
+
 ## Verification
 
 `scripts/verify.ps1` builds the solution, runs core tests, diagnostics/tool tests and

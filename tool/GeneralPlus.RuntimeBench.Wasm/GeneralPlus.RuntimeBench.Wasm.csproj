@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup Label="Build">
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <RootNamespace>GeneralPlus.RuntimeBench</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Publish">
+    <!-- The same AOT settings as src/GeneralPlus.Web, so this measures the
+         code browsers run. -->
+    <RunAOTCompilation>true</RunAOTCompilation>
+    <WasmBitcodeCompileOptimizationFlag>-O3</WasmBitcodeCompileOptimizationFlag>
+    <EmccLinkOptimizationFlag>-O3</EmccLinkOptimizationFlag>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Benchmark inputs">
+    <GeneralPlusRoot Condition="'$(GeneralPlusRoot)' == ''">$(MSBuildThisFileDirectory)../../</GeneralPlusRoot>
+  </PropertyGroup>
+
+  <ItemGroup Label="Shared sources">
+    <Compile Include="../GeneralPlus.RuntimeBench/*.cs" Exclude="../GeneralPlus.RuntimeBench/obj/**;../GeneralPlus.RuntimeBench/bin/**" />
+  </ItemGroup>
+
+  <ItemGroup Label="Project references">
+    <ProjectReference Include="$(GeneralPlusRoot)src/GeneralPlus.Core/GeneralPlus.Core.csproj" />
+    <ProjectReference Include="$(GeneralPlusRoot)src/GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Embedded resources">
+    <EmbeddedResource Include="$(BenchmarkRom)" LogicalName="game.bin" Condition="'$(BenchmarkRom)' != ''" />
+    <EmbeddedResource Include="$(BenchmarkSave)" LogicalName="game.sav" Condition="'$(BenchmarkSave)' != ''" />
+    <EmbeddedResource Include="$(GeneralPlusRoot)profiles/*.json" LogicalName="profile:%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>
