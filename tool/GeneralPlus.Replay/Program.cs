@@ -18,13 +18,14 @@ internal static class Program
             Console.WriteLine("Usage: GeneralPlus.Replay --rom ROM [--boot BIOS] [--save SAVE] [--profile ID] [--profiles DIR]");
             Console.WriteLine("         [--script SCRIPT | --scenario NAME | --seconds N] [--output DIR] [--trace FILE]");
             Console.WriteLine("         [--watch HEX,HEX...] [--repeat N] [--diagnostics] [--expect BASELINE_DIR_OR_GZIP]");
-            Console.WriteLine("         [--expect-trace TRACE] [--max-host-ms N] [--export-save NEW_SAVE]");
+            Console.WriteLine("         [--expect-trace TRACE] [--max-host-ms N] [--export-save NEW_SAVE] [--step-check]");
             Console.WriteLine("Plays SCRIPT (a JSON scenario, or lines of \"FRAMES INPUTS\" such as \"30 right\" or \"4 up,A\")");
             Console.WriteLine("from SAVE or from boot; without a script, presses the first two buttons periodically for N");
             Console.WriteLine("seconds (default 20). Omit --boot for independent mode. DIR receives a screenshot per step,");
             Console.WriteLine("frames.csv, report.json and trace.txt. --trace writes one fingerprint line per emulated second.");
             Console.WriteLine("Exit 2: an assertion, baseline or trace differs; 3: an emulated second took longer than");
-            Console.WriteLine("--max-host-ms; 4: the game cannot run in the requested mode.");
+            Console.WriteLine("--max-host-ms; 4: the game cannot run in the requested mode. --step-check compares every");
+            Console.WriteLine("frame with a second machine executing instruction by instruction (exit 2 on a difference).");
             return arguments.Length == 0 ? Failure : Success;
         }
         ReplayOptions? options = null;

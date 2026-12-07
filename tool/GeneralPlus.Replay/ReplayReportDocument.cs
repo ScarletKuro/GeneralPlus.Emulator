@@ -20,4 +20,5 @@ internal sealed record ReplayReportDocument(
     bool? DeterminismChecked = null,
     bool? Deterministic = null,
     bool? BaselineMatched = null,
+    bool? StepChecked = null,
     FrameFingerprint? Final = null);

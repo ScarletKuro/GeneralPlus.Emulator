@@ -53,14 +53,17 @@ internal static class ReplayReport
             File.WriteAllText(Path.Combine(output, "report.json"), DiagnosticJson.Serialize(
                 new ReplayReportDocument(1, Passed: true, Frames: frames.Length, Runs: options.Repeat, Scenario: result.Scenario,
                     Resumed: result.Resumed, DeterminismChecked: options.Repeat > 1, Deterministic: options.Repeat > 1 ? true : null,
-                    BaselineMatched: options.Expect is not null, Final: frames[^1].Fingerprint),
+                    BaselineMatched: options.Expect is not null, StepChecked: options.StepCheck ? true : null, Final: frames[^1].Fingerprint),
                 ReplayJsonContext.Default.ReplayReportDocument));
         }
 
         double[] times = frames.Select(frame => frame.Milliseconds).Order().ToArray();
         string timing = options.Repeat > 1 ? $"fastest of {options.Repeat} runs" : "one run";
         console.WriteLine(Invariant($"{frames.Length} frames ({timing}): median {Percentile(times, 0.5):F2} ms, 95th percentile {Percentile(times, 0.95):F2} ms, max {times[^1]:F2} ms;"));
-        console.WriteLine(Invariant($"{frames.Average(frame => (double)frame.Instructions):F0} instructions per frame."));
+        double instructions = frames.Average(frame => (double)frame.Instructions);
+        double skipped = frames.Average(frame => (double)frame.SkippedInstructions);
+        console.WriteLine(Invariant(
+            $"{instructions:F0} instructions per frame, {(instructions == 0 ? 0 : 100 * skipped / instructions):F1}% fast-forwarded; {frames.Average(frame => (double)frame.AllocatedBytes):F0} bytes allocated per frame."));
 
         console.WriteLine("Slowest frames:");
         foreach (FrameRecord frame in frames.OrderByDescending(frame => frame.Milliseconds).Take(SlowestShown))
@@ -80,6 +83,11 @@ internal static class ReplayReport
             }
         }
 
+        if (options.StepCheck)
+        {
+            console.WriteLine("Instruction-stepped execution matched every frame.");
+        }
+
         long[] hosts = result.Seconds.Select(second => second.HostMilliseconds).ToArray();
         console.WriteLine(Invariant($"Host time per emulated second: average {hosts.Sum() / hosts.Length} ms, worst {hosts.Max()} ms."));
     }
@@ -87,7 +95,7 @@ internal static class ReplayReport
     private static void WriteCsv(string path, ReplayOptions options, FrameRecord[] frames)
     {
         var text = new StringBuilder();
-        text.Append("frame,step,inputs,ms,instructions");
+        text.Append("frame,step,inputs,ms,instructions,skipped,allocated");
         foreach (uint address in options.Watches)
         {
             text.Append(CultureInfo.InvariantCulture, $",{address:x4}");
@@ -96,7 +104,7 @@ internal static class ReplayReport
         foreach (FrameRecord frame in frames)
         {
             text.Append(CultureInfo.InvariantCulture,
-                $"{frame.Frame},{frame.Step + 1},\"{frame.Inputs.Replace("\"", "\"\"")}\",{frame.Milliseconds:F3},{frame.Instructions}");
+                $"{frame.Frame},{frame.Step + 1},\"{frame.Inputs.Replace("\"", "\"\"")}\",{frame.Milliseconds:F3},{frame.Instructions},{frame.SkippedInstructions},{frame.AllocatedBytes}");
             foreach (ushort value in frame.Watches)
             {
                 text.Append(CultureInfo.InvariantCulture, $",{value}");

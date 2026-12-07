@@ -166,6 +166,50 @@ baseline for first-frame diagnostics. Replay timing excludes snapshot and hashin
 work, but for speed comparisons run without detailed diagnostics, as
 `scripts/compare-speed.ps1` does.
 
+## Check fast execution against stepping
+
+`RunFrame` fast-forwards loops and executes decoded blocks; `StepInstruction`
+executes every instruction literally. `--step-check` runs both side by side and
+compares machine time, audio and the complete checkpoint after every frame, so a
+fast-path bug shows as the first frame where they part:
+
+```powershell
+dotnet run --project tool/GeneralPlus.Replay -c Release -- --rom D:\Games\game.bin --script play.json --step-check
+```
+
+Use it to clear or blame the emulator's fast paths for a reported glitch, and
+after changes to loop fast-forward, block execution or anything they skip. ROM
+traces only cover the scripted attract input; a step-check covers whatever the
+script plays. Stepping is many times slower, so keep runs to tens of seconds.
+
+## Find where time goes
+
+Work through these from the guest to the host:
+
+1. `frames.csv` from any replay with `--output` gives each frame's host time,
+   instructions, the instructions loop fast-forward accounted (`skipped`) and the
+   managed bytes allocated (`allocated`). A game with few skipped instructions keeps
+   the CPU busy; steady allocations mean garbage collections during play, which
+   show as frame-time spikes in the browser.
+2. The debugger's `profile FRAMES` names the busiest guest code and hardware
+   registers, and `trace STEPS` prints a loop pass instruction by instruction with
+   its accesses. Together they show whether a busy game is waiting on something
+   (a register it polls) or doing real work (a pixel loop feeding the LCD):
+
+   ```text
+   play start.json
+   profile 3
+   trace 40
+   ```
+
+3. For the host side, profile a Replay run with the standard .NET tools, for
+   example `dotnet-trace collect --profile dotnet-sampled-thread-time --format Speedscope -- dotnet tool/GeneralPlus.Replay/bin/Release/net11.0/GeneralPlus.Replay.dll --rom D:\Games\game.bin --script play.json`,
+   and open the result in speedscope or PerfView. Time inlined into the CPU run
+   loop is attributed to `RunFrame`. Allocation sampling (`--profile gc-verbose`)
+   names allocating call sites, but it slows allocation-heavy code enough to
+   inflate it in a CPU profile taken at the same time: profile CPU and allocations
+   in separate runs.
+
 ## BenchmarkDotNet benchmarks
 
 All benchmarks use BenchmarkDotNet's generated process, warm-up, sampling and

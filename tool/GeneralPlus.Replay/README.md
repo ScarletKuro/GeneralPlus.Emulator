@@ -34,6 +34,12 @@ dotnet run --project tool/GeneralPlus.Replay -c Release -- --rom "D:\Games\game.
   `--expect BASELINE_DIRECTORY` compares every frame with them and writes a
   first-frame divergence report.
 - `--export-save NEW_PATH` exports the session at the end for continuation.
+- `--step-check` runs a second machine beside the replay one instruction at a
+  time and compares machine time, the frame's audio and the complete checkpoint
+  after every frame. Loop fast-forward and block execution must leave exactly the
+  state of executing every instruction; a difference fails with the first frame
+  where they part (exit 2). Stepping is many times slower, so keep runs short; with
+  `--repeat` only the first run is checked.
 
 `--diagnostics`, `--expect` and `--repeat` need `--output`.
 
@@ -58,14 +64,18 @@ machine runs 30 frames per emulated second.
 
 ## Output
 
-The console shows the frame-time median, 95th percentile and maximum, the slowest
-frames with their step, the watched words at the end of each step, and, as its last
+The console shows the frame-time median, 95th percentile and maximum, the average
+instructions per frame with the share loop fast-forward accounted and the managed
+bytes allocated per frame, the slowest frames with their step, the watched words at the end of each step, and, as its last
 line, the average and worst host time per emulated second.
 
 With `--output DIR`:
 
 - `step-NNN-frame-NNNNN.png` after each step (the attract input has one step);
-- `frames.csv`: frame, step, inputs, host milliseconds, instructions and one column per watched word;
+- `frames.csv`: frame, step, inputs, host milliseconds, instructions (fast-forwarded ones
+  included), `skipped` (of those, the instructions loop fast-forward accounted instead
+  of executing), `allocated` (managed bytes the emulator allocated during the frame)
+  and one column per watched word;
 - `trace.txt`: the per-second trace (below);
 - `frames.jsonl`, `metadata.json`, `run.json` and `report.json`, and with
   `--diagnostics` or `--repeat`, `frames.jsonl.gz`.

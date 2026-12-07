@@ -47,6 +47,54 @@ internal sealed class DebugText(DebugLabels labels)
         return text.ToString();
     }
 
+    /// <summary>Busiest code regions, instruction addresses and hardware registers, with shares and per-frame counts.</summary>
+    public string Profile(DebugProfile profile)
+    {
+        double frames = Math.Max(profile.Frames, 1);
+        double instructions = Math.Max(profile.Instructions, 1);
+        var text = new StringBuilder(Invariant(
+            $"profile {profile.Frames} frames, {profile.Instructions} instructions ({profile.Instructions / frames:F0} per frame, stepped without fast-forward)"));
+        if (profile.Stop.Reason != "frames")
+        {
+            text.Append('\n').Append(Stop(profile.Stop));
+        }
+        text.Append("\nregions (64 words):");
+        foreach (DebugCount region in profile.Regions)
+        {
+            text.Append(Invariant($"\n  {labels.Code(region.Address),-24} {100 * region.Count / instructions,5:F1}%"));
+        }
+        text.Append("\naddresses:");
+        foreach (DebugCount address in profile.Addresses)
+        {
+            text.Append(Invariant($"\n  {labels.Code(address.Address),-24} {100 * address.Count / instructions,5:F1}%"));
+        }
+        text.Append("\nregisters (per frame):");
+        foreach (DebugAccessCount register in profile.Registers)
+        {
+            text.Append(Invariant($"\n  {(register.Write ? "write" : "read "),-5} [{labels.Data(register.Address)}] {register.Count / frames:F0}"));
+        }
+        return text.ToString();
+    }
+
+    /// <summary>One line per instruction: address, words, text and its data accesses as R[addr]=value or W[addr]=value.</summary>
+    public string Trace(DebugTrace trace)
+    {
+        var text = new StringBuilder(Invariant($"trace {trace.Steps.Length} instructions"));
+        foreach (DebugTraceStep step in trace.Steps)
+        {
+            text.Append("\n  ").Append(Instruction(step.Instruction));
+            foreach (HardwareEvent access in step.Accesses)
+            {
+                text.Append(Invariant($" {(access.Write ? 'W' : 'R')}[{labels.Data(access.Address)}]={Word(access.Value)}"));
+            }
+        }
+        if (trace.Stop.Reason != "limit")
+        {
+            text.Append('\n').Append(Stop(trace.Stop));
+        }
+        return text.ToString();
+    }
+
     public string State(Gpl951xx machine, DebugSession debugger)
     {
         uint[] registers = machine.Cpu.State.Registers;

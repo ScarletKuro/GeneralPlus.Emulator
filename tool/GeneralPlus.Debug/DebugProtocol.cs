@@ -12,8 +12,8 @@ namespace GeneralPlus.Debug;
 internal sealed class DebugProtocol(PersistentSession session, HandheldControls controls, DebugLabels labels)
 {
     public const string Help =
-        "state, step [N], run [N], frames [N], play SCRIPT, hits N [steps], memory ADDR [N], peripherals, disasm [ADDR] [N], backtrace\n"
-        + "break ADDR, unbreak ADDR, watch ADDR [N] [r|w|rw] [=VALUE], unwatch ADDR, clear, input ACTION [VALUE]\n"
+        "state, step [N], run [N], frames [N], play SCRIPT, hits N [steps], profile [FRAMES], trace [N], memory ADDR [N]\n"
+        + "peripherals, disasm [ADDR] [N], backtrace, break ADDR, unbreak ADDR, watch ADDR [N] [r|w|rw] [=VALUE], unwatch ADDR, clear, input ACTION [VALUE]\n"
         + "label ADDR NAME [note], unlabel ADDR, labels, capture PATH, save PATH, quit; ADDR may be a label name";
 
     private readonly DebugText _text = new(labels);
@@ -43,6 +43,10 @@ internal sealed class DebugProtocol(PersistentSession session, HandheldControls 
                 return _text.Played(Debugger.Play(ScenarioFile.Read(script, controls)));
             case "hits":
                 return _text.Hits(Debugger.CollectHits(request.Count, request.Limit), request.Count);
+            case "profile":
+                return _text.Profile(Debugger.Profile(request.Count));
+            case "trace":
+                return _text.Trace(Debugger.Trace(request.Count));
             case "memory":
                 return _text.Memory(Address(), Debugger.ReadMemory(Address(), request.Count));
             case "peripherals":
@@ -124,6 +128,12 @@ internal sealed class DebugProtocol(PersistentSession session, HandheldControls 
             case "run":
             case "frames":
                 request.Count = fields.Length > 1 ? Integer(fields[1]) : 1;
+                break;
+            case "profile":
+                request.Count = fields.Length > 1 ? Integer(fields[1]) : 60;
+                break;
+            case "trace":
+                request.Count = fields.Length > 1 ? Integer(fields[1]) : 100;
                 break;
             case "hits":
                 request.Count = fields.Length > 1 ? Integer(fields[1]) : throw new ArgumentException("hits needs a count.");

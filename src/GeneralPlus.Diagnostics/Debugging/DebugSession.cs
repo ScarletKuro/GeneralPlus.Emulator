@@ -31,6 +31,8 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
     // decoded only at a stop, since decoding every step dominates its cost.
     private readonly uint[] _recent = new uint[16];
     private long _recentCount;
+    // Entries a profile lists per table.
+    private const int ProfileEntries = 16;
     private bool _faulted;
 
     /// <summary>Runs up to <paramref name="maximumSteps"/> scheduler steps, stopping at a breakpoint or watchpoint.</summary>
@@ -134,7 +136,104 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
         return new DebugHits(hits.Count == count ? "count" : reason, steps, hits.ToArray());
     }
 
-    private DebugStop RunCore(long maximumSteps, bool stopAtBreakpoints, ulong frameTarget)
+    /// <summary>
+    /// Steps <paramref name="frames"/> frames, unless a breakpoint or watchpoint
+    /// stops it first, counting the instructions executed at each address and
+    /// the CPU's reads and writes of each hardware register.
+    /// </summary>
+    /// <remarks>
+    /// Stepping executes every instruction, so loops that fast-forward when
+    /// running count in full: the profile shows the work the guest does, not
+    /// what emulating it costs.
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="frames"/> is not 1 through 600.</exception>
+    public DebugProfile Profile(int frames)
+    {
+        if (frames is < 1 or > 600)
+        {
+            throw new ArgumentOutOfRangeException(nameof(frames), "Profile 1 through 600 frames.");
+        }
+        var instructions = new Dictionary<uint, long>();
+        var registers = new Dictionary<(uint Address, bool Write), long>();
+        ulong startFrame = Machine.Frames;
+        DebugStop stop = RunCore(long.MaxValue, stopAtBreakpoints: true, startFrame + (ulong)frames,
+            beforeInstruction: pc => instructions[pc] = instructions.GetValueOrDefault(pc) + 1,
+            onAccess: (address, _, write) =>
+            {
+                if (address - 0x7000 < 0x1000)
+                {
+                    registers[(address, write)] = registers.GetValueOrDefault((address, write)) + 1;
+                }
+            });
+        DebugCount[] regions = instructions
+            .GroupBy(pair => pair.Key & ~0x3fu, pair => pair.Value)
+            .Select(region => new DebugCount(region.Key, region.Sum()))
+            .OrderByDescending(region => region.Count)
+            .Take(ProfileEntries)
+            .ToArray();
+        DebugCount[] addresses = instructions
+            .OrderByDescending(pair => pair.Value)
+            .Take(ProfileEntries)
+            .Select(pair => new DebugCount(pair.Key, pair.Value))
+            .ToArray();
+        DebugAccessCount[] accesses = registers
+            .OrderByDescending(pair => pair.Value)
+            .Take(ProfileEntries)
+            .Select(pair => new DebugAccessCount(pair.Key.Address, pair.Key.Write, pair.Value))
+            .ToArray();
+        return new DebugProfile(stop, stop.Frame - startFrame, instructions.Values.Sum(), regions, addresses, accesses);
+    }
+
+    /// <summary>
+    /// Steps up to <paramref name="steps"/> scheduler steps, unless a breakpoint
+    /// or watchpoint stops it first, recording each instruction executed and
+    /// the data accesses it made.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="steps"/> is not 1 through 10000.</exception>
+    public DebugTrace Trace(int steps)
+    {
+        if (steps is < 1 or > 10000)
+        {
+            throw new ArgumentOutOfRangeException(nameof(steps), "Trace 1 through 10000 steps.");
+        }
+        var traced = new List<DebugTraceStep>();
+        DisassembledInstruction? current = null;
+        var accesses = new List<HardwareEvent>();
+        void Finish()
+        {
+            if (current is not null)
+            {
+                traced.Add(new DebugTraceStep(current, accesses.ToArray()));
+                accesses.Clear();
+            }
+        }
+        DebugStop stop = RunCore(steps, stopAtBreakpoints: true, ulong.MaxValue,
+            beforeInstruction: pc =>
+            {
+                Finish();
+                current = Disassemble(pc, 1)[0];
+            },
+            onAccess: (address, value, write) =>
+            {
+                // The instruction's own words are fetches, not data accesses.
+                bool fetch = !write && current is not null
+                    && address - current.Address < (uint)current.Words.Length;
+                if (current is not null && !fetch)
+                {
+                    accesses.Add(new HardwareEvent(Machine.Cycles, current.Address, address, value, write));
+                }
+            });
+        Finish();
+        return new DebugTrace(stop, traced.ToArray());
+    }
+
+    /// <param name="maximumSteps">Scheduler steps to run at most.</param>
+    /// <param name="stopAtBreakpoints">Whether breakpoints stop the run; watchpoints always do.</param>
+    /// <param name="frameTarget">Frame count at which the run stops.</param>
+    /// <param name="beforeInstruction">Called with the PC before each instruction the CPU executes; idle steps call nothing.</param>
+    /// <param name="onAccess">Called with every CPU access, instruction fetches included: address, value, write.</param>
+    private DebugStop RunCore(long maximumSteps, bool stopAtBreakpoints, ulong frameTarget,
+        Action<uint>? beforeInstruction = null, Action<uint, ushort, bool>? onAccess = null)
     {
         EnsureRunnable();
         foreach (MemoryWatchpoint point in Watchpoints)
@@ -147,6 +246,7 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
         MemoryWatchpoint[] watchpoints = Watchpoints.ToArray();
         using IDisposable observation = Machine.Cpu.ObserveMemoryAccesses((address, value, write) =>
         {
+            onAccess?.Invoke(address, value, write);
             if (hit is not null)
             {
                 return;
@@ -174,6 +274,7 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
             if (executing)
             {
                 _recent[_recentCount++ % _recent.Length] = instructionPc;
+                beforeInstruction?.Invoke(instructionPc);
             }
             int callLength = executing ? CallLength(Machine.Bus.Peek(instructionPc)) : 0;
             uint stackPointer = StackPointer;

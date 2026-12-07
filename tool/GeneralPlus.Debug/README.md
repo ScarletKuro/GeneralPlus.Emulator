@@ -59,6 +59,14 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
 - `hits N [STEPS]` steps until the watchpoints have been hit N times (1–10,000),
   printing each hit's frame, access, writer and call stack. It ends early at a
   breakpoint or after STEPS scheduler steps (default 10,000,000).
+- `profile [FRAMES]` (1–600, default 60) steps that many frames and lists the busiest
+  64-word code regions and instruction addresses, by share of instructions executed,
+  and the most accessed hardware registers per frame. Stepping executes every
+  instruction, so loops that fast-forward when running count in full: it shows the
+  work the guest does. Breakpoints and watchpoints end it early.
+- `trace [STEPS]` (1–10,000, default 100) steps and prints each instruction executed
+  with its data accesses, as `R[address]=value` and `W[address]=value`, leaving out the
+  fetches of its own words. Breakpoints and watchpoints end it early.
 - Breakpoints stop **before** the instruction, including the current PC. Use
   `step 1` to leave a breakpoint. `unbreak ADDRESS` removes one; `clear` removes
   all breakpoints and watchpoints.

@@ -269,4 +269,48 @@ public sealed class DebuggerTests
         stepped.RunFrame();
         Assert.Equal(stepped.CreateDiagnosticState(), restored.CreateDiagnosticState());
     }
+
+    /// <summary>A loop writing a hardware register: the profile names the loop's code and counts the register writes.</summary>
+    [Fact]
+    public void ProfileCountsLoopInstructionsAndRegisterAccesses()
+    {
+        var machine = TestMachine.Create();
+        machine.Bus.Memory[2] = 0x780b; // the loop writes P_WatchDog_Clear
+        var debugger = new DebugSession(machine, TestMachine.Controls("chiikawa"));
+
+        DebugProfile profile = debugger.Profile(1);
+
+        Assert.Equal("frames", profile.Stop.Reason);
+        Assert.Equal(1ul, profile.Frames);
+        Assert.True(profile.Instructions > 1000, "The loop runs throughout the frame.");
+        DebugCount region = Assert.Single(profile.Regions);
+        Assert.Equal(0u, region.Address);
+        Assert.Equal(profile.Instructions, region.Count);
+        Assert.Equal([0u, 1u, 3u], profile.Addresses.Select(address => address.Address).Order());
+        DebugAccessCount register = Assert.Single(profile.Registers);
+        Assert.Equal(0x780bu, register.Address);
+        Assert.True(register.Write);
+        // One write per three-instruction pass; the frame may end part-way through one.
+        Assert.InRange(register.Count, profile.Instructions / 3, profile.Instructions / 3 + 1);
+    }
+
+    /// <summary>The trace lists each instruction once with its data accesses, not the fetches of its own words.</summary>
+    [Fact]
+    public void TraceRecordsInstructionsWithTheirDataAccesses()
+    {
+        var machine = TestMachine.Create();
+        var debugger = new DebugSession(machine, TestMachine.Controls("chiikawa"));
+
+        DebugTrace trace = debugger.Trace(4);
+
+        Assert.Equal("limit", trace.Stop.Reason);
+        Assert.Equal([0u, 1u, 3u, 0u], trace.Steps.Select(step => step.Instruction.Address));
+        Assert.Empty(trace.Steps[0].Accesses);
+        var write = Assert.Single(trace.Steps[1].Accesses);
+        Assert.Equal(0x0200u, write.Address);
+        Assert.Equal(1, write.Value);
+        Assert.True(write.Write);
+        Assert.Equal(1u, write.ProgramCounter);
+        Assert.Empty(trace.Steps[2].Accesses);
+    }
 }

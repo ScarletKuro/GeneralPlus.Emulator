@@ -50,6 +50,9 @@ internal sealed class ReplayOptions
 
     public string? ExportSave { get; private set; }
 
+    /// <summary>Compares every frame with a second machine executing instruction by instruction.</summary>
+    public bool StepCheck { get; private set; }
+
     public static ReplayOptions Parse(string[] arguments)
     {
         var options = new ReplayOptions();
@@ -123,6 +126,9 @@ internal sealed class ReplayOptions
                     break;
                 case "--export-save":
                     options.ExportSave = Value();
+                    break;
+                case "--step-check":
+                    options.StepCheck = true;
                     break;
                 default:
                     throw new ArgumentException($"Unknown option: {option}.");

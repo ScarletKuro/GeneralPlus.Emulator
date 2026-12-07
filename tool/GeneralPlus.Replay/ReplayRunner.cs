@@ -87,6 +87,8 @@ internal sealed class ReplayRunner(ReplayOptions options)
         var frames = new FrameRecord[count];
         var seconds = new List<TraceSecond>();
         using var audio = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        // Stepping is slow: check the first run only.
+        StepChecker? stepChecker = options.StepCheck && run == 0 ? new StepChecker(options) : null;
         int step = 0;
         for (int frame = 0; frame < count; frame++)
         {
@@ -101,9 +103,13 @@ internal sealed class ReplayRunner(ReplayOptions options)
                 playback.BeforeFrame(frame);
             }
             ulong before = machine.Instructions;
+            ulong skippedBefore = machine.SkippedLoopInstructions;
+            long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
             machine.RunFrame();
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
             audio.AppendData(MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(machine.Audio)));
             double milliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            stepChecker?.Check(frame, machine);
 
             ScenarioAssertion[] checks = scenario?.Assertions.Where(check => check.Frame == completed).ToArray() ?? [];
             FrameSnapshot? snapshot = full ? FrameSnapshot.Capture(machine, completed, history) : null;
@@ -128,6 +134,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
                 }
             }
             frames[frame] = new FrameRecord(frame, step, Inputs(scenario, frame), milliseconds, machine.Instructions - before,
+                machine.SkippedLoopInstructions - skippedBefore, allocated,
                 options.Watches.Select(address => machine.Bus.Memory[address]).ToArray(), fingerprint);
             if (scenario?.Screenshots.Contains(completed) == true || completed == count)
             {
@@ -155,7 +162,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
     }
 
     /// <summary>Without a script: press the profile's second button every three seconds and its first every 1.5 seconds.</summary>
-    private static void PressAttractButtons(Gpl951xx machine, HandheldControls controls, int frame)
+    internal static void PressAttractButtons(Gpl951xx machine, HandheldControls controls, int frame)
     {
         if (controls.ButtonCount > 1)
         {

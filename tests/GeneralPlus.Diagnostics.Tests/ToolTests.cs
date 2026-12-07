@@ -159,6 +159,45 @@ public sealed class ToolTests
         Assert.Equal(1, ToolProcess.Run("GeneralPlus.Replay", ["--rom", game, "--diagnostics"]).ExitCode);
     }
 
+    /// <summary>Step-check compares every frame with instruction stepping; frames.csv records fast-forwarded instructions and allocations.</summary>
+    [Fact]
+    public void ReplayStepCheckMatchesAndRecordsFastForwardAndAllocations()
+    {
+        using var directory = new TemporaryDirectory();
+        string game = Game(directory);
+        string script = directory.File("play.txt");
+        File.WriteAllText(script, "2 B\n2 -\n");
+        string output = directory.File("output");
+        var result = ToolProcess.Run("GeneralPlus.Replay", ["--rom", game, "--script", script, "--output", output, "--step-check"]);
+        Assert.True(result.ExitCode == 0, result.Error);
+        Assert.Contains("Instruction-stepped execution matched every frame.", result.Output);
+        Assert.Contains("% fast-forwarded; ", result.Output);
+        string[] rows = File.ReadAllLines(Path.Combine(output, "frames.csv"));
+        Assert.Equal("frame,step,inputs,ms,instructions,skipped,allocated", rows[0]);
+        Assert.Equal(5, rows.Length);
+        using JsonDocument report = JsonDocument.Parse(File.ReadAllText(Path.Combine(output, "report.json")));
+        Assert.True(report.RootElement.GetProperty("stepChecked").GetBoolean());
+    }
+
+    /// <summary>The debugger profiles where the CPU spends frames and traces instructions with their accesses.</summary>
+    [Fact]
+    public void DebuggerProfilesFramesAndTracesInstructions()
+    {
+        using var directory = new TemporaryDirectory();
+        string game = Game(directory);
+        var result = ToolProcess.Run("GeneralPlus.Debug", ["--rom", game], """
+            profile 1
+            trace 3
+            quit
+            """);
+        Assert.True(result.ExitCode == 0, result.Error);
+        string output = result.Output.ReplaceLineEndings("\n");
+        Assert.Contains("> profile 1\nprofile 1 frames, ", output);
+        Assert.Contains("\nregions (64 words):\n", output);
+        Assert.Contains("\nregisters (per frame):", output);
+        Assert.Contains("> trace 3\ntrace 3 instructions\n", output);
+    }
+
     [Fact]
     public void DebuggerKeepsStateAcrossCommandsAndReportsErrorsInline()
     {
