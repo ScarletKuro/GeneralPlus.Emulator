@@ -7,9 +7,8 @@ namespace GeneralPlus.Core.Cpu;
 // Extended instructions, prefixed by 0xff80, on registers R8-R15.
 public sealed partial class UnspCpu
 {
-    // TODO: the call conventions and general use of DoBasicAluOps (do_basic_alu_ops in the reference's unsp_other.cpp) could be cleaned up
-    // at the moment things like the 'Store' opcode make things more complex than they need to be, and require
-    // the passing of a store address each time, they make the regular use of the code a little awkward too tho.
+    // DoBasicAluOps takes the address its Store operation writes, so every form
+    // passes one, including those where Store is not implemented.
 
     private void ExecuteExtendedGroup(ushort op)
     {
@@ -52,41 +51,32 @@ public sealed partial class UnspCpu
                 }
             case 0x02:
                 {
-                    // Ext Push/Pop
+                    // Ext push/pop of R8-R15: bit 15 selects push, the stack pointer is Rb,
+                    // the count is 1-8 (0 means 8) and Rx the last register pushed or the
+                    // register before the first popped.
+                    byte rb = (byte)(ximm & 0x000f);
+                    byte size = (byte)((ximm & 0x7000) >> 12);
+                    byte rx = (byte)((ximm & 0x0e00) >> 9);
+                    if (size == 0)
+                    {
+                        size = 8;
+                    }
+
                     if ((ximm & 0x8000) != 0)
                     {
-                        byte rb = (byte)(ximm & 0x000f);
-                        byte size = (byte)((ximm & 0x7000) >> 12);
-                        byte rx = (byte)((ximm & 0x0e00) >> 9);
-
-                        if (size == 0)
-                        {
-                            size = 8;
-                        }
-
                         while (size-- != 0)
                         {
                             Push(RegisterAt((rx-- & 7) + 8), ref RegisterAt(rb));
                         }
-                        return;
                     }
                     else
                     {
-                        byte rb = (byte)(ximm & 0x000f);
-                        byte size = (byte)((ximm & 0x7000) >> 12);
-                        byte rx = (byte)((ximm & 0x0e00) >> 9);
-
-                        if (size == 0)
-                        {
-                            size = 8;
-                        }
-
                         while (size-- != 0)
                         {
                             RegisterAt(((++rx) & 7) + 8) = Pop(ref RegisterAt(rb));
                         }
-                        return;
                     }
+                    return;
                 }
             case 0x04:
             case 0x14:
@@ -104,11 +94,12 @@ public sealed partial class UnspCpu
 
                     ushort b = (ushort)RegisterAt(rb);
                     uint lres = 0;
-                    uint storeaddr = 0;// RegisterAt(ra); // dest address for STORE (invalid anyway?)
+                    // Store has no immediate form here: UnimplementedOpcode throws, so
+                    // the store address is never used.
+                    uint storeaddr = 0;
 
                     if (aluop == 0xd)
                     {
-                        // store is invalid?
                         UnimplementedOpcode(op);
                     }
 
@@ -255,7 +246,7 @@ public sealed partial class UnspCpu
                             break;
                     }
 
-                    if (DoBasicAluOps(aluop, ref lres, r0, r1, r2, (aluop != 7) ? true : false))
+                    if (DoBasicAluOps(aluop, ref lres, r0, r1, r2, aluop != 7))
                     {
                         RegisterAt(rx) = (ushort)lres;
                     }
@@ -278,12 +269,13 @@ public sealed partial class UnspCpu
                     ushort b = (ushort)RegisterAt(rx + 8);
                     ushort c = imm6;
 
-                    uint storeaddr = 0; // dest address for STORE
+                    // Store has no 6-bit immediate form: UnimplementedOpcode throws, so
+                    // the store address is never used.
+                    uint storeaddr = 0;
                     uint lres = 0;
 
                     if (aluop == 0xd)
                     {
-                        // store is invalid?
                         UnimplementedOpcode(op);
                     }
 
@@ -361,7 +353,7 @@ public sealed partial class UnspCpu
                 }
         }
 
-        // illegal?
+        // The remaining extended operations are not implemented.
         UnimplementedOpcode(op);
     }
 }

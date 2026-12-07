@@ -71,7 +71,7 @@ public sealed partial class UnspCpu
 
     /// <summary>A register of the register file, without a bounds check.</summary>
     /// <remarks>
-    /// Indexes are REG_ constants and 3- or 4-bit opcode fields, all below the
+    /// Indexes are the register index constants and 3- or 4-bit opcode fields, all below the
     /// 16 entries. The desktop JIT drops most array bounds checks by itself;
     /// the browser's AOT compiler keeps one at every register access.
     /// </remarks>

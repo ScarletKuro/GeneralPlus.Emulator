@@ -15,9 +15,8 @@ public sealed partial class UnspCpu
         // DS Reg   1 1 1 1   - - - 0   0 0 1 0   w r r r
         // FR Reg   1 1 1 1   - - - 0   0 0 1 1   w r r r
 
-        // FR = 'inner flag register' on ISA1.2+
-        // does this mean 1.2+ do not store the registers in the upper bits of SR, or is this something else?
-        // smartfp IRQ4 reads this and puts in on the stack
+        // DS is the data segment (SR bits 15-10); FR is the inner flag register (see
+        // Flags for its bits). These forms move them to and from a general register.
 
         if ((op & 0xffc0) == 0xfe00)
         {
@@ -76,7 +75,6 @@ public sealed partial class UnspCpu
 
         if ((op & 0xf3c0) == 0xf040)
         {
-
             ushort r1 = ReadInstructionWord();
             AddLpc(1);
             Push(RegisterAt(PcIndex), ref RegisterAt(SpIndex));
@@ -86,85 +84,14 @@ public sealed partial class UnspCpu
             RegisterAt(SrIndex) = RegisterAt(SrIndex) | (uint)(op & 0x3f);
             return;
         }
-        // MEM bitop   1 1 1 1   - D 1 0   0 1 b b   o o o o   (+imm16)   ( BITOP {ds:}[A16],offset )
-        else if ((op & 0xf3c0) == 0xf240)
+
+        // MEM bitop   1 1 1 1   - D 1 0   0 1 b b   o o o o   (+imm16)   BITOP {ds:}[A16], offset
+        if ((op & 0xf3c0) == 0xf240)
         {
-            byte bitop = (byte)((op & 0x0030) >> 4);
-            byte offset = (byte)(op & 0x000f);
-            bool useDs = (op & 0x0400) != 0;
             ushort imm16 = ReadInstructionWord();
             AddLpc(1);
-
-            if (useDs)
-            {
-                uint addr = imm16 | ((uint)GetDs() << 16);
-                ushort orig = Read16(addr);
-
-                // manual seems to indicate that the zero flag always gets changed based on original value
-                // even for opcodes other than tstb
-                RegisterAt(SrIndex) &= ~Zero;
-                RegisterAt(SrIndex) |= (Bit(orig, offset) != 0) ? 0 : Zero;
-
-                switch (bitop)
-                {
-                    case 0x0: // tstb
-                        {
-                            // handled above
-                            break;
-                        }
-                    case 0x1: // setb    (bkrankp uses this)
-                        {
-                            Write16(addr, orig | (1u << offset));
-                            break;
-                        }
-                    case 0x2: // clrb
-                        {
-                            Write16(addr, orig & ~(1u << offset));
-                            break;
-                        }
-
-                    case 0x3: // invb
-                        {
-                            Write16(addr, orig ^ (1u << offset));
-                            break;
-                        }
-                }
-            }
-            else
-            {
-                ushort orig = Read16(imm16);
-
-                // manual seems to indicate that the zero flag always gets changed based on original value
-                // even for opcodes other than tstb
-                RegisterAt(SrIndex) &= ~Zero;
-                RegisterAt(SrIndex) |= (Bit(orig, offset) != 0) ? 0 : Zero;
-
-                switch (bitop)
-                {
-                    case 0x0: // tstb
-                        {
-                            // handled above
-                            break;
-                        }
-                    case 0x1: // setb    (bkrankp uses this)
-                        {
-                            Write16(imm16, orig | (1u << offset));
-                            break;
-                        }
-                    case 0x2: // clrb
-                        {
-                            Write16(imm16, orig & ~(1u << offset));
-                            break;
-                        }
-
-                    case 0x3: // invb
-                        {
-                            Write16(imm16, orig ^ (1u << offset));
-                            break;
-                        }
-                }
-            }
-
+            uint address = (op & 0x0400) != 0 ? imm16 | ((uint)GetDs() << 16) : imm16;
+            ApplyMemoryBitOperation(op, address, op & 0xf);
             return;
         }
 
@@ -176,7 +103,7 @@ public sealed partial class UnspCpu
         //                         |   | |
         // JMPF    1 1 1 1   1 1 1 0   1 0 a a   a a a a    (+imm16)
 
-        if ((op & 0xffc0) == 0xfe80) // apparently 1.2 and above, but jak_capb needs it and otherwise seems 1.0 / 1.1?
+        if ((op & 0xffc0) == 0xfe80)
         {
             uint origin = RegisterProgramCounter;
             RegisterAt(PcIndex) = ReadInstructionWord();
@@ -670,7 +597,7 @@ public sealed partial class UnspCpu
             case 0xfb78:
             case 0xfd78:
             case 0xff78:
-                // break (call vector fff5?)
+                // break: not implemented.
                 UnimplementedOpcode(op);
                 return;
 
@@ -709,7 +636,7 @@ public sealed partial class UnspCpu
                 // nothing
                 return;
 
-            // these are in code that otherwise seems like ISA1.0 / 1.1 (jak_disf for example) but spec says it's only in ISA 1.2?
+            // irq off, irq on, fiq off and fiq on change one enable and leave the other.
             case 0xf148:
             case 0xf348:
             case 0xf548:
@@ -762,16 +689,11 @@ public sealed partial class UnspCpu
 
     private void ExecuteFxxx110Group(ushort op)
     {
-        //uint len = 1;
-
-        // some sources say this is FFc0, but smartfp clearly uses ff80
         // EXTOP   1 1 1 1   1 1 1 1   1 0 0 0   0 0 0 0    (+16 bit imm)
         if (op == 0xff80)
         {
-            {
-                ExecuteExtendedGroup(op);
-                return;
-            }
+            ExecuteExtendedGroup(op);
+            return;
         }
 
         //                         |   | |

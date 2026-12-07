@@ -444,9 +444,9 @@ public sealed partial class UnspCpu
                 return false;
 
             default:
-                // pcp87xx 'Elevator Action' explicitly jumps into the middle of an earlier opcode (off-by-one error in the code)
-                // It looks like the illegal op should have no meaningful effect so just log rather than fatalerroring
-
+                // Undefined operations, such as 5 and 7, change nothing, as in the reference:
+                // firmware for other u'nSP chips reaches them by jumping into the middle of
+                // an instruction.
                 return false;
         }
 

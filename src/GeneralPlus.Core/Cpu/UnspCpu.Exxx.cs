@@ -9,313 +9,174 @@ public sealed partial class UnspCpu
 {
     private void ExecuteExxxGroup(ushort op)
     {
-        // several exxx opcodes have already been decoded as jumps by the time we get here
-
-        //   Register BITOP  BITOP Rd,Rs             1 1 1 0   r r r 0   0 0 b b   0 r r r
-        //   Register BITOP  BITOP Rd,offset         1 1 1 0   r r r 0   0 1 b b   o o o o
-        //   Memory BITOP    BITOP [Rd], offset      1 1 1 0   r r r 1   1 0 b b   o o o o
-        //   Memory BITOP    BITOP ds:[Rd], offset   1 1 1 0   r r r 1   1 1 b b   o o o o
-        //   Memory BITOP    BITOP [Rd], Rs          1 1 1 0   r r r 1   0 0 b b   0 r r r
-        //   Memory BITOP    BITOP ds:[Rd], Rs       1 1 1 0   r r r 1   0 1 b b   0 r r r
+        // Conditional jumps with condition 0xE were decoded before this point.
+        //
+        //   BITOP Rd, Rs           1 1 1 0   r r r 0   0 0 b b   0 r r r
+        //   BITOP Rd, offset       1 1 1 0   r r r 0   0 1 b b   o o o o
+        //   BITOP [Rd], offset     1 1 1 0   r r r 1   1 0 b b   o o o o
+        //   BITOP ds:[Rd], offset  1 1 1 0   r r r 1   1 1 b b   o o o o
+        //   BITOP [Rd], Rs         1 1 1 0   r r r 1   0 0 b b   0 r r r
+        //   BITOP ds:[Rd], Rs      1 1 1 0   r r r 1   0 1 b b   0 r r r
+        int rd = (op >> 9) & 7;
 
         if ((op & 0xf1c8) == 0xe000)
         {
-            // Register BITOP  BITOP Rd,Rs
-            byte bitop = (byte)((op & 0x0030) >> 4);
-            byte rd = (byte)((op & 0x0e00) >> 9);
-            byte rs = (byte)(op & 0x0007);
-
-            byte offset = (byte)(RegisterAt(rs) & 0xf);
-
-            RegisterAt(SrIndex) &= ~Zero;
-            RegisterAt(SrIndex) |= (Bit(RegisterAt(rd), offset) != 0) ? 0 : Zero;
-
-            switch (bitop)
+            // BITOP Rd, Rs
+            int offset = (int)(RegisterAt(op & 7) & 0xf);
+            if (ApplyBitOperation(op, RegisterAt(rd), offset) is uint result)
             {
-                case 0x00: // tstb
-                    return;
-
-                case 0x01: // setb
-                    RegisterAt(rd) = RegisterAt(rd) | (1u << offset);
-                    return;
-
-                case 0x02: // clrb
-                    RegisterAt(rd) = RegisterAt(rd) & ~(1u << offset);
-                    return;
-
-                case 0x03:
-                    RegisterAt(rd) ^= 1u << offset;
-                    return;
+                RegisterAt(rd) = result;
             }
             return;
         }
-        else if ((op & 0xf1c0) == 0xe040)
+
+        if ((op & 0xf1c0) == 0xe040)
         {
-            // Register BITOP  BITOP Rd,offset
-            byte bitop = (byte)((op & 0x0030) >> 4);
-            byte rd = (byte)((op & 0x0e00) >> 9);
-            byte offset = (byte)(op & 0x000f);
-            RegisterAt(SrIndex) &= ~Zero;
-            RegisterAt(SrIndex) |= (Bit(RegisterAt(rd), offset) != 0) ? 0 : Zero;
-
-            switch (bitop)
+            // BITOP Rd, offset
+            if (ApplyBitOperation(op, RegisterAt(rd), op & 0xf) is uint result)
             {
-                case 0x00: // tstb
-                    return;
-
-                case 0x01: // setb
-                    RegisterAt(rd) = RegisterAt(rd) | (1u << offset);
-                    return;
-
-                case 0x02: // clrb
-                    RegisterAt(rd) = RegisterAt(rd) & ~(1u << offset);
-                    return;
-
-                case 0x03:
-                    RegisterAt(rd) ^= 1u << offset;
-                    return;
+                RegisterAt(rd) = result;
             }
             return;
         }
-        else if ((op & 0xf1c0) == 0xe180)
+
+        if ((op & 0xf1c0) == 0xe180)
         {
-            // Memory BITOP    BITOP [Rd], offset
-            byte bitop = (byte)((op & 0x0030) >> 4);
-            byte rd = (byte)((op & 0x0e00) >> 9);
-            byte offset = (byte)(op & 0x000f);
-            ushort addr = (ushort)RegisterAt(rd);
-            ushort orig = Read16(addr);
-            RegisterAt(SrIndex) &= ~Zero;
-            RegisterAt(SrIndex) |= (Bit(orig, offset) != 0) ? 0 : Zero;
-
-            switch (bitop)
-            {
-                case 0x00: // tstb
-                    return;
-
-                case 0x01: // setb
-                    Write16(addr, orig | (1u << offset));
-                    return;
-
-                case 0x02: // clrb
-                    Write16(addr, orig & ~(1u << offset));
-                    return;
-
-                case 0x03:
-                    Write16(addr, orig ^ (1u << offset));
-                    return;
-            }
+            // BITOP [Rd], offset
+            ApplyMemoryBitOperation(op, RegisterAt(rd) & 0xffff, op & 0xf);
             return;
         }
-        else if ((op & 0xf1c0) == 0xe1c0)
+
+        if ((op & 0xf1c0) == 0xe1c0)
         {
-            // Memory BITOP    BITOP ds:[Rd], offset
-            byte bitop = (byte)((op & 0x0030) >> 4);
-            byte rd = (byte)((op & 0x0e00) >> 9);
-            byte offset = (byte)(op & 0x000f);
-            uint addr = RegisterAt(rd) | ((uint)GetDs() << 16);
-            ushort orig = Read16(addr);
-            RegisterAt(SrIndex) &= ~Zero;
-            RegisterAt(SrIndex) |= (Bit(orig, offset) != 0) ? 0 : Zero;
-
-            switch (bitop)
-            {
-                case 0x00: // tstb
-                    return;
-
-                case 0x01: // setb
-                    Write16(addr, orig | (1u << offset));
-                    return;
-
-                case 0x02: // clrb
-                    Write16(addr, orig & ~(1u << offset));
-                    return;
-
-                case 0x03:
-                    Write16(addr, orig ^ (1u << offset));
-                    return;
-            }
+            // BITOP ds:[Rd], offset
+            ApplyMemoryBitOperation(op, RegisterAt(rd) | ((uint)GetDs() << 16), op & 0xf);
             return;
         }
-        else if ((op & 0xf1c8) == 0xe100)
+
+        if ((op & 0xf1c8) == 0xe100)
         {
-            // Memory BITOP    BITOP [Rd], Rs
-            byte bitop = (byte)((op & 0x0030) >> 4);
-            byte rd = (byte)((op & 0x0e00) >> 9);
-            byte rs = (byte)(op & 0x0007);
-            byte offset = (byte)(RegisterAt(rs) & 0xf);
-            ushort addr = (ushort)RegisterAt(rd);
-            ushort orig = Read16(addr);
-            RegisterAt(SrIndex) &= ~Zero;
-            RegisterAt(SrIndex) |= Bit(orig, offset) != 0 ? 0 : Zero;
-
-            switch (bitop)
-            {
-                case 0x00: // tstb
-                    return;
-
-                case 0x01: // setb
-                    Write16(addr, orig | (1u << offset));
-                    return;
-
-                case 0x02: // clrb
-                    Write16(addr, orig & ~(1u << offset));
-                    return;
-
-                case 0x03:
-                    Write16(addr, orig ^ (1u << offset));
-                    return;
-            }
+            // BITOP [Rd], Rs
+            ApplyMemoryBitOperation(op, RegisterAt(rd) & 0xffff, (int)(RegisterAt(op & 7) & 0xf));
             return;
         }
-        else if ((op & 0xf1c8) == 0xe140)
+
+        if ((op & 0xf1c8) == 0xe140)
         {
-            // Memory BITOP    BITOP ds:[Rd], Rs
-            byte bitop = (byte)((op & 0x0030) >> 4);
-            byte rd = (byte)((op & 0x0e00) >> 9);
-            byte rs = (byte)(op & 0x0007);
-            byte offset = (byte)(RegisterAt(rs) & 0xf);
-            uint addr = RegisterAt(rd) | ((uint)GetDs() << 16);
-            ushort orig = Read16(addr);
-            RegisterAt(SrIndex) &= ~Zero;
-            RegisterAt(SrIndex) |= (Bit(orig, offset) != 0) ? 0 : Zero;
-
-            switch (bitop)
-            {
-                case 0x00: // tstb
-                    return;
-
-                case 0x01: // setb
-                    Write16(addr, orig | (1u << offset));
-                    return;
-
-                case 0x02: // clrb
-                    Write16(addr, orig & ~(1u << offset));
-                    return;
-
-                case 0x03:
-                    Write16(addr, orig ^ (1u << offset));
-                    return;
-            }
+            // BITOP ds:[Rd], Rs
+            ApplyMemoryBitOperation(op, RegisterAt(rd) | ((uint)GetDs() << 16), (int)(RegisterAt(op & 7) & 0xf));
             return;
         }
-        else if ((op & 0xf1f8) == 0xe008)
+
+        if ((op & 0xf1f8) == 0xe008)
         {
-            // MUL operations
+            // MUL uu (unsigned * unsigned); with the sign bit clear the opcode is a shift
             // MUL      1 1 1 0*  r r r S*  0 0 0 0   1 r r r     (* = sign bit, fixed here)
-
-            // only valid if S is 1, otherwise falls through to shifter
-
-            // MUL uu (unsigned * unsigned)
-            ushort opa = (ushort)((op >> 9) & 7);
-            ushort opb = (ushort)(op & 7);
-
-            uint lres = RegisterAt(opa) * RegisterAt(opb);
+            uint lres = RegisterAt(rd) * RegisterAt(op & 7);
             RegisterAt(R4Index) = lres >> 16;
             RegisterAt(R3Index) = (ushort)lres;
-
             return;
         }
-        else if ((op & 0xf180) == 0xe080)
-        {
-            // MULS     1 1 1 0*  r r r S*  1 s s s   s r r r    (* = sign bit, fixed here)
 
-            UnimplementedOpcode(op);
-            return;
-        }
-        else if ((op & 0xf188) == 0xe108)
-        {
-            // 16 bit Shift    1 1 1 0   r r r 1   0 l l l   1 r r r
-            byte rd = (byte)((op & 0x0e00) >> 9);
-            byte shift = (byte)((op & 0x0070) >> 4);
-            byte rs = (byte)(op & 0x0007);
+        // MULS     1 1 1 0*  r r r S*  1 s s s   s r r r    (* = sign bit, fixed here)
+        // is not implemented: it reaches UnimplementedOpcode below.
 
-            switch (shift)
+        if ((op & 0xf188) == 0xe108)
+        {
+            // 16-bit shift   Rd = Rd op Rs   1 1 1 0   r r r 1   0 l l l   1 r r r
+            // Only the low five bits of Rs count; rol and ror are not implemented and
+            // reach UnimplementedOpcode below.
+            int rs = op & 7;
+            int shiftCount = (int)(RegisterAt(rs) & 0x1f);
+            switch ((op >> 4) & 7)
             {
-                case 0x00: // jak_smwm train movement
+                case 0x00:
                     {
-
+                        // asr: arithmetic shift right. Registers are 16 bits; the C++
+                        // reference stores the sign-extended 32-bit result, which later
+                        // leaks into 22-bit addresses built from the register.
                         short rdval = (short)(ushort)RegisterAt(rd);
-                        int shiftCount = (int)(RegisterAt(rs) & 0x1f);
-                        uint res;
-                        res = (uint)(rdval >> shiftCount);
-
-                        // Registers are 16 bits. The C++ reference stores the
-                        // sign-extended 32-bit result, which later leaks into
-                        // 22-bit addresses built from the register.
-                        RegisterAt(rd) = (ushort)res;
+                        RegisterAt(rd) = (ushort)(uint)(rdval >> shiftCount);
                         return;
                     }
 
-                case 0x01: // jak_car2 on starting a game, myac220 'piggy golf' ball movement
+                case 0x01:
                     {
-
+                        // asror: arithmetic shift of Rd from the top of R4:R3, ORed into R3.
                         int rdval = (int)(RegisterAt(rd) << 16);
-                        int shiftCount = (int)(RegisterAt(rs) & 0x1f);
                         uint res = (uint)(rdval >> shiftCount);
                         RegisterAt(R3Index) |= (ushort)res;
                         RegisterAt(R4Index) = (ushort)(res >> 16);
-
                         return;
                     }
 
                 case 0x02:
                     {
-
+                        // lsl: logical shift left.
                         uint rdval = (ushort)RegisterAt(rd);
-                        int shiftCount = (int)(RegisterAt(rs) & 0x1f);
-                        uint res = (ushort)(rdval << shiftCount);
-
-                        RegisterAt(rd) = res;
+                        RegisterAt(rd) = (ushort)(rdval << shiftCount);
                         return;
                     }
 
                 case 0x03:
                     {
-                        // wrlshunt uses this
-
+                        // lslor: logical shift left into R4:R3, the carry-out ORed into R4.
                         uint rdval = (ushort)RegisterAt(rd);
-                        int shiftCount = (int)(RegisterAt(rs) & 0x1f);
                         uint res = rdval << shiftCount;
                         RegisterAt(R3Index) = (ushort)res;
                         RegisterAt(R4Index) |= (ushort)(res >> 16);
-
                         return;
                     }
 
                 case 0x04:
                     {
-                        // smartfp loops increasing shift by 4 up to values of 28
-
+                        // lsr: logical shift right.
                         uint rdval = (ushort)RegisterAt(rd);
-                        int shiftCount = (int)(RegisterAt(rs) & 0x1f);
-                        uint res = (ushort)(rdval >> shiftCount);
-
-                        RegisterAt(rd) = res;
+                        RegisterAt(rd) = (ushort)(rdval >> shiftCount);
                         return;
                     }
 
                 case 0x05:
                     {
-
+                        // lsror: logical shift of Rd from the top of R4:R3, ORed into R3.
                         uint rdval = RegisterAt(rd) << 16;
-                        int shiftCount = (int)(RegisterAt(rs) & 0x1f);
                         uint res = rdval >> shiftCount;
                         RegisterAt(R3Index) |= (ushort)res;
                         RegisterAt(R4Index) = (ushort)(res >> 16);
-
                         return;
                     }
-
-                case 0x06:
-                case 0x07:
-                {
-                    UnimplementedOpcode(op);
-                    return;
-                }
             }
         }
 
         UnimplementedOpcode(op);
+    }
+
+    /// <summary>
+    /// The bit operation in opcode bits 5-4 (tstb, setb, clrb, invb) on bit
+    /// <paramref name="offset"/> of <paramref name="value"/>. Every operation
+    /// sets Z when that bit was clear; the result is null for tstb, which
+    /// writes nothing back.
+    /// </summary>
+    private uint? ApplyBitOperation(ushort op, uint value, int offset)
+    {
+        RegisterAt(SrIndex) &= ~Zero;
+        RegisterAt(SrIndex) |= Bit(value, offset) != 0 ? 0 : Zero;
+        uint mask = 1u << offset;
+        return ((op >> 4) & 3) switch
+        {
+            1 => value | mask, // setb
+            2 => value & ~mask, // clrb
+            3 => value ^ mask, // invb
+            _ => null, // tstb
+        };
+    }
+
+    /// <summary>A bit operation on the word at <paramref name="address"/>: read, and written back unless it is tstb.</summary>
+    private void ApplyMemoryBitOperation(ushort op, uint address, int offset)
+    {
+        if (ApplyBitOperation(op, Read16(address), offset) is uint result)
+        {
+            Write16(address, result);
+        }
     }
 }
