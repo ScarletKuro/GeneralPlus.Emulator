@@ -6,7 +6,7 @@ using GeneralPlus.Core.Cpu;
 namespace GeneralPlus.Core.Hardware;
 
 /// <summary>Word-addressed RAM, hardware registers, boot ROM, banked video windows, XIP and SPI registers.</summary>
-public sealed partial class MemoryBus : ICpuBus
+public sealed partial class MemoryBus : CpuBus
 {
     /// <summary>The CPU's 22-bit word address space; addresses wrap within it.</summary>
     public const uint AddressMask = 0x3fffff;
@@ -88,7 +88,7 @@ public sealed partial class MemoryBus : ICpuBus
     /// </summary>
     /// <param name="address">Word address; bits above <see cref="AddressMask"/> are ignored.</param>
     /// <exception cref="NotSupportedException">The address is an undeclared hardware register.</exception>
-    public ushort Read(uint address)
+    public override ushort Read(uint address)
     {
         address &= AddressMask;
         if (address >= 0x9000)
@@ -129,7 +129,7 @@ public sealed partial class MemoryBus : ICpuBus
     /// <param name="address">Word address; bits above <see cref="AddressMask"/> are ignored.</param>
     /// <param name="value">Word to store.</param>
     /// <exception cref="NotSupportedException">The address is an undeclared hardware register.</exception>
-    public void Write(uint address, ushort value)
+    public override void Write(uint address, ushort value)
     {
         address &= AddressMask;
         if (address >= 0x8000)

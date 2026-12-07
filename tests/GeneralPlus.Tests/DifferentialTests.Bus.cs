@@ -3,7 +3,7 @@ using GeneralPlus.Core.Cpu;
 
 static partial class DifferentialTests
 {
-    private sealed class Bus : ICpuBus
+    private sealed class Bus : CpuBus
     {
         public readonly Dictionary<uint, ushort> Memory = [];
         public uint Hash = 2166136261u;
@@ -11,7 +11,7 @@ static partial class DifferentialTests
         {
             Hash = unchecked((Hash ^ value) * 16777619u);
         }
-        public ushort Read(uint address)
+        public override ushort Read(uint address)
         {
             ushort value = Memory.GetValueOrDefault(address, (ushort)(address ^ (address >> 16) ^ 0xa55a));
             Mix(0);
@@ -19,7 +19,7 @@ static partial class DifferentialTests
             Mix(value);
             return value;
         }
-        public void Write(uint address, ushort value)
+        public override void Write(uint address, ushort value)
         {
             Mix(1);
             Mix(address);

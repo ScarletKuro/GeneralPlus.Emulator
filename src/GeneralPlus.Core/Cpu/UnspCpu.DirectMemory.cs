@@ -94,7 +94,7 @@ public sealed partial class UnspCpu
                 MemoryMarshal.CreateReadOnlySpan(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(flash), offset), 2));
         }
         _busAccess = true;
-        return _read(address);
+        return _bus.Read(address);
     }
 
     /// <summary>Write a 22-bit word address, directly for RAM when permitted.</summary>
@@ -107,6 +107,6 @@ public sealed partial class UnspCpu
             return;
         }
         _busAccess = true;
-        _write(address, value);
+        _bus.Write(address, value);
     }
 }

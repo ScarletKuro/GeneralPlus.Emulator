@@ -37,10 +37,7 @@ public sealed partial class UnspCpu
     private const int ZeroShift = 8;
     private const int SignShift = 7;
     private const int CarryShift = 6;
-    // The bus methods, bound once: under WebAssembly a delegate call costs
-    // less than an interface call (about 2% of a display-bound game).
-    private Func<uint, ushort> _read;
-    private Action<uint, ushort> _write;
+    private CpuBus _bus;
     /// <summary>Base word address of the interrupt vector table: the FIQ vector is at +6 and IRQn's at +8+n.</summary>
     public ushort VectorBase { get; set; } = 0xfff0;
 
@@ -83,11 +80,10 @@ public sealed partial class UnspCpu
 
     /// <summary>Creates a CPU with zeroed state; call <see cref="Reset"/> to load the reset vector.</summary>
     /// <param name="bus">Memory for accesses the CPU does not map directly.</param>
-    public UnspCpu(ICpuBus bus)
+    public UnspCpu(CpuBus bus)
     {
         ArgumentNullException.ThrowIfNull(bus);
-        _read = bus.Read;
-        _write = bus.Write;
+        _bus = bus;
     }
 
     /// <summary>The program counter held in the PC register and the SR code-segment bits.</summary>

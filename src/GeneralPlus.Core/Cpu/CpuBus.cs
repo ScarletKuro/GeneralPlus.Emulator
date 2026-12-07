@@ -6,18 +6,20 @@ namespace GeneralPlus.Core.Cpu;
 /// directly: hardware registers, video windows and anything unmapped.
 /// </summary>
 /// <remarks>
-/// The machine's <see cref="Hardware.MemoryBus"/> implements it; CPU tests
-/// supply plain word arrays or recording buses.
+/// The machine's <see cref="Hardware.MemoryBus"/> derives from it; CPU tests
+/// supply plain word arrays or recording buses. An abstract class rather than
+/// an interface or delegates: under WebAssembly a virtual call is the cheapest
+/// of the three.
 /// </remarks>
-public interface ICpuBus
+public abstract class CpuBus
 {
     /// <summary>Reads a 16-bit word, applying any read side effects of the addressed device.</summary>
     /// <param name="address">22-bit word address.</param>
     /// <returns>The word at <paramref name="address"/>.</returns>
-    ushort Read(uint address);
+    public abstract ushort Read(uint address);
 
     /// <summary>Writes a 16-bit word, applying any write side effects of the addressed device.</summary>
     /// <param name="address">22-bit word address.</param>
     /// <param name="value">Word to write.</param>
-    void Write(uint address, ushort value);
+    public abstract void Write(uint address, ushort value);
 }

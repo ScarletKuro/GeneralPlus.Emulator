@@ -22,8 +22,7 @@ public sealed partial class UnspCpu
     private sealed class MemoryObservation : IDisposable
     {
         private readonly UnspCpu _cpu;
-        private readonly Func<uint, ushort> _read;
-        private readonly Action<uint, ushort> _write;
+        private readonly CpuBus _bus;
         private readonly ushort[]? _ram;
         private readonly byte[]? _flash;
         private readonly bool _directWrites;
@@ -31,8 +30,7 @@ public sealed partial class UnspCpu
         public MemoryObservation(UnspCpu cpu, Action<uint, ushort, bool> observer)
         {
             _cpu = cpu;
-            _read = cpu._read;
-            _write = cpu._write;
+            _bus = cpu._bus;
             _ram = cpu._directRam;
             _flash = cpu._directFlash;
             _directWrites = cpu.DirectRamWrites;
@@ -40,17 +38,7 @@ public sealed partial class UnspCpu
             cpu._directFlash = null;
             cpu.DirectRamWrites = false;
             cpu.InvalidateDecodedBlocks();
-            cpu._read = address =>
-            {
-                ushort value = _read(address);
-                observer(address, value, false);
-                return value;
-            };
-            cpu._write = (address, value) =>
-            {
-                _write(address, value);
-                observer(address, value, true);
-            };
+            cpu._bus = new ObservedBus(_bus, observer);
         }
 
         public void Dispose()
@@ -59,13 +47,29 @@ public sealed partial class UnspCpu
             {
                 return;
             }
-            _cpu._read = _read;
-            _cpu._write = _write;
+            _cpu._bus = _bus;
             _cpu._directRam = _ram;
             _cpu._directFlash = _flash;
             _cpu.DirectRamWrites = _directWrites;
             _cpu.InvalidateDecodedBlocks();
             _cpu._memoryObservation = null;
+        }
+    }
+
+    /// <summary>Passes accesses to the CPU's bus and reports each to the observer afterwards.</summary>
+    private sealed class ObservedBus(CpuBus bus, Action<uint, ushort, bool> observer) : CpuBus
+    {
+        public override ushort Read(uint address)
+        {
+            ushort value = bus.Read(address);
+            observer(address, value, false);
+            return value;
+        }
+
+        public override void Write(uint address, ushort value)
+        {
+            bus.Write(address, value);
+            observer(address, value, true);
         }
     }
 }

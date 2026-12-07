@@ -194,7 +194,7 @@ public sealed class BlockExecutionTests
     }
 
     /// <summary>A word-array bus where a write to one I/O register rewrites code and invalidates decoded blocks.</summary>
-    private sealed class CodePatchingBus(ushort[] memory) : ICpuBus
+    private sealed class CodePatchingBus(ushort[] memory) : CpuBus
     {
         public const ushort PatchRegister = 0x7100;
 
@@ -202,12 +202,12 @@ public sealed class BlockExecutionTests
 
         public bool Patched { get; private set; }
 
-        public ushort Read(uint address)
+        public override ushort Read(uint address)
         {
             return memory[address];
         }
 
-        public void Write(uint address, ushort value)
+        public override void Write(uint address, ushort value)
         {
             if (address == PatchRegister)
             {

@@ -178,7 +178,7 @@ public sealed class BlockDifferentialTests
         return memory;
     }
 
-    private sealed class Run : ICpuHost, ICpuBus
+    private sealed class Run : CpuBus, ICpuHost
     {
         private const int Callbacks = 400;
         private readonly Random _random;
@@ -226,12 +226,12 @@ public sealed class BlockDifferentialTests
             Cpu.EndExecution();
         }
 
-        public ushort Read(uint address)
+        public override ushort Read(uint address)
         {
             return Memory[address & 0x3fffff];
         }
 
-        public void Write(uint address, ushort value)
+        public override void Write(uint address, ushort value)
         {
             address &= 0x3fffff;
             if (address >= 0x8000)
