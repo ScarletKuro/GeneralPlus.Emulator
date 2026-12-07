@@ -126,7 +126,7 @@ internal sealed class SessionArchive : IDisposable
         }
     }
 
-    public void Values(uint[] values)
+    public void Values(Span<uint> values)
     {
         for (int i = 0; i < values.Length; i++)
         {

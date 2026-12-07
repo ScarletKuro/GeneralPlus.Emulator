@@ -68,7 +68,7 @@ public sealed partial class Gpl951xx
     private const ulong SampleTicks = 1000;
 
     private readonly LoopIterationObserver _loopObserver = new();
-    private readonly CpuState _loopStartState = new();
+    private CpuState _loopStartState;
     private uint _loopTarget = uint.MaxValue;
     private int _loopRepeats;
     private bool _loopStartDefersInterrupts;
@@ -153,7 +153,7 @@ public sealed partial class Gpl951xx
     private void StartLoopRecording()
     {
         Cpu.WriteProgramCounterRegisters();
-        Cpu.State.CopyTo(_loopStartState);
+        _loopStartState = Cpu.State;
         _loopStartDefersInterrupts = Cpu.DefersInterruptSample;
         _loopStartEventTime = _nextVisibleEventTime;
         _loopStartSoundStatus = _sound.ReadControl(SoundStatusOffset);

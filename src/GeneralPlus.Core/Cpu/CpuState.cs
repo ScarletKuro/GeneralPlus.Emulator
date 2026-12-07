@@ -3,17 +3,17 @@
 namespace GeneralPlus.Core.Cpu;
 
 /// <summary>Reference-width CPU state, including the interrupt shift contexts.</summary>
-public sealed class CpuState
+/// <remarks>
+/// A value type: <see cref="UnspCpu.State"/> returns a reference to the CPU's
+/// own copy, and assigning a state copies it whole.
+/// </remarks>
+public struct CpuState
 {
-    /// <summary>
-    /// Register file: 0 SP, 1-4 R1-R4, 5 BP, 6 SR (data segment, flags and
-    /// code segment), 7 PC, and 8-15 the extended registers R8-R15 used by
-    /// extended instructions.
-    /// </summary>
-    public uint[] Registers { get; } = new uint[16];
+    /// <summary>Register file; see <see cref="CpuRegisters"/>.</summary>
+    public CpuRegisters Registers;
 
     /// <summary>The inactive bank of R1-R4, swapped with the live registers when the FR bank bit changes.</summary>
-    public uint[] SecondaryBank { get; } = new uint[4];
+    public CpuRegisterBank SecondaryBank;
 
     /// <summary>FR bit 5: IRQ enable.</summary>
     public uint EnableIrq;
@@ -69,40 +69,10 @@ public sealed class CpuState
     /// <summary>Pipeline hazards of the instruction before the previous one.</summary>
     public uint PipelineOlderHazards;
 
-    internal void CopyTo(CpuState target)
+    internal readonly bool Matches(in CpuState other)
     {
-        Registers.CopyTo(target.Registers, 0);
-        SecondaryBank.CopyTo(target.SecondaryBank, 0);
-        target.EnableIrq = EnableIrq;
-        target.EnableFiq = EnableFiq;
-        target.FirMove = FirMove;
-        target.Fiq = Fiq;
-        target.Irq = Irq;
-        target.PendingInterrupts = PendingInterrupts;
-        target.ShiftBuffer = ShiftBuffer;
-        target.IrqShiftBuffer = IrqShiftBuffer;
-        target.FiqShiftBuffer = FiqShiftBuffer;
-        target.Aq = Aq;
-        target.Fraction = Fraction;
-        target.Bank = Bank;
-        target.NestedInterrupts = NestedInterrupts;
-        target.Priority = Priority;
-        target.DivisionBit = DivisionBit;
-        target.DivisionDividend = DivisionDividend;
-        target.DivisionDivisor = DivisionDivisor;
-        target.DivisionAccumulator = DivisionAccumulator;
-        target.Argument0 = Argument0;
-        target.Argument1 = Argument1;
-        target.JumpDestination = JumpDestination;
-        target.CycleBudget = CycleBudget;
-        target.PipelineHazards = PipelineHazards;
-        target.PipelineOlderHazards = PipelineOlderHazards;
-    }
-
-    internal bool Matches(CpuState other)
-    {
-        return Registers.AsSpan().SequenceEqual(other.Registers)
-            && SecondaryBank.AsSpan().SequenceEqual(other.SecondaryBank)
+        return Registers[..].SequenceEqual(other.Registers)
+            && SecondaryBank[..].SequenceEqual(other.SecondaryBank)
             && EnableIrq == other.EnableIrq
             && EnableFiq == other.EnableFiq
             && FirMove == other.FirMove

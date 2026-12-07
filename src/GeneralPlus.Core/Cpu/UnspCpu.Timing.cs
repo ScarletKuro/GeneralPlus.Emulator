@@ -64,7 +64,7 @@ public sealed partial class UnspCpu
     /// </summary>
     private uint AcceptableInterruptLines()
     {
-        CpuState state = State;
+        ref CpuState state = ref _state;
         uint lines = state.EnableFiq != 0 && state.Fiq == 0 ? 1u : 0u;
         if (state.Fiq == 0 && state.EnableIrq != 0 && (state.NestedInterrupts != 0 || state.Irq == 0))
         {
@@ -151,7 +151,7 @@ public sealed partial class UnspCpu
     private int FinishInstructionTiming(uint bankBefore, uint programCounter)
     {
         ref readonly InstructionTiming timing = ref _instructionTiming;
-        CpuState state = State;
+        ref CpuState state = ref _state;
         uint access = _instructionAccess;
         uint previous = state.PipelineHazards;
         // A data read waits for a data write or a branch just before it.

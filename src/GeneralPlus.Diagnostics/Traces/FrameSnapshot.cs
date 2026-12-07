@@ -26,7 +26,7 @@ public sealed record FrameSnapshot(FrameFingerprint Fingerprint, byte[] State, u
         byte[] state = machine.CreateDiagnosticState();
         return new(FrameFingerprint.Capture(machine, frame, state), state, (ushort[])machine.Bus.Memory.Clone(),
             (ushort[])machine.Bus.Palette.Clone(), (ushort[])machine.Bus.Sprites.Clone(), (uint[])machine.Pixels.Clone(),
-            machine.PixelWidth, machine.PixelHeight, machine.Audio.ToArray(), (uint[])machine.Cpu.State.Registers.Clone(),
+            machine.PixelWidth, machine.PixelHeight, machine.Audio.ToArray(), machine.Cpu.State.Registers[..].ToArray(),
             JsonSerializer.SerializeToElement(machine.Cpu.State, DiagnosticJsonContext.Default.CpuState), history?.Events ?? []);
     }
 }

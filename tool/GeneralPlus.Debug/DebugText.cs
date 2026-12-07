@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Globalization;
 using System.Text;
+using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Diagnostics.Debugging;
 using GeneralPlus.Diagnostics.Disassembly;
@@ -97,7 +98,7 @@ internal sealed class DebugText(DebugLabels labels)
 
     public string State(Gpl951xx machine, DebugSession debugger)
     {
-        uint[] registers = machine.Cpu.State.Registers;
+        ref readonly CpuRegisters registers = ref machine.Cpu.State.Registers;
         string mode = machine.Sleeping ? "sleeping" : machine.Waiting ? "waiting" : "running";
         return string.Join('\n',
             Invariant($"frame {machine.Frames}, instructions {machine.Instructions}, cycles {machine.Cycles}, pc {labels.Code(machine.Cpu.ProgramCounter)}, {mode}"),

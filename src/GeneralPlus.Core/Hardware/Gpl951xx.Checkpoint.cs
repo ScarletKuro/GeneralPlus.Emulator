@@ -171,7 +171,7 @@ public sealed partial class Gpl951xx
     /// Checkpoints store the register and effect parts of each pipeline
     /// hazard word separately: registers, older registers, effects, older effects.
     /// </summary>
-    private static void ArchivePipeline(SessionArchive archive, CpuState state)
+    private static void ArchivePipeline(SessionArchive archive, ref CpuState state)
     {
         uint registers = archive.U32(state.PipelineHazards & PipelineHazards.Registers);
         uint olderRegisters = archive.U32(state.PipelineOlderHazards & PipelineHazards.Registers);
@@ -217,7 +217,7 @@ public sealed partial class Gpl951xx
             throw new NotSupportedException("Checkpoints require the reference SPG sound processor.");
         }
 
-        var state = Cpu.State;
+        ref CpuState state = ref Cpu.State;
         archive.Values(state.Registers);
         archive.Values(state.SecondaryBank);
         state.EnableIrq = archive.U32(state.EnableIrq);
@@ -279,7 +279,7 @@ public sealed partial class Gpl951xx
         }
         if (version >= 5)
         {
-            ArchivePipeline(archive, state);
+            ArchivePipeline(archive, ref state);
             _cpuClockRemainder = archive.U64(_cpuClockRemainder);
             _cpuClockDenominator = archive.U64(_cpuClockDenominator);
         }

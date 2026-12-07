@@ -542,7 +542,7 @@ public sealed partial class UnspCpu
     [MethodImpl(MethodImplOptions.NoInlining)]
     private uint ExecuteBlock(DecodedBlock block, uint pc, out int lastCycles, out int executed)
     {
-        CpuState state = State;
+        ref CpuState state = ref _state;
         uint entryPrevious = state.PipelineHazards;
         uint entryOlder = state.PipelineOlderHazards;
         DecodedInstruction[] instructions = block.Instructions;

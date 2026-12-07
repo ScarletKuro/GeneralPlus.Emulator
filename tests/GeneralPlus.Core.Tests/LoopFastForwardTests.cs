@@ -444,7 +444,7 @@ public sealed class LoopFastForwardTests
             Assert.Equal(stepped.Instructions, batched.Instructions);
             Assert.Equal(stepped.RomInstructions, batched.RomInstructions);
             Assert.Equal(stepped.Bus.Memory, batched.Bus.Memory);
-            Assert.Equal(stepped.Cpu.State.Registers, batched.Cpu.State.Registers);
+            Assert.Equal<uint>(stepped.Cpu.State.Registers, batched.Cpu.State.Registers);
             // Sound state and output too: skipped sample ticks run in a batch.
             Assert.Equal(stepped.Audio, batched.Audio);
             Assert.Equal(stepped.CreateCheckpoint(), batched.CreateCheckpoint());

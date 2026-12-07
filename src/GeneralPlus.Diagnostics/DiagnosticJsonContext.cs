@@ -10,13 +10,15 @@ namespace GeneralPlus.Diagnostics;
 
 /// <summary>
 /// Source-generated JSON metadata for scenarios, traces and reports: camel-case
-/// names, public fields included (CPU state), and unknown properties refused.
+/// names, public fields included (CPU state, whose register files are inline
+/// arrays written as number arrays), and unknown properties refused.
 /// </summary>
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     PropertyNameCaseInsensitive = true,
     IncludeFields = true,
-    UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
+    UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+    Converters = [typeof(CpuRegistersJsonConverter), typeof(CpuRegisterBankJsonConverter)])]
 [JsonSerializable(typeof(ReplayScenario))]
 [JsonSerializable(typeof(TraceMetadata))]
 [JsonSerializable(typeof(FrameSnapshot))]

@@ -107,15 +107,15 @@ static partial class DifferentialTests
             bus.Mix(2);
             bus.Mix((uint)line);
         };
-        var s = cpu.State;
-        for (uint i = 0; i < 16; i++)
+        ref CpuState s = ref cpu.State;
+        for (int i = 0; i < CpuRegisters.Length; i++)
         {
-            s.Registers[i] = (ushort)(0x9e37u * (i + 1) * (seed + 1));
+            s.Registers[i] = (ushort)(0x9e37u * (uint)(i + 1) * (seed + 1));
         }
 
-        for (uint i = 0; i < 4; i++)
+        for (int i = 0; i < CpuRegisterBank.Length; i++)
         {
-            s.SecondaryBank[i] = (ushort)(0x1234u * (i + 1) * (seed + 1));
+            s.SecondaryBank[i] = (ushort)(0x1234u * (uint)(i + 1) * (seed + 1));
         }
 
         s.Registers[0] = 0x200;

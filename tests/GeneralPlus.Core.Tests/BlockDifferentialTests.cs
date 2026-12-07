@@ -28,8 +28,8 @@ public sealed class BlockDifferentialTests
 
         int mismatch = FirstMismatch(reference.Log, blockRun.Log);
         Assert.True(mismatch < 0, mismatch < 0 ? "" : $"Seed {seed}: event {mismatch} differs: expected [{Entry(reference.Log, mismatch - 1)}] then [{Entry(reference.Log, mismatch)}], blocks gave [{Entry(blockRun.Log, mismatch)}].");
-        Assert.True(reference.Cpu.State.Matches(blockRun.Cpu.State),
-            $"Seed {seed}: CPU state differs: {Difference(reference.Cpu.State, blockRun.Cpu.State)}");
+        bool stateMatches = reference.Cpu.State.Matches(blockRun.Cpu.State);
+        Assert.True(stateMatches, stateMatches ? "" : $"Seed {seed}: CPU state differs: {Difference(reference.Cpu.State, blockRun.Cpu.State)}");
         Assert.Equal(reference.Cpu.InstructionCount, blockRun.Cpu.InstructionCount);
         Assert.Equal(reference.Cpu.PendingCycles, blockRun.Cpu.PendingCycles);
         Assert.Equal(reference.Cpu.ProgramCounter, blockRun.Cpu.ProgramCounter);
@@ -86,16 +86,24 @@ public sealed class BlockDifferentialTests
     }
 
     /// <summary>The first differing state field, as reference vs block value.</summary>
-    private static string Difference(CpuState reference, CpuState blocks)
+    private static string Difference(in CpuState reference, in CpuState blocks)
     {
-        for (int register = 0; register < reference.Registers.Length; register++)
+        for (int register = 0; register < CpuRegisters.Length; register++)
         {
             if (reference.Registers[register] != blocks.Registers[register])
             {
                 return $"R{register} {reference.Registers[register]:x} vs {blocks.Registers[register]:x}";
             }
         }
-        foreach (System.Reflection.FieldInfo field in typeof(CpuState).GetFields())
+        for (int register = 0; register < CpuRegisterBank.Length; register++)
+        {
+            if (reference.SecondaryBank[register] != blocks.SecondaryBank[register])
+            {
+                return $"secondary R{register + 1} {reference.SecondaryBank[register]:x} vs {blocks.SecondaryBank[register]:x}";
+            }
+        }
+        // The register files are inline arrays, compared above: reflection cannot compare them.
+        foreach (System.Reflection.FieldInfo field in typeof(CpuState).GetFields().Where(field => field.FieldType.IsPrimitive))
         {
             object? expected = field.GetValue(reference);
             object? actual = field.GetValue(blocks);
@@ -104,7 +112,7 @@ public sealed class BlockDifferentialTests
                 return $"{field.Name} {expected:x} vs {actual:x}";
             }
         }
-        return "secondary bank";
+        return "none";
     }
 
     public static TheoryData<int> Seeds()
@@ -263,7 +271,7 @@ public sealed class BlockDifferentialTests
         private string RegisterHash()
         {
             Cpu.WriteProgramCounterRegisters();
-            return string.Join(",", Cpu.State.Registers.Select(value => value.ToString("x")));
+            return string.Join(",", Cpu.State.Registers[..].ToArray().Select(value => value.ToString("x")));
         }
 
         void ICpuHost.OnClockChanged()

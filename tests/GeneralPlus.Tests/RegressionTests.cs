@@ -57,7 +57,7 @@ static class RegressionTests
 
         cpu.Step();
         Expect(cpu.State.Registers[0] == 0x1f8, "Extended push saves eight registers.");
-        Array.Clear(cpu.State.Registers, 8, 8);
+        cpu.State.Registers[8..].Clear();
         cpu.Step();
         for (int i = 8; i < 16; i++)
         {

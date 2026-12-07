@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.Hardware;
 
 static class TimingDifferentialTests
@@ -156,7 +157,7 @@ static class TimingDifferentialTests
         Compare(reader.ReadUInt64(), machine.Rtc.Ticks, context + " RTC ticks");
         Compare(reader.ReadUInt32(), machine.Sleeping ? 1UL : 0UL, context + " sleeping");
 
-        var state = machine.Cpu.State;
+        ref readonly CpuState state = ref machine.Cpu.State;
         uint[] cpu =
         [
             ..state.Registers,

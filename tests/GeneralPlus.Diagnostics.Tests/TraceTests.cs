@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Text.Json;
 using GeneralPlus.Diagnostics.Traces;
 using GeneralPlus.Diagnostics.Traces.Divergence;
 using Xunit;
@@ -28,6 +29,25 @@ public sealed class TraceTests
         Assert.True(File.Exists(directory.File("difference/expected.png")));
         Assert.True(File.Exists(directory.File("difference/actual.state")));
         Assert.True(File.Exists(directory.File("difference/difference.json")));
+    }
+
+    [Fact]
+    public void SnapshotsWriteTheCpuRegisterFilesAsWordArrays()
+    {
+        var machine = TestMachine.Create();
+        machine.Cpu.State.Registers[7] = 0x1234;
+        machine.Cpu.State.SecondaryBank[3] = 0x0042;
+
+        FrameSnapshot snapshot = FrameSnapshot.Capture(machine, 0);
+
+        uint[]? registers = snapshot.Cpu.GetProperty("registers").Deserialize<uint[]>();
+        uint[]? bank = snapshot.Cpu.GetProperty("secondaryBank").Deserialize<uint[]>();
+        Assert.NotNull(registers);
+        Assert.NotNull(bank);
+        Assert.Equal(16, registers.Length);
+        Assert.Equal(0x1234u, registers[7]);
+        Assert.Equal([0u, 0u, 0u, 0x42u], bank);
+        Assert.Equal(registers, snapshot.Registers);
     }
 
     [Fact]
