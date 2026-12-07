@@ -549,19 +549,21 @@ public sealed partial class UnspCpu
         _busAccess = false;
         _leaveBlock = false;
         _instructionAccess = 0;
+        // The first two instructions stall on those before the block; the
+        // stalls inside it are in the decoded cycles. Both are known now.
+        ref readonly DecodedInstruction first = ref instructions[0];
+        int stall = Stalls(in first, entryPrevious, entryOlder);
+        int nextStall = instructions.Length > 1
+            ? Stalls(in instructions[1], first.Hazards, first.Flushes ? 0 : entryPrevious)
+            : 0;
         int cycles = 0;
         int index = 0;
         while (index < instructions.Length)
         {
             ref readonly DecodedInstruction instruction = ref instructions[index];
-            cycles = instruction.Cycles;
-            if (index < 2)
-            {
-                // Stalls on instructions before the block.
-                uint previous = index == 0 ? entryPrevious : instructions[0].Hazards;
-                uint older = index == 0 ? entryOlder : instructions[0].Flushes ? 0 : entryPrevious;
-                cycles += Stalls(in instruction, previous, older);
-            }
+            cycles = instruction.Cycles + stall;
+            stall = nextStall;
+            nextStall = 0;
             pc = ExecuteBlockInstruction(in instruction, (pc + instruction.HandlerOffset) & ProgramCounterMask);
             PendingCycles += cycles;
             index++;
