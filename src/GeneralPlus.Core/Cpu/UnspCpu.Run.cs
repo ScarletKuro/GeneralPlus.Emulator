@@ -94,7 +94,10 @@ public sealed partial class UnspCpu
             DecodedBlock? block = blocks && BlocksAllowed ? FindBlock(pc) : null;
             if (block is not null && PendingCycles + block.MaximumCycles < EventCycleBudget && !InterruptAcceptable())
             {
-                pc = ExecuteBlock(block, pc, out cycles, out int count);
+                int count;
+                pc = _compiledCode is not null && UseCompiled(block)
+                    ? RunCompiledBlock(block, pc, observeLoops, out cycles, out count)
+                    : ExecuteBlock(block, pc, out cycles, out count);
                 executed += count - 1;
                 romInstruction = block.RomInstruction;
             }

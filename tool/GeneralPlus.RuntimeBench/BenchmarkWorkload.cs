@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Reflection;
 using System.Text;
+using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
@@ -47,10 +48,13 @@ internal sealed class BenchmarkWorkload
         return new BenchmarkWorkload(game, save, controls);
     }
 
+    /// <summary>Generated code for new machines, or null to interpret.</summary>
+    public CompiledCodeHost? CompiledCode { get; set; }
+
     /// <summary>Emulates <paramref name="frames"/> frames on a fresh machine.</summary>
     public BenchmarkResult Run(int frames)
     {
-        Gpl951xx machine = CreateMachine();
+        Gpl951xx machine = CreateMachine(CompiledCode);
         for (int frame = 0; frame < frames; frame++)
         {
             machine.RunFrame();
@@ -64,7 +68,15 @@ internal sealed class BenchmarkWorkload
         {
             hash = (hash ^ pixel) * 1099511628211UL;
         }
-        return new BenchmarkResult($"{hash:x16}/{machine.Instructions}");
+        return new BenchmarkResult($"{hash:x16}/{machine.Instructions}", machine.Cpu.CompiledBlocks, machine.Cpu.UncompilableBlocks);
+    }
+
+    /// <summary>A fresh machine as the benchmark uses, with or without generated code.</summary>
+    public Gpl951xx CreateMachine(CompiledCodeHost? compiledCode)
+    {
+        Gpl951xx machine = CreateMachine();
+        machine.Cpu.CompiledCode = compiledCode;
+        return machine;
     }
 
     private Gpl951xx CreateMachine()

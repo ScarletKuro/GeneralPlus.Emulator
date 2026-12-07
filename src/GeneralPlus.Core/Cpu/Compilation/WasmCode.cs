@@ -74,6 +74,19 @@ internal sealed class WasmCode
 
     public WasmCode Br(int depth) => Indexed(0x0c, depth);
 
+    /// <summary>Branches to <paramref name="targets"/>[i] for i on the stack, or to <paramref name="defaultTarget"/>.</summary>
+    public WasmCode BrTable(int[] targets, int defaultTarget)
+    {
+        _instructions.Add(0x0e);
+        WasmEncoding.WriteUnsigned(_instructions, (ulong)targets.Length);
+        foreach (int target in targets)
+        {
+            WasmEncoding.WriteUnsigned(_instructions, (ulong)target);
+        }
+        WasmEncoding.WriteUnsigned(_instructions, (ulong)defaultTarget);
+        return this;
+    }
+
     public WasmCode BrIf(int depth) => Indexed(0x0d, depth);
 
     /// <summary>Appends the function's encoding: size, locals and instructions, terminated by <c>end</c>.</summary>

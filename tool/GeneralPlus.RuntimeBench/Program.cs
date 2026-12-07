@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
 using System.Globalization;
+using GeneralPlus.Core.Cpu.Compilation;
+using GeneralPlus.Core.Hardware;
 using GeneralPlus.RuntimeBench;
 
 // Emulates the embedded game for a fixed number of emulated seconds per run,
 // from a fresh machine each time, and prints the median host time. The same
 // program runs as a Native AOT console (GeneralPlus.RuntimeBench) and as
-// WebAssembly AOT under Node.js (GeneralPlus.RuntimeBench.Wasm).
+// WebAssembly AOT under Node.js (GeneralPlus.RuntimeBench.Wasm), where
+// --compiled runs guest code as generated WebAssembly and --verify compares
+// compiled with interpreted execution frame by frame.
 var options = BenchmarkOptions.Parse(args);
 if (options is null)
 {
-    Console.Error.WriteLine("usage: [--seconds N] [--runs N]   (the game and save are embedded at build time)");
+    Console.Error.WriteLine("usage: [--seconds N] [--runs N] [--compiled] [--verify FRAMES]   (the game and save are embedded at build time)");
     return 1;
 }
 BenchmarkWorkload workload;
@@ -24,19 +28,45 @@ catch (InvalidOperationException exception)
     return 1;
 }
 
+if (options.Compiled || options.VerifyFrames > 0)
+{
+#if RUNTIMEBENCH_BROWSER
+    workload.CompiledCode = GeneralPlus.Web.Compilation.BrowserCodeHost.Create();
+#endif
+    if (workload.CompiledCode is null)
+    {
+        Console.Error.WriteLine("Compiled code is not available in this runtime.");
+        return 1;
+    }
+}
+
+if (options.VerifyFrames > 0)
+{
+    string? difference = CompiledVerifier.Verify(workload, workload.CompiledCode!, options.VerifyFrames, out Gpl951xx machine);
+    Console.WriteLine($"compiled_blocks={machine.Cpu.CompiledBlocks} uncompilable_blocks={machine.Cpu.UncompilableBlocks}");
+    Console.WriteLine(difference is null
+        ? $"verified {options.VerifyFrames} frames: compiled and interpreted execution match"
+        : $"compiled execution differs at {difference}");
+    return difference is null ? 0 : 2;
+}
+
 int frames = options.Seconds * BenchmarkWorkload.FramesPerSecond;
 // The first machine warms the code up and gives the state every run must reach.
-string state = workload.Run(frames).State;
-Console.WriteLine($"state={state}");
+BenchmarkResult first = workload.Run(frames);
+Console.WriteLine($"state={first.State}");
+if (options.Compiled)
+{
+    Console.WriteLine($"compiled_blocks={first.CompiledBlocks} uncompilable_blocks={first.UncompilableBlocks}");
+}
 var times = new List<double>();
 for (int run = 0; run < options.Runs; run++)
 {
     var watch = Stopwatch.StartNew();
     BenchmarkResult result = workload.Run(frames);
     times.Add(watch.Elapsed.TotalMilliseconds);
-    if (result.State != state)
+    if (result.State != first.State)
     {
-        Console.Error.WriteLine($"Run {run + 1} reached state {result.State}, not {state}: emulation is not deterministic.");
+        Console.Error.WriteLine($"Run {run + 1} reached state {result.State}, not {first.State}: emulation is not deterministic.");
         return 2;
     }
 }

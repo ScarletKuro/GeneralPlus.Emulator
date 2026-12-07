@@ -8,6 +8,8 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <InvariantGlobalization>true</InvariantGlobalization>
     <RootNamespace>GeneralPlus.RuntimeBench</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);RUNTIMEBENCH_BROWSER</DefineConstants>
   </PropertyGroup>
 
   <PropertyGroup Label="Publish">
@@ -22,8 +24,22 @@
     <GeneralPlusRoot Condition="'$(GeneralPlusRoot)' == ''">$(MSBuildThisFileDirectory)../../</GeneralPlusRoot>
   </PropertyGroup>
 
+  <ItemGroup Label="Assembly attributes">
+    <!-- A browser-runtime build, as src/GeneralPlus.Web: browser-only APIs need no platform checks. -->
+    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute">
+      <_Parameter1>browser</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
   <ItemGroup Label="Shared sources">
     <Compile Include="../GeneralPlus.RuntimeBench/*.cs" Exclude="../GeneralPlus.RuntimeBench/obj/**;../GeneralPlus.RuntimeBench/bin/**" />
+    <!-- The browser's compiled-code host, so generated code runs as it does in the web app. -->
+    <Compile Include="$(GeneralPlusRoot)src/GeneralPlus.Web/Compilation/BrowserCodeHost.cs" Link="Compilation/BrowserCodeHost.cs" />
+    <Content Include="$(GeneralPlusRoot)src/GeneralPlus.Web/wwwroot/js/compiled-code.js" Link="wwwroot/compiled-code.js" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup Label="Native code">
+    <NativeFileReference Include="$(GeneralPlusRoot)src/GeneralPlus.Web/Compilation/compiled_code.c" />
   </ItemGroup>
 
   <ItemGroup Label="Project references">

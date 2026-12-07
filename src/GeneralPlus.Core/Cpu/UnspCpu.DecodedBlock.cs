@@ -6,6 +6,9 @@ public sealed partial class UnspCpu
     /// <summary>A straight run of instructions from read-only code, decoded once.</summary>
     private sealed class DecodedBlock
     {
+        public const int NotCompiled = -1;
+        public const int Uncompilable = -2;
+
         // Shared by every empty block: they run no instructions.
         private static readonly int[] NoCycles = [0];
 
@@ -37,5 +40,14 @@ public sealed partial class UnspCpu
 
         /// <summary>1 when the block is game code (0x9000 and above), 0 in the boot ROM.</summary>
         public ulong RomInstruction { get; }
+
+        /// <summary>Runs counted towards compiling the block (only with a compiled-code host).</summary>
+        public int Executions;
+
+        /// <summary>The compiled function's handle, <see cref="NotCompiled"/> or <see cref="Uncompilable"/>.</summary>
+        public int Compiled = NotCompiled;
+
+        /// <summary>For a compiled block: each instruction's address, then the fall-through address.</summary>
+        public uint[]? Addresses;
     }
 }

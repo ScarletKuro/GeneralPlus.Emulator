@@ -31,3 +31,10 @@ different state. `-p:GeneralPlusRoot=DIR/` builds against another source tree's
 core, which `scripts/compare-runtimes.ps1` uses to compare a revision with the
 working tree. See `docs/DEVELOPMENT_TOOLS.md` for that script and for inspecting
 the generated code.
+
+The WebAssembly build can also run guest code compiled to WebAssembly
+(`docs/WASM_RECOMPILER.md`). `--compiled` times compiled execution and prints how
+many blocks compiled. `--verify FRAMES` runs a compiled and an interpreted machine
+side by side and compares machine time, audio and the full checkpoint after every
+frame, exiting 2 at the first difference. Desktop tests cannot run generated code,
+so this is how translations are checked: run it after any change to the translator.

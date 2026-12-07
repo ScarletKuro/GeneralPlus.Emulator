@@ -280,7 +280,10 @@ node --experimental-wasm-exnref main.mjs --seconds 4 --runs 5
 ```
 
 `tool/GeneralPlus.RuntimeBench` takes the same properties with `-r win-x64` (or the
-host's runtime identifier) for Native AOT. Compare variants as separate builds,
+host's runtime identifier) for Native AOT. The WebAssembly build also accepts
+`--compiled`, to time guest code compiled to WebAssembly, and `--verify FRAMES`, to
+compare compiled with interpreted execution frame by frame; run the verification
+after any change to the translator. Compare variants as separate builds,
 as the script does with a worktree: switching files in one tree between runs has
 produced a false 5% difference.
 
