@@ -53,6 +53,11 @@
     <ProjectReference Include="../GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
   </ItemGroup>
 
+  <ItemGroup Label="Native code">
+    <!-- Calls generated WebAssembly by function-table index (Compilation/BrowserCodeHost.cs). -->
+    <NativeFileReference Include="Compilation/compiled_code.c" />
+  </ItemGroup>
+
   <ItemGroup Label="Device profiles">
     <ProfileJson Include="../../profiles/*.json" />
   </ItemGroup>

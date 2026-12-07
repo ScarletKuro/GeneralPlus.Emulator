@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Runtime.InteropServices.JavaScript;
 using GeneralPlus.Devices.Profiles;
+using GeneralPlus.Web.Compilation;
 using GeneralPlus.Web.Emulation;
 
 namespace GeneralPlus.Web.Interop;
@@ -21,6 +22,8 @@ internal static partial class WorkerCallbacks
     {
         var catalog = DeviceProfileCatalog.Load(names.Zip(texts));
         _emulator = new WorkerEmulator(catalog);
+        // Not used for emulation yet: reports whether generated code can run here.
+        Console.WriteLine(BrowserCodeHost.Create() is null ? "Compiled code: unavailable" : "Compiled code: available");
     }
 
     /// <summary>Open a ROM image; returns the status line, or rejects with the reason it could not open.</summary>

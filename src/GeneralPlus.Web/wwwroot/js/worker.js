@@ -43,11 +43,15 @@ self.addEventListener('message', event => {
 async function start({ dotnetUrl, canvas, profileNames, profileTexts }) {
     try {
         context = canvas.getContext('2d');
+        // Before the runtime starts, so generated code can use its memory and table.
+        const compiled = await import('./compiled-code.js');
+        compiled.captureRuntime();
         const { dotnet } = await import(dotnetUrl);
         const runtime = await dotnet.create();
         runtime.setModuleImports('worker', {
             drawFrame, queueAudio, loadSave, bytesOf, storeSave, postSaveFile, postStatus, postStopped, postStats
         });
+        runtime.setModuleImports('compiled-code', compiled.compiledCode);
         const exports = await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName);
         callbacks = exports.GeneralPlus.Web.Interop.WorkerCallbacks;
         callbacks.Initialize(profileNames, profileTexts);
