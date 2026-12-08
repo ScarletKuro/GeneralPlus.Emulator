@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Core.Cpu.Compilation;
+namespace GeneralPlus.Compilation.Wasm;
 
 /// <summary>
 /// The body of one WebAssembly function: its extra locals and instructions.

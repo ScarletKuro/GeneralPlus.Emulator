@@ -8,7 +8,7 @@ using Xunit;
 namespace GeneralPlus.Core.Tests;
 
 /// <summary>
-/// The C# side of compiled execution, without a WebAssembly engine: a host
+/// The C# side of compiled execution, without generated code: a compiler
 /// whose functions exit at once makes C# run every instruction through the
 /// compiled path's exit handling. Generated code itself is verified under
 /// Node.js (tool/GeneralPlus.RuntimeBench.Wasm --verify).
@@ -39,8 +39,8 @@ public sealed class CompiledExecutionTests
     {
         Gpl951xx compiled = CreateMachine();
         Gpl951xx interpreted = CreateMachine();
-        var host = new ExitingHost();
-        compiled.Cpu.CompiledCode = host;
+        var compiler = new ExitingCompiler();
+        compiled.Cpu.BlockCompiler = compiler;
 
         for (int frame = 0; frame < 30; frame++)
         {
@@ -51,14 +51,14 @@ public sealed class CompiledExecutionTests
             Assert.Equal(interpreted.CreateCheckpoint(), compiled.CreateCheckpoint());
         }
         Assert.True(compiled.Cpu.CompiledBlocks > 0);
-        Assert.True(host.Runs > 0);
+        Assert.True(compiler.Runs > 0);
     }
 
     [Fact]
     public void BlocksThatOnlyExitAreReviewedAgainAfterResting()
     {
         Gpl951xx machine = CreateMachine();
-        machine.Cpu.CompiledCode = new ExitingHost();
+        machine.Cpu.BlockCompiler = new ExitingCompiler();
 
         for (int frame = 0; frame < 120; frame++)
         {
@@ -76,16 +76,16 @@ public sealed class CompiledExecutionTests
     public void FunctionsAreReleasedWhenBlocksAreDiscarded()
     {
         Gpl951xx machine = CreateMachine();
-        var host = new ExitingHost();
-        machine.Cpu.CompiledCode = host;
+        var compiler = new ExitingCompiler();
+        machine.Cpu.BlockCompiler = compiler;
         machine.RunFrame();
         machine.RunFrame();
-        Assert.True(host.Live.Count > 0);
+        Assert.True(compiler.Live.Count > 0);
 
-        machine.Cpu.CompiledCode = null;
+        machine.Cpu.BlockCompiler = null;
 
-        Assert.Empty(host.Live);
-        Assert.Equal(host.Installed, host.Released);
+        Assert.Empty(compiler.Live);
+        Assert.Equal(compiler.Installed, compiler.Released);
     }
 
     private static Gpl951xx CreateMachine()
@@ -101,8 +101,8 @@ public sealed class CompiledExecutionTests
         return machine;
     }
 
-    /// <summary>A host whose every function exits at its first instruction, so C# runs it.</summary>
-    private sealed unsafe class ExitingHost : CompiledCodeHost
+    /// <summary>A compiler whose every function exits at its first instruction, so C# runs it.</summary>
+    private sealed unsafe class ExitingCompiler : BlockCompiler
     {
         private int _next;
 
@@ -114,8 +114,15 @@ public sealed class CompiledExecutionTests
 
         public long Runs { get; private set; }
 
-        public override int Install(byte[] module)
+        public override bool CanCompile(ReadOnlySpan<BlockInstruction> instructions)
         {
+            return true;
+        }
+
+        public override int Compile(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, out uint[] cachedRegisters)
+        {
+            Assert.Equal(instructions.Length + 1, addresses.Length);
+            cachedRegisters = [];
             Installed++;
             Live.Add(_next);
             return _next++;
@@ -132,9 +139,9 @@ public sealed class CompiledExecutionTests
             Assert.Contains(function, Live);
             Runs++;
             byte* block = (byte*)context;
-            *(int*)(block + UnspCpu.CompiledContext.ExitIndex) = *(int*)(block + UnspCpu.CompiledContext.Start);
-            *(int*)(block + UnspCpu.CompiledContext.Looped) = 0;
-            return (int)UnspCpu.CompiledExit.Interpret;
+            *(int*)(block + CompiledContext.ExitIndex) = *(int*)(block + CompiledContext.Start);
+            *(int*)(block + CompiledContext.Looped) = 0;
+            return (int)CompiledExit.Interpret;
         }
     }
 }

@@ -14,11 +14,11 @@ namespace GeneralPlus.Core.Cpu;
 /// </summary>
 public sealed partial class UnspCpu
 {
-    private const uint DirectRamLimit = 0x7000;
-    private const uint BootRomStart = 0x8000;
-    private const uint BootRomEnd = 0x9000;
-    private const uint FlashWindowStart = 0x9000;
-    private const uint FlashWindowEnd = 0x200000;
+    internal const uint DirectRamLimit = 0x7000;
+    internal const uint BootRomStart = 0x8000;
+    internal const uint BootRomEnd = 0x9000;
+    internal const uint FlashWindowStart = 0x9000;
+    internal const uint FlashWindowEnd = 0x200000;
 
     private ushort[]? _directRam;
     private ushort[]? _suspendedRam;

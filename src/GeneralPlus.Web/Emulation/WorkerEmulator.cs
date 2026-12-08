@@ -24,7 +24,7 @@ internal sealed class WorkerEmulator
     // As the desktop: save every 30 emulated seconds.
     private const int FramesPerSave = 900;
     private readonly DeviceProfileCatalog _catalog;
-    private readonly CompiledCodeHost? _compiledCode;
+    private readonly BlockCompiler? _compiler;
     private readonly FramePacer _pacer = new();
     private readonly InputLatch _inputs = new();
     private uint _appliedInputs;
@@ -48,11 +48,11 @@ internal sealed class WorkerEmulator
     private long _allocatedAtStart;
 
     /// <param name="catalog">Device profiles to resolve games against.</param>
-    /// <param name="compiledCode">Runs guest code as generated WebAssembly when not null.</param>
-    public WorkerEmulator(DeviceProfileCatalog catalog, CompiledCodeHost? compiledCode)
+    /// <param name="compiler">Runs guest code as generated code when not null.</param>
+    public WorkerEmulator(DeviceProfileCatalog catalog, BlockCompiler? compiler)
     {
         _catalog = catalog;
-        _compiledCode = compiledCode;
+        _compiler = compiler;
     }
 
     /// <summary>Open a game, saving the previous one first; returns the status line.</summary>
@@ -98,7 +98,7 @@ internal sealed class WorkerEmulator
     {
         if (_session is not null)
         {
-            _session.Machine.Cpu.CompiledCode = null;
+            _session.Machine.Cpu.BlockCompiler = null;
             _session = null;
         }
     }
@@ -106,7 +106,7 @@ internal sealed class WorkerEmulator
     private void Start(BrowserSession session, byte[] rom)
     {
         RetireSession();
-        session.Machine.Cpu.CompiledCode = _compiledCode;
+        session.Machine.Cpu.BlockCompiler = _compiler;
         _session = session;
         _rom = rom;
         _stopped = false;

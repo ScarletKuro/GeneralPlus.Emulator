@@ -50,11 +50,12 @@
 
   <ItemGroup Label="Project references">
     <ProjectReference Include="../GeneralPlus.Core/GeneralPlus.Core.csproj" />
+    <ProjectReference Include="../GeneralPlus.Compilation.Wasm/GeneralPlus.Compilation.Wasm.csproj" />
     <ProjectReference Include="../GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
   </ItemGroup>
 
   <ItemGroup Label="Native code">
-    <!-- Calls generated WebAssembly by function-table index (Compilation/BrowserCodeHost.cs). -->
+    <!-- Calls generated WebAssembly by function-table index (Compilation/BrowserBlockCompiler.cs). -->
     <NativeFileReference Include="Compilation/compiled_code.c" />
   </ItemGroup>
 

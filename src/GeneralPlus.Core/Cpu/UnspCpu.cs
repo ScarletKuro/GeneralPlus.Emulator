@@ -7,14 +7,14 @@ namespace GeneralPlus.Core.Cpu;
 
 public sealed partial class UnspCpu
 {
-    private const int SpIndex = 0;
+    internal const int SpIndex = 0;
     private const int R1Index = 1;
     private const int R2Index = 2;
     private const int R3Index = 3;
     private const int R4Index = 4;
-    private const int BpIndex = 5;
-    private const int SrIndex = 6;
-    private const int PcIndex = 7;
+    internal const int BpIndex = 5;
+    internal const int SrIndex = 6;
+    internal const int PcIndex = 7;
     private const int SecondaryR1Index = 0;
     private const int SecondaryR2Index = 1;
     private const int SecondaryR3Index = 2;
@@ -33,10 +33,10 @@ public sealed partial class UnspCpu
     public const uint Sign = 0x80;
     /// <summary>SR bit 6: the C (carry) flag.</summary>
     public const uint Carry = 0x40;
-    private const int NegativeShift = 9;
-    private const int ZeroShift = 8;
-    private const int SignShift = 7;
-    private const int CarryShift = 6;
+    internal const int NegativeShift = 9;
+    internal const int ZeroShift = 8;
+    internal const int SignShift = 7;
+    internal const int CarryShift = 6;
     private CpuBus _bus;
     /// <summary>Base word address of the interrupt vector table: the FIQ vector is at +6 and IRQn's at +8+n.</summary>
     public ushort VectorBase { get; set; } = 0xfff0;

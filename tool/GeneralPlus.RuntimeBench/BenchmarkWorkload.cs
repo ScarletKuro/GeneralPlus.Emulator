@@ -49,18 +49,18 @@ internal sealed class BenchmarkWorkload
     }
 
     /// <summary>Generated code for new machines, or null to interpret.</summary>
-    public CompiledCodeHost? CompiledCode { get; set; }
+    public BlockCompiler? BlockCompiler { get; set; }
 
     /// <summary>Emulates <paramref name="frames"/> frames on a fresh machine.</summary>
     public BenchmarkResult Run(int frames)
     {
-        Gpl951xx machine = CreateMachine(CompiledCode);
+        Gpl951xx machine = CreateMachine(BlockCompiler);
         for (int frame = 0; frame < frames; frame++)
         {
             machine.RunFrame();
         }
         // Releases the generated code the machine installed.
-        machine.Cpu.CompiledCode = null;
+        machine.Cpu.BlockCompiler = null;
         ulong hash = 14695981039346656037UL;
         foreach (ushort word in machine.Bus.Memory)
         {
@@ -74,10 +74,10 @@ internal sealed class BenchmarkWorkload
     }
 
     /// <summary>A fresh machine as the benchmark uses, with or without generated code.</summary>
-    public Gpl951xx CreateMachine(CompiledCodeHost? compiledCode)
+    public Gpl951xx CreateMachine(BlockCompiler? compiler)
     {
         Gpl951xx machine = CreateMachine();
-        machine.Cpu.CompiledCode = compiledCode;
+        machine.Cpu.BlockCompiler = compiler;
         return machine;
     }
 

@@ -22,9 +22,9 @@ internal static partial class WorkerCallbacks
     {
         var catalog = DeviceProfileCatalog.Load(names.Zip(texts));
         // Guest code runs as generated WebAssembly where the runtime allows it.
-        BrowserCodeHost? compiledCode = BrowserCodeHost.Create();
-        Console.WriteLine(compiledCode is null ? "Compiled code: unavailable" : "Compiled code: available");
-        _emulator = new WorkerEmulator(catalog, compiledCode);
+        BrowserBlockCompiler? compiler = BrowserBlockCompiler.Create();
+        Console.WriteLine(compiler is null ? "Compiled code: unavailable" : "Compiled code: available");
+        _emulator = new WorkerEmulator(catalog, compiler);
     }
 
     /// <summary>Open a ROM image; returns the status line, or rejects with the reason it could not open.</summary>

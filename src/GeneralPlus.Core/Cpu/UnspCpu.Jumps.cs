@@ -11,6 +11,12 @@ public sealed partial class UnspCpu
     private static readonly bool[] JumpConditions = CreateJumpConditionTable();
     private static readonly uint[] ConditionFlags = CreateConditionFlags();
 
+    /// <summary>Whether a conditional jump is taken, by condition (opcode bits 15..12) and flag state (SR bits 9..6).</summary>
+    internal static bool JumpTaken(int condition, int flags)
+    {
+        return JumpConditions[(condition << 4) | flags];
+    }
+
     /// <summary>The SR flag bits whose value can decide a conditional jump's condition.</summary>
     internal static uint JumpConditionFlags(int condition)
     {

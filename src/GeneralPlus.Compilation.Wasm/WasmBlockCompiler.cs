@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Runtime.InteropServices;
+using GeneralPlus.Core.Cpu;
+using GeneralPlus.Core.Cpu.Compilation;
+
+namespace GeneralPlus.Compilation.Wasm;
+
+/// <summary>
+/// Compiles blocks to WebAssembly modules (docs/WASM_RECOMPILER.md); a
+/// platform supplies how modules are installed and run.
+/// </summary>
+/// <remarks>
+/// Generated modules import the host's memory as <c>env.memory</c> and export
+/// one function, <see cref="ExportName"/>, taking the address of a context
+/// block and returning an exit code. Implementations override
+/// <see cref="BlockCompiler.Run"/> directly, so the hot path stays one virtual
+/// call.
+/// </remarks>
+public abstract class WasmBlockCompiler : BlockCompiler
+{
+    /// <summary>The name under which a generated module exports its function.</summary>
+    public const string ExportName = "run";
+
+    /// <summary>Installs a module and returns a handle for <see cref="BlockCompiler.Run"/>.</summary>
+    protected abstract int Install(byte[] module);
+
+    /// <inheritdoc/>
+    public sealed override bool CanCompile(ReadOnlySpan<BlockInstruction> instructions)
+    {
+        return BlockTranslator.CanTranslate(instructions);
+    }
+
+    /// <inheritdoc/>
+    public sealed override int Compile(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, out uint[] cachedRegisters)
+    {
+        byte[] module = BlockTranslator.Translate(instructions, addresses, bus, out cachedRegisters);
+        return Install(module);
+    }
+
+    /// <summary>
+    /// Whether installing and running generated code works: a function that
+    /// reads and writes the context block must return the expected value and
+    /// leave the expected memory. Compilers that fail are not used.
+    /// </summary>
+    public bool SelfTest()
+    {
+        var module = new WasmModuleBuilder();
+        int type = module.AddType([WasmValueType.I32], [WasmValueType.I32]);
+        // context[1] = context[0] + 1; return context[0] ^ 0x5a5a
+        module.AddFunction(type, ExportName)
+            .LocalGet(0).LocalGet(0).I32Load().I32Const(1).Op(WasmOp.I32Add).I32Store(4)
+            .LocalGet(0).I32Load().I32Const(0x5a5a).Op(WasmOp.I32Xor);
+        int[] context = [0x1234, 0];
+        GCHandle pin = GCHandle.Alloc(context, GCHandleType.Pinned);
+        try
+        {
+            int function = Install(module.ToArray());
+            int result = Run(function, pin.AddrOfPinnedObject());
+            Release(function);
+            return result == (0x1234 ^ 0x5a5a) && context[1] == 0x1235;
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            return false;
+        }
+        finally
+        {
+            pin.Free();
+        }
+    }
+}

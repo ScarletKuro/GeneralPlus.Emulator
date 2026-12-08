@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Core.Cpu.Compilation;
+namespace GeneralPlus.Compilation.Wasm;
 
 /// <summary>LEB128 and name encodings of the WebAssembly binary format.</summary>
 internal static class WasmEncoding

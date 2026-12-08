@@ -33,8 +33,8 @@
 
   <ItemGroup Label="Shared sources">
     <Compile Include="../GeneralPlus.RuntimeBench/*.cs" Exclude="../GeneralPlus.RuntimeBench/obj/**;../GeneralPlus.RuntimeBench/bin/**" />
-    <!-- The browser's compiled-code host, so generated code runs as it does in the web app. -->
-    <Compile Include="$(GeneralPlusRoot)src/GeneralPlus.Web/Compilation/BrowserCodeHost.cs" Link="Compilation/BrowserCodeHost.cs" />
+    <!-- The browser's block compiler, so generated code runs as it does in the web app. -->
+    <Compile Include="$(GeneralPlusRoot)src/GeneralPlus.Web/Compilation/BrowserBlockCompiler.cs" Link="Compilation/BrowserBlockCompiler.cs" />
     <Content Include="$(GeneralPlusRoot)src/GeneralPlus.Web/wwwroot/js/compiled-code.js" Link="wwwroot/compiled-code.js" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
@@ -44,6 +44,7 @@
 
   <ItemGroup Label="Project references">
     <ProjectReference Include="$(GeneralPlusRoot)src/GeneralPlus.Core/GeneralPlus.Core.csproj" />
+    <ProjectReference Include="$(GeneralPlusRoot)src/GeneralPlus.Compilation.Wasm/GeneralPlus.Compilation.Wasm.csproj" />
     <ProjectReference Include="$(GeneralPlusRoot)src/GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
   </ItemGroup>
 

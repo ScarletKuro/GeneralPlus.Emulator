@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Core.Cpu.Compilation;
+using GeneralPlus.Compilation.Wasm;
 using Xunit;
 
-namespace GeneralPlus.Core.Tests;
+namespace GeneralPlus.Compilation.Tests;
 
 public sealed class WasmModuleBuilderTests
 {

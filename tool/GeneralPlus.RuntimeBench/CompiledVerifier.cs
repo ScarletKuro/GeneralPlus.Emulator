@@ -11,9 +11,9 @@ namespace GeneralPlus.RuntimeBench;
 internal static class CompiledVerifier
 {
     /// <summary>Returns the first differing frame and what differed, or null when all frames match.</summary>
-    public static string? Verify(BenchmarkWorkload workload, CompiledCodeHost compiledCode, int frames, out Gpl951xx compiled)
+    public static string? Verify(BenchmarkWorkload workload, BlockCompiler compiler, int frames, out Gpl951xx compiled)
     {
-        compiled = workload.CreateMachine(compiledCode);
+        compiled = workload.CreateMachine(compiler);
         Gpl951xx interpreted = workload.CreateMachine(null);
         for (int frame = 0; frame < frames; frame++)
         {

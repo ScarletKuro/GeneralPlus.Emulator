@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/GeneralPlus.Core/GeneralPlus.Core.csproj" />
+    <Project Path="src/GeneralPlus.Compilation.Wasm/GeneralPlus.Compilation.Wasm.csproj" />
     <Project Path="src/GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
     <Project Path="src/GeneralPlus.Diagnostics/GeneralPlus.Diagnostics.csproj" />
     <Project Path="src/GeneralPlus.Benchmarks/GeneralPlus.Benchmarks.csproj" />
@@ -9,6 +10,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj" />
+    <Project Path="tests/GeneralPlus.Compilation.Tests/GeneralPlus.Compilation.Tests.csproj" />
     <Project Path="tests/GeneralPlus.Diagnostics.Tests/GeneralPlus.Diagnostics.Tests.csproj" />
     <Project Path="tests/GeneralPlus.Tests/GeneralPlus.Tests.csproj" />
     <Project Path="tests/GeneralPlus.Desktop.Tests/GeneralPlus.Desktop.Tests.csproj" />

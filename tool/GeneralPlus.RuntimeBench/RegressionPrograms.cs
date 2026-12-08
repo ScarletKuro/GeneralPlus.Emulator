@@ -9,7 +9,7 @@ namespace GeneralPlus.RuntimeBench;
 /// Small boot-ROM programs for cases found in review, each run compiled and
 /// interpreted and compared after every frame (machine time, audio,
 /// checkpoint). Desktop tests cannot run generated code; these run under
-/// Node.js with the browser's host (--regressions).
+/// Node.js with the browser's block compiler (--regressions).
 /// </summary>
 internal static class RegressionPrograms
 {
@@ -56,13 +56,13 @@ internal static class RegressionPrograms
     ];
 
     /// <summary>Runs every program; returns 0 when all match, 2 at the first difference.</summary>
-    public static int Run(CompiledCodeHost host)
+    public static int Run(BlockCompiler compiler)
     {
         foreach ((string name, ushort[] program) in Programs)
         {
             Gpl951xx compiled = CreateMachine(program);
             Gpl951xx interpreted = CreateMachine(program);
-            compiled.Cpu.CompiledCode = host;
+            compiled.Cpu.BlockCompiler = compiler;
             for (int frame = 1; frame <= Frames; frame++)
             {
                 compiled.RunFrame();
@@ -78,7 +78,7 @@ internal static class RegressionPrograms
                 }
             }
             Console.WriteLine($"{name}: {Frames} frames match ({compiled.Cpu.CompiledBlocks} blocks compiled, {compiled.Cpu.UncompilableBlocks} not compilable, {compiled.Instructions} instructions)");
-            compiled.Cpu.CompiledCode = null;
+            compiled.Cpu.BlockCompiler = null;
         }
         return 0;
     }
