@@ -73,6 +73,14 @@
                         <span>Show performance</span>
                         <input type="checkbox" @bind="_showFps" @bind:after="SaveShowFps" />
                     </label>
+                    <div class="menu-divider"></div>
+                    <p class="menu-heading">Emulation</p>
+                    <label class="toggle-setting">
+                        <span>Compile game code</span>
+                        <input type="checkbox" checked="@(_compiledCode && _compiledCodeAvailable == true)"
+                               disabled="@(_compiledCodeAvailable != true)" @onchange="SetCompiledCode" />
+                    </label>
+                    <p class="setting-hint">@CompiledCodeHint</p>
                     @if (_client.Controls is not null)
                     {
                         <div class="menu-divider"></div>
@@ -171,6 +179,7 @@
     private const string ControlLayoutSetting = "controlLayout";
     private const string ControlOpacitySetting = "controlOpacity";
     private const string JoystickRepeatSetting = "joystickRepeat";
+    private const string CompiledCodeSetting = "compiledCode";
     private readonly EmulatorClient _client = new();
     private DeviceProfileCatalog? _catalog;
     private string? _message = "Starting the emulator…";
@@ -180,6 +189,16 @@
     private bool _fullscreenToolbarVisible;
     private bool _showFps;
     private bool _repeatJoystick = true;
+    private bool _compiledCode = true;
+    // Null until the worker has checked whether this browser can run compiled code.
+    private bool? _compiledCodeAvailable;
+
+    private string CompiledCodeHint => _compiledCodeAvailable switch
+    {
+        null => "Checking whether this browser can compile game code…",
+        false => "This browser cannot run compiled game code, so games are interpreted.",
+        true => "Runs games faster. Turn it off if a game behaves differently than expected.",
+    };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -191,6 +210,7 @@
         PageCallbacks.Host = _client;
         _showFps = PageBridge.LoadSetting(ShowFpsSetting) == "true";
         _repeatJoystick = PageBridge.LoadSetting(JoystickRepeatSetting) != "false";
+        _compiledCode = PageBridge.LoadSetting(CompiledCodeSetting) != "false";
         string? layout = PageBridge.LoadSetting(ControlLayoutSetting);
         _controlLayout = layout is "below" or "overlay" or "hidden" ? layout : "auto";
         if (int.TryParse(PageBridge.LoadSetting(ControlOpacitySetting), out int opacity))
@@ -203,8 +223,8 @@
             (string Name, string Json)[] profiles = await ProfileLoader.LoadAsync(Http);
             var catalog = DeviceProfileCatalog.Load(profiles);
             // The worker builds the same catalog from the same texts.
-            await PageBridge.Start("screen", profiles.Select(profile => profile.Name).ToArray(),
-                profiles.Select(profile => profile.Json).ToArray());
+            _compiledCodeAvailable = await PageBridge.Start("screen", profiles.Select(profile => profile.Name).ToArray(),
+                profiles.Select(profile => profile.Json).ToArray(), _compiledCode);
             PageBridge.SetJoystickRepeat(_repeatJoystick);
             _catalog = catalog;
             _message = "Ready when you are. Open a ROM to begin.";
@@ -217,6 +237,8 @@
         {
             _message = "The emulation worker could not start: " + exception.Message;
         }
+        // A worker that never started reports nothing: compiled code is not running.
+        _compiledCodeAvailable ??= false;
         StateHasChanged();
     }
 
@@ -306,6 +328,13 @@
     {
         PageBridge.StoreSetting(JoystickRepeatSetting, _repeatJoystick ? "true" : "false");
         PageBridge.SetJoystickRepeat(_repeatJoystick);
+    }
+
+    private void SetCompiledCode(ChangeEventArgs change)
+    {
+        _compiledCode = change.Value is true;
+        PageBridge.StoreSetting(CompiledCodeSetting, _compiledCode ? "true" : "false");
+        PageBridge.SetCompiledCode(_compiledCode);
     }
 
     private void OnClientChanged()

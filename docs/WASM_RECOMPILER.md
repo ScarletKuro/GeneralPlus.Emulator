@@ -4,7 +4,7 @@ The browser build runs frequently executed guest code as WebAssembly generated
 at run time, and keeps register accesses inside that code wherever the register
 declarations prove it exact. Desktop JIT and Native AOT interpret as before: the
 compiled path exists only where a block compiler is set, which only the
-browser worker does.
+browser worker does. Players can turn it off under Options, Emulation ("Compile game code"), also while a game runs; the option is grayed out where the browser cannot run generated code.
 
 Status: compilation of the common ALU, memory, jump and control-transfer forms,
 register accesses without exits, and loops kept inside generated code are

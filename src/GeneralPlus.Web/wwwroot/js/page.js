@@ -18,7 +18,7 @@ const heldButtonKeys = new Map();
 const pendingRequests = new Map();
 let lastRequest = 0;
 
-export async function start(canvasId, profileNames, profileTexts) {
+export async function start(canvasId, profileNames, profileTexts, compiledCode) {
     const runtime = await globalThis.getDotnetRuntime(0);
     const exports = await runtime.getAssemblyExports('GeneralPlus.Web.dll');
     callbacks = exports.GeneralPlus.Web.Interop.PageCallbacks;
@@ -28,7 +28,7 @@ export async function start(canvasId, profileNames, profileTexts) {
     const ready = new Promise((resolve, reject) => {
         worker.onmessage = event => {
             if (event.data.type === 'ready') {
-                resolve();
+                resolve(event.data.compiledCodeAvailable === true);
             } else if (event.data.type === 'failed') {
                 reject(new Error(event.data.message));
             }
@@ -39,8 +39,8 @@ export async function start(canvasId, profileNames, profileTexts) {
     // its fingerprinted file name; resolve it here.
     const dotnetUrl = import.meta.resolve(new URL('_framework/dotnet.js', document.baseURI).href);
     const canvas = document.getElementById(canvasId).transferControlToOffscreen();
-    worker.postMessage({ type: 'start', dotnetUrl, canvas, profileNames, profileTexts }, [canvas]);
-    await ready;
+    worker.postMessage({ type: 'start', dotnetUrl, canvas, profileNames, profileTexts, compiledCode }, [canvas]);
+    const compiledCodeAvailable = await ready;
     worker.onmessage = onWorkerMessage;
     try {
         await startAudio();
@@ -89,6 +89,7 @@ export async function start(canvasId, profileNames, profileTexts) {
             worker.postMessage({ type: 'save' });
         }
     });
+    return compiledCodeAvailable;
 }
 
 // The worklet plays what the worker sends it over a port of its own, so audio
@@ -309,6 +310,10 @@ export function setMuted(muted) {
             audio.resume();
         }
     }
+}
+
+export function setCompiledCode(enabled) {
+    worker.postMessage({ type: 'compiledCode', enabled });
 }
 
 export function save() {

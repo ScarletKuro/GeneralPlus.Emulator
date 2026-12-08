@@ -10,11 +10,13 @@ internal static partial class PageBridge
     public const string ModulePath = "../js/page.js";
 
     /// <summary>
-    /// Start the emulation worker with the canvas, the audio worklet and the
-    /// device profiles, and attach to keyboard and visibility events.
+    /// Start the emulation worker with the canvas, the audio worklet, the
+    /// device profiles and whether to use compiled code, and attach to
+    /// keyboard and visibility events. Returns whether this browser can run
+    /// compiled code.
     /// </summary>
     [JSImport("start", Module)]
-    public static partial Task Start(string canvasId, string[] profileNames, string[] profileTexts);
+    public static partial Task<bool> Start(string canvasId, string[] profileNames, string[] profileTexts, bool compiledCode);
 
     /// <summary>Open a ROM image in the worker; returns its status line or rejects with the reason.</summary>
     [JSImport("openGame", Module)]
@@ -39,6 +41,10 @@ internal static partial class PageBridge
 
     [JSImport("save", Module)]
     public static partial void Save();
+
+    /// <summary>Turn compiled code on or off in the worker, for the running game too.</summary>
+    [JSImport("setCompiledCode", Module)]
+    public static partial void SetCompiledCode(bool enabled);
 
     /// <summary>Start audio, which browsers only allow after a user gesture.</summary>
     [JSImport("resumeAudio", Module)]
