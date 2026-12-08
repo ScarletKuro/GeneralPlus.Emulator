@@ -71,7 +71,9 @@ public sealed partial class Gpl951xx
     /// </summary>
     private void MapDisplayRegisters(RegisterMap map)
     {
-        map.MapWrite(0x7050, (_, _, value) => WriteDisplayControl(value));
+        // The strobe commits the latch to the controller, whose state only
+        // rendering, checkpoints and diagnostics read.
+        map.MapQueuedWrite(0x7050, 0x705b, (_, _, value) => WriteDisplayControl(value));
         map.MapRead(0x705a, _ => InVerticalBlank ? (ushort)0x12 : (ushort)0);
     }
 }

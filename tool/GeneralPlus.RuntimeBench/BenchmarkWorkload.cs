@@ -68,7 +68,7 @@ internal sealed class BenchmarkWorkload
         {
             hash = (hash ^ pixel) * 1099511628211UL;
         }
-        return new BenchmarkResult($"{hash:x16}/{machine.Instructions}", machine.Cpu.CompiledBlocks, machine.Cpu.UncompilableBlocks);
+        return new BenchmarkResult($"{hash:x16}/{machine.Instructions}", machine.Cpu.CompiledBlocks, machine.Cpu.UncompilableBlocks, machine.Cpu.InterpretedAgainBlocks);
     }
 
     /// <summary>A fresh machine as the benchmark uses, with or without generated code.</summary>

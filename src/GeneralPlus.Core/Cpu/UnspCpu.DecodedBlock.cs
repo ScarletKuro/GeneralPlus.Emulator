@@ -49,5 +49,16 @@ public sealed partial class UnspCpu
 
         /// <summary>For a compiled block: each instruction's address, then the fall-through address.</summary>
         public uint[]? Addresses;
+
+        /// <summary>For a compiled block: the stable registers whose values C# supplies per call, by cache slot.</summary>
+        public uint[]? CachedRegisters;
+
+        /// <summary>Compiled runs so far, counted until the exit review, and their exits to C#.</summary>
+        public int CompiledRuns;
+
+        public int CompiledExits;
+
+        /// <summary>Instructions the generated code ran in those runs.</summary>
+        public long CompiledInstructions;
     }
 }

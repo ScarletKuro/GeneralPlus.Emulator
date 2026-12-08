@@ -49,13 +49,21 @@ public sealed partial class UnspCpu
         private readonly int _looped;
         private readonly int _stall0;
         private readonly int _stall1;
+        private readonly int _queue;
+        private readonly int _queueCount;
+        private readonly CpuBus _bus;
+        // Registers the block stores at fixed addresses: their reads are not cached.
+        private readonly HashSet<uint> _storedRegisters;
+        private readonly List<uint> _cached = [];
         private readonly ushort _usedRegisters;
         // Depth of the exit block from the current instruction; the loop back
         // to the block's start is always just inside it.
         private int _depth;
 
-        private BlockTranslator(DecodedInstruction[] instructions, uint[] addresses, WasmCode code)
+        private BlockTranslator(DecodedInstruction[] instructions, uint[] addresses, CpuBus bus, WasmCode code)
         {
+            _bus = bus;
+            _storedRegisters = StoredRegisters(instructions);
             _instructions = instructions;
             _addresses = addresses;
             _code = code;
@@ -82,6 +90,8 @@ public sealed partial class UnspCpu
             _looped = code.AddLocal(WasmValueType.I32);
             _stall0 = code.AddLocal(WasmValueType.I32);
             _stall1 = code.AddLocal(WasmValueType.I32);
+            _queue = code.AddLocal(WasmValueType.I32);
+            _queueCount = code.AddLocal(WasmValueType.I32);
         }
 
         // Translated instructions a block must start with to be worth compiling.
@@ -104,13 +114,32 @@ public sealed partial class UnspCpu
         }
 
         /// <summary>A module whose exported function runs the block; <paramref name="addresses"/> holds each instruction's address, then the fall-through address.</summary>
-        public static byte[] Translate(DecodedBlock block, uint[] addresses)
+        /// <remarks><paramref name="cachedRegisters"/> gets the stable registers whose values C# supplies per call, by slot.</remarks>
+        public static byte[] Translate(DecodedBlock block, uint[] addresses, CpuBus bus, out uint[] cachedRegisters)
         {
             var module = new WasmModuleBuilder();
             int type = module.AddType([WasmValueType.I32], [WasmValueType.I32]);
             WasmCode code = module.AddFunction(type, CompiledCodeHost.ExportName);
-            new BlockTranslator(block.Instructions, addresses, code).Emit();
+            var translator = new BlockTranslator(block.Instructions, addresses, bus, code);
+            translator.Emit();
+            cachedRegisters = [.. translator._cached];
             return module.ToArray();
+        }
+
+        private static HashSet<uint> StoredRegisters(DecodedInstruction[] instructions)
+        {
+            var stored = new HashSet<uint>();
+            foreach (ref readonly DecodedInstruction instruction in instructions.AsSpan())
+            {
+                ushort operation = (ushort)(instruction.Opcode >> 12);
+                bool store = instruction.Kind == BlockInstructionKind.AluStoreDirect16
+                    || (instruction.Kind == BlockInstructionKind.AluDirect16 && operation == 0xd);
+                if (store && instruction.Operand >= DirectRamLimit)
+                {
+                    stored.Add(instruction.Operand);
+                }
+            }
+            return stored;
         }
 
         private static bool CanTranslate(in DecodedInstruction instruction)
@@ -164,6 +193,10 @@ public sealed partial class UnspCpu
             _code.LocalSet(_stall0);
             Load(CompiledContext.Stall1);
             _code.LocalSet(_stall1);
+            Load(CompiledContext.Queue);
+            _code.LocalSet(_queue);
+            Load(CompiledContext.QueueCount);
+            _code.LocalSet(_queueCount);
             for (int register = 0; register < 16; register++)
             {
                 if (_registerLocals[register] >= 0)
@@ -201,6 +234,7 @@ public sealed partial class UnspCpu
             Store(CompiledContext.NextPc, _nextPc);
             Store(CompiledContext.LastCycles, _lastCycles);
             Store(CompiledContext.Looped, _looped);
+            Store(CompiledContext.QueueCount, _queueCount);
             for (int register = 0; register < 16; register++)
             {
                 if (_registerLocals[register] >= 0)
@@ -322,8 +356,10 @@ public sealed partial class UnspCpu
                     break;
                 case 0xd:
                     // Store: no flags, no register.
-                    _code.I32Const((int)constantAddress).LocalSet(_address);
-                    EmitDirectWrite(index, _left);
+                    if (EmitConstantWriteCheck(index, constantAddress, out CompiledRegisterAccess kind))
+                    {
+                        EmitConstantWriteStore(constantAddress, _left, kind);
+                    }
                     return;
                 default:
                     // Undefined operations change nothing.
@@ -412,10 +448,9 @@ public sealed partial class UnspCpu
         private void EmitDirectAlu(int index, ushort operation, int leftRegister, int target, uint address)
         {
             GetRegister(leftRegister, _left);
-            _code.I32Const((int)address).LocalSet(_address);
             if (operation != 0xd)
             {
-                EmitDirectRead(index, _right);
+                EmitConstantRead(index, address, _right);
             }
             EmitAlu(index, operation, target, address);
         }
@@ -440,10 +475,12 @@ public sealed partial class UnspCpu
             int rightRegister = (op >> 9) & 7;
             GetRegister(rightRegister, _right);
             GetRegister(op & 7, _left);
-            _code.I32Const((int)address).LocalSet(_address);
             if (operation == 0xd)
             {
-                EmitDirectWrite(index, _left);
+                if (EmitConstantWriteCheck(index, address, out CompiledRegisterAccess storeKind))
+                {
+                    EmitConstantWriteStore(address, _left, storeKind);
+                }
                 return;
             }
             if (operation is 0x4 or 0xc or 0x5 or 0x7 or 0xe or 0xf)
@@ -456,9 +493,8 @@ public sealed partial class UnspCpu
                 return;
             }
             // The write must be possible before the flags change.
-            if (!IsDirectWritable(address))
+            if (!EmitConstantWriteCheck(index, address, out CompiledRegisterAccess kind))
             {
-                ExitInterpret(index);
                 return;
             }
             bool flags = rightRegister != PcIndex;
@@ -503,7 +539,97 @@ public sealed partial class UnspCpu
                     UpdateNz();
                 }
             }
-            StoreRam(address, () => _code.LocalGet(_result));
+            EmitConstantWriteStore(address, _result, kind);
+        }
+
+        /// <summary>
+        /// A read of a fixed address: RAM, boot ROM and flash as any direct read;
+        /// a stable register from the per-call cache; anything else exits.
+        /// </summary>
+        private void EmitConstantRead(int index, uint address, int destination)
+        {
+            if (address < DirectRamLimit || address - BootRomStart < BootRomEnd - BootRomStart
+                || address - FlashWindowStart < FlashWindowEnd - FlashWindowStart)
+            {
+                _code.I32Const((int)address).LocalSet(_address);
+                EmitDirectRead(index, destination);
+                return;
+            }
+            bool stable = (_bus.CompiledAccess(address) & CompiledRegisterAccess.StableRead) != 0;
+            int slot = _cached.IndexOf(address);
+            if (!stable || _storedRegisters.Contains(address) || (slot < 0 && _cached.Count == CompiledContext.CacheSlots))
+            {
+                ExitInterpret(index);
+                return;
+            }
+            if (slot < 0)
+            {
+                slot = _cached.Count;
+                _cached.Add(address);
+            }
+            GateFastPaths(index);
+            Load(CompiledContext.Cache + (uint)(slot * 4));
+            _code.LocalSet(destination);
+        }
+
+        /// <summary>
+        /// The exits a write to a fixed address may need, emitted before the
+        /// instruction changes anything. False when it always exits.
+        /// </summary>
+        private bool EmitConstantWriteCheck(int index, uint address, out CompiledRegisterAccess kind)
+        {
+            kind = CompiledRegisterAccess.PlainStore;
+            if (address < DirectRamLimit)
+            {
+                return true;
+            }
+            CompiledRegisterAccess access = _bus.CompiledAccess(address);
+            kind = (access & CompiledRegisterAccess.PlainStore) != 0 ? CompiledRegisterAccess.PlainStore
+                : (access & CompiledRegisterAccess.QueuedWrite) != 0 ? CompiledRegisterAccess.QueuedWrite
+                : CompiledRegisterAccess.None;
+            if (kind == CompiledRegisterAccess.None)
+            {
+                ExitInterpret(index);
+                return false;
+            }
+            GateFastPaths(index);
+            if (kind == CompiledRegisterAccess.QueuedWrite)
+            {
+                // A full queue: C# applies it and runs the instruction itself.
+                _code.LocalGet(_queueCount).I32Const(CompiledContext.QueueCapacity).Op(WasmOp.I32GeU).If();
+                _depth++;
+                ExitInterpret(index);
+                _code.Op(WasmOp.End);
+                _depth--;
+            }
+            return true;
+        }
+
+        private void EmitConstantWriteStore(uint address, int source, CompiledRegisterAccess kind)
+        {
+            if (kind == CompiledRegisterAccess.QueuedWrite)
+            {
+                // Entry: address, old value, value, captured word; then the word is stored as usual.
+                uint capture = _bus.QueuedWriteCapture(address);
+                _code.LocalGet(_queue).LocalGet(_queueCount).I32Const(CompiledContext.QueueEntrySize).Op(WasmOp.I32Mul).Op(WasmOp.I32Add)
+                    .LocalTee(_temporary).I32Const((int)address).I32Store16();
+                _code.LocalGet(_temporary).LocalGet(_ram).I32Const((int)(address * 2)).Op(WasmOp.I32Add).I32Load16U().I32Store16(2);
+                _code.LocalGet(_temporary).LocalGet(source).I32Store16(4);
+                _code.LocalGet(_temporary).LocalGet(_ram).I32Const((int)(capture * 2)).Op(WasmOp.I32Add).I32Load16U().I32Store16(6);
+                _code.LocalGet(_queueCount).I32Const(1).Op(WasmOp.I32Add).LocalSet(_queueCount);
+            }
+            StoreRam(address, () => _code.LocalGet(source));
+        }
+
+        // Exits when diagnostics observe the bus, so they see the access.
+        private void GateFastPaths(int index)
+        {
+            Load(CompiledContext.FastPaths);
+            _code.Op(WasmOp.I32Eqz).If();
+            _depth++;
+            ExitInterpret(index);
+            _code.Op(WasmOp.End);
+            _depth--;
         }
 
         private void EmitIndirectAlu(int index, ushort op, ushort operation)
@@ -735,10 +861,6 @@ public sealed partial class UnspCpu
             WriteChecked(source);
         }
 
-        private static bool IsDirectWritable(uint address)
-        {
-            return address < DirectRamLimit;
-        }
 
         private void StoreRam(uint address, Action value)
         {

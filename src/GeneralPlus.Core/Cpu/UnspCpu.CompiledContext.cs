@@ -46,6 +46,17 @@ public sealed partial class UnspCpu
         public const uint LoopStall1 = 68;
         /// <summary>Set on exit: instructions of the iterations completed inside the call.</summary>
         public const uint Looped = 72;
-        public const int Size = 80;
+        /// <summary>1 when compiled code may access registers itself: no diagnostics observe the bus.</summary>
+        public const uint FastPaths = 76;
+        /// <summary>Address of the queued-write buffer: entries of address, old value, value and captured word (16 bits each).</summary>
+        public const uint Queue = 80;
+        /// <summary>Queued writes in the buffer, in and out; C# applies them after every call.</summary>
+        public const uint QueueCount = 84;
+        /// <summary>Values of the block's stable registers for this call, one 32-bit slot each.</summary>
+        public const uint Cache = 88;
+        public const int CacheSlots = 8;
+        public const int QueueCapacity = 512;
+        public const int QueueEntrySize = 8;
+        public const int Size = 128;
     }
 }

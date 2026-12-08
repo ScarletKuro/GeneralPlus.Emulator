@@ -43,7 +43,7 @@ if (options.Compiled || options.VerifyFrames > 0)
 if (options.VerifyFrames > 0)
 {
     string? difference = CompiledVerifier.Verify(workload, workload.CompiledCode!, options.VerifyFrames, out Gpl951xx machine);
-    Console.WriteLine($"compiled_blocks={machine.Cpu.CompiledBlocks} uncompilable_blocks={machine.Cpu.UncompilableBlocks}");
+    Console.WriteLine($"compiled_blocks={machine.Cpu.CompiledBlocks} uncompilable_blocks={machine.Cpu.UncompilableBlocks} interpreted_again={machine.Cpu.InterpretedAgainBlocks}");
     Console.WriteLine(difference is null
         ? $"verified {options.VerifyFrames} frames: compiled and interpreted execution match"
         : $"compiled execution differs at {difference}");
@@ -56,7 +56,7 @@ BenchmarkResult first = workload.Run(frames);
 Console.WriteLine($"state={first.State}");
 if (options.Compiled)
 {
-    Console.WriteLine($"compiled_blocks={first.CompiledBlocks} uncompilable_blocks={first.UncompilableBlocks}");
+    Console.WriteLine($"compiled_blocks={first.CompiledBlocks} uncompilable_blocks={first.UncompilableBlocks} interpreted_again={first.InterpretedAgainBlocks}");
 }
 var times = new List<double>();
 for (int run = 0; run < options.Runs; run++)

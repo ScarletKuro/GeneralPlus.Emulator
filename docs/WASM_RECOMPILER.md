@@ -1,178 +1,174 @@
-# WebAssembly recompiler and queued register writes (design)
+# WebAssembly recompiler
 
-Status: design, not implemented. The browser build interprets the u'nSP CPU with
-decoded blocks. This document describes how hot guest code would instead run as
-WebAssembly generated at run time, and how register accesses avoid leaving that
-code. Desktop JIT and Native AOT keep the interpreter.
+The browser build runs frequently executed guest code as WebAssembly generated
+at run time, and keeps register accesses inside that code wherever the register
+declarations prove it exact. Desktop JIT and Native AOT interpret as before: the
+compiled path exists only where a compiled-code host is set, which only the
+browser worker does.
+
+Status: compilation of the common ALU, memory and jump forms, register accesses
+without exits, and loops kept inside generated code are implemented. Calls,
+gotos, returns, pushes, pops and shifted operations are not yet translated (see
+[Limitations](#limitations-and-next-steps)).
 
 ## Why
 
-Measured on a phone (Snapdragon 695, Chrome), a display-bound game runs at about
-half speed: gameplay frames take 65 ms against a 33 ms budget (79 ms while the
-phone caps its fast cores without touch input). The emulation worker is
-saturated, never collects garbage, and spends 97% of its time in the emulator
-core; the frontend is not involved.
+A display-bound game ran at half speed on a phone (Snapdragon 695, Chrome):
+gameplay frames took 65 ms against a 33 ms budget, 79 ms while the phone capped
+its fast cores without touch input. Profiling on the device showed the emulation
+worker saturated, never collecting garbage, and spending 97% of its time in the
+emulator core: the frontend, the worker and rendering were not the problem.
 
-Under WebAssembly (Node.js, `scripts/compare-runtimes.ps1`) that workload spends
-about 69% of its time interpreting CPU instructions, 16.5% in the register
-access path and the rest in timers, interrupts and rendering. Nearly all of it is
-two loops: one streams pixels to the I80 LCD with three register accesses per
-pixel (53% of executed instructions), the other copies memory (41.5%).
+Under WebAssembly the workload spent about 69% of its time interpreting CPU
+instructions and 16.5% in the register access path. Interpreter tuning had
+already been taken far (decoded blocks, loop fast-forward, inline CPU state);
+nothing left in it could give the 2x the phone needed.
 
-Feasibility experiments (outside the repository) established:
+## Decisions and the alternatives measured
 
-| Question | Result |
-| --- | --- |
-| Can AOT-compiled C# call generated WebAssembly without JavaScript? | Yes, through the runtime's function table: 11 ns per call via a small C helper with `SuppressGCTransition` (40-58 ns through a C# unmanaged function pointer; a normal call is 5 ns) |
-| Can generated code use the CPU state and memory in place? | Yes: unmanaged and pinned memory, across garbage collections |
-| Calling back into C# from generated code | 82 ns per call; generated code must return instead |
-| Gain with both loops compiled by hand, register accesses still going through the bus | 1.65x (2902 to 1764 ms per 4 emulated seconds), exact |
+Every choice below was made after a prototype or measurement; the numbers are
+from Node.js unless noted.
 
-The last row shows the limit of compiling the CPU alone: with an exit for every
-register access the estimate falls to about 1.4x, while real time on the phone
-needs about 2x and a comfortable margin 2.4x. The design therefore also keeps
-register accesses inside compiled code wherever the existing register
-declarations prove it exact.
+| Question | Chosen | Rejected, and why |
+| --- | --- | --- |
+| How C# calls generated code | A small C function linked into the runtime (`compiled_code.c`, `NativeFileReference`) calls the function-table entry; C# reaches it with `[DllImport]` and `[SuppressGCTransition]`: 11 ns per call | A C# `delegate* unmanaged` to the table index: 40-58 ns, Mono's unmanaged-call path. A JavaScript call: 76 ns. A plain C# call costs 5 ns for comparison. |
+| How generated code reaches C# for an access it cannot do | It returns an exit reason; C# runs that one instruction and calls the code again: about 11 ns each way | Calling an `[UnmanagedCallersOnly]` C# method from generated code: 82 ns per call, and incompatible with `SuppressGCTransition`. |
+| What to compile | Decoded blocks, the units the interpreter already uses, with an entry at every instruction | Whole traces or functions: more machinery, and blocks already carry exact cycle and pipeline data. |
+| Loops | A block's own taken jump back to its start runs the block again inside the call, within bounds C# computes | Returning at every iteration: one call per loop pass made compiled code slower than the interpreter on short loops. |
+| Register accesses | Classified from the existing register declarations; stable reads cached per call, plain stores direct, LCD strobes batched within the call | Exiting at every access: a hand-specialized version of the hot loops reached only 1.65x with exits free, about 1.4x with their cost, because one loop makes three register accesses per pixel. Calling peripheral handlers directly from generated code: see the 82 ns above. |
+| Batched writes | Applied by C# as soon as the call returns, before anything else runs | A queue that persists across calls or edges: it would need flushing before interrupts, events, DMA, rendering and checkpoints, a second synchronization mechanism next to the scheduler. |
+| Optimizing the I/O path instead | Not as a solution | With the CPU still interpreted the I/O path is 16.5% of the time; delegates replaced by function pointers in the hottest handlers changed nothing measurable. |
+| Where the translator lives | In Core, as `UnspCpu` partial and nested types | A separate project: the translator needs the CPU's private decoded-block types, which `InternalsVisibleTo` cannot expose without making them internal API. |
+| Desktop and Native AOT | Interpreter only | The desktop JIT is already fast enough; a native backend would be a second compiler to maintain. |
+| Blocks that gain nothing | Reviewed after 256 compiled runs and interpreted again when exits and entry costs outweigh the compiled instructions | Compiling every eligible block: a title screen with calls and pushes in its hot blocks ran 33% slower compiled. |
 
-## Principles
+The hand-specialized experiment (both hot loops written in C# with the
+executor's exact semantics) also served as the target for generated code: Mono
+compiles C# through LLVM, so it shows what straightforward translation should
+reach.
 
-- Exact: compiled execution must leave the same machine state, audio and time as
-  instruction-by-instruction execution. The interpreter stays the reference.
-- One implementation of every instruction's meaning in the translator, and one of
-  every peripheral's behaviour in C#. No game-specific code, no addresses or
-  instruction patterns of particular firmware.
-- Generated code never calls managed code. It returns to C# with an exit reason.
-- Anything not supported falls back to the block interpreter, per block.
-- The browser integration is optional: a startup self-test decides whether
-  compiled execution is used at all.
-- Simple translation first: guest registers in WebAssembly locals, constant
-  register indices, direct memory access, native control flow, precomputed cycle
-  costs. No SSA, register allocation or optimization passes unless measurements
-  demand them.
+## How it works
 
-## Components
+### Components
 
 | Component | Location | Role |
 | --- | --- | --- |
-| WebAssembly writer | `src/GeneralPlus.Core/Cpu/Compilation/` | Encodes modules: types, imports, functions, instructions. Knows nothing about the emulator. |
-| Block translator | `src/GeneralPlus.Core/Cpu/Compilation/` (part of `UnspCpu`) | Translates a decoded block into one function, reusing the decoder's instruction forms, cycle costs and pipeline stalls. Needs the CPU's internal types, so it lives in Core. |
-| Compiled-code host | interface in Core, implementation in `src/GeneralPlus.Web/` | Installs a module and returns something callable; runs it. Absent on desktop. |
-| Browser host | `src/GeneralPlus.Web/` | JavaScript instantiates modules against the runtime's memory and adds their functions to its function table; a C helper linked into the runtime (`NativeFileReference`) makes the call. |
-
-### Runtime integration risk
+| WebAssembly writer | `src/GeneralPlus.Core/Cpu/Compilation/` (`WasmModuleBuilder`, `WasmCode`) | Encodes modules; knows nothing about the emulator. |
+| Compiled-code host | `CompiledCodeHost` (Core), `BrowserCodeHost` (Web) | Installs a module and runs its function. Absent on desktop. |
+| Browser integration | `src/GeneralPlus.Web/wwwroot/js/compiled-code.js`, `Compilation/compiled_code.c` | Instantiates modules against the runtime's memory and adds their function to its function table; the C helper calls it. |
+| Translator | `UnspCpu.BlockTranslator.cs` | Turns a decoded block into one function. |
+| Compiled execution | `UnspCpu.Compilation.cs` | Compiles blocks, runs them with the block executor's semantics, handles exits, queued writes and the review. |
+| Register classification | `CpuBus` virtual members, `MemoryBus.Compilation.cs`, `RegisterMap.MapQueuedWrite` | What compiled code may do with each register. |
 
 The runtime's function table and memory are internal to the .NET WebAssembly
-runtime (`getWasmIndirectFunctionTable`, `getMemory`); Mono's own jiterpreter uses
-them, but they are not public API. The experiments reached them by wrapping
-`WebAssembly.instantiate`. The browser host isolates this dependency, runs a
-self-test at startup (install a function, call it, check its result and a memory
-round trip), and disables compiled execution if anything fails. An SDK update can
-then make the emulator slower, never wrong.
+runtime (Mono's jiterpreter uses them; they are not public API).
+`compiled-code.js` reaches them by wrapping `WebAssembly.instantiate` before the
+runtime starts. `BrowserCodeHost.Create` self-tests the host (a function that
+reads and writes memory and returns a value) and returns null if anything fails,
+so an SDK change makes the emulator slower, never wrong.
 
-`SuppressGCTransition` is valid because generated code neither allocates nor
-calls managed code, and every call is bounded: compiled execution stops at the
-next peripheral edge at the latest.
+### Compilation
 
-## State and memory
+A block is compiled after 64 runs when it starts with at least three
+translatable instructions; blocks continue past their loops' jumps, so an
+untranslated instruction late in a block is often never reached and becomes an
+exit there. The module exports one function taking the address of a context
+block (`UnspCpu.CompiledContext`) and returning an exit code
+(`UnspCpu.CompiledExit`). Compiled code is dropped with its decoded block, so it
+is invalidated exactly where decoded blocks are (flash writes to sectors holding
+decoded code, configuration changes, resets, checkpoint loads).
 
-Generated code addresses guest state by fixed offsets:
+### Translation
 
-- CPU state: the `CpuState` struct held inline in `UnspCpu`, pinned for the
-  duration of a compiled call (the CPU object does not move while generated code
-  runs).
-- RAM, the boot ROM and the flash image: pinned arrays (or pinned-heap
-  allocations), passed as base addresses.
-- Machine time: `PendingCycles` and `EventCycleBudget` are mirrored into a small
-  pinned context block for the call and written back on return.
+- Guest registers live in WebAssembly locals, loaded on entry and stored once at
+  the end; SR keeps the interpreter's 32-bit arithmetic, including data-segment
+  carries above bit 15.
+- Flags follow the interpreter's formulas; a conditional jump tests the
+  interpreter's own condition table, folded into a 16-bit constant per jump.
+- A `br_table` at the start enters at any instruction index, so C# can resume
+  the function after handling an exit.
+- Each instruction adds its cycles after it completes, as the block executor
+  does, so machine time is exact at every exit. The first two instructions' entry
+  stalls come from the context block.
+- Memory accesses to RAM, the boot ROM and the flash window are direct. Any other
+  access exits before the instruction changes anything; pre-incremented pointers
+  are computed into temporaries and committed only once the access is known to be
+  direct.
+- Instruction addresses follow the calls, gotos and predicted returns the block
+  followed.
 
-## Compiled execution
+Translated forms: ALU with register, 6- and 16-bit immediate, direct, BP-offset
+and indirect operands (with post- and pre-increment and the data segment), the
+extended-register immediate form, data-segment moves and conditional jumps.
 
-A compiled function corresponds to a decoded block: the same boundaries, the same
-per-instruction cycles including stalls, the same rule that a block runs only when
-`PendingCycles + MaximumCycles < EventCycleBudget` and no interrupt is acceptable.
-It returns one of:
+### Running a compiled block
 
-| Exit | Meaning | C# then |
+`RunCompiledBlock` mirrors `ExecuteBlock`. It computes the entry stalls, pins the
+CPU state, RAM and flash for the call, fills the context block and calls the
+function. On an exit it runs the instruction with `ExecuteBlockInstruction`,
+applies the executor's checks after a bus access (budget, interrupts, clock
+change, stop) and calls the function again at the next index. The end of the
+block is settled exactly as the executor does it.
+
+A taken jump back to the block's start runs the block again inside the call when
+the run loop would do nothing in between: no pending interrupt, clock change or
+stop, the next run fits the cycle budget, and loop observation is off or muted
+for long enough. C# computes these bounds per call; the second and later
+iterations use the entry stalls of an emptied pipeline.
+
+### Register accesses without exits
+
+`CpuBus.CompiledAccess` classifies each register from its declarations
+(`RegisterTiming`, handlers, `MapQueuedWrite`):
+
+| Class | Declared property | Compiled handling |
 | --- | --- | --- |
-| End of block | Taken jump or fall-through; next program counter | Run-loop bookkeeping as after `ExecuteBlock`, then the next block |
-| Register access | The instruction index, address and value | Performs the access on the bus with the executor's exact timing and break checks, then resumes |
-| Unsupported | An instruction form the translator does not handle | The interpreter runs the rest of the block |
+| Stable read | No `ReadsCurrentTime`: no side effects, the value changes only at edges or register writes | C# evaluates it with `PeekStable` before each call into a cache slot; a call never crosses an edge. Registers the block also stores are not cached. |
+| Plain store | No handler and no write timing | Stored directly into the bus's register memory, which is the CPU's direct RAM array. |
+| Queued write | A handler declared with `MapQueuedWrite`: its effect depends only on the old and new value and a captured register, and changes nothing the CPU can read | The word is stored directly and (address, old value, value, captured word) appended to a queue; C# applies the entries in order through the same handler as soon as the call returns. A full queue exits. |
 
-Version 1 returns at every block end, as the interpreter does, so loop
-observation, muting and fast-forward behave unchanged. A later version may keep
-loops inside generated code when the bounds that make it exact can be computed in
-advance (cycle budget, loop-observation muting, no pending interrupt), as the
-feasibility experiment did by hand.
+The I80 LCD strobe at `0x7050` is the queued write in use: it commits the data
+latch at `0x705b` to the LCD controller, whose state only rendering, checkpoints
+and diagnostics read. While diagnostics or the loop recorder observe the bus
+(`CpuBus.Observed`), every register access exits, so they see each one.
 
-Compiled code is invalidated exactly where decoded blocks are: flash writes to
-sectors holding decoded code, configuration changes, resets and checkpoint loads.
+### The review
 
-## Register accesses without exits
-
-Register declarations (`RegisterTiming`, the edge-stable and time-independent
-tables in `Gpl951xx.Registers.cs`) already state what an access depends on. The
-translator uses them as follows; everything else exits.
-
-| Access | Declared property | Compiled handling |
-| --- | --- | --- |
-| Read of an edge-stable register | No side effects; contents change only at edges or register writes | The first read in a compiled call exits; C# evaluates the register and stores the value in a per-call cache. Later reads in the same call use the cache. The call ends before the next edge, and any register write that could change the value exits or clears the cache. |
-| Write of a time-independent register without a handler | Stores the value; nothing else | Direct store into the bus's register memory. |
-| Write of a register with a declared queued effect | The handler only changes peripheral state that the CPU cannot read and that affects no timing | Appended to a queue in the context block, with the values the handler needs captured at write time. |
-| Any other access, or any access while diagnostics or loop recording observe the bus | — | Exit. |
-
-### Queued effects
-
-A peripheral may declare a register write as queued when its effect is confined
-to state that nothing reads until a defined point. The first user is the I80 LCD:
-the strobe at `0x7050` commits the data latch at `0x705b` as a command or a pixel.
-The LCD controller's state is read only when a frame is rendered, a checkpoint is
-written or a diagnostic inspects it; the CPU's status register `0x705a` depends on
-display timing, not on controller state.
-
-This is bounded, synchronous batching, not a second synchronization mechanism:
-the queue never outlives one compiled call, a call never crosses a peripheral
-edge, and the queue is empty whenever C# runs anything else (event processing,
-interrupts, DMA, rendering, checkpoints, diagnostics).
-
-The queue entry holds the control value and the latch value captured at the
-strobe, so the deferred effect is exactly the immediate one. C# applies queued
-entries, in order, through the same method the interpreter calls, whenever a
-compiled call returns. Nothing can observe the controller between a write and
-that point, so ordering against other peripherals is preserved. The interpreter
-keeps applying the effect immediately.
-
-The declaration lives with the peripheral's register mapping, next to its
-handler, and names the captured registers, so the translator needs no knowledge
-of the LCD.
+After 256 compiled runs a block's exits and runs are weighed against the
+instructions its generated code ran: an exit costs about the saving on six
+compiled instructions and a run about the same. A block above that is
+interpreted again for good. Hot loops, which run thousands of compiled
+iterations per call, stay compiled; short blocks and blocks that keep reaching
+untranslated instructions go back to the executor.
 
 ## Verification
 
-- The existing `--step-check`, randomized block differential tests and bit-exact
-  ROM traces run with compiled execution enabled (under Node.js for WebAssembly).
-- A translator test per instruction form: random operands and state, one
-  instruction compiled against the interpreter.
-- Queued effects: tests that render, checkpoint and inspect the LCD in the middle
-  of streamed writes.
-- Speed: `scripts/compare-runtimes.ps1` and measurements on the phone, against the
-  targets below.
+Desktop tests cannot run generated code. `tool/GeneralPlus.RuntimeBench.Wasm`
+runs under Node.js with the browser's host: `--verify FRAMES` runs a compiled and
+an interpreted machine side by side and compares machine time, audio and the
+full checkpoint after every frame. It is run on every game image, from
+independent boot and from a gameplay save; the desktop ROM traces and the
+interpreter's own tests are unaffected by design and are checked as usual.
 
-## Phases and decisions
+## Results
 
-| Phase | Content | Decision after |
+| Display-bound game, 4 emulated seconds | Interpreted | Compiled |
 | --- | --- | --- |
-| 1 | WebAssembly writer, browser host with self-test and fallback, translation of the instruction forms of the measured hot loops, exits for every register access | Generated code within reach of the hand-specialized experiment (about 1.6x for the measured loops without exit costs); gains measured on several games, not only the display-bound one; the remaining register-access cost measured before phase 2 is designed in detail |
-| 2 | Edge-stable read cache, direct stores, queued LCD effects | 2x on the phone for the display-bound workload (target 2.4x) |
-| 3 | Remaining instruction forms by profile; loops kept inside generated code where exact | Coverage and gains on other games |
+| Gameplay, Node.js | 2762 ms | 1180 ms (2.3x) |
+| Title screen, Node.js | 2490 ms | 2526 ms (equal) |
+| Gameplay on the phone (Chrome) | 12-15 fps | 29-33 fps, full speed |
 
-If phase 1 generated code is far slower than the hand-specialized experiment, or
-the runtime integration proves unworkable, the project stops and the interpreter
-remains the only engine.
+Frames are exact against interpreted execution in every game verified.
 
-## Open questions
+## Limitations and next steps
 
-- Whether pinning the CPU object for each call costs measurably, or the state
-  should move to unmanaged memory.
-- Compilation latency and memory: compile a block after it has run a number of
-  times, and bound the number of installed modules.
-- How the queue size and the edge-stable cache interact with long compiled runs
-  once loops stay inside generated code.
+- Calls, gotos, returns, pushes, pops and shifted operations have no
+  translation. Blocks that reach them often are interpreted, which is why menus
+  and title screens gain nothing yet. They are the next forms to translate.
+- Each block returns to C# at its end; chaining compiled blocks to each other
+  inside generated code would remove the per-run cost that makes short blocks
+  not worth compiling.
+- Function-table entries of discarded blocks are not reused; games that rewrite
+  decoded flash code often would grow the table.
+- The runtime integration depends on internals of the .NET WebAssembly runtime;
+  the self-test turns a break into a fallback, not an error.
