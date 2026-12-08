@@ -70,6 +70,48 @@ internal static class RegressionPrograms
             0x0243,         // r1 += 3
             0xee50,         // jmp loop
         ], false),
+        // Both multiplies with operands of either sign: r1 and r2 only step
+        // by odd constants (r1 by 0x9357 with its sign flip), so they cycle
+        // through every value and the products never settle; feeding results
+        // back into the operands let an earlier version fall into a zero
+        // cycle. Extended register operations on R8-R15, including a
+        // compare, write R9, R10 and R3; products and R10 go to RAM.
+        ("multiplies and extended registers", [
+            0x9b09, 0x0300, // bp = 0x300
+            0x9309, 0x8421, // r1 = 0x8421
+            0x9509, 0x7ff3, // r2 = 0x7ff3
+            0x8309, 0x8000, // loop: r1 ^= 0x8000
+            0xf30a,         // R4:R3 = r1 * r2, signed
+            0xd6d5,         // [bp++] = r3
+            0xd8d5,         // [bp++] = r4
+            0xf20a,         // R4:R3 = r1 * r2, r1 unsigned
+            0xd6d5,         // [bp++] = r3
+            0xd8d5,         // [bp++] = r4
+            0xff80, 0x0302, // r9 += r2
+            0xff80, 0x8501, // r10 ^= r1
+            0xff80, 0x960a, // r3 = r10
+            0xff80, 0x4502, // cmp r10, r2
+            0xd6d5,         // [bp++] = r3
+            0xbb0d, 0x0fff, // bp &= 0x0fff
+            0x0309, 0x1357, // r1 += 0x1357
+            0x050a, 0x2469, // r2 += 0x2469
+            0xee58,         // jmp loop
+        ], false),
+        // A multiply as the last of a block's 32 instructions, its product
+        // read by the next block, which compiled code enters by chaining: the
+        // multiplier result stalls that read a second cycle.
+        ("multiply at the end of a block", [
+            0x9b09, 0x0300, // bp = 0x300
+            0x9309, 0x8421, // r1 = 0x8421
+            0x9509, 0x7ff3, // r2 = 0x7ff3
+            .. Enumerable.Repeat((ushort)0x4240, 31), // loop: cmp r1, 0 (31 times)
+            0xf30a,         // R4:R3 = r1 * r2, signed: the block's 32nd instruction
+            0xd8d5,         // [bp++] = r4: the next block reads the product at once
+            0xbb0d, 0x0fff, // bp &= 0x0fff
+            0x0309, 0x1357, // r1 += 0x1357
+            0x050a, 0x2469, // r2 += 0x2469
+            0xee68,         // jmp loop
+        ], false),
     ];
 
     /// <summary>Runs every program; returns 0 when all match, 2 at the first difference.</summary>

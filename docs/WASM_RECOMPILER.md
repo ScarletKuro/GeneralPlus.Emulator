@@ -106,8 +106,9 @@ block and queue are scratch memory owned by the compiler.
 Translated forms: ALU with register, 6- and 16-bit immediate, direct, BP-offset
 and indirect operands (with post- and pre-increment and the data segment), the
 extended-register immediate form, data-segment moves, conditional jumps, pushes
-and pops (except those popping SP), calls, gotos, returns and ALU operations on
-a shifted or rotated register. Stack accesses
+and pops (except those popping SP), calls, gotos, returns, ALU operations on
+a shifted or rotated register, both multiplies (R4:R3 = rA * rB, signed or
+unsigned by signed) and the extended register forms on R0-R15. Stack accesses
 outside direct RAM exit. A call or goto sets PC and SR's code segment as the
 interpreter does, clearing SR bits above 15. A return the block predicted checks
 the popped address and exits when it differs; an unpredicted return ends the
@@ -239,11 +240,11 @@ Frames are exact against interpreted execution in every game verified.
   Native AOT and WebAssembly are unaffected; which JIT decision causes it is
   not yet known.
 - Blocks that read stable registers are not chain targets.
-- Chaining paths that need a multiplier result across blocks, a one-instruction
-  block ending without a branch, or a block starting with a flushing
-  instruction do not occur in the verified games (`mul` exits to C#); they
-  follow the CPU's formulas but no check exercises them.
-- Signed multiplication, the remaining extended-register and control forms, and
-  pops of SP have no translation; blocks that reach them often are interpreted.
+- Chaining paths for a one-instruction block ending without a branch, or a
+  block starting with a flushing instruction, do not occur in the verified
+  games; they follow the CPU's formulas but no check exercises them. (A
+  multiplier result read across blocks has its own regression program.)
+- FR reads and pops of SP have no translation: no verified game reaches them
+  in compiled code.
 - The runtime integration depends on internals of the .NET WebAssembly runtime;
   the self-test turns a break into a fallback, not an error.

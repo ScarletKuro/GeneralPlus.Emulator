@@ -165,9 +165,11 @@ internal sealed partial class BlockTranslator
                 or BlockInstructionKind.AluImmediate16 or BlockInstructionKind.AluDirect16
                 or BlockInstructionKind.AluStoreDirect16 or BlockInstructionKind.AluIndirect
                 or BlockInstructionKind.AluDirect6 or BlockInstructionKind.Jump
-                or BlockInstructionKind.ExtendedImmediate6 => true,
-            // Data segment moves; FR reads and MUL stay interpreted.
-            BlockInstructionKind.ControlGroup0 => (op & 0xffc0) == 0xfe00 || (op & 0xf1f8) is 0xf020 or 0xf028,
+                or BlockInstructionKind.ExtendedImmediate6 or BlockInstructionKind.ExtendedRegister
+                or BlockInstructionKind.SignedMultiply => true,
+            // Data segment moves and the unsigned multiply; FR reads, which
+            // depend on the interrupt state, stay interpreted.
+            BlockInstructionKind.ControlGroup0 => IsDataSegmentMove(op) || (op & 0xf1f8) != 0xf030,
             BlockInstructionKind.Push or BlockInstructionKind.Call or BlockInstructionKind.Goto => true,
             // The decoder admits only general registers and operations without a store.
             BlockInstructionKind.Shifted => true,
@@ -196,6 +198,10 @@ internal sealed partial class BlockTranslator
             used |= instruction.Kind switch
             {
                 BlockInstructionKind.ExtendedImmediate6 => 1 << (((op >> 9) & 7) + 8),
+                BlockInstructionKind.ExtendedRegister => (1 << ExtendedTarget(op)) | (1 << (op & 15)),
+                // Multiplies write the product to R4:R3.
+                BlockInstructionKind.SignedMultiply => MultiplyRegisters(op),
+                BlockInstructionKind.ControlGroup0 when !IsDataSegmentMove(op) => MultiplyRegisters(op),
                 // push rA ... rA-count+1, pop rA+1 ... rA+count, through the stack pointer in the low bits
                 BlockInstructionKind.Push => (((1 << count) - 1) << (register - count + 1)) | (1 << (op & 7)),
                 BlockInstructionKind.Pop or BlockInstructionKind.Return => (((1 << count) - 1) << (register + 1)) | (1 << (op & 7)),
@@ -339,9 +345,23 @@ internal sealed partial class BlockTranslator
                 EmitAlu(index, operation, target, constantAddress: 0);
                 break;
             }
-            case BlockInstructionKind.ControlGroup0:
+            case BlockInstructionKind.ControlGroup0 when IsDataSegmentMove(op):
                 EmitDataSegmentMove(op);
                 break;
+            case BlockInstructionKind.ControlGroup0:
+                EmitMultiply(op, signedLeft: false);
+                break;
+            case BlockInstructionKind.SignedMultiply:
+                EmitMultiply(op, signedLeft: true);
+                break;
+            case BlockInstructionKind.ExtendedRegister:
+            {
+                int target = ExtendedTarget(op);
+                GetRegister(target, _left);
+                GetRegister(op & 15, _right);
+                EmitAlu(index, operation, target, constantAddress: 0);
+                break;
+            }
             case BlockInstructionKind.Jump:
                 EmitJump(index, op);
                 return;
