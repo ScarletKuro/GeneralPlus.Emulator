@@ -10,9 +10,9 @@ using GeneralPlus.Devices.Profiles;
 namespace GeneralPlus.RuntimeBench;
 
 /// <summary>
-/// The game image, optional save and board profiles embedded at build time,
-/// so the WebAssembly build needs no host file access. Each run builds a fresh
-/// machine as the desktop does: independent boot, profile applied, save resumed.
+/// A game image and optional save, with the board profiles embedded at build
+/// time. Each run builds a fresh machine as the desktop does: independent
+/// boot, profile applied, save resumed.
 /// </summary>
 internal sealed class BenchmarkWorkload
 {
@@ -33,13 +33,11 @@ internal sealed class BenchmarkWorkload
         Directory.CreateDirectory(_directory);
     }
 
-    /// <exception cref="InvalidOperationException">No game was embedded.</exception>
-    public static BenchmarkWorkload Load()
+    /// <param name="game">The game image.</param>
+    /// <param name="save">A save whose session each run resumes, or null to boot.</param>
+    public static BenchmarkWorkload Load(byte[] game, byte[]? save)
     {
         Assembly assembly = typeof(BenchmarkWorkload).Assembly;
-        byte[] game = Resource(assembly, "game.bin")
-            ?? throw new InvalidOperationException("No game embedded: build with -p:BenchmarkRom=PATH (and optionally -p:BenchmarkSave=PATH).");
-        byte[]? save = Resource(assembly, "game.sav");
         var profiles = assembly.GetManifestResourceNames()
             .Where(name => name.StartsWith("profile:", StringComparison.Ordinal))
             .Select(name => (name["profile:".Length..], Encoding.UTF8.GetString(Resource(assembly, name)!)))
@@ -97,7 +95,7 @@ internal sealed class BenchmarkWorkload
         _controls.ConfigureHardware(session.Machine);
         if (!session.RestoreSession())
         {
-            throw new InvalidDataException("The embedded save has no resumable session.");
+            throw new InvalidDataException("The save has no resumable session.");
         }
         _controls.ConfigureHardware(session.Machine);
         return session.Machine;

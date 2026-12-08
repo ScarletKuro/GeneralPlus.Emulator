@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using GeneralPlus.RuntimeBench;
 
-// Emulates the embedded game for a fixed number of emulated seconds per run,
+// Emulates a game for a fixed number of emulated seconds per run,
 // from a fresh machine each time, and prints the median host time. The same
 // program runs as a Native AOT console (GeneralPlus.RuntimeBench) and as
 // WebAssembly AOT under Node.js (GeneralPlus.RuntimeBench.Wasm), where
@@ -12,19 +12,17 @@ using GeneralPlus.RuntimeBench;
 var options = BenchmarkOptions.Parse(args);
 if (options is null)
 {
-    Console.Error.WriteLine("usage: [--seconds N] [--runs N] [--compiled]   (the game and save are embedded at build time)");
+    Console.Error.WriteLine(BenchmarkOptions.Usage);
     return 1;
 }
-BenchmarkWorkload workload;
-try
+byte[]? game = HostFiles.Read(options.Game);
+byte[]? save = options.Save is null ? null : HostFiles.Read(options.Save);
+if (game is null || (options.Save is not null && save is null))
 {
-    workload = BenchmarkWorkload.Load();
-}
-catch (InvalidOperationException exception)
-{
-    Console.Error.WriteLine(exception.Message);
+    Console.Error.WriteLine($"Cannot read {(game is null ? options.Game : options.Save)}.");
     return 1;
 }
+BenchmarkWorkload workload = BenchmarkWorkload.Load(game, save);
 
 if (options.Compiled)
 {

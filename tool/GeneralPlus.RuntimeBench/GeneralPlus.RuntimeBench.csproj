@@ -26,8 +26,6 @@
   </ItemGroup>
 
   <ItemGroup Label="Embedded resources">
-    <EmbeddedResource Include="$(BenchmarkRom)" LogicalName="game.bin" Condition="'$(BenchmarkRom)' != ''" />
-    <EmbeddedResource Include="$(BenchmarkSave)" LogicalName="game.sav" Condition="'$(BenchmarkSave)' != ''" />
     <EmbeddedResource Include="$(GeneralPlusRoot)profiles/*.json" LogicalName="profile:%(Filename)%(Extension)" />
   </ItemGroup>
 

@@ -1,4 +1,6 @@
-// Runs the published benchmark under Node.js: node main.mjs [--seconds N] [--runs N] [--compiled]
+// Runs the published benchmark under Node.js:
+//   node --experimental-wasm-exnref main.mjs --game GAME [--save SAVE] [--seconds N] [--runs N] [--compiled]
+import { existsSync, readFileSync } from 'node:fs';
 import { captureRuntime, compiledCode } from './compiled-code.js';
 import { dotnet } from './_framework/dotnet.js';
 
@@ -6,4 +8,6 @@ import { dotnet } from './_framework/dotnet.js';
 captureRuntime();
 const runtime = await dotnet.withApplicationArguments(...process.argv.slice(2)).create();
 runtime.setModuleImports('compiled-code', compiledCode);
+// .NET sees only an in-memory file system; game and save files come through Node.
+runtime.setModuleImports('host-files', { read: path => existsSync(path) ? new Uint8Array(readFileSync(path)) : null });
 process.exitCode = await runtime.runMain();

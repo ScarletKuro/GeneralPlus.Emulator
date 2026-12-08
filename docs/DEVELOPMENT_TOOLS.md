@@ -254,18 +254,23 @@ while explicit inlining of the flag updates was 9% faster under Native AOT only.
 Judge CPU and core changes on all three runtimes; WebAssembly comes first.
 
 `scripts/compare-runtimes.ps1` compares the working tree against a revision under
-WebAssembly AOT (run by Node.js) and Native AOT, on one game and optional save:
+WebAssembly AOT (run by Node.js) and Native AOT, on any number of games: `-Rom`
+with an optional `-Save` per ROM (an empty string for none), and every image
+below `-RomDirectory` from independent boot:
 
 ```powershell
 ./scripts/compare-runtimes.ps1 -Rom D:\Games\game.bin -Save D:\Saves\game.sav -Baseline HEAD~1
+./scripts/compare-runtimes.ps1 -RomDirectory D:\Games -Boot D:\Games\gpl951.bin -Runtime Wasm -Compiled
 ```
 
 `-Compiled` runs the WebAssembly benchmark with guest code compiled to WebAssembly,
 each build with its own translator, to measure recompiler changes.
 
 It publishes `tool/GeneralPlus.RuntimeBench` twice per runtime, once against each
-core, alternates the builds over three rounds and prints the median of the round
-medians, the change and whether both builds reach the same state. The WebAssembly
+core, then runs every game on both: the benchmark reads games and saves at run
+time. It alternates the builds over three rounds and prints, per game and
+runtime, the median of the round medians, the change and whether both builds
+reach the same state, and a total per runtime. The WebAssembly
 build uses the web app's AOT and `-O3` settings, so it measures the code browsers
 run; Node.js runs it within a few percent of desktop Chromium. A save resumed at a
 busy moment of play measures the CPU better than a title screen. Identical builds
@@ -273,17 +278,17 @@ differ by up to about 3% with `-Rounds 2 -Runs 3`; use the defaults or more roun
 for smaller effects, and check frontend changes in the browser with
 `scripts/run-web.ps1`.
 
-The benchmark can also be published and run by hand. The game and save are
-embedded at build time, as WebAssembly under Node.js has no host file access:
+The benchmark can also be published and run by hand; the WebAssembly build reads
+the game and save through Node.js:
 
 ```powershell
-dotnet publish tool/GeneralPlus.RuntimeBench.Wasm -c Release -p:BenchmarkRom=D:\Games\game.bin -p:BenchmarkSave=D:\Saves\game.sav --artifacts-path artifacts/runtimebench
+dotnet publish tool/GeneralPlus.RuntimeBench.Wasm -c Release --artifacts-path artifacts/runtimebench
 cd artifacts/runtimebench/publish/GeneralPlus.RuntimeBench.Wasm/release/wwwroot
-node --experimental-wasm-exnref main.mjs --seconds 4 --runs 5
+node --experimental-wasm-exnref main.mjs --game D:\Games\game.bin --save D:\Saves\game.sav --seconds 4 --runs 5
 ```
 
-`tool/GeneralPlus.RuntimeBench` takes the same properties with `-r win-x64` (or the
-host's runtime identifier) for Native AOT. The WebAssembly build also accepts
+`tool/GeneralPlus.RuntimeBench` is published with `-r win-x64` (or the host's
+runtime identifier) for Native AOT and takes the same options. The WebAssembly build also accepts
 `--compiled`, to time guest code compiled to WebAssembly. Checking compiled
 against interpreted execution is `scripts/check-compiled.ps1`'s job (see
 Verification). Compare variants as separate builds,

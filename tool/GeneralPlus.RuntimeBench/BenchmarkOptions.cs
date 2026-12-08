@@ -4,14 +4,19 @@ using System.Globalization;
 namespace GeneralPlus.RuntimeBench;
 
 /// <summary>
-/// Command-line options: emulated seconds per run, the number of timed runs,
-/// and whether to run guest code compiled (WebAssembly build only).
+/// Command-line options: the game and optional save, emulated seconds per
+/// run, the number of timed runs, and whether to run guest code compiled
+/// (WebAssembly build only).
 /// </summary>
-internal sealed record BenchmarkOptions(int Seconds, int Runs, bool Compiled)
+internal sealed record BenchmarkOptions(string Game, string? Save, int Seconds, int Runs, bool Compiled)
 {
-    /// <summary>Parses <c>--seconds N</c>, <c>--runs N</c> and <c>--compiled</c>; returns null for anything else.</summary>
+    public const string Usage = "usage: --game PATH [--save PATH] [--seconds N] [--runs N] [--compiled]";
+
+    /// <summary>Parses the arguments; returns null for anything else or without <c>--game</c>.</summary>
     public static BenchmarkOptions? Parse(string[] args)
     {
+        string? game = null;
+        string? save = null;
         int seconds = 4;
         int runs = 5;
         bool compiled = false;
@@ -22,25 +27,35 @@ internal sealed record BenchmarkOptions(int Seconds, int Runs, bool Compiled)
                 compiled = true;
                 continue;
             }
-            if (index + 1 >= args.Length
-                || !int.TryParse(args[index + 1], NumberStyles.None, CultureInfo.InvariantCulture, out int value)
-                || value < 1)
+            if (index + 1 >= args.Length)
             {
                 return null;
             }
+            string value = args[index + 1];
             switch (args[index])
             {
-                case "--seconds":
-                    seconds = value;
+                case "--game":
+                    game = value;
                     break;
-                case "--runs":
-                    runs = value;
+                case "--save":
+                    save = value;
+                    break;
+                case "--seconds" when TryParseCount(value, out int parsed):
+                    seconds = parsed;
+                    break;
+                case "--runs" when TryParseCount(value, out int parsed):
+                    runs = parsed;
                     break;
                 default:
                     return null;
             }
             index++;
         }
-        return new BenchmarkOptions(seconds, runs, compiled);
+        return game is null ? null : new BenchmarkOptions(game, save, seconds, runs, compiled);
+    }
+
+    private static bool TryParseCount(string text, out int value)
+    {
+        return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out value) && value >= 1;
     }
 }
