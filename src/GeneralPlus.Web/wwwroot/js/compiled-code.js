@@ -11,6 +11,8 @@
 
 let memory = null;
 let table = null;
+// Table slots of released functions, reused before the table grows.
+const free = [];
 
 export function captureRuntime() {
     const keep = (imports, result) => {
@@ -39,8 +41,13 @@ export const compiledCode = {
     isAvailable: () => table !== null && memory !== null,
     install: bytes => {
         const instance = new WebAssembly.Instance(new WebAssembly.Module(bytes), { env: { memory } });
-        const index = table.grow(1);
+        const index = free.length > 0 ? free.pop() : table.grow(1);
         table.set(index, instance.exports.run);
         return index;
+    },
+    // Drops the table's reference, so the module can be collected, and keeps the slot for reuse.
+    release: index => {
+        table.set(index, null);
+        free.push(index);
     },
 };

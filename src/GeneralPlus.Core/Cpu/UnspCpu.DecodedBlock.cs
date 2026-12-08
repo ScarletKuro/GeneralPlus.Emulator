@@ -60,5 +60,11 @@ public sealed partial class UnspCpu
 
         /// <summary>Instructions the generated code ran in those runs.</summary>
         public long CompiledInstructions;
+
+        /// <summary>Interpreted runs left before a block that failed a review is reviewed again.</summary>
+        public int Resting;
+
+        /// <summary>Reviews the block failed: each makes the next rest twice as long.</summary>
+        public int FailedReviews;
     }
 }

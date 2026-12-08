@@ -59,7 +59,7 @@ internal sealed class WorkerEmulator
     public async Task<string> OpenAsync(byte[] rom)
     {
         await SaveAsync();
-        _session = null;
+        RetireSession();
         Start(await BrowserSession.OpenAsync(rom, _catalog), rom);
         return StartStatus();
     }
@@ -93,8 +93,19 @@ internal sealed class WorkerEmulator
         WorkerBridge.PostSaveFile(container, name + ".sav");
     }
 
+    /// <summary>Releases the generated code of the running game's machine, which is being replaced.</summary>
+    private void RetireSession()
+    {
+        if (_session is not null)
+        {
+            _session.Machine.Cpu.CompiledCode = null;
+            _session = null;
+        }
+    }
+
     private void Start(BrowserSession session, byte[] rom)
     {
+        RetireSession();
         session.Machine.Cpu.CompiledCode = _compiledCode;
         _session = session;
         _rom = rom;

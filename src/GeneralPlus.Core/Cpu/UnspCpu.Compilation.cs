@@ -17,36 +17,37 @@ public sealed partial class UnspCpu
     private const int CompileThreshold = 64;
     // Compiled runs after which a block's exits are reviewed.
     private const int ExitReviewRuns = 256;
+    // Interpreted runs a block rests after a review it failed, doubling with each further failure.
+    private const int RestRuns = 4096;
+    private const int MaximumRestShift = 8;
 
     private CompiledCodeHost? _compiledCode;
-    private unsafe byte* _compiledContext;
-    private unsafe byte* _compiledQueue;
+    // Blocks holding an installed function, released when they are discarded.
+    private readonly HashSet<DecodedBlock> _compiledBlocks = [];
 
     /// <summary>Runs blocks as generated WebAssembly when set; null interprets everything.</summary>
-    /// <remarks>Set it only to a host whose self-test passed. Changing it discards decoded blocks.</remarks>
-    public unsafe CompiledCodeHost? CompiledCode
+    /// <remarks>
+    /// Set it only to a host whose self-test passed. Changing it releases the
+    /// functions this CPU installed and discards decoded blocks; clear it when
+    /// the CPU is no longer used, so its functions are released.
+    /// </remarks>
+    public CompiledCodeHost? CompiledCode
     {
         get => _compiledCode;
         set
         {
-            _compiledCode = value;
-            if (value is not null && _compiledContext == null)
-            {
-                // Never freed: one small block for the CPU's lifetime, at a fixed address.
-                _compiledContext = (byte*)NativeMemory.AllocZeroed(CompiledContext.Size);
-                _compiledQueue = (byte*)NativeMemory.AllocZeroed(CompiledContext.QueueCapacity * CompiledContext.QueueEntrySize);
-            }
             InvalidateDecodedBlocks();
+            _compiledCode = value;
         }
     }
 
     /// <summary>Blocks compiled to WebAssembly so far.</summary>
     public int CompiledBlocks { get; private set; }
 
-    /// <summary>Blocks that ran often enough to compile but have instructions without a translation.</summary>
+    /// <summary>Blocks that ran often enough to compile but whose first instructions have no translation.</summary>
     public int UncompilableBlocks { get; private set; }
 
-    /// <summary>Compiled blocks returned to the interpreter because they left their generated code on most runs.</summary>
+    /// <summary>Reviews that sent a compiled block back to the interpreter for a while, as it gained too little.</summary>
     public int InterpretedAgainBlocks { get; private set; }
 
     /// <summary>Whether <paramref name="block"/> runs compiled now, compiling it once it has run often enough.</summary>
@@ -64,6 +65,12 @@ public sealed partial class UnspCpu
             {
                 return false;
             }
+        }
+        if (block.Resting > 0)
+        {
+            // Interpreted after a failed review; reviewed again once the rest ends.
+            block.Resting--;
+            return false;
         }
         // Compiled code reads RAM and stores to it directly.
         return _directRam is not null && DirectRamWrites;
@@ -85,6 +92,7 @@ public sealed partial class UnspCpu
             block.Addresses = addresses;
             block.CachedRegisters = cachedRegisters;
             block.Compiled = _compiledCode!.Install(module);
+            _compiledBlocks.Add(block);
             CompiledBlocks++;
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
@@ -92,6 +100,27 @@ public sealed partial class UnspCpu
             block.Compiled = DecodedBlock.Uncompilable;
             UncompilableBlocks++;
         }
+    }
+
+    /// <summary>Releases the function of a block that is being discarded.</summary>
+    private void ReleaseCompiled(DecodedBlock block)
+    {
+        if (block.Compiled >= 0 && _compiledBlocks.Remove(block))
+        {
+            _compiledCode!.Release(block.Compiled);
+            block.Compiled = DecodedBlock.NotCompiled;
+        }
+    }
+
+    /// <summary>Releases the functions of every compiled block, before the decoded blocks are discarded.</summary>
+    private void ReleaseAllCompiled()
+    {
+        foreach (DecodedBlock block in _compiledBlocks)
+        {
+            _compiledCode!.Release(block.Compiled);
+            block.Compiled = DecodedBlock.NotCompiled;
+        }
+        _compiledBlocks.Clear();
     }
 
     /// <summary>
@@ -155,7 +184,8 @@ public sealed partial class UnspCpu
         // After the block's own taken jump, which empties the pipeline.
         int loopStall0 = Stalls(in first, 0, 0);
         int loopStall1 = instructions.Length > 1 ? Stalls(in instructions[1], first.Hazards, 0) : 0;
-        byte* context = _compiledContext;
+        byte* context = _compiledCode!.Scratch(CompiledContext.Size + CompiledContext.QueueCapacity * CompiledContext.QueueEntrySize);
+        byte* queue = context + CompiledContext.Size;
         *(int*)(context + CompiledContext.LoopStall0) = loopStall0;
         *(int*)(context + CompiledContext.LoopStall1) = loopStall1;
         int index = 0;
@@ -171,7 +201,7 @@ public sealed partial class UnspCpu
             *(int*)(context + CompiledContext.Ram) = (int)(nint)ram;
             *(int*)(context + CompiledContext.Flash) = (int)(nint)flash;
             *(int*)(context + CompiledContext.FlashMask) = (int)_directFlashMask;
-            *(int*)(context + CompiledContext.Queue) = (int)(nint)_compiledQueue;
+            *(int*)(context + CompiledContext.Queue) = (int)(nint)queue;
             *(int*)(context + CompiledContext.QueueCount) = 0;
             bool fastPaths = !_bus.Observed;
             *(int*)(context + CompiledContext.FastPaths) = fastPaths ? 1 : 0;
@@ -192,7 +222,7 @@ public sealed partial class UnspCpu
                     }
                 }
                 var exit = (CompiledExit)_compiledCode!.Run(block.Compiled, (nint)context);
-                ApplyQueuedWrites(context);
+                ApplyQueuedWrites(context, queue);
                 PendingCycles = *(long*)(context + CompiledContext.Pending);
                 index = *(int*)(context + CompiledContext.ExitIndex);
                 cycles = *(int*)(context + CompiledContext.LastCycles);
@@ -273,8 +303,8 @@ public sealed partial class UnspCpu
     /// in it, is slower than the block executor: an exit costs two calls and
     /// the instruction run here, about the saving on six compiled instructions,
     /// and each compiled run has a fixed cost. After a number of runs such a
-    /// block is interpreted again for good, so compiled execution is not
-    /// slower where the translator covers too little.
+    /// block is interpreted for a while, longer after each failed review, and
+    /// then reviewed again: loop lengths and paths change as a game moves on.
     /// </summary>
     private void ReviewExits(DecodedBlock block, int exits, int executed)
     {
@@ -284,26 +314,34 @@ public sealed partial class UnspCpu
         }
         block.CompiledExits += exits;
         block.CompiledInstructions += executed - exits;
-        if (++block.CompiledRuns == ExitReviewRuns
-            && block.CompiledExits * 6L + ExitReviewRuns * 6L > block.CompiledInstructions)
+        if (++block.CompiledRuns < ExitReviewRuns)
         {
-            block.Compiled = DecodedBlock.Uncompilable;
+            return;
+        }
+        if (block.CompiledExits * 6L + ExitReviewRuns * 6L > block.CompiledInstructions)
+        {
+            block.Resting = RestRuns << Math.Min(block.FailedReviews, MaximumRestShift);
+            block.FailedReviews++;
             InterpretedAgainBlocks++;
         }
+        // Counted afresh for the next review, after the rest.
+        block.CompiledRuns = block.FailedReviews > 0 && block.Resting > 0 ? 0 : ExitReviewRuns;
+        block.CompiledExits = 0;
+        block.CompiledInstructions = 0;
     }
 
     /// <summary>
     /// Runs the effects of the writes the call queued, in order, before
     /// anything else can observe the peripherals they change.
     /// </summary>
-    private unsafe void ApplyQueuedWrites(byte* context)
+    private unsafe void ApplyQueuedWrites(byte* context, byte* queue)
     {
         int count = *(int*)(context + CompiledContext.QueueCount);
         if (count == 0)
         {
             return;
         }
-        ushort* entry = (ushort*)_compiledQueue;
+        ushort* entry = (ushort*)queue;
         for (int index = 0; index < count; index++, entry += CompiledContext.QueueEntrySize / 2)
         {
             _bus.ApplyQueuedWrite(entry[0], entry[1], entry[2], entry[3]);

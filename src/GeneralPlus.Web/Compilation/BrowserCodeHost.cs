@@ -49,6 +49,11 @@ internal sealed partial class BrowserCodeHost : CompiledCodeHost
         return InstallModule(module);
     }
 
+    public override void Release(int function)
+    {
+        ReleaseFunction(function);
+    }
+
     public override int Run(int function, nint context)
     {
         return RunFunction(function, (int)context);
@@ -59,6 +64,9 @@ internal sealed partial class BrowserCodeHost : CompiledCodeHost
 
     [JSImport("install", Module)]
     private static partial int InstallModule(byte[] module);
+
+    [JSImport("release", Module)]
+    private static partial void ReleaseFunction(int function);
 
     // Generated code neither allocates nor calls managed code.
     [DllImport("compiled_code", EntryPoint = "gp_compiled_run")]

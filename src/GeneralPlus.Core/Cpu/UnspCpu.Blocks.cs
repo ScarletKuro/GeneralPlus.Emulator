@@ -83,6 +83,7 @@ public sealed partial class UnspCpu
     /// </remarks>
     internal void InvalidateDecodedBlocks()
     {
+        ReleaseAllCompiled();
         Array.Clear(_blockCache);
         Array.Clear(_olderBlocks);
         Array.Clear(_decodedFlashSectors);
@@ -152,6 +153,11 @@ public sealed partial class UnspCpu
         DecodedBlock? block = _olderBlocks[set];
         if (block is null || block.Start != pc)
         {
+            // The older block of the set is discarded.
+            if (block is { Compiled: >= 0 })
+            {
+                ReleaseCompiled(block);
+            }
             block = DecodeBlock(pc);
         }
         _olderBlocks[set] = recent;

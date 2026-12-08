@@ -8,7 +8,7 @@ public sealed partial class UnspCpu
     /// where state and memory are, where to start, and how it stopped.
     /// Addresses are 32-bit: compiled code runs only under WebAssembly.
     /// </summary>
-    private static class CompiledContext
+    internal static class CompiledContext
     {
         /// <summary>Address of the CPU state; the registers come first.</summary>
         public const uint State = 0;

@@ -22,9 +22,32 @@ public abstract class CompiledCodeHost
     /// <summary>Installs a module and returns a handle for <see cref="Run"/>.</summary>
     public abstract int Install(byte[] module);
 
+    /// <summary>Releases an installed function: its handle may be reused by a later <see cref="Install"/>.</summary>
+    public abstract void Release(int function);
+
     /// <summary>Runs an installed function on the context block at <paramref name="context"/>; returns its exit code.</summary>
     /// <remarks>Generated code neither allocates nor calls managed code, and every call is bounded.</remarks>
     public abstract int Run(int function, nint context);
+
+    private unsafe byte* _scratch;
+    private int _scratchSize;
+
+    /// <summary>
+    /// Fixed-address scratch memory for the context block and queue of
+    /// compiled calls, owned by the host for its lifetime. CPUs sharing a host
+    /// share it: each compiled call sets up everything it reads, and calls run
+    /// one at a time.
+    /// </summary>
+    internal unsafe byte* Scratch(int size)
+    {
+        if (size > _scratchSize)
+        {
+            NativeMemory.Free(_scratch);
+            _scratch = (byte*)NativeMemory.AllocZeroed((nuint)size);
+            _scratchSize = size;
+        }
+        return _scratch;
+    }
 
     /// <summary>
     /// Whether installing and running generated code works: a function that
@@ -45,6 +68,7 @@ public abstract class CompiledCodeHost
         {
             int function = Install(module.ToArray());
             int result = Run(function, pin.AddrOfPinnedObject());
+            Release(function);
             return result == (0x1234 ^ 0x5a5a) && context[1] == 0x1235;
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)

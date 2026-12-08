@@ -4,7 +4,7 @@ namespace GeneralPlus.Core.Cpu;
 public sealed partial class UnspCpu
 {
     /// <summary>Why a compiled block returned.</summary>
-    private enum CompiledExit
+    internal enum CompiledExit
     {
         /// <summary>It ran to the end of the block.</summary>
         Completed = 0,

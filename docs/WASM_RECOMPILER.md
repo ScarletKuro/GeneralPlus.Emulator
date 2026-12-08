@@ -40,7 +40,7 @@ from Node.js unless noted.
 | Optimizing the I/O path instead | Not as a solution | With the CPU still interpreted the I/O path is 16.5% of the time; delegates replaced by function pointers in the hottest handlers changed nothing measurable. |
 | Where the translator lives | In Core, as `UnspCpu` partial and nested types | A separate project: the translator needs the CPU's private decoded-block types, which `InternalsVisibleTo` cannot expose without making them internal API. |
 | Desktop and Native AOT | Interpreter only | The desktop JIT is already fast enough; a native backend would be a second compiler to maintain. |
-| Blocks that gain nothing | Reviewed after 256 compiled runs and interpreted again when exits and entry costs outweigh the compiled instructions | Compiling every eligible block: a title screen with calls and pushes in its hot blocks ran 33% slower compiled. |
+| Blocks that gain nothing | Reviewed after 256 compiled runs and interpreted for a while when exits and entry costs outweigh the compiled instructions, then reviewed again | Compiling every eligible block: a title screen with calls and pushes in its hot blocks ran 33% slower compiled. Rejecting for good: loop lengths change between startup and play, so an early verdict can remove the speedup. |
 
 The hand-specialized experiment (both hot loops written in C# with the
 executor's exact semantics) also served as the target for generated code: Mono
@@ -76,7 +76,11 @@ exit there. The module exports one function taking the address of a context
 block (`UnspCpu.CompiledContext`) and returning an exit code
 (`UnspCpu.CompiledExit`). Compiled code is dropped with its decoded block, so it
 is invalidated exactly where decoded blocks are (flash writes to sectors holding
-decoded code, configuration changes, resets, checkpoint loads).
+decoded code, configuration changes, resets, checkpoint loads). Its function is
+released then (`CompiledCodeHost.Release`) and the table slot reused, also when
+a block is evicted from the block cache or the CPU's host is cleared, which the
+browser worker does when another game or save replaces the session. The context
+block and queue are scratch memory owned by the host.
 
 ### Translation
 
@@ -137,13 +141,19 @@ and diagnostics read. While diagnostics or the loop recorder observe the bus
 After 256 compiled runs a block's exits and runs are weighed against the
 instructions its generated code ran: an exit costs about the saving on six
 compiled instructions and a run about the same. A block above that is
-interpreted again for good. Hot loops, which run thousands of compiled
-iterations per call, stay compiled; short blocks and blocks that keep reaching
-untranslated instructions go back to the executor.
+interpreted for 4096 runs, twice as long after each further failure, and then
+reviewed again, since loop lengths and paths change as a game moves on. Hot
+loops, which run thousands of compiled iterations per call, stay compiled;
+short blocks and blocks that keep reaching untranslated instructions mostly run
+in the executor. Blocks are marked not compilable only when their first
+instructions have no translation.
 
 ## Verification
 
-Desktop tests cannot run generated code. `tool/GeneralPlus.RuntimeBench.Wasm`
+Desktop tests cannot run generated code; `CompiledExecutionTests` cover the C#
+side with a host whose functions exit at once, so every instruction runs through
+the compiled path's exit handling, and check function release and the review.
+`tool/GeneralPlus.RuntimeBench.Wasm`
 runs under Node.js with the browser's host: `--verify FRAMES` runs a compiled and
 an interpreted machine side by side and compares machine time, audio and the
 full checkpoint after every frame. It is run on every game image, from
@@ -168,7 +178,5 @@ Frames are exact against interpreted execution in every game verified.
 - Each block returns to C# at its end; chaining compiled blocks to each other
   inside generated code would remove the per-run cost that makes short blocks
   not worth compiling.
-- Function-table entries of discarded blocks are not reused; games that rewrite
-  decoded flash code often would grow the table.
 - The runtime integration depends on internals of the .NET WebAssembly runtime;
   the self-test turns a break into a fallback, not an error.

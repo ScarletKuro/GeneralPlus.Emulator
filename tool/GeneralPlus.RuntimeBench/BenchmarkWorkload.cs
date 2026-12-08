@@ -59,6 +59,8 @@ internal sealed class BenchmarkWorkload
         {
             machine.RunFrame();
         }
+        // Releases the generated code the machine installed.
+        machine.Cpu.CompiledCode = null;
         ulong hash = 14695981039346656037UL;
         foreach (ushort word in machine.Bus.Memory)
         {
