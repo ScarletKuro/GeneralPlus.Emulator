@@ -211,6 +211,9 @@ public sealed partial class UnspCpu
         fixed (ushort* ram = _directRam)
         fixed (byte* flash = _directFlash)
         {
+            // Addresses are stored in 32 bits, exact only on 32-bit hosts such as
+            // WebAssembly. A compiler for a 64-bit host needs 8-byte address slots
+            // in CompiledContext; these casts would silently truncate.
             *(int*)(context + CompiledContext.State) = (int)(nint)statePointer;
             *(int*)(context + CompiledContext.Ram) = (int)(nint)ram;
             *(int*)(context + CompiledContext.Flash) = (int)(nint)flash;
