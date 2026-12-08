@@ -281,9 +281,9 @@ node --experimental-wasm-exnref main.mjs --seconds 4 --runs 5
 
 `tool/GeneralPlus.RuntimeBench` takes the same properties with `-r win-x64` (or the
 host's runtime identifier) for Native AOT. The WebAssembly build also accepts
-`--compiled`, to time guest code compiled to WebAssembly, and `--verify FRAMES`, to
-compare compiled with interpreted execution frame by frame; run the verification
-after any change to the translator. Compare variants as separate builds,
+`--compiled`, to time guest code compiled to WebAssembly. Checking compiled
+against interpreted execution is `scripts/check-compiled.ps1`'s job (see
+Verification). Compare variants as separate builds,
 as the script does with a worktree: switching files in one tree between runs has
 produced a false 5% difference.
 
@@ -332,6 +332,13 @@ synthetic regressions, plus desktop checks on Windows. The diagnostics tests use
 synthetic images; CLI tests verify success/failure exits, archives and traces.
 Windows recording tests exercise buttons, finger, microphone, motion, sword, rotary
 and selector input through the desktop and replay the resulting scenarios headlessly.
+
+Generated WebAssembly cannot run in desktop tests. `scripts/check-compiled.ps1`
+(or `scripts/verify.ps1 -CompiledCode`) publishes `tool/GeneralPlus.CompilationCheck`
+once and runs it under Node.js: regression programs for cases found in review and,
+with `-RomDirectory`, every game image compiled and interpreted side by side,
+compared after every frame. Run it after any change to the translator or to
+compiled execution; see `tool/GeneralPlus.CompilationCheck/README.md`.
 
 For optional disassembler parity against the standalone C++ reference, run
 `node scripts/verify-disassembler.cjs PATH_TO_NATIVE_DISASM`. It generates synthetic

@@ -1,4 +1,4 @@
-// Runs the published benchmark under Node.js: node main.mjs [--seconds N] [--runs N] [--compiled] [--verify FRAMES]
+// Runs the published benchmark under Node.js: node main.mjs [--seconds N] [--runs N] [--compiled]
 import { captureRuntime, compiledCode } from './compiled-code.js';
 import { dotnet } from './_framework/dotnet.js';
 

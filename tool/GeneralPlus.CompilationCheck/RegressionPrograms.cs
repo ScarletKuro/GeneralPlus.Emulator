@@ -3,13 +3,13 @@ using System.Buffers.Binary;
 using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.Hardware;
 
-namespace GeneralPlus.RuntimeBench;
+namespace GeneralPlus.CompilationCheck;
 
 /// <summary>
 /// Small boot-ROM programs for cases found in review, each run compiled and
 /// interpreted and compared after every frame (machine time, audio,
 /// checkpoint). Desktop tests cannot run generated code; these run under
-/// Node.js with the browser's block compiler (--regressions).
+/// Node.js with the browser's block compiler (<c>regressions</c>).
 /// </summary>
 internal static class RegressionPrograms
 {

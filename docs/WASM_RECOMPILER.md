@@ -159,12 +159,15 @@ instructions have no translation.
 Desktop tests cannot run generated code; `CompiledExecutionTests` in Core's tests (with no translator) cover the C#
 side with a compiler whose functions exit at once, so every instruction runs through
 the compiled path's exit handling, and check function release and the review.
-`tool/GeneralPlus.RuntimeBench.Wasm`
-runs under Node.js with the browser's compiler: `--verify FRAMES` runs a compiled and
-an interpreted machine side by side and compares machine time, audio and the
-full checkpoint after every frame. `--regressions` runs the same comparison on
-small boot-ROM programs for cases found in review, and fails a program that
-compiles nothing or misses its observation point.
+`tool/GeneralPlus.CompilationCheck` runs generated code under Node.js with the
+browser's compiler: `verify GAME` runs a compiled and an interpreted machine
+side by side and compares machine time, audio and the full checkpoint after
+every frame. `regressions` runs the same comparison on small boot-ROM programs
+for cases found in review, and fails a program that compiles nothing or misses
+its observation point. `scripts/check-compiled.ps1` publishes the tool once and
+runs the regressions and, with `-RomDirectory`, every game image;
+`scripts/verify.ps1 -CompiledCode` includes it. Run it after any change to the
+translator or to compiled execution.
 
 The segment-carry program checks that a call clears SR bits above 15, which a
 data-segment carry sets. A frame-end checkpoint cannot see them:
@@ -175,8 +178,8 @@ the watchdog-clear register inside the callee, before RETF restores the stacked
 compiled. With the call's mask changed from `0xffc0` to keep the upper bits, it
 fails (compiled `0x10000`, interpreted `0`).
 
-`--verify` is run on every game image, from
-independent boot and from a gameplay save; the desktop ROM traces and the
+Games are verified from independent boot, and from a gameplay save with
+`verify GAME --save SAVE`; the desktop ROM traces and the
 interpreter's own tests are unaffected by design and are checked as usual.
 
 ## Results

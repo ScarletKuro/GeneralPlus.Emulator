@@ -74,7 +74,7 @@ internal sealed class BenchmarkWorkload
     }
 
     /// <summary>A fresh machine as the benchmark uses, with or without generated code.</summary>
-    public Gpl951xx CreateMachine(BlockCompiler? compiler)
+    private Gpl951xx CreateMachine(BlockCompiler? compiler)
     {
         Gpl951xx machine = CreateMachine();
         machine.Cpu.BlockCompiler = compiler;

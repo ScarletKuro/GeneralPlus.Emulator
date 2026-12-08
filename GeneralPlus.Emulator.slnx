@@ -17,6 +17,7 @@
   </Folder>
   <Folder Name="/tool/">
     <Project Path="tool/GeneralPlus.SaveMigration/GeneralPlus.SaveMigration.csproj" />
+    <Project Path="tool/GeneralPlus.CompilationCheck/GeneralPlus.CompilationCheck.csproj" />
     <Project Path="tool/GeneralPlus.Debug/GeneralPlus.Debug.csproj" />
     <Project Path="tool/GeneralPlus.Replay/GeneralPlus.Replay.csproj" />
     <Project Path="tool/GeneralPlus.RuntimeBench/GeneralPlus.RuntimeBench.csproj" />

@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup Label="Build">
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Publish">
+    <!-- The same AOT settings as src/GeneralPlus.Web, so this checks the code
+         browsers run. -->
+    <RunAOTCompilation>true</RunAOTCompilation>
+    <WasmBitcodeCompileOptimizationFlag>-O3</WasmBitcodeCompileOptimizationFlag>
+    <EmccLinkOptimizationFlag>-O3</EmccLinkOptimizationFlag>
+  </PropertyGroup>
+
+  <ItemGroup Label="Assembly attributes">
+    <!-- A browser-runtime build, as src/GeneralPlus.Web: browser-only APIs need no platform checks. -->
+    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute">
+      <_Parameter1>browser</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <ItemGroup Label="Shared sources">
+    <!-- The browser's block compiler, so generated code runs as it does in the web app. -->
+    <Compile Include="../../src/GeneralPlus.Web/Compilation/BrowserBlockCompiler.cs" Link="Compilation/BrowserBlockCompiler.cs" />
+    <Content Include="../../src/GeneralPlus.Web/wwwroot/js/compiled-code.js" Link="wwwroot/compiled-code.js" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup Label="Native code">
+    <NativeFileReference Include="../../src/GeneralPlus.Web/Compilation/compiled_code.c" />
+  </ItemGroup>
+
+  <ItemGroup Label="Project references">
+    <ProjectReference Include="../../src/GeneralPlus.Core/GeneralPlus.Core.csproj" />
+    <ProjectReference Include="../../src/GeneralPlus.Compilation.Wasm/GeneralPlus.Compilation.Wasm.csproj" />
+    <ProjectReference Include="../../src/GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Embedded resources">
+    <EmbeddedResource Include="../../profiles/*.json" LogicalName="profile:%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

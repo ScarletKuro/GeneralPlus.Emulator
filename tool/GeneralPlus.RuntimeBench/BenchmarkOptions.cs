@@ -5,29 +5,21 @@ namespace GeneralPlus.RuntimeBench;
 
 /// <summary>
 /// Command-line options: emulated seconds per run, the number of timed runs,
-/// whether to run guest code compiled (WebAssembly build only), and a frame
-/// count to verify compiled against interpreted execution instead of timing.
+/// and whether to run guest code compiled (WebAssembly build only).
 /// </summary>
-internal sealed record BenchmarkOptions(int Seconds, int Runs, bool Compiled, int VerifyFrames, bool Regressions)
+internal sealed record BenchmarkOptions(int Seconds, int Runs, bool Compiled)
 {
-    /// <summary>Parses <c>--seconds N</c>, <c>--runs N</c>, <c>--compiled</c>, <c>--verify N</c> and <c>--regressions</c>; returns null for anything else.</summary>
+    /// <summary>Parses <c>--seconds N</c>, <c>--runs N</c> and <c>--compiled</c>; returns null for anything else.</summary>
     public static BenchmarkOptions? Parse(string[] args)
     {
         int seconds = 4;
         int runs = 5;
         bool compiled = false;
-        int verify = 0;
-        bool regressions = false;
         for (int index = 0; index < args.Length; index++)
         {
             if (args[index] == "--compiled")
             {
                 compiled = true;
-                continue;
-            }
-            if (args[index] == "--regressions")
-            {
-                regressions = true;
                 continue;
             }
             if (index + 1 >= args.Length
@@ -44,14 +36,11 @@ internal sealed record BenchmarkOptions(int Seconds, int Runs, bool Compiled, in
                 case "--runs":
                     runs = value;
                     break;
-                case "--verify":
-                    verify = value;
-                    break;
                 default:
                     return null;
             }
             index++;
         }
-        return new BenchmarkOptions(seconds, runs, compiled, verify, regressions);
+        return new BenchmarkOptions(seconds, runs, compiled);
     }
 }

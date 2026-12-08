@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.CompilationCheck;
+using GeneralPlus.Core.Hardware;
+using GeneralPlus.Web.Compilation;
+
+// Checks generated code against the interpreter under Node.js with the
+// browser's block compiler (docs/WASM_RECOMPILER.md): the regression
+// programs, or one game run compiled and interpreted side by side. Exits 1
+// for bad arguments or no compiler, 2 at the first difference.
+CheckOptions? options = CheckOptions.Parse(args);
+if (options is null)
+{
+    Console.Error.WriteLine(CheckOptions.Usage);
+    return 1;
+}
+BrowserBlockCompiler? compiler = BrowserBlockCompiler.Create();
+if (compiler is null)
+{
+    Console.Error.WriteLine("Compiled code is not available in this runtime.");
+    return 1;
+}
+if (options.Game is null)
+{
+    return RegressionPrograms.Run(compiler);
+}
+
+byte[]? image = HostFiles.Read(options.Game);
+byte[]? save = options.Save is null ? null : HostFiles.Read(options.Save);
+if (image is null || (options.Save is not null && save is null))
+{
+    Console.Error.WriteLine($"Cannot read {(image is null ? options.Game : options.Save)}.");
+    return 1;
+}
+var game = new GameMachines(image, save);
+string? difference = CompiledVerifier.Verify(game, compiler, options.Frames, out Gpl951xx machine);
+Console.WriteLine($"compiled_blocks={machine.Cpu.CompiledBlocks} uncompilable_blocks={machine.Cpu.UncompilableBlocks} interpreted_again={machine.Cpu.InterpretedAgainBlocks}");
+Console.WriteLine(difference is null
+    ? $"verified {options.Frames} frames: compiled and interpreted execution match"
+    : $"compiled execution differs at {difference}");
+return difference is null ? 0 : 2;

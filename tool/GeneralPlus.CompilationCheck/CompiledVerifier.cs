@@ -2,19 +2,19 @@
 using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.Hardware;
 
-namespace GeneralPlus.RuntimeBench;
+namespace GeneralPlus.CompilationCheck;
 
 /// <summary>
-/// Runs the workload compiled and interpreted side by side and compares them
+/// Runs a game compiled and interpreted side by side and compares them
 /// after every frame: machine time, the frame's audio and the full checkpoint.
 /// </summary>
 internal static class CompiledVerifier
 {
     /// <summary>Returns the first differing frame and what differed, or null when all frames match.</summary>
-    public static string? Verify(BenchmarkWorkload workload, BlockCompiler compiler, int frames, out Gpl951xx compiled)
+    public static string? Verify(GameMachines game, BlockCompiler compiler, int frames, out Gpl951xx compiled)
     {
-        compiled = workload.CreateMachine(compiler);
-        Gpl951xx interpreted = workload.CreateMachine(null);
+        compiled = game.Create(compiler);
+        Gpl951xx interpreted = game.Create(null);
         for (int frame = 0; frame < frames; frame++)
         {
             compiled.RunFrame();

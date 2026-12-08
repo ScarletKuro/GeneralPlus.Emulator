@@ -1,35 +1,19 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
 using System.Globalization;
-using GeneralPlus.Core.Cpu.Compilation;
-using GeneralPlus.Core.Hardware;
 using GeneralPlus.RuntimeBench;
 
 // Emulates the embedded game for a fixed number of emulated seconds per run,
 // from a fresh machine each time, and prints the median host time. The same
 // program runs as a Native AOT console (GeneralPlus.RuntimeBench) and as
 // WebAssembly AOT under Node.js (GeneralPlus.RuntimeBench.Wasm), where
-// --compiled runs guest code as generated WebAssembly and --verify compares
-// compiled with interpreted execution frame by frame.
+// --compiled runs guest code as generated WebAssembly. Checking generated code
+// against the interpreter is tool/GeneralPlus.CompilationCheck's job.
 var options = BenchmarkOptions.Parse(args);
 if (options is null)
 {
-    Console.Error.WriteLine("usage: [--seconds N] [--runs N] [--compiled] [--verify FRAMES] [--regressions]   (the game and save are embedded at build time)");
+    Console.Error.WriteLine("usage: [--seconds N] [--runs N] [--compiled]   (the game and save are embedded at build time)");
     return 1;
-}
-if (options.Regressions)
-{
-#if RUNTIMEBENCH_BROWSER
-    BlockCompiler? compiler = GeneralPlus.Web.Compilation.BrowserBlockCompiler.Create();
-#else
-    BlockCompiler? compiler = null;
-#endif
-    if (compiler is null)
-    {
-        Console.Error.WriteLine("Compiled code is not available in this runtime.");
-        return 1;
-    }
-    return RegressionPrograms.Run(compiler);
 }
 BenchmarkWorkload workload;
 try
@@ -42,7 +26,7 @@ catch (InvalidOperationException exception)
     return 1;
 }
 
-if (options.Compiled || options.VerifyFrames > 0)
+if (options.Compiled)
 {
 #if RUNTIMEBENCH_BROWSER
     workload.BlockCompiler = GeneralPlus.Web.Compilation.BrowserBlockCompiler.Create();
@@ -52,16 +36,6 @@ if (options.Compiled || options.VerifyFrames > 0)
         Console.Error.WriteLine("Compiled code is not available in this runtime.");
         return 1;
     }
-}
-
-if (options.VerifyFrames > 0)
-{
-    string? difference = CompiledVerifier.Verify(workload, workload.BlockCompiler!, options.VerifyFrames, out Gpl951xx machine);
-    Console.WriteLine($"compiled_blocks={machine.Cpu.CompiledBlocks} uncompilable_blocks={machine.Cpu.UncompilableBlocks} interpreted_again={machine.Cpu.InterpretedAgainBlocks}");
-    Console.WriteLine(difference is null
-        ? $"verified {options.VerifyFrames} frames: compiled and interpreted execution match"
-        : $"compiled execution differs at {difference}");
-    return difference is null ? 0 : 2;
 }
 
 int frames = options.Seconds * BenchmarkWorkload.FramesPerSecond;

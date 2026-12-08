@@ -12,6 +12,7 @@
 ## Verification and performance
 
 - Run `scripts/verify.ps1` before committing core changes; emulation changes must keep ROM traces bit-exact (`-RomDirectory`, `-TraceBaseline`).
+- Desktop tests cannot run generated WebAssembly: after changing the translator or compiled execution, also run `scripts/check-compiled.ps1` (`verify.ps1 -CompiledCode`), with `-RomDirectory` for every game.
 - Judge performance changes across all available ROMs (`scripts/compare-speed.ps1 -Baseline <revision>`), and web changes in the browser with an AOT publish (`scripts/run-web.ps1`). Keep only measurable gains.
 - WebAssembly speed in mobile browsers is the performance priority. Measure CPU and core changes under WebAssembly AOT and Native AOT as well as the JIT (`scripts/compare-runtimes.ps1`); keep a change that makes WebAssembly faster and leaves the other runtimes no slower. See `docs/DEVELOPMENT_TOOLS.md` for inspecting the generated code.
 - Compare performance variants as separate builds (worktrees, as the scripts do), never by switching files in one tree between runs.

@@ -1,6 +1,10 @@
 #requires -Version 7.2
 param(
     [switch]$DesktopMenus,
+    # Generated WebAssembly against the interpreter under Node.js (scripts/check-compiled.ps1);
+    # with -RomDirectory every game too.
+    [switch]$CompiledCode,
+    [int]$CompiledFrames = 600,
     # Optional local game images: trace every game and enforce real-time speed.
     [string]$RomDirectory,
     [string]$Boot,
@@ -32,6 +36,12 @@ try {
             & dotnet $desktop (Join-Path $artifacts ('menu-' + [Guid]::NewGuid().ToString('N')))
             if ($LASTEXITCODE -ne 0) { throw 'Desktop menu checks failed.' }
         }
+    }
+    if ($CompiledCode) {
+        $compiledArguments = @{ Frames = $CompiledFrames }
+        if ($RomDirectory) { $compiledArguments.RomDirectory = $RomDirectory }
+        if ($Boot) { $compiledArguments.Boot = $Boot }
+        & (Join-Path $PSScriptRoot 'check-compiled.ps1') @compiledArguments
     }
     if ($RomDirectory) {
         $traceArguments = @{
