@@ -3,7 +3,7 @@
 The browser build runs frequently executed guest code as WebAssembly generated
 at run time, and keeps register accesses inside that code wherever the register
 declarations prove it exact. Desktop JIT and Native AOT interpret as before: the
-compiled path exists only where a compiled-code host is set, which only the
+compiled path exists only where a block compiler is set, which only the
 browser worker does.
 
 Status: compilation of the common ALU, memory, jump and control-transfer forms,
@@ -38,7 +38,7 @@ from Node.js unless noted.
 | Register accesses | Classified from the existing register declarations; stable reads cached per call, plain stores direct, LCD strobes batched within the call | Exiting at every access: a hand-specialized version of the hot loops reached only 1.65x with exits free, about 1.4x with their cost, because one loop makes three register accesses per pixel. Calling peripheral handlers directly from generated code: see the 82 ns above. |
 | Batched writes | Applied by C# as soon as the call returns, before anything else runs | A queue that persists across calls or edges: it would need flushing before interrupts, events, DMA, rendering and checkpoints, a second synchronization mechanism next to the scheduler. |
 | Optimizing the I/O path instead | Not as a solution | With the CPU still interpreted the I/O path is 16.5% of the time; delegates replaced by function pointers in the hottest handlers changed nothing measurable. |
-| Where the translator lives | In Core, as `UnspCpu` partial and nested types | A separate project: the translator needs the CPU's private decoded-block types, which `InternalsVisibleTo` cannot expose without making them internal API. |
+| Where the translator lives | Its own project, `GeneralPlus.Compilation.Wasm`, referencing Core through a small public contract (`BlockCompiler`, `BlockInstruction`, `UnspArchitecture`, `CompiledContext`, `CompiledExit`) | In Core beside the decoder: nothing would stop Core code from coming to depend on WebAssembly. `InternalsVisibleTo` from Core: the boundary would hold only by convention. A back-end-neutral emitter: designed against one back end it would be a guess; it can be introduced inside the compilation projects when a second back end exists. |
 | Desktop and Native AOT | Interpreter only | The desktop JIT is already fast enough; a native backend would be a second compiler to maintain. |
 | Blocks that gain nothing | Reviewed after 256 compiled runs and interpreted for a while when exits and entry costs outweigh the compiled instructions, then reviewed again | Compiling every eligible block: a title screen with calls and pushes in its hot blocks ran 33% slower compiled. Rejecting for good: loop lengths change between startup and play, so an early verdict can remove the speedup. |
 
@@ -53,17 +53,18 @@ reach.
 
 | Component | Location | Role |
 | --- | --- | --- |
-| WebAssembly writer | `src/GeneralPlus.Core/Cpu/Compilation/` (`WasmModuleBuilder`, `WasmCode`) | Encodes modules; knows nothing about the emulator. |
-| Compiled-code host | `CompiledCodeHost` (Core), `BrowserCodeHost` (Web) | Installs a module and runs its function. Absent on desktop. |
+| Compiler contract | `src/GeneralPlus.Core/Cpu/Compilation/` (`BlockCompiler`, `BlockInstruction`, `UnspArchitecture`, `CompiledContext`, `CompiledExit`) | What Core gives a block compiler and expects from generated code; no code format. |
+| WebAssembly writer | `src/GeneralPlus.Compilation.Wasm/` (`WasmModuleBuilder`, `WasmCode`) | Encodes modules; knows nothing about the emulator. |
+| WebAssembly compiler | `WasmBlockCompiler` (`GeneralPlus.Compilation.Wasm`), `BrowserBlockCompiler` (Web) | Translates and installs a block and runs its function; the browser class supplies installing and running. Absent on desktop. |
 | Browser integration | `src/GeneralPlus.Web/wwwroot/js/compiled-code.js`, `Compilation/compiled_code.c` | Instantiates modules against the runtime's memory and adds their function to its function table; the C helper calls it. |
-| Translator | `UnspCpu.BlockTranslator.cs` | Turns a decoded block into one function. |
+| Translator | `GeneralPlus.Compilation.Wasm/BlockTranslator.cs` | Turns a decoded block into one function. |
 | Compiled execution | `UnspCpu.Compilation.cs` | Compiles blocks, runs them with the block executor's semantics, handles exits, queued writes and the review. |
 | Register classification | `CpuBus` virtual members, `MemoryBus.Compilation.cs`, `RegisterMap.MapQueuedWrite` | What compiled code may do with each register. |
 
 The runtime's function table and memory are internal to the .NET WebAssembly
 runtime (Mono's jiterpreter uses them; they are not public API).
 `compiled-code.js` reaches them by wrapping `WebAssembly.instantiate` before the
-runtime starts. `BrowserCodeHost.Create` self-tests the host (a function that
+runtime starts. `BrowserBlockCompiler.Create` self-tests the compiler (a function that
 reads and writes memory and returns a value) and returns null if anything fails,
 so an SDK change makes the emulator slower, never wrong.
 
@@ -73,14 +74,14 @@ A block is compiled after 64 runs when it starts with at least three
 translatable instructions; blocks continue past their loops' jumps, so an
 untranslated instruction late in a block is often never reached and becomes an
 exit there. The module exports one function taking the address of a context
-block (`UnspCpu.CompiledContext`) and returning an exit code
-(`UnspCpu.CompiledExit`). Compiled code is dropped with its decoded block, so it
+block (`CompiledContext`) and returning an exit code
+(`CompiledExit`). Compiled code is dropped with its decoded block, so it
 is invalidated exactly where decoded blocks are (flash writes to sectors holding
 decoded code, configuration changes, resets, checkpoint loads). Its function is
-released then (`CompiledCodeHost.Release`) and the table slot reused, also when
-a block is evicted from the block cache or the CPU's host is cleared, which the
+released then (`BlockCompiler.Release`) and the table slot reused, also when
+a block is evicted from the block cache or the CPU's compiler is cleared, which the
 browser worker does when another game or save replaces the session. The context
-block and queue are scratch memory owned by the host.
+block and queue are scratch memory owned by the compiler.
 
 ### Translation
 
@@ -155,11 +156,11 @@ instructions have no translation.
 
 ## Verification
 
-Desktop tests cannot run generated code; `CompiledExecutionTests` cover the C#
-side with a host whose functions exit at once, so every instruction runs through
+Desktop tests cannot run generated code; `CompiledExecutionTests` in Core's tests (with no translator) cover the C#
+side with a compiler whose functions exit at once, so every instruction runs through
 the compiled path's exit handling, and check function release and the review.
 `tool/GeneralPlus.RuntimeBench.Wasm`
-runs under Node.js with the browser's host: `--verify FRAMES` runs a compiled and
+runs under Node.js with the browser's compiler: `--verify FRAMES` runs a compiled and
 an interpreted machine side by side and compares machine time, audio and the
 full checkpoint after every frame. `--regressions` runs the same comparison on
 small boot-ROM programs for cases found in review; the segment-carry program

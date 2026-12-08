@@ -26,6 +26,7 @@
 
 - `global.json` may select Microsoft.Testing.Platform as the test runner. Do not add SDK-version pins or SDK-selection settings unless explicitly requested by the user.
 - Production projects belong under `src/`; test projects belong under `tests/`.
+- Code generation for guest code belongs in `GeneralPlus.Compilation.*` projects, which reference Core; Core never references them. They reach Core only through its public compiler contract (`src/GeneralPlus.Core/Cpu/Compilation/`). Do not add `InternalsVisibleTo` from Core to production projects; extend the contract deliberately when a compiler needs more.
 - Standalone command-line utilities belong under `tool/`.
 - Build and repository-maintenance scripts belong under `scripts/`; implementation documentation belongs under `docs/`.
 - Declare needed build settings directly in each `.csproj`; omit redundant SDK defaults. Do not add `Directory.Build.props` or `Directory.Build.targets`.
