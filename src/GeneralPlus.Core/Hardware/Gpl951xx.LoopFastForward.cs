@@ -71,6 +71,10 @@ public sealed partial class Gpl951xx
     private CpuState _loopStartState;
     private uint _loopTarget = uint.MaxValue;
     private int _loopRepeats;
+    // The loop a skip last ran up to the next visible edge, and that edge:
+    // no recording of the loop can lead to another skip before it.
+    private uint _skippedLoop = uint.MaxValue;
+    private ulong _skippedToEdge = ulong.MaxValue;
     private bool _loopStartDefersInterrupts;
     private ulong _loopStartEventTime;
     private long _loopCycles;
@@ -144,10 +148,34 @@ public sealed partial class Gpl951xx
             _loopRepeats = 0;
         }
         _loopRepeats++;
-        if (_loopRepeats >= 2)
+        if (_loopRepeats < 2)
+        {
+            return;
+        }
+        if (RecordingCanSkip())
         {
             StartLoopRecording();
         }
+        else
+        {
+            // Counted again from the edge: the first iteration after it
+            // usually reacts to the edge and is no fixed point, and recording
+            // it would mute the loop.
+            _loopRepeats = 0;
+        }
+    }
+
+    /// <summary>
+    /// Whether recording an iteration of the current loop can lead to a skip.
+    /// A skip of the loop that ran up to the next visible edge stops one or
+    /// two iterations short of it, so a recording started after it either
+    /// has the edge fall inside it or leaves nothing to skip: both cost a
+    /// slowly executed iteration for nothing. The loop then runs normally past
+    /// the edge and is recorded after it.
+    /// </summary>
+    private bool RecordingCanSkip()
+    {
+        return _loopTarget != _skippedLoop || _skippedToEdge != _nextVisibleEventTime;
     }
 
     private void StartLoopRecording()
@@ -198,7 +226,15 @@ public sealed partial class Gpl951xx
             return;
         }
         Cpu.AcceptLoop(_loopTarget);
-        SkipLoopIterations(Math.Min(_nextVisibleEventTime, SoundBatchEdge(readsStatus)));
+        // Read before the skip: processing the skipped time can move it to the next edge.
+        ulong visibleEdge = _nextVisibleEventTime;
+        ulong soundEdge = SoundBatchEdge(readsStatus);
+        SkipLoopIterations(Math.Min(visibleEdge, soundEdge));
+        if (soundEdge >= visibleEdge)
+        {
+            _skippedLoop = _loopTarget;
+            _skippedToEdge = visibleEdge;
+        }
     }
 
     /// <summary>
