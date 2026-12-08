@@ -107,6 +107,14 @@ public sealed partial class UnspCpu
                 }
                 executed += count - 1;
             }
+            else if (block is not null && !InterruptAcceptable())
+            {
+                // The block may cross the next edge: run it up to there.
+                int count;
+                pc = ExecuteBlockUntilEvent(block, pc, out cycles, out count);
+                executed += count - 1;
+                romInstruction = block.RomInstruction;
+            }
             else
             {
                 if (TrapEmptyBootRegion && pc - 0x8000 < 0x1000)

@@ -226,11 +226,18 @@ Frames are exact against interpreted execution in every game verified.
 
 ## Limitations and next steps
 
-- About half the time of a chained title screen is still in C#: instructions
-  stepped singly before an event edge because the next block may not fit
-  (about 9 million per 8 emulated seconds), entries into compiled code, and the
-  peripherals. Each chain step stores and reloads the registers and context;
-  cheaper steps or larger compiled regions are the next gains in generated code.
+- About half the time of a chained title screen is still in C#: entries into
+  compiled code and the peripherals. Blocks that may not fit before the next
+  event edge run in the block executor up to the edge
+  (`UnspCpu.EventEdgeBlocks.cs`) instead of instruction by instruction; they are
+  not compiled, as generated code cannot stop mid-block at an edge. Each chain
+  step stores and reloads the registers and context; cheaper steps or larger
+  compiled regions are the next gains in generated code.
+- Under the desktop JIT, one game runs 4-5% slower with the event-edge executor
+  active: the work it saves is real, but Dynamic PGO then optimizes the hot loop
+  less well for that game (the difference disappears with `DOTNET_TieredPGO=0`).
+  Native AOT and WebAssembly are unaffected; which JIT decision causes it is
+  not yet known.
 - Blocks that read stable registers are not chain targets.
 - Chaining paths that need a multiplier result across blocks, a one-instruction
   block ending without a branch, or a block starting with a flushing
