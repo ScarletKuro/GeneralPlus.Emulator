@@ -260,6 +260,9 @@ WebAssembly AOT (run by Node.js) and Native AOT, on one game and optional save:
 ./scripts/compare-runtimes.ps1 -Rom D:\Games\game.bin -Save D:\Saves\game.sav -Baseline HEAD~1
 ```
 
+`-Compiled` runs the WebAssembly benchmark with guest code compiled to WebAssembly,
+each build with its own translator, to measure recompiler changes.
+
 It publishes `tool/GeneralPlus.RuntimeBench` twice per runtime, once against each
 core, alternates the builds over three rounds and prints the median of the round
 medians, the change and whether both builds reach the same state. The WebAssembly

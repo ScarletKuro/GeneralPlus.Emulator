@@ -6,9 +6,9 @@ declarations prove it exact. Desktop JIT and Native AOT interpret as before: the
 compiled path exists only where a block compiler is set, which only the
 browser worker does. Players can turn it off under Options, Emulation ("Compile game code"), also while a game runs; the option is grayed out where the browser cannot run generated code.
 
-Status: compilation of the common ALU, memory, jump and control-transfer forms,
-register accesses without exits, and loops kept inside generated code are
-implemented. Shifted operations are not yet translated (see
+Status: compilation of the common ALU, memory, jump, control-transfer and
+shifted forms, register accesses without exits, and loops kept inside generated
+code are implemented. Blocks still return to C# at their end (see
 [Limitations](#limitations-and-next-steps)).
 
 ## Why
@@ -105,11 +105,13 @@ block and queue are scratch memory owned by the compiler.
 Translated forms: ALU with register, 6- and 16-bit immediate, direct, BP-offset
 and indirect operands (with post- and pre-increment and the data segment), the
 extended-register immediate form, data-segment moves, conditional jumps, pushes
-and pops (except those popping SP), calls, gotos and returns. Stack accesses
+and pops (except those popping SP), calls, gotos, returns and ALU operations on
+a shifted or rotated register. Stack accesses
 outside direct RAM exit. A call or goto sets PC and SR's code segment as the
 interpreter does, clearing SR bits above 15. A return the block predicted checks
 the popped address and exits when it differs; an unpredicted return ends the
-block.
+block. Shifted operations read and write the shift buffer of the current
+interrupt level through an address C# sets before each call.
 
 ### Running a compiled block
 
@@ -194,11 +196,11 @@ Frames are exact against interpreted execution in every game verified.
 
 ## Limitations and next steps
 
-- Shifted operations and pops of SP have no translation; blocks that reach
-  them often are interpreted. Shifted operations are the next forms to
-  translate, then menus and title screens are to be measured again.
 - Each block returns to C# at its end; chaining compiled blocks to each other
   inside generated code would remove the per-run cost that makes short blocks
-  not worth compiling.
+  not worth compiling. Translating shifted operations gained 0-4% from boot;
+  title screens are bound by this per-run cost, not by untranslated forms.
+- Signed multiplication, the remaining extended-register and control forms, and
+  pops of SP have no translation; blocks that reach them often are interpreted.
 - The runtime integration depends on internals of the .NET WebAssembly runtime;
   the self-test turns a break into a fallback, not an error.

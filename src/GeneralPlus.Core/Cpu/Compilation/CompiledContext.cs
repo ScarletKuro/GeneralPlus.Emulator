@@ -57,6 +57,11 @@ public static class CompiledContext
     public const uint Cache = 88;
     /// <summary>Slots at <see cref="Cache"/>: a block caches at most this many stable registers.</summary>
     public const int CacheSlots = 8;
+    /// <summary>
+    /// Address of the shift buffer shifted operations use: the FIQ, IRQ or
+    /// normal one, as the interrupt state selects it. After the cache slots.
+    /// </summary>
+    public const uint ShiftBuffer = 120;
     /// <summary>Entries the queued-write buffer holds.</summary>
     public const int QueueCapacity = 512;
     /// <summary>Bytes of one queued-write entry.</summary>

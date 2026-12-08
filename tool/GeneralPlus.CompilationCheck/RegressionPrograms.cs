@@ -47,6 +47,29 @@ internal static class RegressionPrograms
             0x4e4b,         // jne loop
             0xee52,         // jmp to the start
         ], false),
+        // Every shifted form through the shift buffer. Only rotates read the
+        // buffer into their operand, so one follows each other form, and the
+        // compare changes the buffer without writing its register. Results
+        // go to RAM so the state comparison sees them.
+        ("shifted operations", [
+            0x9b09, 0x0300, // bp = 0x300
+            0x9309, 0x8421, // r1 = 0x8421
+            0x9529,         // loop: r2 = r1 asr 2
+            0x97a1,         // r3 = r1 ror 1
+            0x9951,         // r4 = r1 lsl 3
+            0x058b,         // r2 += r3 rol 2
+            0x9769,         // r3 = r1 lsr 2
+            0x89b4,         // r4 ^= r4 ror 3
+            0x4544,         // cmp r2, r4 lsl 1
+            0x9381,         // r1 = r1 rol 1
+            0xd2d5,         // [bp++] = r1
+            0xd4d5,         // [bp++] = r2
+            0xd6d5,         // [bp++] = r3
+            0xd8d5,         // [bp++] = r4
+            0xbb0d, 0x0fff, // bp &= 0x0fff
+            0x0243,         // r1 += 3
+            0xee50,         // jmp loop
+        ], false),
     ];
 
     /// <summary>Runs every program; returns 0 when all match, 2 at the first difference.</summary>

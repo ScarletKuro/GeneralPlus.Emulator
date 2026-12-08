@@ -155,6 +155,8 @@ internal sealed class BlockTranslator
             // Data segment moves; FR reads and MUL stay interpreted.
             BlockInstructionKind.ControlGroup0 => (op & 0xffc0) == 0xfe00 || (op & 0xf1f8) is 0xf020 or 0xf028,
             BlockInstructionKind.Push or BlockInstructionKind.Call or BlockInstructionKind.Goto => true,
+            // The decoder admits only general registers and operations without a store.
+            BlockInstructionKind.Shifted => true,
             // The stack addresses are fixed when the stack pointer is not popped into.
             BlockInstructionKind.Pop or BlockInstructionKind.Return => !PopsStackPointer(op),
             _ => false,
@@ -339,6 +341,9 @@ internal sealed class BlockTranslator
             case BlockInstructionKind.Return:
                 EmitReturn(index, op, instruction.Target);
                 return;
+            case BlockInstructionKind.Shifted:
+                EmitShifted(index, op, operation);
+                break;
             default:
                 // No translation: C# runs it.
                 ExitInterpret(index);
@@ -413,6 +418,79 @@ internal sealed class BlockTranslator
             _code.LocalGet(_result).I32Const(0xffff).Op(WasmOp.I32And);
             SetRegister(target);
         }
+    }
+
+    /// <summary>
+    /// rA op= rB asr/lsl/lsr/rol/ror n, as ExecuteRemaining: the operand is rB
+    /// shifted through the 4-bit shift buffer, which keeps the bits shifted out
+    /// (the buffer of the current interrupt level, at
+    /// <see cref="CompiledContext.ShiftBuffer"/>). The buffer changes even when
+    /// the operation itself does nothing.
+    /// </summary>
+    private void EmitShifted(int index, ushort op, ushort operation)
+    {
+        int mode = (op >> 6) & 7;
+        int amount = (op >> 3) & 7;
+        bool right = (amount & 4) != 0;
+        int distance = right ? amount - 3 : amount + 1;
+        int target = (op >> 9) & 7;
+        GetRegister(target, _left);
+        Load(CompiledContext.ShiftBuffer);
+        _code.LocalSet(_address);
+        // _right = the buffer.
+        _code.LocalGet(_address).I32Load().LocalSet(_right);
+        switch (mode)
+        {
+            case 4:
+                // asr: (rB << 4 | buffer) as a sign-extended 20-bit value, shifted right.
+                GetRegister(op & 7);
+                _code.I32Const(4).Op(WasmOp.I32Shl).LocalGet(_right).Op(WasmOp.I32Or)
+                    .I32Const(12).Op(WasmOp.I32Shl).I32Const(12).Op(WasmOp.I32ShrS)
+                    .I32Const(distance).Op(WasmOp.I32ShrS).LocalSet(_temporary);
+                StoreShiftBuffer(_temporary, 0);
+                SetShiftedOperand(4);
+                break;
+            case 5 when right:
+                // lsr: (rB << 4 | buffer) shifted right.
+                GetRegister(op & 7);
+                _code.I32Const(4).Op(WasmOp.I32Shl).LocalGet(_right).Op(WasmOp.I32Or)
+                    .I32Const(distance).Op(WasmOp.I32ShrU).LocalSet(_temporary);
+                StoreShiftBuffer(_temporary, 0);
+                SetShiftedOperand(4);
+                break;
+            case 5:
+                // lsl: (buffer << 16 | rB) shifted left.
+                _code.LocalGet(_right).I32Const(16).Op(WasmOp.I32Shl);
+                GetRegister(op & 7);
+                _code.Op(WasmOp.I32Or).I32Const(distance).Op(WasmOp.I32Shl).LocalSet(_temporary);
+                StoreShiftBuffer(_temporary, 16);
+                SetShiftedOperand(0);
+                break;
+            default:
+                // rol/ror: ((buffer << 16 | rB) << 4 | buffer) shifted.
+                _code.LocalGet(_right).I32Const(16).Op(WasmOp.I32Shl);
+                GetRegister(op & 7);
+                _code.Op(WasmOp.I32Or).I32Const(4).Op(WasmOp.I32Shl).LocalGet(_right).Op(WasmOp.I32Or)
+                    .I32Const(distance).Op(right ? WasmOp.I32ShrU : WasmOp.I32Shl).LocalSet(_temporary);
+                StoreShiftBuffer(_temporary, right ? 0 : 20);
+                SetShiftedOperand(4);
+                break;
+        }
+        EmitAlu(index, operation, target, constantAddress: 0);
+    }
+
+    // buffer = (shifted >> position) & 15
+    private void StoreShiftBuffer(int shifted, int position)
+    {
+        _code.LocalGet(_address).LocalGet(shifted).I32Const(position).Op(WasmOp.I32ShrU)
+            .I32Const(15).Op(WasmOp.I32And).I32Store();
+    }
+
+    // _right = (_temporary >> position) & 0xffff: the operand.
+    private void SetShiftedOperand(int position)
+    {
+        _code.LocalGet(_temporary).I32Const(position).Op(WasmOp.I32ShrU)
+            .I32Const(0xffff).Op(WasmOp.I32And).LocalSet(_right);
     }
 
     // _result = _left + (subtract ? ~_right : _right) + (carry ? C : subtract ? 1 : 0)

@@ -19,6 +19,9 @@ drift in host speed cancels out. Prints each round, the median of the round
 medians and the change, and checks that both builds reach the same state.
 Exits 2 if the states differ: a performance change must not change emulation.
 
+With -Compiled, the WebAssembly runs execute guest code compiled to
+WebAssembly, so the comparison covers translator changes too.
+
 Needs Node.js 22 or later on PATH for WebAssembly. Desktop JIT speed is
 scripts/compare-speed.ps1's job; browser frame times are checked with
 scripts/run-web.ps1.
@@ -33,7 +36,9 @@ param(
     [int]$Seconds = 4,
     [int]$Runs = 5,
     [int]$Rounds = 3,
-    [ValidateSet('Wasm', 'Native')][string[]]$Runtime = @('Wasm', 'Native')
+    [ValidateSet('Wasm', 'Native')][string[]]$Runtime = @('Wasm', 'Native'),
+    # WebAssembly runs guest code compiled (--compiled), each build with its own translator.
+    [switch]$Compiled
 )
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path $PSScriptRoot -Parent
@@ -66,7 +71,7 @@ function Publish-Benchmark([string]$target, [string]$root, [string]$name) {
         [pscustomobject]@{
             Directory = Join-Path $artifacts "publish/$project/release/wwwroot"
             Command = 'node'
-            Arguments = @('--experimental-wasm-exnref', 'main.mjs')
+            Arguments = @('--experimental-wasm-exnref', 'main.mjs') + ($Compiled ? @('--compiled') : @())
         }
     }
     else {

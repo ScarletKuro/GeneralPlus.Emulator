@@ -230,6 +230,8 @@ public sealed partial class UnspCpu
                 *(int*)(context + CompiledContext.Stall1) = looped == 0 ? stall1 : loopStall1;
                 *(long*)(context + CompiledContext.Pending) = PendingCycles;
                 SetLoopBounds(context, block, observeLoops, looped);
+                // In the pinned state; per call, as an instruction run on an exit may change the interrupt level.
+                *(int*)(context + CompiledContext.ShiftBuffer) = (int)(nint)Unsafe.AsPointer(ref ShiftContext);
                 if (fastPaths)
                 {
                     // Stable registers hold their value for the call, which ends before the next edge.
