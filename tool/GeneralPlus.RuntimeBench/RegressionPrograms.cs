@@ -15,28 +15,22 @@ internal static class RegressionPrograms
 {
     private const int Frames = 30;
 
-    private static readonly (string Name, ushort[] Program)[] Programs =
+    private static readonly (string Name, ushort[] Program, bool CheckCallSr)[] Programs =
     [
-        // A segmented pre-increment that wraps carries DS into SR bit 16; the
-        // call clears it, as SetRegisterProgramCounter masks SR with 0xffc0.
-        // Flag updates keep the bit, so it lasts in the routine until its
-        // return pops SR. The routine loops, a block of its own, storing to
-        // RAM so loop fast-forward cannot skip it: frames end inside it.
+        // Observe SR at a bus write inside the callee, before RETF, loop
+        // recording or EndExecution can clear its upper bits. A frame-end
+        // checkpoint alone cannot detect an incorrect control-transfer mask.
         ("segment carry before a call", [
             0x9109, 0x2000, // sp = 0x2000
             0x9909, 0x0300, // r4 = 0x300
             0xfe3f,         // loop: ds = 63
             0x9509, 0xffff, // r2 = 0xffff
-            0x92fa,         // r1 = ds:[++r2]: r2 wraps, DS carries past bit 15
-            0xf040, 0x800b, // call 0x800b
+            0x92fa,         // r1 = ds:[++r2]: DS carries into SR bit 16
+            0xf040, 0x800b, // call 0x800b: must clear SR's upper bits
             0xee47,         // jmp loop
-            0x9709, 0x0010, // 0x800b: r3 = 16
-            0xd2d4,         // inner: [r4++] = r1
-            0xb90c, 0x0fff, // r4 &= 0x0fff
-            0x2641,         // r3 -= 1
-            0x4e45,         // jne inner
+            0xd311, 0x780b, // 0x800b: marker write, observed before RETF
             0x9a90,         // retf
-        ]),
+        ], true),
         // Block forms and register accesses: indirect post-increment, RAM
         // stores, a stable read, a plain store, a queued write, ALU, jumps.
         ("register accesses in a loop", [
@@ -52,30 +46,60 @@ internal static class RegressionPrograms
             0x2641,         // r3 -= 1
             0x4e4b,         // jne loop
             0xee52,         // jmp to the start
-        ]),
+        ], false),
     ];
 
     /// <summary>Runs every program; returns 0 when all match, 2 at the first difference.</summary>
     public static int Run(BlockCompiler compiler)
     {
-        foreach ((string name, ushort[] program) in Programs)
+        foreach ((string name, ushort[] program, bool checkCallSr) in Programs)
         {
             Gpl951xx compiled = CreateMachine(program);
             Gpl951xx interpreted = CreateMachine(program);
             compiled.Cpu.BlockCompiler = compiler;
+            uint compiledUpperSr = 0;
+            uint interpretedUpperSr = 0;
+            int observations = 0;
+            if (checkCallSr)
+            {
+                compiled.Bus.RegisterAccessed += (address, _, write) =>
+                {
+                    if (write && address == 0x780b)
+                    {
+                        observations++;
+                        compiledUpperSr |= compiled.Cpu.State.Registers[6] & 0xffff0000;
+                    }
+                };
+                interpreted.Bus.RegisterAccessed += (address, _, write) =>
+                {
+                    if (write && address == 0x780b)
+                    {
+                        interpretedUpperSr |= interpreted.Cpu.State.Registers[6] & 0xffff0000;
+                    }
+                };
+            }
             for (int frame = 1; frame <= Frames; frame++)
             {
                 compiled.RunFrame();
                 interpreted.RunFrame();
-                string? difference = compiled.Cycles != interpreted.Cycles ? "machine time"
+                string? difference = compiledUpperSr != 0 || interpretedUpperSr != 0
+                    ? $"callee SR upper bits (compiled={compiledUpperSr:x}, interpreted={interpretedUpperSr:x})"
+                    : compiled.Cycles != interpreted.Cycles ? "machine time"
                     : !compiled.Audio.SequenceEqual(interpreted.Audio) ? "audio output"
                     : !compiled.CreateCheckpoint().AsSpan().SequenceEqual(interpreted.CreateCheckpoint()) ? "machine state"
                     : null;
                 if (difference is not null)
                 {
                     Console.WriteLine($"{name}: compiled execution differs in {difference} at frame {frame}");
+                    compiled.Cpu.BlockCompiler = null;
                     return 2;
                 }
+            }
+            if (compiled.Cpu.CompiledBlocks == 0 || (checkCallSr && observations == 0))
+            {
+                Console.WriteLine($"{name}: regression did not exercise compiled code or its observation point");
+                compiled.Cpu.BlockCompiler = null;
+                return 2;
             }
             Console.WriteLine($"{name}: {Frames} frames match ({compiled.Cpu.CompiledBlocks} blocks compiled, {compiled.Cpu.UncompilableBlocks} not compilable, {compiled.Instructions} instructions)");
             compiled.Cpu.BlockCompiler = null;

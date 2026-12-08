@@ -163,9 +163,19 @@ the compiled path's exit handling, and check function release and the review.
 runs under Node.js with the browser's compiler: `--verify FRAMES` runs a compiled and
 an interpreted machine side by side and compares machine time, audio and the
 full checkpoint after every frame. `--regressions` runs the same comparison on
-small boot-ROM programs for cases found in review; the segment-carry program
-does not yet fail when the call's SR mask is broken, so it is a smoke test
-for now. `--verify` is run on every game image, from
+small boot-ROM programs for cases found in review, and fails a program that
+compiles nothing or misses its observation point.
+
+The segment-carry program checks that a call clears SR bits above 15, which a
+data-segment carry sets. A frame-end checkpoint cannot see them:
+`EndExecution` synchronizes PC and SR through the interpreter's mask, and loop
+recording can synchronize them earlier. So the program reads SR at a write to
+the watchdog-clear register inside the callee, before RETF restores the stacked
+16-bit SR; observing the bus makes that write exit while the call stays
+compiled. With the call's mask changed from `0xffc0` to keep the upper bits, it
+fails (compiled `0x10000`, interpreted `0`).
+
+`--verify` is run on every game image, from
 independent boot and from a gameplay save; the desktop ROM traces and the
 interpreter's own tests are unaffected by design and are checked as usual.
 
