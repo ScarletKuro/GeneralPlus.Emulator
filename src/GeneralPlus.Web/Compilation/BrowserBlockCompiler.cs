@@ -2,7 +2,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
-using GeneralPlus.Core.Cpu.Compilation;
+using GeneralPlus.Compilation.Wasm;
 
 namespace GeneralPlus.Web.Compilation;
 
@@ -14,20 +14,20 @@ namespace GeneralPlus.Web.Compilation;
 /// </summary>
 /// <remarks>
 /// The table and memory are reached through internals of the .NET WebAssembly
-/// runtime, so <see cref="Create"/> self-tests the host and returns null if
+/// runtime, so <see cref="Create"/> self-tests the compiler and returns null if
 /// anything fails: an SDK change can make emulation slower, never wrong.
 /// </remarks>
 [SupportedOSPlatform("browser")]
-internal sealed partial class BrowserCodeHost : CompiledCodeHost
+internal sealed partial class BrowserBlockCompiler : WasmBlockCompiler
 {
     private const string Module = "compiled-code";
 
-    private BrowserCodeHost()
+    private BrowserBlockCompiler()
     {
     }
 
-    /// <summary>A working host, or null when generated code cannot run here.</summary>
-    public static BrowserCodeHost? Create()
+    /// <summary>A working compiler, or null when generated code cannot run here.</summary>
+    public static BrowserBlockCompiler? Create()
     {
         try
         {
@@ -40,11 +40,11 @@ internal sealed partial class BrowserCodeHost : CompiledCodeHost
         {
             return null;
         }
-        var host = new BrowserCodeHost();
-        return host.SelfTest() ? host : null;
+        var compiler = new BrowserBlockCompiler();
+        return compiler.SelfTest() ? compiler : null;
     }
 
-    public override int Install(byte[] module)
+    protected override int Install(byte[] module)
     {
         return InstallModule(module);
     }

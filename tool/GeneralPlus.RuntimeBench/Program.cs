@@ -20,16 +20,16 @@ if (options is null)
 if (options.Regressions)
 {
 #if RUNTIMEBENCH_BROWSER
-    CompiledCodeHost? host = GeneralPlus.Web.Compilation.BrowserCodeHost.Create();
+    BlockCompiler? compiler = GeneralPlus.Web.Compilation.BrowserBlockCompiler.Create();
 #else
-    CompiledCodeHost? host = null;
+    BlockCompiler? compiler = null;
 #endif
-    if (host is null)
+    if (compiler is null)
     {
         Console.Error.WriteLine("Compiled code is not available in this runtime.");
         return 1;
     }
-    return RegressionPrograms.Run(host);
+    return RegressionPrograms.Run(compiler);
 }
 BenchmarkWorkload workload;
 try
@@ -45,9 +45,9 @@ catch (InvalidOperationException exception)
 if (options.Compiled || options.VerifyFrames > 0)
 {
 #if RUNTIMEBENCH_BROWSER
-    workload.CompiledCode = GeneralPlus.Web.Compilation.BrowserCodeHost.Create();
+    workload.BlockCompiler = GeneralPlus.Web.Compilation.BrowserBlockCompiler.Create();
 #endif
-    if (workload.CompiledCode is null)
+    if (workload.BlockCompiler is null)
     {
         Console.Error.WriteLine("Compiled code is not available in this runtime.");
         return 1;
@@ -56,7 +56,7 @@ if (options.Compiled || options.VerifyFrames > 0)
 
 if (options.VerifyFrames > 0)
 {
-    string? difference = CompiledVerifier.Verify(workload, workload.CompiledCode!, options.VerifyFrames, out Gpl951xx machine);
+    string? difference = CompiledVerifier.Verify(workload, workload.BlockCompiler!, options.VerifyFrames, out Gpl951xx machine);
     Console.WriteLine($"compiled_blocks={machine.Cpu.CompiledBlocks} uncompilable_blocks={machine.Cpu.UncompilableBlocks} interpreted_again={machine.Cpu.InterpretedAgainBlocks}");
     Console.WriteLine(difference is null
         ? $"verified {options.VerifyFrames} frames: compiled and interpreted execution match"

@@ -34,13 +34,16 @@ self.addEventListener('message', event => {
         case 'mute':
             callbacks.SetMuted(message.muted);
             break;
+        case 'compiledCode':
+            callbacks.SetCompiledCode(message.enabled);
+            break;
         case 'save':
             callbacks.Save();
             break;
     }
 });
 
-async function start({ dotnetUrl, canvas, profileNames, profileTexts }) {
+async function start({ dotnetUrl, canvas, profileNames, profileTexts, compiledCode }) {
     try {
         context = canvas.getContext('2d');
         // Before the runtime starts, so generated code can use its memory and table.
@@ -54,9 +57,9 @@ async function start({ dotnetUrl, canvas, profileNames, profileTexts }) {
         runtime.setModuleImports('compiled-code', compiled.compiledCode);
         const exports = await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName);
         callbacks = exports.GeneralPlus.Web.Interop.WorkerCallbacks;
-        callbacks.Initialize(profileNames, profileTexts);
+        const compiledCodeAvailable = callbacks.Initialize(profileNames, profileTexts, compiledCode);
         self.requestAnimationFrame(onAnimationFrame);
-        self.postMessage({ type: 'ready' });
+        self.postMessage({ type: 'ready', compiledCodeAvailable });
     } catch (error) {
         self.postMessage({ type: 'failed', message: error?.message ?? String(error) });
     }

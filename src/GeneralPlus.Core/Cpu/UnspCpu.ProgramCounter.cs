@@ -18,7 +18,7 @@ namespace GeneralPlus.Core.Cpu;
 /// </remarks>
 public sealed partial class UnspCpu
 {
-    private const uint ProgramCounterMask = 0x3fffff;
+    internal const uint ProgramCounterMask = 0x3fffff;
 
     private uint _pc;
     private bool _executing;

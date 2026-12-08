@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Core.Cpu.Compilation;
+namespace GeneralPlus.Compilation.Wasm;
 
 /// <summary>
 /// Builds a WebAssembly module whose functions use the host's memory, imported

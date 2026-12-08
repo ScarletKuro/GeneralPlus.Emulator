@@ -24,7 +24,8 @@ internal sealed class WorkerEmulator
     // As the desktop: save every 30 emulated seconds.
     private const int FramesPerSave = 900;
     private readonly DeviceProfileCatalog _catalog;
-    private readonly CompiledCodeHost? _compiledCode;
+    private readonly BlockCompiler? _compiler;
+    private bool _compiledCode;
     private readonly FramePacer _pacer = new();
     private readonly InputLatch _inputs = new();
     private uint _appliedInputs;
@@ -48,11 +49,34 @@ internal sealed class WorkerEmulator
     private long _allocatedAtStart;
 
     /// <param name="catalog">Device profiles to resolve games against.</param>
-    /// <param name="compiledCode">Runs guest code as generated WebAssembly when not null.</param>
-    public WorkerEmulator(DeviceProfileCatalog catalog, CompiledCodeHost? compiledCode)
+    /// <param name="compiler">Runs guest code as generated code when not null.</param>
+    /// <param name="compiledCode">Whether to use <paramref name="compiler"/>, as the player chose.</param>
+    public WorkerEmulator(DeviceProfileCatalog catalog, BlockCompiler? compiler, bool compiledCode)
     {
         _catalog = catalog;
+        _compiler = compiler;
         _compiledCode = compiledCode;
+    }
+
+    /// <summary>The compiler machines use now: null when there is none or the player turned compiled code off.</summary>
+    private BlockCompiler? ActiveCompiler => _compiledCode ? _compiler : null;
+
+    /// <summary>
+    /// Turn compiled code on or off, for the running game too. Emulation is
+    /// the same either way; only speed changes.
+    /// </summary>
+    public void SetCompiledCode(bool enabled)
+    {
+        if (enabled == _compiledCode)
+        {
+            return;
+        }
+        _compiledCode = enabled;
+        if (_session is not null)
+        {
+            // Releases or starts compiling the running game's blocks.
+            _session.Machine.Cpu.BlockCompiler = ActiveCompiler;
+        }
     }
 
     /// <summary>Open a game, saving the previous one first; returns the status line.</summary>
@@ -98,7 +122,7 @@ internal sealed class WorkerEmulator
     {
         if (_session is not null)
         {
-            _session.Machine.Cpu.CompiledCode = null;
+            _session.Machine.Cpu.BlockCompiler = null;
             _session = null;
         }
     }
@@ -106,7 +130,7 @@ internal sealed class WorkerEmulator
     private void Start(BrowserSession session, byte[] rom)
     {
         RetireSession();
-        session.Machine.Cpu.CompiledCode = _compiledCode;
+        session.Machine.Cpu.BlockCompiler = ActiveCompiler;
         _session = session;
         _rom = rom;
         _stopped = false;

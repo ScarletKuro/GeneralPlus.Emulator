@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Core.Cpu.Compilation;
+namespace GeneralPlus.Compilation.Wasm;
 
 /// <summary>WebAssembly instructions without immediates, by their binary encoding.</summary>
 internal enum WasmOp : byte

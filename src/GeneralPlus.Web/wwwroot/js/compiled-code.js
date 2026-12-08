@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Installs generated WebAssembly into the .NET runtime of this worker (the
-// "compiled-code" module that BrowserCodeHost imports). Generated modules import
+// "compiled-code" module that BrowserBlockCompiler imports). Generated modules import
 // the runtime's memory and their function goes into the runtime's function
 // table, so C# calls it without JavaScript on the call path.
 //
 // The runtime exposes neither its memory nor its table publicly. captureRuntime
 // must run before the runtime starts: it wraps WebAssembly.instantiate to keep
-// the runtime's instance. BrowserCodeHost self-tests this and falls back to the
+// the runtime's instance. BrowserBlockCompiler self-tests this and falls back to the
 // interpreter if anything is missing.
 
 let memory = null;

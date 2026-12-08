@@ -6,9 +6,9 @@ using GeneralPlus.Core.Cpu.Compilation;
 namespace GeneralPlus.Core.Cpu;
 
 /// <summary>
-/// Compiled execution (docs/WASM_RECOMPILER.md): with a compiled-code host,
-/// blocks that run often are translated to WebAssembly and run instead of
-/// the block executor, with the same semantics. Without a host nothing here
+/// Compiled execution (docs/WASM_RECOMPILER.md): with a block compiler,
+/// blocks that run often are compiled to host code and run instead of the
+/// block executor, with the same semantics. Without a compiler nothing here
 /// runs.
 /// </summary>
 public sealed partial class UnspCpu
@@ -21,27 +21,27 @@ public sealed partial class UnspCpu
     private const int RestRuns = 4096;
     private const int MaximumRestShift = 8;
 
-    private CompiledCodeHost? _compiledCode;
+    private BlockCompiler? _compiler;
     // Blocks holding an installed function, released when they are discarded.
     private readonly HashSet<DecodedBlock> _compiledBlocks = [];
 
-    /// <summary>Runs blocks as generated WebAssembly when set; null interprets everything.</summary>
+    /// <summary>Compiles and runs blocks when set; null interprets everything.</summary>
     /// <remarks>
-    /// Set it only to a host whose self-test passed. Changing it releases the
-    /// functions this CPU installed and discards decoded blocks; clear it when
-    /// the CPU is no longer used, so its functions are released.
+    /// Set it only to a compiler that works on this host. Changing it releases
+    /// the functions this CPU compiled and discards decoded blocks; clear it
+    /// when the CPU is no longer used, so its functions are released.
     /// </remarks>
-    public CompiledCodeHost? CompiledCode
+    public BlockCompiler? BlockCompiler
     {
-        get => _compiledCode;
+        get => _compiler;
         set
         {
             InvalidateDecodedBlocks();
-            _compiledCode = value;
+            _compiler = value;
         }
     }
 
-    /// <summary>Blocks compiled to WebAssembly so far.</summary>
+    /// <summary>Blocks compiled so far.</summary>
     public int CompiledBlocks { get; private set; }
 
     /// <summary>Blocks that ran often enough to compile but whose first instructions have no translation.</summary>
@@ -79,7 +79,8 @@ public sealed partial class UnspCpu
     [MethodImpl(MethodImplOptions.NoInlining)]
     private void Compile(DecodedBlock block)
     {
-        if (!BlockTranslator.CanTranslate(block))
+        BlockInstruction[] instructions = CompilerInstructions(block);
+        if (!_compiler!.CanCompile(instructions))
         {
             block.Compiled = DecodedBlock.Uncompilable;
             UncompilableBlocks++;
@@ -88,10 +89,10 @@ public sealed partial class UnspCpu
         try
         {
             uint[] addresses = InstructionAddresses(block);
-            byte[] module = BlockTranslator.Translate(block, addresses, _bus, out uint[] cachedRegisters);
+            int function = _compiler.Compile(instructions, addresses, _bus, out uint[] cachedRegisters);
             block.Addresses = addresses;
             block.CachedRegisters = cachedRegisters;
-            block.Compiled = _compiledCode!.Install(module);
+            block.Compiled = function;
             _compiledBlocks.Add(block);
             CompiledBlocks++;
         }
@@ -102,12 +103,25 @@ public sealed partial class UnspCpu
         }
     }
 
+    /// <summary>A block's instructions as a <see cref="BlockCompiler"/> receives them.</summary>
+    private static BlockInstruction[] CompilerInstructions(DecodedBlock block)
+    {
+        DecodedInstruction[] decoded = block.Instructions;
+        var instructions = new BlockInstruction[decoded.Length];
+        for (int index = 0; index < decoded.Length; index++)
+        {
+            ref readonly DecodedInstruction instruction = ref decoded[index];
+            instructions[index] = new BlockInstruction(instruction.Kind, instruction.Opcode, instruction.Operand, instruction.Target, instruction.Cycles);
+        }
+        return instructions;
+    }
+
     /// <summary>Releases the function of a block that is being discarded.</summary>
     private void ReleaseCompiled(DecodedBlock block)
     {
         if (block.Compiled >= 0 && _compiledBlocks.Remove(block))
         {
-            _compiledCode!.Release(block.Compiled);
+            _compiler!.Release(block.Compiled);
             block.Compiled = DecodedBlock.NotCompiled;
         }
     }
@@ -117,7 +131,7 @@ public sealed partial class UnspCpu
     {
         foreach (DecodedBlock block in _compiledBlocks)
         {
-            _compiledCode!.Release(block.Compiled);
+            _compiler!.Release(block.Compiled);
             block.Compiled = DecodedBlock.NotCompiled;
         }
         _compiledBlocks.Clear();
@@ -184,7 +198,7 @@ public sealed partial class UnspCpu
         // After the block's own taken jump, which empties the pipeline.
         int loopStall0 = Stalls(in first, 0, 0);
         int loopStall1 = instructions.Length > 1 ? Stalls(in instructions[1], first.Hazards, 0) : 0;
-        byte* context = _compiledCode!.Scratch(CompiledContext.Size + CompiledContext.QueueCapacity * CompiledContext.QueueEntrySize);
+        byte* context = _compiler!.Scratch(CompiledContext.Size + CompiledContext.QueueCapacity * CompiledContext.QueueEntrySize);
         byte* queue = context + CompiledContext.Size;
         *(int*)(context + CompiledContext.LoopStall0) = loopStall0;
         *(int*)(context + CompiledContext.LoopStall1) = loopStall1;
@@ -197,6 +211,9 @@ public sealed partial class UnspCpu
         fixed (ushort* ram = _directRam)
         fixed (byte* flash = _directFlash)
         {
+            // Addresses are stored in 32 bits, exact only on 32-bit hosts such as
+            // WebAssembly. A compiler for a 64-bit host needs 8-byte address slots
+            // in CompiledContext; these casts would silently truncate.
             *(int*)(context + CompiledContext.State) = (int)(nint)statePointer;
             *(int*)(context + CompiledContext.Ram) = (int)(nint)ram;
             *(int*)(context + CompiledContext.Flash) = (int)(nint)flash;
@@ -221,7 +238,7 @@ public sealed partial class UnspCpu
                         *(int*)(context + CompiledContext.Cache + slot * 4) = _bus.PeekStable(cached[slot]);
                     }
                 }
-                var exit = (CompiledExit)_compiledCode!.Run(block.Compiled, (nint)context);
+                var exit = (CompiledExit)_compiler!.Run(block.Compiled, (nint)context);
                 ApplyQueuedWrites(context, queue);
                 PendingCycles = *(long*)(context + CompiledContext.Pending);
                 index = *(int*)(context + CompiledContext.ExitIndex);

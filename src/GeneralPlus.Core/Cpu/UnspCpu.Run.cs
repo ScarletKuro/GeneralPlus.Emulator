@@ -95,7 +95,7 @@ public sealed partial class UnspCpu
             if (block is not null && PendingCycles + block.MaximumCycles < EventCycleBudget && !InterruptAcceptable())
             {
                 int count;
-                pc = _compiledCode is not null && UseCompiled(block)
+                pc = _compiler is not null && UseCompiled(block)
                     ? RunCompiledBlock(block, pc, observeLoops, out cycles, out count)
                     : ExecuteBlock(block, pc, out cycles, out count);
                 executed += count - 1;

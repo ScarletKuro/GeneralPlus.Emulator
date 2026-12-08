@@ -50,7 +50,7 @@ public sealed partial class UnspCpu
     private const int MaximumBlockLength = 32;
     private const int AlwaysCondition = 14;
     // A return target no block predicted.
-    private const uint NoTarget = uint.MaxValue;
+    internal const uint NoTarget = uint.MaxValue;
 
     private readonly DecodedBlock?[] _blockCache = new DecodedBlock?[BlockCacheSets];
     private readonly DecodedBlock?[] _olderBlocks = new DecodedBlock?[BlockCacheSets];

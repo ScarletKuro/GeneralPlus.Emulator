@@ -16,15 +16,20 @@ internal static partial class WorkerCallbacks
 
     private static WorkerEmulator Emulator => _emulator ?? throw new InvalidOperationException("The worker has no device profiles yet.");
 
-    /// <summary>Receive the device profiles the page loaded, as file names and JSON texts.</summary>
+    /// <summary>
+    /// Receive the device profiles the page loaded, as file names and JSON
+    /// texts, and whether the player wants compiled code; returns whether
+    /// this browser can run it.
+    /// </summary>
     [JSExport]
-    public static void Initialize(string[] names, string[] texts)
+    public static bool Initialize(string[] names, string[] texts, bool compiledCode)
     {
         var catalog = DeviceProfileCatalog.Load(names.Zip(texts));
         // Guest code runs as generated WebAssembly where the runtime allows it.
-        BrowserCodeHost? compiledCode = BrowserCodeHost.Create();
-        Console.WriteLine(compiledCode is null ? "Compiled code: unavailable" : "Compiled code: available");
-        _emulator = new WorkerEmulator(catalog, compiledCode);
+        BrowserBlockCompiler? compiler = BrowserBlockCompiler.Create();
+        Console.WriteLine(compiler is null ? "Compiled code: unavailable" : "Compiled code: available");
+        _emulator = new WorkerEmulator(catalog, compiler, compiledCode);
+        return compiler is not null;
     }
 
     /// <summary>Open a ROM image; returns the status line, or rejects with the reason it could not open.</summary>
@@ -70,6 +75,12 @@ internal static partial class WorkerCallbacks
     public static void SetMuted(bool muted)
     {
         _emulator?.SetMuted(muted);
+    }
+
+    [JSExport]
+    public static void SetCompiledCode(bool enabled)
+    {
+        _emulator?.SetCompiledCode(enabled);
     }
 
     [JSExport]
