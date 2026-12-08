@@ -25,7 +25,7 @@ namespace GeneralPlus.Compilation.Wasm;
 /// every exit.
 /// </para>
 /// </remarks>
-internal sealed class BlockTranslator
+internal sealed partial class BlockTranslator
 {
     private const int SrLocal = SrIndex;
     private readonly BlockInstruction[] _instructions;
@@ -52,6 +52,13 @@ internal sealed class BlockTranslator
     private readonly int _stall1;
     private readonly int _queue;
     private readonly int _queueCount;
+    private readonly int _entryPrevious;
+    private readonly int _chainPrevious;
+    private readonly int _chainOlder;
+    private readonly int _taken;
+    private readonly int _entry;
+    private readonly int _limit;
+    private readonly int _done;
     private readonly CpuBus _bus;
     // Registers the block stores at fixed addresses: their reads are not cached.
     private readonly HashSet<uint> _storedRegisters;
@@ -93,6 +100,13 @@ internal sealed class BlockTranslator
         _stall1 = code.AddLocal(WasmValueType.I32);
         _queue = code.AddLocal(WasmValueType.I32);
         _queueCount = code.AddLocal(WasmValueType.I32);
+        _entryPrevious = code.AddLocal(WasmValueType.I32);
+        _chainPrevious = code.AddLocal(WasmValueType.I32);
+        _chainOlder = code.AddLocal(WasmValueType.I32);
+        _taken = code.AddLocal(WasmValueType.I32);
+        _entry = code.AddLocal(WasmValueType.I32);
+        _limit = code.AddLocal(WasmValueType.I32);
+        _done = code.AddLocal(WasmValueType.I64);
     }
 
     // Translated instructions a block must start with to be worth compiling.
@@ -212,6 +226,8 @@ internal sealed class BlockTranslator
         _code.LocalSet(_stall0);
         Load(CompiledContext.Stall1);
         _code.LocalSet(_stall1);
+        Load(CompiledContext.EntryPrevious);
+        _code.LocalSet(_entryPrevious);
         Load(CompiledContext.Queue);
         _code.LocalSet(_queue);
         Load(CompiledContext.QueueCount);
@@ -247,6 +263,9 @@ internal sealed class BlockTranslator
         SetExit(CompiledExit.Completed, count, _addresses[count]);
         _code.Op(WasmOp.End);
         _code.Op(WasmOp.End);
+
+        StoreEntryState();
+        EmitChain();
 
         _code.LocalGet(_context).LocalGet(_pending).I64Store(CompiledContext.Pending);
         Store(CompiledContext.ExitIndex, _exitIndex);
@@ -1082,6 +1101,7 @@ internal sealed class BlockTranslator
         _code.LocalSet(_stall0);
         Load(CompiledContext.LoopStall1);
         _code.LocalSet(_stall1);
+        _code.I32Const(0).LocalSet(_entryPrevious);
         _code.I32Const(0).LocalSet(_start);
         _code.Br(_depth - 1);
         _code.Op(WasmOp.End);
@@ -1178,6 +1198,7 @@ internal sealed class BlockTranslator
     // Records the exit and leaves through the exit block.
     private void SetExit(CompiledExit exit, int index, uint nextPc)
     {
+        SetChainHazards(exit, index);
         _code.I32Const((int)exit).LocalSet(_exit);
         _code.I32Const(index).LocalSet(_exitIndex);
         _code.I32Const((int)nextPc).LocalSet(_nextPc);
@@ -1187,6 +1208,7 @@ internal sealed class BlockTranslator
     // As SetExit, with the next program counter from a local.
     private void SetExitAt(CompiledExit exit, int index, int nextPc)
     {
+        SetChainHazards(exit, index);
         _code.I32Const((int)exit).LocalSet(_exit);
         _code.I32Const(index).LocalSet(_exitIndex);
         _code.LocalGet(nextPc).LocalSet(_nextPc);

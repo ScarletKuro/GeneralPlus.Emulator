@@ -44,7 +44,12 @@ public abstract class BlockCompiler
     /// <summary>Releases a compiled function: its handle may be reused by a later <see cref="Compile"/>.</summary>
     public abstract void Release(int function);
 
-    /// <summary>Runs a compiled function on the context block at <paramref name="context"/>; returns its exit code.</summary>
+    /// <summary>
+    /// Runs a compiled function on the context block at <paramref name="context"/>,
+    /// and the functions of the blocks it chains into (<see cref="ChainTable"/>);
+    /// returns the <see cref="CompiledExit"/> of the block it ended in, which
+    /// it reports in <see cref="CompiledContext.CurrentBlock"/>.
+    /// </summary>
     /// <remarks>Generated code neither allocates nor calls managed code, and every call is bounded.</remarks>
     public abstract int Run(int function, nint context);
 

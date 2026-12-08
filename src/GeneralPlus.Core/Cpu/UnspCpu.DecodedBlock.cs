@@ -47,6 +47,9 @@ public sealed partial class UnspCpu
         /// <summary>The compiled function's handle, <see cref="NotCompiled"/> or <see cref="Uncompilable"/>.</summary>
         public int Compiled = NotCompiled;
 
+        /// <summary>For a compiled block: its number in the chain table and in <see cref="Compilation.CompiledContext.CurrentBlock"/>; -1 otherwise.</summary>
+        public int Number = -1;
+
         /// <summary>For a compiled block: each instruction's address, then the fall-through address.</summary>
         public uint[]? Addresses;
 

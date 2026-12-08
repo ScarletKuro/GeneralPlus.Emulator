@@ -22,8 +22,6 @@ public sealed partial class UnspCpu
     private const int MaximumRestShift = 8;
 
     private BlockCompiler? _compiler;
-    // Blocks holding an installed function, released when they are discarded.
-    private readonly HashSet<DecodedBlock> _compiledBlocks = [];
 
     /// <summary>Compiles and runs blocks when set; null interprets everything.</summary>
     /// <remarks>
@@ -93,7 +91,7 @@ public sealed partial class UnspCpu
             block.Addresses = addresses;
             block.CachedRegisters = cachedRegisters;
             block.Compiled = function;
-            _compiledBlocks.Add(block);
+            AddCompiled(block);
             CompiledBlocks++;
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
@@ -111,7 +109,8 @@ public sealed partial class UnspCpu
         for (int index = 0; index < decoded.Length; index++)
         {
             ref readonly DecodedInstruction instruction = ref decoded[index];
-            instructions[index] = new BlockInstruction(instruction.Kind, instruction.Opcode, instruction.Operand, instruction.Target, instruction.Cycles);
+            instructions[index] = new BlockInstruction(instruction.Kind, instruction.Opcode, instruction.Operand, instruction.Target, instruction.Cycles,
+                instruction.Hazards, instruction.Flushes);
         }
         return instructions;
     }
@@ -119,8 +118,9 @@ public sealed partial class UnspCpu
     /// <summary>Releases the function of a block that is being discarded.</summary>
     private void ReleaseCompiled(DecodedBlock block)
     {
-        if (block.Compiled >= 0 && _compiledBlocks.Remove(block))
+        if (block.Compiled >= 0 && block.Number >= 0)
         {
+            RemoveCompiled(block);
             _compiler!.Release(block.Compiled);
             block.Compiled = DecodedBlock.NotCompiled;
         }
@@ -129,12 +129,15 @@ public sealed partial class UnspCpu
     /// <summary>Releases the functions of every compiled block, before the decoded blocks are discarded.</summary>
     private void ReleaseAllCompiled()
     {
-        foreach (DecodedBlock block in _compiledBlocks)
+        foreach (DecodedBlock? block in _compiledByNumber)
         {
-            _compiler!.Release(block.Compiled);
-            block.Compiled = DecodedBlock.NotCompiled;
+            if (block is not null)
+            {
+                _compiler!.Release(block.Compiled);
+                block.Compiled = DecodedBlock.NotCompiled;
+            }
         }
-        _compiledBlocks.Clear();
+        RemoveAllCompiled();
     }
 
     /// <summary>
@@ -178,38 +181,52 @@ public sealed partial class UnspCpu
     /// Run a compiled block with the semantics of <see cref="ExecuteBlock"/>:
     /// the generated code runs until an instruction needs C#, which runs here
     /// with the executor's checks, and the generated code resumes after it.
+    /// Generated code may chain into further compiled blocks where the run
+    /// loop would only have started them; the block a call ends in is the
+    /// current block, whose exits and end are handled here, and whose
+    /// <see cref="DecodedBlock.RomInstruction"/> is returned.
     /// </summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private unsafe uint RunCompiledBlock(DecodedBlock block, uint pc, bool observeLoops, out int lastCycles, out int executed)
+    private unsafe uint RunCompiledBlock(DecodedBlock block, uint pc, bool observeLoops, out int lastCycles, out int executed, out ulong romInstruction)
     {
         ref CpuState state = ref _state;
         uint entryPrevious = state.PipelineHazards;
         uint entryOlder = state.PipelineOlderHazards;
-        DecodedInstruction[] instructions = block.Instructions;
-        uint[] addresses = block.Addresses!;
+        DecodedBlock current = block;
+        DecodedInstruction[] instructions = current.Instructions;
+        uint[] addresses = current.Addresses!;
         _busAccess = false;
         _leaveBlock = false;
         _instructionAccess = 0;
         ref readonly DecodedInstruction first = ref instructions[0];
-        int stall0 = Stalls(in first, entryPrevious, entryOlder);
-        int stall1 = instructions.Length > 1
-            ? Stalls(in instructions[1], first.Hazards, first.Flushes ? 0 : entryPrevious)
-            : 0;
-        // After the block's own taken jump, which empties the pipeline.
-        int loopStall0 = Stalls(in first, 0, 0);
-        int loopStall1 = instructions.Length > 1 ? Stalls(in instructions[1], first.Hazards, 0) : 0;
         byte* context = _compiler!.Scratch(CompiledContext.Size + CompiledContext.QueueCapacity * CompiledContext.QueueEntrySize);
         byte* queue = context + CompiledContext.Size;
-        *(int*)(context + CompiledContext.LoopStall0) = loopStall0;
-        *(int*)(context + CompiledContext.LoopStall1) = loopStall1;
+        // The entry stalls; generated code keeps them, and those of blocks it chains into, up to date.
+        *(int*)(context + CompiledContext.Stall0) = Stalls(in first, entryPrevious, entryOlder);
+        *(int*)(context + CompiledContext.Stall1) = instructions.Length > 1
+            ? Stalls(in instructions[1], first.Hazards, first.Flushes ? 0 : entryPrevious)
+            : 0;
+        *(uint*)(context + CompiledContext.EntryPrevious) = entryPrevious;
+        // After the block's own taken jump, which empties the pipeline.
+        *(int*)(context + CompiledContext.LoopStall0) = Stalls(in first, 0, 0);
+        *(int*)(context + CompiledContext.LoopStall1) = instructions.Length > 1 ? Stalls(in instructions[1], first.Hazards, 0) : 0;
+        *(int*)(context + CompiledContext.CurrentBlock) = current.Number;
+        *(int*)(context + CompiledContext.CurrentRom) = (int)current.RomInstruction;
+        *(int*)(context + CompiledContext.ChainedInstructions) = 0;
+        *(int*)(context + CompiledContext.ChainedRomInstructions) = 0;
         int index = 0;
         int cycles = 0;
-        // Instructions of iterations the compiled code completed by running the block again.
+        // Instructions of the current block's iterations the compiled code completed by running it again.
         int looped = 0;
+        // Iterations of blocks left by chaining that earlier calls completed, which the chaining code does not know.
+        int leftLooped = 0;
+        ulong leftLoopedRom = 0;
         int exits = 0;
         fixed (CpuState* statePointer = &_state)
         fixed (ushort* ram = _directRam)
         fixed (byte* flash = _directFlash)
+        fixed (uint* mutedTargets = _mutedLoopTargets)
+        fixed (ulong* mutedUntil = _mutedLoopUntil)
         {
             // Addresses are stored in 32 bits, exact only on 32-bit hosts such as
             // WebAssembly. A compiler for a 64-bit host needs 8-byte address slots
@@ -220,29 +237,46 @@ public sealed partial class UnspCpu
             *(int*)(context + CompiledContext.FlashMask) = (int)_directFlashMask;
             *(int*)(context + CompiledContext.Queue) = (int)(nint)queue;
             *(int*)(context + CompiledContext.QueueCount) = 0;
+            *(int*)(context + CompiledContext.ChainTable) = (int)(nint)ChainTableAddress;
+            *(int*)(context + CompiledContext.ChainMask) = ChainTable.Entries - 1;
+            *(int*)(context + CompiledContext.MutedTargets) = (int)(nint)mutedTargets;
+            *(int*)(context + CompiledContext.MutedUntil) = (int)(nint)mutedUntil;
+            *(int*)(context + CompiledContext.MutedMask) = MutedLoopSlots - 1;
             bool fastPaths = !_bus.Observed;
             *(int*)(context + CompiledContext.FastPaths) = fastPaths ? 1 : 0;
-            uint[] cached = block.CachedRegisters!;
             while (true)
             {
                 *(int*)(context + CompiledContext.Start) = index;
-                *(int*)(context + CompiledContext.Stall0) = looped == 0 ? stall0 : loopStall0;
-                *(int*)(context + CompiledContext.Stall1) = looped == 0 ? stall1 : loopStall1;
                 *(long*)(context + CompiledContext.Pending) = PendingCycles;
-                SetLoopBounds(context, block, observeLoops, looped);
+                // Instructions completed before the call, but those of blocks it left by chaining, which it counts itself.
+                ulong before = InstructionCount + (ulong)(leftLooped + looped);
+                *(ulong*)(context + CompiledContext.InstructionBase) = before;
+                SetLoopBounds(context, current, observeLoops, before + (ulong)*(int*)(context + CompiledContext.ChainedInstructions));
                 // In the pinned state; per call, as an instruction run on an exit may change the interrupt level.
                 *(int*)(context + CompiledContext.ShiftBuffer) = (int)(nint)Unsafe.AsPointer(ref ShiftContext);
                 if (fastPaths)
                 {
                     // Stable registers hold their value for the call, which ends before the next edge.
+                    uint[] cached = current.CachedRegisters!;
                     for (int slot = 0; slot < cached.Length; slot++)
                     {
                         *(int*)(context + CompiledContext.Cache + slot * 4) = _bus.PeekStable(cached[slot]);
                     }
                 }
-                var exit = (CompiledExit)_compiler!.Run(block.Compiled, (nint)context);
+                var exit = (CompiledExit)_compiler!.Run(current.Compiled, (nint)context);
                 ApplyQueuedWrites(context, queue);
                 PendingCycles = *(long*)(context + CompiledContext.Pending);
+                int number = *(int*)(context + CompiledContext.CurrentBlock);
+                if (number != current.Number)
+                {
+                    // The call chained: the block it ended in is current now.
+                    leftLooped += looped;
+                    leftLoopedRom += (ulong)looped * current.RomInstruction;
+                    current = _compiledByNumber[number]!;
+                    instructions = current.Instructions;
+                    addresses = current.Addresses!;
+                    looped = 0;
+                }
                 index = *(int*)(context + CompiledContext.ExitIndex);
                 cycles = *(int*)(context + CompiledContext.LastCycles);
                 looped += *(int*)(context + CompiledContext.Looped);
@@ -270,15 +304,15 @@ public sealed partial class UnspCpu
                 // a bus access continue only where the run loop would find
                 // nothing to do.
                 ref readonly DecodedInstruction instruction = ref instructions[index];
-                cycles = instruction.Cycles + (index == 0 ? (looped == 0 ? stall0 : loopStall0)
-                    : index == 1 ? (looped == 0 ? stall1 : loopStall1) : 0);
+                cycles = instruction.Cycles + (index == 0 ? *(int*)(context + CompiledContext.Stall0)
+                    : index == 1 ? *(int*)(context + CompiledContext.Stall1) : 0);
                 pc = ExecuteBlockInstruction(in instruction, (addresses[index] + instruction.HandlerOffset) & ProgramCounterMask);
                 PendingCycles += cycles;
                 index++;
                 if (_busAccess)
                 {
                     if ((_instructionAccess & AccessBranchTaken) != 0 || _leaveBlock || StopRequested || ClockChangePending
-                        || PendingCycles + block.RemainingMaximumCycles[index] >= EventCycleBudget || InterruptAcceptable())
+                        || PendingCycles + current.RemainingMaximumCycles[index] >= EventCycleBudget || InterruptAcceptable())
                     {
                         break;
                     }
@@ -308,16 +342,19 @@ public sealed partial class UnspCpu
         else
         {
             state.PipelineHazards = instructions[index - 1].Hazards;
-            // An iteration after the block's own jump started with an empty pipeline.
-            state.PipelineOlderHazards = index >= 2 ? instructions[index - 2].Hazards : looped == 0 ? entryPrevious : 0;
+            // Zero after an iteration of the block's own jump, which started with an empty pipeline.
+            state.PipelineOlderHazards = index >= 2 ? instructions[index - 2].Hazards : *(uint*)(context + CompiledContext.EntryPrevious);
         }
-        InstructionCount += (ulong)(index + looped);
-        RomInstructionCount += (ulong)(index + looped) * block.RomInstruction;
+        int chained = *(int*)(context + CompiledContext.ChainedInstructions) + leftLooped;
+        InstructionCount += (ulong)(chained + index + looped);
+        RomInstructionCount += (ulong)*(int*)(context + CompiledContext.ChainedRomInstructions) + leftLoopedRom
+            + (ulong)(index + looped) * current.RomInstruction;
         state.CycleBudget = -cycles;
         _deferInterruptSample = false;
         lastCycles = cycles;
-        executed = index + looped;
-        ReviewExits(block, exits, index + looped);
+        executed = chained + index + looped;
+        romInstruction = current.RomInstruction;
+        ReviewExits(block, exits, executed);
         return pc;
     }
 
@@ -374,13 +411,19 @@ public sealed partial class UnspCpu
 
     /// <summary>
     /// Whether and how far the compiled code may run the block again from its
-    /// start: only where the run loop, after the block's taken jump, would
-    /// neither take an interrupt, apply a clock change, stop, nor report the
-    /// loop, and would start the block again within the cycle budget.
+    /// start, or chain into the next block: only where the run loop, after the
+    /// block, would neither take an interrupt, apply a clock change, stop, nor
+    /// report a loop, and would start the next block within the cycle budget.
+    /// <paramref name="done"/> counts the instructions completed before the
+    /// call, chained ones included, as InstructionCount will.
     /// </summary>
-    private unsafe void SetLoopBounds(byte* context, DecodedBlock block, bool observeLoops, int looped)
+    private unsafe void SetLoopBounds(byte* context, DecodedBlock block, bool observeLoops, ulong done)
     {
-        bool allow = _state.PendingInterrupts == 0 && !ClockChangePending && !StopRequested;
+        bool quiet = _state.PendingInterrupts == 0 && !ClockChangePending && !StopRequested;
+        *(int*)(context + CompiledContext.AllowChain) = quiet && BlocksAllowed && _memoryObservation is null ? 1 : 0;
+        *(int*)(context + CompiledContext.ObserveLoops) = observeLoops ? 1 : 0;
+        *(long*)(context + CompiledContext.EventBudget) = EventCycleBudget;
+        bool allow = quiet;
         int limit = int.MaxValue;
         if (allow && observeLoops)
         {
@@ -389,11 +432,11 @@ public sealed partial class UnspCpu
             int slot = (int)(block.Start % MutedLoopSlots);
             if (ObserveEveryInstruction || _mutedLoopTargets[slot] != block.Start)
             {
-                allow = false;
+                // Per block, as for blocks the call chains into: AllowLoop is for the whole call.
+                limit = 0;
             }
             else
             {
-                ulong done = InstructionCount + (ulong)looped;
                 ulong until = _mutedLoopUntil[slot];
                 limit = done >= until ? 0 : (int)Math.Min(until - done, int.MaxValue);
             }

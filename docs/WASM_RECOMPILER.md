@@ -8,7 +8,7 @@ browser worker does. Players can turn it off under Options, Emulation ("Compile 
 
 Status: compilation of the common ALU, memory, jump, control-transfer and
 shifted forms, register accesses without exits, and loops kept inside generated
-code are implemented. Blocks still return to C# at their end (see
+code, and chaining from one compiled block into the next are implemented (see
 [Limitations](#limitations-and-next-steps)).
 
 ## Why
@@ -40,6 +40,7 @@ from Node.js unless noted.
 | Optimizing the I/O path instead | Not as a solution | With the CPU still interpreted the I/O path is 16.5% of the time; delegates replaced by function pointers in the hottest handlers changed nothing measurable. |
 | Where the translator lives | Its own project, `GeneralPlus.Compilation.Wasm`, referencing Core through a small public contract (`BlockCompiler`, `BlockInstruction`, `UnspArchitecture`, `CompiledContext`, `CompiledExit`) | In Core beside the decoder: nothing would stop Core code from coming to depend on WebAssembly. `InternalsVisibleTo` from Core: the boundary would hold only by convention. A back-end-neutral emitter: designed against one back end it would be a guess; it can be introduced inside the compilation projects when a second back end exists. |
 | Desktop and Native AOT | Interpreter only | The desktop JIT is already fast enough; a native backend would be a second compiler to maintain. |
+| Between blocks | Chaining: at the end of a block, generated code looks the next address up in the CPU's chain table and, where the run loop would only start that block, sets the context up for it and returns its function negated; the C helper calls it | Returning to C# after every block: a title screen made 58 million block runs per 8 emulated seconds, the interpreted ones averaging 3.6 instructions, and paid the entry cost on each. Links per exit site: every release would have to find and undo the links into a block, where a table slot is simply cleared. WebAssembly tail calls: not measured; the C loop needs no newer WebAssembly feature. |
 | Blocks that gain nothing | Reviewed after 256 compiled runs and interpreted for a while when exits and entry costs outweigh the compiled instructions, then reviewed again | Compiling every eligible block: a title screen with calls and pushes in its hot blocks ran 33% slower compiled. Rejecting for good: loop lengths change between startup and play, so an early verdict can remove the speedup. |
 
 The hand-specialized experiment (both hot loops written in C# with the
@@ -128,6 +129,33 @@ stop, the next run fits the cycle budget, and loop observation is off or muted
 for long enough. C# computes these bounds per call; the second and later
 iterations use the entry stalls of an emptied pipeline.
 
+### Chaining
+
+Each CPU keeps a chain table (`ChainTable`): its compiled blocks by start
+address, with each block's number, maximum cycles and the stall masks of its
+first two instructions. Core enters a block when it compiles and clears the slot
+before its function is released. Blocks that read stable registers are left out:
+C# fills their cache per call for the block it enters.
+
+Where a block ends at a known next address (a jump taken, the end of the block,
+a return), generated code chains when C# allowed it for the call (no pending
+interrupt, clock change or stop, blocks allowed), the next block is in the table
+and its maximum cycles fit before the event budget, exactly the run loop's
+conditions for starting it. A backward branch chains only when the run loop
+would not report it: loop observation off, or the target muted after the
+branch, which generated code checks in the CPU's muted-loop tables against the
+instruction count. Chaining adds the taken branch's three cycles, counts the
+block's instructions, computes the next block's entry stalls from the hazards
+the block leaves (the CPU's formulas, with the masks from the table) and its own
+loop bounds, records its number as the current block, and returns the next
+function negated. `gp_compiled_run` calls functions until one returns an exit.
+
+`RunCompiledBlock` follows the current block: exits are handled, the review
+fed and the end settled for the block the call ended in, and the instruction
+counts include the chained blocks. On the title screen that was compiled before
+at 23 million entries per 8 emulated seconds, chaining leaves 2.4 million, and
+95% of instructions run in generated code.
+
 ### Register accesses without exits
 
 `CpuBus.CompiledAccess` classifies each register from its declarations
@@ -154,7 +182,9 @@ reviewed again, since loop lengths and paths change as a game moves on. Hot
 loops, which run thousands of compiled iterations per call, stay compiled;
 short blocks and blocks that keep reaching untranslated instructions mostly run
 in the executor. Blocks are marked not compilable only when their first
-instructions have no translation.
+instructions have no translation. Only runs C# enters count: a block reached by
+chaining pays no entry cost, and the instructions chained to from a block count
+for it.
 
 ## Verification
 
@@ -196,10 +226,16 @@ Frames are exact against interpreted execution in every game verified.
 
 ## Limitations and next steps
 
-- Each block returns to C# at its end; chaining compiled blocks to each other
-  inside generated code would remove the per-run cost that makes short blocks
-  not worth compiling. Translating shifted operations gained 0-4% from boot;
-  title screens are bound by this per-run cost, not by untranslated forms.
+- About half the time of a chained title screen is still in C#: instructions
+  stepped singly before an event edge because the next block may not fit
+  (about 9 million per 8 emulated seconds), entries into compiled code, and the
+  peripherals. Each chain step stores and reloads the registers and context;
+  cheaper steps or larger compiled regions are the next gains in generated code.
+- Blocks that read stable registers are not chain targets.
+- Chaining paths that need a multiplier result across blocks, a one-instruction
+  block ending without a branch, or a block starting with a flushing
+  instruction do not occur in the verified games (`mul` exits to C#); they
+  follow the CPU's formulas but no check exercises them.
 - Signed multiplication, the remaining extended-register and control forms, and
   pops of SP have no translation; blocks that reach them often are interpreted.
 - The runtime integration depends on internals of the .NET WebAssembly runtime;

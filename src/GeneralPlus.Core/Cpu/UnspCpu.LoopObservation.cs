@@ -17,6 +17,7 @@ namespace GeneralPlus.Core.Cpu;
 /// </remarks>
 public sealed partial class UnspCpu
 {
+    // A power of two: compiled code finds a slot by masking (CompiledContext.MutedMask).
     private const int MutedLoopSlots = 64;
     private const int MaximumLoopBackoff = 4;
 

@@ -12,9 +12,11 @@ namespace GeneralPlus.Compilation.Wasm;
 /// <remarks>
 /// Generated modules import the host's memory as <c>env.memory</c> and export
 /// one function, <see cref="ExportName"/>, taking the address of a context
-/// block and returning an exit code. Implementations override
-/// <see cref="BlockCompiler.Run"/> directly, so the hot path stays one virtual
-/// call.
+/// block and returning an exit code, or a function handle negated to chain:
+/// <see cref="BlockCompiler.Run"/> then calls that function on the same
+/// context, until one returns an exit code. Handles are therefore positive.
+/// Implementations override <see cref="BlockCompiler.Run"/> directly, so the
+/// hot path stays one virtual call.
 /// </remarks>
 public abstract class WasmBlockCompiler : BlockCompiler
 {
@@ -39,25 +41,26 @@ public abstract class WasmBlockCompiler : BlockCompiler
 
     /// <summary>
     /// Whether installing and running generated code works: a function that
-    /// reads and writes the context block must return the expected value and
-    /// leave the expected memory. Compilers that fail are not used.
+    /// chains to one reading and writing the context block must give the
+    /// expected value and leave the expected memory. Compilers that fail are
+    /// not used.
     /// </summary>
     public bool SelfTest()
     {
-        var module = new WasmModuleBuilder();
-        int type = module.AddType([WasmValueType.I32], [WasmValueType.I32]);
-        // context[1] = context[0] + 1; return context[0] ^ 0x5a5a
-        module.AddFunction(type, ExportName)
-            .LocalGet(0).LocalGet(0).I32Load().I32Const(1).Op(WasmOp.I32Add).I32Store(4)
-            .LocalGet(0).I32Load().I32Const(0x5a5a).Op(WasmOp.I32Xor);
         int[] context = [0x1234, 0];
         GCHandle pin = GCHandle.Alloc(context, GCHandleType.Pinned);
         try
         {
-            int function = Install(module.ToArray());
-            int result = Run(function, pin.AddrOfPinnedObject());
-            Release(function);
-            return result == (0x1234 ^ 0x5a5a) && context[1] == 0x1235;
+            // context[1] = context[0] + 1; return context[0] ^ 0x5a5a
+            int target = Install(SelfTestModule(code => code
+                .LocalGet(0).LocalGet(0).I32Load().I32Const(1).Op(WasmOp.I32Add).I32Store(4)
+                .LocalGet(0).I32Load().I32Const(0x5a5a).Op(WasmOp.I32Xor)));
+            // Chains to the first.
+            int chain = Install(SelfTestModule(code => code.I32Const(-target)));
+            int result = Run(chain, pin.AddrOfPinnedObject());
+            Release(chain);
+            Release(target);
+            return target > 0 && chain > 0 && result == (0x1234 ^ 0x5a5a) && context[1] == 0x1235;
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
@@ -67,5 +70,13 @@ public abstract class WasmBlockCompiler : BlockCompiler
         {
             pin.Free();
         }
+    }
+
+    private static byte[] SelfTestModule(Action<WasmCode> body)
+    {
+        var module = new WasmModuleBuilder();
+        int type = module.AddType([WasmValueType.I32], [WasmValueType.I32]);
+        body(module.AddFunction(type, ExportName));
+        return module.ToArray();
     }
 }

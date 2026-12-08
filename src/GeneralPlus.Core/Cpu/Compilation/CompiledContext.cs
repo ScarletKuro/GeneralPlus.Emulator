@@ -37,9 +37,9 @@ public static class CompiledContext
     /// run loop requires before a block.
     /// </summary>
     public const uint LoopLimit = 48;
-    /// <summary>1 when the run loop would have nothing to do between iterations: no pending interrupt, clock change, stop or loop report.</summary>
+    /// <summary>1 when the run loop would have nothing to do between iterations: no pending interrupt, clock change or stop; <see cref="InstructionLimit"/> bounds them by loop reports.</summary>
     public const uint AllowLoop = 56;
-    /// <summary>Instructions the call may complete before an iteration ends where loop observation would no longer be muted.</summary>
+    /// <summary>Instructions the current block may complete in the call before an iteration ends where loop observation would no longer be muted; 0 when its start is not muted.</summary>
     public const uint InstructionLimit = 60;
     /// <summary>Entry stall of the first instruction after the block's own taken jump, which empties the pipeline.</summary>
     public const uint LoopStall0 = 64;
@@ -62,10 +62,55 @@ public static class CompiledContext
     /// normal one, as the interrupt state selects it. After the cache slots.
     /// </summary>
     public const uint ShiftBuffer = 120;
+    /// <summary>
+    /// Pipeline hazards of the instruction before the current block's entry,
+    /// in and out: they decide the stall of a one-instruction block's
+    /// successor. Zero after the block's own taken jump.
+    /// </summary>
+    public const uint EntryPrevious = 124;
+    /// <summary>Pending cycles at which the host must be called (64-bit): chaining needs a successor's maximum below it.</summary>
+    public const uint EventBudget = 128;
+    /// <summary>Address of the CPU's chain table (<see cref="ChainTable"/>).</summary>
+    public const uint ChainTable = 136;
+    /// <summary>The chain table's entry index mask: entries minus one.</summary>
+    public const uint ChainMask = 140;
+    /// <summary>The current block's <see cref="ChainTable.Block"/> number, in and out: the block an exit concerns.</summary>
+    public const uint CurrentBlock = 144;
+    /// <summary>1 when the current block is game code, in and out (<see cref="ChainTable.Flags"/>).</summary>
+    public const uint CurrentRom = 148;
+    /// <summary>Instructions completed in blocks the call left by chaining, in and out.</summary>
+    public const uint ChainedInstructions = 152;
+    /// <summary>Of <see cref="ChainedInstructions"/>, those in game code.</summary>
+    public const uint ChainedRomInstructions = 156;
+    /// <summary>1 when the run loop reports backward branches: they then end a chain.</summary>
+    public const uint ObserveLoops = 160;
+    /// <summary>
+    /// 1 when the run loop would do nothing between blocks but start the next:
+    /// no pending interrupt, clock change or stop, and blocks allowed. Chaining
+    /// further needs the next block compiled and within the event budget.
+    /// </summary>
+    public const uint AllowChain = 164;
+    /// <summary>
+    /// Address of the muted-loop targets (32-bit addresses), indexed by
+    /// target and <see cref="MutedMask"/>: the run loop does not report a
+    /// backward branch to a muted target while the instruction count is
+    /// below the slot's end in <see cref="MutedUntil"/>.
+    /// </summary>
+    public const uint MutedTargets = 168;
+    /// <summary>Address of the muted loops' ends, instruction counts (64-bit) by slot.</summary>
+    public const uint MutedUntil = 172;
+    /// <summary>
+    /// Instructions the CPU completed before the call (64-bit), but those
+    /// of blocks the call left by chaining, which are in
+    /// <see cref="ChainedInstructions"/>: compared with <see cref="MutedUntil"/>.
+    /// </summary>
+    public const uint InstructionBase = 176;
+    /// <summary>The muted-loop slot mask: slots minus one, a power of two.</summary>
+    public const uint MutedMask = 184;
     /// <summary>Entries the queued-write buffer holds.</summary>
     public const int QueueCapacity = 512;
     /// <summary>Bytes of one queued-write entry.</summary>
     public const int QueueEntrySize = 8;
     /// <summary>Bytes of the context block; the queued-write buffer follows it.</summary>
-    public const int Size = 128;
+    public const int Size = 192;
 }

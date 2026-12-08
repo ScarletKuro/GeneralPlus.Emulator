@@ -95,11 +95,17 @@ public sealed partial class UnspCpu
             if (block is not null && PendingCycles + block.MaximumCycles < EventCycleBudget && !InterruptAcceptable())
             {
                 int count;
-                pc = _compiler is not null && UseCompiled(block)
-                    ? RunCompiledBlock(block, pc, observeLoops, out cycles, out count)
-                    : ExecuteBlock(block, pc, out cycles, out count);
+                if (_compiler is not null && UseCompiled(block))
+                {
+                    // Generated code may chain into later blocks: the last one run decides.
+                    pc = RunCompiledBlock(block, pc, observeLoops, out cycles, out count, out romInstruction);
+                }
+                else
+                {
+                    pc = ExecuteBlock(block, pc, out cycles, out count);
+                    romInstruction = block.RomInstruction;
+                }
                 executed += count - 1;
-                romInstruction = block.RomInstruction;
             }
             else
             {

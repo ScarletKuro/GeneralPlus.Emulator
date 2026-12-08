@@ -18,4 +18,9 @@ namespace GeneralPlus.Core.Cpu.Compilation;
 /// this holds the base cycles only, and the CPU supplies their stalls per call
 /// (<see cref="CompiledContext.Stall0"/>).
 /// </param>
-public readonly record struct BlockInstruction(BlockInstructionKind Kind, ushort Opcode, ushort Operand, uint Target, int Cycles);
+/// <param name="Hazards">
+/// The pipeline hazards the instruction leaves for the next two: where the
+/// block ends after it, they decide the next block's entry stalls.
+/// </param>
+/// <param name="Flushes">Whether the instruction empties the pipeline, leaving no hazards.</param>
+public readonly record struct BlockInstruction(BlockInstructionKind Kind, ushort Opcode, ushort Operand, uint Target, int Cycles, uint Hazards, bool Flushes);
