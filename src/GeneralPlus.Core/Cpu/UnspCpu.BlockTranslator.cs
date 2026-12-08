@@ -154,8 +154,18 @@ public sealed partial class UnspCpu
                     or BlockInstructionKind.ExtendedImmediate6 => true,
                 // Data segment moves; FR reads and MUL stay interpreted.
                 BlockInstructionKind.ControlGroup0 => (op & 0xffc0) == 0xfe00 || (op & 0xf1f8) is 0xf020 or 0xf028,
+                BlockInstructionKind.Push or BlockInstructionKind.Call or BlockInstructionKind.Goto => true,
+                // The stack addresses are fixed when the stack pointer is not popped into.
+                BlockInstructionKind.Pop or BlockInstructionKind.Return => !PopsStackPointer(op),
                 _ => false,
             };
+        }
+
+        private static bool PopsStackPointer(ushort op)
+        {
+            int first = ((op >> 9) & 7) + 1;
+            int stack = op & 7;
+            return stack >= first && stack < first + ((op >> 3) & 7);
         }
 
         private static ushort UsedRegisters(DecodedInstruction[] instructions)
@@ -165,9 +175,16 @@ public sealed partial class UnspCpu
             foreach (ref readonly DecodedInstruction instruction in instructions.AsSpan())
             {
                 ushort op = instruction.Opcode;
+                int count = (op >> 3) & 7;
+                int register = (op >> 9) & 7;
                 used |= instruction.Kind switch
                 {
                     BlockInstructionKind.ExtendedImmediate6 => 1 << (((op >> 9) & 7) + 8),
+                    // push rA ... rA-count+1, pop rA+1 ... rA+count, through the stack pointer in the low bits
+                    BlockInstructionKind.Push => (((1 << count) - 1) << (register - count + 1)) | (1 << (op & 7)),
+                    BlockInstructionKind.Pop or BlockInstructionKind.Return => (((1 << count) - 1) << (register + 1)) | (1 << (op & 7)),
+                    BlockInstructionKind.Call => 1 << SpIndex,
+                    BlockInstructionKind.Goto => 0,
                     BlockInstructionKind.AluBpOffset => (1 << ((op >> 9) & 7)) | (1 << BpIndex),
                     BlockInstructionKind.Jump => 0,
                     _ => (1 << ((op >> 9) & 7)) | (1 << (op & 7)),
@@ -306,6 +323,21 @@ public sealed partial class UnspCpu
                     break;
                 case BlockInstructionKind.Jump:
                     EmitJump(index, op);
+                    return;
+                case BlockInstructionKind.Push:
+                    EmitPush(index, op);
+                    break;
+                case BlockInstructionKind.Pop:
+                    EmitPop(index, op);
+                    break;
+                case BlockInstructionKind.Call:
+                    EmitCall(index, op);
+                    break;
+                case BlockInstructionKind.Goto:
+                    EmitGoto(index, op);
+                    return;
+                case BlockInstructionKind.Return:
+                    EmitReturn(index, op, instruction.Target);
                     return;
                 default:
                     // No translation: C# runs it.
@@ -746,6 +778,180 @@ public sealed partial class UnspCpu
             SetRegister(SrLocal);
         }
 
+        /// <summary>Exits unless the stack pointer plus each offset, as a 16-bit address, is direct RAM, before anything changes.</summary>
+        private void EmitStackCheck(int index, int stack, int first, int last)
+        {
+            _code.I32Const(0);
+            for (int offset = first; offset <= last; offset++)
+            {
+                GetRegister(stack);
+                _code.I32Const(offset).Op(WasmOp.I32Add).I32Const(0xffff).Op(WasmOp.I32And)
+                    .I32Const((int)DirectRamLimit).Op(WasmOp.I32GeU).Op(WasmOp.I32Or);
+            }
+            _code.If();
+            _depth++;
+            ExitInterpret(index);
+            _code.Op(WasmOp.End);
+            _depth--;
+        }
+
+        // push rA, rA-1, ...: each register is written at the stack pointer, which then decrements.
+        private void EmitPush(int index, ushort op)
+        {
+            int count = (op >> 3) & 7;
+            int register = (op >> 9) & 7;
+            int stack = op & 7;
+            EmitStackCheck(index, stack, -(count - 1), 0);
+            for (int pushed = 0; pushed < count; pushed++)
+            {
+                StackAddress(stack, 0);
+                GetRegister(register - pushed);
+                _code.I32Store16();
+                StepStack(stack, -1);
+            }
+        }
+
+        // pop rA+1, rA+2, ...: the stack pointer increments, then the word there is read.
+        private void EmitPop(int index, ushort op)
+        {
+            int count = (op >> 3) & 7;
+            int register = (op >> 9) & 7;
+            int stack = op & 7;
+            EmitStackCheck(index, stack, 1, count);
+            for (int popped = 1; popped <= count; popped++)
+            {
+                StepStack(stack, 1);
+                StackAddress(stack, 0);
+                _code.I32Load16U();
+                SetPoppedRegister(register + popped);
+            }
+        }
+
+        // The RAM address of the word at the stack pointer plus offset, as a 16-bit address.
+        private void StackAddress(int stack, int offset)
+        {
+            _code.LocalGet(_ram);
+            GetRegister(stack);
+            _code.I32Const(offset).Op(WasmOp.I32Add).I32Const(0xffff).Op(WasmOp.I32And)
+                .I32Const(1).Op(WasmOp.I32Shl).Op(WasmOp.I32Add);
+        }
+
+        private void StepStack(int stack, int delta)
+        {
+            GetRegister(stack);
+            _code.I32Const(delta).Op(WasmOp.I32Add).I32Const(0xffff).Op(WasmOp.I32And);
+            SetRegister(stack);
+        }
+
+        // The value on the stack goes to a general register, SR, or the PC register in the state.
+        private void SetPoppedRegister(int register)
+        {
+            if (register == PcIndex)
+            {
+                _code.LocalSet(_temporary);
+                StoreProgramCounterRegister(() => _code.LocalGet(_temporary));
+                return;
+            }
+            SetRegister(register);
+        }
+
+        private void StoreProgramCounterRegister(Action value)
+        {
+            _code.LocalGet(_context).I32Load(CompiledContext.State);
+            value();
+            _code.I32Store((uint)(PcIndex * 4));
+        }
+
+        // As SetRegisterProgramCounter: the PC register and SR's code-segment bits. The
+        // 0xffc0 mask also clears SR bits above 15 that a data-segment carry set.
+        private void SetProgramCounterRegisters(uint value)
+        {
+            StoreProgramCounterRegister(() => _code.I32Const((int)(value & 0xffff)));
+            GetRegister(SrLocal);
+            _code.I32Const(0xffc0).Op(WasmOp.I32And).I32Const((int)((value >> 16) & 63)).Op(WasmOp.I32Or);
+            SetRegister(SrLocal);
+        }
+
+        // call A22: PC and SR, made current past the call, are pushed; then PC and the code segment load the target.
+        private void EmitCall(int index, ushort op)
+        {
+            uint after = (_addresses[index] + 2) & ProgramCounterMask;
+            uint target = _addresses[index + 1];
+            EmitStackCheck(index, SpIndex, -1, 0);
+            SetProgramCounterRegisters(after);
+            StackAddress(SpIndex, 0);
+            _code.I32Const((int)(after & 0xffff)).I32Store16();
+            StepStack(SpIndex, -1);
+            StackAddress(SpIndex, 0);
+            GetRegister(SrLocal);
+            _code.I32Store16();
+            StepStack(SpIndex, -1);
+            SetProgramCounterRegisters(((uint)(op & 0x3f) << 16) | (target & 0xffff));
+        }
+
+        // goto A22: a goto the block followed continues; one ending the block backwards reports a backward branch.
+        private void EmitGoto(int index, ushort op)
+        {
+            uint origin = (_addresses[index] + 1) & ProgramCounterMask;
+            uint target = _addresses[index + 1];
+            SetProgramCounterRegisters(((uint)(op & 0x3f) << 16) | (target & 0xffff));
+            AddCycles(index);
+            if (target < origin)
+            {
+                SetExit(CompiledExit.CompletedBackward, index + 1, target);
+            }
+        }
+
+        /// <summary>
+        /// A return: the popped address is checked against the block's
+        /// prediction before anything changes, and a mismatch exits for C#,
+        /// which leaves the block as the executor does. A return the block did
+        /// not predict ends it at the popped address.
+        /// </summary>
+        private void EmitReturn(int index, ushort op, uint predicted)
+        {
+            int count = (op >> 3) & 7;
+            int register = (op >> 9) & 7;
+            int stack = op & 7;
+            uint origin = (_addresses[index] + 1) & ProgramCounterMask;
+            EmitStackCheck(index, stack, 1, count);
+            // _address = where it returns: the code segment of a popped SR, else the current one, and the popped PC.
+            int srOffset = SrIndex - register;
+            if (srOffset >= 1)
+            {
+                StackAddress(stack, srOffset);
+                _code.I32Load16U().I32Const(63).Op(WasmOp.I32And).I32Const(16).Op(WasmOp.I32Shl);
+            }
+            else
+            {
+                _code.I32Const((int)(origin & 0x3f0000));
+            }
+            StackAddress(stack, count);
+            _code.I32Load16U().Op(WasmOp.I32Or).LocalSet(_address);
+            if (predicted != NoTarget)
+            {
+                _code.LocalGet(_address).I32Const((int)predicted).Op(WasmOp.I32Ne).If();
+                _depth++;
+                ExitInterpret(index);
+                _code.Op(WasmOp.End);
+                _depth--;
+            }
+            SetProgramCounterRegisters(origin);
+            for (int popped = 1; popped <= count; popped++)
+            {
+                StepStack(stack, 1);
+                StackAddress(stack, 0);
+                _code.I32Load16U();
+                SetPoppedRegister(register + popped);
+            }
+            AddCycles(index);
+            if (predicted == NoTarget)
+            {
+                SetExitAt(CompiledExit.Completed, index + 1, _address);
+            }
+        }
+
+
         private void EmitJump(int index, ushort op)
         {
             int condition = op >> 12;
@@ -897,6 +1103,15 @@ public sealed partial class UnspCpu
             _code.I32Const((int)exit).LocalSet(_exit);
             _code.I32Const(index).LocalSet(_exitIndex);
             _code.I32Const((int)nextPc).LocalSet(_nextPc);
+            _code.Br(_depth);
+        }
+
+        // As SetExit, with the next program counter from a local.
+        private void SetExitAt(CompiledExit exit, int index, int nextPc)
+        {
+            _code.I32Const((int)exit).LocalSet(_exit);
+            _code.I32Const(index).LocalSet(_exitIndex);
+            _code.LocalGet(nextPc).LocalSet(_nextPc);
             _code.Br(_depth);
         }
 

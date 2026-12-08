@@ -32,6 +32,12 @@ public abstract class CompiledCodeHost
     private unsafe byte* _scratch;
     private int _scratchSize;
 
+    /// <summary>Frees the scratch memory with the host: nothing uses it once the host is unreachable.</summary>
+    unsafe ~CompiledCodeHost()
+    {
+        NativeMemory.Free(_scratch);
+    }
+
     /// <summary>
     /// Fixed-address scratch memory for the context block and queue of
     /// compiled calls, owned by the host for its lifetime. CPUs sharing a host

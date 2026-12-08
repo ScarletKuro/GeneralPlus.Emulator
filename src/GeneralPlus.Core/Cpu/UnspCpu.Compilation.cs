@@ -227,9 +227,13 @@ public sealed partial class UnspCpu
                 index = *(int*)(context + CompiledContext.ExitIndex);
                 cycles = *(int*)(context + CompiledContext.LastCycles);
                 looped += *(int*)(context + CompiledContext.Looped);
-                if (exit == CompiledExit.Completed)
+                if (exit is CompiledExit.Completed or CompiledExit.CompletedBackward)
                 {
                     pc = *(uint*)(context + CompiledContext.NextPc);
+                    if (exit == CompiledExit.CompletedBackward)
+                    {
+                        _instructionAccess |= AccessBackwardBranch;
+                    }
                     break;
                 }
                 if (exit != CompiledExit.Interpret)

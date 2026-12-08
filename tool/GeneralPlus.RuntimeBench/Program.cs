@@ -14,8 +14,22 @@ using GeneralPlus.RuntimeBench;
 var options = BenchmarkOptions.Parse(args);
 if (options is null)
 {
-    Console.Error.WriteLine("usage: [--seconds N] [--runs N] [--compiled] [--verify FRAMES]   (the game and save are embedded at build time)");
+    Console.Error.WriteLine("usage: [--seconds N] [--runs N] [--compiled] [--verify FRAMES] [--regressions]   (the game and save are embedded at build time)");
     return 1;
+}
+if (options.Regressions)
+{
+#if RUNTIMEBENCH_BROWSER
+    CompiledCodeHost? host = GeneralPlus.Web.Compilation.BrowserCodeHost.Create();
+#else
+    CompiledCodeHost? host = null;
+#endif
+    if (host is null)
+    {
+        Console.Error.WriteLine("Compiled code is not available in this runtime.");
+        return 1;
+    }
+    return RegressionPrograms.Run(host);
 }
 BenchmarkWorkload workload;
 try

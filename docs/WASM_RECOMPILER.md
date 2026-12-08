@@ -6,9 +6,9 @@ declarations prove it exact. Desktop JIT and Native AOT interpret as before: the
 compiled path exists only where a compiled-code host is set, which only the
 browser worker does.
 
-Status: compilation of the common ALU, memory and jump forms, register accesses
-without exits, and loops kept inside generated code are implemented. Calls,
-gotos, returns, pushes, pops and shifted operations are not yet translated (see
+Status: compilation of the common ALU, memory, jump and control-transfer forms,
+register accesses without exits, and loops kept inside generated code are
+implemented. Shifted operations are not yet translated (see
 [Limitations](#limitations-and-next-steps)).
 
 ## Why
@@ -103,7 +103,12 @@ block and queue are scratch memory owned by the host.
 
 Translated forms: ALU with register, 6- and 16-bit immediate, direct, BP-offset
 and indirect operands (with post- and pre-increment and the data segment), the
-extended-register immediate form, data-segment moves and conditional jumps.
+extended-register immediate form, data-segment moves, conditional jumps, pushes
+and pops (except those popping SP), calls, gotos and returns. Stack accesses
+outside direct RAM exit. A call or goto sets PC and SR's code segment as the
+interpreter does, clearing SR bits above 15. A return the block predicted checks
+the popped address and exits when it differs; an unpredicted return ends the
+block.
 
 ### Running a compiled block
 
@@ -156,7 +161,10 @@ the compiled path's exit handling, and check function release and the review.
 `tool/GeneralPlus.RuntimeBench.Wasm`
 runs under Node.js with the browser's host: `--verify FRAMES` runs a compiled and
 an interpreted machine side by side and compares machine time, audio and the
-full checkpoint after every frame. It is run on every game image, from
+full checkpoint after every frame. `--regressions` runs the same comparison on
+small boot-ROM programs for cases found in review; the segment-carry program
+does not yet fail when the call's SR mask is broken, so it is a smoke test
+for now. `--verify` is run on every game image, from
 independent boot and from a gameplay save; the desktop ROM traces and the
 interpreter's own tests are unaffected by design and are checked as usual.
 
@@ -172,9 +180,9 @@ Frames are exact against interpreted execution in every game verified.
 
 ## Limitations and next steps
 
-- Calls, gotos, returns, pushes, pops and shifted operations have no
-  translation. Blocks that reach them often are interpreted, which is why menus
-  and title screens gain nothing yet. They are the next forms to translate.
+- Shifted operations and pops of SP have no translation; blocks that reach
+  them often are interpreted. Shifted operations are the next forms to
+  translate, then menus and title screens are to be measured again.
 - Each block returns to C# at its end; chaining compiled blocks to each other
   inside generated code would remove the per-run cost that makes short blocks
   not worth compiling.

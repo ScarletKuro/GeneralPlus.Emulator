@@ -14,5 +14,7 @@ public sealed partial class UnspCpu
         ForwardBranch = 2,
         /// <summary>A jump at the exit index was taken backwards.</summary>
         BackwardBranch = 3,
+        /// <summary>The block ran to its end at a goto back, which loop observation counts as a backward branch.</summary>
+        CompletedBackward = 4,
     }
 }
