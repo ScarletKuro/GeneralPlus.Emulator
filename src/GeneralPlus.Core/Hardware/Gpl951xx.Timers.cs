@@ -146,13 +146,22 @@ public sealed partial class Gpl951xx
         }
     }
 
-    /// <summary>Master ticks until the next enabled timer overflows.</summary>
+    /// <summary>Master ticks until the next enabled timer overflow that changes anything.</summary>
+    /// <remarks>
+    /// An overflow of timers A-E only sets the timer's flag, and with the
+    /// flag already set it changes no register and no interrupt line: it is
+    /// no edge, and the timer's phase just advances through it. Clearing the
+    /// flag is a control register write, which re-evaluates the edges.
+    /// Timer F also samples the microphone and timers G and H feed the DACs,
+    /// so all their overflows are edges.
+    /// </remarks>
     private ulong TicksUntilTimerEdge()
     {
         ulong next = ulong.MaxValue;
         for (int timer = 0; timer < 8; timer++)
         {
-            if ((_memory[TimerBase(timer)] & 0x2000) == 0)
+            ushort control = _memory[TimerBase(timer)];
+            if ((control & 0x2000) == 0 || (timer < 5 && (control & 0x8000) != 0))
             {
                 continue;
             }
