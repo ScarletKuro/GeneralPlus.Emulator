@@ -186,6 +186,10 @@ in the executor. Blocks are marked not compilable only when their first
 instructions have no translation. Only runs C# enters count: a block reached by
 chaining pays no entry cost, and the instructions chained to from a block count
 for it.
+A resting block stays in the chain table, so other compiled blocks still chain
+into it: taking it out during its rest was measured slower (up to a third on
+some games), because chained runs cost no entry and most of its exits are
+cheap compared with returning to C# at every run.
 
 ## Verification
 
