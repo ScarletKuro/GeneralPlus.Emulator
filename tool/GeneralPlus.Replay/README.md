@@ -66,8 +66,11 @@ machine runs 30 frames per emulated second.
 
 The console shows the frame-time median, 95th percentile and maximum, the average
 instructions per frame with the share loop fast-forward accounted and the managed
-bytes allocated per frame, the slowest frames with their step, the watched words at the end of each step, and, as its last
-line, the average and worst host time per emulated second.
+bytes allocated per frame, the iterations and instructions loop fast-forward recorded
+with a fingerprint of the evidence they gave its analysis (equal fingerprints mean two
+ways of recording gave the same evidence), the slowest frames with their step, the
+watched words at the end of each step, and, as its last line, the average and worst
+host time per emulated second.
 
 With `--output DIR`:
 

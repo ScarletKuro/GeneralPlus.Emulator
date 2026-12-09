@@ -158,7 +158,8 @@ internal sealed class ReplayRunner(ReplayOptions options)
             using var file = new FileStream(export, FileMode.CreateNew, FileAccess.Write);
             file.Write(session.CreateSaveContainer(0));
         }
-        return new ReplayResult(controls.Name, scenario?.Name ?? "attract", loaded.Resumed, frames, seconds.ToArray());
+        return new ReplayResult(controls.Name, scenario?.Name ?? "attract", loaded.Resumed, frames, seconds.ToArray(),
+            machine.LoopRecordings);
     }
 
     /// <summary>Without a script: press the profile's second button every three seconds and its first every 1.5 seconds.</summary>

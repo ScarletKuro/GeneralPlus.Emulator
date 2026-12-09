@@ -230,6 +230,7 @@ public sealed partial class Gpl951xx
         Cpu.UnmuteLoops();
         _loopTarget = uint.MaxValue;
         SkippedLoopInstructions = 0;
+        ResetLoopRecordingStatistics();
         Sleeping = false;
         Waiting = false;
         MicrophoneSample = 0;

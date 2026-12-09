@@ -98,10 +98,47 @@ public sealed partial class Gpl951xx
     /// <summary>Instructions accounted by fast-forward instead of executed, since reset.</summary>
     public ulong SkippedLoopInstructions { get; private set; }
 
+    private const ulong FingerprintStart = 14695981039346656037UL;
+    private ulong _loopRecordings;
+    private ulong _loopRecordedInstructions;
+    private ulong _loopRecordingFingerprint = FingerprintStart;
+
+    /// <summary>The recordings since reset and a fingerprint of the evidence they gave the analysis.</summary>
+    public LoopRecordingStatistics LoopRecordings => new(_loopRecordings, _loopRecordedInstructions, _loopRecordingFingerprint);
+
+    private void ResetLoopRecordingStatistics()
+    {
+        _loopRecordings = 0;
+        _loopRecordedInstructions = 0;
+        _loopRecordingFingerprint = FingerprintStart;
+    }
+
+    // Verdicts in the fingerprint.
+    private const ulong RecordingStarted = 1;
+    private const ulong EdgeInside = 2;
+    private const ulong NotFixedPoint = 3;
+    private const ulong StatusChanged = 4;
+    private const ulong Accepted = 5;
+    private const ulong Rejected = 6;
+    private const ulong Cancelled = 7;
+
+    private void Fingerprint(ulong value)
+    {
+        _loopRecordingFingerprint = (_loopRecordingFingerprint ^ value) * 1099511628211UL;
+    }
+
     /// <summary>Account one executed instruction while an iteration is being recorded.</summary>
     private void RecordLoopInstruction(int cycles, int entry, ulong romInstruction)
     {
         int accesses = _loopObserver.Accesses.Count;
+        _loopRecordedInstructions++;
+        Fingerprint(((ulong)_loopNextAddress << 16) | _loopNextOpcode);
+        Fingerprint((ulong)(cycles + entry));
+        for (int access = _loopFirstAccess; access < accesses; access++)
+        {
+            LoopAccess recorded = _loopObserver.Accesses[access];
+            Fingerprint(((ulong)recorded.Address << 1) | (recorded.Write ? 1UL : 0));
+        }
         _loopTrace.Add(new LoopInstruction(_loopNextAddress, _loopNextOpcode, _loopFirstAccess, accesses - _loopFirstAccess));
         _loopFirstAccess = accesses;
         // The next opcode as it will be fetched: no bank switch or interrupt
@@ -180,6 +217,9 @@ public sealed partial class Gpl951xx
 
     private void StartLoopRecording()
     {
+        _loopRecordings++;
+        Fingerprint(RecordingStarted);
+        Fingerprint(_loopTarget);
         Cpu.WriteProgramCounterRegisters();
         _loopStartState = Cpu.State;
         _loopStartDefersInterrupts = Cpu.DefersInterruptSample;
@@ -207,6 +247,7 @@ public sealed partial class Gpl951xx
         {
             // An edge fell inside the iteration, which may have read values
             // from both sides of it. Inconclusive: record the next iteration.
+            Fingerprint(EdgeInside);
             return;
         }
         Cpu.WriteProgramCounterRegisters();
@@ -216,6 +257,7 @@ public sealed partial class Gpl951xx
         _loopCounters.Clear();
         if (!repeats || (!_loopObserver.RestoredMemory(_memory) && !FindLoopCounters()))
         {
+            Fingerprint(NotFixedPoint);
             PostponeLoop();
             return;
         }
@@ -223,6 +265,7 @@ public sealed partial class Gpl951xx
         if (readsStatus && _sound.ReadControl(SoundStatusOffset) != _loopStartSoundStatus)
         {
             // A channel stopped during the iteration. Inconclusive.
+            Fingerprint(StatusChanged);
             return;
         }
         Cpu.AcceptLoop(_loopTarget);
@@ -230,6 +273,8 @@ public sealed partial class Gpl951xx
         ulong visibleEdge = _nextVisibleEventTime;
         ulong soundEdge = SoundBatchEdge(readsStatus);
         SkipLoopIterations(Math.Min(visibleEdge, soundEdge));
+        Fingerprint(Accepted);
+        Fingerprint(SkippedLoopInstructions);
         if (soundEdge >= visibleEdge)
         {
             _skippedLoop = _loopTarget;
@@ -356,6 +401,7 @@ public sealed partial class Gpl951xx
 
     private void RejectLoop()
     {
+        Fingerprint(Rejected);
         StopLoopRecording();
         PostponeLoop();
     }
@@ -371,6 +417,10 @@ public sealed partial class Gpl951xx
     /// <summary>Abandon a recording without judging the loop (reset, restore, idle, clock change).</summary>
     private void CancelLoopRecording()
     {
+        if (Cpu.ObserveEveryInstruction)
+        {
+            Fingerprint(Cancelled);
+        }
         StopLoopRecording();
         _loopRepeats = 0;
     }
