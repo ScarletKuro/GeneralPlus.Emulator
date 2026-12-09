@@ -238,7 +238,10 @@ Frames are exact against interpreted execution in every game verified.
   active: the work it saves is real, but Dynamic PGO then optimizes the hot loop
   less well for that game (the difference disappears with `DOTNET_TieredPGO=0`).
   Native AOT and WebAssembly are unaffected; which JIT decision causes it is
-  not yet known.
+  not yet known. Loop recording through decoded blocks
+  (`UnspCpu.RecordingBlocks.cs`) does the same to another game, 9-36% slower
+  under the desktop JIT though it records little, and also neutral without
+  Dynamic PGO.
 - Blocks that read stable registers are not chain targets.
 - Chaining paths for a one-instruction block ending without a branch, or a
   block starting with a flushing instruction, do not occur in the verified

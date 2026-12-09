@@ -115,6 +115,15 @@ public sealed partial class UnspCpu
                 executed += count - 1;
                 romInstruction = block.RomInstruction;
             }
+            else if (ObserveEveryInstruction && blocks && MemoryWaitCycles is null && FindCachedBlock(pc) is { } recorded
+                && !InterruptAcceptable())
+            {
+                // The host records a loop iteration: its decoded blocks run, reporting every instruction.
+                int count;
+                pc = ExecuteBlockRecording(host, recorded, pc, out cycles, out count);
+                executed += count - 1;
+                romInstruction = recorded.RomInstruction;
+            }
             else
             {
                 if (TrapEmptyBootRegion && pc - 0x8000 < 0x1000)
