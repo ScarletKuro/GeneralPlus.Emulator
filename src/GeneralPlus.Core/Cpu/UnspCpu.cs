@@ -210,6 +210,20 @@ public sealed partial class UnspCpu
         SetStateUnsynced(line, asserted ? 1 : 0);
     }
 
+    /// <summary>Sets the levels of several IRQ inputs at once, as <see cref="SetInterruptLine"/> would one by one.</summary>
+    /// <param name="lines">Bit n set for each input line n to set; only <see cref="Irq0Line"/> to <see cref="Irq0Line"/> + 7.</param>
+    /// <param name="asserted">Bit n set for each of those lines that is asserted.</param>
+    public void SetInterruptLines(uint lines, uint asserted)
+    {
+        const uint irqLines = 0xffu << Irq0Line;
+        if ((lines & ~irqLines) != 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(lines));
+        }
+
+        State.PendingInterrupts = (State.PendingInterrupts & ~lines) | (asserted & lines);
+    }
+
     /// <summary>Data segment (SR bits 15-10): the upper six bits of the 22-bit address for D:-prefixed indirect accesses.</summary>
     public ushort DataSegment
     {

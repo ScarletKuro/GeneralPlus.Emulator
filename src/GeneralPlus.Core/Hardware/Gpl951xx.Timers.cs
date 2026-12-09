@@ -97,11 +97,12 @@ public sealed partial class Gpl951xx
         };
     }
 
-    private ulong TimerSourceHz(int timer)
+    /// <summary>The rate a timer's source selection (control bits 3-0) counts at; 0 for external sources.</summary>
+    private static ulong TimerSourceHz(ushort control, ulong systemClockHz)
     {
-        return (_memory[TimerBase(timer)] & 15) switch
+        return (control & 15) switch
         {
-            0 or 1 => SystemClockHz,
+            0 or 1 => systemClockHz,
             2 => 32768,
             3 => 8192,
             4 => 4096,
@@ -110,9 +111,19 @@ public sealed partial class Gpl951xx
         };
     }
 
-    private ulong TimerDivider(int timer)
+    /// <summary>As <see cref="TimerSourceHz(ushort, ulong)"/>, reading SYSCLK into <paramref name="systemClockHz"/> when it is still 0 and needed.</summary>
+    private ulong TimerSourceHz(ushort control, ref ulong systemClockHz)
     {
-        return (_memory[TimerBase(timer)] & 15) switch
+        if ((control & 15) <= 1 && systemClockHz == 0)
+        {
+            systemClockHz = SystemClockHz;
+        }
+        return TimerSourceHz(control, systemClockHz);
+    }
+
+    private static ulong TimerDivider(ushort control)
+    {
+        return (control & 15) switch
         {
             0 => 2,
             1 => 256,
@@ -120,9 +131,15 @@ public sealed partial class Gpl951xx
         };
     }
 
+    /// <summary>Master ticks times the source rate between overflows of a timer.</summary>
+    private ulong TimerPeriod(int timer, ushort control)
+    {
+        return (65536UL - _memory[TimerPreload(timer)]) * TimebaseHz * TimerDivider(control);
+    }
+
     private ushort ReadTimerCount(int timer)
     {
-        ulong scale = TimebaseHz * TimerDivider(timer);
+        ulong scale = TimebaseHz * TimerDivider(_memory[TimerBase(timer)]);
         return (ushort)(_memory[TimerPreload(timer)] + _timerPhases[timer] / scale);
     }
 
@@ -136,21 +153,40 @@ public sealed partial class Gpl951xx
         {
             return;
         }
+        // Read once a timer needs it: overflows only set flags and play values.
+        ulong systemClockHz = 0;
         for (int timer = first; timer <= last; timer++)
         {
-            if ((_memory[TimerBase(timer)] & 0x2000) == 0)
+            ushort control = _memory[TimerBase(timer)];
+            if ((control & 0x2000) == 0)
             {
                 continue;
             }
 
-            ulong period = (65536UL - _memory[TimerPreload(timer)]) * TimebaseHz * TimerDivider(timer);
-            UInt128 phase = _timerPhases[timer] + (UInt128)count * TimerSourceHz(timer);
-            while (phase >= period)
+            ulong period = TimerPeriod(timer, control);
+            ulong frequency = TimerSourceHz(control, ref systemClockHz);
+            // The phase stays below the period, under 2^50; the product is
+            // below 2^63 while the span is below 2^35 master ticks.
+            if (count < 1UL << 35)
             {
-                phase -= period;
-                TimerTick(timer);
+                ulong phase = _timerPhases[timer] + count * frequency;
+                while (phase >= period)
+                {
+                    phase -= period;
+                    TimerTick(timer);
+                }
+                _timerPhases[timer] = phase;
             }
-            _timerPhases[timer] = (ulong)phase;
+            else
+            {
+                UInt128 phase = _timerPhases[timer] + (UInt128)count * frequency;
+                while (phase >= period)
+                {
+                    phase -= period;
+                    TimerTick(timer);
+                }
+                _timerPhases[timer] = (ulong)phase;
+            }
         }
     }
 
@@ -164,6 +200,7 @@ public sealed partial class Gpl951xx
     private ulong TicksUntilTimerEdge()
     {
         ulong next = ulong.MaxValue;
+        ulong systemClockHz = 0;
         for (int timer = 0; timer < 8; timer++)
         {
             ushort control = _memory[TimerBase(timer)];
@@ -172,12 +209,12 @@ public sealed partial class Gpl951xx
                 continue;
             }
             ulong overflows = OverflowsUntilEdge(timer, control);
-            ulong frequency = TimerSourceHz(timer);
+            ulong frequency = TimerSourceHz(control, ref systemClockHz);
             if (overflows == 0 || frequency == 0)
             {
                 continue;
             }
-            ulong period = (65536UL - _memory[TimerPreload(timer)]) * TimebaseHz * TimerDivider(timer);
+            ulong period = TimerPeriod(timer, control);
             ulong phase = _timerPhases[timer];
             if (phase >= period)
             {
@@ -295,25 +332,32 @@ public sealed partial class Gpl951xx
         }
     }
 
+    private const uint DrivenInterruptLines = (1u << 1) | (1u << 2) | (1u << 3) | (1u << 5) | (1u << 6) | (1u << 7) | (1u << 8);
+
+    private static uint Line(int line, bool asserted)
+    {
+        return asserted ? 1u << line : 0;
+    }
+
     private void UpdateInterrupts()
     {
         bool timebase0 = (_memory[0x78b0] & 0xc000) == 0xc000;
         bool timebase1 = (_memory[0x78b1] & 0xc000) == 0xc000;
         bool timebase2 = (_memory[0x78b2] & 0xc000) == 0xc000;
-        Cpu.SetInterruptLine(8, timebase0 || timebase1);
-        Cpu.SetInterruptLine(7, timebase2);
-        Cpu.SetInterruptLine(2, (_memory[0x79b3] & 0xc000) == 0xc000);
-        Cpu.SetInterruptLine(3, (_memory[0x78a0] & _memory[0x78a6] & 3) != 0);
-
         bool timerPending = false;
         for (int timer = 0; timer < 8; timer++)
         {
             timerPending |= (_memory[TimerBase(timer)] & 0xc000) == 0xc000;
         }
 
-        Cpu.SetInterruptLine(5, timerPending);
-        Cpu.SetInterruptLine(1,
-            (_memory[0x78f0] & 0xc000) == 0xc000 || (_memory[0x78f8] & 0xc000) == 0xc000);
-        Cpu.SetInterruptLine(6, (_memory[0x7062] & _memory[0x7063]) != 0);
+        // CPU input lines 1-3 and 5-8 (IRQ0-2 and IRQ4-7); line 4 is not driven here.
+        uint asserted = Line(8, timebase0 || timebase1)
+            | Line(7, timebase2)
+            | Line(2, (_memory[0x79b3] & 0xc000) == 0xc000)
+            | Line(3, (_memory[0x78a0] & _memory[0x78a6] & 3) != 0)
+            | Line(5, timerPending)
+            | Line(1, (_memory[0x78f0] & 0xc000) == 0xc000 || (_memory[0x78f8] & 0xc000) == 0xc000)
+            | Line(6, (_memory[0x7062] & _memory[0x7063]) != 0);
+        Cpu.SetInterruptLines(DrivenInterruptLines, asserted);
     }
 }

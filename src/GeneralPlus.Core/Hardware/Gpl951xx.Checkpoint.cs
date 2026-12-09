@@ -292,8 +292,8 @@ public sealed partial class Gpl951xx
             // accumulated counter position while converting their units.
             for (int timer = 0; timer < _timerPhases.Length; timer++)
             {
-                ulong frequency = (_memory[TimerBase(timer)] & 15) is 0 or 1
-                    ? TimebaseHz : TimerSourceHz(timer);
+                ushort control = _memory[TimerBase(timer)];
+                ulong frequency = (control & 15) is 0 or 1 ? TimebaseHz : TimerSourceHz(control, SystemClockHz);
                 _timerPhases[timer] = checked(_timerPhases[timer] * frequency);
             }
             for (int timer = 0; timer < _timebasePhases.Length; timer++)
