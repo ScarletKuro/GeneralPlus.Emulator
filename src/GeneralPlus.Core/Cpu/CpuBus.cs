@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Cpu.Compilation;
+
 namespace GeneralPlus.Core.Cpu;
 
 /// <summary>
@@ -35,6 +37,6 @@ public abstract class CpuBus
     /// <summary>The current value of a <see cref="CompiledRegisterAccess.StableRead"/> register, without side effects or diagnostics.</summary>
     public virtual ushort PeekStable(uint address) => throw new NotSupportedException();
 
-    /// <summary>Runs the effect of a queued write, as it would have run when the word was written with <paramref name="captured"/> in the captured register.</summary>
-    public virtual void ApplyQueuedWrite(uint address, ushort old, ushort value, ushort captured) => throw new NotSupportedException();
+    /// <summary>Runs the effects of queued writes, in order, as they would have run when each word was written.</summary>
+    public virtual void ApplyQueuedWrites(ReadOnlySpan<QueuedWrite> writes) => throw new NotSupportedException();
 }

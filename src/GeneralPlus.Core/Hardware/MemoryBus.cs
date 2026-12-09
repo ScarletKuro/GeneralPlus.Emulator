@@ -2,6 +2,7 @@
 // Managed adaptation of src/machine.cpp.
 // GPL951xx reference copyright David Haywood; video reference copyright Ryan Holtz.
 using GeneralPlus.Core.Cpu;
+using GeneralPlus.Core.Cpu.Compilation;
 
 namespace GeneralPlus.Core.Hardware;
 
@@ -188,7 +189,16 @@ public sealed partial class MemoryBus : CpuBus
         }
         ushort old = Memory[address];
         Memory[address] = value;
-        register.Writer?.Invoke(address, old, value);
+        if (register.Writer is { } writer)
+        {
+            writer(address, old, value);
+        }
+        else if (register.QueuedWriter is { } queued)
+        {
+            // Outside compiled code the effect runs at once, capturing the register as it is now.
+            QueuedWrite write = new((ushort)address, old, value, Memory[register.QueuedCapture]);
+            queued(new ReadOnlySpan<QueuedWrite>(in write));
+        }
         if ((timing & RegisterTiming.WriteMovesEdges) != 0)
         {
             Clock?.ReevaluateEdges();

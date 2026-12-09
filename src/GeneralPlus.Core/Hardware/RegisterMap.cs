@@ -67,11 +67,14 @@ public sealed partial class RegisterMap
     /// </summary>
     /// <param name="address">Register word address.</param>
     /// <param name="capture">Register whose word the effect reads, captured when the word is written.</param>
-    /// <param name="writer">Handler run after the written word is stored.</param>
-    public void MapQueuedWrite(uint address, uint capture, RegisterWriter writer)
+    /// <param name="writer">Handler run, after the written words are stored, for consecutive writes to the register.</param>
+    public void MapQueuedWrite(uint address, uint capture, QueuedRegisterWriter writer)
     {
-        MapWrite(address, writer);
-        DeclaredEntry(address).QueuedCapture = capture;
+        ArgumentNullException.ThrowIfNull(writer);
+        ref Entry entry = ref DeclaredEntry(address);
+        entry.Writer = null;
+        entry.QueuedWriter = writer;
+        entry.QueuedCapture = capture;
     }
 
     /// <summary>Attach a reader to one declared register.</summary>
@@ -105,7 +108,7 @@ public sealed partial class RegisterMap
         return DeclaredEntry(address).Timing;
     }
 
-    /// <summary>The register's writer, or null when writes only store; lets a caller wrap it.</summary>
+    /// <summary>The register's writer, or null when writes only store or are queued; lets a caller wrap it.</summary>
     public RegisterWriter? WriterOf(uint address)
     {
         return DeclaredEntry(address).Writer;

@@ -8,6 +8,8 @@ public sealed partial class RegisterMap
     {
         public RegisterReader? Reader;
         public RegisterWriter? Writer;
+        /// <summary>For a queued write, in place of <see cref="Writer"/>: its effect.</summary>
+        public QueuedRegisterWriter? QueuedWriter;
         /// <summary>For a queued write: the register its effect captures; 0 for an ordinary writer.</summary>
         public uint QueuedCapture;
         public RegisterTiming Timing;

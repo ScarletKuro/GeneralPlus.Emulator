@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Cpu;
+using GeneralPlus.Core.Cpu.Compilation;
 
 namespace GeneralPlus.Core.Hardware;
 
@@ -32,13 +33,13 @@ public sealed partial class MemoryBus
         }
         if ((register.Timing & (RegisterTiming.WriteCompletesElapsedTime | RegisterTiming.WriteMovesEdges)) == 0)
         {
-            if (register.Writer is null)
-            {
-                access |= CompiledRegisterAccess.PlainStore;
-            }
-            else if (register.QueuedCapture != 0)
+            if (register.QueuedWriter is not null)
             {
                 access |= CompiledRegisterAccess.QueuedWrite;
+            }
+            else if (register.Writer is null)
+            {
+                access |= CompiledRegisterAccess.PlainStore;
             }
         }
         return access;
@@ -58,14 +59,20 @@ public sealed partial class MemoryBus
     }
 
     /// <inheritdoc/>
-    public override void ApplyQueuedWrite(uint address, ushort old, ushort value, ushort captured)
+    public override void ApplyQueuedWrites(ReadOnlySpan<QueuedWrite> writes)
     {
-        ref readonly RegisterMap.Entry register = ref Registers[address];
-        uint capture = register.QueuedCapture;
-        // The effect sees the captured register as it was when the word was written.
-        ushort current = Memory[capture];
-        Memory[capture] = captured;
-        register.Writer!(address, old, value);
-        Memory[capture] = current;
+        // Consecutive writes to one register reach its writer together.
+        int start = 0;
+        while (start < writes.Length)
+        {
+            ushort address = writes[start].Address;
+            int end = start + 1;
+            while (end < writes.Length && writes[end].Address == address)
+            {
+                end++;
+            }
+            Registers[address].QueuedWriter!(writes[start..end]);
+            start = end;
+        }
     }
 }

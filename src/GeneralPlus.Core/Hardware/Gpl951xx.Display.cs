@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // I80 interface behavior from MAME generalplus_gpl951xx_soc.cpp, copyright David Haywood.
+using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.Video;
 
 namespace GeneralPlus.Core.Hardware;
@@ -48,7 +49,7 @@ public sealed partial class Gpl951xx
         }
     }
 
-    private void WriteDisplayControl(ushort control)
+    private void WriteDisplayControl(ushort control, ushort latch)
     {
         if (_lcd is null || (control & 1) == 0)
         {
@@ -57,11 +58,11 @@ public sealed partial class Gpl951xx
         int mode = (control >> 4) & 15;
         if (mode == 8)
         {
-            _lcd.WriteCommand(_memory[0x705b]);
+            _lcd.WriteCommand(latch);
         }
         else if (mode == 10)
         {
-            _lcd.WriteData(_memory[0x705b]);
+            _lcd.WriteData(latch);
         }
     }
 
@@ -73,7 +74,13 @@ public sealed partial class Gpl951xx
     {
         // The strobe commits the latch to the controller, whose state only
         // rendering, checkpoints and diagnostics read.
-        map.MapQueuedWrite(0x7050, 0x705b, (_, _, value) => WriteDisplayControl(value));
+        map.MapQueuedWrite(0x7050, 0x705b, writes =>
+        {
+            foreach (ref readonly QueuedWrite write in writes)
+            {
+                WriteDisplayControl(write.Value, write.Captured);
+            }
+        });
         map.MapRead(0x705a, _ => InVerticalBlank ? (ushort)0x12 : (ushort)0);
     }
 }

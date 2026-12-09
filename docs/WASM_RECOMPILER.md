@@ -166,7 +166,7 @@ at 23 million entries per 8 emulated seconds, chaining leaves 2.4 million, and
 | --- | --- | --- |
 | Stable read | No `ReadsCurrentTime`: no side effects, the value changes only at edges or register writes | C# evaluates it with `PeekStable` before each call into a cache slot; a call never crosses an edge. Registers the block also stores are not cached. |
 | Plain store | No handler and no write timing | Stored directly into the bus's register memory, which is the CPU's direct RAM array. |
-| Queued write | A handler declared with `MapQueuedWrite`: its effect depends only on the old and new value and a captured register, and changes nothing the CPU can read | The word is stored directly and (address, old value, value, captured word) appended to a queue; C# applies the entries in order through the same handler as soon as the call returns. A full queue exits. |
+| Queued write | A handler declared with `MapQueuedWrite`: its effect depends only on the old and new value and a captured register, and changes nothing the CPU can read | The word is stored directly and (address, old value, value, captured word) appended to a queue; C# hands the queue to the bus in one call as soon as the call returns, and the bus passes each run of consecutive writes to one register to its handler as a span (`QueuedWrite` entries, read in place), which applies them in order with the captured word as a parameter. The interpreter calls the same handler with one entry. A full queue exits. |
 
 The I80 LCD strobe at `0x7050` is the queued write in use: it commits the data
 latch at `0x705b` to the LCD controller, whose state only rendering, checkpoints

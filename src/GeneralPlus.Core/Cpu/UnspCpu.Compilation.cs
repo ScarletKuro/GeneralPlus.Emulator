@@ -401,11 +401,7 @@ public sealed partial class UnspCpu
         {
             return;
         }
-        ushort* entry = (ushort*)queue;
-        for (int index = 0; index < count; index++, entry += CompiledContext.QueueEntrySize / 2)
-        {
-            _bus.ApplyQueuedWrite(entry[0], entry[1], entry[2], entry[3]);
-        }
+        _bus.ApplyQueuedWrites(new ReadOnlySpan<QueuedWrite>(queue, count));
         *(int*)(context + CompiledContext.QueueCount) = 0;
     }
 
