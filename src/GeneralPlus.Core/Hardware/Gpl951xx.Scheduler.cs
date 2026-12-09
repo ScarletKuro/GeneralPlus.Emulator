@@ -217,7 +217,7 @@ public sealed partial class Gpl951xx : ICpuHost
     /// change only sound state, which firmware reads through sound registers,
     /// unless a host input callback runs on them.
     /// </summary>
-    private ulong TicksUntilNextVisibleEvent()
+    internal ulong TicksUntilNextVisibleEvent()
     {
         // Edge sources report ulong.MaxValue when idle. Work in relative ticks
         // and bound the horizon so tick-to-cycle conversion cannot overflow.
