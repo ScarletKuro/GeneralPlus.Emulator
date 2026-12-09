@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "name": "arcade-tetris-gameplay",
+  "profile": "arcade-tetris",
+  "frames": 480,
+  "events": [
+    {
+      "frame": 60,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 68,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 120,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 128,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 180,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 180,
+      "action": "button.C",
+      "value": 1
+    },
+    {
+      "frame": 183,
+      "action": "button.C",
+      "value": 0
+    },
+    {
+      "frame": 186,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 206,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 216,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 220,
+      "action": "button.C",
+      "value": 1
+    },
+    {
+      "frame": 223,
+      "action": "button.C",
+      "value": 0
+    },
+    {
+      "frame": 236,
+      "action": "direction.down",
+      "value": 1
+    },
+    {
+      "frame": 251,
+      "action": "direction.down",
+      "value": 0
+    },
+    {
+      "frame": 260,
+      "action": "button.C",
+      "value": 1
+    },
+    {
+      "frame": 261,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 263,
+      "action": "button.C",
+      "value": 0
+    },
+    {
+      "frame": 267,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 287,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 297,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 300,
+      "action": "button.C",
+      "value": 1
+    },
+    {
+      "frame": 303,
+      "action": "button.C",
+      "value": 0
+    },
+    {
+      "frame": 317,
+      "action": "direction.down",
+      "value": 1
+    },
+    {
+      "frame": 332,
+      "action": "direction.down",
+      "value": 0
+    },
+    {
+      "frame": 340,
+      "action": "button.C",
+      "value": 1
+    },
+    {
+      "frame": 342,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 343,
+      "action": "button.C",
+      "value": 0
+    },
+    {
+      "frame": 348,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 368,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 378,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 380,
+      "action": "button.C",
+      "value": 1
+    },
+    {
+      "frame": 383,
+      "action": "button.C",
+      "value": 0
+    },
+    {
+      "frame": 398,
+      "action": "direction.down",
+      "value": 1
+    },
+    {
+      "frame": 413,
+      "action": "direction.down",
+      "value": 0
+    },
+    {
+      "frame": 420,
+      "action": "button.C",
+      "value": 1
+    },
+    {
+      "frame": 423,
+      "action": "button.C",
+      "value": 0
+    },
+    {
+      "frame": 423,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 429,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 449,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 459,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 460,
+      "action": "button.C",
+      "value": 1
+    },
+    {
+      "frame": 463,
+      "action": "button.C",
+      "value": 0
+    },
+    {
+      "frame": 479,
+      "action": "direction.down",
+      "value": 1
+    }
+  ],
+  "screenshots": [
+    60,
+    120,
+    180,
+    240,
+    300,
+    360,
+    420,
+    480
+  ],
+  "assertions": []
+}

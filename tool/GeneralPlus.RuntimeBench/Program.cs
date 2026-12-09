@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using System.Diagnostics;
 using System.Globalization;
 using GeneralPlus.RuntimeBench;
 
 // Emulates a game for a fixed number of emulated seconds per run,
-// from a fresh machine each time, and prints the median host time. The same
-// program runs as a Native AOT console (GeneralPlus.RuntimeBench) and as
+// from a fresh machine each time, and prints the median host time. With an
+// input scenario, each run plays it from the start and times its last
+// seconds, so the measurement covers the gameplay the scenario reaches. The
+// same program runs as a Native AOT console (GeneralPlus.RuntimeBench) and as
 // WebAssembly AOT under Node.js (GeneralPlus.RuntimeBench.Wasm), where
 // --compiled runs guest code as generated WebAssembly. Checking generated code
 // against the interpreter is tool/GeneralPlus.CompilationCheck's job.
@@ -17,12 +18,26 @@ if (options is null)
 }
 byte[]? game = HostFiles.Read(options.Game);
 byte[]? save = options.Save is null ? null : HostFiles.Read(options.Save);
-if (game is null || (options.Save is not null && save is null))
+byte[]? script = options.Script is null ? null : HostFiles.Read(options.Script);
+string? missing = game is null ? options.Game
+    : options.Save is not null && save is null ? options.Save
+    : options.Script is not null && script is null ? options.Script
+    : null;
+if (missing is not null)
 {
-    Console.Error.WriteLine($"Cannot read {(game is null ? options.Game : options.Save)}.");
+    Console.Error.WriteLine($"Cannot read {missing}.");
     return 1;
 }
-BenchmarkWorkload workload = BenchmarkWorkload.Load(game, save);
+BenchmarkWorkload workload;
+try
+{
+    workload = BenchmarkWorkload.Load(game!, save, script);
+}
+catch (FormatException exception)
+{
+    Console.Error.WriteLine($"Cannot use {options.Script}: {exception.Message}");
+    return 1;
+}
 
 if (options.Compiled)
 {
@@ -36,9 +51,15 @@ if (options.Compiled)
     }
 }
 
-int frames = options.Seconds * BenchmarkWorkload.FramesPerSecond;
+int timedFrames = options.Seconds * BenchmarkWorkload.FramesPerSecond;
+int frames = workload.Frames(timedFrames);
+if (timedFrames > frames)
+{
+    Console.Error.WriteLine($"The scenario runs {frames} frames, fewer than the {timedFrames} to time.");
+    return 1;
+}
 // The first machine warms the code up and gives the state every run must reach.
-BenchmarkResult first = workload.Run(frames);
+BenchmarkResult first = workload.Run(frames, timedFrames);
 Console.WriteLine($"state={first.State}");
 if (options.Compiled)
 {
@@ -47,9 +68,8 @@ if (options.Compiled)
 var times = new List<double>();
 for (int run = 0; run < options.Runs; run++)
 {
-    var watch = Stopwatch.StartNew();
-    BenchmarkResult result = workload.Run(frames);
-    times.Add(watch.Elapsed.TotalMilliseconds);
+    BenchmarkResult result = workload.Run(frames, timedFrames);
+    times.Add(result.Milliseconds);
     if (result.State != first.State)
     {
         Console.Error.WriteLine($"Run {run + 1} reached state {result.State}, not {first.State}: emulation is not deterministic.");

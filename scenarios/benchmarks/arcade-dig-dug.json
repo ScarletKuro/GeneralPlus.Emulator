@@ -1,0 +1,264 @@
+{
+  "version": 1,
+  "name": "arcade-dig-dug-gameplay",
+  "profile": "arcade-dig-dug",
+  "frames": 560,
+  "events": [
+    {
+      "frame": 100,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 108,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 200,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 208,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 260,
+      "action": "direction.down",
+      "value": 1
+    },
+    {
+      "frame": 260,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 263,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 280,
+      "action": "direction.down",
+      "value": 0
+    },
+    {
+      "frame": 280,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 284,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 287,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 308,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 311,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 320,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 320,
+      "action": "direction.down",
+      "value": 1
+    },
+    {
+      "frame": 332,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 335,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 340,
+      "action": "direction.down",
+      "value": 0
+    },
+    {
+      "frame": 340,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 356,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 359,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 380,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 380,
+      "action": "direction.down",
+      "value": 1
+    },
+    {
+      "frame": 380,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 383,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 400,
+      "action": "direction.down",
+      "value": 0
+    },
+    {
+      "frame": 400,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 404,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 407,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 428,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 431,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 440,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 440,
+      "action": "direction.down",
+      "value": 1
+    },
+    {
+      "frame": 452,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 455,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 460,
+      "action": "direction.down",
+      "value": 0
+    },
+    {
+      "frame": 460,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 476,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 479,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 500,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 500,
+      "action": "direction.down",
+      "value": 1
+    },
+    {
+      "frame": 500,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 503,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 520,
+      "action": "direction.down",
+      "value": 0
+    },
+    {
+      "frame": 520,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 524,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 527,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 548,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 551,
+      "action": "button.A",
+      "value": 0
+    }
+  ],
+  "screenshots": [
+    70,
+    140,
+    210,
+    280,
+    350,
+    420,
+    490,
+    560
+  ],
+  "assertions": []
+}

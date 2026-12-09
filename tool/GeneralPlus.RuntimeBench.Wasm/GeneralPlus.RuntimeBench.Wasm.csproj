@@ -46,6 +46,7 @@
     <ProjectReference Include="$(GeneralPlusRoot)src/GeneralPlus.Core/GeneralPlus.Core.csproj" />
     <ProjectReference Include="$(GeneralPlusRoot)src/GeneralPlus.Compilation.Wasm/GeneralPlus.Compilation.Wasm.csproj" />
     <ProjectReference Include="$(GeneralPlusRoot)src/GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
+    <ProjectReference Include="$(GeneralPlusRoot)src/GeneralPlus.Diagnostics/GeneralPlus.Diagnostics.csproj" />
   </ItemGroup>
 
   <ItemGroup Label="Embedded resources">

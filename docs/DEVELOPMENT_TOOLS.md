@@ -294,6 +294,14 @@ cd artifacts/runtimebench/publish/GeneralPlus.RuntimeBench.Wasm/release/wwwroot
 node --experimental-wasm-exnref main.mjs --game D:\Games\game.bin --save D:\Saves\game.sav --seconds 4 --runs 5
 ```
 
+`--script SCENARIO` plays a shared-format input scenario from independent boot
+on every run and times its last `--seconds`, so a measurement can cover gameplay
+without a save. `scenarios/benchmarks/` holds one per device profile, named by the
+profile's ID, that starts play from the title and keeps playing; the timed seconds
+must fit inside it (8 seconds do for all of them). Check a new one with Replay's
+screenshots (`--rom GAME --script scenarios/benchmarks/PROFILE.json --output DIR`)
+before trusting its numbers: a missed button press leaves the game on its title.
+
 `tool/GeneralPlus.RuntimeBench` is published with `-r win-x64` (or the host's
 runtime identifier) for Native AOT and takes the same options. The WebAssembly build also accepts
 `--compiled`, to time guest code compiled to WebAssembly. Checking compiled

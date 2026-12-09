@@ -4,19 +4,20 @@ using System.Globalization;
 namespace GeneralPlus.RuntimeBench;
 
 /// <summary>
-/// Command-line options: the game and optional save, emulated seconds per
-/// run, the number of timed runs, and whether to run guest code compiled
-/// (WebAssembly build only).
+/// Command-line options: the game and optional save, an optional input
+/// scenario, emulated seconds per run, the number of timed runs, and whether
+/// to run guest code compiled (WebAssembly build only).
 /// </summary>
-internal sealed record BenchmarkOptions(string Game, string? Save, int Seconds, int Runs, bool Compiled)
+internal sealed record BenchmarkOptions(string Game, string? Save, string? Script, int Seconds, int Runs, bool Compiled)
 {
-    public const string Usage = "usage: --game PATH [--save PATH] [--seconds N] [--runs N] [--compiled]";
+    public const string Usage = "usage: --game PATH [--save PATH] [--script SCENARIO] [--seconds N] [--runs N] [--compiled]";
 
     /// <summary>Parses the arguments; returns null for anything else or without <c>--game</c>.</summary>
     public static BenchmarkOptions? Parse(string[] args)
     {
         string? game = null;
         string? save = null;
+        string? script = null;
         int seconds = 4;
         int runs = 5;
         bool compiled = false;
@@ -40,6 +41,9 @@ internal sealed record BenchmarkOptions(string Game, string? Save, int Seconds, 
                 case "--save":
                     save = value;
                     break;
+                case "--script":
+                    script = value;
+                    break;
                 case "--seconds" when TryParseCount(value, out int parsed):
                     seconds = parsed;
                     break;
@@ -51,7 +55,7 @@ internal sealed record BenchmarkOptions(string Game, string? Save, int Seconds, 
             }
             index++;
         }
-        return game is null ? null : new BenchmarkOptions(game, save, seconds, runs, compiled);
+        return game is null ? null : new BenchmarkOptions(game, save, script, seconds, runs, compiled);
     }
 
     private static bool TryParseCount(string text, out int value)

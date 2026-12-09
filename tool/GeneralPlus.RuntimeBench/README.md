@@ -26,6 +26,15 @@ state=5f69f425e0a759b6/1323331594
 median_ms=2792 min_ms=2783 runs=2783 2792 2794
 ```
 
+`--script SCENARIO` plays an input scenario in the shared format
+(`docs/DEVELOPMENT_TOOLS.md`) from the start of every run, as Replay plays it, and
+times only the scenario's last `--seconds`: the scenario reaches gameplay first.
+`scenarios/benchmarks/` has one per device profile, for example:
+
+```powershell
+node --experimental-wasm-exnref main.mjs --game D:\Games\game.bin --script scenarios/benchmarks/arcade-tetris.json --seconds 8 --runs 3 --compiled
+```
+
 `state` is a hash of RAM and the frame buffer with the instruction count. The
 program exits 1 for bad options or an unreadable game or save, and 2 if a run ends in a
 different state. `-p:GeneralPlusRoot=DIR/` builds against another source tree's

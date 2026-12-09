@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "name": "arcade-pac-man-gameplay",
+  "profile": "arcade-pac-man",
+  "frames": 560,
+  "events": [
+    {
+      "frame": 100,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 108,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 200,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 208,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 260,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 305,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 305,
+      "action": "direction.up",
+      "value": 1
+    },
+    {
+      "frame": 350,
+      "action": "direction.up",
+      "value": 0
+    },
+    {
+      "frame": 350,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 395,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 395,
+      "action": "direction.down",
+      "value": 1
+    },
+    {
+      "frame": 440,
+      "action": "direction.down",
+      "value": 0
+    },
+    {
+      "frame": 440,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 485,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 485,
+      "action": "direction.up",
+      "value": 1
+    },
+    {
+      "frame": 530,
+      "action": "direction.up",
+      "value": 0
+    },
+    {
+      "frame": 530,
+      "action": "direction.right",
+      "value": 1
+    }
+  ],
+  "screenshots": [
+    70,
+    140,
+    210,
+    280,
+    350,
+    420,
+    490,
+    560
+  ],
+  "assertions": []
+}
