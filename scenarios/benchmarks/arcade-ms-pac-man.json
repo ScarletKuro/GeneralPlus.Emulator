@@ -2,7 +2,7 @@
   "version": 1,
   "name": "arcade-ms-pac-man-gameplay",
   "profile": "arcade-ms-pac-man",
-  "frames": 560,
+  "frames": 640,
   "events": [
     {
       "frame": 100,
@@ -87,6 +87,26 @@
     {
       "frame": 530,
       "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 575,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 575,
+      "action": "direction.down",
+      "value": 1
+    },
+    {
+      "frame": 620,
+      "action": "direction.down",
+      "value": 0
+    },
+    {
+      "frame": 620,
+      "action": "direction.left",
       "value": 1
     }
   ],
