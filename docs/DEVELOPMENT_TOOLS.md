@@ -260,17 +260,24 @@ below `-RomDirectory` from independent boot:
 
 ```powershell
 ./scripts/compare-runtimes.ps1 -Rom D:\Games\game.bin -Save D:\Saves\game.sav -Baseline HEAD~1
-./scripts/compare-runtimes.ps1 -RomDirectory D:\Games -Boot D:\Games\gpl951.bin -Runtime Wasm -Compiled
+./scripts/compare-runtimes.ps1 -RomDirectory D:\Games -Boot D:\Games\gpl951.bin -Runtime WasmCompiled -Quick
 ```
 
-`-Compiled` runs the WebAssembly benchmark with guest code compiled to WebAssembly,
-each build with its own translator, to measure recompiler changes.
+`-Runtime` selects `WasmCompiled` (guest code compiled to WebAssembly, as the
+browser runs it, each build with its own translator), `Wasm` (interpreted) and
+`Native`; all three by default. `-Quick` runs 2 rounds of 2 runs of 4 emulated
+seconds, about a quarter of the default time, for routine checks; recheck
+suspicious games with the defaults.
 
-It publishes `tool/GeneralPlus.RuntimeBench` twice per runtime, once against each
-core, then runs every game on both: the benchmark reads games and saves at run
-time. It alternates the builds over three rounds and prints, per game and
-runtime, the median of the round medians, the change and whether both builds
-reach the same state, and a total per runtime. The WebAssembly
+It publishes the benchmark once per build (one WebAssembly build serves both
+WebAssembly runtimes) against each core, then runs every game on both: the
+benchmark reads games and saves at run time. Baseline builds are cached in
+**`artifacts/runtimes/baselines`**, one folder per runtime, baseline commit and
+benchmark sources, and reused by later comparisons against the same commit; the
+script prints which it reuses or publishes. Delete that folder at any time to
+reclaim the space. It alternates the builds over three rounds and prints, per
+game and runtime, the median of the round medians, the change and whether both
+builds reach the same state, and a total per runtime. The WebAssembly
 build uses the web app's AOT and `-O3` settings, so it measures the code browsers
 run; Node.js runs it within a few percent of desktop Chromium. A save resumed at a
 busy moment of play measures the CPU better than a title screen. Identical builds

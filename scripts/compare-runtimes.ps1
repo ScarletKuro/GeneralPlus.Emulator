@@ -2,28 +2,37 @@
 <#
 .SYNOPSIS
 Compares the speed of the working tree against a git revision under
-WebAssembly AOT (Node.js) and Native AOT, on any number of games.
+WebAssembly AOT (Node.js), with and without compiled guest code, and Native
+AOT, on any number of games.
 
 .DESCRIPTION
-Publishes tool/GeneralPlus.RuntimeBench (Native AOT) and
-tool/GeneralPlus.RuntimeBench.Wasm (WebAssembly AOT with the web app's
-optimization flags) twice each: against the working tree's core and against
--Baseline's core (a git revision, checked out in a temporary worktree). The
-benchmark sources always come from the working tree, so the baseline only
-needs a core with the same public API. Games and saves are read at run time,
-so each build is published once for every game.
+Publishes tool/GeneralPlus.RuntimeBench.Wasm (WebAssembly AOT with the web
+app's optimization flags) and tool/GeneralPlus.RuntimeBench (Native AOT)
+against the working tree's core and against -Baseline's core (a git
+revision, checked out in a temporary worktree). The benchmark sources always
+come from the working tree, so the baseline only needs a core with the same
+public API. Games and saves are read at run time, so each build is published
+once for every game, and one WebAssembly build serves both WebAssembly
+runtimes.
+
+Baseline builds are kept in artifacts/runtimes/baselines, one folder per
+runtime, baseline commit and benchmark sources, and reused by later
+comparisons against the same commit. Delete that folder at any time to
+reclaim the space; the next comparison publishes the baseline again.
+
+-Runtime selects WasmCompiled (guest code compiled to WebAssembly, as the
+browser runs it), Wasm (interpreted) and Native; all three by default.
 
 The games are -Rom (with -Save, one save or empty string per ROM, to resume
 gameplay) and every *.bin below -RomDirectory except -Boot, from independent
 boot. Each run emulates -Seconds from a fresh machine -Runs times and reports
 the median. Builds alternate over -Rounds rounds, swapping which goes first,
-so drift in host speed cancels out. Prints the median of the round medians
-per game and runtime, the change, and a total per runtime, and checks that
-both builds reach the same state. Exits 2 if any state differs: a
+so drift in host speed cancels out. -Quick sets 2 rounds of 2 runs of 4
+emulated seconds, about a quarter of the defaults' time, for routine checks;
+parameters given explicitly still apply. Prints the median of the round
+medians per game and runtime, the change, and a total per runtime, and checks
+that both builds reach the same state. Exits 2 if any state differs: a
 performance change must not change emulation.
-
-With -Compiled, the WebAssembly runs execute guest code compiled to
-WebAssembly, so the comparison covers translator changes too.
 
 Needs Node.js 22 or later on PATH for WebAssembly. Desktop JIT speed is
 scripts/compare-speed.ps1's job; browser frame times are checked with
@@ -33,7 +42,7 @@ scripts/run-web.ps1.
 ./scripts/compare-runtimes.ps1 -Rom D:\Games\game.bin -Save D:\Saves\game.sav -Baseline HEAD~1
 
 .EXAMPLE
-./scripts/compare-runtimes.ps1 -RomDirectory D:\Games -Boot D:\Games\gpl951.bin -Runtime Wasm -Compiled
+./scripts/compare-runtimes.ps1 -RomDirectory D:\Games -Boot D:\Games\gpl951.bin -Runtime WasmCompiled -Quick
 #>
 param(
     [string[]]$Rom = @(),
@@ -41,19 +50,25 @@ param(
     [string]$RomDirectory,
     [string]$Boot,
     [string]$Baseline = 'HEAD',
-    [int]$Seconds = 4,
-    [int]$Runs = 5,
+    [int]$Seconds = 8,
+    [int]$Runs = 3,
     [int]$Rounds = 3,
-    [ValidateSet('Wasm', 'Native')][string[]]$Runtime = @('Wasm', 'Native'),
-    # WebAssembly runs guest code compiled (--compiled), each build with its own translator.
-    [switch]$Compiled
+    [ValidateSet('WasmCompiled', 'Wasm', 'Native')][string[]]$Runtime = @('WasmCompiled', 'Wasm', 'Native'),
+    [switch]$Quick
 )
 $ErrorActionPreference = 'Stop'
+if ($Quick) {
+    if (-not $PSBoundParameters.ContainsKey('Seconds')) { $Seconds = 4 }
+    if (-not $PSBoundParameters.ContainsKey('Runs')) { $Runs = 2 }
+    if (-not $PSBoundParameters.ContainsKey('Rounds')) { $Rounds = 2 }
+}
 $repository = Split-Path $PSScriptRoot -Parent
 $output = Join-Path $repository 'artifacts/runtimes'
+$baselines = Join-Path $output 'baselines'
 $worktree = Join-Path $output 'baseline-source'
 $rid = [System.Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier
-if ($Runtime -contains 'Wasm' -and -not (Get-Command node -ErrorAction SilentlyContinue)) {
+$wasmNeeded = $Runtime -contains 'Wasm' -or $Runtime -contains 'WasmCompiled'
+if ($wasmNeeded -and -not (Get-Command node -ErrorAction SilentlyContinue)) {
     throw 'Node.js is needed on PATH to run the WebAssembly benchmark.'
 }
 if ($Save.Count -gt 0 -and $Save.Count -ne $Rom.Count) {
@@ -81,23 +96,37 @@ if ($workloads.Count -eq 0) {
     throw 'No games: give -Rom or -RomDirectory.'
 }
 
-# Publishes one runtime's benchmark against the core in $root; returns how to run it.
-function Publish-Benchmark([string]$target, [string]$root, [string]$name) {
-    $artifacts = Join-Path $output "$target-$name"
-    $project = $target -eq 'Wasm' ? 'GeneralPlus.RuntimeBench.Wasm' : 'GeneralPlus.RuntimeBench'
-    $arguments = @('publish', (Join-Path $repository "tool/$project/$project.csproj"), '-c', 'Release',
-        '--artifacts-path', $artifacts, '--nologo', '-v', 'quiet', "-p:GeneralPlusRoot=$root/")
-    if ($target -eq 'Native') {
-        $arguments += @('-r', $rid)
+# The published builds: one WebAssembly build serves both WebAssembly runtimes.
+$builds = @($Runtime | ForEach-Object { $_ -eq 'Native' ? 'Native' : 'Wasm' } | Select-Object -Unique)
+
+# Identifies a baseline build: the baseline commit and the benchmark sources,
+# which come from the working tree.
+function Get-BaselineKey([string]$build) {
+    $commit = (& git -C $repository rev-parse --verify "$Baseline^{commit}").Trim()
+    if ($LASTEXITCODE -ne 0) { throw "Unknown revision $Baseline." }
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $files = Get-ChildItem (Join-Path $repository 'tool/GeneralPlus.RuntimeBench'), (Join-Path $repository 'tool/GeneralPlus.RuntimeBench.Wasm') -Recurse -File |
+        Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' } |
+        Sort-Object { [IO.Path]::GetRelativePath($repository, $_.FullName) }
+    foreach ($file in $files) {
+        $name = [Text.Encoding]::UTF8.GetBytes([IO.Path]::GetRelativePath($repository, $file.FullName))
+        $sha.TransformBlock($name, 0, $name.Length, $null, 0) | Out-Null
+        $content = [IO.File]::ReadAllBytes($file.FullName)
+        $sha.TransformBlock($content, 0, $content.Length, $null, 0) | Out-Null
     }
-    # Only the run description is the function's result; build messages go to the console.
-    & dotnet @arguments | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw "Publishing the $name $target benchmark failed." }
-    if ($target -eq 'Wasm') {
+    $sha.TransformFinalBlock([byte[]]@(), 0, 0) | Out-Null
+    $sources = [Convert]::ToHexString($sha.Hash).Substring(0, 8).ToLowerInvariant()
+    "$build-$($commit.Substring(0, 12))-$sources"
+}
+
+# How to run a build published to $artifacts.
+function Get-Benchmark([string]$build, [string]$artifacts) {
+    $project = $build -eq 'Wasm' ? 'GeneralPlus.RuntimeBench.Wasm' : 'GeneralPlus.RuntimeBench'
+    if ($build -eq 'Wasm') {
         [pscustomobject]@{
             Directory = Join-Path $artifacts "publish/$project/release/wwwroot"
             Command = 'node'
-            Arguments = @('--experimental-wasm-exnref', 'main.mjs') + ($Compiled ? @('--compiled') : @())
+            Arguments = @('--experimental-wasm-exnref', 'main.mjs')
         }
     }
     else {
@@ -110,9 +139,21 @@ function Publish-Benchmark([string]$target, [string]$root, [string]$name) {
     }
 }
 
-# One run of a published benchmark on a workload: its median milliseconds and end state.
-function Invoke-Benchmark($benchmark, $workload) {
-    $arguments = $benchmark.Arguments + @('--game', $workload.Rom, '--seconds', $Seconds, '--runs', $Runs)
+# Publishes one build against the core in $root to $artifacts.
+function Publish-Benchmark([string]$build, [string]$root, [string]$artifacts) {
+    $project = $build -eq 'Wasm' ? 'GeneralPlus.RuntimeBench.Wasm' : 'GeneralPlus.RuntimeBench'
+    $arguments = @('publish', (Join-Path $repository "tool/$project/$project.csproj"), '-c', 'Release',
+        '--artifacts-path', $artifacts, '--nologo', '-v', 'quiet', "-p:GeneralPlusRoot=$root/")
+    if ($build -eq 'Native') {
+        $arguments += @('-r', $rid)
+    }
+    & dotnet @arguments | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "Publishing the $build benchmark from $root failed." }
+}
+
+# One run of a benchmark on a workload: its median milliseconds and end state.
+function Invoke-Benchmark($benchmark, [bool]$compiled, $workload) {
+    $arguments = $benchmark.Arguments + ($compiled ? @('--compiled') : @()) + @('--game', $workload.Rom, '--seconds', $Seconds, '--runs', $Runs)
     if ($workload.Save) {
         $arguments += @('--save', $workload.Save)
     }
@@ -134,25 +175,50 @@ function Get-Median([double[]]$values) {
     $sorted[[int][Math]::Floor($sorted.Count / 2)]
 }
 
-New-Item -ItemType Directory -Force $output | Out-Null
-if (Test-Path $worktree) {
-    & git -C $repository worktree remove --force $worktree
-}
-& git -C $repository worktree add --detach $worktree $Baseline | Out-Host
-if ($LASTEXITCODE -ne 0) { throw "Could not check out $Baseline." }
+New-Item -ItemType Directory -Force $baselines | Out-Null
 $benchmarks = @{}
-try {
-    foreach ($target in $Runtime) {
-        $benchmarks["$target-base"] = Publish-Benchmark $target $worktree 'baseline'
-        $benchmarks["$target-new"] = Publish-Benchmark $target $repository 'working-tree'
+$missing = @()
+foreach ($build in $builds) {
+    $cached = Join-Path $baselines (Get-BaselineKey $build)
+    $benchmarks["$build-base"] = Get-Benchmark $build $cached
+    if (Test-Path (Join-Path $cached 'published')) {
+        Write-Host "Reusing the $build baseline in $cached"
+    }
+    else {
+        $missing += [pscustomobject]@{ Build = $build; Artifacts = $cached }
     }
 }
-finally {
-    & git -C $repository worktree remove --force $worktree
+if ($missing.Count -gt 0) {
+    if (Test-Path $worktree) {
+        & git -C $repository worktree remove --force $worktree
+    }
+    & git -C $repository worktree add --detach $worktree $Baseline | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "Could not check out $Baseline." }
+    try {
+        foreach ($entry in $missing) {
+            Write-Host "Publishing the $($entry.Build) baseline to $($entry.Artifacts)"
+            if (Test-Path $entry.Artifacts) {
+                Remove-Item -LiteralPath $entry.Artifacts -Recurse -Force
+            }
+            Publish-Benchmark $entry.Build $worktree $entry.Artifacts
+            # Marks a complete publish: an interrupted one is published again.
+            New-Item -ItemType File (Join-Path $entry.Artifacts 'published') | Out-Null
+        }
+    }
+    finally {
+        & git -C $repository worktree remove --force $worktree
+    }
+}
+foreach ($build in $builds) {
+    $artifacts = Join-Path $output "$build-working-tree"
+    Publish-Benchmark $build $repository $artifacts
+    $benchmarks["$build-new"] = Get-Benchmark $build $artifacts
 }
 
 $different = $false
 $results = foreach ($target in $Runtime) {
+    $build = $target -eq 'Native' ? 'Native' : 'Wasm'
+    $compiled = $target -eq 'WasmCompiled'
     $baseTotal = 0.0
     $newTotal = 0.0
     foreach ($workload in $workloads) {
@@ -161,10 +227,10 @@ $results = foreach ($target in $Runtime) {
         $states = @{}
         for ($round = 0; $round -lt $Rounds; $round++) {
             $order = if ($round % 2 -eq 0) { @('base', 'new') } else { @('new', 'base') }
-            foreach ($build in $order) {
-                $run = Invoke-Benchmark $benchmarks["$target-$build"] $workload
-                $states[$build] = $run.State
-                if ($build -eq 'base') { $base += $run.MedianMs } else { $new += $run.MedianMs }
+            foreach ($side in $order) {
+                $run = Invoke-Benchmark $benchmarks["$build-$side"] $compiled $workload
+                $states[$side] = $run.State
+                if ($side -eq 'base') { $base += $run.MedianMs } else { $new += $run.MedianMs }
             }
         }
         $baseMs = Get-Median $base
