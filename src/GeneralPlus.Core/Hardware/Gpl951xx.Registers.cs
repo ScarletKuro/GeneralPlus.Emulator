@@ -63,6 +63,7 @@ public sealed partial class Gpl951xx : IRegisterClock
             table[address - 0x7000] = !IsTimerCounter(address)
                 && address != 0x70e0 // random number generator advances on read
                 && address != 0x79b4 // microphone data read consumes a sample
+                && address is not (0x78f2 or 0x78fa) // DAC FIFO counts fall at overflows that are no edges
                 && address is not (>= 0x7b40 and <= 0x7b48) // SPI controller
                 && address is not (>= 0x7b80 and <= 0x7fff); // sound processor
         }
@@ -307,6 +308,8 @@ public sealed partial class Gpl951xx : IRegisterClock
 
     private ushort ReadDacStatus(uint address)
     {
+        // Overflows that only play a value are no edges: count them first.
+        CatchUpPeripherals();
         int count = _dacFifos[(address - 0x78f2) / 8].Count;
         ushort value = (ushort)((_memory[address] & 0xfff0) | (count & 15));
         if (count == 16)

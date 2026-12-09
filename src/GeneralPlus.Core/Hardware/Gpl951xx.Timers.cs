@@ -126,9 +126,17 @@ public sealed partial class Gpl951xx
         return (ushort)(_memory[TimerPreload(timer)] + _timerPhases[timer] / scale);
     }
 
-    private void AdvanceTimers(ulong count)
+    // Timers G and H feed the DACs, whose output audio samples mix.
+    private const int FirstDacTimer = 6;
+
+    /// <summary>Advance timers <paramref name="first"/> up to <paramref name="last"/> by <paramref name="count"/> master ticks.</summary>
+    private void AdvanceTimers(ulong count, int first, int last)
     {
-        for (int timer = 0; timer < 8; timer++)
+        if (count == 0)
+        {
+            return;
+        }
+        for (int timer = first; timer <= last; timer++)
         {
             if ((_memory[TimerBase(timer)] & 0x2000) == 0)
             {
@@ -146,14 +154,12 @@ public sealed partial class Gpl951xx
         }
     }
 
-    /// <summary>Master ticks until the next enabled timer overflow that changes anything.</summary>
+    /// <summary>Master ticks until the next enabled timer overflow that changes anything the CPU can see.</summary>
     /// <remarks>
-    /// An overflow of timers A-E only sets the timer's flag, and with the
-    /// flag already set it changes no register and no interrupt line: it is
-    /// no edge, and the timer's phase just advances through it. Clearing the
-    /// flag is a control register write, which re-evaluates the edges.
-    /// Timer F also samples the microphone and timers G and H feed the DACs,
-    /// so all their overflows are edges.
+    /// Other overflows are no edges: the timer's phase just advances through
+    /// them when peripherals catch up. Any write that could change which
+    /// overflow matters (a timer or DAC control write, a DAC FIFO write)
+    /// re-evaluates the edges.
     /// </remarks>
     private ulong TicksUntilTimerEdge()
     {
@@ -161,12 +167,13 @@ public sealed partial class Gpl951xx
         for (int timer = 0; timer < 8; timer++)
         {
             ushort control = _memory[TimerBase(timer)];
-            if ((control & 0x2000) == 0 || (timer < 5 && (control & 0x8000) != 0))
+            if ((control & 0x2000) == 0)
             {
                 continue;
             }
+            ulong overflows = OverflowsUntilEdge(timer, control);
             ulong frequency = TimerSourceHz(timer);
-            if (frequency == 0)
+            if (overflows == 0 || frequency == 0)
             {
                 continue;
             }
@@ -178,9 +185,45 @@ public sealed partial class Gpl951xx
                 // phase; the timer overflows on the next advance.
                 return 0;
             }
-            next = Math.Min(next, DivideUp(period - phase, frequency));
+            next = Math.Min(next, DivideUp(overflows * period - phase, frequency));
         }
         return next;
+    }
+
+    /// <summary>
+    /// Which coming overflow of an enabled timer is the first to change
+    /// anything the CPU can see, counting from 1; 0 for none.
+    /// </summary>
+    /// <remarks>
+    /// Any overflow sets the timer's flag, which with the flag clear is a
+    /// change (and an interrupt source). Otherwise timers A-E change nothing.
+    /// Timer F samples the microphone at every overflow. Timers G and H play
+    /// the next DAC FIFO value: audio output, which catching up produces in
+    /// time order, and a FIFO count, which reading the DAC status catches up
+    /// first. They change the CPU's view only by setting a clear refill flag,
+    /// at the overflow that leaves the FIFO at its threshold or below.
+    /// </remarks>
+    private ulong OverflowsUntilEdge(int timer, ushort control)
+    {
+        if ((control & 0x8000) == 0 || timer == 5)
+        {
+            return 1;
+        }
+        if (timer < 5)
+        {
+            return 0;
+        }
+        int channel = timer - 6;
+        ushort dacControl = _memory[0x78f0 + channel * 8];
+        // The refill flag needs the DAC and its refill enabled (bits 13 and 14) and is set at most once.
+        if ((dacControl & 0x6000) != 0x6000 || (dacControl & 0x8000) != 0)
+        {
+            return 0;
+        }
+        int threshold = (_memory[0x78f2 + channel * 8] >> 4) & 15;
+        int count = _dacFifos[channel].Count;
+        // Each overflow plays one value while the FIFO holds any.
+        return count <= threshold ? 1UL : (ulong)(count - threshold);
     }
 
     /// <summary>Master ticks until the next enabled timebase sets its flag.</summary>

@@ -269,10 +269,16 @@ public sealed partial class Gpl951xx : ICpuHost
             Wake();
         }
 
-        AdvanceTimers(count);
+        AdvanceTimers(count, 0, FirstDacTimer - 1);
         AdvanceTimebases(count);
+        // The DAC timers advance up to each audio sample in turn: an overflow
+        // that only plays the next value is no edge, so a span can hold
+        // several, and each sample must mix the value current at its time.
+        ulong time = previous;
         while (Cycles >= _nextSample)
         {
+            AdvanceTimers(unchecked(_nextSample - time), FirstDacTimer, 7);
+            time = _nextSample;
             SampleInputs?.Invoke(_nextSample);
             _sound.Tick();
             int left = _dac[0] + _sound.LeftSample;
@@ -281,6 +287,7 @@ public sealed partial class Gpl951xx : ICpuHost
             Audio.Add((short)Math.Clamp(right, short.MinValue, short.MaxValue));
             _nextSample = unchecked(_nextSample + 1000);
         }
+        AdvanceTimers(unchecked(Cycles - time), FirstDacTimer, 7);
 
         UpdateInterrupts();
     }
