@@ -16,8 +16,9 @@ once for every game, and one WebAssembly build serves both WebAssembly
 runtimes.
 
 Baseline builds are kept in artifacts/runtimes/baselines, one folder per
-runtime, baseline commit and benchmark sources, and reused by later
-comparisons against the same commit. Delete that folder at any time to
+runtime, baseline commit, benchmark sources and toolchain (SDK, workloads and
+native runtime identifier), and reused by later comparisons against the same
+commit with the same toolchain. Delete that folder at any time to
 reclaim the space; the next comparison publishes the baseline again.
 
 -Runtime selects WasmCompiled (guest code compiled to WebAssembly, as the
@@ -99,12 +100,22 @@ if ($workloads.Count -eq 0) {
 # The published builds: one WebAssembly build serves both WebAssembly runtimes.
 $builds = @($Runtime | ForEach-Object { $_ -eq 'Native' ? 'Native' : 'Wasm' } | Select-Object -Unique)
 
-# Identifies a baseline build: the baseline commit and the benchmark sources,
-# which come from the working tree.
+# The toolchain that builds both sides: a baseline built by another SDK or
+# workload version would attribute compiler differences to the change.
+$toolchain = @(
+    "sdk $((& dotnet --version).Trim())",
+    "rid $rid"
+) + @(& dotnet workload list | Where-Object { $_ -match '^Workload version:' -or $_ -match '^\S+\s+\d\S*/\S+' } |
+    ForEach-Object { ($_ -split '\s{2,}')[0..1] -join ' ' })
+
+# Identifies a baseline build: the baseline commit, the benchmark sources,
+# which come from the working tree, and the toolchain.
 function Get-BaselineKey([string]$build) {
     $commit = (& git -C $repository rev-parse --verify "$Baseline^{commit}").Trim()
     if ($LASTEXITCODE -ne 0) { throw "Unknown revision $Baseline." }
     $sha = [System.Security.Cryptography.SHA256]::Create()
+    $identity = [Text.Encoding]::UTF8.GetBytes($toolchain -join "`n")
+    $sha.TransformBlock($identity, 0, $identity.Length, $null, 0) | Out-Null
     $files = Get-ChildItem (Join-Path $repository 'tool/GeneralPlus.RuntimeBench'), (Join-Path $repository 'tool/GeneralPlus.RuntimeBench.Wasm') -Recurse -File |
         Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' } |
         Sort-Object { [IO.Path]::GetRelativePath($repository, $_.FullName) }

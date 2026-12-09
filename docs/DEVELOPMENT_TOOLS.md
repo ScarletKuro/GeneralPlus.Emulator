@@ -272,7 +272,7 @@ suspicious games with the defaults.
 It publishes the benchmark once per build (one WebAssembly build serves both
 WebAssembly runtimes) against each core, then runs every game on both: the
 benchmark reads games and saves at run time. Baseline builds are cached in
-**`artifacts/runtimes/baselines`**, one folder per runtime, baseline commit and
+**`artifacts/runtimes/baselines`**, one folder per runtime, baseline commit, toolchain (SDK, workloads, runtime identifier) and
 benchmark sources, and reused by later comparisons against the same commit; the
 script prints which it reuses or publishes. Delete that folder at any time to
 reclaim the space. It alternates the builds over three rounds and prints, per
