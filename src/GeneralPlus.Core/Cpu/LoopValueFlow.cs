@@ -72,6 +72,9 @@ internal sealed partial class LoopValueFlow
     private readonly List<(uint Address, ushort ToggleMask)> _changed = new();
     private readonly List<uint> _latched = new();
     private readonly List<uint> _toggled = new();
+    // Changed words whose starting value an exclusive-or narrowed to the bits
+    // they toggle: sound only if each ends as its own toggle.
+    private readonly List<uint> _assumedToggles = new();
     private Func<uint, ushort>? _operands;
 
     /// <summary>Finds the iteration's first access to each address, for <see cref="WrittenBeforeRead"/>.</summary>
@@ -118,6 +121,7 @@ internal sealed partial class LoopValueFlow
         _changed.Clear();
         _changed.AddRange(changed);
         _toggled.Clear();
+        _assumedToggles.Clear();
         foreach (LoopInstruction instruction in instructions)
         {
             // Fetches from RAM would be indistinguishable from data reads.
@@ -170,6 +174,14 @@ internal sealed partial class LoopValueFlow
             if (flow.Kind == FlowKind.Toggle)
             {
                 _toggled.Add(address);
+            }
+        }
+        // A counter's carries reach bits one iteration did not change.
+        foreach (uint address in _assumedToggles)
+        {
+            if (!_toggled.Contains(address))
+            {
+                return false;
             }
         }
         return true;
@@ -565,7 +577,12 @@ internal sealed partial class LoopValueFlow
         return left.Counts && right.IsClean ? Flow.CounterOf(left.Word - 1) : Flow.Varies;
     }
 
-    /// <summary>A toggle stays one after an exclusive-or with a clean value; otherwise the varying bits combine.</summary>
+    /// <summary>
+    /// A toggle stays one after an exclusive-or with a clean value; otherwise
+    /// the varying bits combine. On a word's starting value, which may still
+    /// turn out a counter, the toggle's narrow mask is an assumption that
+    /// <see cref="Finished"/> confirms.
+    /// </summary>
     private Flow Xor(Flow left, Flow right)
     {
         if (left.IsClean && right.IsClean)
@@ -577,7 +594,12 @@ internal sealed partial class LoopValueFlow
             Flow other = right.IsClean ? left : right;
             if (other.Toggles)
             {
+                // Narrowing to the toggled bits assumes the word toggles; Finished checks it.
                 uint word = other.Word - 1;
+                if (!_assumedToggles.Contains(word))
+                {
+                    _assumedToggles.Add(word);
+                }
                 return Flow.ToggleOf(word, ToggleMask(word));
             }
             return Flow.VariesIn(other.Mask);

@@ -167,6 +167,30 @@ public sealed class LoopFastForwardTests
     }
 
     /// <summary>
+    /// An exclusive-or on a counter's starting value must not narrow it to the
+    /// bits one pass changed: the carry into bit 15 is the exit, which a skip
+    /// must not pass.
+    /// </summary>
+    [Fact]
+    public void CounterPassedThroughAnExclusiveOrKeepsItsCarries()
+    {
+        // loop: r2 = [0x101]; r3 = r2; r3 ^= 1; r3 &= 0x8000; je +2; goto exit;
+        // r2 += 1; [0x101] = r2; r2 = 0; r3 = 0; r1 = [0x100]; cmp r1, 0; je loop
+        // exit: r3 = 1; [0x103] = r3; jmp exit + 3
+        ushort[] program = [0x9511, 0x0101, 0x9702, 0x8641, 0xb70b, 0x8000, 0x5e02, 0xfe80, 0x8012, 0x0441, 0xd512,
+            0x0101, 0x9440, 0x9640, 0x9311, 0x0100, 0x4240, 0x5e52, 0x9641, 0xd713, 0x0103, 0xee41];
+        Gpl951xx batched = CreateMachine(program);
+        Gpl951xx stepped = CreateMachine(program);
+        batched.Bus.Memory[0x101] = 0x7ff0;
+        stepped.Bus.Memory[0x101] = 0x7ff0;
+
+        AssertSameExecution(batched, stepped, frames: 1);
+
+        Assert.Equal(0x8000, batched.Bus.Memory[0x101]);
+        Assert.Equal(1, batched.Bus.Memory[0x103]);
+    }
+
+    /// <summary>
     /// A heartbeat on a GPIO output: each pass flips bit 8 of port C's latch
     /// through the data register, then reads the port with that bit masked off.
     /// </summary>
