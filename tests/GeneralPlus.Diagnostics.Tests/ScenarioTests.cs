@@ -102,6 +102,17 @@ public sealed class ScenarioTests
     }
 
     [Fact]
+    public void JsonScenarioPlaysOnlyWithTheProfileItNames()
+    {
+        using var directory = new TemporaryDirectory();
+        string path = directory.File("play.json");
+        ScenarioFile.Write(path, new ReplayScenario { Profile = "monster-ball", Frames = 2, Events = [new(1, "button.B")] });
+
+        Assert.Equal("monster-ball", ScenarioFile.Read(path, TestMachine.Controls("monster-ball")).Profile);
+        Assert.Throws<FormatException>(() => ScenarioFile.Read(path, TestMachine.Controls("monster-ball-gachitto")));
+    }
+
+    [Fact]
     public void UnsortedOrOutOfRangeJsonEventsAreRejected()
     {
         var scenario = new ReplayScenario { Frames = 2, Events = [new(1, "button.B"), new(0, "button.B", 0)] };

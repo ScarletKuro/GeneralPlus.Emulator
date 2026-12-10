@@ -152,10 +152,6 @@ internal sealed class ReplayOptions
             {
                 options.Save = Path.GetFullPath(initial, Path.GetDirectoryName(Path.GetFullPath(options.Script))!);
             }
-            if (options.Profile == "auto" && scenario.Profile is string profile)
-            {
-                options.Profile = profile;
-            }
         }
         return options;
     }

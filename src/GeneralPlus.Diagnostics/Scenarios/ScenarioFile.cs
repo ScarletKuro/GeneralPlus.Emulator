@@ -11,7 +11,12 @@ public static class ScenarioFile
     /// Reads a JSON scenario, or imports a text input script whose button and
     /// direction names resolve against <paramref name="controls"/>.
     /// </summary>
-    /// <exception cref="FormatException">The scenario is malformed or inconsistent.</exception>
+    /// <remarks>
+    /// A JSON scenario that names a profile plays only on a machine with that
+    /// profile's controls: run on another device's ROM, its inputs would drive
+    /// different wiring through a different game.
+    /// </remarks>
+    /// <exception cref="FormatException">The scenario is malformed or inconsistent, or names another profile than <paramref name="controls"/>.</exception>
     public static ReplayScenario Read(string path, HandheldControls controls)
     {
         string text = File.ReadAllText(path);
@@ -19,6 +24,11 @@ public static class ScenarioFile
         if (IsJson(text))
         {
             scenario = DiagnosticJson.Deserialize(text, DiagnosticJsonContext.Default.ReplayScenario);
+            if (scenario.Profile is string profile && !profile.Equals(controls.Id, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new FormatException($"The scenario is for the {profile} profile, but the ROM selects {controls.Id}: "
+                    + $"its image is not one the {profile} profile lists. Select the {profile} profile explicitly to play it anyway.");
+            }
         }
         else
         {
