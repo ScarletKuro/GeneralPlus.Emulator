@@ -112,6 +112,46 @@ internal static class RegressionPrograms
             0x050a, 0x2469, // r2 += 0x2469
             0xee68,         // jmp loop
         ], false),
+        // MULS advances its pointers without wrapping, leaving r1 at 0x10000;
+        // the extended forms read their operands as 16 bits, so their flags
+        // come from 0.
+        ("extended operands after a multiply-sum", [
+            0x9b09, 0x0300,         // bp = 0x300
+            0x9309, 0xffff,         // loop: r1 = 0xffff
+            0x9509, 0x0400,         // r2 = 0x400
+            0xf38a,                 // MR = [r1] * [r2], ss, 1: r1 becomes 0x10000
+            0x9640,                 // r3 = 0
+            0xff80, 0x0141, 0x0000, // r8 = r1 + 0: no carry from 16 bits
+            0x1640,                 // r3 += 0 + carry
+            0xd6d5,                 // [bp++] = r3
+            0xff80, 0x0301,         // r9 += r1
+            0x1640,                 // r3 += 0 + carry
+            0xd6d5,                 // [bp++] = r3
+            0xbb0d, 0x0fff,         // bp &= 0x0fff
+            0xee52,                 // jmp loop
+        ], false),
+        // Forms the interpreter runs through register-mode handlers clear SR's
+        // upper bits, which a DS carry sets; observed at each marker write.
+        ("status upper bits after register-mode forms", [
+            0x9109, 0x2000,         // sp = 0x2000
+            0xfe3f,                 // loop: ds = 63
+            0x9509, 0xffff,         // r2 = 0xffff
+            0x92fa,                 // r1 = ds:[++r2]: DS carries into SR bit 16
+            0xe20a,                 // R4:R3 = r1 * r2, unsigned
+            0xd311, 0x780b,         // marker write
+            0xfe3f,                 // ds = 63
+            0x9509, 0xffff,         // r2 = 0xffff
+            0x92fa,                 // r1 = ds:[++r2]
+            0xff80, 0x0341, 0x1234, // r9 = r1 + 0x1234
+            0xd311, 0x780b,         // marker write
+            0xfe3f,                 // ds = 63
+            0x9509, 0xffff,         // r2 = 0xffff
+            0x92fa,                 // r1 = ds:[++r2]
+            0xff80, 0xc620,         // push r11, r10, r9, r8 to [sp]
+            0xff80, 0x4620,         // pop r12, r13, r14, r15 from [sp]
+            0xd311, 0x780b,         // marker write
+            0xee5b,                 // jmp loop
+        ], true),
         // The unsigned multiply and extended ALU operations with a 16-bit
         // immediate, with operands whose sign bits vary.
         ("unsigned multiplies and extended immediates", [

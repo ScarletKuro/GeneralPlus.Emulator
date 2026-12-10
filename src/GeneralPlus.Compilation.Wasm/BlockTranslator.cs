@@ -346,7 +346,7 @@ internal sealed partial class BlockTranslator
             case BlockInstructionKind.ExtendedImmediate6:
             {
                 int target = ((op >> 9) & 7) + 8;
-                GetRegister(target, _left);
+                GetRegister16(target, _left);
                 _code.I32Const(op & 0x3f).LocalSet(_right);
                 EmitAlu(index, operation, target, constantAddress: 0);
                 break;
@@ -362,21 +362,25 @@ internal sealed partial class BlockTranslator
                 break;
             case BlockInstructionKind.UnsignedMultiply:
                 EmitMultiply(op, signedLeft: false, signedRight: false);
+                ClearStatusUpperBits();
                 break;
             case BlockInstructionKind.ExtendedImmediate16:
             {
-                // Ra = Rb op imm16
+                // Ra = Rb op imm16, on the low 16 bits of Rb as the interpreter
+                // reads it: a register can hold more after MULS.
                 int target = ExtendedTarget(op);
-                GetRegister(op & 15, _left);
+                GetRegister16(op & 15, _left);
                 _code.I32Const(instruction.Operand).LocalSet(_right);
                 EmitAlu(index, operation, target, constantAddress: 0);
+                ClearStatusUpperBits();
                 break;
             }
             case BlockInstructionKind.ExtendedRegister:
             {
+                // The interpreter reads both operands as 16 bits.
                 int target = ExtendedTarget(op);
-                GetRegister(target, _left);
-                GetRegister(op & 15, _right);
+                GetRegister16(target, _left);
+                GetRegister16(op & 15, _right);
                 EmitAlu(index, operation, target, constantAddress: 0);
                 break;
             }
@@ -996,6 +1000,7 @@ internal sealed partial class BlockTranslator
 
     private void EmitExtendedStack(int index, ushort extension)
     {
+        ClearStatusUpperBits();
         int count = ExtendedStackCount(extension);
         int stack = extension & 15;
         if ((extension & 0x8000) != 0)
@@ -1319,6 +1324,21 @@ internal sealed partial class BlockTranslator
     private void GetRegister(int register, int destination)
     {
         _code.LocalGet(_registerLocals[register]).LocalSet(destination);
+    }
+
+    // The low 16 bits of a register, as the interpreter's (ushort) reads take them.
+    private void GetRegister16(int register, int destination)
+    {
+        _code.LocalGet(_registerLocals[register]).I32Const(0xffff).Op(WasmOp.I32And).LocalSet(destination);
+    }
+
+    // As the register-mode handlers' SetRegisterProgramCounter: SR keeps its low 16 bits;
+    // the code segment in them is the block's already.
+    private void ClearStatusUpperBits()
+    {
+        GetRegister(SrLocal);
+        _code.I32Const(0xffff).Op(WasmOp.I32And);
+        SetRegister(SrLocal);
     }
 
     private void SetRegister(int register)
