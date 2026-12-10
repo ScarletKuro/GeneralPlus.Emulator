@@ -5,7 +5,8 @@ using GeneralPlus.Web.Compilation;
 
 // Checks generated code against the interpreter under Node.js with the
 // browser's block compiler (docs/WASM_RECOMPILER.md): the regression
-// programs, or one game run compiled and interpreted side by side. Exits 1
+// programs and random programs from hostile states, or one game run compiled
+// and interpreted side by side. Exits 1
 // for bad arguments or no compiler, 2 at the first difference.
 CheckOptions? options = CheckOptions.Parse(args);
 if (options is null)
@@ -21,7 +22,8 @@ if (compiler is null)
 }
 if (options.Game is null)
 {
-    return RegressionPrograms.Run(compiler);
+    int result = RegressionPrograms.Run(compiler);
+    return result != 0 ? result : RandomizedPrograms.Run(compiler);
 }
 
 byte[]? image = HostFiles.Read(options.Game);

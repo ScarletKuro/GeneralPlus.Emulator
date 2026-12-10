@@ -363,7 +363,8 @@ and selector input through the desktop and replay the resulting scenarios headle
 
 Generated WebAssembly cannot run in desktop tests. `scripts/check-compiled.ps1`
 (or `scripts/verify.ps1 -CompiledCode`) publishes `tool/GeneralPlus.CompilationCheck`
-once and runs it under Node.js: regression programs for cases found in review and,
+once and runs it under Node.js: regression programs for cases found in review,
+random programs from hostile register values compared at every marker write, and,
 with `-RomDirectory`, every game image compiled and interpreted side by side,
 compared after every frame. Run it after any change to the translator or to
 compiled execution; see `tool/GeneralPlus.CompilationCheck/README.md`.

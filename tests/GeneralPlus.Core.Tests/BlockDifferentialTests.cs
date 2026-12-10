@@ -218,8 +218,8 @@ public sealed class BlockDifferentialTests
             Cpu = new UnspCpu(this);
             Cpu.MapDirectMemory(Memory, []);
             Cpu.Reset();
-            // Hostile states: registers above 16 bits, as MULS leaves its
-            // pointers, or at 0xffff, where a pre-increment steps DS; SR with
+            // Hostile states: registers at 0xffff, where a pre-increment steps
+            // DS and an increment wraps, or at the sign boundary; SR with
             // random flags and data segment.
             for (int register = 0; register < 6; register++)
             {
@@ -240,11 +240,10 @@ public sealed class BlockDifferentialTests
 
         private uint RegisterValue()
         {
-            // Above 16 bits as MULS leaves them, or 0xffff, where a pre-increment carries into DS.
             return _random.Next(8) switch
             {
-                0 or 1 => 0x10000u + (uint)_random.Next(16),
-                2 => 0xffff,
+                0 or 1 => 0xffff,
+                2 => 0x8000,
                 _ => (uint)_random.Next(0x10000)
             };
         }

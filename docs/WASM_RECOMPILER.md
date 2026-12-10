@@ -88,8 +88,8 @@ and muted-loop tables, so their addresses are written into the context once.
 ### Translation
 
 - Guest registers live in WebAssembly locals, loaded on entry and stored once at
-  the end; SR keeps the interpreter's 32-bit arithmetic, including data-segment
-  carries above bit 15.
+  the end; registers stay 16 bits wide, as in the interpreter: a data-segment
+  step wraps DS within SR, and operands are read as 16 bits.
 - Flags follow the interpreter's formulas; a conditional jump tests the
   interpreter's own condition table, folded into a 16-bit constant per jump.
 - A `br_table` at the start enters at any instruction index, so C# can resume
@@ -205,19 +205,25 @@ browser's compiler: `verify GAME` runs a compiled and an interpreted machine
 side by side and compares machine time, audio and the full checkpoint after
 every frame. `regressions` runs the same comparison on small boot-ROM programs
 for cases found in review, and fails a program that compiles nothing or misses
-its observation point. `scripts/check-compiled.ps1` publishes the tool once and
+its observation point; then 40 random programs from hostile register values
+(0xffff, sign boundaries, DS wraps, MULS pointers) over the forms blocks hold,
+comparing every register as stored at each marker write (odd seeds) and the
+machines each frame; even seeds run unobserved so compiled register fast
+paths are covered, and each program's first frame also runs single-stepped.
+Each program must compile code, and observed ones must reach their marker. `scripts/check-compiled.ps1` publishes the tool once and
 runs the regressions and, with `-RomDirectory`, every game image;
 `scripts/verify.ps1 -CompiledCode` includes it. Run it after any change to the
 translator or to compiled execution.
 
-The segment-carry program checks that a call clears SR bits above 15, which a
-data-segment carry sets. A frame-end checkpoint cannot see them:
-`EndExecution` synchronizes PC and SR through the interpreter's mask, and loop
-recording can synchronize them earlier. So the program reads SR at a write to
-the watchdog-clear register inside the callee, before RETF restores the stacked
-16-bit SR; observing the bus makes that write exit while the call stays
-compiled. With the call's mask changed from `0xffc0` to keep the upper bits, it
-fails (compiled `0x10000`, interpreted `0`).
+The segment-carry program checks that a data-segment step keeps SR at 16 bits
+(DS wraps within its six bits) across a call. A frame-end checkpoint cannot see
+bits above 15: `EndExecution` synchronizes PC and SR through the interpreter's
+mask, and loop recording can synchronize them earlier. So the program reads SR
+at a write to the watchdog-clear register inside the callee, before RETF
+restores the stacked SR; observing the bus makes that write exit while the call
+stays compiled. Without the 16-bit mask on the generated DS step it fails
+(compiled `0x10000`, interpreted `0`). The random programs observe every
+register as stored at their marker writes for the same reason.
 
 Games are verified from independent boot, and from a gameplay save with
 `verify GAME --save SAVE`; the desktop ROM traces and the

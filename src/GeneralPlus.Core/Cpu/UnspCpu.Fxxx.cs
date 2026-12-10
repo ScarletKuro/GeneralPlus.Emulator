@@ -707,6 +707,12 @@ public sealed partial class UnspCpu
         ExecuteMulsSs(rd, rs, size);
     }
 
+    /// <summary>
+    /// MULS: the sum of products of [rd + i] and [rs + i]. Its pointers are
+    /// 16-bit registers addressing the first 64K words without DS: they and
+    /// the operand addresses wrap at 0xffff. (The reference advanced wider
+    /// variables, leaving registers above 16 bits that later multiplies read.)
+    /// </summary>
     private void ExecuteMulsSs(ushort rd, ushort rs, ushort size)
     {
         uint rdv = RegisterAt(rd);
@@ -717,15 +723,15 @@ public sealed partial class UnspCpu
         for (ushort i = 0; i < size; i++)
         {
             int before = _memoryWaits;
-            values[i] = Read16(rdv + i);
+            values[i] = Read16((ushort)(rdv + i));
             int leftWait = _memoryWaits - before;
             before = _memoryWaits;
-            ushort rhs = Read16(rsv + i);
+            ushort rhs = Read16((ushort)(rsv + i));
             int rightWait = _memoryWaits - before;
             // Reads from different memory regions overlap their wait states;
             // without waits (no wait model) there is nothing to overlap.
             if (leftWait != 0 && rightWait != 0
-                && (MemoryRegion?.Invoke(rdv + i) ?? 0) != (MemoryRegion?.Invoke(rsv + i) ?? 0))
+                && (MemoryRegion?.Invoke((ushort)(rdv + i)) ?? 0) != (MemoryRegion?.Invoke((ushort)(rsv + i)) ?? 0))
             {
                 _memoryWaits -= Math.Min(leftWait, rightWait);
             }
@@ -745,11 +751,12 @@ public sealed partial class UnspCpu
         {
             for (ushort i = (ushort)(size - 1); i > 0; i--)
             {
-                Write16(rdv + i, values[i - 1]);
+                Write16((ushort)(rdv + i), values[i - 1]);
             }
         }
-        RegisterAt(rd) += size;
-        RegisterAt(rs) += size;
+        // One after the other, as the reference: MULS [r],[r] advances r twice.
+        RegisterAt(rd) = (ushort)(RegisterAt(rd) + size);
+        RegisterAt(rs) = (ushort)(RegisterAt(rs) + size);
         RegisterAt(R4Index) = (ushort)(lres >> 16);
         RegisterAt(R3Index) = (ushort)lres;
     }

@@ -112,14 +112,13 @@ internal static class RegressionPrograms
             0x050a, 0x2469, // r2 += 0x2469
             0xee68,         // jmp loop
         ], false),
-        // MULS advances its pointers without wrapping, leaving r1 at 0x10000;
-        // the extended forms read their operands as 16 bits, so their flags
-        // come from 0.
+        // MULS advances its 16-bit pointers, r1 wrapping from 0xffff to 0;
+        // the extended forms then read 0, and their flags come from it.
         ("extended operands after a multiply-sum", [
             0x9b09, 0x0300,         // bp = 0x300
             0x9309, 0xffff,         // loop: r1 = 0xffff
             0x9509, 0x0400,         // r2 = 0x400
-            0xf38a,                 // MR = [r1] * [r2], ss, 1: r1 becomes 0x10000
+            0xf38a,                 // MR = [r1] * [r2], ss, 1: r1 wraps to 0
             0x9640,                 // r3 = 0
             0xff80, 0x0141, 0x0000, // r8 = r1 + 0: no carry from 16 bits
             0x1640,                 // r3 += 0 + carry
@@ -257,7 +256,8 @@ internal static class RegressionPrograms
         return 0;
     }
 
-    private static Gpl951xx CreateMachine(ushort[] program)
+    /// <summary>A machine booting <paramref name="program"/> from the boot ROM at 48 MHz.</summary>
+    internal static Gpl951xx CreateMachine(ushort[] program)
     {
         var boot = new byte[MemoryBus.BootRomSize];
         for (int index = 0; index < program.Length; index++)

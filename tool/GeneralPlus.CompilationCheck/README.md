@@ -6,7 +6,9 @@ under Node.js as WebAssembly AOT, with the web app's optimization settings and
 the browser's block compiler.
 
 Usually run through the script, which publishes once (a few minutes) and runs
-the regression programs and, with `-RomDirectory`, every game image:
+the regression programs, random programs from hostile register values (whose
+registers are compared at every marker write), and, with `-RomDirectory`, every
+game image:
 
 ```powershell
 ./scripts/check-compiled.ps1 -RomDirectory D:\Games -Boot D:\Games\gpl951.bin -Frames 600
