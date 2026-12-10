@@ -139,12 +139,65 @@ public sealed class LoopFastForwardTests
     }
 
     [Fact]
-    public void WordChangedOtherThanByAddingIsNotSkipped()
+    public void WordToggledEveryPassIsSkippedExactly()
     {
         // wait: r2 = [0x101]; r2 ^= 1; [0x101] = r2; r2 = 0; r1 = [0x100]; cmp r1, 0; je wait
         ushort[] program = [0x9511, 0x0101, 0x8441, 0xd512, 0x0101, 0x9440, 0x9311, 0x0100, 0x4240, 0x5e4a];
         Gpl951xx batched = CreateMachine(program);
         Gpl951xx stepped = CreateMachine(program);
+
+        AssertSameExecution(batched, stepped, frames: 2);
+
+        Assert.True(batched.SkippedLoopInstructions > 0, "The word only flips bit 0, so passes are skipped in pairs or singly.");
+    }
+
+    [Fact]
+    public void WordChangedOtherThanByAddingOrTogglingIsNotSkipped()
+    {
+        // wait: r2 = [0x101]; r2 = -r2 (1, 0xffff, 1, ...: period two, but no exclusive-or); [0x101] = r2; r2 = 0; r1 = [0x100]; cmp r1, 0; je wait
+        ushort[] program = [0x9511, 0x0101, 0x6502, 0xd512, 0x0101, 0x9440, 0x9311, 0x0100, 0x4240, 0x5e4a];
+        Gpl951xx batched = CreateMachine(program);
+        Gpl951xx stepped = CreateMachine(program);
+        batched.Bus.Memory[0x101] = 1;
+        stepped.Bus.Memory[0x101] = 1;
+
+        AssertSameExecution(batched, stepped, frames: 1);
+
+        Assert.Equal(0ul, batched.SkippedLoopInstructions);
+    }
+
+    /// <summary>
+    /// A heartbeat on a GPIO output: each pass flips bit 8 of port C's latch
+    /// through the data register, then reads the port with that bit masked off.
+    /// </summary>
+    [Fact]
+    public void GpioOutputToggledEveryPassIsSkippedExactly()
+    {
+        // wait: r1 = [0x7871]; r1 ^= 0x100; [0x7870] = r1; r1 = [0x7870]; r1 &= 0xff;
+        // r2 = [0x100]; cmp r2, 0; je wait
+        ushort[] program = [0x9311, 0x7871, 0x8309, 0x0100, 0xd319, 0x7870, 0x9311, 0x7870, 0xb309, 0x00ff,
+            0x9511, 0x0100, 0x4440, 0x5e4e];
+        Gpl951xx batched = CreateMachine(program);
+        Gpl951xx stepped = CreateMachine(program);
+        batched.Bus.Write(0x7872, 0x0100);
+        stepped.Bus.Write(0x7872, 0x0100);
+
+        AssertSameExecution(batched, stepped, frames: 2);
+
+        Assert.True(batched.SkippedLoopInstructions > 0, "The pin drives nothing and its bit decides nothing.");
+    }
+
+    [Fact]
+    public void ToggledGpioBitDecidingABranchIsNotSkipped()
+    {
+        // wait: r1 = [0x7871]; r1 ^= 0x100; [0x7870] = r1; r1 = [0x7870]; r1 &= 0x100; je +0; r1 = 0;
+        // r2 = [0x100]; cmp r2, 0; je wait
+        ushort[] program = [0x9311, 0x7871, 0x8309, 0x0100, 0xd319, 0x7870, 0x9311, 0x7870, 0xb309, 0x0100,
+            0x5e00, 0x9240, 0x9511, 0x0100, 0x4440, 0x5e50];
+        Gpl951xx batched = CreateMachine(program);
+        Gpl951xx stepped = CreateMachine(program);
+        batched.Bus.Write(0x7872, 0x0100);
+        stepped.Bus.Write(0x7872, 0x0100);
 
         AssertSameExecution(batched, stepped, frames: 1);
 

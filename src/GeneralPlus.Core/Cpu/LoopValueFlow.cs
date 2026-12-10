@@ -2,32 +2,45 @@
 namespace GeneralPlus.Core.Cpu;
 
 /// <summary>
-/// Proves that a recorded loop iteration depends on its counter words only
-/// by adding constants to them, so that every later iteration repeats it
-/// with each counter advanced by the same amount.
+/// Proves that a recorded loop iteration depends on its changed words only
+/// by adding constants to them (counters) or by exclusive-or with constants
+/// (toggles), so that every later iteration repeats it with each counter
+/// advanced and each toggle flipped by the same amount.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Each register, status bit and written word carries a flow: identical in
-/// every iteration (clean), a counter's starting value plus a constant, or
-/// varying. Counter words start as their own counter flow. The iteration is
+/// every iteration (clean), a changed word's starting value plus a constant
+/// (counter) or exclusive-or a constant (toggle), or varying in some bits.
+/// Changed words start as their own starting value. The iteration is
 /// replayed instruction by instruction from its recorded data accesses,
-/// propagating flows. Adding or subtracting a clean value keeps a counter
-/// flow; every other operation on a non-clean value makes it vary. The proof
+/// propagating flows. Adding or subtracting a clean value keeps a counter;
+/// an exclusive-or with a clean value keeps a toggle, whose value differs
+/// between iterations only in the bits the word toggles. AND and OR with a
+/// constant keep or clear the varying bits; a value with none left is clean.
+/// Every other operation on a non-clean value makes it vary. The proof
 /// fails as soon as a non-clean value decides a branch, forms an address or
 /// the code segment, reaches the program counter or is written to a hardware
-/// register, and at the end unless every register and status bit is clean,
-/// every written word is clean, its own counter flow or written before it is
-/// read, and every counter ends as its own counter flow.
+/// register other than a latch, and at the end unless every register and
+/// status bit is clean, every written word is clean, its own counter or
+/// toggle, or written before it is read, and every changed word ends as its
+/// own counter or toggle.
 /// </para>
 /// <para>
-/// By induction, an iteration starting with the counters advanced then
-/// executes the same instructions with the same clean values: control flow
-/// and addresses depend only on clean values. So it ends with every counter
-/// advanced by the same constant and all else unchanged.
+/// By induction, an iteration starting with the counters advanced and the
+/// toggles flipped then executes the same instructions with the same clean
+/// values: control flow and addresses depend only on clean values. So it
+/// ends with every counter advanced and every toggle flipped by the same
+/// constant and all else unchanged.
 /// A word the iteration writes before reading cannot affect it; it may hold
 /// another value after skipped iterations, but at least one iteration runs
 /// normally after every skip and rewrites it before the next edge.
+/// </para>
+/// <para>
+/// Latched data registers (GPIO ports whose pins drive nothing modelled)
+/// store a write in the data word and in the latch after it, and their reads
+/// return the latch in output bits and edge-stable pins elsewhere: a read
+/// varies at most in the bits the latch varies in.
 /// </para>
 /// <para>
 /// Only the base ALU forms, conditional jumps, calls, gotos, returns, pushes,
@@ -54,16 +67,28 @@ internal sealed partial class LoopValueFlow
     private readonly LoopAddressMap<Flow> _memory = new();
     // Whether the first access of each address in the iteration is a write.
     private readonly LoopAddressMap<bool> _firstAccessWrites = new();
-    private readonly List<uint> _counters = new();
+    // The changed words with the bits each flips per iteration, latched data
+    // registers, and the changed words proven toggles.
+    private readonly List<(uint Address, ushort ToggleMask)> _changed = new();
+    private readonly List<uint> _latched = new();
+    private readonly List<uint> _toggled = new();
+    private Func<uint, ushort>? _operands;
 
     /// <summary>Finds the iteration's first access to each address, for <see cref="WrittenBeforeRead"/>.</summary>
     /// <param name="accesses">The iteration's data accesses, in order.</param>
-    public void FindFirstAccesses(ReadOnlySpan<LoopAccess> accesses)
+    /// <param name="latchedData">Data registers whose accesses also access the latch after them.</param>
+    public void FindFirstAccesses(ReadOnlySpan<LoopAccess> accesses, ReadOnlySpan<uint> latchedData)
     {
+        _latched.Clear();
+        _latched.AddRange(latchedData);
         _firstAccessWrites.Clear();
         foreach (LoopAccess access in accesses)
         {
             _firstAccessWrites.TryAdd(access.Address, access.Write);
+            if (IsLatchedData(access.Address))
+            {
+                _firstAccessWrites.TryAdd(access.Address + 1, access.Write);
+            }
         }
     }
 
@@ -73,18 +98,26 @@ internal sealed partial class LoopValueFlow
         return _firstAccessWrites.TryGetValue(address, out bool write) && write;
     }
 
-    /// <summary>Whether the iteration changes the counter words only by adding constants to them.</summary>
+    /// <summary>Whether the iteration changes the changed words only as counters or toggles.</summary>
     /// <param name="instructions">The executed instructions, in order.</param>
     /// <param name="accesses">Their data accesses: RAM reads, register reads and writes below 0x8000.</param>
-    /// <param name="counters">The changed words the iteration reads before writing.</param>
+    /// <param name="changed">
+    /// The changed words the iteration reads before writing, each with the
+    /// bits it changed in (its start exclusive-or its end).
+    /// </param>
+    /// <param name="latchedData">Data registers that store into the latch after them; see the remarks.</param>
+    /// <param name="operands">Reads the word after an instruction (its immediate), or null when they are not known.</param>
     public bool Proves(ReadOnlySpan<LoopInstruction> instructions, ReadOnlySpan<LoopAccess> accesses,
-        ReadOnlySpan<uint> counters)
+        ReadOnlySpan<(uint Address, ushort ToggleMask)> changed, ReadOnlySpan<uint> latchedData,
+        Func<uint, ushort>? operands = null)
     {
-        FindFirstAccesses(accesses);
+        _operands = operands;
+        FindFirstAccesses(accesses, latchedData);
         Array.Clear(_registers);
         _memory.Clear();
-        _counters.Clear();
-        _counters.AddRange(counters);
+        _changed.Clear();
+        _changed.AddRange(changed);
+        _toggled.Clear();
         foreach (LoopInstruction instruction in instructions)
         {
             // Fetches from RAM would be indistinguishable from data reads.
@@ -93,12 +126,18 @@ internal sealed partial class LoopValueFlow
                 return false;
             }
             ReadOnlySpan<LoopAccess> made = accesses.Slice(instruction.FirstAccess, instruction.AccessCount);
-            if (!Step(instruction.Opcode, made) || (Status.Mask & CodeSegment) != 0)
+            if (!Step(instruction, made) || (Status.Mask & CodeSegment) != 0)
             {
                 return false;
             }
         }
         return Finished();
+    }
+
+    /// <summary>Whether a changed word proven by the last <see cref="Proves"/> is a toggle rather than a counter.</summary>
+    public bool Toggled(uint address)
+    {
+        return _toggled.Contains(address);
     }
 
     private ref Flow Status => ref _registers[StatusRegister];
@@ -115,23 +154,36 @@ internal sealed partial class LoopValueFlow
         foreach (uint address in _memory.Addresses)
         {
             _memory.TryGetValue(address, out Flow flow);
-            if (!flow.IsClean && !WrittenBeforeRead(address) && !(flow == Flow.Of(address) && _counters.Contains(address)))
+            // A latched data word is never read back: reads return the latch.
+            if (!flow.IsClean && !WrittenBeforeRead(address) && !IsLatchedData(address)
+                && !(OwnChange(address, flow) && IsChanged(address)))
             {
                 return false;
             }
         }
-        foreach (uint counter in _counters)
+        foreach ((uint address, _) in _changed)
         {
-            if (!_memory.TryGetValue(counter, out Flow flow) || flow != Flow.Of(counter))
+            if (!_memory.TryGetValue(address, out Flow flow) || !OwnChange(address, flow))
             {
                 return false;
+            }
+            if (flow.Kind == FlowKind.Toggle)
+            {
+                _toggled.Add(address);
             }
         }
         return true;
     }
 
-    private bool Step(ushort op, ReadOnlySpan<LoopAccess> accesses)
+    /// <summary>Whether a word ends as its own counter or toggle.</summary>
+    private static bool OwnChange(uint address, Flow flow)
     {
+        return flow.Word == address + 1 && flow.Kind is FlowKind.Counter or FlowKind.Toggle;
+    }
+
+    private bool Step(LoopInstruction instruction, ReadOnlySpan<LoopAccess> accesses)
+    {
+        ushort op = instruction.Opcode;
         if (op is 0 or 0xffff)
         {
             return Unmodelled(accesses);
@@ -152,7 +204,7 @@ internal sealed partial class LoopValueFlow
         {
             return Unmodelled(accesses);
         }
-        return StepAlu(op, accesses);
+        return StepAlu(op, instruction.Address, accesses);
     }
 
     private bool StepGroup15(ushort op, ReadOnlySpan<LoopAccess> accesses)
@@ -205,7 +257,7 @@ internal sealed partial class LoopValueFlow
         return Store(accesses[0].Address, Flow.Clean) && Store(accesses[1].Address, Status);
     }
 
-    private bool StepAlu(ushort op, ReadOnlySpan<LoopAccess> accesses)
+    private bool StepAlu(ushort op, uint address, ReadOnlySpan<LoopAccess> accesses)
     {
         int operation = op >> 12;
         int registerA = (op >> 9) & 7;
@@ -231,6 +283,8 @@ internal sealed partial class LoopValueFlow
 
         Flow left = _registers[registerA];
         Flow right = Flow.Clean;
+        // The right operand when it is an immediate.
+        int constant = -1;
         bool memoryResult = false;
         bool readsMemory = operation != 13;
         switch (mode)
@@ -245,6 +299,7 @@ internal sealed partial class LoopValueFlow
             case 1:
                 // imm6
                 readsMemory = false;
+                constant = op & 0x3f;
                 break;
             case 3:
                 // [r], [r--], [r++], [++r], with or without ds:
@@ -261,8 +316,10 @@ internal sealed partial class LoopValueFlow
                         readsMemory = false;
                         break;
                     case 1:
+                        // rA = rB op imm16
                         left = _registers[registerB];
                         readsMemory = false;
+                        constant = _operands is { } read ? read(address + 1) : -1;
                         break;
                     case 2:
                         left = _registers[registerB];
@@ -305,12 +362,17 @@ internal sealed partial class LoopValueFlow
             9 => right,
             0 or 1 => Add(left, right, usesCarry && carryVaries),
             2 or 3 => Subtract(left, right, usesCarry && carryVaries),
+            8 => Xor(left, right),
+            10 => Or(left, right, constant),
+            11 or 12 => And(left, right, constant),
             _ => varies ? Flow.Varies : Flow.Clean
         };
         if (registerA != ProgramCounter)
         {
             ushort written = operation <= 4 ? ArithmeticFlags : LogicFlags;
-            Status = Status with { Mask = (ushort)((Status.Mask & ~written) | (varies ? written : 0)) };
+            // The logic flags follow the result, which a mask may have made clean.
+            bool flagsVary = operation is 8 or 10 or 11 or 12 ? !result.IsClean : varies;
+            Status = Status with { Mask = (ushort)((Status.Mask & ~written) | (flagsVary ? written : 0)) };
         }
         if (operation is 4 or 12)
         {
@@ -394,15 +456,53 @@ internal sealed partial class LoopValueFlow
         return accesses.Length == 0 || Store(accesses[0].Address, value);
     }
 
-    /// <summary>Records a written word; a hardware register must receive the same value in every iteration.</summary>
+    /// <summary>
+    /// Records a written word; a hardware register other than a latch must
+    /// receive the same value in every iteration. A latched data register
+    /// also stores into its latch.
+    /// </summary>
     private bool Store(uint address, Flow value)
     {
-        if (address >= 0x7000 && !value.IsClean)
+        bool latched = IsLatchedData(address);
+        if (address >= 0x7000 && !value.IsClean && !latched && !IsLatchedData(address - 1))
         {
             return false;
         }
         _memory.Set(address, value);
+        if (latched)
+        {
+            _memory.Set(address + 1, value);
+        }
         return true;
+    }
+
+    private bool IsLatchedData(uint address)
+    {
+        return _latched.Contains(address);
+    }
+
+    private bool IsChanged(uint address)
+    {
+        foreach ((uint word, _) in _changed)
+        {
+            if (word == address)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private ushort ToggleMask(uint address)
+    {
+        foreach ((uint word, ushort mask) in _changed)
+        {
+            if (word == address)
+            {
+                return mask;
+            }
+        }
+        return 0xffff;
     }
 
     private bool SetRegister(int register, Flow value)
@@ -417,16 +517,22 @@ internal sealed partial class LoopValueFlow
 
     /// <summary>
     /// The flow of a word read: what the iteration last wrote there, a
-    /// counter's own flow, or clean. Registers that change only at edges
-    /// read the same in every iteration.
+    /// changed word's starting value, or clean. Registers that change only at
+    /// edges read the same in every iteration; a latched data register varies
+    /// at most where its latch does.
     /// </summary>
     private Flow Read(uint address)
     {
+        if (IsLatchedData(address))
+        {
+            Flow latch = Read(address + 1);
+            return latch.IsClean ? Flow.Clean : Flow.VariesIn(latch.Mask);
+        }
         if (_memory.TryGetValue(address, out Flow flow))
         {
             return flow;
         }
-        return _counters.Contains(address) ? Flow.Of(address) : Flow.Clean;
+        return IsChanged(address) ? Flow.StartOf(address) : Flow.Clean;
     }
 
     private static Flow Add(Flow left, Flow right, bool carryVaries)
@@ -439,11 +545,11 @@ internal sealed partial class LoopValueFlow
         {
             return Flow.Clean;
         }
-        if (left.IsCounter && right.IsClean)
+        if (left.Counts && right.IsClean)
         {
-            return left;
+            return Flow.CounterOf(left.Word - 1);
         }
-        return right.IsCounter && left.IsClean ? right : Flow.Varies;
+        return right.Counts && left.IsClean ? Flow.CounterOf(right.Word - 1) : Flow.Varies;
     }
 
     private static Flow Subtract(Flow left, Flow right, bool carryVaries)
@@ -456,6 +562,40 @@ internal sealed partial class LoopValueFlow
         {
             return Flow.Clean;
         }
-        return left.IsCounter && right.IsClean ? left : Flow.Varies;
+        return left.Counts && right.IsClean ? Flow.CounterOf(left.Word - 1) : Flow.Varies;
+    }
+
+    /// <summary>A toggle stays one after an exclusive-or with a clean value; otherwise the varying bits combine.</summary>
+    private Flow Xor(Flow left, Flow right)
+    {
+        if (left.IsClean && right.IsClean)
+        {
+            return Flow.Clean;
+        }
+        if (right.IsClean || left.IsClean)
+        {
+            Flow other = right.IsClean ? left : right;
+            if (other.Toggles)
+            {
+                uint word = other.Word - 1;
+                return Flow.ToggleOf(word, ToggleMask(word));
+            }
+            return Flow.VariesIn(other.Mask);
+        }
+        return Flow.VariesIn((ushort)(left.Mask | right.Mask));
+    }
+
+    /// <summary>AND with a constant clears the varying bits it clears; with another value they combine.</summary>
+    private static Flow And(Flow left, Flow right, int constant)
+    {
+        ushort mask = constant >= 0 ? (ushort)(left.Mask & constant) : (ushort)(left.Mask | right.Mask);
+        return mask == 0 ? Flow.Clean : Flow.VariesIn(mask);
+    }
+
+    /// <summary>OR with a constant sets the varying bits it sets; with another value they combine.</summary>
+    private static Flow Or(Flow left, Flow right, int constant)
+    {
+        ushort mask = constant >= 0 ? (ushort)(left.Mask & ~constant) : (ushort)(left.Mask | right.Mask);
+        return mask == 0 ? Flow.Clean : Flow.VariesIn(mask);
     }
 }

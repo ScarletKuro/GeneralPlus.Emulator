@@ -42,6 +42,14 @@ namespace GeneralPlus.Core.Hardware;
 /// iteration run normally after every skip rewrites them before the edge.
 /// </para>
 /// <para>
+/// Some firmware also toggles a GPIO output on every pass, a heartbeat on a
+/// pin nothing modelled reads. Without a motion sensor on the GPIO pins, a
+/// data write only sets the port's latch, so it has no effect beyond that
+/// word. Such a latch, or a RAM word, that the iteration flips by an
+/// exclusive-or with a constant is a toggle: the proof also covers it, and
+/// an odd number of skipped iterations flips it once.
+/// </para>
+/// <para>
 /// Audio sample ticks inside skipped time run afterwards as one batch. That
 /// is exact only while the sound processor reads no word the iteration
 /// changes, so its next such read is one more edge
@@ -83,12 +91,19 @@ public sealed partial class Gpl951xx
     // The recorded iteration's instructions, the address of the next one, and
     // the counters the last accepted iteration advances, with their steps.
     private readonly List<LoopInstruction> _loopTrace = new();
-    private readonly List<(uint Address, ushort Step)> _loopCounters = new();
+    private readonly List<(uint Address, ushort Step, bool Toggle)> _loopCounters = new();
     // Analysis state reused for every recorded iteration.
     private readonly List<(uint Address, ushort Start)> _loopChangedWords = new();
+    private readonly List<(uint Address, ushort ToggleMask)> _loopCandidateWords = new();
+    // GPIO data registers whose writes only set the latch after them: all of
+    // them while no motion sensor uses the pins, none otherwise.
+    private static readonly uint[] GpioDataRegisters = [0x7860, 0x7868, 0x7870, 0x7878, 0x7880, 0x7888];
+    private ReadOnlySpan<uint> LatchedGpioData => _motionBus is null ? GpioDataRegisters : [];
     private readonly LoopValueFlow _loopValueFlow = new();
     private uint _loopNextAddress;
     private ushort _loopNextOpcode;
+    // Reads an instruction's second word for the analysis, allocated once.
+    private Func<uint, ushort>? _peekOperand;
     private int _loopFirstAccess;
     // Sound channel status when the recording started; sample memory reads
     // for the status bound, allocated once.
@@ -232,7 +247,7 @@ public sealed partial class Gpl951xx
         _loopNextAddress = Cpu.ProgramCounter;
         _loopNextOpcode = Bus.Peek(_loopNextAddress);
         _loopFirstAccess = 0;
-        _loopObserver.Start();
+        _loopObserver.Start(_memory, _motionBus is null);
         Bus.AccessObserver = _loopObserver;
         // The observer must see RAM reads and writes, so they go through the bus.
         Cpu.DirectRamWrites = false;
@@ -333,38 +348,49 @@ public sealed partial class Gpl951xx
     }
 
     /// <summary>
-    /// Accept an iteration that left RAM words changed when it provably only
-    /// counts in them, recording each word and its step for the skip.
+    /// Accept an iteration that left RAM words or GPIO latches changed when it
+    /// provably only counts or toggles in them, recording each word and its
+    /// step for the skip.
     /// </summary>
     private bool FindLoopCounters()
     {
         ReadOnlySpan<LoopAccess> accesses = CollectionsMarshal.AsSpan(_loopObserver.Accesses);
+        ReadOnlySpan<uint> latched = LatchedGpioData;
         _loopObserver.FindChangedWords(_memory, _loopChangedWords);
-        _loopValueFlow.FindFirstAccesses(accesses);
-        Span<uint> counters = stackalloc uint[LoopCounterLimit];
-        int count = 0;
-        foreach ((uint address, _) in CollectionsMarshal.AsSpan(_loopChangedWords))
+        _loopValueFlow.FindFirstAccesses(accesses, latched);
+        _loopCandidateWords.Clear();
+        foreach ((uint address, ushort start) in CollectionsMarshal.AsSpan(_loopChangedWords))
         {
-            // Words the iteration writes before reading are rewritten by the next one.
-            if (_loopValueFlow.WrittenBeforeRead(address))
+            // Words the iteration writes before reading are rewritten by the
+            // next one; a latched data word is never read back (reads return
+            // the latch) and is rewritten the same way.
+            if (_loopValueFlow.WrittenBeforeRead(address) || latched.Contains(address))
             {
                 continue;
             }
-            if (count == LoopCounterLimit || address >= 0x7000)
+            if (_loopCandidateWords.Count == LoopCounterLimit || (address >= 0x7000 && !latched.Contains(address - 1)))
             {
                 return false;
             }
-            counters[count++] = address;
+            _loopCandidateWords.Add((address, (ushort)(start ^ _memory[address])));
         }
-        if (!_loopValueFlow.Proves(CollectionsMarshal.AsSpan(_loopTrace), accesses, counters[..count]))
+        // Immediates are read when needed. After a bank switch the bank in
+        // place need not be the one an instruction ran from: none are known.
+        _peekOperand ??= address => Bus.Peek(address);
+        Func<uint, ushort>? operands = _loopObserver.ChangesBank ? null : _peekOperand;
+        if (!_loopValueFlow.Proves(CollectionsMarshal.AsSpan(_loopTrace), accesses, CollectionsMarshal.AsSpan(_loopCandidateWords), latched, operands))
         {
             return false;
         }
         foreach ((uint address, ushort start) in CollectionsMarshal.AsSpan(_loopChangedWords))
         {
-            if (counters[..count].Contains(address))
+            foreach ((uint candidate, ushort toggleMask) in CollectionsMarshal.AsSpan(_loopCandidateWords))
             {
-                _loopCounters.Add((address, (ushort)(_memory[address] - start)));
+                if (candidate == address)
+                {
+                    bool toggle = _loopValueFlow.Toggled(address);
+                    _loopCounters.Add((address, toggle ? toggleMask : (ushort)(_memory[address] - start), toggle));
+                }
             }
         }
         return true;
@@ -387,9 +413,11 @@ public sealed partial class Gpl951xx
         Instructions += (ulong)(iterations * _loopInstructions);
         SkippedLoopInstructions += (ulong)(iterations * _loopInstructions);
         RomInstructions += (ulong)iterations * _loopRomInstructions;
-        foreach ((uint address, ushort step) in _loopCounters)
+        foreach ((uint address, ushort step, bool toggle) in _loopCounters)
         {
-            _memory[address] = (ushort)(_memory[address] + (ushort)((ulong)iterations * step));
+            _memory[address] = toggle
+                ? (ushort)(_memory[address] ^ ((iterations & 1) != 0 ? step : 0))
+                : (ushort)(_memory[address] + (ushort)((ulong)iterations * step));
         }
         // Skipped time may pass audio sample ticks, which nothing in the loop
         // observes; process them now in one batch.
@@ -451,6 +479,9 @@ public sealed partial class Gpl951xx
     {
         // Value of each written address before the iteration's first write.
         private readonly LoopAddressMap<ushort> _originalValues = new();
+        private ushort[] _memory = [];
+        // Whether GPIO data writes only set the latch (no motion sensor).
+        private bool _gpioLatchesOnly;
 
         public bool FixedPoint { get; private set; }
 
@@ -463,8 +494,10 @@ public sealed partial class Gpl951xx
         /// <summary>The data accesses of the iteration, in order.</summary>
         public List<LoopAccess> Accesses { get; } = new();
 
-        public void Start()
+        public void Start(ushort[] memory, bool gpioLatchesOnly)
         {
+            _memory = memory;
+            _gpioLatchesOnly = gpioLatchesOnly;
             FixedPoint = true;
             ReadsSoundStatus = false;
             ChangesBank = false;
@@ -514,13 +547,20 @@ public sealed partial class Gpl951xx
                 ChangesBank = true;
             }
             // RAM may change during the iteration (stack frames of calls) as
-            // long as it ends unchanged; register writes have effects.
-            if (address >= 0x7000 && !IsEffectFreeRegisterWrite(address))
+            // long as it ends unchanged; register writes have effects, but a
+            // GPIO data or buffer write without a motion sensor only sets the
+            // latch, which a data write also stores.
+            bool gpio = _gpioLatchesOnly && address is >= 0x7860 and < 0x7890 && (address & 7) is 0 or 1;
+            if (address >= 0x7000 && !IsEffectFreeRegisterWrite(address) && !gpio)
             {
                 FixedPoint = false;
                 return;
             }
             _originalValues.TryAdd(address, old);
+            if (gpio && (address & 7) == 0)
+            {
+                _originalValues.TryAdd(address + 1, _memory[address + 1]);
+            }
         }
 
         public void ObserveRegisterRead(uint address)
