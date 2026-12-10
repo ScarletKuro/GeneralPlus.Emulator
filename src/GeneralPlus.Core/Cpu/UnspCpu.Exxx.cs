@@ -7,6 +7,14 @@ namespace GeneralPlus.Core.Cpu;
 // The 0xE opcode group: multiplies, shifts, rotates and bit operations.
 public sealed partial class UnspCpu
 {
+    /// <summary>mul.uu rd, rs: R4:R3 = rd * rs, both unsigned.</summary>
+    private void ExecuteUnsignedMultiply(ushort op)
+    {
+        uint lres = RegisterAt((op >> 9) & 7) * RegisterAt(op & 7);
+        RegisterAt(R4Index) = lres >> 16;
+        RegisterAt(R3Index) = (ushort)lres;
+    }
+
     private void ExecuteExxxGroup(ushort op)
     {
         // Conditional jumps with condition 0xE were decoded before this point.
@@ -72,9 +80,7 @@ public sealed partial class UnspCpu
         {
             // MUL uu (unsigned * unsigned); with the sign bit clear the opcode is a shift
             // MUL      1 1 1 0*  r r r S*  0 0 0 0   1 r r r     (* = sign bit, fixed here)
-            uint lres = RegisterAt(rd) * RegisterAt(op & 7);
-            RegisterAt(R4Index) = lres >> 16;
-            RegisterAt(R3Index) = (ushort)lres;
+            ExecuteUnsignedMultiply(op);
             return;
         }
 

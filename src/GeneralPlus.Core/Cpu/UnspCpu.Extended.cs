@@ -49,6 +49,19 @@ public sealed partial class UnspCpu
         }
     }
 
+    /// <summary>Ra = Rb op IMM16 (extension groups 0x04 and 0x14), for an operation other than store.</summary>
+    private void ApplyExtendedImmediate16(ushort ximm, ushort immediate)
+    {
+        byte aluop = (byte)((ximm & 0xf000) >> 12);
+        byte rb = (byte)(ximm & 0x000f);
+        byte ra = (byte)(((ximm & 0x0e00) >> 9) | ((ximm & 0x0100) >> 5));
+        uint lres = 0;
+        if (DoBasicAluOps(aluop, ref lres, (ushort)RegisterAt(rb), immediate, 0, ra != 7))
+        {
+            RegisterAt(ra) = (ushort)lres;
+        }
+    }
+
     /// <summary>The extended operation named by the second word; PC already points past it.</summary>
     private void ExecuteExtendedOperation(ushort op, ushort ximm)
     {
@@ -88,34 +101,12 @@ public sealed partial class UnspCpu
                 {
                     ushort secondImm16 = ReadInstructionWord();
                     AddLpc(1);
-
-                    // Ra = Rb op IMM16
-                    // A  = B  op C
-
-                    byte aluop = (byte)((ximm & 0xf000) >> 12);
-                    byte rb = (byte)(ximm & 0x000f);
-                    byte ra = (byte)((ximm & 0x0e00) >> 9);
-                    ra = (byte)(ra | ((ximm & 0x0100) >> 5));
-
-                    ushort b = (ushort)RegisterAt(rb);
-                    uint lres = 0;
-                    // Store has no immediate form here: UnimplementedOpcode throws, so
-                    // the store address is never used.
-                    uint storeaddr = 0;
-
-                    if (aluop == 0xd)
+                    if (((ximm & 0xf000) >> 12) == 0xd)
                     {
+                        // Store has no immediate form.
                         UnimplementedOpcode(op);
                     }
-
-                    bool write = DoBasicAluOps(aluop, ref lres, b, secondImm16, storeaddr, ra != 7);
-
-                    if (write)
-                    {
-                        // a = Ra
-                        RegisterAt(ra) = (ushort)lres;
-                    }
-
+                    ApplyExtendedImmediate16(ximm, secondImm16);
                     return;
                 }
 

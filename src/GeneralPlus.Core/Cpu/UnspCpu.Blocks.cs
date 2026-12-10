@@ -215,7 +215,7 @@ public sealed partial class UnspCpu
                 {
                     break;
                 }
-                words = 2;
+                words = instruction.Kind == BlockInstructionKind.ExtendedImmediate16 ? 3 : 2;
             }
             else if (!TryDecodeBlockInstruction(op, out instruction, out words))
             {
@@ -234,6 +234,10 @@ public sealed partial class UnspCpu
             {
                 // The code is read-only while the block exists.
                 instruction.Operand = ReadMemory(pc + 1);
+            }
+            else if (instruction.Kind == BlockInstructionKind.ExtendedImmediate16)
+            {
+                instruction.Operand = ReadMemory(pc + 2);
             }
             uint next = pc + (uint)words;
             bool end = ClassifyInstruction(op) == InstructionForm.Jump && (op >> 12) == AlwaysCondition;
@@ -325,6 +329,7 @@ public sealed partial class UnspCpu
         bool stack = IsGeneralRegisterStackOperation(op, form);
         bool shifted = form == InstructionForm.Other && IsGeneralRegisterShift(op);
         bool multiply = form == InstructionForm.ControlGroup && IsGeneralRegisterSignedMultiply(op);
+        bool unsignedMultiply = IsGeneralRegisterUnsignedMultiply(op);
         bool call = IsCall(op);
         bool @goto = IsGoto(op);
         bool @return = IsReturn(op, form);
@@ -337,7 +342,7 @@ public sealed partial class UnspCpu
             || (form == InstructionForm.ControlGroup && ((op >> 6) & 7) == 0 && (op & 0xf1f8) != 0xf038);
         bool terminator = call || @goto || @return || interruptReturn;
         InstructionTiming timing = BaseTimings[op];
-        if (!(simple || stack || shifted || multiply || terminator) || op == 0xff80
+        if (!(simple || stack || shifted || multiply || unsignedMultiply || terminator) || op == 0xff80
             || (simple && UsesProgramCounterRegisters(op))
             || timing.Cycles == 0
             || (!terminator && (timing.Has(TimingTraits.Flush) || timing.Has(TimingTraits.TargetFetch))))
@@ -357,6 +362,7 @@ public sealed partial class UnspCpu
             : interruptReturn ? BlockInstructionKind.InterruptReturn
             : shifted ? BlockInstructionKind.Shifted
             : multiply ? BlockInstructionKind.SignedMultiply
+            : unsignedMultiply ? BlockInstructionKind.UnsignedMultiply
             : form switch
         {
             InstructionForm.AluBpOffset => BlockInstructionKind.AluBpOffset,
@@ -408,6 +414,12 @@ public sealed partial class UnspCpu
         return (op & 0xf1f8) == 0xf108 && ((op >> 9) & 7) < SrIndex && (op & 7) < SrIndex;
     }
 
+    /// <summary>mul.uu rd, rs: R4:R3 from two general registers.</summary>
+    private static bool IsGeneralRegisterUnsignedMultiply(ushort op)
+    {
+        return (op & 0xf1f8) == 0xe008 && ((op >> 9) & 7) < SrIndex && (op & 7) < SrIndex;
+    }
+
     /// <summary>call A22: pushes PC and SR, then jumps.</summary>
     private static bool IsCall(ushort op)
     {
@@ -444,6 +456,22 @@ public sealed partial class UnspCpu
     {
         instruction = default;
         InstructionTiming timing = ExtendedTimings[extension];
+        if (IsExtendedImmediate16(extension))
+        {
+            if (timing.Cycles == 0 || timing.Has(TimingTraits.Flush) || timing.Has(TimingTraits.TargetFetch))
+            {
+                return false;
+            }
+            instruction.Kind = BlockInstructionKind.ExtendedImmediate16;
+            instruction.Opcode = extension;
+            instruction.HandlerOffset = 3;
+            instruction.Cycles = timing.Cycles;
+            instruction.PreviousStalls = timing.PreviousStalls;
+            instruction.OlderStalls = timing.OlderStalls;
+            instruction.Hazards = timing.Hazards;
+            instruction.Target = NoTarget;
+            return true;
+        }
         if (IsExtendedStackOperation(extension))
         {
             if (timing.Cycles == 0 || timing.Has(TimingTraits.Flush) || timing.Has(TimingTraits.TargetFetch))
@@ -477,6 +505,20 @@ public sealed partial class UnspCpu
         instruction.OlderStalls = timing.OlderStalls;
         instruction.Hazards = timing.Hazards;
         return true;
+    }
+
+    /// <summary>
+    /// Ra = Rb op imm16 (extension groups 0x04 and 0x14) on registers other
+    /// than SR and PC, with a defined operation other than store, as the
+    /// specialized forms: it accesses no memory.
+    /// </summary>
+    private static bool IsExtendedImmediate16(ushort extension)
+    {
+        int group = (extension & 0x01f0) >> 4;
+        int ra = ((extension >> 9) & 7) | ((extension >> 5) & 8);
+        int rb = extension & 15;
+        return group is 0x04 or 0x14 && ra is not (SrIndex or PcIndex) && rb is not (SrIndex or PcIndex)
+            && (extension >> 12) is not (0x5 or 0x7 or >= 0xd);
     }
 
     /// <summary>

@@ -34,7 +34,7 @@ internal sealed partial class BlockTranslator
     /// ExecuteFxxx000Group: their corrections of the unsigned product give its
     /// low 32 bits. No flags change.
     /// </summary>
-    private void EmitMultiply(ushort op, bool signedLeft)
+    private void EmitMultiply(ushort op, bool signedLeft, bool signedRight = true)
     {
         GetRegister((op >> 9) & 7);
         if (signedLeft)
@@ -42,7 +42,11 @@ internal sealed partial class BlockTranslator
             _code.Op(WasmOp.I32Extend16S);
         }
         GetRegister(op & 7);
-        _code.Op(WasmOp.I32Extend16S).Op(WasmOp.I32Mul).LocalSet(_result);
+        if (signedRight)
+        {
+            _code.Op(WasmOp.I32Extend16S);
+        }
+        _code.Op(WasmOp.I32Mul).LocalSet(_result);
         _code.LocalGet(_result).I32Const(16).Op(WasmOp.I32ShrU);
         SetRegister(ProductHigh);
         _code.LocalGet(_result).I32Const(0xffff).Op(WasmOp.I32And);

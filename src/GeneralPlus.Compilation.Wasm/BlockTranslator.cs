@@ -177,6 +177,7 @@ internal sealed partial class BlockTranslator
             BlockInstructionKind.Pop or BlockInstructionKind.Return => !PopsStackPointer(op),
             // The decoder admits only stack pointers in R0-R5; R8-R15 are moved.
             BlockInstructionKind.ExtendedStack => true,
+            BlockInstructionKind.UnsignedMultiply or BlockInstructionKind.ExtendedImmediate16 => true,
             _ => false,
         };
     }
@@ -208,6 +209,8 @@ internal sealed partial class BlockTranslator
                 BlockInstructionKind.Push => (((1 << count) - 1) << (register - count + 1)) | (1 << (op & 7)),
                 BlockInstructionKind.Pop or BlockInstructionKind.Return => (((1 << count) - 1) << (register + 1)) | (1 << (op & 7)),
                 BlockInstructionKind.ExtendedStack => ExtendedStackRegisters(op),
+                BlockInstructionKind.UnsignedMultiply => MultiplyRegisters(op),
+                BlockInstructionKind.ExtendedImmediate16 => (1 << ExtendedTarget(op)) | (1 << (op & 15)),
                 BlockInstructionKind.Call => 1 << SpIndex,
                 BlockInstructionKind.Goto => 0,
                 BlockInstructionKind.AluBpOffset => (1 << ((op >> 9) & 7)) | (1 << BpIndex),
@@ -357,6 +360,18 @@ internal sealed partial class BlockTranslator
             case BlockInstructionKind.SignedMultiply:
                 EmitMultiply(op, signedLeft: true);
                 break;
+            case BlockInstructionKind.UnsignedMultiply:
+                EmitMultiply(op, signedLeft: false, signedRight: false);
+                break;
+            case BlockInstructionKind.ExtendedImmediate16:
+            {
+                // Ra = Rb op imm16
+                int target = ExtendedTarget(op);
+                GetRegister(op & 15, _left);
+                _code.I32Const(instruction.Operand).LocalSet(_right);
+                EmitAlu(index, operation, target, constantAddress: 0);
+                break;
+            }
             case BlockInstructionKind.ExtendedRegister:
             {
                 int target = ExtendedTarget(op);

@@ -169,6 +169,9 @@ public sealed partial class UnspCpu
                     or BlockInstructionKind.ExtendedStack:
                     pc = (pc + 2) & ProgramCounterMask;
                     break;
+                case BlockInstructionKind.ExtendedImmediate16:
+                    pc = (pc + 3) & ProgramCounterMask;
+                    break;
                 default:
                     pc = (pc + 1) & ProgramCounterMask;
                     break;

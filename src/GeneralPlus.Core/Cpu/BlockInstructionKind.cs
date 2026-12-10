@@ -50,4 +50,8 @@ public enum BlockInstructionKind : byte
     ExtendedStack,
     /// <summary>reti: return from an interrupt, which ends the block.</summary>
     InterruptReturn,
+    /// <summary>Unsigned multiply (mul.uu): R4:R3 from two general registers.</summary>
+    UnsignedMultiply,
+    /// <summary>Extended ALU operation Ra = Rb op imm16; the extension word is the opcode, the third word the operand.</summary>
+    ExtendedImmediate16,
 }

@@ -107,9 +107,9 @@ Translated forms: ALU with register, 6- and 16-bit immediate, direct, BP-offset
 and indirect operands (with post- and pre-increment and the data segment), the
 extended-register immediate form, data-segment moves, conditional jumps, pushes
 and pops (except those popping SP), calls, gotos, returns, ALU operations on
-a shifted or rotated register, both multiplies (R4:R3 = rA * rB, signed or
-unsigned by signed), the extended register forms on R0-R15 and extended pushes
-and pops of R8-R15. Stack accesses outside direct RAM exit. A reti ends its
+a shifted or rotated register, the multiplies (R4:R3 = rA * rB, signed,
+unsigned by signed or unsigned), the extended register forms on R0-R15, the
+extended Ra = Rb op imm16 form and extended pushes and pops of R8-R15. Stack accesses outside direct RAM exit. A reti ends its
 block and runs in C#, which settles its nested cycle and the interrupt sample
 it defers. A call or goto sets PC and SR's code segment as the
 interpreter does, clearing SR bits above 15. A return the block predicted checks

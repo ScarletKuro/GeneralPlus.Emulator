@@ -112,6 +112,25 @@ internal static class RegressionPrograms
             0x050a, 0x2469, // r2 += 0x2469
             0xee68,         // jmp loop
         ], false),
+        // The unsigned multiply and extended ALU operations with a 16-bit
+        // immediate, with operands whose sign bits vary.
+        ("unsigned multiplies and extended immediates", [
+            0x9b09, 0x0300,         // bp = 0x300
+            0x9309, 0x8421,         // r1 = 0x8421
+            0x9509, 0x7ff3,         // r2 = 0x7ff3
+            0x8309, 0x8000,         // loop: r1 ^= 0x8000
+            0xe20a,                 // R4:R3 = r1 * r2, unsigned
+            0xd6d5,                 // [bp++] = r3
+            0xd8d5,                 // [bp++] = r4
+            0xff80, 0x0341, 0x1234, // r9 = r1 + 0x1234
+            0xff80, 0xc349, 0x1000, // test r9, 0x1000
+            0xff80, 0x2649, 0x0101, // r3 = r9 - 0x0101
+            0xd6d5,                 // [bp++] = r3
+            0xbb0d, 0x0fff,         // bp &= 0x0fff
+            0x0309, 0x1357,         // r1 += 0x1357
+            0x050a, 0x2469,         // r2 += 0x2469
+            0xee56,                 // jmp loop
+        ], false),
         // Extended pushes and pops of R8-R15 through SP: four registers moved
         // to four others, then all eight pushed and popped back.
         ("extended pushes and pops", [

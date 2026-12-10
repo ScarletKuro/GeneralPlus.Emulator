@@ -72,6 +72,12 @@ public sealed partial class UnspCpu
             case BlockInstructionKind.ExtendedStack:
                 ExecuteExtendedStack(op);
                 return pc;
+            case BlockInstructionKind.UnsignedMultiply:
+                ExecuteUnsignedMultiply(op);
+                return pc;
+            case BlockInstructionKind.ExtendedImmediate16:
+                ApplyExtendedImmediate16(op, instruction.Operand);
+                return pc;
             case BlockInstructionKind.ExtendedRegister:
                 return ExecuteExtendedRegister(op, pc, operation);
             default:

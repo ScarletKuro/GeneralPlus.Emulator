@@ -129,7 +129,8 @@ public sealed class BlockDifferentialTests
     /// Boot ROM words: mostly instructions blocks can hold, with FR writes
     /// (bank and interrupt changes, which end blocks) mixed in, calls and
     /// gotos into the code, which blocks follow, returns, which blocks
-    /// predict, reti, extended pushes and pops of R8-R15, and interrupt
+    /// predict, reti, extended pushes and pops of R8-R15, extended ALU
+    /// operations with a 16-bit immediate, and interrupt
     /// vectors pointing back into the code.
     /// </summary>
     private static ushort[] CreateMemory(int seed)
@@ -147,6 +148,16 @@ public sealed class BlockDifferentialTests
         for (uint address = CodeStart; address < CodeEnd; address++)
         {
             int choice = random.Next(100);
+            if (choice == 10)
+            {
+                // Extended Ra = Rb op imm16: an operation, Ra and Rb in R0-R15 (SR and PC
+                // sometimes, which blocks leave out), then the immediate.
+                memory[address] = 0xff80;
+                int ra = random.Next(16);
+                memory[++address] = (ushort)((random.Next(13) << 12) | ((ra & 7) << 9) | ((ra >> 3) << 8) | 0x40 | random.Next(16));
+                memory[++address] = (ushort)random.Next(0x10000);
+                continue;
+            }
             if (choice == 9)
             {
                 // Extended push (bit 15) or pop of R8-R15: count, last register and
