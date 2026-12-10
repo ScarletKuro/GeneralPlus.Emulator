@@ -26,14 +26,21 @@ browser runs it), Wasm (interpreted) and Native; all three by default.
 
 The games are -Rom (with -Save, one save or empty string per ROM, to resume
 gameplay) and every *.bin below -RomDirectory except -Boot, from independent
-boot. Each run emulates -Seconds from a fresh machine -Runs times and reports
-the median. Builds alternate over -Rounds rounds, swapping which goes first,
-so drift in host speed cancels out. -Quick sets 2 rounds of 2 runs of 4
-emulated seconds, about a quarter of the defaults' time, for routine checks;
-parameters given explicitly still apply. Prints the median of the round
-medians per game and runtime, the change, and a total per runtime, and checks
-that both builds reach the same state. Exits 2 if any state differs: a
-performance change must not change emulation.
+boot. Each run emulates a number of seconds from a fresh machine: -Seconds,
+raised per game until a calibration run of the baseline takes at least
+-MinimumMs of host time, so light games are timed long enough for host
+hiccups not to dominate. Each build runs -Runs times per round, and builds
+alternate over -Rounds rounds, swapping which goes first, so drift in host
+speed cancels out. -Quick sets 2 rounds of 2 runs of 4 emulated seconds and a
+750 ms minimum, about a quarter of the defaults' time, for routine checks;
+parameters given explicitly still apply.
+
+Interference only makes runs slower, so each build's time is its fastest
+run. Noise is the larger of the two builds' spreads, from the fastest run to
+the median one; a change within it is marked as noise. Prints these per game
+and runtime, a total per runtime, and checks that both builds reach the same
+state. Exits 2 if any state differs: a performance change must not change
+emulation.
 
 Needs Node.js 22 or later on PATH for WebAssembly. Desktop JIT speed is
 scripts/compare-speed.ps1's job; browser frame times are checked with
@@ -54,6 +61,7 @@ param(
     [int]$Seconds = 8,
     [int]$Runs = 3,
     [int]$Rounds = 3,
+    [int]$MinimumMs = 1500,
     [ValidateSet('WasmCompiled', 'Wasm', 'Native')][string[]]$Runtime = @('WasmCompiled', 'Wasm', 'Native'),
     [switch]$Quick
 )
@@ -62,6 +70,7 @@ if ($Quick) {
     if (-not $PSBoundParameters.ContainsKey('Seconds')) { $Seconds = 4 }
     if (-not $PSBoundParameters.ContainsKey('Runs')) { $Runs = 2 }
     if (-not $PSBoundParameters.ContainsKey('Rounds')) { $Rounds = 2 }
+    if (-not $PSBoundParameters.ContainsKey('MinimumMs')) { $MinimumMs = 750 }
 }
 $repository = Split-Path $PSScriptRoot -Parent
 $output = Join-Path $repository 'artifacts/runtimes'
@@ -162,9 +171,9 @@ function Publish-Benchmark([string]$build, [string]$root, [string]$artifacts) {
     if ($LASTEXITCODE -ne 0) { throw "Publishing the $build benchmark from $root failed." }
 }
 
-# One run of a benchmark on a workload: its median milliseconds and end state.
-function Invoke-Benchmark($benchmark, [bool]$compiled, $workload) {
-    $arguments = $benchmark.Arguments + ($compiled ? @('--compiled') : @()) + @('--game', $workload.Rom, '--seconds', $Seconds, '--runs', $Runs)
+# One call of a benchmark on a workload: its median and fastest run and end state.
+function Invoke-Benchmark($benchmark, [bool]$compiled, $workload, [int]$emulatedSeconds, [int]$runs) {
+    $arguments = $benchmark.Arguments + ($compiled ? @('--compiled') : @()) + @('--game', $workload.Rom, '--seconds', $emulatedSeconds, '--runs', $runs)
     if ($workload.Save) {
         $arguments += @('--save', $workload.Save)
     }
@@ -178,7 +187,8 @@ function Invoke-Benchmark($benchmark, [bool]$compiled, $workload) {
     if ($LASTEXITCODE -ne 0) { throw "The benchmark failed on $($workload.Name) with exit code ${LASTEXITCODE}: $($lines -join "`n")" }
     $state = ($lines | Select-String '^state=(\S+)').Matches[0].Groups[1].Value
     $median = [double]($lines | Select-String 'median_ms=(\d+)').Matches[0].Groups[1].Value
-    [pscustomobject]@{ MedianMs = $median; State = $state }
+    $fastest = [double]($lines | Select-String 'min_ms=(\d+)').Matches[0].Groups[1].Value
+    [pscustomobject]@{ MedianMs = $median; FastestMs = $fastest; State = $state }
 }
 
 function Get-Median([double[]]$values) {
@@ -233,29 +243,46 @@ $results = foreach ($target in $Runtime) {
     $baseTotal = 0.0
     $newTotal = 0.0
     foreach ($workload in $workloads) {
-        $base = @()
-        $new = @()
+        # Long enough that the baseline takes -MinimumMs per run. Startup
+        # makes the first seconds the dearest, so lengthen until it does.
+        # (PowerShell names ignore case: this is not -Seconds.)
+        $timedSeconds = $Seconds
+        for ($step = 0; $step -lt 3 -and $timedSeconds -lt 120; $step++) {
+            $calibration = Invoke-Benchmark $benchmarks["$build-base"] $compiled $workload $timedSeconds 1
+            if ($calibration.FastestMs -ge $MinimumMs) {
+                break
+            }
+            $timedSeconds = [int][Math]::Min(120, [Math]::Ceiling($timedSeconds * 1.2 * $MinimumMs / [Math]::Max(1.0, $calibration.FastestMs)))
+        }
+        $fastest = @{ base = [double]::MaxValue; new = [double]::MaxValue }
+        $medians = @{ base = @(); new = @() }
         $states = @{}
         for ($round = 0; $round -lt $Rounds; $round++) {
             $order = if ($round % 2 -eq 0) { @('base', 'new') } else { @('new', 'base') }
             foreach ($side in $order) {
-                $run = Invoke-Benchmark $benchmarks["$build-$side"] $compiled $workload
+                $run = Invoke-Benchmark $benchmarks["$build-$side"] $compiled $workload $timedSeconds $Runs
                 $states[$side] = $run.State
-                if ($side -eq 'base') { $base += $run.MedianMs } else { $new += $run.MedianMs }
+                $fastest[$side] = [Math]::Min($fastest[$side], $run.FastestMs)
+                $medians[$side] += $run.MedianMs
             }
         }
-        $baseMs = Get-Median $base
-        $newMs = Get-Median $new
+        $baseMs = $fastest['base']
+        $newMs = $fastest['new']
         $baseTotal += $baseMs
         $newTotal += $newMs
+        # How far a typical run lies above the fastest, for each build.
+        $noise = [Math]::Max(((Get-Median $medians['base']) - $baseMs) / $baseMs, ((Get-Median $medians['new']) - $newMs) / $newMs)
+        $change = ($newMs - $baseMs) / $baseMs
         $same = $states['base'] -eq $states['new']
         $different = $different -or -not $same
         [pscustomobject]@{
             Runtime = $target
             Game = $workload.Name
+            Seconds = $timedSeconds
             BaselineMs = $baseMs
             WorkingTreeMs = $newMs
-            Change = '{0:+0.0;-0.0}%' -f (100.0 * ($newMs - $baseMs) / $baseMs)
+            Change = '{0:+0.0;-0.0}%' -f (100.0 * $change) + ([Math]::Abs($change) -le $noise ? ' noise' : '')
+            Noise = '{0:0.0}%' -f (100.0 * $noise)
             State = $same ? 'same' : 'DIFFERENT'
         }
     }
@@ -263,16 +290,18 @@ $results = foreach ($target in $Runtime) {
         [pscustomobject]@{
             Runtime = $target
             Game = 'Total'
+            Seconds = ''
             BaselineMs = $baseTotal
             WorkingTreeMs = $newTotal
             Change = '{0:+0.0;-0.0}%' -f (100.0 * ($newTotal - $baseTotal) / $baseTotal)
+            Noise = ''
             State = ''
         }
     }
 }
 
 $results | Format-Table -AutoSize | Out-Host
-Write-Host ("Median of {0} round medians, {1} runs of {2} emulated seconds each, against {3}." -f $Rounds, $Runs, $Seconds, $Baseline)
+Write-Host ("Fastest of {0} rounds of {1} runs per build, at least {2} emulated seconds and {3} ms per run, against {4}." -f $Rounds, $Runs, $Seconds, $MinimumMs, $Baseline)
 if ($different) {
     Write-Host 'States differ: the change alters emulation.'
     exit 2

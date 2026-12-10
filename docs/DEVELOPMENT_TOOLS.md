@@ -265,9 +265,13 @@ below `-RomDirectory` from independent boot:
 
 `-Runtime` selects `WasmCompiled` (guest code compiled to WebAssembly, as the
 browser runs it, each build with its own translator), `Wasm` (interpreted) and
-`Native`; all three by default. `-Quick` runs 2 rounds of 2 runs of 4 emulated
-seconds, about a quarter of the default time, for routine checks; recheck
-suspicious games with the defaults.
+`Native`; all three by default. Each game runs at least `-Seconds` emulated
+seconds per run, lengthened until a calibration run of the baseline takes
+`-MinimumMs` of host time (1500 by default): a light game timed for only a
+fraction of a second is dominated by host hiccups. `-Quick` runs 2 rounds of 2
+runs of at least 4 emulated seconds and 750 ms, about a quarter of the default
+time, for routine checks; recheck games whose change is not marked noise with
+the defaults.
 
 It publishes the benchmark once per build (one WebAssembly build serves both
 WebAssembly runtimes) against each core, then runs every game on both: the
@@ -276,14 +280,15 @@ benchmark reads games and saves at run time. Baseline builds are cached in
 benchmark sources, and reused by later comparisons against the same commit; the
 script prints which it reuses or publishes. Delete that folder at any time to
 reclaim the space. It alternates the builds over three rounds and prints, per
-game and runtime, the median of the round medians, the change and whether both
-builds reach the same state, and a total per runtime. The WebAssembly
+game and runtime, the emulated seconds per run, each build's fastest run
+(interference only makes runs slower), the change, the noise (the larger of the
+two builds' spreads from fastest to median run; a change within it is marked
+`noise`) and whether both builds reach the same state, and a total per runtime. The WebAssembly
 build uses the web app's AOT and `-O3` settings, so it measures the code browsers
 run; Node.js runs it within a few percent of desktop Chromium. A save resumed at a
 busy moment of play measures the CPU better than a title screen. Identical builds
-differ by up to about 3% with `-Rounds 2 -Runs 3`; use the defaults or more rounds
-for smaller effects, and check frontend changes in the browser with
-`scripts/run-web.ps1`.
+differ by up to about 2-3%; use the defaults or more rounds for smaller effects,
+and check frontend changes in the browser with `scripts/run-web.ps1`.
 
 The benchmark can also be published and run by hand; the WebAssembly build reads
 the game and save through Node.js:
