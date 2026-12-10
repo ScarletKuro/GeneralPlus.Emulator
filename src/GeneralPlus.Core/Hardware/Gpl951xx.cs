@@ -177,7 +177,7 @@ public sealed partial class Gpl951xx
         // Decoded instruction blocks come from flash; writes to their code invalidate them.
         Bus.Flash.ContentsChanged = Cpu.OnFlashChanged;
         Cpu.MemoryRegion = address => address < 0x2800 ? 0 : address < 0x9000 ? 1 : 2;
-        Video = new VideoRenderer(Bus.ReadDevice)
+        Video = new VideoRenderer(Bus)
         {
             MemoryAddressMask = 0x0fffffff
         };

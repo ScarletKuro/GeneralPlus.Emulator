@@ -95,7 +95,7 @@ public sealed partial class VideoRenderer
         {
             int mapX = (x + upperScroll) & (tilesPerRow - 1);
             uint tileAddress = (uint)mapX + (uint)tilesPerRow * tileY;
-            uint tile = (control & 4) != 0 ? _read(tileMap) : _read(tileMap + tileAddress);
+            uint tile = (control & 4) != 0 ? ReadMemory(tileMap) : ReadMemory(tileMap + tileAddress);
             if (tile == 0 && (_videoControl & 2) != 0)
             {
                 continue;
@@ -106,8 +106,8 @@ public sealed partial class VideoRenderer
             if ((_videoControl & 4) != 0 || (tileControl & 2) == 0)
             {
                 ushort extra = (tileControl & 4) != 0
-                    ? _read(extraMap)
-                    : _read(extraMap + tileAddress / 2);
+                    ? ReadMemory(extraMap)
+                    : ReadMemory(extraMap + tileAddress / 2);
                 if ((mapX & 1) != 0)
                 {
                     extra >>= 8;
@@ -181,7 +181,7 @@ public sealed partial class VideoRenderer
                 ushort value;
                 if (!readFromChipSelect)
                 {
-                    value = _read(address++ & MemoryAddressMask);
+                    value = ReadMemory(address++ & MemoryAddressMask);
                 }
                 else
                 {
@@ -238,15 +238,15 @@ public sealed partial class VideoRenderer
         }
 
         uint realLine = (scanline + scroll[1]) & 255;
-        uint tile = _read(map[2] + realLine);
-        ushort upper = _read(map[3] + realLine / 2);
+        uint tile = ReadMemory(map[2] + realLine);
+        ushort upper = ReadMemory(map[3] + realLine / 2);
         upper = (scanline & 1) != 0 ? (ushort)(upper >> 8) : (ushort)(upper & 255);
         uint address = unchecked((tile | ((uint)upper << 16)) + graphics);
         if ((map[1] & 0x80) != 0)
         {
             for (uint i = 0; i < 320; i++)
             {
-                ushort value = _read(address + i);
+                ushort value = ReadMemory(address + i);
                 if ((value & 0x8000) == 0)
                 {
                     _line[i] = (ushort)(value & 0x7fff);
@@ -269,7 +269,7 @@ public sealed partial class VideoRenderer
                 ushort value;
                 if (!readFromChipSelect)
                 {
-                    value = _read(address++ & MemoryAddressMask);
+                    value = ReadMemory(address++ & MemoryAddressMask);
                 }
                 else
                 {

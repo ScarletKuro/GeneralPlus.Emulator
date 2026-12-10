@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Managed adaptation of src/renderer.cpp. Copyright David Haywood, Ryan Holtz.
 // BSD terms are retained in THIRD_PARTY_NOTICES.md at the repository root.
+using System.Runtime.CompilerServices;
+using GeneralPlus.Core.Hardware;
+
 namespace GeneralPlus.Core.Video;
 
 public sealed partial class VideoRenderer
 {
     private readonly Func<uint, ushort> _read;
+    // The machine's bus, read directly: a delegate call per graphics word is
+    // costly under WebAssembly.
+    private readonly MemoryBus? _bus;
     private static readonly uint[] Rgb555 = CreateRgb555();
     private uint[] _currentColors = Rgb555;
     private uint[]? _adjustedColors;
@@ -57,6 +63,20 @@ public sealed partial class VideoRenderer
         ReadCpu = read;
         ReadChipSelect = read;
         Reset();
+    }
+
+    /// <summary>Creates a renderer in its reset state that reads tile maps and graphics through <see cref="MemoryBus.ReadDevice"/>.</summary>
+    /// <param name="bus">The machine's bus; its device reads are also the initial <see cref="ReadCpu"/> and <see cref="ReadChipSelect"/>.</param>
+    public VideoRenderer(MemoryBus bus)
+        : this((bus ?? throw new ArgumentNullException(nameof(bus))).ReadDevice)
+    {
+        _bus = bus;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private ushort ReadMemory(uint address)
+    {
+        return _bus?.ReadDevice(address) ?? _read(address);
     }
 
     private static uint[] CreateRgb555()
