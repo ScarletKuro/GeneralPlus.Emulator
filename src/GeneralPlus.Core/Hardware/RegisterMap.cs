@@ -55,7 +55,11 @@ public sealed partial class RegisterMap
         ArgumentNullException.ThrowIfNull(writer);
         foreach (uint address in Range(first, last))
         {
-            DeclaredEntry(address).Writer = writer;
+            // Replaces a queued writer too: one effect for interpreted and compiled writes.
+            ref Entry entry = ref DeclaredEntry(address);
+            entry.Writer = writer;
+            entry.QueuedWriter = null;
+            entry.QueuedCapture = 0;
         }
     }
 

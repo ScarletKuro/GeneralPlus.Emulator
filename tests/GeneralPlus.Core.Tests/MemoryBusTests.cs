@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.Hardware;
 using Xunit;
 
@@ -6,6 +7,21 @@ namespace GeneralPlus.Core.Tests;
 
 public sealed class MemoryBusTests
 {
+    [Fact]
+    public void WriterReplacingAQueuedWriterRunsForCompiledWritesToo()
+    {
+        var machine = SyntheticMachine.Create();
+        Assert.Equal(CompiledRegisterAccess.QueuedWrite, machine.Bus.CompiledAccess(0x7050) & CompiledRegisterAccess.QueuedWrite);
+        int calls = 0;
+
+        machine.Bus.Registers.MapWrite(0x7050, (_, _, _) => calls++);
+        machine.Bus.Write(0x7050, 1);
+
+        Assert.Equal(1, calls);
+        Assert.Equal(CompiledRegisterAccess.None, machine.Bus.CompiledAccess(0x7050) & CompiledRegisterAccess.QueuedWrite);
+        Assert.Equal(0u, machine.Bus.QueuedWriteCapture(0x7050));
+    }
+
     [Fact]
     public void BootRomIsLittleEndianAndReadOnly()
     {
