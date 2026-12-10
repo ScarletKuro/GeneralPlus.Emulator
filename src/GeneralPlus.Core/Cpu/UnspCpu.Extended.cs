@@ -18,6 +18,37 @@ public sealed partial class UnspCpu
         ExecuteExtendedOperation(op, ximm);
     }
 
+    /// <summary>
+    /// Extended push or pop of R8-R15: bit 15 selects push, the stack pointer
+    /// is Rb, the count is 1-8 (0 means 8) and Rx the last register pushed or
+    /// the register before the first popped.
+    /// </summary>
+    private void ExecuteExtendedStack(ushort ximm)
+    {
+        byte rb = (byte)(ximm & 0x000f);
+        byte size = (byte)((ximm & 0x7000) >> 12);
+        byte rx = (byte)((ximm & 0x0e00) >> 9);
+        if (size == 0)
+        {
+            size = 8;
+        }
+
+        if ((ximm & 0x8000) != 0)
+        {
+            while (size-- != 0)
+            {
+                Push(RegisterAt((rx-- & 7) + 8), ref RegisterAt(rb));
+            }
+        }
+        else
+        {
+            while (size-- != 0)
+            {
+                RegisterAt(((++rx) & 7) + 8) = Pop(ref RegisterAt(rb));
+            }
+        }
+    }
+
     /// <summary>The extended operation named by the second word; PC already points past it.</summary>
     private void ExecuteExtendedOperation(ushort op, ushort ximm)
     {
@@ -50,34 +81,8 @@ public sealed partial class UnspCpu
                     return;
                 }
             case 0x02:
-                {
-                    // Ext push/pop of R8-R15: bit 15 selects push, the stack pointer is Rb,
-                    // the count is 1-8 (0 means 8) and Rx the last register pushed or the
-                    // register before the first popped.
-                    byte rb = (byte)(ximm & 0x000f);
-                    byte size = (byte)((ximm & 0x7000) >> 12);
-                    byte rx = (byte)((ximm & 0x0e00) >> 9);
-                    if (size == 0)
-                    {
-                        size = 8;
-                    }
-
-                    if ((ximm & 0x8000) != 0)
-                    {
-                        while (size-- != 0)
-                        {
-                            Push(RegisterAt((rx-- & 7) + 8), ref RegisterAt(rb));
-                        }
-                    }
-                    else
-                    {
-                        while (size-- != 0)
-                        {
-                            RegisterAt(((++rx) & 7) + 8) = Pop(ref RegisterAt(rb));
-                        }
-                    }
-                    return;
-                }
+                ExecuteExtendedStack(ximm);
+                return;
             case 0x04:
             case 0x14:
                 {

@@ -175,6 +175,8 @@ internal sealed partial class BlockTranslator
             BlockInstructionKind.Shifted => true,
             // The stack addresses are fixed when the stack pointer is not popped into.
             BlockInstructionKind.Pop or BlockInstructionKind.Return => !PopsStackPointer(op),
+            // The decoder admits only stack pointers in R0-R5; R8-R15 are moved.
+            BlockInstructionKind.ExtendedStack => true,
             _ => false,
         };
     }
@@ -205,6 +207,7 @@ internal sealed partial class BlockTranslator
                 // push rA ... rA-count+1, pop rA+1 ... rA+count, through the stack pointer in the low bits
                 BlockInstructionKind.Push => (((1 << count) - 1) << (register - count + 1)) | (1 << (op & 7)),
                 BlockInstructionKind.Pop or BlockInstructionKind.Return => (((1 << count) - 1) << (register + 1)) | (1 << (op & 7)),
+                BlockInstructionKind.ExtendedStack => ExtendedStackRegisters(op),
                 BlockInstructionKind.Call => 1 << SpIndex,
                 BlockInstructionKind.Goto => 0,
                 BlockInstructionKind.AluBpOffset => (1 << ((op >> 9) & 7)) | (1 << BpIndex),
@@ -370,6 +373,9 @@ internal sealed partial class BlockTranslator
                 break;
             case BlockInstructionKind.Pop:
                 EmitPop(index, op);
+                break;
+            case BlockInstructionKind.ExtendedStack:
+                EmitExtendedStack(index, op);
                 break;
             case BlockInstructionKind.Call:
                 EmitCall(index, op);
@@ -941,6 +947,61 @@ internal sealed partial class BlockTranslator
             StackAddress(stack, 0);
             _code.I32Load16U();
             SetPoppedRegister(register + popped);
+        }
+    }
+
+    // Extended push or pop of R8-R15 (UnspCpu.ExecuteExtendedStack): bit 15 selects push,
+    // bits 14-12 the count (0 means 8), bits 11-9 the last register pushed or the one
+    // before the first popped, bits 3-0 the stack pointer.
+    private static int ExtendedStackCount(ushort extension)
+    {
+        int count = (extension >> 12) & 7;
+        return count == 0 ? 8 : count;
+    }
+
+    // The register an extended push (item 0, 1, ...) or pop (item 1, 2, ...) moves.
+    private static int ExtendedStackRegister(ushort extension, int item)
+    {
+        int last = (extension >> 9) & 7;
+        bool push = (extension & 0x8000) != 0;
+        return ((push ? last - item : last + item) & 7) + 8;
+    }
+
+    private static int ExtendedStackRegisters(ushort extension)
+    {
+        int used = 1 << (extension & 15);
+        int count = ExtendedStackCount(extension);
+        bool push = (extension & 0x8000) != 0;
+        for (int item = push ? 0 : 1; item < (push ? count : count + 1); item++)
+        {
+            used |= 1 << ExtendedStackRegister(extension, item);
+        }
+        return used;
+    }
+
+    private void EmitExtendedStack(int index, ushort extension)
+    {
+        int count = ExtendedStackCount(extension);
+        int stack = extension & 15;
+        if ((extension & 0x8000) != 0)
+        {
+            EmitStackCheck(index, stack, -(count - 1), 0);
+            for (int item = 0; item < count; item++)
+            {
+                StackAddress(stack, 0);
+                GetRegister(ExtendedStackRegister(extension, item));
+                _code.I32Store16();
+                StepStack(stack, -1);
+            }
+            return;
+        }
+        EmitStackCheck(index, stack, 1, count);
+        for (int item = 1; item <= count; item++)
+        {
+            StepStack(stack, 1);
+            StackAddress(stack, 0);
+            _code.I32Load16U();
+            SetRegister(ExtendedStackRegister(extension, item));
         }
     }
 

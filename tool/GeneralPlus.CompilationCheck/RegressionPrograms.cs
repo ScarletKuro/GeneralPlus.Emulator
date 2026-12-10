@@ -112,6 +112,32 @@ internal static class RegressionPrograms
             0x050a, 0x2469, // r2 += 0x2469
             0xee68,         // jmp loop
         ], false),
+        // Extended pushes and pops of R8-R15 through SP: four registers moved
+        // to four others, then all eight pushed and popped back.
+        ("extended pushes and pops", [
+            0x9109, 0x06f0, // sp = 0x6f0
+            0x9b09, 0x0300, // bp = 0x300
+            0x9309, 0x8421, // r1 = 0x8421
+            0x9509, 0x7ff3, // r2 = 0x7ff3
+            0xff80, 0x0101, // loop: r8 += r1
+            0xff80, 0x0302, // r9 += r2
+            0xff80, 0x8501, // r10 ^= r1
+            0xff80, 0x0702, // r11 += r2
+            0xff80, 0xc620, // push r11, r10, r9, r8 to [sp]
+            0xff80, 0x4620, // pop r12, r13, r14, r15 from [sp]
+            0xff80, 0x960c, // r3 = r12
+            0xd6d5,         // [bp++] = r3
+            0xff80, 0x960f, // r3 = r15
+            0xd6d5,         // [bp++] = r3
+            0xff80, 0x8e20, // push r15 ... r8 to [sp]
+            0xff80, 0x0e20, // pop r8 ... r15 from [sp]
+            0xff80, 0x9608, // r3 = r8
+            0xd6d5,         // [bp++] = r3
+            0xbb0d, 0x0fff, // bp &= 0x0fff
+            0x0309, 0x1357, // r1 += 0x1357
+            0x050a, 0x2469, // r2 += 0x2469
+            0xee60,         // jmp loop
+        ], false),
     ];
 
     /// <summary>Runs every program; returns 0 when all match, 2 at the first difference.</summary>

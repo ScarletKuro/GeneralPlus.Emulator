@@ -46,4 +46,8 @@ public enum BlockInstructionKind : byte
     ExtendedRegister,
     /// <summary>Extended instruction with a 6-bit immediate.</summary>
     ExtendedImmediate6,
+    /// <summary>Extended push or pop of R8-R15 through a stack pointer in R0-R5; the extension word is the opcode.</summary>
+    ExtendedStack,
+    /// <summary>reti: return from an interrupt, which ends the block.</summary>
+    InterruptReturn,
 }

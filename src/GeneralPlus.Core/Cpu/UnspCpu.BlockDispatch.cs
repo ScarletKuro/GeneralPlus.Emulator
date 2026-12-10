@@ -67,11 +67,38 @@ public sealed partial class UnspCpu
             case BlockInstructionKind.Call:
             case BlockInstructionKind.Goto:
             case BlockInstructionKind.Return:
+            case BlockInstructionKind.InterruptReturn:
                 return ExecuteBlockTransfer(in instruction, pc);
+            case BlockInstructionKind.ExtendedStack:
+                ExecuteExtendedStack(op);
+                return pc;
             case BlockInstructionKind.ExtendedRegister:
                 return ExecuteExtendedRegister(op, pc, operation);
             default:
                 return ExecuteExtendedImmediate6(op, pc, operation);
+        }
+    }
+
+    /// <summary>The cycle a nested reti adds to its decoded cycles, set when a block runs one.</summary>
+    private int _interruptReturnCycles;
+
+    /// <summary>
+    /// Where a block stops: after a reti, its extra cycle when nested and the
+    /// interrupt sample it defers by one instruction, as the run loop applies
+    /// them to a single reti; otherwise interrupts are sampled at once.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void SettleBlockEnd(in DecodedInstruction last, ref int cycles)
+    {
+        if (last.Kind == BlockInstructionKind.InterruptReturn)
+        {
+            cycles += _interruptReturnCycles;
+            PendingCycles += _interruptReturnCycles;
+            _deferInterruptSample = true;
+        }
+        else
+        {
+            _deferInterruptSample = false;
         }
     }
 
@@ -94,6 +121,14 @@ public sealed partial class UnspCpu
                 return RegisterProgramCounter;
             case BlockInstructionKind.Goto:
                 ExecuteFxxx010Group(op);
+                return RegisterProgramCounter;
+            case BlockInstructionKind.InterruptReturn:
+                // A nested return takes one more cycle; the block ends here
+                // and its end settles that cycle (SettleBlockEnd).
+                _interruptReturnCycles = State.NestedInterrupts != 0 ? 1 : 0;
+                ExecutePopOrReturn(op);
+                _busAccess = true;
+                _leaveBlock = true;
                 return RegisterProgramCounter;
             default:
                 ExecutePop(op);

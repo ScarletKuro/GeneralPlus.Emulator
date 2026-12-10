@@ -257,6 +257,11 @@ public sealed partial class UnspCpu
                     end = true;
                 }
             }
+            else if (instruction.Kind == BlockInstructionKind.InterruptReturn)
+            {
+                // The return address and the interrupt state come from the stack.
+                end = true;
+            }
             else if (instruction.Kind == BlockInstructionKind.Return)
             {
                 // Predict a return to the followed call; the executor leaves
@@ -299,8 +304,9 @@ public sealed partial class UnspCpu
         remaining[decoded.Length] = 3;
         for (int index = decoded.Length - 1; index >= 0; index--)
         {
-            // Entry-dependent stalls are at most two cycles each.
-            remaining[index] = remaining[index + 1] + decoded[index].Cycles + (index < 2 ? 2 : 0);
+            // Entry-dependent stalls are at most two cycles each; a nested reti takes one more.
+            remaining[index] = remaining[index + 1] + decoded[index].Cycles + (index < 2 ? 2 : 0)
+                + (decoded[index].Kind == BlockInstructionKind.InterruptReturn ? 1 : 0);
         }
         return new DecodedBlock(start, decoded, remaining, start >= FlashWindowStart ? 1UL : 0UL);
     }
@@ -309,7 +315,7 @@ public sealed partial class UnspCpu
     /// Decode one instruction a block may hold: a specialized ALU form, a
     /// shifted or rotated register operation, a signed multiply, a jump or a
     /// push or pop of general registers, with fixed cycles and no pipeline
-    /// flush; or a call or return, which ends the block.
+    /// flush; or a call, return or reti, which ends the block.
     /// </summary>
     private static bool TryDecodeBlockInstruction(ushort op, out DecodedInstruction instruction, out int words)
     {
@@ -322,13 +328,14 @@ public sealed partial class UnspCpu
         bool call = IsCall(op);
         bool @goto = IsGoto(op);
         bool @return = IsReturn(op, form);
+        bool interruptReturn = op == 0x9a98;
         bool simple = form is InstructionForm.Jump or InstructionForm.AluBpOffset or InstructionForm.AluImmediate6
             or InstructionForm.AluRegister or InstructionForm.AluImmediate16 or InstructionForm.AluDirect16
             or InstructionForm.AluStoreDirect16 or InstructionForm.AluIndirect or InstructionForm.AluDirect6
             // Control group 0: DS moves, FR reads and MUL change registers
             // only. FR writes change the register bank and interrupt state.
             || (form == InstructionForm.ControlGroup && ((op >> 6) & 7) == 0 && (op & 0xf1f8) != 0xf038);
-        bool terminator = call || @goto || @return;
+        bool terminator = call || @goto || @return || interruptReturn;
         InstructionTiming timing = BaseTimings[op];
         if (!(simple || stack || shifted || multiply || terminator) || op == 0xff80
             || (simple && UsesProgramCounterRegisters(op))
@@ -347,6 +354,7 @@ public sealed partial class UnspCpu
         instruction.Kind = call ? BlockInstructionKind.Call
             : @goto ? BlockInstructionKind.Goto
             : @return ? BlockInstructionKind.Return
+            : interruptReturn ? BlockInstructionKind.InterruptReturn
             : shifted ? BlockInstructionKind.Shifted
             : multiply ? BlockInstructionKind.SignedMultiply
             : form switch
@@ -429,12 +437,33 @@ public sealed partial class UnspCpu
     /// <summary>
     /// Decode an extended instruction (0xff80 and its extension word) a block
     /// may hold: the specialized register and IM6 forms, which access no
-    /// memory. As the Extended handler does, timing comes from the extension.
+    /// memory, and push or pop of R8-R15. As the Extended handler does,
+    /// timing comes from the extension.
     /// </summary>
     private static bool TryDecodeExtendedBlockInstruction(ushort extension, out DecodedInstruction instruction)
     {
         instruction = default;
         InstructionTiming timing = ExtendedTimings[extension];
+        if (IsExtendedStackOperation(extension))
+        {
+            if (timing.Cycles == 0 || timing.Has(TimingTraits.Flush) || timing.Has(TimingTraits.TargetFetch))
+            {
+                return false;
+            }
+            // As FinishInstructionTiming: a pop reads data, so it waits for a
+            // data write or a branch just before it; a push writes data.
+            uint access = (extension & 0x8000) != 0 ? AccessDataWrite : AccessDataRead;
+            instruction.Kind = BlockInstructionKind.ExtendedStack;
+            instruction.Opcode = extension;
+            instruction.HandlerOffset = 2;
+            instruction.Cycles = timing.Cycles;
+            instruction.PreviousStalls = timing.PreviousStalls
+                | ((access & AccessDataRead) * (PipelineHazards.DataWrite | PipelineHazards.Branch));
+            instruction.OlderStalls = timing.OlderStalls;
+            instruction.Hazards = timing.Hazards | (access & AccessDataWrite);
+            instruction.Target = NoTarget;
+            return true;
+        }
         if (!IsSpecializedExtension(extension, out bool register) || timing.Cycles == 0
             || timing.Has(TimingTraits.Flush) || timing.Has(TimingTraits.TargetFetch))
         {
@@ -448,6 +477,15 @@ public sealed partial class UnspCpu
         instruction.OlderStalls = timing.OlderStalls;
         instruction.Hazards = timing.Hazards;
         return true;
+    }
+
+    /// <summary>
+    /// Extended push or pop of R8-R15 (extension bits 8-4 = 2) through a stack
+    /// pointer in R0-R5: neither SR nor PC changes.
+    /// </summary>
+    private static bool IsExtendedStackOperation(ushort extension)
+    {
+        return ((extension & 0x01f0) >> 4) == 0x02 && (extension & 15) < SrIndex;
     }
 
     /// <summary>
@@ -609,8 +647,8 @@ public sealed partial class UnspCpu
         }
         InstructionCount += (ulong)index;
         RomInstructionCount += (ulong)index * block.RomInstruction;
+        SettleBlockEnd(in instructions[index - 1], ref cycles);
         state.CycleBudget = -cycles;
-        _deferInterruptSample = false;
         lastCycles = cycles;
         executed = index;
         return pc;

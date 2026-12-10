@@ -165,7 +165,8 @@ public sealed partial class UnspCpu
                     pc = instruction.Target;
                     break;
                 case BlockInstructionKind.AluImmediate16 or BlockInstructionKind.AluDirect16 or BlockInstructionKind.AluStoreDirect16
-                    or BlockInstructionKind.ExtendedImmediate6 or BlockInstructionKind.ExtendedRegister:
+                    or BlockInstructionKind.ExtendedImmediate6 or BlockInstructionKind.ExtendedRegister
+                    or BlockInstructionKind.ExtendedStack:
                     pc = (pc + 2) & ProgramCounterMask;
                     break;
                 default:
@@ -349,8 +350,8 @@ public sealed partial class UnspCpu
         InstructionCount += (ulong)(chained + index + looped);
         RomInstructionCount += (ulong)*(int*)(context + CompiledContext.ChainedRomInstructions) + leftLoopedRom
             + (ulong)(index + looped) * current.RomInstruction;
+        SettleBlockEnd(in instructions[index - 1], ref cycles);
         state.CycleBudget = -cycles;
-        _deferInterruptSample = false;
         lastCycles = cycles;
         executed = chained + index + looped;
         romInstruction = current.RomInstruction;

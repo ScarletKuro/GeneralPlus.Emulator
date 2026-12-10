@@ -129,7 +129,8 @@ public sealed class BlockDifferentialTests
     /// Boot ROM words: mostly instructions blocks can hold, with FR writes
     /// (bank and interrupt changes, which end blocks) mixed in, calls and
     /// gotos into the code, which blocks follow, returns, which blocks
-    /// predict, and interrupt vectors pointing back into the code.
+    /// predict, reti, extended pushes and pops of R8-R15, and interrupt
+    /// vectors pointing back into the code.
     /// </summary>
     private static ushort[] CreateMemory(int seed)
     {
@@ -146,6 +147,15 @@ public sealed class BlockDifferentialTests
         for (uint address = CodeStart; address < CodeEnd; address++)
         {
             int choice = random.Next(100);
+            if (choice == 9)
+            {
+                // Extended push (bit 15) or pop of R8-R15: count, last register and
+                // a stack pointer mostly in R0-R5, which blocks hold, sometimes not.
+                memory[address] = 0xff80;
+                int pointer = random.Next(8) < 7 ? random.Next(6) : random.Next(16);
+                memory[++address] = (ushort)((random.Next(2) << 15) | (random.Next(8) << 12) | (random.Next(8) << 9) | 0x20 | pointer);
+                continue;
+            }
             if (choice is >= 4 and < 7)
             {
                 // call (2%) or goto (1%) into the code: the second word is the target.
@@ -192,6 +202,10 @@ public sealed class BlockDifferentialTests
             Cpu.MapDirectMemory(Memory, []);
             Cpu.Reset();
             for (int register = 0; register < 6; register++)
+            {
+                Cpu.State.Registers[register] = (uint)_random.Next(0x10000);
+            }
+            for (int register = 8; register < 16; register++)
             {
                 Cpu.State.Registers[register] = (uint)_random.Next(0x10000);
             }
