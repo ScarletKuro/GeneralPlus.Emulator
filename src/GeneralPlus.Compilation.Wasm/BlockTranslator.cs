@@ -362,7 +362,6 @@ internal sealed partial class BlockTranslator
                 break;
             case BlockInstructionKind.UnsignedMultiply:
                 EmitMultiply(op, signedLeft: false, signedRight: false);
-                ClearStatusUpperBits();
                 break;
             case BlockInstructionKind.ExtendedImmediate16:
             {
@@ -372,7 +371,6 @@ internal sealed partial class BlockTranslator
                 GetRegister16(op & 15, _left);
                 _code.I32Const(instruction.Operand).LocalSet(_right);
                 EmitAlu(index, operation, target, constantAddress: 0);
-                ClearStatusUpperBits();
                 break;
             }
             case BlockInstructionKind.ExtendedRegister:
@@ -882,11 +880,13 @@ internal sealed partial class BlockTranslator
     }
 
     // SR += delta (32-bit, as the interpreter's uint arithmetic) when the pointer became value.
+    // As UnspCpu.StepDataSegment: SR stays 16 bits, DS wraps within its six bits.
     private void CarryIntoSegment(int pointer, int value, int delta)
     {
         GetRegister(SrLocal);
         GetRegister(pointer);
-        _code.I32Const(value).Op(WasmOp.I32Eq).I32Const(delta).Op(WasmOp.I32Mul).Op(WasmOp.I32Add);
+        _code.I32Const(value).Op(WasmOp.I32Eq).I32Const(delta).Op(WasmOp.I32Mul).Op(WasmOp.I32Add)
+            .I32Const(0xffff).Op(WasmOp.I32And);
         SetRegister(SrLocal);
     }
 
@@ -1000,7 +1000,6 @@ internal sealed partial class BlockTranslator
 
     private void EmitExtendedStack(int index, ushort extension)
     {
-        ClearStatusUpperBits();
         int count = ExtendedStackCount(extension);
         int stack = extension & 15;
         if ((extension & 0x8000) != 0)
@@ -1332,14 +1331,6 @@ internal sealed partial class BlockTranslator
         _code.LocalGet(_registerLocals[register]).I32Const(0xffff).Op(WasmOp.I32And).LocalSet(destination);
     }
 
-    // As the register-mode handlers' SetRegisterProgramCounter: SR keeps its low 16 bits;
-    // the code segment in them is the block's already.
-    private void ClearStatusUpperBits()
-    {
-        GetRegister(SrLocal);
-        _code.I32Const(0xffff).Op(WasmOp.I32And);
-        SetRegister(SrLocal);
-    }
 
     private void SetRegister(int register)
     {

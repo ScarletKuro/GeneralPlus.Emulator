@@ -96,7 +96,7 @@ public sealed partial class UnspCpu
                     RegisterAt(opb) = (ushort)(RegisterAt(opb) - 1);
                     if (RegisterAt(opb) == 0xffff)
                     {
-                        RegisterAt(SrIndex) -= 0x0400;
+                        StepDataSegment(-1);
                     }
 
                     break;
@@ -110,7 +110,7 @@ public sealed partial class UnspCpu
                     RegisterAt(opb) = (ushort)(RegisterAt(opb) + 1);
                     if (RegisterAt(opb) == 0x0000)
                     {
-                        RegisterAt(SrIndex) += 0x0400;
+                        StepDataSegment(1);
                     }
 
                     break;
@@ -118,7 +118,7 @@ public sealed partial class UnspCpu
                     RegisterAt(opb) = (ushort)(RegisterAt(opb) + 1);
                     if (RegisterAt(opb) == 0x0000)
                     {
-                        RegisterAt(SrIndex) += 0x0400;
+                        StepDataSegment(1);
                     }
 
                     r2 = LongRegister(opb);

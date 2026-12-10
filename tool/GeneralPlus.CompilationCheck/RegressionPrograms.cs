@@ -18,15 +18,15 @@ internal static class RegressionPrograms
     private static readonly (string Name, ushort[] Program, bool CheckCallSr)[] Programs =
     [
         // Observe SR at a bus write inside the callee, before RETF, loop
-        // recording or EndExecution can clear its upper bits. A frame-end
+        // recording or EndExecution could hide bits above 15. A frame-end
         // checkpoint alone cannot detect an incorrect control-transfer mask.
         ("segment carry before a call", [
             0x9109, 0x2000, // sp = 0x2000
             0x9909, 0x0300, // r4 = 0x300
             0xfe3f,         // loop: ds = 63
             0x9509, 0xffff, // r2 = 0xffff
-            0x92fa,         // r1 = ds:[++r2]: DS carries into SR bit 16
-            0xf040, 0x800b, // call 0x800b: must clear SR's upper bits
+            0x92fa,         // r1 = ds:[++r2]: DS wraps, SR stays 16 bits
+            0xf040, 0x800b, // call 0x800b: keeps SR within 16 bits
             0xee47,         // jmp loop
             0xd311, 0x780b, // 0x800b: marker write, observed before RETF
             0x9a90,         // retf
@@ -130,13 +130,13 @@ internal static class RegressionPrograms
             0xbb0d, 0x0fff,         // bp &= 0x0fff
             0xee52,                 // jmp loop
         ], false),
-        // Forms the interpreter runs through register-mode handlers clear SR's
-        // upper bits, which a DS carry sets; observed at each marker write.
+        // A DS wrap before each form the interpreter runs through a
+        // register-mode handler: SR stays 16 bits, observed at each marker write.
         ("status upper bits after register-mode forms", [
             0x9109, 0x2000,         // sp = 0x2000
             0xfe3f,                 // loop: ds = 63
             0x9509, 0xffff,         // r2 = 0xffff
-            0x92fa,                 // r1 = ds:[++r2]: DS carries into SR bit 16
+            0x92fa,                 // r1 = ds:[++r2]: DS wraps, SR stays 16 bits
             0xe20a,                 // R4:R3 = r1 * r2, unsigned
             0xd311, 0x780b,         // marker write
             0xfe3f,                 // ds = 63

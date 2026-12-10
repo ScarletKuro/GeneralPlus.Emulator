@@ -399,6 +399,18 @@ public sealed partial class UnspCpu
         return (ushort)((RegisterAt(SrIndex) >> 10) & 0x3f);
     }
 
+    /// <summary>
+    /// Moves DS (SR bits 15-10) by one when a DS-relative pointer wraps. SR is
+    /// a 16-bit register: DS wraps within its six bits and nothing carries above
+    /// bit 15. (The reference adds 0x400 to a wider variable, leaving bits that
+    /// no guest read sees and that every PC write cleared.)
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void StepDataSegment(int step)
+    {
+        RegisterAt(SrIndex) = (ushort)(RegisterAt(SrIndex) + (uint)(step << 10));
+    }
+
     private void SetDs(ushort ds)
     {
         RegisterAt(SrIndex) &= 0x03ff;

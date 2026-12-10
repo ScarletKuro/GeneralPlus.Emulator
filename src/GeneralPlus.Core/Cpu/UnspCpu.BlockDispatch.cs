@@ -70,9 +70,13 @@ public sealed partial class UnspCpu
             case BlockInstructionKind.InterruptReturn:
                 return ExecuteBlockTransfer(in instruction, pc);
             case BlockInstructionKind.ExtendedStack:
+                ExecuteExtendedStack(op);
+                return pc;
             case BlockInstructionKind.UnsignedMultiply:
+                ExecuteUnsignedMultiply(op);
+                return pc;
             case BlockInstructionKind.ExtendedImmediate16:
-                ExecuteRegisterModeBlockInstruction(in instruction, pc);
+                ApplyExtendedImmediate16(op, instruction.Operand);
                 return pc;
             case BlockInstructionKind.ExtendedRegister:
                 return ExecuteExtendedRegister(op, pc, operation);
@@ -101,30 +105,6 @@ public sealed partial class UnspCpu
         else
         {
             _deferInterruptSample = false;
-        }
-    }
-
-    /// <summary>
-    /// An instruction the interpreter runs through a register-mode handler,
-    /// which first sets PC and SR's code segment, clearing SR above bit 15.
-    /// </summary>
-    /// <remarks>Out of line, as the transfers: inlined, these slowed the executor's other instructions.</remarks>
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private void ExecuteRegisterModeBlockInstruction(in DecodedInstruction instruction, uint pc)
-    {
-        SetRegisterProgramCounter(pc);
-        ushort op = instruction.Opcode;
-        switch (instruction.Kind)
-        {
-            case BlockInstructionKind.ExtendedStack:
-                ExecuteExtendedStack(op);
-                break;
-            case BlockInstructionKind.UnsignedMultiply:
-                ExecuteUnsignedMultiply(op);
-                break;
-            default:
-                ApplyExtendedImmediate16(op, instruction.Operand);
-                break;
         }
     }
 

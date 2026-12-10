@@ -28,11 +28,17 @@ public sealed class BlockDifferentialTests
 
         int mismatch = FirstMismatch(reference.Log, blockRun.Log);
         Assert.True(mismatch < 0, mismatch < 0 ? "" : $"Seed {seed}: event {mismatch} differs: expected [{Entry(reference.Log, mismatch - 1)}] then [{Entry(reference.Log, mismatch)}], blocks gave [{Entry(blockRun.Log, mismatch)}].");
-        bool stateMatches = reference.Cpu.State.Matches(blockRun.Cpu.State);
-        Assert.True(stateMatches, stateMatches ? "" : $"Seed {seed}: CPU state differs: {Difference(reference.Cpu.State, blockRun.Cpu.State)}");
         Assert.Equal(reference.Cpu.InstructionCount, blockRun.Cpu.InstructionCount);
         Assert.Equal(reference.Cpu.PendingCycles, blockRun.Cpu.PendingCycles);
-        Assert.Equal(reference.Cpu.ProgramCounter, blockRun.Cpu.ProgramCounter);
+        // An unsupported opcode is a fatal emulation error: both runs logged
+        // where it stopped them, and the registers after it mean nothing (a
+        // block keeps its program counter in a local).
+        if (!reference.Faulted)
+        {
+            bool stateMatches = reference.Cpu.State.Matches(blockRun.Cpu.State);
+            Assert.True(stateMatches, stateMatches ? "" : $"Seed {seed}: CPU state differs: {Difference(reference.Cpu.State, blockRun.Cpu.State)}");
+            Assert.Equal(reference.Cpu.ProgramCounter, blockRun.Cpu.ProgramCounter);
+        }
         Assert.True(reference.Memory.AsSpan().SequenceEqual(blockRun.Memory), $"Seed {seed}: memory differs.");
     }
 
@@ -212,14 +218,18 @@ public sealed class BlockDifferentialTests
             Cpu = new UnspCpu(this);
             Cpu.MapDirectMemory(Memory, []);
             Cpu.Reset();
+            // Hostile states: registers above 16 bits, as MULS leaves its
+            // pointers, or at 0xffff, where a pre-increment steps DS; SR with
+            // random flags and data segment.
             for (int register = 0; register < 6; register++)
             {
-                Cpu.State.Registers[register] = (uint)_random.Next(0x10000);
+                Cpu.State.Registers[register] = RegisterValue();
             }
             for (int register = 8; register < 16; register++)
             {
-                Cpu.State.Registers[register] = (uint)_random.Next(0x10000);
+                Cpu.State.Registers[register] = RegisterValue();
             }
+            Cpu.State.Registers[6] = (uint)(_random.Next(0x10000) & ~0x3f);
             Cpu.SetProgramCounter(CodeStart + (uint)_random.Next(0x100));
             Cpu.EventCycleBudget = _random.Next(1, 64);
         }
@@ -228,9 +238,31 @@ public sealed class BlockDifferentialTests
 
         public ushort[] Memory { get; }
 
+        private uint RegisterValue()
+        {
+            // Above 16 bits as MULS leaves them, or 0xffff, where a pre-increment carries into DS.
+            return _random.Next(8) switch
+            {
+                0 or 1 => 0x10000u + (uint)_random.Next(16),
+                2 => 0xffff,
+                _ => (uint)_random.Next(0x10000)
+            };
+        }
+
+        // The registers as stored, PC aside: blocks keep the program counter
+        // out of the register file, but every other value, its width and SR's
+        // upper bits included, must match stepping where the bus can see it.
+        private string StoredRegisters()
+        {
+            return string.Join(",", Enumerable.Range(0, 16).Where(register => register != 7)
+                .Select(register => Cpu.State.Registers[register].ToString("x")));
+        }
+
         public List<string> Log { get; } = [];
 
         public bool Stopped { get; private set; }
+
+        public bool Faulted { get; private set; }
 
         public void Execute(bool singleStep)
         {
@@ -247,6 +279,7 @@ public sealed class BlockDifferentialTests
                 // Random code may reach an unimplemented opcode; both runs must
                 // reach it at the same point.
                 Log.Add($"unsupported {Cpu.InstructionCount}: {exception.Message}");
+                Faulted = true;
             }
             Cpu.EndExecution();
         }
@@ -270,7 +303,7 @@ public sealed class BlockDifferentialTests
                 // Like a register write that reschedules the next edge and
                 // changes an interrupt source.
                 Cpu.EventCycleBudget = Cpu.PendingCycles + _random.Next(1, 40);
-                Log.Add($"write {address:x4} {Cpu.PendingCycles} {Cpu.EventCycleBudget}");
+                Log.Add($"write {address:x4} {Cpu.PendingCycles} {Cpu.EventCycleBudget} {StoredRegisters()}");
                 Cpu.SetInterruptLine(_random.Next(1, 9), _random.Next(4) == 0);
             }
         }

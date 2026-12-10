@@ -7,8 +7,8 @@ namespace GeneralPlus.Core.Tests;
 
 public sealed class BlockStatusTests
 {
-    // A DS carry sets SR bit 16; the next instruction that the interpreter runs
-    // through a register-mode handler clears it, in blocks as when stepped.
+    // A pre-increment that wraps steps DS; SR is a 16-bit register, so DS
+    // wraps within it and nothing appears above bit 15, in blocks as stepped.
     private static readonly ushort[] Program =
     [
         0x9109, 0x2000,         // sp = 0x2000
@@ -32,7 +32,7 @@ public sealed class BlockStatusTests
     ];
 
     [Fact]
-    public void RegisterModeFormsClearStatusUpperBitsInBlocks()
+    public void DataSegmentWrapKeepsStatusSixteenBitsInBlocks()
     {
         var boot = new byte[MemoryBus.BootRomSize];
         for (int index = 0; index < Program.Length; index++)
