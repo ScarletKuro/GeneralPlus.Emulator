@@ -16,7 +16,9 @@ namespace GeneralPlus.CompilationCheck;
 /// fragments of forms blocks hold: ALU operations with immediates, the three
 /// multiplies, MULS with a pointer at 0xffff (which wraps),
 /// the extended register, immediate16 and stack forms, a DS wrap, shifts and
-/// rotates. Data accesses stay in RAM, so random code reaches no peripheral.
+/// rotates; reads of stable registers (port C, LCD status) around writes
+/// changing them, and LCD strobes queued with their captured latch, on a
+/// machine with an external LCD. Other data accesses stay in RAM.
 /// </remarks>
 internal static class RandomizedPrograms
 {
@@ -42,9 +44,9 @@ internal static class RandomizedPrograms
         {
             ushort[] program = Generate(new Random(seed));
             bool observed = seed % 2 == 1;
-            Gpl951xx compiled = RegressionPrograms.CreateMachine(program);
-            Gpl951xx interpreted = RegressionPrograms.CreateMachine(program);
-            Gpl951xx stepped = RegressionPrograms.CreateMachine(program);
+            Gpl951xx compiled = CreateMachine(program);
+            Gpl951xx interpreted = CreateMachine(program);
+            Gpl951xx stepped = CreateMachine(program);
             compiled.Cpu.BlockCompiler = compiler;
             List<string> compiledLog = observed ? Observe(compiled) : [];
             List<string> interpretedLog = observed ? Observe(interpreted) : [];
@@ -90,6 +92,17 @@ internal static class RandomizedPrograms
         }
         Console.WriteLine($"random programs: {Programs} programs match for {Frames} frames and single-stepped for one ({compiledBlocks} blocks compiled, {observations} marker observations)");
         return 0;
+    }
+
+    /// <summary>
+    /// A boot-ROM machine with an external LCD, whose controller state (in the
+    /// checkpoint) records the order and captured latches of queued strobes.
+    /// </summary>
+    private static Gpl951xx CreateMachine(ushort[] program)
+    {
+        Gpl951xx machine = RegressionPrograms.CreateMachine(program);
+        machine.ConfigureDisplay(320, 240, externalLcd: true);
+        return machine;
     }
 
     /// <summary>The first difference between two machines after the same frames, or null.</summary>
@@ -169,7 +182,7 @@ internal static class RandomizedPrograms
     {
         int rd = Pick(random, GeneralRegisters);
         int rs = Pick(random, GeneralRegisters);
-        switch (random.Next(11))
+        switch (random.Next(13))
         {
             case 0:
                 // rd op= imm16
@@ -205,6 +218,18 @@ internal static class RandomizedPrograms
             case 8:
                 // DS wraps: ds = 63, r2 = 0xffff, r1 = ds:[++r2]
                 words.AddRange([0xfe3f, 0x9509, 0xffff, 0x92fa]);
+                break;
+            case 10:
+                // Stable register reads, which compiled code caches at entry, around
+                // writes that change them: port C direction and latch, then its data
+                // (pins in inputs, latch in outputs) and the LCD status.
+                words.AddRange([0xd71b, 0x7872, 0x9311, 0x7872, 0xd91c, 0x7871, 0x9512, 0x7870, 0x8302, 0x9914, 0x705a]);
+                break;
+            case 11:
+                // Queued LCD strobes, each capturing the data latch written before it:
+                // [0x705b] = r1; r2 = data or command strobe; [0x7050] = r2; [0x705b] = r3; [0x7050] = r2
+                words.AddRange([0xd319, 0x705b, 0x9509, random.Next(2) == 0 ? (ushort)0x00a1 : (ushort)0x0081, 0xd51a, 0x7050,
+                    0xd71b, 0x705b, 0xd51a, 0x7050]);
                 break;
             case 9:
                 // r3 = r3 lsl 4 or r3 = r4 rol 2

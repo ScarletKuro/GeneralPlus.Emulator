@@ -215,15 +215,18 @@ runs the regressions and, with `-RomDirectory`, every game image;
 `scripts/verify.ps1 -CompiledCode` includes it. Run it after any change to the
 translator or to compiled execution.
 
-The segment-carry program checks that a data-segment step keeps SR at 16 bits
-(DS wraps within its six bits) across a call. A frame-end checkpoint cannot see
-bits above 15: `EndExecution` synchronizes PC and SR through the interpreter's
-mask, and loop recording can synchronize them earlier. So the program reads SR
-at a write to the watchdog-clear register inside the callee, before RETF
-restores the stacked SR; observing the bus makes that write exit while the call
-stays compiled. Without the 16-bit mask on the generated DS step it fails
-(compiled `0x10000`, interpreted `0`). The random programs observe every
-register as stored at their marker writes for the same reason.
+A frame-end checkpoint cannot see SR bits above 15: `EndExecution`
+synchronizes PC and SR through the interpreter's mask, and loop recording can
+synchronize them earlier. So programs about them read SR where a write exits
+compiled code while the block stays compiled: observing the bus makes every
+register write exit. "Status upper bits after register-mode forms" steps DS
+over a wrap before each form and reads SR at a marker write right after it;
+without the 16-bit mask on the generated DS step it fails at frame 12
+(compiled `0x10000`, interpreted `0`). The segment-carry program reads SR at
+a watchdog write inside a callee and covers calls after a DS step; it does not
+catch that mutation, as the call itself clears the upper bits. The random
+programs observe every register as stored at their marker writes for the same
+reason.
 
 Games are verified from independent boot, and from a gameplay save with
 `verify GAME --save SAVE`; the desktop ROM traces and the
