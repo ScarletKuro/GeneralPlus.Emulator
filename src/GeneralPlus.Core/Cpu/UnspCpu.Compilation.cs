@@ -203,7 +203,8 @@ public sealed partial class UnspCpu
         _leaveBlock = false;
         _instructionAccess = 0;
         ref readonly DecodedInstruction first = ref instructions[0];
-        byte* context = _compiler!.Scratch(CompiledContext.Size + CompiledContext.QueueCapacity * CompiledContext.QueueEntrySize);
+        EnsureCompiledMemory();
+        byte* context = CompiledContextAddress;
         byte* queue = context + CompiledContext.Size;
         // The entry stalls; generated code keeps them, and those of blocks it chains into, up to date.
         *(int*)(context + CompiledContext.Stall0) = Stalls(in first, entryPrevious, entryOlder);
@@ -226,26 +227,18 @@ public sealed partial class UnspCpu
         int leftLooped = 0;
         ulong leftLoopedRom = 0;
         int exits = 0;
+        // The state lives in this object and RAM and flash belong to the bus,
+        // so they are pinned for the call; the CPU's own tables are pinned for
+        // good and their addresses are written once (EnsureCompiledMemory).
         fixed (CpuState* statePointer = &_state)
         fixed (ushort* ram = _directRam)
         fixed (byte* flash = _directFlash)
-        fixed (uint* mutedTargets = _mutedLoopTargets)
-        fixed (ulong* mutedUntil = _mutedLoopUntil)
         {
-            // Addresses are stored in 32 bits, exact only on 32-bit hosts such as
-            // WebAssembly. A compiler for a 64-bit host needs 8-byte address slots
-            // in CompiledContext; these casts would silently truncate.
             *(int*)(context + CompiledContext.State) = (int)(nint)statePointer;
             *(int*)(context + CompiledContext.Ram) = (int)(nint)ram;
             *(int*)(context + CompiledContext.Flash) = (int)(nint)flash;
             *(int*)(context + CompiledContext.FlashMask) = (int)_directFlashMask;
-            *(int*)(context + CompiledContext.Queue) = (int)(nint)queue;
             *(int*)(context + CompiledContext.QueueCount) = 0;
-            *(int*)(context + CompiledContext.ChainTable) = (int)(nint)ChainTableAddress;
-            *(int*)(context + CompiledContext.ChainMask) = ChainTable.Entries - 1;
-            *(int*)(context + CompiledContext.MutedTargets) = (int)(nint)mutedTargets;
-            *(int*)(context + CompiledContext.MutedUntil) = (int)(nint)mutedUntil;
-            *(int*)(context + CompiledContext.MutedMask) = MutedLoopSlots - 1;
             bool fastPaths = !_bus.Observed;
             *(int*)(context + CompiledContext.FastPaths) = fastPaths ? 1 : 0;
             while (true)

@@ -21,8 +21,9 @@ public sealed partial class UnspCpu
     private const int MutedLoopSlots = 64;
     private const int MaximumLoopBackoff = 4;
 
+    // Pinned: compiled code reads them at addresses written once (EnsureCompiledMemory).
     private readonly uint[] _mutedLoopTargets = CreateMutedLoopTargets();
-    private readonly ulong[] _mutedLoopUntil = new ulong[MutedLoopSlots];
+    private readonly ulong[] _mutedLoopUntil = GC.AllocateArray<ulong>(MutedLoopSlots, pinned: true);
     private readonly byte[] _mutedLoopRejections = new byte[MutedLoopSlots];
 
     /// <summary>
@@ -69,7 +70,7 @@ public sealed partial class UnspCpu
 
     private static uint[] CreateMutedLoopTargets()
     {
-        var targets = new uint[MutedLoopSlots];
+        uint[] targets = GC.AllocateArray<uint>(MutedLoopSlots, pinned: true);
         Array.Fill(targets, uint.MaxValue);
         return targets;
     }

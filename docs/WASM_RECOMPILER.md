@@ -81,8 +81,9 @@ is invalidated exactly where decoded blocks are (flash writes to sectors holding
 decoded code, configuration changes, resets, checkpoint loads). Its function is
 released then (`BlockCompiler.Release`) and the table slot reused, also when
 a block is evicted from the block cache or the CPU's compiler is cleared, which the
-browser worker does when another game or save replaces the session. The context
-block and queue are scratch memory owned by the compiler.
+browser worker does when another game or save replaces the session. Each CPU
+owns its context block and queue, pinned for its lifetime like its chain table
+and muted-loop tables, so their addresses are written into the context once.
 
 ### Translation
 
@@ -120,8 +121,9 @@ interrupt level through an address C# sets before each call.
 ### Running a compiled block
 
 `RunCompiledBlock` mirrors `ExecuteBlock`. It computes the entry stalls, pins the
-CPU state, RAM and flash for the call, fills the context block and calls the
-function. On an exit it runs the instruction with `ExecuteBlockInstruction`,
+CPU state, RAM and flash for the call (the state lives in the CPU object, RAM
+and flash belong to the bus), fills the per-call slots of the context block
+and calls the function. On an exit it runs the instruction with `ExecuteBlockInstruction`,
 applies the executor's checks after a bus access (budget, interrupts, clock
 change, stop) and calls the function again at the next index. The end of the
 block is settled exactly as the executor does it.

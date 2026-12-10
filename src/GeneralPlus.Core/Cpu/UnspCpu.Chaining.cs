@@ -16,10 +16,40 @@ public sealed partial class UnspCpu
     // Compiled blocks by number; numbers of released blocks are reused.
     private readonly List<DecodedBlock?> _compiledByNumber = [];
     private readonly Stack<int> _freeBlockNumbers = new();
-    // Pinned: generated code reads it by address. Allocated with the first compiled block.
+    // Pinned, so generated code reads them by address: allocated with the first compiled block.
     private byte[]? _chainTable;
+    // The context block of this CPU's compiled calls, then their queued-write buffer.
+    private byte[]? _compiledContext;
 
     private unsafe byte* ChainTableAddress => (byte*)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(_chainTable!));
+
+    private unsafe byte* CompiledContextAddress => (byte*)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(_compiledContext!));
+
+    /// <summary>
+    /// Allocates the chain table and the context block, and writes the context
+    /// slots that hold for the CPU's lifetime: addresses of its pinned tables,
+    /// masks and the queue.
+    /// </summary>
+    private unsafe void EnsureCompiledMemory()
+    {
+        if (_compiledContext is not null)
+        {
+            return;
+        }
+        _chainTable = GC.AllocateArray<byte>(ChainTable.Entries * ChainTable.EntrySize, pinned: true);
+        MemoryMarshal.Cast<byte, uint>(_chainTable.AsSpan()).Fill(ChainTable.Empty);
+        _compiledContext = GC.AllocateArray<byte>(CompiledContext.Size + CompiledContext.QueueCapacity * CompiledContext.QueueEntrySize, pinned: true);
+        byte* context = CompiledContextAddress;
+        // Addresses are stored in 32 bits, exact only on 32-bit hosts such as
+        // WebAssembly. A compiler for a 64-bit host needs 8-byte address slots
+        // in CompiledContext; these casts would silently truncate.
+        *(int*)(context + CompiledContext.Queue) = (int)(nint)(context + CompiledContext.Size);
+        *(int*)(context + CompiledContext.ChainTable) = (int)(nint)ChainTableAddress;
+        *(int*)(context + CompiledContext.ChainMask) = ChainTable.Entries - 1;
+        *(int*)(context + CompiledContext.MutedTargets) = (int)(nint)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(_mutedLoopTargets));
+        *(int*)(context + CompiledContext.MutedUntil) = (int)(nint)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(_mutedLoopUntil));
+        *(int*)(context + CompiledContext.MutedMask) = MutedLoopSlots - 1;
+    }
 
     /// <summary>Numbers a newly compiled block and enters it in the chain table.</summary>
     private void AddCompiled(DecodedBlock block)
@@ -34,11 +64,7 @@ public sealed partial class UnspCpu
             _compiledByNumber.Add(block);
         }
         block.Number = number;
-        if (_chainTable is null)
-        {
-            _chainTable = GC.AllocateArray<byte>(ChainTable.Entries * ChainTable.EntrySize, pinned: true);
-            MemoryMarshal.Cast<byte, uint>(_chainTable.AsSpan()).Fill(ChainTable.Empty);
-        }
+        EnsureCompiledMemory();
         // Stable registers are read for the block C# enters, so blocks reading them are entered from C# only.
         if (block.CachedRegisters!.Length == 0)
         {
