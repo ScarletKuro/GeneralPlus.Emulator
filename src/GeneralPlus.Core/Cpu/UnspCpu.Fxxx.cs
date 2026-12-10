@@ -722,7 +722,10 @@ public sealed partial class UnspCpu
             before = _memoryWaits;
             ushort rhs = Read16(rsv + i);
             int rightWait = _memoryWaits - before;
-            if ((MemoryRegion?.Invoke(rdv + i) ?? 0) != (MemoryRegion?.Invoke(rsv + i) ?? 0))
+            // Reads from different memory regions overlap their wait states;
+            // without waits (no wait model) there is nothing to overlap.
+            if (leftWait != 0 && rightWait != 0
+                && (MemoryRegion?.Invoke(rdv + i) ?? 0) != (MemoryRegion?.Invoke(rsv + i) ?? 0))
             {
                 _memoryWaits -= Math.Min(leftWait, rightWait);
             }
