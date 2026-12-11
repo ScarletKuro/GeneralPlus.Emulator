@@ -1,17 +1,29 @@
 # Releasing
 
-Releases are made by the **Release** workflow (`.github/workflows/release.yml`),
-started by hand from the Actions tab with a version such as `1.2.0` or
-`1.3.0-beta.1` (SemVer 2.0.0). It:
+Pushing a version tag releases it:
 
-1. checks the version and that its tag (the version itself, such as `1.2.0`) does not exist yet;
-2. runs the CI workflow (`ci.yml`): every check that needs no game images;
+```console
+git tag 1.2.0
+git push origin 1.2.0
+```
+
+The tag must be a SemVer 2.0.0 version with no prefix, such as `1.2.0` or
+`1.3.0-beta.1`. The **Release** workflow (`.github/workflows/release.yml`)
+then:
+
+1. checks the tag is a version that has no release yet;
+2. runs the CI workflow (`ci.yml`) on the tagged commit: every check that needs no game images;
 3. builds the Android app with that version (`ApplicationDisplayVersion`) and a
    version code that grows with every release run (`ApplicationVersion`), signed
    with the release key;
-4. tags the commit and publishes a GitHub release with the APK and the commits
-   since the previous version tag. A version with a pre-release part is
+4. publishes a GitHub release for the tag with the APK and the commits since
+   the nearest earlier version tag. A version with a pre-release part is
    published as a pre-release.
+
+A tag pushed before the workflow existed, or whose release failed (a missing
+secret, say), can be released from the Actions tab: **Release** → **Run
+workflow**, with the tag. A tag push runs the workflow file of the tagged
+commit; this runs the one on the default branch, against the tag's code.
 
 ## Signing key
 

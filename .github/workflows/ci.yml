@@ -5,11 +5,19 @@ name: CI
 # desktop checks on Windows), and generated code against the interpreter.
 
 on:
+  # Branches only: a version tag runs these checks through the release workflow.
   push:
+    branches: ['**']
   pull_request:
   workflow_dispatch:
-  # The release workflow runs these checks first.
+  # The release workflow runs these checks first, on the tagged commit.
   workflow_call:
+    inputs:
+      ref:
+        description: Commit, branch or tag to check (the triggering commit when empty)
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -29,6 +37,8 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.x'
@@ -58,6 +68,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.x'
@@ -84,6 +96,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.x'
