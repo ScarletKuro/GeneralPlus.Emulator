@@ -33,11 +33,12 @@ public sealed partial class UnspCpu
             RegisterAt(SrIndex) = Pop(ref RegisterAt(SpIndex));
             RegisterAt(PcIndex) = Pop(ref RegisterAt(SpIndex));
 
+            // RETI leaves the innermost level: FIQ when active, otherwise IRQ.
             if (State.Fiq != 0)
             {
                 State.Fiq = 0;
             }
-            else if (State.Irq != 0)
+            else
             {
                 State.Irq = 0;
             }
