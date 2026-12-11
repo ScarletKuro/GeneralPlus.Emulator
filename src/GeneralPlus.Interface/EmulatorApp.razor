@@ -28,7 +28,7 @@
         <div class="toolbar-actions">
             <label class="action primary file-action" title="Open a ROM from your device">
                 <AppIcon Name="folder" /><span>Open ROM</span>
-                <InputFile OnChange="OpenAsync" accept=".bin,.rom" disabled="@(_catalog is null)" aria-label="Open ROM file" />
+                <InputFile OnChange="OpenAsync" accept="@RomFiles" disabled="@(_catalog is null)" aria-label="Open ROM file" />
             </label>
             @if (Client.Controls is not null)
             {
@@ -92,7 +92,7 @@
                         <button class="menu-action" @onclick="ExportSaveAsync"><AppIcon Name="download" />Export save</button>
                         <label class="menu-action file-action">
                             <AppIcon Name="upload" />Import save
-                            <InputFile OnChange="ImportSaveAsync" accept=".sav" aria-label="Import save file" />
+                            <InputFile OnChange="ImportSaveAsync" accept="@SaveFiles" aria-label="Import save file" />
                         </label>
                         <button class="menu-action menu-sound" @onclick="() => Client.SetMuted(!Client.Muted)">
                             <AppIcon Name="@(Client.Muted ? "muted" : "volume")" />@(Client.Muted ? "Unmute" : "Mute")
@@ -117,7 +117,7 @@
                     <p>Pick a ROM from your device.<br />Your next game is a tap away.</p>
                     <label class="action primary file-action choose-rom">
                         <AppIcon Name="folder" /><span>Choose a ROM</span>
-                        <InputFile OnChange="OpenAsync" accept=".bin,.rom" disabled="@(_catalog is null)" aria-label="Choose a ROM file" />
+                        <InputFile OnChange="OpenAsync" accept="@RomFiles" disabled="@(_catalog is null)" aria-label="Choose a ROM file" />
                     </label>
                     <span class="privacy-note"><AppIcon Name="lock" />No uploads. Just play.</span>
                 </div>
@@ -204,6 +204,11 @@
 
     [Inject]
     private IJSRuntime JS { get; set; } = default!;
+
+    // File picker filters, where the host's picker can apply them; null leaves the attribute out.
+    private string? RomFiles => Host.FiltersFilesByExtension ? ".bin,.rom" : null;
+
+    private string? SaveFiles => Host.FiltersFilesByExtension ? ".sav" : null;
 
     // The fullscreen layout: the toolbar folds into a corner button and the game fills the page.
     private bool FullscreenLayout => Client.Fullscreen || Host.FillsScreen;

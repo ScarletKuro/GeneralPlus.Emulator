@@ -102,6 +102,24 @@ public sealed class EmulatorAppTests : IDisposable
     }
 
     [Fact]
+    public void FilePickersFilterByExtensionWhereTheHostCan()
+    {
+        IRenderedComponent<EmulatorApp> app = Started();
+
+        Assert.All(app.FindAll("input[type=file]"), input => Assert.NotNull(input.GetAttribute("accept")));
+    }
+
+    [Fact]
+    public void FilePickersShowEveryFileWhereFilteringWouldHideGames()
+    {
+        _host.FiltersFilesByExtension = false;
+
+        IRenderedComponent<EmulatorApp> app = Started();
+
+        Assert.All(app.FindAll("input[type=file]"), input => Assert.Null(input.GetAttribute("accept")));
+    }
+
+    [Fact]
     public void AFailedStartShowsTheHostsMessage()
     {
         _host.StartFailure = "Device profiles could not be loaded: offline";

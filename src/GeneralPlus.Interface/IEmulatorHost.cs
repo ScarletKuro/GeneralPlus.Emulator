@@ -23,6 +23,13 @@ public interface IEmulatorHost
     /// </summary>
     bool FillsScreen => false;
 
+    /// <summary>
+    /// Whether the file picker can filter game images and saves by extension.
+    /// Android's picker filters by MIME type, which .bin, .rom and .sav files
+    /// have none of, so a filter there would gray them out.
+    /// </summary>
+    bool FiltersFilesByExtension => true;
+
     /// <summary>Starts the emulator, reporting to <paramref name="events"/>.</summary>
     /// <param name="events">Where the host reports status, faults and statistics.</param>
     /// <param name="compiledCode">Whether to run game code compiled where the host can.</param>

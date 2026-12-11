@@ -62,6 +62,9 @@ internal sealed class AndroidEmulatorHost : IEmulatorHost
     /// <summary>The app's window is the screen.</summary>
     public bool FillsScreen => true;
 
+    /// <summary>Android's picker would gray out files whose extensions have no MIME type.</summary>
+    public bool FiltersFilesByExtension => false;
+
     public Task<HostStart> StartAsync(IEmulatorEvents events, bool compiledCode)
     {
         _events = events;
