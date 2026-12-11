@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
+
+namespace GeneralPlus.Interface;
+
+/// <summary>
+/// The interface's side of the emulator: the state it shows, and the commands
+/// it sends to the host (<see cref="IEmulatorHost"/>).
+/// </summary>
+public sealed class EmulatorClient : IEmulatorEvents
+{
+    private const int InputCount = 8;
+    private readonly IEmulatorHost _host;
+    private readonly int[] _inputSources = new int[InputCount];
+
+    /// <summary>A client sending commands to <paramref name="host"/>.</summary>
+    public EmulatorClient(IEmulatorHost host)
+    {
+        _host = host;
+    }
+
+    /// <summary>Raised when state shown in the interface changes, possibly on another thread.</summary>
+    public event Action? Changed;
+
+    /// <summary>The open game's controls, resolved here as in the host; null before a game opens.</summary>
+    public HandheldControls? Controls { get; private set; }
+
+    /// <summary>Whether emulation is paused.</summary>
+    public bool Paused { get; private set; }
+
+    /// <summary>Whether the sound is off.</summary>
+    public bool Muted { get; private set; }
+
+    /// <summary>Whether the interface fills the screen.</summary>
+    public bool Fullscreen { get; private set; }
+
+    /// <summary>The last second's statistics from the host.</summary>
+    public EmulatorStats Stats { get; private set; }
+
+    /// <summary>Emulated speed relative to the hardware, which runs 30 frames per second.</summary>
+    public double Speed => Stats.FramesPerSecond / 30;
+
+    /// <summary>The fault that stopped emulation, if any.</summary>
+    public string? Error { get; private set; }
+
+    /// <summary>The host's last status line.</summary>
+    public string? Status { get; private set; }
+
+    /// <summary>Opens a game; its controls come from <paramref name="catalog"/>, as the host resolves them.</summary>
+    public async Task OpenAsync(byte[] rom, DeviceProfileCatalog catalog)
+    {
+        ReleaseInputs();
+        Error = null;
+        string status = await _host.OpenGameAsync(rom);
+        Controls = catalog.Resolve(rom, "auto");
+        Stats = default;
+        Status = status;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Pauses or resumes emulation.</summary>
+    public void SetPaused(bool paused)
+    {
+        Paused = paused;
+        _host.SetPaused(paused);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Silences or restores the sound.</summary>
+    public void SetMuted(bool muted)
+    {
+        Muted = muted;
+        _host.SetMuted(muted);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Saves the open game now.</summary>
+    public void Save()
+    {
+        _host.Save();
+    }
+
+    /// <summary>
+    /// Continue the open game from a save container, such as one exported
+    /// here or written by the desktop. A container for another game is
+    /// refused with an <see cref="EmulatorHostException"/>.
+    /// </summary>
+    public async Task ImportSaveAsync(byte[] container)
+    {
+        ReleaseInputs();
+        Error = null;
+        Status = await _host.ImportSaveAsync(container);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Save and hand over the save container, in the desktop's .sav format.</summary>
+    public Task ExportSaveAsync()
+    {
+        return _host.ExportSaveAsync();
+    }
+
+    /// <summary>
+    /// Press or release an input (a HandheldControls index). The keyboard and
+    /// the on-screen buttons count separately, so either can hold it down.
+    /// </summary>
+    public void SetInput(int input, bool down)
+    {
+        if (Controls is null || input < 0 || input >= InputCount)
+        {
+            return;
+        }
+        bool wasDown = _inputSources[input] != 0;
+        _inputSources[input] = Math.Max(0, _inputSources[input] + (down ? 1 : -1));
+        bool isDown = _inputSources[input] != 0;
+        if (isDown != wasDown)
+        {
+            _host.SetInput(input, isDown);
+        }
+    }
+
+    /// <summary>A key change by <c>KeyboardEvent.code</c>: Space pauses, M mutes, the rest drive the game.</summary>
+    public void OnKey(string code, bool down, bool repeat)
+    {
+        if (code is "Space" or "KeyM")
+        {
+            if (down && !repeat)
+            {
+                if (code == "Space")
+                {
+                    SetPaused(!Paused);
+                }
+                else
+                {
+                    SetMuted(!Muted);
+                }
+            }
+            return;
+        }
+        if (Controls is null || repeat)
+        {
+            return;
+        }
+        int input = KeyboardMap.InputFor(code, Controls);
+        if (input >= 0)
+        {
+            SetInput(input, down);
+        }
+    }
+
+    /// <summary>The interface entered or left fullscreen.</summary>
+    public void OnFullscreenChanged(bool active)
+    {
+        Fullscreen = active;
+        Changed?.Invoke();
+    }
+
+    void IEmulatorEvents.OnStatus(string text)
+    {
+        Status = text;
+        Changed?.Invoke();
+    }
+
+    void IEmulatorEvents.OnStopped(string reason)
+    {
+        Error = reason;
+        Changed?.Invoke();
+    }
+
+    void IEmulatorEvents.OnStats(EmulatorStats stats)
+    {
+        Stats = stats;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Release every held input before another game opens.</summary>
+    private void ReleaseInputs()
+    {
+        for (int input = 0; input < InputCount; input++)
+        {
+            if (_inputSources[input] != 0)
+            {
+                _inputSources[input] = 0;
+                _host.SetInput(input, false);
+            }
+        }
+    }
+}

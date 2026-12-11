@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using Microsoft.JSInterop;
+
+namespace GeneralPlus.Interface;
+
+/// <summary>What interface.js reports from the page: keys, touch input and fullscreen changes.</summary>
+public sealed class InterfaceCallbacks
+{
+    private readonly EmulatorClient _client;
+
+    /// <summary>Callbacks forwarding to <paramref name="client"/>.</summary>
+    public InterfaceCallbacks(EmulatorClient client)
+    {
+        _client = client;
+    }
+
+    /// <summary>A key change by <c>KeyboardEvent.code</c>.</summary>
+    [JSInvokable]
+    public void Key(string code, bool down, bool repeat)
+    {
+        _client.OnKey(code, down, repeat);
+    }
+
+    /// <summary>A touch or accessible on-screen button press or release.</summary>
+    [JSInvokable]
+    public void Input(int input, bool down)
+    {
+        _client.SetInput(input, down);
+    }
+
+    /// <summary>The page entered or left fullscreen, including through Escape.</summary>
+    [JSInvokable]
+    public void FullscreenChanged(bool active)
+    {
+        _client.OnFullscreenChanged(active);
+    }
+}

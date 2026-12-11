@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Reflection;
 
-namespace GeneralPlus.Web.Infrastructure;
+namespace GeneralPlus.Interface;
 
 internal static class BuildInfo
 {

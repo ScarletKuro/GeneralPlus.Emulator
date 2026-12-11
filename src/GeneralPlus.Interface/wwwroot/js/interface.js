@@ -1,0 +1,243 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// The interface's page behaviour, shared by every host: keyboard and touch
+// input for the game, the touch joystick, menus, fullscreen and settings.
+// Input goes to .NET (EmulatorApp's InterfaceCallbacks) through a
+// DotNetObjectReference, which works in the browser and in hybrid apps alike.
+// A user gesture dispatches 'generalplus-gesture' on the document, for hosts
+// that may only start audio then.
+import { TouchJoystick } from './joystick.js';
+
+let callbacks = null;
+let joystick = null;
+// Key codes the open game uses; Space and M always pause and mute.
+let gameKeys = new Set();
+const heldKeys = new Set();
+const heldPointers = new Map();
+const heldButtonKeys = new Map();
+
+export function start(dotnet) {
+    callbacks = dotnet;
+    joystick = new TouchJoystick((input, down) => sendInput(input, down), gesture);
+    window.addEventListener('keydown', event => onKey(event, true));
+    window.addEventListener('keyup', event => onKey(event, false));
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('pointermove', event => joystick.move(event));
+    document.addEventListener('pointerup', releasePointer);
+    document.addEventListener('pointercancel', releasePointer);
+    document.addEventListener('lostpointercapture', releasePointer);
+    window.addEventListener('blur', releaseHeldInputs);
+    window.addEventListener('resize', releaseHeldInputs);
+    // Keep an opened options panel within the viewport when the fullscreen
+    // toolbar wraps into another row or sits below the corner buttons.
+    const toolbar = document.querySelector('.toolbar');
+    const updateToolbarBottom = () => {
+        toolbar.style.setProperty('--toolbar-bottom', `${toolbar.getBoundingClientRect().bottom}px`);
+    };
+    new ResizeObserver(updateToolbarBottom).observe(toolbar);
+    window.addEventListener('resize', updateToolbarBottom);
+    document.addEventListener('fullscreenchange', () => {
+        releaseHeldInputs();
+        invoke('FullscreenChanged', !!document.fullscreenElement);
+    });
+    document.addEventListener('change', event => {
+        if (event.target.id === 'control-layout' || event.target.matches('input[type=file]')) {
+            releaseHeldInputs();
+        }
+    }, { capture: true });
+    document.addEventListener('click', event => {
+        for (const menu of document.querySelectorAll('.options-menu[open]')) {
+            if (!menu.contains(event.target) || event.target.closest('button, .file-action')) {
+                menu.open = false;
+            }
+        }
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+            releaseHeldInputs();
+        }
+    });
+}
+
+// The open game's key codes, which the page then keeps from scrolling or activating buttons.
+export function setGameKeys(codes) {
+    releaseHeldInputs();
+    gameKeys = new Set(codes);
+}
+
+export function setJoystickRepeat(enabled) {
+    joystick?.setRepeatEnabled(enabled);
+}
+
+export function fullscreenAvailable() {
+    return !!document.fullscreenEnabled;
+}
+
+export async function toggleFullscreen() {
+    if (document.fullscreenElement) {
+        await document.exitFullscreen();
+    } else {
+        document.querySelectorAll('.options-menu[open]').forEach(menu => menu.open = false);
+        await document.querySelector('.emulator').requestFullscreen({ navigationUI: 'hide' });
+    }
+}
+
+// Display preferences, kept between visits.
+export function loadSetting(name) {
+    try {
+        return localStorage.getItem('GeneralPlus.' + name);
+    } catch {
+        return null;
+    }
+}
+
+export function storeSetting(name, value) {
+    try {
+        localStorage.setItem('GeneralPlus.' + name, value);
+    } catch {
+        // Preferences still apply for this visit when storage is blocked.
+    }
+}
+
+function invoke(method, ...args) {
+    callbacks?.invokeMethodAsync(method, ...args).catch(error => console.error(`${method} failed:`, error));
+}
+
+function sendInput(input, down) {
+    invoke('Input', input, down);
+}
+
+function gesture() {
+    document.dispatchEvent(new Event('generalplus-gesture'));
+}
+
+function handlesKey(code) {
+    return code === 'Space' || code === 'KeyM' || gameKeys.has(code);
+}
+
+function onKey(event, down) {
+    if (event.code === 'Escape') {
+        document.querySelectorAll('.options-menu[open]').forEach(menu => menu.open = false);
+        if (down && !event.repeat && document.fullscreenElement) {
+            // Some embedded browsers leave Escape handling to the app.
+            document.exitFullscreen().catch(() => {});
+        }
+        return;
+    }
+    // Let focused game buttons work with Space and Enter as well as touch.
+    const buttonKey = event.code === 'Space' || event.code === 'Enter';
+    if (!down && heldButtonKeys.has(event.code)) {
+        const button = heldButtonKeys.get(event.code);
+        heldButtonKeys.delete(event.code);
+        sendInput(Number(button.dataset.input), false);
+        updatePressed(button);
+        event.preventDefault();
+        return;
+    }
+    const gameButton = event.target.closest('button[data-input]');
+    if (gameButton && buttonKey) {
+        if (down && !event.repeat) {
+            heldButtonKeys.set(event.code, gameButton);
+            sendInput(Number(gameButton.dataset.input), true);
+            updatePressed(gameButton);
+            gesture();
+        }
+        event.preventDefault();
+        return;
+    }
+    // A held game key must still release after focus moves into a form field.
+    if (!down && heldKeys.delete(event.code)) {
+        invoke('Key', event.code, false, false);
+        updateKeyPressed(event.code);
+        event.preventDefault();
+        return;
+    }
+    // The file picker keeps focus after a ROM is chosen; only text fields take keys.
+    const typing = event.target.closest('select, textarea, input:not([type=file]), [contenteditable=true]');
+    const activating = buttonKey && event.target.closest('button, summary, input[type=file]');
+    if (typing || activating || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+    }
+    // Hosts may only start audio after a user gesture.
+    gesture();
+    if (event.code === 'Space' && down && !event.repeat) {
+        joystick.release();
+    }
+    if (handlesKey(event.code)) {
+        invoke('Key', event.code, down, event.repeat);
+        if (down) {
+            heldKeys.add(event.code);
+        }
+        updateKeyPressed(event.code);
+        event.preventDefault();
+    }
+}
+
+function onPointerDown(event) {
+    // Opening a game, pausing and the game buttons all start from a press.
+    gesture();
+    if (event.target.closest('.toolbar, .fullscreen-actions')) {
+        releaseHeldInputs();
+    }
+    if (joystick.press(event)) {
+        return;
+    }
+    const button = event.target.closest('button[data-input]');
+    if (!button || event.button !== 0 || heldPointers.has(event.pointerId)) {
+        return;
+    }
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    heldPointers.set(event.pointerId, button);
+    sendInput(Number(button.dataset.input), true);
+    updatePressed(button);
+    gesture();
+}
+
+function releasePointer(event) {
+    joystick.releasePointer(event);
+    joystick.updateKeys(heldKeys);
+    const button = heldPointers.get(event.pointerId);
+    if (!button) {
+        return;
+    }
+    heldPointers.delete(event.pointerId);
+    sendInput(Number(button.dataset.input), false);
+    updatePressed(button);
+}
+
+function updateKeyPressed(code) {
+    joystick.updateKeys(heldKeys);
+    for (const button of document.querySelectorAll('button[data-key]')) {
+        if (button.dataset.key === code) {
+            updatePressed(button);
+        }
+    }
+}
+
+function updatePressed(button) {
+    const pressed = heldKeys.has(button.dataset.key)
+        || [...heldPointers.values()].includes(button) || [...heldButtonKeys.values()].includes(button);
+    button.toggleAttribute('data-pressed', pressed);
+}
+
+function releaseHeldInputs() {
+    joystick?.release();
+    for (const code of heldKeys) {
+        invoke('Key', code, false, false);
+    }
+    heldKeys.clear();
+    joystick?.updateKeys(heldKeys);
+    const pointers = [...heldPointers];
+    heldPointers.clear();
+    for (const [pointerId, button] of pointers) {
+        sendInput(Number(button.dataset.input), false);
+        if (button.hasPointerCapture(pointerId)) {
+            button.releasePointerCapture(pointerId);
+        }
+    }
+    for (const button of heldButtonKeys.values()) {
+        sendInput(Number(button.dataset.input), false);
+    }
+    heldButtonKeys.clear();
+    document.querySelectorAll('button[data-pressed]').forEach(button => button.removeAttribute('data-pressed'));
+}

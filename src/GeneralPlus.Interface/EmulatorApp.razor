@@ -1,8 +1,7 @@
 @* SPDX-License-Identifier: GPL-2.0-or-later *@
-@implements IDisposable
-@inject HttpClient Http
+@implements IAsyncDisposable
 
-<main class="emulator @(_client.Controls is null ? "is-idle" : "is-playing") controls-@_controlLayout @(_fullscreenToolbarVisible ? "fullscreen-toolbar-visible" : "")"
+<main class="emulator @(Client.Controls is null ? "is-idle" : "is-playing") controls-@_controlLayout @(_fullscreenToolbarVisible ? "fullscreen-toolbar-visible" : "")"
       style="@($"--touch-opacity: {_controlOpacity / 100.0:F2}")">
     <div class="fullscreen-actions" aria-label="Fullscreen controls">
         <button class="action icon-action" @onclick="() => _fullscreenToolbarVisible = !_fullscreenToolbarVisible"
@@ -17,10 +16,10 @@
     </div>
     <header id="emulator-toolbar" class="toolbar">
         <div class="brand">
-            <img src="favicon.svg" width="38" height="38" alt="" />
+            <img src="_content/GeneralPlus.Interface/favicon.svg" width="38" height="38" alt="" />
             <div class="min-w-0">
                 <h1>GeneralPlus</h1>
-                <p class="game-name" title="@_client.Controls?.Name">@(_client.Controls?.Name ?? "Your pocket arcade")</p>
+                <p class="game-name" title="@Client.Controls?.Name">@(Client.Controls?.Name ?? "Your pocket arcade")</p>
             </div>
         </div>
         <div class="toolbar-actions">
@@ -28,21 +27,21 @@
                 <AppIcon Name="folder" /><span>Open ROM</span>
                 <InputFile OnChange="OpenAsync" accept=".bin,.rom" disabled="@(_catalog is null)" aria-label="Open ROM file" />
             </label>
-            @if (_client.Controls is not null)
+            @if (Client.Controls is not null)
             {
-                <button class="action icon-action" @onclick="TogglePaused" aria-label="@(_client.Paused ? "Resume" : "Pause")" title="Pause / resume (Space)">
-                    <AppIcon Name="@(_client.Paused ? "play" : "pause")" />
+                <button class="action icon-action" @onclick="TogglePaused" aria-label="@(Client.Paused ? "Resume" : "Pause")" title="Pause / resume (Space)">
+                    <AppIcon Name="@(Client.Paused ? "play" : "pause")" />
                 </button>
-                <button class="action icon-action sound-action" @onclick="() => _client.SetMuted(!_client.Muted)"
-                        aria-label="@(_client.Muted ? "Unmute" : "Mute")" title="Sound (M)">
-                    <AppIcon Name="@(_client.Muted ? "muted" : "volume")" />
+                <button class="action icon-action sound-action" @onclick="() => Client.SetMuted(!Client.Muted)"
+                        aria-label="@(Client.Muted ? "Unmute" : "Mute")" title="Sound (M)">
+                    <AppIcon Name="@(Client.Muted ? "muted" : "volume")" />
                 </button>
             }
             @if (_fullscreenAvailable)
             {
                 <button class="action icon-action fullscreen-action" @onclick="ToggleFullscreenAsync"
-                        aria-label="@(_client.Fullscreen ? "Exit fullscreen" : "Enter fullscreen")" title="Fullscreen">
-                    <AppIcon Name="@(_client.Fullscreen ? "collapse" : "expand")" />
+                        aria-label="@(Client.Fullscreen ? "Exit fullscreen" : "Enter fullscreen")" title="Fullscreen">
+                    <AppIcon Name="@(Client.Fullscreen ? "collapse" : "expand")" />
                 </button>
             }
             <details class="options-menu">
@@ -81,19 +80,19 @@
                                disabled="@(_compiledCodeAvailable != true)" @onchange="SetCompiledCode" />
                     </label>
                     <p class="setting-hint">@CompiledCodeHint</p>
-                    @if (_client.Controls is not null)
+                    @if (Client.Controls is not null)
                     {
                         <div class="menu-divider"></div>
                         <p class="menu-heading">Your game</p>
-                        <p class="game-help">@_client.Controls.Definition.Help</p>
-                        <button class="menu-action" @onclick="() => _client.Save()"><AppIcon Name="save" />Save now</button>
+                        <p class="game-help">@Client.Controls.Definition.Help</p>
+                        <button class="menu-action" @onclick="() => Client.Save()"><AppIcon Name="save" />Save now</button>
                         <button class="menu-action" @onclick="ExportSaveAsync"><AppIcon Name="download" />Export save</button>
                         <label class="menu-action file-action">
                             <AppIcon Name="upload" />Import save
                             <InputFile OnChange="ImportSaveAsync" accept=".sav" aria-label="Import save file" />
                         </label>
-                        <button class="menu-action menu-sound" @onclick="() => _client.SetMuted(!_client.Muted)">
-                            <AppIcon Name="@(_client.Muted ? "muted" : "volume")" />@(_client.Muted ? "Unmute" : "Mute")
+                        <button class="menu-action menu-sound" @onclick="() => Client.SetMuted(!Client.Muted)">
+                            <AppIcon Name="@(Client.Muted ? "muted" : "volume")" />@(Client.Muted ? "Unmute" : "Mute")
                         </button>
                     }
                     <p class="menu-note"><AppIcon Name="lock" />ROMs and saves stay on your device.</p>
@@ -105,8 +104,8 @@
 
     <section class="play-area" aria-label="Emulator display and controls">
         <div class="screen" @onpointerdown="HideFullscreenToolbar">
-            <canvas id="screen" width="320" height="240" aria-label="Game display"></canvas>
-            @if (_client.Controls is null)
+            <canvas id="@IEmulatorHost.ScreenElementId" width="320" height="240" aria-label="Game display"></canvas>
+            @if (Client.Controls is null)
             {
                 <div class="empty-state">
                     <div class="empty-icon"><AppIcon Name="handheld" /></div>
@@ -120,22 +119,22 @@
                     <span class="privacy-note"><AppIcon Name="lock" />No uploads. Just play.</span>
                 </div>
             }
-            else if (_client.Paused && _client.Error is null)
+            else if (Client.Paused && Client.Error is null)
             {
                 <div class="pause-overlay">
                     <button class="resume-button" @onclick="TogglePaused"><AppIcon Name="play" /><span>Resume game</span></button>
                 </div>
             }
-            @if (_showFps && _client.Controls is not null)
+            @if (_showFps && Client.Controls is not null)
             {
-                <div class="performance" title="@($"{_client.WorstFrameTime:F1} ms worst frame · {_client.WorstGap:F0} ms gap · GC {_client.Collections} · {_client.AllocatedKilobytes:F0} KB/s")">
-                    <span><strong>@_client.FramesPerSecond.ToString("F1")</strong> fps</span>
-                    <span>@_client.AverageFrameTime.ToString("F1") ms</span>
-                    <span>@_client.Speed.ToString("P0") speed</span>
+                <div class="performance" title="@($"{Client.Stats.WorstFrameTime:F1} ms worst frame · {Client.Stats.WorstGap:F0} ms gap · GC {Client.Stats.Collections} · {Client.Stats.AllocatedKilobytes:F0} KB/s")">
+                    <span><strong>@Client.Stats.FramesPerSecond.ToString("F1")</strong> fps</span>
+                    <span>@Client.Stats.AverageFrameTime.ToString("F1") ms</span>
+                    <span>@Client.Speed.ToString("P0") speed</span>
                 </div>
             }
         </div>
-        @if (_client.Controls is { } controls)
+        @if (Client.Controls is { } controls)
         {
             <TouchControls Controls="controls" />
         }
@@ -143,17 +142,17 @@
 
     <footer class="status-bar">
         <div class="status-info">
-            @if (_client.Error is not null)
+            @if (Client.Error is not null)
             {
-                <p class="status-message error" role="alert"><span class="status-dot"></span>Emulation stopped: @_client.Error</p>
+                <p class="status-message error" role="alert"><span class="status-dot"></span>Emulation stopped: @Client.Error</p>
             }
             else
             {
-                <p class="status-message" role="status"><span class="status-dot @(_catalog is null ? "loading" : "")"></span>@(_message ?? _client.Status)</p>
+                <p class="status-message" role="status"><span class="status-dot @(_catalog is null ? "loading" : "")"></span>@(_message ?? Client.Status)</p>
             }
             <BuildVersion />
         </div>
-        @if (_client.Controls is { } currentControls)
+        @if (Client.Controls is { } currentControls)
         {
             string keys = string.Join(" ", Enumerable.Range(0, currentControls.ButtonCount)
                 .Select(input => KeyboardMap.KeyFor(currentControls.ButtonId(input))));
@@ -180,8 +179,9 @@
     private const string ControlOpacitySetting = "controlOpacity";
     private const string JoystickRepeatSetting = "joystickRepeat";
     private const string CompiledCodeSetting = "compiledCode";
-    private readonly EmulatorClient _client = new();
     private DeviceProfileCatalog? _catalog;
+    private InterfaceScript? _interface;
+    private DotNetObjectReference<InterfaceCallbacks>? _callbacks;
     private string? _message = "Starting the emulator…";
     private string _controlLayout = "auto";
     private int _controlOpacity = 65;
@@ -190,8 +190,17 @@
     private bool _showFps;
     private bool _repeatJoystick = true;
     private bool _compiledCode = true;
-    // Null until the worker has checked whether this browser can run compiled code.
+    // Null until the host has checked whether it can run compiled code.
     private bool? _compiledCodeAvailable;
+
+    [Inject]
+    private IEmulatorHost Host { get; set; } = default!;
+
+    [Inject]
+    private EmulatorClient Client { get; set; } = default!;
+
+    [Inject]
+    private IJSRuntime JS { get; set; } = default!;
 
     private string CompiledCodeHint => _compiledCodeAvailable switch
     {
@@ -206,38 +215,38 @@
         {
             return;
         }
-        _client.Changed += OnClientChanged;
-        PageCallbacks.Host = _client;
-        _showFps = PageBridge.LoadSetting(ShowFpsSetting) == "true";
-        _repeatJoystick = PageBridge.LoadSetting(JoystickRepeatSetting) != "false";
-        _compiledCode = PageBridge.LoadSetting(CompiledCodeSetting) != "false";
-        string? layout = PageBridge.LoadSetting(ControlLayoutSetting);
+        Client.Changed += OnClientChanged;
+        _interface = new InterfaceScript(JS);
+        _callbacks = DotNetObjectReference.Create(new InterfaceCallbacks(Client));
+        if (!await _interface.StartAsync(_callbacks))
+        {
+            _message = "The page could not load its scripts. Reload to try again.";
+            StateHasChanged();
+            return;
+        }
+        _showFps = await LoadSettingAsync(ShowFpsSetting) == "true";
+        _repeatJoystick = await LoadSettingAsync(JoystickRepeatSetting) != "false";
+        _compiledCode = await LoadSettingAsync(CompiledCodeSetting) != "false";
+        string? layout = await LoadSettingAsync(ControlLayoutSetting);
         _controlLayout = layout is "below" or "overlay" or "hidden" ? layout : "auto";
-        if (int.TryParse(PageBridge.LoadSetting(ControlOpacitySetting), out int opacity))
+        if (int.TryParse(await LoadSettingAsync(ControlOpacitySetting), out int opacity))
         {
             _controlOpacity = Math.Clamp(opacity, 25, 100);
         }
-        _fullscreenAvailable = PageBridge.FullscreenAvailable();
+        _fullscreenAvailable = await _interface.FullscreenAvailableAsync();
+        await _interface.SetJoystickRepeatAsync(_repeatJoystick);
         try
         {
-            (string Name, string Json)[] profiles = await ProfileLoader.LoadAsync(Http);
-            var catalog = DeviceProfileCatalog.Load(profiles);
-            // The worker builds the same catalog from the same texts.
-            _compiledCodeAvailable = await PageBridge.Start("screen", profiles.Select(profile => profile.Name).ToArray(),
-                profiles.Select(profile => profile.Json).ToArray(), _compiledCode);
-            PageBridge.SetJoystickRepeat(_repeatJoystick);
-            _catalog = catalog;
+            HostStart start = await Host.StartAsync(Client, _compiledCode);
+            _catalog = start.Profiles;
+            _compiledCodeAvailable = start.CompiledCodeAvailable;
             _message = "Ready when you are. Open a ROM to begin.";
         }
-        catch (Exception exception) when (exception is HttpRequestException or InvalidDataException)
+        catch (EmulatorHostException exception)
         {
-            _message = "Device profiles could not be loaded: " + exception.Message;
+            _message = exception.Message;
         }
-        catch (JSException exception)
-        {
-            _message = "The emulation worker could not start: " + exception.Message;
-        }
-        // A worker that never started reports nothing: compiled code is not running.
+        // A host that never started reports nothing: compiled code is not running.
         _compiledCodeAvailable ??= false;
         StateHasChanged();
     }
@@ -248,17 +257,20 @@
         {
             return;
         }
-        PageBridge.ResumeAudio();
         try
         {
             _message = $"Opening {change.File.Name}…";
             using var input = new MemoryStream();
             await change.File.OpenReadStream(MaximumRomSize).CopyToAsync(input);
-            await _client.OpenAsync(input.ToArray(), _catalog);
+            await Client.OpenAsync(input.ToArray(), _catalog);
+            if (Client.Controls is { } controls && _interface is not null)
+            {
+                await _interface.SetGameKeysAsync(KeyboardMap.GameKeys(controls));
+            }
             _message = null;
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException
-            or ArgumentException or JSException)
+            or ArgumentException or EmulatorHostException)
         {
             _message = $"{change.File.Name} could not be opened: {exception.Message}";
         }
@@ -270,10 +282,10 @@
         {
             using var input = new MemoryStream();
             await change.File.OpenReadStream(MaximumRomSize).CopyToAsync(input);
-            await _client.ImportSaveAsync(input.ToArray());
+            await Client.ImportSaveAsync(input.ToArray());
             _message = null;
         }
-        catch (Exception exception) when (exception is IOException or JSException)
+        catch (Exception exception) when (exception is IOException or EmulatorHostException)
         {
             _message = $"{change.File.Name} could not be imported: {exception.Message}";
         }
@@ -283,9 +295,9 @@
     {
         try
         {
-            await _client.ExportSaveAsync();
+            await Client.ExportSaveAsync();
         }
-        catch (JSException exception)
+        catch (EmulatorHostException exception)
         {
             _message = "The save could not be exported: " + exception.Message;
         }
@@ -293,53 +305,61 @@
 
     private void TogglePaused()
     {
-        PageBridge.ResumeAudio();
-        _client.SetPaused(!_client.Paused);
+        Client.SetPaused(!Client.Paused);
     }
 
     private async Task ToggleFullscreenAsync()
     {
-        try
-        {
-            await PageBridge.ToggleFullscreen();
-        }
-        catch (JSException)
+        if (_interface is not null && !await _interface.ToggleFullscreenAsync())
         {
             _message = "Fullscreen is unavailable. You can still play in this window.";
         }
     }
 
-    private void SaveControlLayout()
+    private Task SaveControlLayout()
     {
-        PageBridge.StoreSetting(ControlLayoutSetting, _controlLayout);
+        return StoreSettingAsync(ControlLayoutSetting, _controlLayout);
     }
 
-    private void SaveControlOpacity()
+    private Task SaveControlOpacity()
     {
-        PageBridge.StoreSetting(ControlOpacitySetting, _controlOpacity.ToString());
+        return StoreSettingAsync(ControlOpacitySetting, _controlOpacity.ToString());
     }
 
-    private void SaveShowFps()
+    private Task SaveShowFps()
     {
-        PageBridge.StoreSetting(ShowFpsSetting, _showFps ? "true" : "false");
+        return StoreSettingAsync(ShowFpsSetting, _showFps ? "true" : "false");
     }
 
-    private void SaveJoystickRepeat()
+    private async Task SaveJoystickRepeat()
     {
-        PageBridge.StoreSetting(JoystickRepeatSetting, _repeatJoystick ? "true" : "false");
-        PageBridge.SetJoystickRepeat(_repeatJoystick);
+        await StoreSettingAsync(JoystickRepeatSetting, _repeatJoystick ? "true" : "false");
+        if (_interface is not null)
+        {
+            await _interface.SetJoystickRepeatAsync(_repeatJoystick);
+        }
     }
 
-    private void SetCompiledCode(ChangeEventArgs change)
+    private Task SetCompiledCode(ChangeEventArgs change)
     {
         _compiledCode = change.Value is true;
-        PageBridge.StoreSetting(CompiledCodeSetting, _compiledCode ? "true" : "false");
-        PageBridge.SetCompiledCode(_compiledCode);
+        Host.SetCompiledCode(_compiledCode);
+        return StoreSettingAsync(CompiledCodeSetting, _compiledCode ? "true" : "false");
+    }
+
+    private async Task<string?> LoadSettingAsync(string name)
+    {
+        return _interface is null ? null : await _interface.LoadSettingAsync(name);
+    }
+
+    private Task StoreSettingAsync(string name, string value)
+    {
+        return _interface?.StoreSettingAsync(name, value) ?? Task.CompletedTask;
     }
 
     private void OnClientChanged()
     {
-        if (!_client.Fullscreen)
+        if (!Client.Fullscreen)
         {
             _fullscreenToolbarVisible = false;
         }
@@ -351,9 +371,13 @@
         _fullscreenToolbarVisible = false;
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
-        _client.Changed -= OnClientChanged;
-        PageCallbacks.Host = null;
+        Client.Changed -= OnClientChanged;
+        _callbacks?.Dispose();
+        if (_interface is not null)
+        {
+            await _interface.DisposeAsync();
+        }
     }
 }

@@ -1,0 +1,191 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using AngleSharp.Dom;
+using Bunit;
+using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace GeneralPlus.Interface.Tests;
+
+/// <summary>The interface against a recording host, with its page script mocked.</summary>
+public sealed class EmulatorAppTests : IDisposable
+{
+    private const string ScriptPath = "./_content/GeneralPlus.Interface/js/interface.js";
+    private readonly BunitContext _context = new();
+    private readonly FakeEmulatorHost _host = new();
+    private readonly BunitJSModuleInterop _script;
+
+    public EmulatorAppTests()
+    {
+        _context.Services.AddSingleton<IEmulatorHost>(_host);
+        _context.Services.AddSingleton<EmulatorClient>();
+        _context.JSInterop.Mode = JSRuntimeMode.Loose;
+        _script = _context.JSInterop.SetupModule(ScriptPath);
+        _script.Mode = JSRuntimeMode.Loose;
+    }
+
+    [Fact]
+    public void StartingOffersCompiledCodeWhereTheHostCanRunIt()
+    {
+        IRenderedComponent<EmulatorApp> app = _context.Render<EmulatorApp>();
+
+        app.WaitForAssertion(() => Assert.Contains("Ready when you are", app.Markup));
+        Assert.Equal(true, _host.StartedWithCompiledCode);
+        IElement toggle = CompiledCodeToggle(app);
+        Assert.False(toggle.HasAttribute("disabled"));
+        Assert.True(toggle.HasAttribute("checked"));
+        _script.VerifyInvoke("start");
+    }
+
+    [Fact]
+    public void CompiledCodeTurnedOffBeforeStartsTheHostWithout()
+    {
+        _script.Setup<string?>("loadSetting", "compiledCode").SetResult("false");
+
+        IRenderedComponent<EmulatorApp> app = _context.Render<EmulatorApp>();
+
+        app.WaitForAssertion(() => Assert.Contains("Ready when you are", app.Markup));
+        Assert.Equal(false, _host.StartedWithCompiledCode);
+        Assert.False(CompiledCodeToggle(app).HasAttribute("checked"));
+    }
+
+    [Fact]
+    public void TurningCompiledCodeOffTellsTheHostAndRemembersIt()
+    {
+        IRenderedComponent<EmulatorApp> app = Started();
+
+        CompiledCodeToggle(app).Change(false);
+
+        Assert.Equal([false], _host.CompiledCode);
+        _script.VerifyInvoke("storeSetting");
+    }
+
+    [Fact]
+    public void AHostThatCannotCompileGraysTheOptionOut()
+    {
+        _host.CompiledCodeAvailable = false;
+
+        IRenderedComponent<EmulatorApp> app = Started();
+
+        Assert.True(CompiledCodeToggle(app).HasAttribute("disabled"));
+        Assert.Contains("cannot run compiled game code", app.Markup);
+    }
+
+    [Fact]
+    public void AFailedStartShowsTheHostsMessage()
+    {
+        _host.StartFailure = "Device profiles could not be loaded: offline";
+
+        IRenderedComponent<EmulatorApp> app = _context.Render<EmulatorApp>();
+
+        app.WaitForAssertion(() => Assert.Contains("Device profiles could not be loaded: offline", app.Markup));
+    }
+
+    [Fact]
+    public void OpeningARomSendsItToTheHostAndShowsItsControls()
+    {
+        IRenderedComponent<EmulatorApp> app = Started();
+        byte[] rom = [1, 2, 3, 4];
+
+        Open(app, rom);
+
+        app.WaitForAssertion(() => Assert.Contains("touch-controls", app.Markup));
+        Assert.Equal(rom, _host.OpenedRom);
+        Assert.Contains("Playing the game", app.Markup);
+        _script.VerifyInvoke("setGameKeys");
+    }
+
+    [Fact]
+    public void AGameTheHostRefusesShowsWhy()
+    {
+        _host.OpenFailure = "Not a game image";
+        IRenderedComponent<EmulatorApp> app = Started();
+
+        Open(app, [1, 2, 3, 4]);
+
+        app.WaitForAssertion(() => Assert.Contains("game.bin could not be opened: Not a game image", app.Markup));
+        Assert.DoesNotContain("touch-controls", app.Markup);
+    }
+
+    [Fact]
+    public void PausingAndMutingReachTheHost()
+    {
+        IRenderedComponent<EmulatorApp> app = Started();
+        Open(app, [1, 2, 3, 4]);
+        app.WaitForAssertion(() => Assert.Contains("touch-controls", app.Markup));
+
+        app.Find("button[aria-label=Pause]").Click();
+        app.Find("button[aria-label=Mute]").Click();
+
+        Assert.Equal([true], _host.Paused);
+        Assert.Equal([true], _host.Muted);
+        Assert.Contains("Resume game", app.Markup);
+    }
+
+    [Fact]
+    public void AStopReportedByTheHostShowsItsReason()
+    {
+        IRenderedComponent<EmulatorApp> app = Started();
+        Open(app, [1, 2, 3, 4]);
+        app.WaitForAssertion(() => Assert.Contains("touch-controls", app.Markup));
+        IEmulatorEvents? events = _host.Events;
+        Assert.NotNull(events);
+
+        events.OnStopped("Unsupported instruction");
+
+        app.WaitForAssertion(() => Assert.Contains("Emulation stopped: Unsupported instruction", app.Markup));
+    }
+
+    [Fact]
+    public void StatisticsShowWhenPerformanceIsOn()
+    {
+        _script.Setup<string?>("loadSetting", "showFps").SetResult("true");
+        IRenderedComponent<EmulatorApp> app = Started();
+        Open(app, [1, 2, 3, 4]);
+        app.WaitForAssertion(() => Assert.Contains("touch-controls", app.Markup));
+        IEmulatorEvents? events = _host.Events;
+        Assert.NotNull(events);
+
+        events.OnStats(new EmulatorStats(29.5, 12.25, 20, 34, 0, 8));
+
+        app.WaitForAssertion(() => Assert.Contains(29.5.ToString("F1"), app.Find(".performance").TextContent));
+    }
+
+    [Fact]
+    public void AFailedExportShowsWhy()
+    {
+        _host.ExportFailure = "Storage is full";
+        IRenderedComponent<EmulatorApp> app = Started();
+        Open(app, [1, 2, 3, 4]);
+        app.WaitForAssertion(() => Assert.Contains("touch-controls", app.Markup));
+
+        app.FindAll("button.menu-action").Single(button => button.TextContent.Contains("Export save")).Click();
+
+        app.WaitForAssertion(() => Assert.Contains("The save could not be exported: Storage is full", app.Markup));
+    }
+
+    public void Dispose()
+    {
+        _context.Dispose();
+    }
+
+    private IRenderedComponent<EmulatorApp> Started()
+    {
+        IRenderedComponent<EmulatorApp> app = _context.Render<EmulatorApp>();
+        app.WaitForAssertion(() => Assert.Contains("Ready when you are", app.Markup));
+        return app;
+    }
+
+    private static void Open(IRenderedComponent<EmulatorApp> app, byte[] rom)
+    {
+        app.FindComponents<InputFile>()[0].UploadFiles(InputFileContent.CreateFromBinary(rom, "game.bin"));
+    }
+
+    private static IElement CompiledCodeToggle(IRenderedComponent<EmulatorApp> app)
+    {
+        IElement label = app.FindAll("label.toggle-setting").Single(label => label.TextContent.Contains("Compile game code"));
+        IElement? input = label.QuerySelector("input");
+        Assert.NotNull(input);
+        return input;
+    }
+}

@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Runtime.InteropServices.JavaScript;
+using GeneralPlus.Devices.Profiles;
+using GeneralPlus.Interface;
+using GeneralPlus.Web.Interop;
+
+namespace GeneralPlus.Web.Emulation;
+
+/// <summary>
+/// The browser host: the emulator runs in a Web Worker with its own .NET
+/// runtime (WorkerEmulator), which wwwroot/js/page.js starts and talks to.
+/// </summary>
+internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
+{
+    public async Task<HostStart> StartAsync(IEmulatorEvents events, bool compiledCode)
+    {
+        PageCallbacks.Events = events;
+        (string Name, string Json)[] profiles;
+        DeviceProfileCatalog catalog;
+        try
+        {
+            profiles = await ProfileLoader.LoadAsync(http);
+            catalog = DeviceProfileCatalog.Load(profiles);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidDataException)
+        {
+            throw new EmulatorHostException("Device profiles could not be loaded: " + exception.Message, exception);
+        }
+        try
+        {
+            // The worker builds the same catalog from the same texts.
+            bool compiledCodeAvailable = await PageBridge.Start(IEmulatorHost.ScreenElementId,
+                profiles.Select(profile => profile.Name).ToArray(), profiles.Select(profile => profile.Json).ToArray(), compiledCode);
+            return new HostStart(catalog, compiledCodeAvailable);
+        }
+        catch (JSException exception)
+        {
+            throw new EmulatorHostException("The emulation worker could not start: " + exception.Message, exception);
+        }
+    }
+
+    public Task<string> OpenGameAsync(byte[] rom)
+    {
+        return Translate(PageBridge.OpenGame(rom));
+    }
+
+    public Task<string> ImportSaveAsync(byte[] container)
+    {
+        return Translate(PageBridge.ImportSave(container));
+    }
+
+    public async Task ExportSaveAsync()
+    {
+        try
+        {
+            await PageBridge.ExportSave();
+        }
+        catch (JSException exception)
+        {
+            throw new EmulatorHostException(exception.Message, exception);
+        }
+    }
+
+    public void SetInput(int input, bool down)
+    {
+        PageBridge.SetInput(input, down);
+    }
+
+    public void SetPaused(bool paused)
+    {
+        PageBridge.SetPaused(paused);
+    }
+
+    public void SetMuted(bool muted)
+    {
+        PageBridge.SetMuted(muted);
+    }
+
+    public void Save()
+    {
+        PageBridge.Save();
+    }
+
+    public void SetCompiledCode(bool enabled)
+    {
+        PageBridge.SetCompiledCode(enabled);
+    }
+
+    // The worker reports failures as errors with a message for the player.
+    private static async Task<string> Translate(Task<string> request)
+    {
+        try
+        {
+            return await request;
+        }
+        catch (JSException exception)
+        {
+            throw new EmulatorHostException(exception.Message, exception);
+        }
+    }
+}

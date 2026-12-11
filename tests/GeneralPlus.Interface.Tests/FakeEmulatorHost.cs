@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Devices.Profiles;
+
+namespace GeneralPlus.Interface.Tests;
+
+/// <summary>A host that records the interface's commands and answers as configured.</summary>
+internal sealed class FakeEmulatorHost : IEmulatorHost
+{
+    public IEmulatorEvents? Events { get; private set; }
+
+    public bool? StartedWithCompiledCode { get; private set; }
+
+    public bool CompiledCodeAvailable { get; set; } = true;
+
+    public string? StartFailure { get; set; }
+
+    public string? OpenFailure { get; set; }
+
+    public string? ExportFailure { get; set; }
+
+    public string OpenStatus { get; set; } = "Playing the game";
+
+    public byte[]? OpenedRom { get; private set; }
+
+    public byte[]? ImportedSave { get; private set; }
+
+    public List<(int Input, bool Down)> Inputs { get; } = [];
+
+    public List<bool> Paused { get; } = [];
+
+    public List<bool> Muted { get; } = [];
+
+    public List<bool> CompiledCode { get; } = [];
+
+    public int Saves { get; private set; }
+
+    public Task<HostStart> StartAsync(IEmulatorEvents events, bool compiledCode)
+    {
+        Events = events;
+        StartedWithCompiledCode = compiledCode;
+        if (StartFailure is not null)
+        {
+            throw new EmulatorHostException(StartFailure);
+        }
+        return Task.FromResult(new HostStart(Profiles.Catalog(), CompiledCodeAvailable));
+    }
+
+    public Task<string> OpenGameAsync(byte[] rom)
+    {
+        OpenedRom = rom;
+        return OpenFailure is null ? Task.FromResult(OpenStatus) : throw new EmulatorHostException(OpenFailure);
+    }
+
+    public Task<string> ImportSaveAsync(byte[] container)
+    {
+        ImportedSave = container;
+        return Task.FromResult("Save imported");
+    }
+
+    public Task ExportSaveAsync()
+    {
+        return ExportFailure is null ? Task.CompletedTask : throw new EmulatorHostException(ExportFailure);
+    }
+
+    public void SetInput(int input, bool down)
+    {
+        Inputs.Add((input, down));
+    }
+
+    public void SetPaused(bool paused)
+    {
+        Paused.Add(paused);
+    }
+
+    public void SetMuted(bool muted)
+    {
+        Muted.Add(muted);
+    }
+
+    public void Save()
+    {
+        Saves++;
+    }
+
+    public void SetCompiledCode(bool enabled)
+    {
+        CompiledCode.Add(enabled);
+    }
+}

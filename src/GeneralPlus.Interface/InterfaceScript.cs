@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using Microsoft.JSInterop;
+
+namespace GeneralPlus.Interface;
+
+/// <summary>
+/// The interface's page script (wwwroot/js/interface.js). A failing call
+/// leaves the interface usable: settings fall back to their defaults and
+/// fullscreen reports that it is unavailable.
+/// </summary>
+internal sealed class InterfaceScript(IJSRuntime js) : IAsyncDisposable
+{
+    private const string Path = "./_content/GeneralPlus.Interface/js/interface.js";
+    private IJSObjectReference? _module;
+
+    /// <summary>Loads the script and starts its page behaviour; false when the page could not load it.</summary>
+    public async Task<bool> StartAsync(DotNetObjectReference<InterfaceCallbacks> callbacks)
+    {
+        try
+        {
+            _module = await js.InvokeAsync<IJSObjectReference>("import", Path);
+            await _module.InvokeVoidAsync("start", callbacks);
+            return true;
+        }
+        catch (JSException)
+        {
+            return false;
+        }
+    }
+
+    public async Task<string?> LoadSettingAsync(string name)
+    {
+        try
+        {
+            return _module is null ? null : await _module.InvokeAsync<string?>("loadSetting", name);
+        }
+        catch (JSException)
+        {
+            return null;
+        }
+    }
+
+    public Task StoreSettingAsync(string name, string value)
+    {
+        return InvokeAsync("storeSetting", name, value);
+    }
+
+    public async Task<bool> FullscreenAvailableAsync()
+    {
+        try
+        {
+            return _module is not null && await _module.InvokeAsync<bool>("fullscreenAvailable");
+        }
+        catch (JSException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Enters or leaves fullscreen; false when the page refused.</summary>
+    public async Task<bool> ToggleFullscreenAsync()
+    {
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.InvokeVoidAsync("toggleFullscreen");
+            }
+            return true;
+        }
+        catch (JSException)
+        {
+            return false;
+        }
+    }
+
+    public Task SetJoystickRepeatAsync(bool enabled)
+    {
+        return InvokeAsync("setJoystickRepeat", enabled);
+    }
+
+    /// <summary>The open game's key codes, which the page keeps from scrolling or activating buttons.</summary>
+    public Task SetGameKeysAsync(string[] codes)
+    {
+        return InvokeAsync("setGameKeys", (object)codes);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null)
+        {
+            return;
+        }
+        try
+        {
+            await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is already gone.
+        }
+    }
+
+    private async Task InvokeAsync(string identifier, params object?[] arguments)
+    {
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.InvokeVoidAsync(identifier, arguments);
+            }
+        }
+        catch (JSException)
+        {
+            // Page behaviour only: the emulator is unaffected.
+        }
+    }
+}

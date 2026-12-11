@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+namespace GeneralPlus.Interface;
+
+/// <summary>
+/// Runs the emulator for the interface: the browser's emulation worker, or the
+/// emulator in an app's own process. The interface sends commands; the host
+/// reports back through <see cref="IEmulatorEvents"/>.
+/// </summary>
+/// <remarks>
+/// The game screen is the interface's <c>&lt;canvas id="screen"&gt;</c>
+/// element (<see cref="ScreenElementId"/>): a host draws into it or puts its
+/// own surface where it is. Failures a player should see are thrown as
+/// <see cref="EmulatorHostException"/>.
+/// </remarks>
+public interface IEmulatorHost
+{
+    /// <summary>The id of the interface's game screen element.</summary>
+    const string ScreenElementId = "screen";
+
+    /// <summary>Starts the emulator, reporting to <paramref name="events"/>.</summary>
+    /// <param name="events">Where the host reports status, faults and statistics.</param>
+    /// <param name="compiledCode">Whether to run game code compiled where the host can.</param>
+    Task<HostStart> StartAsync(IEmulatorEvents events, bool compiledCode);
+
+    /// <summary>Opens a game image, continuing its saved session; returns the status line.</summary>
+    Task<string> OpenGameAsync(byte[] rom);
+
+    /// <summary>Continues the open game from a save container; returns the status line.</summary>
+    Task<string> ImportSaveAsync(byte[] container);
+
+    /// <summary>Saves and hands the player the save container.</summary>
+    Task ExportSaveAsync();
+
+    /// <summary>Presses or releases an input (a <c>HandheldControls</c> slot, 0 to 7).</summary>
+    void SetInput(int input, bool down);
+
+    /// <summary>Pauses or resumes emulation.</summary>
+    void SetPaused(bool paused);
+
+    /// <summary>Silences or restores the sound.</summary>
+    void SetMuted(bool muted);
+
+    /// <summary>Saves the open game now.</summary>
+    void Save();
+
+    /// <summary>Turns compiled game code on or off, also while a game runs.</summary>
+    void SetCompiledCode(bool enabled);
+}

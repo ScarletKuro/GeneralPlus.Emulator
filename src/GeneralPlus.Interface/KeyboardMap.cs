@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Devices;
 
-namespace GeneralPlus.Web.Emulation;
+namespace GeneralPlus.Interface;
 
 /// <summary>
 /// Default keys by <c>KeyboardEvent.code</c>, matching the desktop's
@@ -41,6 +41,15 @@ internal static class KeyboardMap
             }
         }
         return null;
+    }
+
+    /// <summary>
+    /// The key codes the game uses besides Space and M, so the page can keep
+    /// them from scrolling or activating buttons without asking .NET.
+    /// </summary>
+    public static string[] GameKeys(HandheldControls controls)
+    {
+        return [.. Directions.Keys.Concat(Buttons.Keys).Where(code => InputFor(code, controls) >= 0)];
     }
 
     /// <summary>The HandheldControls input index of a key, or -1.</summary>

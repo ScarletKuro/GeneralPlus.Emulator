@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+namespace GeneralPlus.Interface;
+
+/// <summary>What an emulator host reports to the interface, from any thread.</summary>
+public interface IEmulatorEvents
+{
+    /// <summary>A status line, such as the open game's name or a save result.</summary>
+    void OnStatus(string text);
+
+    /// <summary>Emulation stopped with a fault.</summary>
+    void OnStopped(string reason);
+
+    /// <summary>The last second's frame rate, frame times and garbage-collection figures.</summary>
+    void OnStats(EmulatorStats stats);
+}

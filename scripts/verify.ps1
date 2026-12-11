@@ -22,6 +22,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Core unit tests failed.' }
     & dotnet test --project tests/GeneralPlus.Compilation.Tests/GeneralPlus.Compilation.Tests.csproj --configuration Release --no-build --artifacts-path $artifacts --report-trx --results-directory (Join-Path $artifacts 'compilation-tests')
     if ($LASTEXITCODE -ne 0) { throw 'Compilation unit tests failed.' }
+    & dotnet test --project tests/GeneralPlus.Interface.Tests/GeneralPlus.Interface.Tests.csproj --configuration Release --no-build --artifacts-path $artifacts --report-trx --results-directory (Join-Path $artifacts 'interface-tests')
+    if ($LASTEXITCODE -ne 0) { throw 'Interface tests failed.' }
     & dotnet test --project tests/GeneralPlus.Diagnostics.Tests/GeneralPlus.Diagnostics.Tests.csproj --configuration Release --no-build --artifacts-path $artifacts --report-trx --results-directory (Join-Path $artifacts 'diagnostics-tests')
     if ($LASTEXITCODE -ne 0) { throw 'Diagnostics and tool tests failed.' }
     & dotnet (Join-Path $artifacts 'bin/GeneralPlus.Tests/release/GeneralPlus.Tests.dll')

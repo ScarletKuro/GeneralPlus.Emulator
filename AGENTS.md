@@ -21,7 +21,7 @@
 
 ## Web frontend
 
-- Emulation runs in a Web Worker with its own .NET runtime (`WorkerEmulator`, `wwwroot/js/worker.js`); the page (`App.razor`, `EmulatorClient`, `page.js`) shows the interface and exchanges messages with it. Keep machine access out of page code.
+- The interface is shared (`GeneralPlus.Interface`: `EmulatorApp`, `EmulatorClient`, `interface.js`) and talks to the emulator only through `IEmulatorHost` and `IEmulatorEvents`; keep host specifics out of it. In the browser, emulation runs in a Web Worker with its own .NET runtime (`WorkerEmulator`, `wwwroot/js/worker.js`), connected by `WebEmulatorHost` and `page.js`. Keep machine access out of page code.
 
 ## Repository layout
 

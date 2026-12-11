@@ -15,7 +15,8 @@ flowchart BT
     compilation["GeneralPlus.Compilation<br/>block translator"]
     wasm["GeneralPlus.Compilation.Wasm"]
     il["GeneralPlus.Compilation.IL"]
-    web["GeneralPlus.Web<br/>browser app"]
+    ui["GeneralPlus.Interface<br/>shared Razor interface"]
+    web["GeneralPlus.Web<br/>browser host"]
     desktop["GeneralPlus.Desktop<br/>Windows app"]
     tools["tool/*<br/>Replay, Debug, RuntimeBench, CompilationCheck, ..."]
     devices --> core
@@ -23,6 +24,8 @@ flowchart BT
     compilation --> core
     wasm --> compilation
     il --> compilation
+    ui --> devices
+    web --> ui
     web --> wasm
     web --> devices
     desktop --> diagnostics
@@ -40,7 +43,8 @@ compilation checks use the backends directly (dashed).
 | `GeneralPlus.Devices` | Device profiles (`profiles/*.json`): display, flash, board straps, which GPIO pins, ADC channels and sensors buttons and controls drive. Turns logical inputs into hardware signals. | How a host reads its keyboard or touch screen. |
 | `GeneralPlus.Diagnostics` | Read-only sessions for tools, per-second traces, input scenarios, the debugger and disassembler. | Any frontend. |
 | `GeneralPlus.Compilation`, `.Wasm`, `.IL` | Compiling hot guest code: one translator, two backends ([Recompiler](RECOMPILER.md)). | Core internals: they use the public contract only. |
-| `GeneralPlus.Web` | The browser app: page interface and emulation worker. | Machine details beyond the session API. |
+| `GeneralPlus.Interface` | The player-facing interface as a Razor class library: `EmulatorApp`, touch controls, options, styles and the page script for input (`interface.js`). It sends commands through `IEmulatorHost` and shows what `IEmulatorEvents` reports. | The machine and where it runs. |
+| `GeneralPlus.Web` | The browser host: the emulation worker and its audio, behind `IEmulatorHost` (`WebEmulatorHost`, `page.js`). | Interface layout; it uses the shared one. |
 | `GeneralPlus.Desktop` | The Windows app (WinForms): window, input devices, audio output, recording. | Code generation; it interprets. |
 | `tool/*` | Command-line utilities for development: replays, debugging, benchmarks, compilation checks, save migration. | |
 | `tests/*`, `GeneralPlus.Benchmarks` | Tests per project; BenchmarkDotNet micro-benchmarks. | |
@@ -100,12 +104,16 @@ state; restoring one continues exactly where it was taken.
 
 ## Frontends
 
-- **Browser** (`GeneralPlus.Web`, Blazor WebAssembly): the emulation runs in a
-  Web Worker with its own .NET runtime (`WorkerEmulator`, `wwwroot/js/worker.js`),
-  which paces frames, applies input, draws to its canvas, feeds an audio
-  worklet and saves periodically. The page (`App.razor`, `EmulatorClient`,
-  `page.js`) shows the interface and exchanges messages with the worker; it
-  never touches the machine. Guest code is compiled to WebAssembly.
+- **Interface** (`GeneralPlus.Interface`): one Razor interface for every host
+  that shows a web page. `EmulatorApp` and `EmulatorClient` hold what the
+  player sees and send commands to an `IEmulatorHost`; `interface.js` handles
+  keyboard and touch input, the joystick, menus and settings in the page.
+- **Browser** (`GeneralPlus.Web`, Blazor WebAssembly): the host runs the
+  emulation in a Web Worker with its own .NET runtime (`WorkerEmulator`,
+  `wwwroot/js/worker.js`), which paces frames, applies input, draws to its
+  canvas, feeds an audio worklet and saves periodically. `WebEmulatorHost` and
+  `page.js` connect the interface to the worker; the page never touches the
+  machine. Guest code is compiled to WebAssembly.
 - **Desktop** (`GeneralPlus.Desktop`): a WinForms window with an emulation and
   audio thread (`EmulationLoop`), keyboard bindings, and input devices for the
   profiles' controls (finger pad, motion, sword, rotary, microphone), plus input

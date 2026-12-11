@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup Label="Build">
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Scarlet.Tailwind">
+    <TailwindRuntimeDownload>true</TailwindRuntimeDownload>
+    <TailwindVersionDownload>4.3.3</TailwindVersionDownload>
+    <TailwindRuntimeDirectory>$(MSBuildProjectDirectory)/../../artifacts/tailwind</TailwindRuntimeDirectory>
+  </PropertyGroup>
+
+  <ItemGroup Label="Package references">
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
+    <PackageReference Include="Scarlet.Tailwind.MSBuild" Version="1.1.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup Label="Tailwind styles">
+    <TailwindBeforeStaticWebAssets Include="Styles/app.css">
+      <OutputPath>wwwroot/css/app.css</OutputPath>
+      <Map Condition="'$(Configuration)' == 'Debug'">%(OutputPath).map</Map>
+    </TailwindBeforeStaticWebAssets>
+    <Watch Include="Styles/**/*.css;**/*.razor;**/*.razor.cs;wwwroot/**/*.js" />
+  </ItemGroup>
+
+  <ItemGroup Label="Internals visibility">
+    <InternalsVisibleTo Include="GeneralPlus.Interface.Tests" />
+  </ItemGroup>
+
+  <ItemGroup Label="Project references">
+    <ProjectReference Include="../GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
+  </ItemGroup>
+
+</Project>
