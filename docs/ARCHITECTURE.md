@@ -1,0 +1,136 @@
+# Architecture
+
+A map of the emulator: which project owns what, how a frame runs, and where
+the details are documented. It describes boundaries and data flow, which change
+rarely; lists, measurements and status belong in the topic documents linked at
+the end.
+
+## Projects
+
+```mermaid
+flowchart BT
+    core["GeneralPlus.Core<br/>machine, CPU, bus, peripherals,<br/>video, audio, saves"]
+    devices["GeneralPlus.Devices<br/>device profiles, input wiring"]
+    diagnostics["GeneralPlus.Diagnostics<br/>sessions, traces, scenarios,<br/>debugger, disassembler"]
+    compilation["GeneralPlus.Compilation<br/>block translator"]
+    wasm["GeneralPlus.Compilation.Wasm"]
+    il["GeneralPlus.Compilation.IL"]
+    web["GeneralPlus.Web<br/>browser app"]
+    desktop["GeneralPlus.Desktop<br/>Windows app"]
+    tools["tool/*<br/>Replay, Debug, RuntimeBench, CompilationCheck, ..."]
+    devices --> core
+    diagnostics --> devices
+    compilation --> core
+    wasm --> compilation
+    il --> compilation
+    web --> wasm
+    web --> devices
+    desktop --> diagnostics
+    tools --> diagnostics
+    tools -.-> wasm
+    tools -.-> il
+```
+
+Arrows are project references. Tools reference what they exercise; the
+compilation checks use the backends directly (dashed).
+
+| Project | Owns | Does not know |
+| --- | --- | --- |
+| `GeneralPlus.Core` | The GPL951xx machine: CPU, memory bus, registers and peripherals, video rendering, sound, SPI flash, RTC, checkpoints and the save container. The compiler contract (`Cpu/Compilation/`). | Games, device boards, frontends, code formats. |
+| `GeneralPlus.Devices` | Device profiles (`profiles/*.json`): display, flash, board straps, which GPIO pins, ADC channels and sensors buttons and controls drive. Turns logical inputs into hardware signals. | How a host reads its keyboard or touch screen. |
+| `GeneralPlus.Diagnostics` | Read-only sessions for tools, per-second traces, input scenarios, the debugger and disassembler. | Any frontend. |
+| `GeneralPlus.Compilation`, `.Wasm`, `.IL` | Compiling hot guest code: one translator, two backends ([Recompiler](RECOMPILER.md)). | Core internals: they use the public contract only. |
+| `GeneralPlus.Web` | The browser app: page interface and emulation worker. | Machine details beyond the session API. |
+| `GeneralPlus.Desktop` | The Windows app (WinForms): window, input devices, audio output, recording. | Code generation; it interprets. |
+| `tool/*` | Command-line utilities for development: replays, debugging, benchmarks, compilation checks, save migration. | |
+| `tests/*`, `GeneralPlus.Benchmarks` | Tests per project; BenchmarkDotNet micro-benchmarks. | |
+
+Core references nothing in the solution. Everything game- or board-specific
+lives in profiles and is handed to Core as generic hardware signals, so Core
+code never names a game.
+
+## The machine
+
+`Gpl951xx` integrates the system on chip. Its parts:
+
+- **CPU** (`UnspCpu`): u'nSP instructions with the documented timing model
+  (pipeline hazards and stalls). It interprets single instructions or decoded
+  blocks, skips provably repeating wait loops (loop fast-forward) and, with a
+  compiler set, runs compiled blocks. All three give identical results.
+- **Memory bus** (`MemoryBus`): word-addressed RAM, the boot ROM window, banked
+  video windows, flash through the SPI controller, and the hardware registers,
+  declared in a `RegisterMap` with their handlers and timing properties.
+- **Peripherals**: timers and timebases, interrupts, DMA, GPIO, ADC, DAC, the
+  SPG sound processor, RTC, SPI flash, the I80 LCD controller, motion sensor and
+  microphone input.
+- **Video** (`VideoRenderer`): tile layers and sprites into an RGBA frame
+  buffer, or the external LCD controller's frame buffer.
+- **Scheduler**: peripherals change state only at discrete edges (timer
+  expiries, sample clocks, display blanking, RTC). The CPU runs until the next
+  edge, and machine time is brought up to date before every peripheral
+  register access, so firmware sees exact timing without peripherals ticking
+  every cycle.
+
+### How a frame runs
+
+```mermaid
+flowchart TD
+    host["Host frame tick<br/>(web worker, desktop thread, tool)"] --> input["Apply inputs:<br/>profile wiring to GPIO, ADC, sensors"]
+    input --> run["Gpl951xx.RunFrame"]
+    run --> cpu["CPU runs until the next edge:<br/>blocks, compiled code, loop fast-forward"]
+    cpu --> edge["Edge: timers, interrupts, audio samples,<br/>display blanking, DMA"]
+    edge -- "frame not done" --> cpu
+    edge -- "frame boundary" --> out["Frame complete:<br/>pixels, audio samples"]
+    out --> present["Host presents video, queues audio,<br/>saves periodically"]
+```
+
+A machine also runs instruction by instruction (`StepInstruction`), which
+tests and the debugger use as the reference: every faster path must leave
+exactly the state stepping does.
+
+### Startup and saves
+
+A machine boots either through a supplied vendor boot ROM
+(`BootMode.ReferenceRom`) or by entering the flash image's startup code
+directly (`BootMode.Independent`), so no vendor code is required. A session
+(`PersistentSession`) keeps the game's flash changes, the RTC and optionally a
+resume checkpoint in the save container ([Save format](SAVE_FORMAT.md)). A
+checkpoint (`CreateCheckpoint`, `TryRestoreCheckpoint`) is the complete machine
+state; restoring one continues exactly where it was taken.
+
+## Frontends
+
+- **Browser** (`GeneralPlus.Web`, Blazor WebAssembly): the emulation runs in a
+  Web Worker with its own .NET runtime (`WorkerEmulator`, `wwwroot/js/worker.js`),
+  which paces frames, applies input, draws to its canvas, feeds an audio
+  worklet and saves periodically. The page (`App.razor`, `EmulatorClient`,
+  `page.js`) shows the interface and exchanges messages with the worker; it
+  never touches the machine. Guest code is compiled to WebAssembly.
+- **Desktop** (`GeneralPlus.Desktop`): a WinForms window with an emulation and
+  audio thread (`EmulationLoop`), keyboard bindings, and input devices for the
+  profiles' controls (finger pad, motion, sword, rotary, microphone), plus input
+  recording for scenarios.
+
+Both load the same profiles and drive the same machine API.
+
+## Exactness and verification
+
+Emulation must be deterministic and bit-exact across execution paths
+(stepping, blocks, loop fast-forward, compiled code) and runtimes (desktop JIT,
+Native AOT, WebAssembly). Per-second traces of every game (machine state, audio,
+instruction counts) are compared against a baseline after each core change,
+compiled code is compared against interpreted execution, and checkpoints must
+restore to identical continuation. [Development tools](DEVELOPMENT_TOOLS.md)
+describes the scripts and tools that check this, and the performance workflow.
+
+## Further reading
+
+| Topic | Document |
+| --- | --- |
+| Device profiles and input bindings | [INPUT_PROFILES.md](INPUT_PROFILES.md) |
+| What the hardware model rests on, and what is not established | [HARDWARE_STATUS.md](HARDWARE_STATUS.md) |
+| Provenance of reference-derived code, and deliberate differences | [REFERENCE_AUDIT.md](REFERENCE_AUDIT.md) |
+| Compiling guest code (WebAssembly and IL) | [RECOMPILER.md](RECOMPILER.md) |
+| Save container | [SAVE_FORMAT.md](SAVE_FORMAT.md) |
+| Which games run, and how well | [COMPATIBILITY.md](COMPATIBILITY.md) |
+| Tools, verification and performance work | [DEVELOPMENT_TOOLS.md](DEVELOPMENT_TOOLS.md) |

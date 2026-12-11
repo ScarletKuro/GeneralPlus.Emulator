@@ -30,6 +30,7 @@
 - Code generation for guest code belongs in `GeneralPlus.Compilation.*` projects, which reference Core; Core never references them. They reach Core only through its public compiler contract (`src/GeneralPlus.Core/Cpu/Compilation/`). Do not add `InternalsVisibleTo` from Core to production projects; extend the contract deliberately when a compiler needs more.
 - Standalone command-line utilities belong under `tool/`.
 - Build and repository-maintenance scripts belong under `scripts/`; implementation documentation belongs under `docs/`.
+- Update `docs/ARCHITECTURE.md` when adding, removing or renaming a project, or when moving a boundary between subsystems; keep lists, measurements and status in the topic documents.
 - Declare needed build settings directly in each `.csproj`; omit redundant SDK defaults. Do not add `Directory.Build.props` or `Directory.Build.targets`.
 - Group `.csproj` settings in labelled groups as the existing projects do (`Build`, `Documentation`, `Native AOT`, `Project references`, `Content files`). Libraries and tools that read or write JSON set `IsAotCompatible` with `VerifyReferenceAotCompatibility` (which also implies `IsTrimmable`).
 - Serialize JSON only through source-generated `JsonSerializerContext` metadata and named record types: no anonymous objects and no reflection-based `JsonSerializer` overloads. With `IsAotCompatible`, the trim and AOT analyzers turn such calls into build errors under `--warnaserror`.
