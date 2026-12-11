@@ -1,29 +1,31 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/GeneralPlus.Core/GeneralPlus.Core.csproj" />
-    <Project Path="src/GeneralPlus.Compilation/GeneralPlus.Compilation.csproj" />
-    <Project Path="src/GeneralPlus.Compilation.Wasm/GeneralPlus.Compilation.Wasm.csproj" />
-    <Project Path="src/GeneralPlus.Compilation.IL/GeneralPlus.Compilation.IL.csproj" />
-    <Project Path="src/GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
-    <Project Path="src/GeneralPlus.Diagnostics/GeneralPlus.Diagnostics.csproj" />
-    <Project Path="src/GeneralPlus.Benchmarks/GeneralPlus.Benchmarks.csproj" />
+  <Folder Name="/frontend/">
     <Project Path="src/GeneralPlus.Desktop/GeneralPlus.Desktop.csproj" />
     <Project Path="src/GeneralPlus.Web/GeneralPlus.Web.csproj" />
   </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/GeneralPlus.Benchmarks/GeneralPlus.Benchmarks.csproj" />
+    <Project Path="src/GeneralPlus.Compilation.IL/GeneralPlus.Compilation.IL.csproj" />
+    <Project Path="src/GeneralPlus.Compilation.Wasm/GeneralPlus.Compilation.Wasm.csproj" />
+    <Project Path="src/GeneralPlus.Compilation/GeneralPlus.Compilation.csproj" />
+    <Project Path="src/GeneralPlus.Core/GeneralPlus.Core.csproj" />
+    <Project Path="src/GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
+    <Project Path="src/GeneralPlus.Diagnostics/GeneralPlus.Diagnostics.csproj" />
+  </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj" />
     <Project Path="tests/GeneralPlus.Compilation.Tests/GeneralPlus.Compilation.Tests.csproj" />
+    <Project Path="tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj" />
+    <Project Path="tests/GeneralPlus.Desktop.Tests/GeneralPlus.Desktop.Tests.csproj" />
     <Project Path="tests/GeneralPlus.Diagnostics.Tests/GeneralPlus.Diagnostics.Tests.csproj" />
     <Project Path="tests/GeneralPlus.Tests/GeneralPlus.Tests.csproj" />
-    <Project Path="tests/GeneralPlus.Desktop.Tests/GeneralPlus.Desktop.Tests.csproj" />
   </Folder>
   <Folder Name="/tool/">
-    <Project Path="tool/GeneralPlus.SaveMigration/GeneralPlus.SaveMigration.csproj" />
-    <Project Path="tool/GeneralPlus.CompilationCheck/GeneralPlus.CompilationCheck.csproj" />
     <Project Path="tool/GeneralPlus.CompilationCheck.IL/GeneralPlus.CompilationCheck.IL.csproj" />
+    <Project Path="tool/GeneralPlus.CompilationCheck/GeneralPlus.CompilationCheck.csproj" />
     <Project Path="tool/GeneralPlus.Debug/GeneralPlus.Debug.csproj" />
     <Project Path="tool/GeneralPlus.Replay/GeneralPlus.Replay.csproj" />
-    <Project Path="tool/GeneralPlus.RuntimeBench/GeneralPlus.RuntimeBench.csproj" />
     <Project Path="tool/GeneralPlus.RuntimeBench.Wasm/GeneralPlus.RuntimeBench.Wasm.csproj" />
+    <Project Path="tool/GeneralPlus.RuntimeBench/GeneralPlus.RuntimeBench.csproj" />
+    <Project Path="tool/GeneralPlus.SaveMigration/GeneralPlus.SaveMigration.csproj" />
   </Folder>
 </Solution>
