@@ -7,7 +7,7 @@ namespace GeneralPlus.Compilation.Wasm;
 
 /// <summary>
 /// Compiles blocks to WebAssembly modules with the shared <see cref="BlockTranslator"/>
-/// (docs/WASM_RECOMPILER.md); a platform supplies how modules are installed and run.
+/// (docs/RECOMPILER.md); a platform supplies how modules are installed and run.
 /// </summary>
 /// <remarks>
 /// Generated modules import the host's memory as <c>env.memory</c> and export

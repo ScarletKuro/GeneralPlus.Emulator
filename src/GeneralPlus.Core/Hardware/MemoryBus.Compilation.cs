@@ -6,7 +6,7 @@ namespace GeneralPlus.Core.Hardware;
 
 /// <summary>
 /// What compiled code may do with each hardware register itself, derived from
-/// the register map's declarations (docs/WASM_RECOMPILER.md).
+/// the register map's declarations (docs/RECOMPILER.md).
 /// </summary>
 public sealed partial class MemoryBus
 {

@@ -43,6 +43,6 @@ working tree. See `docs/DEVELOPMENT_TOOLS.md` for that script and for inspecting
 the generated code.
 
 The WebAssembly build can also run guest code compiled to WebAssembly
-(`docs/WASM_RECOMPILER.md`). `--compiled` times compiled execution and prints how
+(`docs/RECOMPILER.md`). `--compiled` times compiled execution and prints how
 many blocks compiled. Checking compiled against interpreted execution is
 `tool/GeneralPlus.CompilationCheck`'s job.

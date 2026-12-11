@@ -352,6 +352,14 @@ What to look for:
   cannot trap on a null address, so Mono tests references it cannot prove
   non-null, including references reloaded from fields. State reached from `this`
   needs fewer checks than state reached through other objects.
+- **Dynamic PGO** (desktop JIT only). A change that saves work can still make
+  one game slower under the JIT, because the profile it gathers leads to a
+  worse-optimized hot loop. Rerun with `DOTNET_TieredPGO=0`: if the
+  difference disappears, it is PGO, not the change. Known cases: one game runs
+  4-5% slower with the event-edge block executor active, another 9-36% slower
+  with loop recording through decoded blocks, though it records little; both
+  are neutral without PGO and under Native AOT and WebAssembly. Which JIT
+  decision causes them is not known.
 
 ## Verification
 

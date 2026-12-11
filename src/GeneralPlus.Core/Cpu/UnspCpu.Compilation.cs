@@ -6,7 +6,7 @@ using GeneralPlus.Core.Cpu.Compilation;
 namespace GeneralPlus.Core.Cpu;
 
 /// <summary>
-/// Compiled execution (docs/WASM_RECOMPILER.md): with a block compiler,
+/// Compiled execution (docs/RECOMPILER.md): with a block compiler,
 /// blocks that run often are compiled to host code and run instead of the
 /// block executor, with the same semantics. Without a compiler nothing here
 /// runs.

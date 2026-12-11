@@ -10,7 +10,7 @@ namespace GeneralPlus.Compilation.IL;
 
 /// <summary>
 /// Compiles blocks to IL with the shared <see cref="BlockTranslator"/>, which
-/// the JIT turns into native code (docs/WASM_RECOMPILER.md). Only where code
+/// the JIT turns into native code (docs/RECOMPILER.md). Only where code
 /// is JIT-compiled: desktop and Android CoreCLR, not Native AOT or WebAssembly.
 /// </summary>
 /// <remarks>

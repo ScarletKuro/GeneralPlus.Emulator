@@ -18,8 +18,11 @@ internal static class RegressionPrograms
     private static readonly (string Name, ushort[] Program, bool CheckCallSr)[] Programs =
     [
         // Observe SR at a bus write inside the callee, before RETF, loop
-        // recording or EndExecution could hide bits above 15. A frame-end
-        // checkpoint alone cannot detect an incorrect control-transfer mask.
+        // recording or EndExecution could hide bits above 15: EndExecution
+        // synchronizes PC and SR through the interpreter's mask, so a
+        // frame-end checkpoint alone cannot see them. Covers calls after a DS
+        // step; an unmasked generated DS step passes here, as the call itself
+        // clears the upper bits (the program below catches that).
         ("segment carry before a call", [
             0x9109, 0x2000, // sp = 0x2000
             0x9909, 0x0300, // r4 = 0x300
@@ -130,7 +133,10 @@ internal static class RegressionPrograms
             0xee52,                 // jmp loop
         ], false),
         // A DS wrap before each form the interpreter runs through a
-        // register-mode handler: SR stays 16 bits, observed at each marker write.
+        // register-mode handler: SR stays 16 bits, observed at each marker
+        // write (observing the bus makes the write exit while the block stays
+        // compiled). Without the 16-bit mask on the generated DS step it
+        // fails at frame 12: compiled 0x10000, interpreted 0.
         ("status upper bits after register-mode forms", [
             0x9109, 0x2000,         // sp = 0x2000
             0xfe3f,                 // loop: ds = 63

@@ -3,7 +3,7 @@ namespace GeneralPlus.Core.Cpu;
 
 /// <summary>
 /// How compiled code may access a hardware register without returning to C#,
-/// from the register's declarations (docs/WASM_RECOMPILER.md).
+/// from the register's declarations (docs/RECOMPILER.md).
 /// </summary>
 [Flags]
 public enum CompiledRegisterAccess

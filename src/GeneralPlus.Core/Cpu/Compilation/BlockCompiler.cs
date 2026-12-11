@@ -2,7 +2,7 @@
 namespace GeneralPlus.Core.Cpu.Compilation;
 
 /// <summary>
-/// Compiles decoded blocks to host code and runs it (docs/WASM_RECOMPILER.md).
+/// Compiles decoded blocks to host code and runs it (docs/RECOMPILER.md).
 /// Core knows no code format: implementations live in their own projects, and
 /// without one the CPU interprets everything.
 /// </summary>

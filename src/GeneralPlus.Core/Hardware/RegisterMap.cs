@@ -67,7 +67,7 @@ public sealed partial class RegisterMap
     /// Attach a writer whose effect may run after compiled code returns: it
     /// must depend only on its old and new value and the word of
     /// <paramref name="capture"/>, and change nothing the CPU can read
-    /// (docs/WASM_RECOMPILER.md). The interpreter still runs it at once.
+    /// (docs/RECOMPILER.md). The interpreter still runs it at once.
     /// </summary>
     /// <param name="address">Register word address.</param>
     /// <param name="capture">Register whose word the effect reads, captured when the word is written.</param>

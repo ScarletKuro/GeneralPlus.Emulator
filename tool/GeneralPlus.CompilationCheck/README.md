@@ -1,9 +1,11 @@
 # Compilation check
 
-Checks the WebAssembly the recompiler generates (`docs/WASM_RECOMPILER.md`)
-against the interpreter. Desktop tests cannot run generated code, so this runs
-under Node.js as WebAssembly AOT, with the web app's optimization settings and
-the browser's block compiler.
+Checks the code the recompiler generates (`docs/RECOMPILER.md`)
+against the interpreter. This project runs under Node.js as WebAssembly AOT,
+with the web app's optimization settings and the browser's block compiler;
+`tool/GeneralPlus.CompilationCheck.IL` runs the same checks (its sources are
+linked from here, only `CheckHost` differs) against the IL compiler on the
+desktop JIT.
 
 Usually run through the script, which publishes once (a few minutes) and runs
 the regression programs, random programs from hostile register values (whose

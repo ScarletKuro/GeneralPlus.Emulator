@@ -6,7 +6,7 @@ using GeneralPlus.Core.Cpu.Compilation;
 namespace GeneralPlus.Core.Cpu;
 
 /// <summary>
-/// Chaining (docs/WASM_RECOMPILER.md): compiled blocks by number and by start
+/// Chaining (docs/RECOMPILER.md): compiled blocks by number and by start
 /// address, so generated code continues into the next compiled block itself
 /// where the run loop would only have started it, and C# learns from the
 /// block number where a chain ended.

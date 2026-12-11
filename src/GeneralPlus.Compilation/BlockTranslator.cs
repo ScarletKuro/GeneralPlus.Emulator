@@ -8,7 +8,7 @@ namespace GeneralPlus.Compilation;
 
 /// <summary>
 /// Translates a decoded block into one generated function with the block
-/// executor's semantics (docs/WASM_RECOMPILER.md), written through a
+/// executor's semantics (docs/RECOMPILER.md), written through a
 /// backend's <see cref="CodeEmitter"/>.
 /// </summary>
 /// <remarks>

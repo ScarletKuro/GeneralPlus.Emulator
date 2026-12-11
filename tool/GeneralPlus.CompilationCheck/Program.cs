@@ -3,7 +3,7 @@ using GeneralPlus.CompilationCheck;
 using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.Hardware;
 
-// Checks generated code against the interpreter (docs/WASM_RECOMPILER.md):
+// Checks generated code against the interpreter (docs/RECOMPILER.md):
 // the regression programs and random programs from hostile states, or one
 // game run compiled and interpreted side by side. The host decides the
 // compiler (CheckHost): the browser's under Node.js, or the IL compiler
