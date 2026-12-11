@@ -34,7 +34,7 @@ internal sealed class AndroidEmulatorHost : IEmulatorHost
     private readonly object _gate = new();
     private readonly Queue<Action> _commands = new();
     private readonly AutoResetEvent _wake = new(false);
-    private IEmulatorEvents? _events;
+    private volatile IEmulatorEvents? _events;
     private DeviceProfileCatalog? _catalog;
     private ILBlockCompiler? _compiler;
     private int _inputs;
@@ -46,6 +46,9 @@ internal sealed class AndroidEmulatorHost : IEmulatorHost
     private bool _muted;
     private bool _stopped;
     private bool _background;
+    private long _backgroundSince;
+    private double _awayRemainder;
+    private Thread? _thread;
     private int _appliedInputs;
     private int _framesSinceSave;
     private AudioTrack? _audio;
@@ -68,6 +71,13 @@ internal sealed class AndroidEmulatorHost : IEmulatorHost
     public Task<HostStart> StartAsync(IEmulatorEvents events, bool compiledCode)
     {
         _events = events;
+        if (_thread is not null)
+        {
+            // The interface was created again (the activity was recreated): the
+            // emulation thread keeps running and reports to the new interface.
+            SetCompiledCode(compiledCode);
+            return Task.FromResult(new HostStart(Catalog(), _compiler is not null));
+        }
         try
         {
             Directory.CreateDirectory(_saveDirectory);
@@ -79,13 +89,13 @@ internal sealed class AndroidEmulatorHost : IEmulatorHost
         }
         _compiler = ILBlockCompiler.Create();
         _compiledCode = compiledCode;
-        var thread = new Thread(Run, 16 * 1024 * 1024)
+        _thread = new Thread(Run, 16 * 1024 * 1024)
         {
             IsBackground = true,
             Name = "Emulation",
             Priority = System.Threading.ThreadPriority.AboveNormal,
         };
-        thread.Start();
+        _thread.Start();
         return Task.FromResult(new HostStart(_catalog, _compiler is not null));
     }
 
@@ -94,7 +104,7 @@ internal sealed class AndroidEmulatorHost : IEmulatorHost
         return RunAsync(() =>
         {
             SaveSession();
-            Attach(AndroidSession.Open(_saveDirectory, rom, Catalog()));
+            Attach(OpenSession(rom, null));
             return _session!.StartStatus();
         });
     }
@@ -105,7 +115,7 @@ internal sealed class AndroidEmulatorHost : IEmulatorHost
         {
             byte[] rom = _session?.Rom ?? throw new EmulatorHostException("Open the game the save belongs to first.");
             // Not saved first: that would only be overwritten.
-            Attach(AndroidSession.Open(_saveDirectory, rom, Catalog(), container));
+            Attach(OpenSession(rom, container));
             return "Imported the save. " + _session!.StartStatus();
         });
     }
@@ -175,6 +185,7 @@ internal sealed class AndroidEmulatorHost : IEmulatorHost
         Post(() =>
         {
             _background = true;
+            _backgroundSince = Stopwatch.GetTimestamp();
             SaveSession();
         });
     }
@@ -182,10 +193,38 @@ internal sealed class AndroidEmulatorHost : IEmulatorHost
     /// <summary>The app is on screen again.</summary>
     public void LeaveBackground()
     {
-        Post(() => _background = false);
+        Post(() =>
+        {
+            if (!_background)
+            {
+                return;
+            }
+            _background = false;
+            // The device kept time while the app was away, as on reopening a save.
+            double away = Stopwatch.GetElapsedTime(_backgroundSince).TotalSeconds + _awayRemainder;
+            ulong seconds = (ulong)away;
+            _awayRemainder = away - seconds;
+            if (_session is not null && seconds > 0)
+            {
+                _session.Machine.AdvanceRtcSeconds(seconds);
+            }
+        });
     }
 
     private ILBlockCompiler? ActiveCompiler => _compiledCode ? _compiler : null;
+
+    /// <summary>Opens a game, reporting a file that is not one (or a save that does not fit) to the interface.</summary>
+    private AndroidSession OpenSession(byte[] rom, byte[]? importedSave)
+    {
+        try
+        {
+            return AndroidSession.Open(_saveDirectory, rom, Catalog(), importedSave);
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            throw new EmulatorHostException(exception.Message, exception);
+        }
+    }
 
     private DeviceProfileCatalog Catalog()
     {
