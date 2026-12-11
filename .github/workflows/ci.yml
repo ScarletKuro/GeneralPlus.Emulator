@@ -56,7 +56,7 @@ jobs:
         run: ./scripts/verify.ps1
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results-${{ matrix.os }}
           path: artifacts/*-tests/**/*.trx
@@ -73,7 +73,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.x'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
       - name: Cache NuGet packages
@@ -101,7 +101,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.x'
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: microsoft
           java-version: '21'
@@ -117,7 +117,7 @@ jobs:
       - name: Build
         run: dotnet build src/GeneralPlus.Mobile/GeneralPlus.Mobile.csproj -c Release --warnaserror
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: generalplus-android
           path: src/GeneralPlus.Mobile/bin/Release/net11.0-android/*-Signed.apk
