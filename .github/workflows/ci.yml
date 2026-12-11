@@ -1,0 +1,77 @@
+name: CI
+
+# Everything that needs no game images, BIOS or firmware: the gate
+# scripts/verify.ps1 runs locally (unit, interface and regression tests;
+# desktop checks on Windows), and generated code against the interpreter.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: 1
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: ci-nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: ci-nuget-${{ runner.os }}-
+      # The solution includes the WebAssembly projects.
+      - name: Install wasm-tools workload
+        run: dotnet workload install wasm-tools
+      - name: Verify
+        shell: pwsh
+        run: ./scripts/verify.ps1
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.os }}
+          path: artifacts/*-tests/**/*.trx
+          if-no-files-found: warn
+
+  compiled-code:
+    name: Compiled code
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: ci-nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: ci-nuget-${{ runner.os }}-
+      - name: Install wasm-tools workload
+        run: dotnet workload install wasm-tools
+      # Regression and random programs from the boot ROM area, under the
+      # WebAssembly (Node.js) and IL (JIT) backends; no game images.
+      - name: Check generated code
+        shell: pwsh
+        run: ./scripts/check-compiled.ps1

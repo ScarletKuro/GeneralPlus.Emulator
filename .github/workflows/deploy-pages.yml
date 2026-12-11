@@ -70,8 +70,9 @@ jobs:
             rm -f "artifacts/web/wwwroot/$f.br" "artifacts/web/wwwroot/$f.gz"
           done
           cp .nojekyll artifacts/web/wwwroot/.nojekyll
-          for f in index.html 404.html robots.txt favicon.svg css/app.css \
-              js/page.js js/joystick.js js/worker.js js/audio-processor.js profiles/index.txt; do
+          for f in index.html 404.html robots.txt js/page.js js/worker.js js/audio-processor.js profiles/index.txt \
+              _content/GeneralPlus.Interface/favicon.svg _content/GeneralPlus.Interface/css/app.css \
+              _content/GeneralPlus.Interface/js/interface.js _content/GeneralPlus.Interface/js/joystick.js; do
             test -s "artifacts/web/wwwroot/$f" \
               || { echo "::error::missing or empty asset: $f"; exit 1; }
           done
