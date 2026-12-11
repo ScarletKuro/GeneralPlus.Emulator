@@ -31,8 +31,10 @@
   </PropertyGroup>
 
   <ItemGroup Label="Application resources">
-    <MauiIcon Include="../GeneralPlus.Interface/wwwroot/favicon.svg" Color="#10131A" />
-    <MauiSplashScreen Include="Resources/Splash/splash.svg" Color="#10131A" BaseSize="128,128" />
+    <!-- An adaptive icon: a plain background the launcher shapes, and the
+         handheld scaled into the safe zone every mask keeps. -->
+    <MauiIcon Include="Resources/AppIcon/appicon.svg" ForegroundFile="Resources/AppIcon/appiconfg.svg" ForegroundScale="0.8" Color="#15171C" />
+    <MauiSplashScreen Include="Resources/AppIcon/appiconfg.svg" Color="#10131A" BaseSize="96,96" />
   </ItemGroup>
 
   <ItemGroup Label="Package references">

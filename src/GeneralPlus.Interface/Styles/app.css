@@ -306,8 +306,11 @@
     }
 
     .performance {
-        @apply pointer-events-none absolute left-3 top-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-x-3 gap-y-1 rounded-lg px-3 py-2 font-mono text-[0.65rem];
+        @apply pointer-events-none absolute select-none left-3 top-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-x-3 gap-y-1 rounded-lg px-3 py-2 font-mono text-[0.65rem];
         color: #a1e2b9;
+        /* Neither a drag nor a long press selects the figures. */
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
         background: rgb(10 16 24 / 85%);
     }
 
