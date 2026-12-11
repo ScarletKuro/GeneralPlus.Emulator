@@ -59,6 +59,27 @@ from Node.js unless noted.
 | WebAssembly backend | `src/GeneralPlus.Compilation.Wasm/`, `BrowserBlockCompiler`, `compiled-code.js` and `compiled_code.c` (Web) | Encodes modules, installs them into the runtime and calls them. |
 | IL backend | `src/GeneralPlus.Compilation.IL/` (`ILBlockCompiler`, `ILCode`) | Emits blocks as IL for the JIT. |
 
+Project references point one way: Core knows only the contract, the
+translator knows Core, and each backend knows the translator. Hosts choose a
+backend.
+
+```mermaid
+flowchart BT
+    core["GeneralPlus.Core<br/>CPU, bus, compiler contract"]
+    translator["GeneralPlus.Compilation<br/>BlockTranslator, CodeEmitter"]
+    wasm["GeneralPlus.Compilation.Wasm<br/>module writer, WasmBlockCompiler"]
+    il["GeneralPlus.Compilation.IL<br/>ILCode, ILBlockCompiler"]
+    web["GeneralPlus.Web<br/>BrowserBlockCompiler"]
+    wasmChecks["CompilationCheck, RuntimeBench.Wasm"]
+    ilChecks["CompilationCheck.IL, Compilation.Tests"]
+    translator --> core
+    wasm --> translator
+    il --> translator
+    web --> wasm
+    wasmChecks --> wasm
+    ilChecks --> il
+```
+
 ### Compiling a block
 
 A block is compiled after the backend's `CompileThreshold` runs (64 for
@@ -97,6 +118,22 @@ bytes, of which WebAssembly reads the low half.
   in C#.
 
 ### Running a compiled block
+
+```mermaid
+flowchart TD
+    loop["Run loop: events, interrupts, budget"] --> choose{"Block compiled?"}
+    choose -- no --> execute["ExecuteBlock: interpreted"]
+    choose -- yes --> enter["RunCompiledBlock: stalls, pins, context slots"]
+    enter --> generated["Generated function"]
+    generated -- "exit: access it cannot do" --> one["C# runs that instruction"]
+    one -- "nothing for the run loop to do" --> generated
+    one -- "edge, interrupt or budget" --> settle
+    generated -- "chain: next block compiled, fits the budget" --> next["Backend call loop runs the next block"]
+    next --> generated
+    generated -- "block ends, no chain" --> settle["Settle the block end as ExecuteBlock does"]
+    execute --> loop
+    settle --> loop
+```
 
 `RunCompiledBlock` mirrors `ExecuteBlock`. It computes the entry stalls, pins the
 CPU state, RAM and flash for the call, fills the per-call slots of the context
