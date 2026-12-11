@@ -1,7 +1,9 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/GeneralPlus.Core/GeneralPlus.Core.csproj" />
+    <Project Path="src/GeneralPlus.Compilation/GeneralPlus.Compilation.csproj" />
     <Project Path="src/GeneralPlus.Compilation.Wasm/GeneralPlus.Compilation.Wasm.csproj" />
+    <Project Path="src/GeneralPlus.Compilation.IL/GeneralPlus.Compilation.IL.csproj" />
     <Project Path="src/GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
     <Project Path="src/GeneralPlus.Diagnostics/GeneralPlus.Diagnostics.csproj" />
     <Project Path="src/GeneralPlus.Benchmarks/GeneralPlus.Benchmarks.csproj" />
@@ -18,6 +20,7 @@
   <Folder Name="/tool/">
     <Project Path="tool/GeneralPlus.SaveMigration/GeneralPlus.SaveMigration.csproj" />
     <Project Path="tool/GeneralPlus.CompilationCheck/GeneralPlus.CompilationCheck.csproj" />
+    <Project Path="tool/GeneralPlus.CompilationCheck.IL/GeneralPlus.CompilationCheck.IL.csproj" />
     <Project Path="tool/GeneralPlus.Debug/GeneralPlus.Debug.csproj" />
     <Project Path="tool/GeneralPlus.Replay/GeneralPlus.Replay.csproj" />
     <Project Path="tool/GeneralPlus.RuntimeBench/GeneralPlus.RuntimeBench.csproj" />

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup Label="Build">
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Documentation">
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Native AOT">
+    <!-- Emits IL, so it only runs where code is JIT-compiled; ILBlockCompiler.Create
+         is annotated, and Native AOT apps that guard it trim the backend away. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <VerifyReferenceAotCompatibility>true</VerifyReferenceAotCompatibility>
+  </PropertyGroup>
+
+  <ItemGroup Label="Project references">
+    <ProjectReference Include="../GeneralPlus.Core/GeneralPlus.Core.csproj" />
+    <ProjectReference Include="../GeneralPlus.Compilation/GeneralPlus.Compilation.csproj" />
+  </ItemGroup>
+
+</Project>

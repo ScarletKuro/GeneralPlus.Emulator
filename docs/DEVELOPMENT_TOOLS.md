@@ -361,8 +361,10 @@ synthetic images; CLI tests verify success/failure exits, archives and traces.
 Windows recording tests exercise buttons, finger, microphone, motion, sword, rotary
 and selector input through the desktop and replay the resulting scenarios headlessly.
 
-Generated WebAssembly cannot run in desktop tests. `scripts/check-compiled.ps1`
-(or `scripts/verify.ps1 -CompiledCode`) publishes `tool/GeneralPlus.CompilationCheck`
+Generated WebAssembly cannot run in desktop tests; generated IL can, and
+`ILCompilationTests` run the check's programs against it. `scripts/check-compiled.ps1`
+(or `scripts/verify.ps1 -CompiledCode`) checks both backends (`-Backend Wasm, IL`):
+it builds `tool/GeneralPlus.CompilationCheck.IL` for the desktop JIT and publishes `tool/GeneralPlus.CompilationCheck`
 once and runs it under Node.js: regression programs for cases found in review,
 random programs from hostile register values compared at every marker write, and,
 with `-RomDirectory`, every game image compiled and interpreted side by side,

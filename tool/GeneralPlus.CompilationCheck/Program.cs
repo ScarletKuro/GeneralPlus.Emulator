@@ -1,20 +1,21 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.CompilationCheck;
+using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.Hardware;
-using GeneralPlus.Web.Compilation;
 
-// Checks generated code against the interpreter under Node.js with the
-// browser's block compiler (docs/WASM_RECOMPILER.md): the regression
-// programs and random programs from hostile states, or one game run compiled
-// and interpreted side by side. Exits 1
-// for bad arguments or no compiler, 2 at the first difference.
+// Checks generated code against the interpreter (docs/WASM_RECOMPILER.md):
+// the regression programs and random programs from hostile states, or one
+// game run compiled and interpreted side by side. The host decides the
+// compiler (CheckHost): the browser's under Node.js, or the IL compiler
+// on the desktop. Exits 1 for bad arguments or no compiler, 2 at the first
+// difference.
 CheckOptions? options = CheckOptions.Parse(args);
 if (options is null)
 {
     Console.Error.WriteLine(CheckOptions.Usage);
     return 1;
 }
-BrowserBlockCompiler? compiler = BrowserBlockCompiler.Create();
+BlockCompiler? compiler = CheckHost.CreateCompiler(programs: options.Game is null);
 if (compiler is null)
 {
     Console.Error.WriteLine("Compiled code is not available in this runtime.");
@@ -26,8 +27,8 @@ if (options.Game is null)
     return result != 0 ? result : RandomizedPrograms.Run(compiler);
 }
 
-byte[]? image = HostFiles.Read(options.Game);
-byte[]? save = options.Save is null ? null : HostFiles.Read(options.Save);
+byte[]? image = CheckHost.ReadFile(options.Game);
+byte[]? save = options.Save is null ? null : CheckHost.ReadFile(options.Save);
 if (image is null || (options.Save is not null && save is null))
 {
     Console.Error.WriteLine($"Cannot read {(image is null ? options.Game : options.Save)}.");

@@ -4,11 +4,12 @@ using GeneralPlus.Core.Cpu.Compilation;
 using static GeneralPlus.Core.Cpu.Compilation.UnspArchitecture;
 using static GeneralPlus.Core.Cpu.UnspCpu;
 
-namespace GeneralPlus.Compilation.Wasm;
+namespace GeneralPlus.Compilation;
 
 /// <summary>
-/// Translates a decoded block into one WebAssembly function with the block
-/// executor's semantics (docs/WASM_RECOMPILER.md).
+/// Translates a decoded block into one generated function with the block
+/// executor's semantics (docs/WASM_RECOMPILER.md), written through a
+/// backend's <see cref="CodeEmitter"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -17,7 +18,7 @@ namespace GeneralPlus.Compilation.Wasm;
 /// after handling an exit. It returns <see cref="CompiledExit"/>.
 /// </para>
 /// <para>
-/// Guest registers live in WebAssembly locals, loaded on entry and stored
+/// Guest registers live in locals, loaded on entry and stored
 /// once at the end. An instruction whose memory access is not direct RAM,
 /// boot ROM or flash exits before it changes anything, so C# runs exactly
 /// that instruction with the executor's semantics. Cycles are added after
@@ -25,12 +26,12 @@ namespace GeneralPlus.Compilation.Wasm;
 /// every exit.
 /// </para>
 /// </remarks>
-internal sealed partial class BlockTranslator
+public sealed partial class BlockTranslator
 {
     private const int SrLocal = SrIndex;
     private readonly BlockInstruction[] _instructions;
     private readonly uint[] _addresses;
-    private readonly WasmCode _code;
+    private readonly CodeEmitter _code;
     private readonly int _context;
     private readonly int[] _registerLocals = new int[16];
     private readonly int _pending;
@@ -59,6 +60,8 @@ internal sealed partial class BlockTranslator
     private readonly int _entry;
     private readonly int _limit;
     private readonly int _done;
+    private readonly int _shiftBuffer;
+    private readonly int _queueEntry;
     private readonly CpuBus _bus;
     // Registers the block stores at fixed addresses: their reads are not cached.
     private readonly HashSet<uint> _storedRegisters;
@@ -68,45 +71,47 @@ internal sealed partial class BlockTranslator
     // to the block's start is always just inside it.
     private int _depth;
 
-    private BlockTranslator(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, WasmCode code)
+    private BlockTranslator(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, CodeEmitter code)
     {
         _bus = bus;
         _storedRegisters = StoredRegisters(instructions);
         _instructions = instructions;
         _addresses = addresses;
         _code = code;
-        _context = 0;
+        _context = CodeEmitter.Context;
         _usedRegisters = UsedRegisters(instructions);
         for (int register = 0; register < 16; register++)
         {
-            _registerLocals[register] = (_usedRegisters & (1 << register)) != 0 ? code.AddLocal(WasmValueType.I32) : -1;
+            _registerLocals[register] = (_usedRegisters & (1 << register)) != 0 ? code.AddLocal(CodeType.I32) : -1;
         }
-        _pending = code.AddLocal(WasmValueType.I64);
-        _exit = code.AddLocal(WasmValueType.I32);
-        _exitIndex = code.AddLocal(WasmValueType.I32);
-        _nextPc = code.AddLocal(WasmValueType.I32);
-        _lastCycles = code.AddLocal(WasmValueType.I32);
-        _ram = code.AddLocal(WasmValueType.I32);
-        _flash = code.AddLocal(WasmValueType.I32);
-        _flashMask = code.AddLocal(WasmValueType.I32);
-        _left = code.AddLocal(WasmValueType.I32);
-        _right = code.AddLocal(WasmValueType.I32);
-        _result = code.AddLocal(WasmValueType.I32);
-        _address = code.AddLocal(WasmValueType.I32);
-        _temporary = code.AddLocal(WasmValueType.I32);
-        _start = code.AddLocal(WasmValueType.I32);
-        _looped = code.AddLocal(WasmValueType.I32);
-        _stall0 = code.AddLocal(WasmValueType.I32);
-        _stall1 = code.AddLocal(WasmValueType.I32);
-        _queue = code.AddLocal(WasmValueType.I32);
-        _queueCount = code.AddLocal(WasmValueType.I32);
-        _entryPrevious = code.AddLocal(WasmValueType.I32);
-        _chainPrevious = code.AddLocal(WasmValueType.I32);
-        _chainOlder = code.AddLocal(WasmValueType.I32);
-        _taken = code.AddLocal(WasmValueType.I32);
-        _entry = code.AddLocal(WasmValueType.I32);
-        _limit = code.AddLocal(WasmValueType.I32);
-        _done = code.AddLocal(WasmValueType.I64);
+        _pending = code.AddLocal(CodeType.I64);
+        _exit = code.AddLocal(CodeType.I32);
+        _exitIndex = code.AddLocal(CodeType.I32);
+        _nextPc = code.AddLocal(CodeType.I32);
+        _lastCycles = code.AddLocal(CodeType.I32);
+        _ram = code.AddLocal(CodeType.Address);
+        _flash = code.AddLocal(CodeType.Address);
+        _flashMask = code.AddLocal(CodeType.I32);
+        _left = code.AddLocal(CodeType.I32);
+        _right = code.AddLocal(CodeType.I32);
+        _result = code.AddLocal(CodeType.I32);
+        _address = code.AddLocal(CodeType.I32);
+        _temporary = code.AddLocal(CodeType.I32);
+        _start = code.AddLocal(CodeType.I32);
+        _looped = code.AddLocal(CodeType.I32);
+        _stall0 = code.AddLocal(CodeType.I32);
+        _stall1 = code.AddLocal(CodeType.I32);
+        _queue = code.AddLocal(CodeType.Address);
+        _queueCount = code.AddLocal(CodeType.I32);
+        _entryPrevious = code.AddLocal(CodeType.I32);
+        _chainPrevious = code.AddLocal(CodeType.I32);
+        _chainOlder = code.AddLocal(CodeType.I32);
+        _taken = code.AddLocal(CodeType.I32);
+        _entry = code.AddLocal(CodeType.Address);
+        _limit = code.AddLocal(CodeType.I32);
+        _done = code.AddLocal(CodeType.I64);
+        _shiftBuffer = code.AddLocal(CodeType.Address);
+        _queueEntry = code.AddLocal(CodeType.Address);
     }
 
     // Translated instructions a block must start with to be worth compiling.
@@ -127,17 +132,17 @@ internal sealed partial class BlockTranslator
         return prefix > 0 && prefix >= Math.Min(MinimumPrefix, instructions.Length);
     }
 
-    /// <summary>A module whose exported function runs the block; <paramref name="addresses"/> holds each instruction's address, then the fall-through address.</summary>
-    /// <remarks><paramref name="cachedRegisters"/> gets the stable registers whose values C# supplies per call, by slot.</remarks>
-    public static byte[] Translate(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, out uint[] cachedRegisters)
+    /// <summary>
+    /// Writes a function running the block into <paramref name="code"/>;
+    /// <paramref name="addresses"/> holds each instruction's address, then the
+    /// fall-through address. Returns the stable registers whose values C#
+    /// supplies per call, by cache slot.
+    /// </summary>
+    public static uint[] Translate(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, CodeEmitter code)
     {
-        var module = new WasmModuleBuilder();
-        int type = module.AddType([WasmValueType.I32], [WasmValueType.I32]);
-        WasmCode code = module.AddFunction(type, WasmBlockCompiler.ExportName);
         var translator = new BlockTranslator(instructions, addresses, bus, code);
         translator.Emit();
-        cachedRegisters = [.. translator._cached];
-        return module.ToArray();
+        return [.. translator._cached];
     }
 
     private static HashSet<uint> StoredRegisters(BlockInstruction[] instructions)
@@ -225,9 +230,9 @@ internal sealed partial class BlockTranslator
     private void Emit()
     {
         int count = _instructions.Length;
-        Load(CompiledContext.Ram);
+        LoadAddress(CompiledContext.Ram);
         _code.LocalSet(_ram);
-        Load(CompiledContext.Flash);
+        LoadAddress(CompiledContext.Flash);
         _code.LocalSet(_flash);
         Load(CompiledContext.FlashMask);
         _code.LocalSet(_flashMask);
@@ -240,7 +245,7 @@ internal sealed partial class BlockTranslator
         _code.LocalSet(_stall1);
         Load(CompiledContext.EntryPrevious);
         _code.LocalSet(_entryPrevious);
-        Load(CompiledContext.Queue);
+        LoadAddress(CompiledContext.Queue);
         _code.LocalSet(_queue);
         Load(CompiledContext.QueueCount);
         _code.LocalSet(_queueCount);
@@ -262,19 +267,19 @@ internal sealed partial class BlockTranslator
         }
         _code.LocalGet(_start);
         EmitBrTable(count);
-        _code.Op(WasmOp.End);
+        _code.Op(StackOp.End);
         for (int index = 0; index < count; index++)
         {
             // Open now: the blocks of the later entries, the loop and the exit block.
             _depth = count - index + 1;
             EmitInstruction(index);
-            _code.Op(WasmOp.End);
+            _code.Op(StackOp.End);
         }
         // Fell through the last instruction.
         _depth = 1;
         SetExit(CompiledExit.Completed, count, _addresses[count]);
-        _code.Op(WasmOp.End);
-        _code.Op(WasmOp.End);
+        _code.Op(StackOp.End);
+        _code.Op(StackOp.End);
 
         StoreEntryState();
         EmitChain();
@@ -289,7 +294,7 @@ internal sealed partial class BlockTranslator
         {
             if (_registerLocals[register] >= 0)
             {
-                _code.LocalGet(_context).I32Load(CompiledContext.State).LocalGet(_registerLocals[register]).I32Store((uint)(register * 4));
+                _code.LocalGet(_context).AddressLoad(CompiledContext.State).LocalGet(_registerLocals[register]).I32Store((uint)(register * 4));
             }
         }
         _code.LocalGet(_exit);
@@ -438,20 +443,20 @@ internal sealed partial class BlockTranslator
                 Sum(carry: true, subtract: true);
                 break;
             case 0x6:
-                _code.I32Const(0).LocalGet(_right).Op(WasmOp.I32Sub).LocalSet(_result);
+                _code.I32Const(0).LocalGet(_right).Op(StackOp.I32Sub).LocalSet(_result);
                 break;
             case 0x8:
-                Bitwise(WasmOp.I32Xor);
+                Bitwise(StackOp.I32Xor);
                 break;
             case 0x9:
                 _code.LocalGet(_right).LocalSet(_result);
                 break;
             case 0xa:
-                Bitwise(WasmOp.I32Or);
+                Bitwise(StackOp.I32Or);
                 break;
             case 0xb:
             case 0xc:
-                Bitwise(WasmOp.I32And);
+                Bitwise(StackOp.I32And);
                 break;
             case 0xd:
                 // Store: no flags, no register.
@@ -477,7 +482,7 @@ internal sealed partial class BlockTranslator
         }
         if (operation is not (0x4 or 0xc))
         {
-            _code.LocalGet(_result).I32Const(0xffff).Op(WasmOp.I32And);
+            _code.LocalGet(_result).I32Const(0xffff).Op(StackOp.I32And);
             SetRegister(target);
         }
     }
@@ -497,43 +502,43 @@ internal sealed partial class BlockTranslator
         int distance = right ? amount - 3 : amount + 1;
         int target = (op >> 9) & 7;
         GetRegister(target, _left);
-        Load(CompiledContext.ShiftBuffer);
-        _code.LocalSet(_address);
+        LoadAddress(CompiledContext.ShiftBuffer);
+        _code.LocalSet(_shiftBuffer);
         // _right = the buffer.
-        _code.LocalGet(_address).I32Load().LocalSet(_right);
+        _code.LocalGet(_shiftBuffer).I32Load().LocalSet(_right);
         switch (mode)
         {
             case 4:
                 // asr: (rB << 4 | buffer) as a sign-extended 20-bit value, shifted right.
                 GetRegister(op & 7);
-                _code.I32Const(4).Op(WasmOp.I32Shl).LocalGet(_right).Op(WasmOp.I32Or)
-                    .I32Const(12).Op(WasmOp.I32Shl).I32Const(12).Op(WasmOp.I32ShrS)
-                    .I32Const(distance).Op(WasmOp.I32ShrS).LocalSet(_temporary);
+                _code.I32Const(4).Op(StackOp.I32Shl).LocalGet(_right).Op(StackOp.I32Or)
+                    .I32Const(12).Op(StackOp.I32Shl).I32Const(12).Op(StackOp.I32ShrS)
+                    .I32Const(distance).Op(StackOp.I32ShrS).LocalSet(_temporary);
                 StoreShiftBuffer(_temporary, 0);
                 SetShiftedOperand(4);
                 break;
             case 5 when right:
                 // lsr: (rB << 4 | buffer) shifted right.
                 GetRegister(op & 7);
-                _code.I32Const(4).Op(WasmOp.I32Shl).LocalGet(_right).Op(WasmOp.I32Or)
-                    .I32Const(distance).Op(WasmOp.I32ShrU).LocalSet(_temporary);
+                _code.I32Const(4).Op(StackOp.I32Shl).LocalGet(_right).Op(StackOp.I32Or)
+                    .I32Const(distance).Op(StackOp.I32ShrU).LocalSet(_temporary);
                 StoreShiftBuffer(_temporary, 0);
                 SetShiftedOperand(4);
                 break;
             case 5:
                 // lsl: (buffer << 16 | rB) shifted left.
-                _code.LocalGet(_right).I32Const(16).Op(WasmOp.I32Shl);
+                _code.LocalGet(_right).I32Const(16).Op(StackOp.I32Shl);
                 GetRegister(op & 7);
-                _code.Op(WasmOp.I32Or).I32Const(distance).Op(WasmOp.I32Shl).LocalSet(_temporary);
+                _code.Op(StackOp.I32Or).I32Const(distance).Op(StackOp.I32Shl).LocalSet(_temporary);
                 StoreShiftBuffer(_temporary, 16);
                 SetShiftedOperand(0);
                 break;
             default:
                 // rol/ror: ((buffer << 16 | rB) << 4 | buffer) shifted.
-                _code.LocalGet(_right).I32Const(16).Op(WasmOp.I32Shl);
+                _code.LocalGet(_right).I32Const(16).Op(StackOp.I32Shl);
                 GetRegister(op & 7);
-                _code.Op(WasmOp.I32Or).I32Const(4).Op(WasmOp.I32Shl).LocalGet(_right).Op(WasmOp.I32Or)
-                    .I32Const(distance).Op(right ? WasmOp.I32ShrU : WasmOp.I32Shl).LocalSet(_temporary);
+                _code.Op(StackOp.I32Or).I32Const(4).Op(StackOp.I32Shl).LocalGet(_right).Op(StackOp.I32Or)
+                    .I32Const(distance).Op(right ? StackOp.I32ShrU : StackOp.I32Shl).LocalSet(_temporary);
                 StoreShiftBuffer(_temporary, right ? 0 : 20);
                 SetShiftedOperand(4);
                 break;
@@ -544,15 +549,15 @@ internal sealed partial class BlockTranslator
     // buffer = (shifted >> position) & 15
     private void StoreShiftBuffer(int shifted, int position)
     {
-        _code.LocalGet(_address).LocalGet(shifted).I32Const(position).Op(WasmOp.I32ShrU)
-            .I32Const(15).Op(WasmOp.I32And).I32Store();
+        _code.LocalGet(_shiftBuffer).LocalGet(shifted).I32Const(position).Op(StackOp.I32ShrU)
+            .I32Const(15).Op(StackOp.I32And).I32Store();
     }
 
     // _right = (_temporary >> position) & 0xffff: the operand.
     private void SetShiftedOperand(int position)
     {
-        _code.LocalGet(_temporary).I32Const(position).Op(WasmOp.I32ShrU)
-            .I32Const(0xffff).Op(WasmOp.I32And).LocalSet(_right);
+        _code.LocalGet(_temporary).I32Const(position).Op(StackOp.I32ShrU)
+            .I32Const(0xffff).Op(StackOp.I32And).LocalSet(_right);
     }
 
     // _result = _left + (subtract ? ~_right : _right) + (carry ? C : subtract ? 1 : 0)
@@ -561,22 +566,22 @@ internal sealed partial class BlockTranslator
         _code.LocalGet(_left).LocalGet(_right);
         if (subtract)
         {
-            _code.I32Const(0xffff).Op(WasmOp.I32Xor);
+            _code.I32Const(0xffff).Op(StackOp.I32Xor);
         }
-        _code.Op(WasmOp.I32Add);
+        _code.Op(StackOp.I32Add);
         if (carry)
         {
             GetRegister(SrLocal);
-            _code.I32Const(CarryShift).Op(WasmOp.I32ShrU).I32Const(1).Op(WasmOp.I32And).Op(WasmOp.I32Add);
+            _code.I32Const(CarryShift).Op(StackOp.I32ShrU).I32Const(1).Op(StackOp.I32And).Op(StackOp.I32Add);
         }
         else if (subtract)
         {
-            _code.I32Const(1).Op(WasmOp.I32Add);
+            _code.I32Const(1).Op(StackOp.I32Add);
         }
         _code.LocalSet(_result);
     }
 
-    private void Bitwise(WasmOp op)
+    private void Bitwise(StackOp op)
     {
         _code.LocalGet(_left).LocalGet(_right).Op(op).LocalSet(_result);
     }
@@ -585,24 +590,24 @@ internal sealed partial class BlockTranslator
     {
         // carry = bit 16; sign = carry ^ bit 15 of (left ^ right'), right' = ~right for subtraction.
         GetRegister(SrLocal);
-        _code.I32Const(unchecked((int)~(Negative | Zero | Sign | Carry))).Op(WasmOp.I32And);
+        _code.I32Const(unchecked((int)~(Negative | Zero | Sign | Carry))).Op(StackOp.I32And);
         NegativeAndZero();
-        _code.LocalGet(_result).I32Const(16).Op(WasmOp.I32ShrU).I32Const(1).Op(WasmOp.I32And).LocalTee(_temporary)
-            .I32Const(CarryShift).Op(WasmOp.I32Shl).Op(WasmOp.I32Or);
+        _code.LocalGet(_result).I32Const(16).Op(StackOp.I32ShrU).I32Const(1).Op(StackOp.I32And).LocalTee(_temporary)
+            .I32Const(CarryShift).Op(StackOp.I32Shl).Op(StackOp.I32Or);
         _code.LocalGet(_temporary).LocalGet(_left).LocalGet(_right);
         if (subtract)
         {
-            _code.I32Const(0xffff).Op(WasmOp.I32Xor);
+            _code.I32Const(0xffff).Op(StackOp.I32Xor);
         }
-        _code.Op(WasmOp.I32Xor).I32Const(15).Op(WasmOp.I32ShrU).I32Const(1).Op(WasmOp.I32And).Op(WasmOp.I32Xor)
-            .I32Const(SignShift).Op(WasmOp.I32Shl).Op(WasmOp.I32Or);
+        _code.Op(StackOp.I32Xor).I32Const(15).Op(StackOp.I32ShrU).I32Const(1).Op(StackOp.I32And).Op(StackOp.I32Xor)
+            .I32Const(SignShift).Op(StackOp.I32Shl).Op(StackOp.I32Or);
         SetRegister(SrLocal);
     }
 
     private void UpdateNz()
     {
         GetRegister(SrLocal);
-        _code.I32Const(unchecked((int)~(Negative | Zero))).Op(WasmOp.I32And);
+        _code.I32Const(unchecked((int)~(Negative | Zero))).Op(StackOp.I32And);
         NegativeAndZero();
         SetRegister(SrLocal);
     }
@@ -610,10 +615,10 @@ internal sealed partial class BlockTranslator
     // Ors N (bit 15 of the result) and Z (low 16 bits zero) into the value on the stack.
     private void NegativeAndZero()
     {
-        _code.LocalGet(_result).I32Const(15).Op(WasmOp.I32ShrU).I32Const(1).Op(WasmOp.I32And)
-            .I32Const(NegativeShift).Op(WasmOp.I32Shl).Op(WasmOp.I32Or);
-        _code.LocalGet(_result).I32Const(0xffff).Op(WasmOp.I32And).Op(WasmOp.I32Eqz)
-            .I32Const(ZeroShift).Op(WasmOp.I32Shl).Op(WasmOp.I32Or);
+        _code.LocalGet(_result).I32Const(15).Op(StackOp.I32ShrU).I32Const(1).Op(StackOp.I32And)
+            .I32Const(NegativeShift).Op(StackOp.I32Shl).Op(StackOp.I32Or);
+        _code.LocalGet(_result).I32Const(0xffff).Op(StackOp.I32And).Op(StackOp.I32Eqz)
+            .I32Const(ZeroShift).Op(StackOp.I32Shl).Op(StackOp.I32Or);
     }
 
     /// <summary>r = r op [address] for a fixed address: the access is decided now.</summary>
@@ -630,7 +635,7 @@ internal sealed partial class BlockTranslator
     private void EmitBpOffsetAlu(int index, ushort op, ushort operation)
     {
         GetRegister(BpIndex);
-        _code.I32Const(op & 0x3f).Op(WasmOp.I32Add).I32Const(0xffff).Op(WasmOp.I32And).LocalSet(_address);
+        _code.I32Const(op & 0x3f).Op(StackOp.I32Add).I32Const(0xffff).Op(StackOp.I32And).LocalSet(_address);
         GetRegister((op >> 9) & 7, _left);
         if (operation == 0xd)
         {
@@ -685,19 +690,19 @@ internal sealed partial class BlockTranslator
                 Sum(true, true);
                 break;
             case 0x6:
-                _code.I32Const(0).LocalGet(_right).Op(WasmOp.I32Sub).LocalSet(_result);
+                _code.I32Const(0).LocalGet(_right).Op(StackOp.I32Sub).LocalSet(_result);
                 break;
             case 0x8:
-                Bitwise(WasmOp.I32Xor);
+                Bitwise(StackOp.I32Xor);
                 break;
             case 0x9:
                 _code.LocalGet(_right).LocalSet(_result);
                 break;
             case 0xa:
-                Bitwise(WasmOp.I32Or);
+                Bitwise(StackOp.I32Or);
                 break;
             default:
-                Bitwise(WasmOp.I32And);
+                Bitwise(StackOp.I32And);
                 break;
         }
         if (flags)
@@ -768,10 +773,10 @@ internal sealed partial class BlockTranslator
         if (kind == CompiledRegisterAccess.QueuedWrite)
         {
             // A full queue: C# applies it and runs the instruction itself.
-            _code.LocalGet(_queueCount).I32Const(CompiledContext.QueueCapacity).Op(WasmOp.I32GeU).If();
+            _code.LocalGet(_queueCount).I32Const(CompiledContext.QueueCapacity).Op(StackOp.I32GeU).If();
             _depth++;
             ExitInterpret(index);
-            _code.Op(WasmOp.End);
+            _code.Op(StackOp.End);
             _depth--;
         }
         return true;
@@ -783,12 +788,12 @@ internal sealed partial class BlockTranslator
         {
             // Entry: address, old value, value, captured word; then the word is stored as usual.
             uint capture = _bus.QueuedWriteCapture(address);
-            _code.LocalGet(_queue).LocalGet(_queueCount).I32Const(CompiledContext.QueueEntrySize).Op(WasmOp.I32Mul).Op(WasmOp.I32Add)
-                .LocalTee(_temporary).I32Const((int)address).I32Store16();
-            _code.LocalGet(_temporary).LocalGet(_ram).I32Const((int)(address * 2)).Op(WasmOp.I32Add).I32Load16U().I32Store16(2);
-            _code.LocalGet(_temporary).LocalGet(source).I32Store16(4);
-            _code.LocalGet(_temporary).LocalGet(_ram).I32Const((int)(capture * 2)).Op(WasmOp.I32Add).I32Load16U().I32Store16(6);
-            _code.LocalGet(_queueCount).I32Const(1).Op(WasmOp.I32Add).LocalSet(_queueCount);
+            _code.LocalGet(_queue).LocalGet(_queueCount).I32Const(CompiledContext.QueueEntrySize).Op(StackOp.I32Mul).Op(StackOp.I32Add)
+                .LocalTee(_queueEntry).I32Const((int)address).I32Store16();
+            _code.LocalGet(_queueEntry).LocalGet(_ram).I32Const((int)(address * 2)).Op(StackOp.I32Add).I32Load16U().I32Store16(2);
+            _code.LocalGet(_queueEntry).LocalGet(source).I32Store16(4);
+            _code.LocalGet(_queueEntry).LocalGet(_ram).I32Const((int)(capture * 2)).Op(StackOp.I32Add).I32Load16U().I32Store16(6);
+            _code.LocalGet(_queueCount).I32Const(1).Op(StackOp.I32Add).LocalSet(_queueCount);
         }
         StoreRam(address, () => _code.LocalGet(source));
     }
@@ -797,10 +802,10 @@ internal sealed partial class BlockTranslator
     private void GateFastPaths(int index)
     {
         Load(CompiledContext.FastPaths);
-        _code.Op(WasmOp.I32Eqz).If();
+        _code.Op(StackOp.I32Eqz).If();
         _depth++;
         ExitInterpret(index);
-        _code.Op(WasmOp.End);
+        _code.Op(StackOp.End);
         _depth--;
     }
 
@@ -817,7 +822,7 @@ internal sealed partial class BlockTranslator
         GetRegister(pointer, _temporary);
         if (update == 3)
         {
-            _code.LocalGet(_temporary).I32Const(1).Op(WasmOp.I32Add).I32Const(0xffff).Op(WasmOp.I32And).LocalSet(_temporary);
+            _code.LocalGet(_temporary).I32Const(1).Op(StackOp.I32Add).I32Const(0xffff).Op(StackOp.I32And).LocalSet(_temporary);
         }
         // _address = (segment ? DS (after a pre-increment carry) << 16 : 0) | pointer
         _code.LocalGet(_temporary);
@@ -827,9 +832,9 @@ internal sealed partial class BlockTranslator
             if (update == 3)
             {
                 // A pre-increment that wraps carries into DS first.
-                _code.LocalGet(_temporary).Op(WasmOp.I32Eqz).I32Const(0x400).Op(WasmOp.I32Mul).Op(WasmOp.I32Add);
+                _code.LocalGet(_temporary).Op(StackOp.I32Eqz).I32Const(0x400).Op(StackOp.I32Mul).Op(StackOp.I32Add);
             }
-            _code.I32Const(6).Op(WasmOp.I32Shl).I32Const(0x3f0000).Op(WasmOp.I32And).Op(WasmOp.I32Or);
+            _code.I32Const(6).Op(StackOp.I32Shl).I32Const(0x3f0000).Op(StackOp.I32And).Op(StackOp.I32Or);
         }
         _code.LocalSet(_address);
         if (operation == 0xd)
@@ -845,7 +850,7 @@ internal sealed partial class BlockTranslator
         {
             case 1:
                 GetRegister(pointer);
-                _code.I32Const(1).Op(WasmOp.I32Sub).I32Const(0xffff).Op(WasmOp.I32And);
+                _code.I32Const(1).Op(StackOp.I32Sub).I32Const(0xffff).Op(StackOp.I32And);
                 SetRegister(pointer);
                 if (segment)
                 {
@@ -854,7 +859,7 @@ internal sealed partial class BlockTranslator
                 break;
             case 2:
                 GetRegister(pointer);
-                _code.I32Const(1).Op(WasmOp.I32Add).I32Const(0xffff).Op(WasmOp.I32And);
+                _code.I32Const(1).Op(StackOp.I32Add).I32Const(0xffff).Op(StackOp.I32And);
                 SetRegister(pointer);
                 if (segment)
                 {
@@ -885,8 +890,8 @@ internal sealed partial class BlockTranslator
     {
         GetRegister(SrLocal);
         GetRegister(pointer);
-        _code.I32Const(value).Op(WasmOp.I32Eq).I32Const(delta).Op(WasmOp.I32Mul).Op(WasmOp.I32Add)
-            .I32Const(0xffff).Op(WasmOp.I32And);
+        _code.I32Const(value).Op(StackOp.I32Eq).I32Const(delta).Op(StackOp.I32Mul).Op(StackOp.I32Add)
+            .I32Const(0xffff).Op(StackOp.I32And);
         SetRegister(SrLocal);
     }
 
@@ -901,7 +906,7 @@ internal sealed partial class BlockTranslator
         {
             // rx = ds
             GetRegister(SrLocal);
-            _code.I32Const(10).Op(WasmOp.I32ShrU).I32Const(0x3f).Op(WasmOp.I32And);
+            _code.I32Const(10).Op(StackOp.I32ShrU).I32Const(0x3f).Op(StackOp.I32And);
             SetRegister(op & 7);
         }
         else
@@ -915,8 +920,8 @@ internal sealed partial class BlockTranslator
     private void SetDataSegment()
     {
         GetRegister(SrLocal);
-        _code.I32Const(0x03ff).Op(WasmOp.I32And);
-        _code.LocalGet(_temporary).I32Const(0x3f).Op(WasmOp.I32And).I32Const(10).Op(WasmOp.I32Shl).Op(WasmOp.I32Or);
+        _code.I32Const(0x03ff).Op(StackOp.I32And);
+        _code.LocalGet(_temporary).I32Const(0x3f).Op(StackOp.I32And).I32Const(10).Op(StackOp.I32Shl).Op(StackOp.I32Or);
         SetRegister(SrLocal);
     }
 
@@ -927,13 +932,13 @@ internal sealed partial class BlockTranslator
         for (int offset = first; offset <= last; offset++)
         {
             GetRegister(stack);
-            _code.I32Const(offset).Op(WasmOp.I32Add).I32Const(0xffff).Op(WasmOp.I32And)
-                .I32Const((int)DirectRamLimit).Op(WasmOp.I32GeU).Op(WasmOp.I32Or);
+            _code.I32Const(offset).Op(StackOp.I32Add).I32Const(0xffff).Op(StackOp.I32And)
+                .I32Const((int)DirectRamLimit).Op(StackOp.I32GeU).Op(StackOp.I32Or);
         }
         _code.If();
         _depth++;
         ExitInterpret(index);
-        _code.Op(WasmOp.End);
+        _code.Op(StackOp.End);
         _depth--;
     }
 
@@ -1029,14 +1034,14 @@ internal sealed partial class BlockTranslator
     {
         _code.LocalGet(_ram);
         GetRegister(stack);
-        _code.I32Const(offset).Op(WasmOp.I32Add).I32Const(0xffff).Op(WasmOp.I32And)
-            .I32Const(1).Op(WasmOp.I32Shl).Op(WasmOp.I32Add);
+        _code.I32Const(offset).Op(StackOp.I32Add).I32Const(0xffff).Op(StackOp.I32And)
+            .I32Const(1).Op(StackOp.I32Shl).Op(StackOp.I32Add);
     }
 
     private void StepStack(int stack, int delta)
     {
         GetRegister(stack);
-        _code.I32Const(delta).Op(WasmOp.I32Add).I32Const(0xffff).Op(WasmOp.I32And);
+        _code.I32Const(delta).Op(StackOp.I32Add).I32Const(0xffff).Op(StackOp.I32And);
         SetRegister(stack);
     }
 
@@ -1054,7 +1059,7 @@ internal sealed partial class BlockTranslator
 
     private void StoreProgramCounterRegister(Action value)
     {
-        _code.LocalGet(_context).I32Load(CompiledContext.State);
+        _code.LocalGet(_context).AddressLoad(CompiledContext.State);
         value();
         _code.I32Store((uint)(PcIndex * 4));
     }
@@ -1065,7 +1070,7 @@ internal sealed partial class BlockTranslator
     {
         StoreProgramCounterRegister(() => _code.I32Const((int)(value & 0xffff)));
         GetRegister(SrLocal);
-        _code.I32Const(0xffc0).Op(WasmOp.I32And).I32Const((int)((value >> 16) & 63)).Op(WasmOp.I32Or);
+        _code.I32Const(0xffc0).Op(StackOp.I32And).I32Const((int)((value >> 16) & 63)).Op(StackOp.I32Or);
         SetRegister(SrLocal);
     }
 
@@ -1117,20 +1122,20 @@ internal sealed partial class BlockTranslator
         if (srOffset >= 1)
         {
             StackAddress(stack, srOffset);
-            _code.I32Load16U().I32Const(63).Op(WasmOp.I32And).I32Const(16).Op(WasmOp.I32Shl);
+            _code.I32Load16U().I32Const(63).Op(StackOp.I32And).I32Const(16).Op(StackOp.I32Shl);
         }
         else
         {
             _code.I32Const((int)(origin & 0x3f0000));
         }
         StackAddress(stack, count);
-        _code.I32Load16U().Op(WasmOp.I32Or).LocalSet(_address);
+        _code.I32Load16U().Op(StackOp.I32Or).LocalSet(_address);
         if (predicted != NoTarget)
         {
-            _code.LocalGet(_address).I32Const((int)predicted).Op(WasmOp.I32Ne).If();
+            _code.LocalGet(_address).I32Const((int)predicted).Op(StackOp.I32Ne).If();
             _depth++;
             ExitInterpret(index);
-            _code.Op(WasmOp.End);
+            _code.Op(StackOp.End);
             _depth--;
         }
         SetProgramCounterRegisters(origin);
@@ -1165,8 +1170,8 @@ internal sealed partial class BlockTranslator
         // if ((mask >> ((sr >> 6) & 15)) & 1) leave the block at the taken branch
         _code.I32Const(mask);
         GetRegister(SrLocal);
-        _code.I32Const(CarryShift).Op(WasmOp.I32ShrU).I32Const(15).Op(WasmOp.I32And).Op(WasmOp.I32ShrU)
-            .I32Const(1).Op(WasmOp.I32And);
+        _code.I32Const(CarryShift).Op(StackOp.I32ShrU).I32Const(15).Op(StackOp.I32And).Op(StackOp.I32ShrU)
+            .I32Const(1).Op(StackOp.I32And);
         _code.If();
         _depth++;
         if (backward && target == _addresses[0])
@@ -1174,7 +1179,7 @@ internal sealed partial class BlockTranslator
             EmitLoopBack(index);
         }
         SetExit(backward ? CompiledExit.BackwardBranch : CompiledExit.ForwardBranch, index, target);
-        _code.Op(WasmOp.End);
+        _code.Op(StackOp.End);
         _depth--;
     }
 
@@ -1187,16 +1192,16 @@ internal sealed partial class BlockTranslator
     {
         // AllowLoop && pending + 3 < LoopLimit && looped + index + 1 < InstructionLimit
         Load(CompiledContext.AllowLoop);
-        _code.LocalGet(_pending).I64Const(3).Op(WasmOp.I64Add)
-            .LocalGet(_context).I64Load(CompiledContext.LoopLimit).Op(WasmOp.I64LtS).Op(WasmOp.I32And);
-        _code.LocalGet(_looped).I32Const(index + 1).Op(WasmOp.I32Add);
+        _code.LocalGet(_pending).I64Const(3).Op(StackOp.I64Add)
+            .LocalGet(_context).I64Load(CompiledContext.LoopLimit).Op(StackOp.I64LtS).Op(StackOp.I32And);
+        _code.LocalGet(_looped).I32Const(index + 1).Op(StackOp.I32Add);
         Load(CompiledContext.InstructionLimit);
-        _code.Op(WasmOp.I32LtS).Op(WasmOp.I32And);
+        _code.Op(StackOp.I32LtS).Op(StackOp.I32And);
         _code.If();
         _depth++;
         // The taken branch costs three more cycles and empties the pipeline.
-        _code.LocalGet(_pending).I64Const(3).Op(WasmOp.I64Add).LocalSet(_pending);
-        _code.LocalGet(_looped).I32Const(index + 1).Op(WasmOp.I32Add).LocalSet(_looped);
+        _code.LocalGet(_pending).I64Const(3).Op(StackOp.I64Add).LocalSet(_pending);
+        _code.LocalGet(_looped).I32Const(index + 1).Op(StackOp.I32Add).LocalSet(_looped);
         Load(CompiledContext.LoopStall0);
         _code.LocalSet(_stall0);
         Load(CompiledContext.LoopStall1);
@@ -1204,7 +1209,7 @@ internal sealed partial class BlockTranslator
         _code.I32Const(0).LocalSet(_entryPrevious);
         _code.I32Const(0).LocalSet(_start);
         _code.Br(_depth - 1);
-        _code.Op(WasmOp.End);
+        _code.Op(StackOp.End);
         _depth--;
     }
 
@@ -1212,45 +1217,45 @@ internal sealed partial class BlockTranslator
     private void EmitReadCheck(int index)
     {
         // if (!(address < 0x7000 || address - 0x8000 < 0x1000 || (flash && address - 0x9000 < 0x1f7000))) exit
-        _code.LocalGet(_address).I32Const((int)DirectRamLimit).Op(WasmOp.I32LtU);
-        _code.LocalGet(_address).I32Const((int)BootRomStart).Op(WasmOp.I32Sub).I32Const((int)(BootRomEnd - BootRomStart)).Op(WasmOp.I32LtU)
-            .Op(WasmOp.I32Or);
-        _code.LocalGet(_address).I32Const((int)FlashWindowStart).Op(WasmOp.I32Sub)
-            .I32Const((int)(FlashWindowEnd - FlashWindowStart)).Op(WasmOp.I32LtU)
-            .LocalGet(_flash).I32Const(0).Op(WasmOp.I32Ne).Op(WasmOp.I32And).Op(WasmOp.I32Or);
-        _code.Op(WasmOp.I32Eqz).If();
+        _code.LocalGet(_address).I32Const((int)DirectRamLimit).Op(StackOp.I32LtU);
+        _code.LocalGet(_address).I32Const((int)BootRomStart).Op(StackOp.I32Sub).I32Const((int)(BootRomEnd - BootRomStart)).Op(StackOp.I32LtU)
+            .Op(StackOp.I32Or);
+        _code.LocalGet(_address).I32Const((int)FlashWindowStart).Op(StackOp.I32Sub)
+            .I32Const((int)(FlashWindowEnd - FlashWindowStart)).Op(StackOp.I32LtU)
+            .LocalGet(_flash).I32Const(0).Op(StackOp.I32Ne).Op(StackOp.I32And).Op(StackOp.I32Or);
+        _code.Op(StackOp.I32Eqz).If();
         _depth++;
         ExitInterpret(index);
-        _code.Op(WasmOp.End);
+        _code.Op(StackOp.End);
         _depth--;
     }
 
     private void EmitWriteCheck(int index)
     {
-        _code.LocalGet(_address).I32Const((int)DirectRamLimit).Op(WasmOp.I32GeU).If();
+        _code.LocalGet(_address).I32Const((int)DirectRamLimit).Op(StackOp.I32GeU).If();
         _depth++;
         ExitInterpret(index);
-        _code.Op(WasmOp.End);
+        _code.Op(StackOp.End);
         _depth--;
     }
 
     /// <summary>Reads the checked _address into <paramref name="destination"/>: RAM and boot ROM as words, flash as two bytes.</summary>
     private void ReadChecked(int destination)
     {
-        _code.LocalGet(_address).I32Const((int)FlashWindowStart).Op(WasmOp.I32GeU).If();
+        _code.LocalGet(_address).I32Const((int)FlashWindowStart).Op(StackOp.I32GeU).If();
         _depth++;
         _code.LocalGet(_flash);
-        _code.LocalGet(_address).I32Const((int)FlashWindowStart).Op(WasmOp.I32Sub).I32Const(1).Op(WasmOp.I32Shl)
-            .LocalGet(_flashMask).Op(WasmOp.I32And).Op(WasmOp.I32Add).I32Load16U().LocalSet(destination);
-        _code.Op(WasmOp.Else);
-        _code.LocalGet(_ram).LocalGet(_address).I32Const(1).Op(WasmOp.I32Shl).Op(WasmOp.I32Add).I32Load16U().LocalSet(destination);
-        _code.Op(WasmOp.End);
+        _code.LocalGet(_address).I32Const((int)FlashWindowStart).Op(StackOp.I32Sub).I32Const(1).Op(StackOp.I32Shl)
+            .LocalGet(_flashMask).Op(StackOp.I32And).Op(StackOp.I32Add).I32Load16U().LocalSet(destination);
+        _code.Op(StackOp.Else);
+        _code.LocalGet(_ram).LocalGet(_address).I32Const(1).Op(StackOp.I32Shl).Op(StackOp.I32Add).I32Load16U().LocalSet(destination);
+        _code.Op(StackOp.End);
         _depth--;
     }
 
     private void WriteChecked(int source)
     {
-        _code.LocalGet(_ram).LocalGet(_address).I32Const(1).Op(WasmOp.I32Shl).Op(WasmOp.I32Add).LocalGet(source).I32Store16();
+        _code.LocalGet(_ram).LocalGet(_address).I32Const(1).Op(StackOp.I32Shl).Op(StackOp.I32Add).LocalGet(source).I32Store16();
     }
 
     private void EmitDirectRead(int index, int destination)
@@ -1268,7 +1273,7 @@ internal sealed partial class BlockTranslator
 
     private void StoreRam(uint address, Action value)
     {
-        _code.LocalGet(_ram).I32Const((int)(address * 2)).Op(WasmOp.I32Add);
+        _code.LocalGet(_ram).I32Const((int)(address * 2)).Op(StackOp.I32Add);
         value();
         _code.I32Store16();
     }
@@ -1279,13 +1284,13 @@ internal sealed partial class BlockTranslator
         _code.LocalGet(_pending).I64Const(cycles);
         if (index < 2)
         {
-            _code.LocalGet(index == 0 ? _stall0 : _stall1).Op(WasmOp.I64ExtendI32S).Op(WasmOp.I64Add);
+            _code.LocalGet(index == 0 ? _stall0 : _stall1).Op(StackOp.I64ExtendI32S).Op(StackOp.I64Add);
         }
-        _code.Op(WasmOp.I64Add).LocalSet(_pending);
+        _code.Op(StackOp.I64Add).LocalSet(_pending);
         _code.I32Const(cycles);
         if (index < 2)
         {
-            _code.LocalGet(index == 0 ? _stall0 : _stall1).Op(WasmOp.I32Add);
+            _code.LocalGet(index == 0 ? _stall0 : _stall1).Op(StackOp.I32Add);
         }
         _code.LocalSet(_lastCycles);
     }
@@ -1328,7 +1333,7 @@ internal sealed partial class BlockTranslator
     // The low 16 bits of a register, as the interpreter's (ushort) reads take them.
     private void GetRegister16(int register, int destination)
     {
-        _code.LocalGet(_registerLocals[register]).I32Const(0xffff).Op(WasmOp.I32And).LocalSet(destination);
+        _code.LocalGet(_registerLocals[register]).I32Const(0xffff).Op(StackOp.I32And).LocalSet(destination);
     }
 
 
@@ -1339,12 +1344,17 @@ internal sealed partial class BlockTranslator
 
     private void LoadState(int register)
     {
-        _code.LocalGet(_context).I32Load(CompiledContext.State).I32Load((uint)(register * 4));
+        _code.LocalGet(_context).AddressLoad(CompiledContext.State).I32Load((uint)(register * 4));
     }
 
     private void Load(uint offset)
     {
         _code.LocalGet(_context).I32Load(offset);
+    }
+
+    private void LoadAddress(uint offset)
+    {
+        _code.LocalGet(_context).AddressLoad(offset);
     }
 
     private void Store(uint offset, int local)

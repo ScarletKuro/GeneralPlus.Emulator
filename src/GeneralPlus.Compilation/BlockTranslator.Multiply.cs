@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Compilation.Wasm;
+namespace GeneralPlus.Compilation;
 
 /// <summary>
 /// Multiplies and the register numbering of extended instructions.
 /// </summary>
-internal sealed partial class BlockTranslator
+public sealed partial class BlockTranslator
 {
     // R4:R3, which every multiply writes.
     private const int ProductLow = 3;
@@ -39,17 +39,17 @@ internal sealed partial class BlockTranslator
         GetRegister((op >> 9) & 7);
         if (signedLeft)
         {
-            _code.Op(WasmOp.I32Extend16S);
+            _code.Op(StackOp.I32Extend16S);
         }
         GetRegister(op & 7);
         if (signedRight)
         {
-            _code.Op(WasmOp.I32Extend16S);
+            _code.Op(StackOp.I32Extend16S);
         }
-        _code.Op(WasmOp.I32Mul).LocalSet(_result);
-        _code.LocalGet(_result).I32Const(16).Op(WasmOp.I32ShrU);
+        _code.Op(StackOp.I32Mul).LocalSet(_result);
+        _code.LocalGet(_result).I32Const(16).Op(StackOp.I32ShrU);
         SetRegister(ProductHigh);
-        _code.LocalGet(_result).I32Const(0xffff).Op(WasmOp.I32And);
+        _code.LocalGet(_result).I32Const(0xffff).Op(StackOp.I32And);
         SetRegister(ProductLow);
     }
 }

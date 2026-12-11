@@ -14,7 +14,7 @@ public sealed class WasmModuleBuilderTests
         var module = new WasmModuleBuilder();
         int type = module.AddType([WasmValueType.I32, WasmValueType.I32], [WasmValueType.I32]);
         module.AddFunction(type, "f")
-            .LocalGet(0).LocalGet(0).I32Load().LocalGet(1).Op(WasmOp.I32Add).I32Store()
+            .LocalGet(0).LocalGet(0).I32Load().LocalGet(1).Op(StackOp.I32Add).I32Store()
             .LocalGet(0).I32Load();
 
         byte[] expected =
@@ -38,9 +38,9 @@ public sealed class WasmModuleBuilderTests
         int first = module.AddType([WasmValueType.I32], []);
         int second = module.AddType([WasmValueType.I32], []);
         WasmCode code = module.AddFunction(first, "g");
-        int a = code.AddLocal(WasmValueType.I32);
-        int b = code.AddLocal(WasmValueType.I32);
-        int c = code.AddLocal(WasmValueType.I64);
+        int a = code.AddLocal(CodeType.I32);
+        int b = code.AddLocal(CodeType.I32);
+        int c = code.AddLocal(CodeType.I64);
         code.LocalGet(a).LocalSet(b).I64Const(0).LocalSet(c);
 
         byte[] bytes = module.ToArray();

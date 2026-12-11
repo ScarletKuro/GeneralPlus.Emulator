@@ -23,6 +23,7 @@
   <ItemGroup Label="Project references">
     <!-- One way only: Core knows BlockCompiler, never this project. -->
     <ProjectReference Include="../GeneralPlus.Core/GeneralPlus.Core.csproj" />
+    <ProjectReference Include="../GeneralPlus.Compilation/GeneralPlus.Compilation.csproj" />
   </ItemGroup>
 
 </Project>

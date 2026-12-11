@@ -6,8 +6,8 @@ using GeneralPlus.Core.Cpu.Compilation;
 namespace GeneralPlus.Compilation.Wasm;
 
 /// <summary>
-/// Compiles blocks to WebAssembly modules (docs/WASM_RECOMPILER.md); a
-/// platform supplies how modules are installed and run.
+/// Compiles blocks to WebAssembly modules with the shared <see cref="BlockTranslator"/>
+/// (docs/WASM_RECOMPILER.md); a platform supplies how modules are installed and run.
 /// </summary>
 /// <remarks>
 /// Generated modules import the host's memory as <c>env.memory</c> and export
@@ -35,8 +35,10 @@ public abstract class WasmBlockCompiler : BlockCompiler
     /// <inheritdoc/>
     public sealed override int Compile(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, out uint[] cachedRegisters)
     {
-        byte[] module = BlockTranslator.Translate(instructions, addresses, bus, out cachedRegisters);
-        return Install(module);
+        var module = new WasmModuleBuilder();
+        int type = module.AddType([WasmValueType.I32], [WasmValueType.I32]);
+        cachedRegisters = BlockTranslator.Translate(instructions, addresses, bus, module.AddFunction(type, ExportName));
+        return Install(module.ToArray());
     }
 
     /// <summary>
@@ -53,8 +55,8 @@ public abstract class WasmBlockCompiler : BlockCompiler
         {
             // context[1] = context[0] + 1; return context[0] ^ 0x5a5a
             int target = Install(SelfTestModule(code => code
-                .LocalGet(0).LocalGet(0).I32Load().I32Const(1).Op(WasmOp.I32Add).I32Store(4)
-                .LocalGet(0).I32Load().I32Const(0x5a5a).Op(WasmOp.I32Xor)));
+                .LocalGet(0).LocalGet(0).I32Load().I32Const(1).Op(StackOp.I32Add).I32Store(4)
+                .LocalGet(0).I32Load().I32Const(0x5a5a).Op(StackOp.I32Xor)));
             // Chains to the first.
             int chain = Install(SelfTestModule(code => code.I32Const(-target)));
             int result = Run(chain, pin.AddrOfPinnedObject());
@@ -72,7 +74,7 @@ public abstract class WasmBlockCompiler : BlockCompiler
         }
     }
 
-    private static byte[] SelfTestModule(Action<WasmCode> body)
+    private static byte[] SelfTestModule(Action<CodeEmitter> body)
     {
         var module = new WasmModuleBuilder();
         int type = module.AddType([WasmValueType.I32], [WasmValueType.I32]);

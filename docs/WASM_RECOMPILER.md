@@ -38,8 +38,8 @@ from Node.js unless noted.
 | Register accesses | Classified from the existing register declarations; stable reads cached per call, plain stores direct, LCD strobes batched within the call | Exiting at every access: a hand-specialized version of the hot loops reached only 1.65x with exits free, about 1.4x with their cost, because one loop makes three register accesses per pixel. Calling peripheral handlers directly from generated code: see the 82 ns above. |
 | Batched writes | Applied by C# as soon as the call returns, before anything else runs | A queue that persists across calls or edges: it would need flushing before interrupts, events, DMA, rendering and checkpoints, a second synchronization mechanism next to the scheduler. |
 | Optimizing the I/O path instead | Not as a solution | With the CPU still interpreted the I/O path is 16.5% of the time; delegates replaced by function pointers in the hottest handlers changed nothing measurable. |
-| Where the translator lives | Its own project, `GeneralPlus.Compilation.Wasm`, referencing Core through a small public contract (`BlockCompiler`, `BlockInstruction`, `UnspArchitecture`, `CompiledContext`, `CompiledExit`) | In Core beside the decoder: nothing would stop Core code from coming to depend on WebAssembly. `InternalsVisibleTo` from Core: the boundary would hold only by convention. A back-end-neutral emitter: designed against one back end it would be a guess; it can be introduced inside the compilation projects when a second back end exists. |
-| Desktop and Native AOT | Interpreter only | The desktop JIT is already fast enough; a native backend would be a second compiler to maintain. |
+| Where the translator lives | Its own project, `GeneralPlus.Compilation`, referencing Core through a small public contract (`BlockCompiler`, `BlockInstruction`, `UnspArchitecture`, `CompiledContext`, `CompiledExit`); it writes through an abstract stack-machine emitter (`CodeEmitter`) that each backend implements | In Core beside the decoder: nothing would stop Core code from coming to depend on a code format. `InternalsVisibleTo` from Core: the boundary would hold only by convention. A translator per backend: the instruction semantics would exist twice and drift apart, which is how width and status-register bugs entered new execution paths before. |
+| Desktop and Android | IL (`GeneralPlus.Compilation.IL`) where code is JIT-compiled; Native AOT interprets | WebAssembly AOT and Native AOT cannot run emitted IL. On a low-end Android phone, CoreCLR interprets a puzzle game at 64% speed, where the same game needs compiled code; see [The IL backend](#the-il-backend). |
 | Between blocks | Chaining: at the end of a block, generated code looks the next address up in the CPU's chain table and, where the run loop would only start that block, sets the context up for it and returns its function negated; the C helper calls it | Returning to C# after every block: a title screen made 58 million block runs per 8 emulated seconds, the interpreted ones averaging 3.6 instructions, and paid the entry cost on each. Links per exit site: every release would have to find and undo the links into a block, where a table slot is simply cleared. WebAssembly tail calls: not measured; the C loop needs no newer WebAssembly feature. |
 | Blocks that gain nothing | Reviewed after 256 compiled runs and interpreted for a while when exits and entry costs outweigh the compiled instructions, then reviewed again | Compiling every eligible block: a title screen with calls and pushes in its hot blocks ran 33% slower compiled. Rejecting for good: loop lengths change between startup and play, so an early verdict can remove the speedup. |
 
@@ -55,10 +55,11 @@ reach.
 | Component | Location | Role |
 | --- | --- | --- |
 | Compiler contract | `src/GeneralPlus.Core/Cpu/Compilation/` (`BlockCompiler`, `BlockInstruction`, `UnspArchitecture`, `CompiledContext`, `CompiledExit`) | What Core gives a block compiler and expects from generated code; no code format. |
-| WebAssembly writer | `src/GeneralPlus.Compilation.Wasm/` (`WasmModuleBuilder`, `WasmCode`) | Encodes modules; knows nothing about the emulator. |
+| Translator | `src/GeneralPlus.Compilation/` (`BlockTranslator`, `CodeEmitter`, `StackOp`, `CodeType`) | Turns a decoded block into one function, written through a backend's emitter. |
+| WebAssembly writer | `src/GeneralPlus.Compilation.Wasm/` (`WasmModuleBuilder`, `WasmCode`) | Encodes modules; `WasmCode` is the WebAssembly emitter. |
 | WebAssembly compiler | `WasmBlockCompiler` (`GeneralPlus.Compilation.Wasm`), `BrowserBlockCompiler` (Web) | Translates and installs a block and runs its function; the browser class supplies installing and running. Absent on desktop. |
 | Browser integration | `src/GeneralPlus.Web/wwwroot/js/compiled-code.js`, `Compilation/compiled_code.c` | Instantiates modules against the runtime's memory and adds their function to its function table; the C helper calls it. |
-| Translator | `GeneralPlus.Compilation.Wasm/BlockTranslator.cs` | Turns a decoded block into one function. |
+| IL compiler | `src/GeneralPlus.Compilation.IL/` (`ILBlockCompiler`, `ILCode`) | Emits each block as IL for the JIT; desktop and Android CoreCLR only. |
 | Compiled execution | `UnspCpu.Compilation.cs` | Compiles blocks, runs them with the block executor's semantics, handles exits, queued writes and the review. |
 | Register classification | `CpuBus` virtual members, `MemoryBus.Compilation.cs`, `RegisterMap.MapQueuedWrite` | What compiled code may do with each register. |
 
@@ -71,7 +72,8 @@ so an SDK change makes the emulator slower, never wrong.
 
 ### Compilation
 
-A block is compiled after 64 runs when it starts with at least three
+A block is compiled after the backend's `CompileThreshold` runs (64 for
+WebAssembly, 1024 for IL) when it starts with at least three
 translatable instructions; blocks continue past their loops' jumps, so an
 untranslated instruction late in a block is often never reached and becomes an
 exit there. The module exports one function taking the address of a context
@@ -231,6 +233,41 @@ reason.
 Games are verified from independent boot, and from a gameplay save with
 `verify GAME --save SAVE`; the desktop ROM traces and the
 interpreter's own tests are unaffected by design and are checked as usual.
+
+## The IL backend
+
+`GeneralPlus.Compilation.IL` emits the same translation as IL, so the JIT
+turns blocks into native code where code is JIT-compiled (desktop and Android
+CoreCLR; `ILBlockCompiler.Create` returns null elsewhere, checked with
+`RuntimeFeature.IsDynamicCodeCompiled`). The emitter maps the stack machine
+onto IL's evaluation stack, structured blocks onto labels, and addresses onto
+native integers: the context block's address slots are 8 bytes, of which
+WebAssembly reads the low half.
+
+Each block is a static method of its own type in a collectible dynamic
+assembly, called through a function pointer. Such methods take part in tiered
+compilation: the first call compiles quickly and the JIT optimizes blocks that
+keep running on a background thread. A `DynamicMethod` is compiled fully
+optimized on the emulation thread, measured at about 1.5 ms per block, and
+blocks are grouped 256 to an assembly so released code can be unloaded with
+its group. Because a compilation still costs far more than WebAssembly's, IL
+compiles a block after 1024 runs rather than 64.
+
+Measured on the desktop JIT, 8 emulated seconds of each gameplay scenario from
+a fresh machine (so every run pays for its compilations):
+
+| Scenario | Interpreted | IL compiled |
+| --- | --- | --- |
+| Puzzle game (LCD) | 2290 ms | 1033 ms |
+| Pet game | 928 ms | 919 ms |
+| Platform game | 768 ms | 756 ms |
+| Travel quiz | 610 ms | 608 ms |
+
+Games whose time goes to the CPU gain over 2x; the others are bound by the C#
+around blocks (entries, exits, events), as in WebAssembly. Desktop tests run
+the compilation check's regression and random programs against the IL
+compiler (`ILCompilationTests`), and `tool/GeneralPlus.CompilationCheck.IL`
+checks games as the WebAssembly check does.
 
 ## Results
 

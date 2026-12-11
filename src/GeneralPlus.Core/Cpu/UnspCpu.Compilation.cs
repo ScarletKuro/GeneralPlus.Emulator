@@ -13,8 +13,6 @@ namespace GeneralPlus.Core.Cpu;
 /// </summary>
 public sealed partial class UnspCpu
 {
-    // Runs of a block before it is compiled: rarely run code is not worth a module.
-    private const int CompileThreshold = 64;
     // Compiled runs after which a block's exits are reviewed.
     private const int ExitReviewRuns = 256;
     // Interpreted runs a block rests after a review it failed, doubling with each further failure.
@@ -22,6 +20,8 @@ public sealed partial class UnspCpu
     private const int MaximumRestShift = 8;
 
     private BlockCompiler? _compiler;
+    // The compiler's CompileThreshold, read once: the interpreter checks it on every block run.
+    private int _compileThreshold;
 
     /// <summary>Compiles and runs blocks when set; null interprets everything.</summary>
     /// <remarks>
@@ -36,6 +36,7 @@ public sealed partial class UnspCpu
         {
             InvalidateDecodedBlocks();
             _compiler = value;
+            _compileThreshold = value?.CompileThreshold ?? int.MaxValue;
         }
     }
 
@@ -54,7 +55,7 @@ public sealed partial class UnspCpu
     {
         if (block.Compiled < 0)
         {
-            if (block.Compiled == DecodedBlock.Uncompilable || ++block.Executions < CompileThreshold)
+            if (block.Compiled == DecodedBlock.Uncompilable || ++block.Executions < _compileThreshold)
             {
                 return false;
             }
@@ -234,9 +235,9 @@ public sealed partial class UnspCpu
         fixed (ushort* ram = _directRam)
         fixed (byte* flash = _directFlash)
         {
-            *(int*)(context + CompiledContext.State) = (int)(nint)statePointer;
-            *(int*)(context + CompiledContext.Ram) = (int)(nint)ram;
-            *(int*)(context + CompiledContext.Flash) = (int)(nint)flash;
+            *(nint*)(context + CompiledContext.State) = (nint)statePointer;
+            *(nint*)(context + CompiledContext.Ram) = (nint)ram;
+            *(nint*)(context + CompiledContext.Flash) = (nint)flash;
             *(int*)(context + CompiledContext.FlashMask) = (int)_directFlashMask;
             *(int*)(context + CompiledContext.QueueCount) = 0;
             bool fastPaths = !_bus.Observed;
@@ -250,7 +251,7 @@ public sealed partial class UnspCpu
                 *(ulong*)(context + CompiledContext.InstructionBase) = before;
                 SetLoopBounds(context, current, observeLoops, before + (ulong)*(int*)(context + CompiledContext.ChainedInstructions));
                 // In the pinned state; per call, as an instruction run on an exit may change the interrupt level.
-                *(int*)(context + CompiledContext.ShiftBuffer) = (int)(nint)Unsafe.AsPointer(ref ShiftContext);
+                *(nint*)(context + CompiledContext.ShiftBuffer) = (nint)Unsafe.AsPointer(ref ShiftContext);
                 if (fastPaths)
                 {
                     // Stable registers hold their value for the call, which ends before the next edge.

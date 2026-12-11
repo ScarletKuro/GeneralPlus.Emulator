@@ -43,11 +43,11 @@ public sealed partial class UnspCpu
         // Addresses are stored in 32 bits, exact only on 32-bit hosts such as
         // WebAssembly. A compiler for a 64-bit host needs 8-byte address slots
         // in CompiledContext; these casts would silently truncate.
-        *(int*)(context + CompiledContext.Queue) = (int)(nint)(context + CompiledContext.Size);
-        *(int*)(context + CompiledContext.ChainTable) = (int)(nint)ChainTableAddress;
+        *(nint*)(context + CompiledContext.Queue) = (nint)(context + CompiledContext.Size);
+        *(nint*)(context + CompiledContext.ChainTable) = (nint)ChainTableAddress;
         *(int*)(context + CompiledContext.ChainMask) = ChainTable.Entries - 1;
-        *(int*)(context + CompiledContext.MutedTargets) = (int)(nint)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(_mutedLoopTargets));
-        *(int*)(context + CompiledContext.MutedUntil) = (int)(nint)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(_mutedLoopUntil));
+        *(nint*)(context + CompiledContext.MutedTargets) = (nint)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(_mutedLoopTargets));
+        *(nint*)(context + CompiledContext.MutedUntil) = (nint)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(_mutedLoopUntil));
         *(int*)(context + CompiledContext.MutedMask) = MutedLoopSlots - 1;
     }
 

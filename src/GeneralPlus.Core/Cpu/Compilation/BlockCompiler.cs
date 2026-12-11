@@ -17,6 +17,12 @@ namespace GeneralPlus.Core.Cpu.Compilation;
 public abstract class BlockCompiler
 {
     /// <summary>
+    /// Runs of a block before it is compiled: rarely run code is not worth
+    /// the cost of compiling it, which differs between backends.
+    /// </summary>
+    public virtual int CompileThreshold => 64;
+
+    /// <summary>
     /// Whether a block is worth compiling. Asked before the block's addresses
     /// are worked out, which reads guest code.
     /// </summary>

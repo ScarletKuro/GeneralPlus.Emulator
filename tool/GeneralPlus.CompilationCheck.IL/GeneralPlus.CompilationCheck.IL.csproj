@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup Label="Build">
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <RootNamespace>GeneralPlus.CompilationCheck</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup Label="Shared sources">
+    <!-- The compilation check itself; only the host (CheckHost.cs) differs. -->
+    <Compile Include="../GeneralPlus.CompilationCheck/Program.cs" Link="Check/Program.cs" />
+    <Compile Include="../GeneralPlus.CompilationCheck/CheckOptions.cs" Link="Check/CheckOptions.cs" />
+    <Compile Include="../GeneralPlus.CompilationCheck/CompiledVerifier.cs" Link="Check/CompiledVerifier.cs" />
+    <Compile Include="../GeneralPlus.CompilationCheck/GameMachines.cs" Link="Check/GameMachines.cs" />
+    <Compile Include="../GeneralPlus.CompilationCheck/RegressionPrograms.cs" Link="Check/RegressionPrograms.cs" />
+    <Compile Include="../GeneralPlus.CompilationCheck/RandomizedPrograms.cs" Link="Check/RandomizedPrograms.cs" />
+  </ItemGroup>
+
+  <ItemGroup Label="Project references">
+    <ProjectReference Include="../../src/GeneralPlus.Core/GeneralPlus.Core.csproj" />
+    <ProjectReference Include="../../src/GeneralPlus.Compilation.IL/GeneralPlus.Compilation.IL.csproj" />
+    <ProjectReference Include="../../src/GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Embedded resources">
+    <EmbeddedResource Include="../../profiles/*.json" LogicalName="profile:%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

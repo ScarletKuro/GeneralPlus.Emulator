@@ -1,33 +1,63 @@
 #requires -Version 7.2
 <#
 .SYNOPSIS
-Checks generated WebAssembly against the interpreter under Node.js.
+Checks generated code against the interpreter: WebAssembly under Node.js and
+IL on the desktop JIT.
 
 .DESCRIPTION
-Publishes tool/GeneralPlus.CompilationCheck once (WebAssembly AOT, a few
-minutes) and runs its regression programs. With -RomDirectory, it also runs
+For each backend in -Backend, builds its compilation check once (the
+WebAssembly one is published as WebAssembly AOT, a few minutes, and needs
+Node.js on the path; the IL one is tool/GeneralPlus.CompilationCheck.IL) and
+runs the regression and random programs. With -RomDirectory, it also runs
 every *.bin below it (except -Boot) compiled and interpreted side by side for
 -Frames frames from independent boot, comparing machine time, audio and the
-full checkpoint after every frame. Needs Node.js on the path.
+full checkpoint after every frame.
 #>
 param(
     [string]$RomDirectory,
     [string]$Boot,
     [int]$Frames = 600,
     [int]$ThrottleLimit = 4,
+    [ValidateSet('Wasm', 'IL')]
+    [string[]]$Backend = @('Wasm', 'IL'),
     [switch]$NoPublish
 )
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path $PSScriptRoot -Parent
 $artifacts = Join-Path $repository 'artifacts/compilation-check'
-if (-not $NoPublish) {
-    & dotnet publish (Join-Path $repository 'tool/GeneralPlus.CompilationCheck/GeneralPlus.CompilationCheck.csproj') -c Release --artifacts-path $artifacts --nologo -v quiet
-    if ($LASTEXITCODE -ne 0) { throw 'Compilation check publish failed.' }
-}
-$main = Join-Path $artifacts 'publish/GeneralPlus.CompilationCheck/release/wwwroot/main.mjs'
 
-& node --experimental-wasm-exnref $main regressions
-if ($LASTEXITCODE -ne 0) { throw 'Compiled-code regression programs failed.' }
+# Each backend's check as a program and its leading arguments.
+$checks = foreach ($name in $Backend) {
+    if ($name -eq 'Wasm') {
+        if (-not $NoPublish) {
+            & dotnet publish (Join-Path $repository 'tool/GeneralPlus.CompilationCheck/GeneralPlus.CompilationCheck.csproj') -c Release --artifacts-path $artifacts --nologo -v quiet | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw 'WebAssembly compilation check publish failed.' }
+        }
+        [pscustomobject]@{
+            Name = 'Wasm'
+            Program = 'node'
+            Arguments = @('--experimental-wasm-exnref', (Join-Path $artifacts 'publish/GeneralPlus.CompilationCheck/release/wwwroot/main.mjs'))
+        }
+    }
+    else {
+        if (-not $NoPublish) {
+            & dotnet build (Join-Path $repository 'tool/GeneralPlus.CompilationCheck.IL/GeneralPlus.CompilationCheck.IL.csproj') -c Release --artifacts-path $artifacts --nologo -v quiet | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw 'IL compilation check build failed.' }
+        }
+        [pscustomobject]@{
+            Name = 'IL'
+            Program = 'dotnet'
+            Arguments = @((Join-Path $artifacts 'bin/GeneralPlus.CompilationCheck.IL/release/GeneralPlus.CompilationCheck.IL.dll'))
+        }
+    }
+}
+
+foreach ($check in $checks) {
+    Write-Host "$($check.Name):"
+    $arguments = $check.Arguments
+    & $check.Program @arguments regressions
+    if ($LASTEXITCODE -ne 0) { throw "$($check.Name) compiled-code regression or random programs failed." }
+}
 
 if (-not $RomDirectory) {
     return
@@ -35,21 +65,29 @@ if (-not $RomDirectory) {
 $bootPath = if ($Boot) { (Resolve-Path $Boot).Path } else { $null }
 $root = (Resolve-Path $RomDirectory).Path
 $roms = Get-ChildItem $root -Filter '*.bin' -Recurse -File | Where-Object { $_.FullName -ne $bootPath }
-$results = $roms | ForEach-Object -ThrottleLimit $ThrottleLimit -Parallel {
-    $output = & node --experimental-wasm-exnref $using:main verify $_.FullName --frames $using:Frames 2>&1
+$runs = foreach ($check in $checks) {
+    foreach ($rom in $roms) {
+        [pscustomobject]@{ Check = $check; Rom = $rom }
+    }
+}
+$results = $runs | ForEach-Object -ThrottleLimit $ThrottleLimit -Parallel {
+    $check = $_.Check
+    $arguments = $check.Arguments
+    $output = & $check.Program @arguments verify $_.Rom.FullName --frames $using:Frames 2>&1
     $status = switch ($LASTEXITCODE) {
         0 { 'ok' }
         2 { 'MISMATCH' }
         default { 'FAILED' }
     }
     [pscustomobject]@{
-        Game = [IO.Path]::GetRelativePath($using:root, $_.FullName)
+        Backend = $check.Name
+        Game = [IO.Path]::GetRelativePath($using:root, $_.Rom.FullName)
         Status = $status
         Detail = ($output | Select-Object -Last 1) -as [string]
     }
 }
-$results | Sort-Object Game | Format-Table -AutoSize | Out-Host
+$results | Sort-Object Backend, Game | Format-Table -AutoSize | Out-Host
 $failures = @($results | Where-Object { $_.Status -ne 'ok' })
 if ($failures.Count -ne 0) {
-    throw "$($failures.Count) game(s) differ or failed under compiled execution."
+    throw "$($failures.Count) game run(s) differ or failed under compiled execution."
 }

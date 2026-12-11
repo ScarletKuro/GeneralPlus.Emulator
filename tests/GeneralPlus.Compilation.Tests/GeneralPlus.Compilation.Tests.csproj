@@ -16,6 +16,13 @@
 
   <ItemGroup Label="Project references">
     <ProjectReference Include="../../src/GeneralPlus.Compilation.Wasm/GeneralPlus.Compilation.Wasm.csproj" />
+    <ProjectReference Include="../../src/GeneralPlus.Compilation.IL/GeneralPlus.Compilation.IL.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Shared sources">
+    <!-- The compilation check's programs, run here against the IL compiler. -->
+    <Compile Include="../../tool/GeneralPlus.CompilationCheck/RegressionPrograms.cs" Link="Checks/RegressionPrograms.cs" />
+    <Compile Include="../../tool/GeneralPlus.CompilationCheck/RandomizedPrograms.cs" Link="Checks/RandomizedPrograms.cs" />
   </ItemGroup>
 
 </Project>
