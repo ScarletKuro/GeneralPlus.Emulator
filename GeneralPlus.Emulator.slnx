@@ -3,6 +3,9 @@
     <Project Path="src/GeneralPlus.Desktop/GeneralPlus.Desktop.csproj" />
     <Project Path="src/GeneralPlus.Interface/GeneralPlus.Interface.csproj" />
     <Project Path="src/GeneralPlus.Web/GeneralPlus.Web.csproj" />
+    <Project Path="src/GeneralPlus.Mobile/GeneralPlus.Mobile.csproj">
+      <Build Project="false" />
+    </Project>
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/GeneralPlus.Benchmarks/GeneralPlus.Benchmarks.csproj" />

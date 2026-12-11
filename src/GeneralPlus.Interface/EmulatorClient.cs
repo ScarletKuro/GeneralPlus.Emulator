@@ -148,6 +148,12 @@ public sealed class EmulatorClient : IEmulatorEvents
         }
     }
 
+    /// <summary>Where the interface shows the game screen, for hosts with their own surface.</summary>
+    public void SetScreenBounds(ScreenBounds bounds)
+    {
+        _host.SetScreenBounds(bounds);
+    }
+
     /// <summary>The interface entered or left fullscreen.</summary>
     public void OnFullscreenChanged(bool active)
     {

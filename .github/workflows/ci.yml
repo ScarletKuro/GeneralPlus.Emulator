@@ -75,3 +75,34 @@ jobs:
       - name: Check generated code
         shell: pwsh
         run: ./scripts/check-compiled.ps1
+
+  android:
+    name: Android app
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: '21'
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: ci-nuget-android-${{ hashFiles('**/*.csproj') }}
+          restore-keys: ci-nuget-android-
+      # Solution builds skip the app: building it needs MAUI's Android workload.
+      - name: Install maui-android workload
+        run: dotnet workload install maui-android
+      - name: Build
+        run: dotnet build src/GeneralPlus.Mobile/GeneralPlus.Mobile.csproj -c Release --warnaserror
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: generalplus-android
+          path: src/GeneralPlus.Mobile/bin/Release/net11.0-android/*-Signed.apk
+          if-no-files-found: error

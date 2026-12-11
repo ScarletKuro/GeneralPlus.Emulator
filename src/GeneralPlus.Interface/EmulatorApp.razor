@@ -1,7 +1,7 @@
 @* SPDX-License-Identifier: GPL-2.0-or-later *@
 @implements IAsyncDisposable
 
-<main class="emulator @(Client.Controls is null ? "is-idle" : "is-playing") controls-@_controlLayout @(_fullscreenToolbarVisible ? "fullscreen-toolbar-visible" : "")"
+<main class="emulator @(Client.Controls is null ? "is-idle" : "is-playing") controls-@_controlLayout @(FullscreenLayout ? "fullscreen-layout" : "") @(_fullscreenToolbarVisible ? "fullscreen-toolbar-visible" : "")"
       style="@($"--touch-opacity: {_controlOpacity / 100.0:F2}")">
     <div class="fullscreen-actions" aria-label="Fullscreen controls">
         <button class="action icon-action" @onclick="() => _fullscreenToolbarVisible = !_fullscreenToolbarVisible"
@@ -10,9 +10,12 @@
                 title="@(_fullscreenToolbarVisible ? "Hide toolbar" : "Show toolbar")">
             <AppIcon Name="@(_fullscreenToolbarVisible ? "close" : "menu")" />
         </button>
-        <button class="action icon-action" @onclick="ToggleFullscreenAsync" aria-label="Exit fullscreen" title="Exit fullscreen (Esc)">
-            <AppIcon Name="collapse" />
-        </button>
+        @if (!Host.FillsScreen)
+        {
+            <button class="action icon-action" @onclick="ToggleFullscreenAsync" aria-label="Exit fullscreen" title="Exit fullscreen (Esc)">
+                <AppIcon Name="collapse" />
+            </button>
+        }
     </div>
     <header id="emulator-toolbar" class="toolbar">
         <div class="brand">
@@ -37,7 +40,7 @@
                     <AppIcon Name="@(Client.Muted ? "muted" : "volume")" />
                 </button>
             }
-            @if (_fullscreenAvailable)
+            @if (_fullscreenAvailable && !Host.FillsScreen)
             {
                 <button class="action icon-action fullscreen-action" @onclick="ToggleFullscreenAsync"
                         aria-label="@(Client.Fullscreen ? "Exit fullscreen" : "Enter fullscreen")" title="Fullscreen">
@@ -202,6 +205,9 @@
     [Inject]
     private IJSRuntime JS { get; set; } = default!;
 
+    // The fullscreen layout: the toolbar folds into a corner button and the game fills the page.
+    private bool FullscreenLayout => Client.Fullscreen || Host.FillsScreen;
+
     private string CompiledCodeHint => _compiledCodeAvailable switch
     {
         null => "Checking whether this browser can compile game code…",
@@ -359,7 +365,7 @@
 
     private void OnClientChanged()
     {
-        if (!Client.Fullscreen)
+        if (!FullscreenLayout)
         {
             _fullscreenToolbarVisible = false;
         }

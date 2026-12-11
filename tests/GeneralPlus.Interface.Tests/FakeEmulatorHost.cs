@@ -12,6 +12,8 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
 
     public bool CompiledCodeAvailable { get; set; } = true;
 
+    public bool FillsScreen { get; set; }
+
     public string? StartFailure { get; set; }
 
     public string? OpenFailure { get; set; }

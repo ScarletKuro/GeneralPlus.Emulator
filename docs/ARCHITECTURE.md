@@ -17,6 +17,7 @@ flowchart BT
     il["GeneralPlus.Compilation.IL"]
     ui["GeneralPlus.Interface<br/>shared Razor interface"]
     web["GeneralPlus.Web<br/>browser host"]
+    mobile["GeneralPlus.Mobile<br/>Android app"]
     desktop["GeneralPlus.Desktop<br/>Windows app"]
     tools["tool/*<br/>Replay, Debug, RuntimeBench, CompilationCheck, ..."]
     devices --> core
@@ -26,6 +27,8 @@ flowchart BT
     il --> compilation
     ui --> devices
     web --> ui
+    mobile --> ui
+    mobile --> il
     web --> wasm
     web --> devices
     desktop --> diagnostics
@@ -45,6 +48,7 @@ compilation checks use the backends directly (dashed).
 | `GeneralPlus.Compilation`, `.Wasm`, `.IL` | Compiling hot guest code: one translator, two backends ([Recompiler](RECOMPILER.md)). | Core internals: they use the public contract only. |
 | `GeneralPlus.Interface` | The player-facing interface as a Razor class library: `EmulatorApp`, touch controls, options, styles and the page script for input (`interface.js`). It sends commands through `IEmulatorHost` and shows what `IEmulatorEvents` reports. | The machine and where it runs. |
 | `GeneralPlus.Web` | The browser host: the emulation worker and its audio, behind `IEmulatorHost` (`WebEmulatorHost`, `page.js`). | Interface layout; it uses the shared one. |
+| `GeneralPlus.Mobile` | The Android app (MAUI Blazor Hybrid on CoreCLR): the shared interface in a WebView over a native game surface, with `AndroidEmulatorHost` running the machine in-process. It needs MAUI's Android workload, so the solution lists it but solution builds (`verify.ps1`) skip it; build it in the IDE or directly. | Interface layout. |
 | `GeneralPlus.Desktop` | The Windows app (WinForms): window, input devices, audio output, recording. | Code generation; it interprets. |
 | `tool/*` | Command-line utilities for development: replays, debugging, benchmarks, compilation checks, save migration. | |
 | `tests/*`, `GeneralPlus.Benchmarks` | Tests per project; BenchmarkDotNet micro-benchmarks. | |
@@ -114,12 +118,20 @@ state; restoring one continues exactly where it was taken.
   canvas, feeds an audio worklet and saves periodically. `WebEmulatorHost` and
   `page.js` connect the interface to the worker; the page never touches the
   machine. Guest code is compiled to WebAssembly.
+- **Android** (`GeneralPlus.Mobile`): the shared interface runs in a
+  transparent BlazorWebView over a native `SurfaceView`. `AndroidEmulatorHost`
+  runs the machine on its own thread with game code compiled to IL, draws
+  frames on the surface where the interface's screen element is
+  (`IEmulatorHost.SetScreenBounds`) and plays sound through `AudioTrack`, so
+  video and audio never cross the WebView; only commands and input do. The
+  app always uses the fullscreen layout (`IEmulatorHost.FillsScreen`) in
+  immersive mode, saves to app storage, and saves and stops in the background.
 - **Desktop** (`GeneralPlus.Desktop`): a WinForms window with an emulation and
   audio thread (`EmulationLoop`), keyboard bindings, and input devices for the
   profiles' controls (finger pad, motion, sword, rotary, microphone), plus input
   recording for scenarios.
 
-Both load the same profiles and drive the same machine API.
+All load the same profiles and drive the same machine API.
 
 ## Exactness and verification
 

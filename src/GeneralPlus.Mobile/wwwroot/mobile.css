@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* The app draws the game on a native surface behind the page, so the page
+   is transparent down to the game screen, whose canvas stays empty. The
+   surface paints the page background around the screen. */
+html, body, #app, .emulator, .play-area, .screen {
+    background: transparent !important;
+}
+
+#screen {
+    visibility: hidden;
+}

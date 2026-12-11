@@ -28,6 +28,13 @@ public sealed class InterfaceCallbacks
         _client.SetInput(input, down);
     }
 
+    /// <summary>The game screen element moved or changed size, in CSS pixels.</summary>
+    [JSInvokable]
+    public void ScreenMoved(double x, double y, double width, double height, double pixelRatio)
+    {
+        _client.SetScreenBounds(new ScreenBounds(x, y, width, height, pixelRatio));
+    }
+
     /// <summary>The page entered or left fullscreen, including through Escape.</summary>
     [JSInvokable]
     public void FullscreenChanged(bool active)

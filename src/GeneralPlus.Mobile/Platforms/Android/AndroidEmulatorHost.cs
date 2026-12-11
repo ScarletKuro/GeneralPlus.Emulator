@@ -1,0 +1,416 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using Android.Graphics;
+using Android.Media;
+using GeneralPlus.Compilation.IL;
+using GeneralPlus.Core.Hardware;
+using GeneralPlus.Devices.Profiles;
+using GeneralPlus.Interface;
+using GeneralPlus.Mobile.Emulation;
+using AudioEncoding = Android.Media.Encoding;
+
+namespace GeneralPlus.Mobile;
+
+/// <summary>
+/// The Android host: the machine runs on its own thread in the app's process,
+/// game code compiled to IL for the JIT, frames drawn on the native surface
+/// behind the interface (<see cref="GameSurface"/>) and sound through
+/// AudioTrack. Video and audio never pass through the WebView.
+/// </summary>
+/// <remarks>
+/// Commands from the interface run on the emulation thread between frames,
+/// so only that thread touches the machine. Input is latched under a lock
+/// and applied at the start of each frame.
+/// </remarks>
+internal sealed class AndroidEmulatorHost : IEmulatorHost
+{
+    private const int FramesPerSecond = 30;
+    // As the browser host: every 30 emulated seconds.
+    private const int FramesPerSave = 900;
+    private readonly GameSurface _surface;
+    private readonly string _saveDirectory;
+    private readonly object _gate = new();
+    private readonly Queue<Action> _commands = new();
+    private readonly AutoResetEvent _wake = new(false);
+    private IEmulatorEvents? _events;
+    private DeviceProfileCatalog? _catalog;
+    private ILBlockCompiler? _compiler;
+    private int _inputs;
+
+    // Emulation thread only.
+    private AndroidSession? _session;
+    private bool _compiledCode;
+    private bool _paused;
+    private bool _muted;
+    private bool _stopped;
+    private bool _background;
+    private int _appliedInputs;
+    private int _framesSinceSave;
+    private AudioTrack? _audio;
+    private short[] _samples = [];
+    private Bitmap? _frame;
+    private int[] _pixels = [];
+
+    public AndroidEmulatorHost(GameSurface surface)
+    {
+        _surface = surface;
+        _saveDirectory = System.IO.Path.Combine(FileSystem.AppDataDirectory, "saves");
+    }
+
+    /// <summary>The app's window is the screen.</summary>
+    public bool FillsScreen => true;
+
+    public Task<HostStart> StartAsync(IEmulatorEvents events, bool compiledCode)
+    {
+        _events = events;
+        try
+        {
+            Directory.CreateDirectory(_saveDirectory);
+            _catalog = DeviceProfileCatalog.Load(LoadProfiles());
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException)
+        {
+            throw new EmulatorHostException("Device profiles could not be loaded: " + exception.Message, exception);
+        }
+        _compiler = ILBlockCompiler.Create();
+        _compiledCode = compiledCode;
+        var thread = new Thread(Run, 16 * 1024 * 1024)
+        {
+            IsBackground = true,
+            Name = "Emulation",
+            Priority = System.Threading.ThreadPriority.AboveNormal,
+        };
+        thread.Start();
+        return Task.FromResult(new HostStart(_catalog, _compiler is not null));
+    }
+
+    public Task<string> OpenGameAsync(byte[] rom)
+    {
+        return RunAsync(() =>
+        {
+            SaveSession();
+            Attach(AndroidSession.Open(_saveDirectory, rom, Catalog()));
+            return _session!.StartStatus();
+        });
+    }
+
+    public Task<string> ImportSaveAsync(byte[] container)
+    {
+        return RunAsync(() =>
+        {
+            byte[] rom = _session?.Rom ?? throw new EmulatorHostException("Open the game the save belongs to first.");
+            // Not saved first: that would only be overwritten.
+            Attach(AndroidSession.Open(_saveDirectory, rom, Catalog(), container));
+            return "Imported the save. " + _session!.StartStatus();
+        });
+    }
+
+    public async Task ExportSaveAsync()
+    {
+        (byte[] container, string name) = await RunAsync(() =>
+        {
+            AndroidSession session = _session ?? throw new EmulatorHostException("No game is open.");
+            return (session.Save(), session.Controls.Name);
+        });
+        string fileName = string.Concat(name.Select(
+            character => System.IO.Path.GetInvalidFileNameChars().Contains(character) ? '_' : character)) + ".sav";
+        string path = System.IO.Path.Combine(FileSystem.CacheDirectory, fileName);
+        await File.WriteAllBytesAsync(path, container);
+        await Share.Default.RequestAsync(new ShareFileRequest("Export save", new ShareFile(path)));
+    }
+
+    public void SetInput(int input, bool down)
+    {
+        if (input is < 0 or >= 32)
+        {
+            return;
+        }
+        lock (_gate)
+        {
+            _inputs = down ? _inputs | (1 << input) : _inputs & ~(1 << input);
+        }
+    }
+
+    public void SetPaused(bool paused)
+    {
+        Post(() => _paused = paused);
+    }
+
+    public void SetMuted(bool muted)
+    {
+        Post(() => _muted = muted);
+    }
+
+    public void Save()
+    {
+        Post(SaveSession);
+    }
+
+    public void SetCompiledCode(bool enabled)
+    {
+        Post(() =>
+        {
+            _compiledCode = enabled;
+            if (_session is not null)
+            {
+                // Releases or starts compiling the running game's blocks.
+                _session.Machine.Cpu.BlockCompiler = ActiveCompiler;
+            }
+        });
+    }
+
+    public void SetScreenBounds(ScreenBounds bounds)
+    {
+        _surface.SetBounds(bounds);
+    }
+
+    /// <summary>The app left the screen: save, and stop until it returns.</summary>
+    public void EnterBackground()
+    {
+        Post(() =>
+        {
+            _background = true;
+            SaveSession();
+        });
+    }
+
+    /// <summary>The app is on screen again.</summary>
+    public void LeaveBackground()
+    {
+        Post(() => _background = false);
+    }
+
+    private ILBlockCompiler? ActiveCompiler => _compiledCode ? _compiler : null;
+
+    private DeviceProfileCatalog Catalog()
+    {
+        return _catalog ?? throw new EmulatorHostException("The emulator has not started.");
+    }
+
+    private void Attach(AndroidSession session)
+    {
+        if (_session is not null)
+        {
+            _session.Machine.Cpu.BlockCompiler = null;
+        }
+        session.Machine.Cpu.BlockCompiler = ActiveCompiler;
+        _session = session;
+        _stopped = false;
+        _appliedInputs = 0;
+        _framesSinceSave = 0;
+        lock (_gate)
+        {
+            _inputs = 0;
+        }
+        Present();
+    }
+
+    private void SaveSession()
+    {
+        if (_session is null)
+        {
+            return;
+        }
+        try
+        {
+            _session.Save();
+            _framesSinceSave = 0;
+            _events?.OnStatus($"Saved at {DateTime.Now:T} ({_session.LastSaveMilliseconds:F0} ms).");
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            _events?.OnStatus("Saving failed: " + exception.Message);
+        }
+    }
+
+    private void Post(Action command)
+    {
+        lock (_commands)
+        {
+            _commands.Enqueue(command);
+        }
+        _wake.Set();
+    }
+
+    private Task<T> RunAsync<T>(Func<T> command)
+    {
+        var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Post(() =>
+        {
+            try
+            {
+                completion.SetResult(command());
+            }
+            catch (Exception exception)
+            {
+                completion.SetException(exception);
+            }
+        });
+        return completion.Task;
+    }
+
+    private void RunCommands()
+    {
+        while (true)
+        {
+            Action? command;
+            lock (_commands)
+            {
+                if (!_commands.TryDequeue(out command))
+                {
+                    return;
+                }
+            }
+            command();
+        }
+    }
+
+    private void Run()
+    {
+        _audio = CreateAudio();
+        var statistics = new FrameStatistics();
+        double frameTicks = Stopwatch.Frequency / (double)FramesPerSecond;
+        double deadline = Stopwatch.GetTimestamp();
+        while (true)
+        {
+            RunCommands();
+            if (_session is null || _paused || _stopped || _background)
+            {
+                if (_audio.PlayState == PlayState.Playing)
+                {
+                    _audio.Pause();
+                }
+                statistics.Restart();
+                _wake.WaitOne(100);
+                deadline = Stopwatch.GetTimestamp();
+                continue;
+            }
+            if (_audio.PlayState != PlayState.Playing)
+            {
+                _audio.Play();
+            }
+            long started = Stopwatch.GetTimestamp();
+            try
+            {
+                ApplyInputs();
+                _session.Machine.RunFrame();
+            }
+            catch (Exception exception)
+            {
+                // An emulation fault stops the session; the interface shows the reason.
+                _stopped = true;
+                _events?.OnStopped(exception.Message);
+                continue;
+            }
+            QueueAudio();
+            Present();
+            if (statistics.Record(started, Stopwatch.GetTimestamp()) is { } second)
+            {
+                _events?.OnStats(second);
+            }
+            if (++_framesSinceSave >= FramesPerSave)
+            {
+                SaveSession();
+            }
+
+            deadline += frameTicks;
+            double wait = (deadline - Stopwatch.GetTimestamp()) * 1000 / Stopwatch.Frequency;
+            if (wait >= 1)
+            {
+                _wake.WaitOne((int)wait);
+            }
+            else if (wait < -2000.0 / FramesPerSecond)
+            {
+                // Fell well behind (a long frame or a pause): start over rather than race to catch up.
+                deadline = Stopwatch.GetTimestamp();
+            }
+        }
+    }
+
+    private void ApplyInputs()
+    {
+        int inputs;
+        lock (_gate)
+        {
+            inputs = _inputs;
+        }
+        int changed = inputs ^ _appliedInputs;
+        for (int input = 0; changed != 0; input++, changed >>= 1)
+        {
+            if ((changed & 1) != 0)
+            {
+                _session!.Controls.SetButton(_session.Machine, input, (inputs & (1 << input)) != 0);
+            }
+        }
+        _appliedInputs = inputs;
+    }
+
+    // The frame's interleaved stereo samples, written without blocking.
+    private void QueueAudio()
+    {
+        ReadOnlySpan<short> samples = CollectionsMarshal.AsSpan(_session!.Machine.Audio);
+        if (_muted || samples.IsEmpty)
+        {
+            return;
+        }
+        if (_samples.Length < samples.Length)
+        {
+            _samples = new short[samples.Length];
+        }
+        samples.CopyTo(_samples);
+        _audio!.Write(_samples, 0, samples.Length, WriteMode.NonBlocking);
+    }
+
+    // The machine's ARGB words are Android's bitmap pixels.
+    private void Present()
+    {
+        Gpl951xx machine = _session!.Machine;
+        int width = machine.PixelWidth;
+        int height = machine.PixelHeight;
+        if (_frame is null || _frame.Width != width || _frame.Height != height)
+        {
+            _frame?.Dispose();
+            _frame = Bitmap.CreateBitmap(width, height, Bitmap.Config.Argb8888!)!;
+            _pixels = new int[width * height];
+        }
+        Buffer.BlockCopy(machine.Pixels, 0, _pixels, 0, width * height * sizeof(int));
+        _frame.SetPixels(_pixels, 0, width, 0, 0, width, height);
+        _surface.Present(_frame);
+    }
+
+    private static AudioTrack CreateAudio()
+    {
+        int minimum = AudioTrack.GetMinBufferSize(Gpl951xx.SampleRate, ChannelOut.Stereo, AudioEncoding.Pcm16bit);
+        return new AudioTrack.Builder()
+            .SetAudioAttributes(new AudioAttributes.Builder()
+                .SetUsage(AudioUsageKind.Game)!
+                .SetContentType(AudioContentType.Music)!
+                .Build()!)!
+            .SetAudioFormat(new AudioFormat.Builder()
+                .SetEncoding(AudioEncoding.Pcm16bit)!
+                .SetSampleRate(Gpl951xx.SampleRate)!
+                .SetChannelMask(ChannelOut.Stereo)!
+                .Build()!)!
+            // Room for a few frames: a frame that runs late must not silence the sound.
+            .SetBufferSizeInBytes(minimum * 4)!
+            .SetTransferMode(AudioTrackMode.Stream)!
+            .Build()!;
+    }
+
+    private static IEnumerable<(string Name, string Json)> LoadProfiles()
+    {
+        Assembly assembly = typeof(AndroidEmulatorHost).Assembly;
+        foreach (string resource in assembly.GetManifestResourceNames())
+        {
+            if (!resource.StartsWith("profile:", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            using System.IO.Stream stream = assembly.GetManifestResourceStream(resource)!;
+            using var reader = new StreamReader(stream);
+            yield return (resource["profile:".Length..], reader.ReadToEnd());
+        }
+    }
+}

@@ -11,6 +11,8 @@ let callbacks = null;
 let joystick = null;
 // Key codes the open game uses; Space and M always pause and mute.
 let gameKeys = new Set();
+// Reports where the game screen is, for hosts with their own surface.
+let reportScreen = () => {};
 const heldKeys = new Set();
 const heldPointers = new Map();
 const heldButtonKeys = new Map();
@@ -51,6 +53,19 @@ export function start(dotnet) {
             }
         }
     });
+    // Hosts with their own game surface put it where the screen element is.
+    const screen = document.getElementById('screen');
+    reportScreen = () => {
+        const r = screen.getBoundingClientRect();
+        invoke('ScreenMoved', r.x, r.y, r.width, r.height, window.devicePixelRatio || 1);
+    };
+    // The screen moves without resizing when the rest of the layout changes.
+    const observer = new ResizeObserver(() => reportScreen());
+    observer.observe(screen);
+    observer.observe(document.body);
+    window.addEventListener('resize', reportScreen);
+    window.addEventListener('scroll', reportScreen, { passive: true });
+    reportScreen();
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') {
             releaseHeldInputs();
@@ -62,6 +77,8 @@ export function start(dotnet) {
 export function setGameKeys(codes) {
     releaseHeldInputs();
     gameKeys = new Set(codes);
+    // A game opening shows its controls, which moves the screen.
+    requestAnimationFrame(() => reportScreen());
 }
 
 export function setJoystickRepeat(enabled) {

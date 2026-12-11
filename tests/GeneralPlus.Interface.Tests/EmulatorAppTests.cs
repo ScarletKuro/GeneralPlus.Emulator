@@ -72,6 +72,36 @@ public sealed class EmulatorAppTests : IDisposable
     }
 
     [Fact]
+    public void AWebPageStartsOutsideTheFullscreenLayout()
+    {
+        IRenderedComponent<EmulatorApp> app = Started();
+
+        Assert.DoesNotContain("fullscreen-layout", app.Find("main").ClassName);
+    }
+
+    [Fact]
+    public void ThePageEnteringFullscreenSwitchesTheLayout()
+    {
+        IRenderedComponent<EmulatorApp> app = Started();
+
+        _context.Services.GetRequiredService<EmulatorClient>().OnFullscreenChanged(true);
+
+        app.WaitForAssertion(() => Assert.Contains("fullscreen-layout", app.Find("main").ClassName));
+    }
+
+    [Fact]
+    public void AnAppThatFillsTheScreenAlwaysUsesTheFullscreenLayout()
+    {
+        _host.FillsScreen = true;
+
+        IRenderedComponent<EmulatorApp> app = Started();
+
+        Assert.Contains("fullscreen-layout", app.Find("main").ClassName);
+        Assert.Empty(app.FindAll("button[aria-label=\"Exit fullscreen\"]"));
+        Assert.Empty(app.FindAll("button.fullscreen-action"));
+    }
+
+    [Fact]
     public void AFailedStartShowsTheHostsMessage()
     {
         _host.StartFailure = "Device profiles could not be loaded: offline";

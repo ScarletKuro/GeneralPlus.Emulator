@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using Android.App;
+using Android.Content.PM;
+using Android.OS;
+using Android.Views;
+using AndroidX.Core.View;
+
+namespace GeneralPlus.Mobile;
+
+[Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true,
+    ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode
+        | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
+public sealed class MainActivity : MauiAppCompatActivity
+{
+    protected override void OnCreate(Bundle? savedInstanceState)
+    {
+        base.OnCreate(savedInstanceState);
+        EnterImmersiveMode();
+    }
+
+    public override void OnWindowFocusChanged(bool hasFocus)
+    {
+        base.OnWindowFocusChanged(hasFocus);
+        if (hasFocus)
+        {
+            // Dialogs such as the file picker bring the system bars back.
+            EnterImmersiveMode();
+        }
+    }
+
+    /// <summary>
+    /// The game fills the screen: the status and navigation bars are hidden
+    /// until the player swipes from an edge, and the page reaches into a
+    /// display cutout.
+    /// </summary>
+    private void EnterImmersiveMode()
+    {
+        Android.Views.Window? window = Window;
+        if (window is null)
+        {
+            return;
+        }
+        WindowCompat.SetDecorFitsSystemWindows(window, false);
+        if (WindowCompat.GetInsetsController(window, window.DecorView) is { } controller)
+        {
+            controller.Hide(WindowInsetsCompat.Type.SystemBars());
+            controller.SystemBarsBehavior = WindowInsetsControllerCompat.BehaviorShowTransientBarsBySwipe;
+        }
+        if (OperatingSystem.IsAndroidVersionAtLeast(28) && window.Attributes is { } attributes)
+        {
+            attributes.LayoutInDisplayCutoutMode = LayoutInDisplayCutoutMode.ShortEdges;
+            window.Attributes = attributes;
+        }
+    }
+}

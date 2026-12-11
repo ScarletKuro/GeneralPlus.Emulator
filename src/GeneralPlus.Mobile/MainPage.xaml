@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The game surface fills the page behind the shared interface, which is
+     transparent where the game screen is (wwwroot/mobile.css). -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:GeneralPlus.Mobile"
+             xmlns:ui="clr-namespace:GeneralPlus.Interface;assembly=GeneralPlus.Interface"
+             x:Class="GeneralPlus.Mobile.MainPage"
+             BackgroundColor="#10131A">
+    <Grid>
+        <local:GameView />
+        <BlazorWebView HostPage="wwwroot/index.html" BackgroundColor="Transparent">
+            <BlazorWebView.RootComponents>
+                <RootComponent Selector="#app" ComponentType="{x:Type ui:EmulatorApp}" />
+            </BlazorWebView.RootComponents>
+        </BlazorWebView>
+    </Grid>
+</ContentPage>

@@ -17,6 +17,12 @@ public interface IEmulatorHost
     /// <summary>The id of the interface's game screen element.</summary>
     const string ScreenElementId = "screen";
 
+    /// <summary>
+    /// Whether the interface always fills the screen, as a browser page does in
+    /// fullscreen: true for apps, whose window is the screen.
+    /// </summary>
+    bool FillsScreen => false;
+
     /// <summary>Starts the emulator, reporting to <paramref name="events"/>.</summary>
     /// <param name="events">Where the host reports status, faults and statistics.</param>
     /// <param name="compiledCode">Whether to run game code compiled where the host can.</param>
@@ -45,4 +51,12 @@ public interface IEmulatorHost
 
     /// <summary>Turns compiled game code on or off, also while a game runs.</summary>
     void SetCompiledCode(bool enabled);
+
+    /// <summary>
+    /// The game screen element moved or changed size. Hosts that draw into the
+    /// element itself ignore it; hosts with their own surface put it there.
+    /// </summary>
+    void SetScreenBounds(ScreenBounds bounds)
+    {
+    }
 }
