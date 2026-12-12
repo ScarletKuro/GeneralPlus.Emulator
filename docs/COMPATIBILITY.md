@@ -1,28 +1,32 @@
 # Game compatibility and controls
 
-These games have built-in profiles. Select your game in **Controls** if it is not detected automatically. Check the notes below for controls, startup help and known limitations.
+These games have built-in profiles. On desktop, select your game in **Controls** if it is not detected automatically. The browser and Android apps select profiles automatically. Check the notes below for controls and startup help.
 
 ## Available games and profiles
 
-| Game | Profile |
-| --- | --- |
-| Chiikawa to Issho | `chiikawa` |
-| Punirunes | `punirunes` |
-| Pokémon to Issho! Monster Ball | `monster-ball` |
-| Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` |
-| Kenshi no Michi | `kenshi-no-michi` |
-| Dig Dug (Basic Fun mini arcade) | `arcade-dig-dug` |
-| Galaga (Basic Fun mini arcade) | `arcade-galaga` |
-| Pac-Man (Basic Fun mini arcade) | `arcade-pac-man` |
-| Ms. Pac-Man (Basic Fun mini arcade) | `arcade-ms-pac-man` |
-| Spy Hunter (Basic Fun mini arcade) | `arcade-spy-hunter` |
-| Tetris (Basic Fun mini arcade) | `arcade-tetris` |
-| Fix-It Felix Jr. (Basic Fun mini arcade) | `arcade-fix-it-felix` |
-| Where in the World Is Carmen Sandiego? (Basic Fun handheld) | `carmen-sandiego` |
-| Sumikko Gurashi DX (two ROM revisions) | `sumikko-dx` |
-| Sumikko Catch (partial support) | `sumikko-catch` |
-| Sumikko Gacha | `sumikko-gacha` |
-| Mecha Nage! Monster Ball (early support) | `monster-ball-mecha-nage` |
+**Yes:** required controls are available. **Partial:** a feature is missing or still experimental. **No:** essential accessory controls are missing, even if the game starts. These labels do not promise every minigame works.
+
+| Game | Profile | Desktop | WASM (browser) | Android |
+| --- | --- | --- | --- | --- |
+| Chiikawa to Issho | `chiikawa` | Yes | Yes | Yes |
+| Punirunes | `punirunes` | Yes: finger pad | Yes: Touch + directions¹ | Yes: Touch + directions¹ |
+| Pokémon to Issho! Monster Ball | `monster-ball` | Yes | Partial: no microphone | Partial: no microphone |
+| Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` | Yes | Partial: no microphone | Partial: no microphone |
+| Kenshi no Michi | `kenshi-no-michi` | Yes | No: no sword controls | No: no sword controls |
+| Dig Dug (Basic Fun mini arcade) | `arcade-dig-dug` | Yes | Yes | Yes |
+| Galaga (Basic Fun mini arcade) | `arcade-galaga` | Yes | Yes | Yes |
+| Pac-Man (Basic Fun mini arcade) | `arcade-pac-man` | Yes | Yes | Yes |
+| Ms. Pac-Man (Basic Fun mini arcade) | `arcade-ms-pac-man` | Yes | Yes | Yes |
+| Spy Hunter (Basic Fun mini arcade) | `arcade-spy-hunter` | Yes | Yes | Yes |
+| Tetris (Basic Fun mini arcade) | `arcade-tetris` | Yes | Yes | Yes |
+| Fix-It Felix Jr. (Basic Fun mini arcade) | `arcade-fix-it-felix` | Yes | Yes | Yes |
+| Where in the World Is Carmen Sandiego? (Basic Fun handheld) | `carmen-sandiego` | Yes | Yes | Yes |
+| Sumikko Gurashi DX (two ROM revisions) | `sumikko-dx` | Yes | Yes | Yes |
+| Sumikko Catch | `sumikko-catch` | Partial: sticks experimental; camera unverified | No: no stick selection/movement | No: no stick selection/movement |
+| Sumikko Gacha | `sumikko-gacha` | Yes | No: no crank input | No: no crank input |
+| Mecha Nage! Monster Ball | `monster-ball-mecha-nage` | Partial: motion/capture experimental | No: no tilt, shake or throw input | No: no tilt, shake or throw input |
+
+¹ Browser/Android have a **Touch** button and directional controls for Punirunes. Hold Touch while using the direction pad/joystick; with a keyboard, hold **V** and use the arrows. They do not have the desktop's dedicated finger pad.
 
 ## Common controls
 
@@ -33,9 +37,9 @@ All keys below are the defaults. You can also click the on-screen buttons. See [
 | Space | Pause or resume the emulator |
 | Ctrl+S | Save (desktop) |
 | M | Mute or unmute |
-| F5 | Restart the device (cold boot) |
+| F5 | Restart the device (cold boot, desktop) |
 
-Finger, microphone, sword, stick, crank and motion controls currently require the desktop application.
+Microphone, sword, stick, crank and motion controls currently require the desktop application. Finger contact is also available in the browser and Android through **Touch + directions**.
 
 ## Chiikawa to Issho
 
@@ -46,6 +50,7 @@ Finger, microphone, sword, stick, crank and motion controls currently require th
 
 - **Z:** Next. **X:** OK. **C:** Back. Hold **X** to wake it.
 - Use the **finger pad with the mouse**, or hold **V** for finger contact and use the **arrow keys** to move it.
+- In the **browser or Android app**, hold **Touch** and use the on-screen directions. A phone can hold Touch with one finger while moving the joystick with another.
 
 ## Pokémon Monster Ball / Gachitto Get Monster Ball
 
@@ -113,6 +118,8 @@ Use the **arrow keys** or drag the **on-screen joystick** to move. Press **X** a
 <summary>Developer notes and references</summary>
 
 Support can vary by ROM revision; the profile list is not a complete-game certification. See [hardware model status](HARDWARE_STATUS.md) for implementation limits, [input configuration](INPUT_PROFILES.md) for wiring and [development tools](DEVELOPMENT_TOOLS.md) for reproducing scenarios. Basic Fun and additional handheld ROM fingerprints come from [MAME's GPL951xx driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp).
+
+Frontend columns describe the current input implementations, not completed playthroughs on every platform. Browser and Android use the shared touch interface and `HandheldControls.SetButton`: primary buttons, finger contact and direct GPIO directions reach the machine. Microphone and the sword, selector, rotary and motion accessory controllers are connected by the desktop frontend only; showing a directional pad alone does not drive those accessories.
 
 Device names identify compatibility only. This independent project is not affiliated with their manufacturers or rights holders and does not distribute commercial ROMs, proprietary BIOS/firmware or game assets.
 

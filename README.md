@@ -32,7 +32,7 @@ dotnet run --project src/GeneralPlus.Desktop -c Release -- --rom "D:\Games\game.
 
 [Open the browser emulator](https://ScarletKuro.github.io/GeneralPlus.Emulator/).
 
-`src/GeneralPlus.Web` is a Blazor WebAssembly frontend that runs entirely in the browser. Open a ROM from your disk; it is not uploaded anywhere. It offers independent boot, the on-screen and keyboard controls below, sound and automatic saves, which stay in the browser's IndexedDB storage and resume when the same ROM is opened again. Reference BIOS mode and the finger, microphone, motion, sword and rotary inputs are desktop-only for now.
+`src/GeneralPlus.Web` is a Blazor WebAssembly frontend that runs entirely in the browser. Open a ROM from your disk; it is not uploaded anywhere. It offers independent boot, the on-screen and keyboard controls below, sound and automatic saves, which stay in the browser's IndexedDB storage and resume when the same ROM is opened again. Finger contact uses the Touch button and direction pad. Reference BIOS mode and microphone, motion, sword, stick and rotary inputs are desktop-only for now. See [game compatibility](docs/COMPATIBILITY.md) for Desktop, WASM and Android support.
 
 Publish it for real use: ahead-of-time compilation makes the CPU core an order of magnitude faster than the interpreter that `dotnet run` uses. Publishing requires the `wasm-tools` workload (`dotnet workload install wasm-tools`).
 
