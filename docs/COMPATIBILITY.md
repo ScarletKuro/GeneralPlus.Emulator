@@ -22,7 +22,7 @@ These games have built-in profiles. On desktop, select your game in **Controls**
 | Fix-It Felix Jr. (Basic Fun mini arcade) | `arcade-fix-it-felix` | ✅ | ✅ | ✅ |
 | Where in the World Is Carmen Sandiego? (Basic Fun handheld) | `carmen-sandiego` | ✅ | ✅ | ✅ |
 | Sumikko Gurashi DX (two ROM revisions) | `sumikko-dx` | ✅ | ✅ | ✅ |
-| Sumikko Catch | `sumikko-catch` | ⚠️ sticks experimental; camera unverified | ❌ no stick selection/movement | ❌ no stick selection/movement |
+| Sumikko Catch | `sumikko-catch` | ⚠️ sticks experimental | ❌ no stick selection/movement | ❌ no stick selection/movement |
 | Sumikko Gacha | `sumikko-gacha` | ✅ | ✅ | ✅ |
 | Mecha Nage! Monster Ball | `monster-ball-mecha-nage` | ⚠️ motion/capture experimental | ❌ no tilt, shake or throw input | ❌ no tilt, shake or throw input |
 
@@ -98,7 +98,7 @@ Use the **arrow keys** or drag the **on-screen joystick** to move. Press **X** a
 - **Z / X / C:** Select / OK-Power / Cancel. Hold **X** to start.
 - Choose **1: Arm**, **2: Food**, or **3: Hand**. **0** removes the stick.
 - **Down** pushes the selected stick in; **Up** pulls it out. Select a stick before trying to move it.
-- Stick interaction is experimental and has been checked further in **Independent** BIOS mode. Camera features have not been verified.
+- Stick interaction is experimental and has been checked further in **Independent** BIOS mode.
 
 ## Sumikko Gacha
 
