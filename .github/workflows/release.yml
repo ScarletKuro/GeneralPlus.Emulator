@@ -58,7 +58,8 @@ jobs:
           fi
 
           echo "tag=$version" >> "$GITHUB_OUTPUT"
-          if [[ "$version" == *-* ]]; then
+          # A hyphen after "+" belongs to build metadata, not a pre-release.
+          if [[ "${version%%+*}" == *-* ]]; then
             echo "prerelease=true" >> "$GITHUB_OUTPUT"
           else
             echo "prerelease=false" >> "$GITHUB_OUTPUT"

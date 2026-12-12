@@ -153,8 +153,18 @@ public sealed class I80LcdController(int busWidth = 16)
     }
 
     /// <summary>
+    /// Restores from a checkpoint older than version 7, which has no bus state:
+    /// the configured width stays and no pixel is half sent.
+    /// </summary>
+    internal void ResetBus()
+    {
+        _pendingHighByte = false;
+        _highByte = 0;
+    }
+
+    /// <summary>
     /// The bus width and a pixel's pending high byte, appended in checkpoint
-    /// version 7; older checkpoints keep the configured width and no pending byte.
+    /// version 7; see <see cref="ResetBus"/> for older checkpoints.
     /// </summary>
     internal void ArchiveBus(SessionArchive archive)
     {

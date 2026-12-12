@@ -159,6 +159,47 @@ public sealed class I80LcdControllerTests
     }
 
     [Fact]
+    public void OlderCheckpointRestoresWithNoHalfSentPixelWhateverTheDestinationHeld()
+    {
+        Gpl951xx source = SyntheticMachine.Create();
+        source.ConfigureDisplay(320, 240, externalLcd: true, lcdBusWidth: 8);
+        Command(source, 0x11);
+        Command(source, 0x29);
+        Command(source, 0x2c);
+        byte[] legacy = VersionSix(source.CreateCheckpoint());
+        // One destination is idle; the other has sent half of a pixel.
+        Gpl951xx idle = SyntheticMachine.Create();
+        idle.ConfigureDisplay(320, 240, externalLcd: true, lcdBusWidth: 8);
+        Gpl951xx halfway = SyntheticMachine.Create();
+        halfway.ConfigureDisplay(320, 240, externalLcd: true, lcdBusWidth: 8);
+        Command(halfway, 0x2c);
+        Data(halfway, 0x00ff);
+
+        Assert.True(idle.TryRestoreCheckpoint(legacy, out string? idleError), idleError);
+        Assert.True(halfway.TryRestoreCheckpoint(legacy, out string? halfwayError), halfwayError);
+
+        Assert.True(idle.CreateCheckpoint().AsSpan().SequenceEqual(halfway.CreateCheckpoint()));
+        Data(halfway, 0x00f8);
+        Data(halfway, 0x0000);
+        halfway.Render();
+        Assert.Equal(0xffff0000u, halfway.Pixels[0]);
+    }
+
+    // Version 7 appends the bus width, a half-sent flag and its byte: six bytes.
+    private static byte[] VersionSix(byte[] current)
+    {
+        ReadOnlySpan<byte> payload = current.AsSpan(Gpl951xx.CheckpointHeaderSize,
+            current.Length - Gpl951xx.CheckpointHeaderSize - 6);
+        var legacy = new byte[Gpl951xx.CheckpointHeaderSize + payload.Length];
+        current.AsSpan(0, Gpl951xx.CheckpointHeaderSize).CopyTo(legacy);
+        payload.CopyTo(legacy.AsSpan(Gpl951xx.CheckpointHeaderSize));
+        BinaryPrimitives.WriteUInt32LittleEndian(legacy.AsSpan(8), 6);
+        BinaryPrimitives.WriteUInt64LittleEndian(legacy.AsSpan(28), (ulong)payload.Length);
+        BinaryPrimitives.WriteUInt64LittleEndian(legacy.AsSpan(36), PersistenceHash.Compute(payload));
+        return legacy;
+    }
+
+    [Fact]
     public void CheckpointRestoresTheSavedBusWidth()
     {
         Gpl951xx machine = SyntheticMachine.Create();

@@ -20,6 +20,7 @@ internal static partial class InputConfigurationTests
             Directory.Delete(directory, recursive: true);
         }
         Console.WriteLine("PASS: custom profiles, key holds, display sync, motion, rotary controls and tool selectors.");
+        RotaryTurnTimerTests.Run();
     }
 
     private static void CheckWindow(string directory)

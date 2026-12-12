@@ -197,7 +197,8 @@ internal sealed class AndroidEmulatorHost : IEmulatorHost
         Post(() =>
         {
             _background = true;
-            _backgroundSince = Stopwatch.GetTimestamp();
+            // Includes deep sleep, unlike Stopwatch's monotonic clock.
+            _backgroundSince = Android.OS.SystemClock.ElapsedRealtime();
             SaveSession();
         });
     }
@@ -213,7 +214,7 @@ internal sealed class AndroidEmulatorHost : IEmulatorHost
             }
             _background = false;
             // The device kept time while the app was away, as on reopening a save.
-            double away = Stopwatch.GetElapsedTime(_backgroundSince).TotalSeconds + _awayRemainder;
+            double away = (Android.OS.SystemClock.ElapsedRealtime() - _backgroundSince) / 1000.0 + _awayRemainder;
             ulong seconds = (ulong)away;
             _awayRemainder = away - seconds;
             if (_session is not null && seconds > 0)
@@ -232,7 +233,8 @@ internal sealed class AndroidEmulatorHost : IEmulatorHost
         {
             return AndroidSession.Open(_saveDirectory, rom, Catalog(), importedSave);
         }
-        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is IOException or InvalidDataException
+            or UnauthorizedAccessException or NotSupportedException)
         {
             throw new EmulatorHostException(exception.Message, exception);
         }

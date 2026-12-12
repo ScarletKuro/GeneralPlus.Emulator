@@ -311,5 +311,9 @@ public sealed partial class Gpl951xx
         {
             _lcd?.ArchiveBus(archive);
         }
+        else
+        {
+            _lcd?.ResetBus();
+        }
     }
 }

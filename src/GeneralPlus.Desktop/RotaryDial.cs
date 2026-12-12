@@ -10,7 +10,7 @@ internal sealed class RotaryDial : Control
     private double? _previousAngle;
     private double _rotation;
     private double _remainder;
-    private long _lastInput;
+    private readonly RotaryTurnTimer _timer = new();
 
     [System.ComponentModel.DefaultValue(48)]
     public int TransitionsPerRevolution { get; set; } = 48;
@@ -43,7 +43,7 @@ internal sealed class RotaryDial : Control
         }
         _held = true;
         _previousAngle = PointAngle(e.Location);
-        _lastInput = Stopwatch.GetTimestamp();
+        _timer.Start(Now());
         Capture = true;
         Invalidate();
     }
@@ -58,6 +58,7 @@ internal sealed class RotaryDial : Control
         double? angle = PointAngle(e.Location);
         if (angle is not double current || _previousAngle is not double previous)
         {
+            _timer.Moved(Now(), turned: false);
             _previousAngle = angle;
             return;
         }
@@ -71,16 +72,14 @@ internal sealed class RotaryDial : Control
             delta += Math.Tau;
         }
         _previousAngle = current;
+        _timer.Moved(Now(), turned: delta != 0);
         _rotation += delta;
         _remainder += delta * TransitionsPerRevolution / Math.Tau;
         int steps = (int)(_remainder + Math.Sign(_remainder) * 1e-9);
         if (steps != 0)
         {
             _remainder -= steps;
-            double elapsed = Math.Max(0.001, Stopwatch.GetElapsedTime(_lastInput).TotalSeconds);
-            int speed = (int)Math.Clamp(Math.Round(Math.Abs(steps) / elapsed), 1, 48000);
-            _lastInput = Stopwatch.GetTimestamp();
-            Turned?.Invoke(steps, speed);
+            Turned?.Invoke(steps, _timer.Speed(steps));
         }
         Invalidate();
     }
@@ -103,6 +102,11 @@ internal sealed class RotaryDial : Control
             _previousAngle = null;
             Invalidate();
         }
+    }
+
+    private static double Now()
+    {
+        return Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
     }
 
     private double? PointAngle(Point point)
