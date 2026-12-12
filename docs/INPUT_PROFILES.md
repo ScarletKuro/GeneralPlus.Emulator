@@ -4,6 +4,8 @@ Device profiles describe board wiring. Keyboard bindings connect PC keys to logi
 
 The desktop application loads `profiles/*.json` and `bindings.json` beside its executable at startup. Building or publishing copies the repository's configuration files there. Edit the repository copies when developing, or the files beside the executable when using a published build. Restart to apply changes.
 
+`profiles/drafts/` contains incomplete or untested profiles listed in the [verification backlog](PROFILE_BACKLOG.md). Subdirectories are neither loaded nor packaged. To try one, copy the shipped profiles and the desired draft into a separate directory, then use `--profiles` below. Keep exactly one default profile in that directory.
+
 You can keep your own configuration elsewhere:
 
 ```powershell

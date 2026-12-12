@@ -2,6 +2,8 @@
 
 These games have built-in profiles. On desktop, select your game in **Controls** if it is not detected automatically. The browser and Android apps select profiles automatically. Check the notes below for controls and startup help.
 
+See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverified drafts.
+
 ## Available games and profiles
 
 **✅ Supported:** required controls are available. **⚠️ Partial:** a feature is missing or still experimental. **❌ Unavailable:** essential accessory controls are missing, even if the game starts. These labels do not promise every minigame works.
@@ -25,6 +27,7 @@ These games have built-in profiles. On desktop, select your game in **Controls**
 | Sumikko Catch | `sumikko-catch` | ⚠️ sticks experimental | ❌ no stick selection/movement | ❌ no stick selection/movement |
 | Sumikko Gacha | `sumikko-gacha` | ✅ | ✅ | ✅ |
 | Mecha Nage! Monster Ball | `monster-ball-mecha-nage` | ⚠️ motion/capture experimental | ❌ no tilt, shake or throw input | ❌ no tilt, shake or throw input |
+| Mocchifuwa Pet Mocchimaruzu (set 1) | `mocchifuwa-pet` | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing |
 
 ¹ Browser/Android have a **Touch** button and directional controls for Punirunes. Hold Touch while using the direction pad/joystick; with a keyboard, hold **V** and use the arrows. They do not have the desktop's dedicated finger pad.
 
@@ -113,6 +116,12 @@ Use the **arrow keys** or drag the **on-screen joystick** to move. Press **X** a
 - Cold startup is slow. **Keep OK (X) held until the strap prompt appears.**
 - Use the **arrow keys / direction pad** to tilt, **B** to shake and **N** to throw.
 - **Early support:** startup and early interaction work, but motion calibration and full capture gameplay are not yet confirmed. Motion gestures are approximate.
+
+## Mocchifuwa Pet Mocchimaruzu
+
+- **Z / X / C:** Left cheek / Nose-OK / Right cheek-Next.
+- During setup, use **C** to change values and **X** to advance.
+- **Partial support:** ear controls are missing; gameplay is unverified.
 
 <details>
 <summary>Developer notes and references</summary>

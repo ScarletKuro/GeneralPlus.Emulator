@@ -2,6 +2,10 @@
   "id": "chiikawa",
   "name": "Chiikawa",
   "isDefault": true,
+  "romSha1": [
+    "2C8FA2C52FBB7968C4CEBFD4B7BDF9B97F31F2F3",
+    "D085F8CF3AEF2F5CB4FD8D4609343DD34D437E1F"
+  ],
   "buttons": {
     "A": [{ "type": "gpio", "port": "B", "bit": 1, "activeLow": true }],
     "B": [{ "type": "gpio", "port": "B", "bit": 2, "activeLow": true }],

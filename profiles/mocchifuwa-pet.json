@@ -1,0 +1,12 @@
+{
+  "id": "mocchifuwa-pet",
+  "name": "Mocchifuwa Pet Mocchimaruzu",
+  "romSha1": ["3487C7B42E1B818AC1FE3A9429320519574CA4AC"],
+  "buttons": {
+    "A": [{ "port": "B", "bit": 1, "activeLow": true }],
+    "B": [{ "port": "B", "bit": 3, "activeLow": true }],
+    "C": [{ "port": "B", "bit": 4, "activeLow": true }]
+  },
+  "labels": { "A": "Left cheek", "B": "Nose / OK", "C": "Right cheek / Next" },
+  "help": "Use the right cheek to change setup values and the nose to confirm. Ear controls are not supported."
+}

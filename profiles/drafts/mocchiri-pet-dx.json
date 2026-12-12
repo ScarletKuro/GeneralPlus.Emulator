@@ -1,0 +1,13 @@
+{
+  "id": "mocchiri-pet-dx-draft",
+  "name": "Mocchiri Pet DX (unverified)",
+  "romSha1": ["B0E639FBD1E2B41934A98FDE8425DED84F1A8159"],
+  "buttons": {
+    "A": [{ "port": "B", "bit": 2, "activeLow": true }],
+    "B": [{ "port": "B", "bit": 3, "activeLow": true }],
+    "C": [{ "port": "B", "bit": 4, "activeLow": true }],
+    "D": [{ "port": "B", "bit": 5, "activeLow": true }]
+  },
+  "labels": { "A": "Input 1", "B": "Input 2", "C": "Input 3", "D": "Input 4" },
+  "help": "Untested MAME button map. Physical button roles and the unknown ADC5 input need verification."
+}

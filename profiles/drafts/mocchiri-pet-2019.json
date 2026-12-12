@@ -1,0 +1,13 @@
+{
+  "id": "mocchiri-pet-2019-draft",
+  "name": "Mocchiri Pet 2019 (unverified)",
+  "romSha1": ["BA510B2AFCE3826F5153F6A606BF9D2D3B1C4399", "6BA67098A38E4EFE7BAB63FF052C98A00E1CDABD"],
+  "buttons": {
+    "A": [{ "port": "B", "bit": 2, "activeLow": true }],
+    "B": [{ "port": "B", "bit": 3, "activeLow": true }],
+    "C": [{ "port": "B", "bit": 4, "activeLow": true }],
+    "D": [{ "port": "B", "bit": 5, "activeLow": true }]
+  },
+  "labels": { "A": "Left", "B": "OK", "C": "Right", "D": "Cancel" },
+  "help": "Untested MAME button map. The unknown ADC5 input and accessory behavior need verification."
+}
