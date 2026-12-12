@@ -4,27 +4,27 @@ These games have built-in profiles. On desktop, select your game in **Controls**
 
 ## Available games and profiles
 
-**Yes:** required controls are available. **Partial:** a feature is missing or still experimental. **No:** essential accessory controls are missing, even if the game starts. These labels do not promise every minigame works.
+**✅ Supported:** required controls are available. **⚠️ Partial:** a feature is missing or still experimental. **❌ Unavailable:** essential accessory controls are missing, even if the game starts. These labels do not promise every minigame works.
 
 | Game | Profile | Desktop | WASM (browser) | Android |
 | --- | --- | --- | --- | --- |
-| Chiikawa to Issho | `chiikawa` | Yes | Yes | Yes |
-| Punirunes | `punirunes` | Yes: finger pad | Yes: Touch + directions¹ | Yes: Touch + directions¹ |
-| Pokémon to Issho! Monster Ball | `monster-ball` | Yes | Partial: no microphone | Partial: no microphone |
-| Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` | Yes | Partial: no microphone | Partial: no microphone |
-| Kenshi no Michi | `kenshi-no-michi` | Yes | No: no sword controls | No: no sword controls |
-| Dig Dug (Basic Fun mini arcade) | `arcade-dig-dug` | Yes | Yes | Yes |
-| Galaga (Basic Fun mini arcade) | `arcade-galaga` | Yes | Yes | Yes |
-| Pac-Man (Basic Fun mini arcade) | `arcade-pac-man` | Yes | Yes | Yes |
-| Ms. Pac-Man (Basic Fun mini arcade) | `arcade-ms-pac-man` | Yes | Yes | Yes |
-| Spy Hunter (Basic Fun mini arcade) | `arcade-spy-hunter` | Yes | Yes | Yes |
-| Tetris (Basic Fun mini arcade) | `arcade-tetris` | Yes | Yes | Yes |
-| Fix-It Felix Jr. (Basic Fun mini arcade) | `arcade-fix-it-felix` | Yes | Yes | Yes |
-| Where in the World Is Carmen Sandiego? (Basic Fun handheld) | `carmen-sandiego` | Yes | Yes | Yes |
-| Sumikko Gurashi DX (two ROM revisions) | `sumikko-dx` | Yes | Yes | Yes |
-| Sumikko Catch | `sumikko-catch` | Partial: sticks experimental; camera unverified | No: no stick selection/movement | No: no stick selection/movement |
-| Sumikko Gacha | `sumikko-gacha` | Yes | No: no crank input | No: no crank input |
-| Mecha Nage! Monster Ball | `monster-ball-mecha-nage` | Partial: motion/capture experimental | No: no tilt, shake or throw input | No: no tilt, shake or throw input |
+| Chiikawa to Issho | `chiikawa` | ✅ | ✅ | ✅ |
+| Punirunes | `punirunes` | ✅: finger pad | ✅: Touch + directions¹ | ✅: Touch + directions¹ |
+| Pokémon to Issho! Monster Ball | `monster-ball` | ✅ | ⚠️ no microphone | ⚠️ no microphone |
+| Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` | ✅ | ⚠️ no microphone | ⚠️ no microphone |
+| Kenshi no Michi | `kenshi-no-michi` | ✅ | ❌ no sword controls | ❌ no sword controls |
+| Dig Dug (Basic Fun mini arcade) | `arcade-dig-dug` | ✅ | ✅ | ✅ |
+| Galaga (Basic Fun mini arcade) | `arcade-galaga` | ✅ | ✅ | ✅ |
+| Pac-Man (Basic Fun mini arcade) | `arcade-pac-man` | ✅ | ✅ | ✅ |
+| Ms. Pac-Man (Basic Fun mini arcade) | `arcade-ms-pac-man` | ✅ | ✅ | ✅ |
+| Spy Hunter (Basic Fun mini arcade) | `arcade-spy-hunter` | ✅ | ✅ | ✅ |
+| Tetris (Basic Fun mini arcade) | `arcade-tetris` | ✅ | ✅ | ✅ |
+| Fix-It Felix Jr. (Basic Fun mini arcade) | `arcade-fix-it-felix` | ✅ | ✅ | ✅ |
+| Where in the World Is Carmen Sandiego? (Basic Fun handheld) | `carmen-sandiego` | ✅ | ✅ | ✅ |
+| Sumikko Gurashi DX (two ROM revisions) | `sumikko-dx` | ✅ | ✅ | ✅ |
+| Sumikko Catch | `sumikko-catch` | ⚠️ sticks experimental; camera unverified | ❌ no stick selection/movement | ❌ no stick selection/movement |
+| Sumikko Gacha | `sumikko-gacha` | ✅ | ❌ no crank input | ❌ no crank input |
+| Mecha Nage! Monster Ball | `monster-ball-mecha-nage` | ⚠️ motion/capture experimental | ❌ no tilt, shake or throw input | ❌ no tilt, shake or throw input |
 
 ¹ Browser/Android have a **Touch** button and directional controls for Punirunes. Hold Touch while using the direction pad/joystick; with a keyboard, hold **V** and use the arrows. They do not have the desktop's dedicated finger pad.
 
