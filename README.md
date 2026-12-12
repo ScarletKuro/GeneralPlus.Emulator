@@ -1,6 +1,6 @@
 # GeneralPlus.Emulator
 
-A C#/.NET 11 emulator for GeneralPlus GPL951xx handheld devices, with a Windows desktop frontend and a browser frontend.
+A C#/.NET 11 emulator for GeneralPlus GPL951xx handheld devices, with a Windows desktop frontend, a browser frontend and an Android app.
 
 **This emulator does not include or distribute commercial game ROMs, proprietary BIOS/firmware, or game assets. You must provide your own lawfully obtained dumps. ROM downloads are not provided.**
 
@@ -71,7 +71,7 @@ Saves in older formats do not load; [save migration](tool/GeneralPlus.SaveMigrat
 
 ## Compatibility
 
-Support remains experimental and varies by device and ROM revision. See [compatibility notes](docs/COMPATIBILITY.md) for devices exercised with this emulator.
+Every GPL951xx image tested so far starts. How fully a device works depends mainly on its profile (button wiring) and on its accessory peripherals; see the [compatibility list](docs/COMPATIBILITY.md) for per-device status and [hardware status](docs/HARDWARE_STATUS.md) for what the core models exactly and what it approximates.
 
 Some peripherals and audio decoding remain incomplete or approximate. Startup and working controls do not guarantee that every minigame or the complete game lifecycle works correctly.
 
