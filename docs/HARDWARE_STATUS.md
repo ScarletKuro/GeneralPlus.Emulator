@@ -19,7 +19,7 @@ Sources, in the order this project trusts them: the GPL95101UA datasheet and `GP
 | CPU WAIT, HALT and sleep | `GPL951_Body.h` keys | Firmware power and wake tests | — |
 | Display timing | Provisional | Firmware runs and polls blanking correctly | 30 Hz frame and a blank over the final 10% of the frame are provisional; TFT pixel-clock and porch registers are not decoded |
 | PPU rendering | MAME SPG2xx/GPL951xx renderer | C++ video fixture (446 scenes and scanlines, RGB555 tables); traces hash frames | — |
-| External I80 LCD | MAME `unknown_bftetris_lcdc` | Arcade board runs | — |
+| External I80 LCD | MAME `unknown_bftetris_lcdc`; 8-bit bus from firmware pixel loops | Arcade board runs; 8-bit pixel assembly and checkpoint tests | Only window, memory-write, sleep and display on/off commands act; scan direction (`36`) and pixel format (`3a`) are assumed to match the firmware's landscape RGB565 |
 | Sound processor | MAME SPG2xx audio | C++ sound fixture; traces hash audio | ADPCM36 coefficients partly provisional; A1800 decoding not implemented; SPG2xx fields such as pitch bend and envelope IRQs, and the GPL951 attack/release and wave-bank registers, are stored without effect; no available game uses the former, and the latter two are undocumented (see [provenance](REFERENCE_AUDIT.md)) |
 | DAC and FIFOs | MAME | Traces hash audio | — |
 | RTC | Firmware behaviour, MAME | Persistence, resume and activity tests | — |

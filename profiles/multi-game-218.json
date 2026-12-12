@@ -1,0 +1,80 @@
+{
+  "id": "multi-game-218",
+  "name": "218-in-1 handheld (pink)",
+  "romSha1": [
+    "1CC0A0B74D3F373DAE18B52B3F7014D56F0D9B51"
+  ],
+  "display": {
+    "width": 320,
+    "height": 240,
+    "externalLcd": true,
+    "lcdBusWidth": 8
+  },
+  "buttons": {
+    "A": [
+      {
+        "port": "F",
+        "bit": 14,
+        "activeLow": true
+      }
+    ],
+    "B": [
+      {
+        "port": "F",
+        "bit": 15,
+        "activeLow": true
+      }
+    ],
+    "C": [
+      {
+        "port": "F",
+        "bit": 11,
+        "activeLow": true
+      }
+    ],
+    "D": [
+      {
+        "port": "F",
+        "bit": 12,
+        "activeLow": true
+      }
+    ]
+  },
+  "labels": {
+    "A": "A",
+    "B": "B",
+    "C": "Start",
+    "D": "Power"
+  },
+  "directions": {
+    "left": [
+      {
+        "port": "F",
+        "bit": 10,
+        "activeLow": true
+      }
+    ],
+    "right": [
+      {
+        "port": "F",
+        "bit": 7,
+        "activeLow": true
+      }
+    ],
+    "up": [
+      {
+        "port": "F",
+        "bit": 8,
+        "activeLow": true
+      }
+    ],
+    "down": [
+      {
+        "port": "F",
+        "bit": 9,
+        "activeLow": true
+      }
+    ]
+  },
+  "help": "Choose a language and a game with the direction pad; Start (or A) confirms. To leave a game: Start to pause, B to its title screen, then B again to the game menu. Power turns the handheld off and on."
+}

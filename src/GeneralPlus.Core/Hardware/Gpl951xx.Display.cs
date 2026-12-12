@@ -18,19 +18,27 @@ public sealed partial class Gpl951xx
     /// <summary>Whether frames come from an external LCD driven over the I80 interface instead of the internal PPU.</summary>
     public bool UsesExternalLcd => _lcd is not null;
 
+    /// <summary>Data lines the external LCD is wired to (16 or 8), or 0 without one.</summary>
+    public int LcdBusWidth => _lcd?.BusWidth ?? 0;
+
     /// <summary>
     /// Set the board's display size and whether it is an external I80 LCD;
     /// a size change reallocates <see cref="Pixels"/> as black.
     /// </summary>
     /// <param name="width">Display width: 1-640, or at most 512 for an external LCD.</param>
     /// <param name="height">Display height: 1-480, or at most 256 for an external LCD.</param>
-    /// <param name="externalLcd">True to attach an I80 LCD controller, keeping an existing one; false to remove it.</param>
-    public void ConfigureDisplay(int width, int height, bool externalLcd = false)
+    /// <param name="externalLcd">True to attach an I80 LCD controller, keeping an existing one of the same bus width; false to remove it.</param>
+    /// <param name="lcdBusWidth">Data lines the external LCD is wired to: 16, or 8 for two transfers per pixel.</param>
+    public void ConfigureDisplay(int width, int height, bool externalLcd = false, int lcdBusWidth = 16)
     {
         if (width is < 1 or > 640 || height is < 1 or > 480
             || (externalLcd && (width > 512 || height > 256)))
         {
             throw new ArgumentOutOfRangeException(nameof(width), "Unsupported display dimensions.");
+        }
+        if (lcdBusWidth is not (8 or 16))
+        {
+            throw new ArgumentOutOfRangeException(nameof(lcdBusWidth), "The LCD bus is 8 or 16 bits wide.");
         }
         if (PixelWidth != width || PixelHeight != height)
         {
@@ -41,7 +49,10 @@ public sealed partial class Gpl951xx
         }
         if (externalLcd)
         {
-            _lcd ??= new I80LcdController();
+            if (_lcd is null || _lcd.BusWidth != lcdBusWidth)
+            {
+                _lcd = new I80LcdController(lcdBusWidth);
+            }
         }
         else
         {

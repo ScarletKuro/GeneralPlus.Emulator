@@ -7,14 +7,17 @@ namespace GeneralPlus.Core.Tests;
 
 public sealed class SpiImageEncodingTests
 {
+    // Both known board-family keys.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ScrambledImageLoadsInBothModesWithoutChangingTheSource(bool reference)
+    [InlineData(false, 0xdd0d)]
+    [InlineData(true, 0xdd0d)]
+    [InlineData(false, 0xc8a9)]
+    [InlineData(true, 0xc8a9)]
+    public void ScrambledImageLoadsInBothModesWithoutChangingTheSource(bool reference, int key)
     {
         using var files = new SaveTestFiles();
         byte[] plain = File.ReadAllBytes(files.RomPath);
-        byte[] encoded = Encode(plain);
+        byte[] encoded = Encode(plain, (ushort)key);
         File.WriteAllBytes(files.RomPath, encoded);
 
         PersistentSession session = files.Load(reference);
@@ -41,7 +44,7 @@ public sealed class SpiImageEncodingTests
         Assert.True(image.AsSpan().SequenceEqual(session.Machine.Bus.Flash.Data.Span));
     }
 
-    private static byte[] Encode(byte[] source)
+    private static byte[] Encode(byte[] source, ushort key)
     {
         int[] order = [3, 1, 11, 9, 6, 14, 0, 2, 8, 7, 13, 15, 4, 5, 12, 10];
         var encoded = new byte[source.Length];
@@ -53,7 +56,7 @@ public sealed class SpiImageEncodingTests
             {
                 scrambled |= ((plain >> (15 - bit)) & 1) << order[bit];
             }
-            BinaryPrimitives.WriteUInt16LittleEndian(encoded.AsSpan(offset), (ushort)(scrambled ^ 0xdd0d));
+            BinaryPrimitives.WriteUInt16LittleEndian(encoded.AsSpan(offset), (ushort)(scrambled ^ key));
         }
         return encoded;
     }

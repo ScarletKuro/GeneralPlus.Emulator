@@ -129,7 +129,8 @@ public sealed class HandheldControls
     /// <param name="machine">The emulated SoC to configure.</param>
     public void ConfigureHardware(Gpl951xx machine)
     {
-        machine.ConfigureDisplay(Definition.Display.Width, Definition.Display.Height, Definition.Display.ExternalLcd);
+        machine.ConfigureDisplay(Definition.Display.Width, Definition.Display.Height,
+            Definition.Display.ExternalLcd, Definition.Display.LcdBusWidth);
         InputSignal? sync = Definition.Display.SyncPin;
         machine.ConfigureDisplaySync(sync is null ? -1 : sync.Port![0] - 'A', sync?.Bit ?? 0, sync?.ActiveLow ?? false);
         machine.Bus.Flash.ManufacturerId = Definition.Flash.ManufacturerId;

@@ -69,7 +69,7 @@ public sealed class I80LcdControllerTests
         machine.Render();
         Assert.Equal(0xffff0000u, machine.Pixels[0]);
         byte[] checkpoint = machine.CreateCheckpoint();
-        Assert.Equal(6u, BinaryPrimitives.ReadUInt32LittleEndian(checkpoint.AsSpan(8)));
+        Assert.Equal(7u, BinaryPrimitives.ReadUInt32LittleEndian(checkpoint.AsSpan(8)));
         Gpl951xx restored = SyntheticMachine.Create();
 
         Assert.True(restored.TryRestoreCheckpoint(checkpoint, out string? error), error);
@@ -95,6 +95,83 @@ public sealed class I80LcdControllerTests
     }
 
     [Fact]
+    public void EightBitBusAssemblesEachPixelFromTwoTransfersHighByteFirst()
+    {
+        var lcd = new I80LcdController(busWidth: 8);
+        lcd.WriteCommand(0x11);
+        lcd.WriteCommand(0x29);
+        Window(lcd, 0x2a, 0, 1);
+        Window(lcd, 0x2b, 0, 0);
+        lcd.WriteCommand(0x2c);
+        // Firmware latches the colour shifted right by eight, then the colour
+        // itself; the panel reads only the low byte of each transfer.
+        lcd.WriteData(0x00f8);
+        lcd.WriteData(0xf800);
+        lcd.WriteData(0x0007);
+        lcd.WriteData(0x07e0);
+        var pixels = new uint[2];
+
+        lcd.Render(pixels, 2, 1);
+
+        Assert.Equal(0xffff0000u, pixels[0]);
+        Assert.Equal(0xff00ff00u, pixels[1]);
+    }
+
+    [Fact]
+    public void CommandOnEightBitBusDiscardsHalfAPixel()
+    {
+        var lcd = new I80LcdController(busWidth: 8);
+        lcd.WriteCommand(0x11);
+        lcd.WriteCommand(0x29);
+        lcd.WriteCommand(0x2c);
+        lcd.WriteData(0x00ff);
+        lcd.WriteCommand(0x2c);
+        lcd.WriteData(0x0000);
+        lcd.WriteData(0x001f);
+        var pixels = new uint[1];
+
+        lcd.Render(pixels, 1, 1);
+
+        Assert.Equal(0xff0000ffu, pixels[0]);
+    }
+
+    [Fact]
+    public void CheckpointBetweenAPixelsTwoTransfersResumesThePixel()
+    {
+        Gpl951xx machine = SyntheticMachine.Create();
+        machine.ConfigureDisplay(320, 240, externalLcd: true, lcdBusWidth: 8);
+        Command(machine, 0x11);
+        Command(machine, 0x29);
+        Command(machine, 0x2c);
+        Data(machine, 0x00f8);
+        byte[] checkpoint = machine.CreateCheckpoint();
+        // A machine configured for the board, as hosts do before restoring.
+        Gpl951xx restored = SyntheticMachine.Create();
+        restored.ConfigureDisplay(320, 240, externalLcd: true, lcdBusWidth: 8);
+
+        Assert.True(restored.TryRestoreCheckpoint(checkpoint, out string? error), error);
+
+        Assert.Equal(8, restored.LcdBusWidth);
+        Assert.True(checkpoint.AsSpan().SequenceEqual(restored.CreateCheckpoint()));
+        Data(restored, 0xf800);
+        restored.Render();
+        Assert.Equal(0xffff0000u, restored.Pixels[0]);
+    }
+
+    [Fact]
+    public void CheckpointRestoresTheSavedBusWidth()
+    {
+        Gpl951xx machine = SyntheticMachine.Create();
+        machine.ConfigureDisplay(320, 240, externalLcd: true, lcdBusWidth: 8);
+        byte[] checkpoint = machine.CreateCheckpoint();
+        Gpl951xx restored = SyntheticMachine.Create();
+
+        Assert.True(restored.TryRestoreCheckpoint(checkpoint, out string? error), error);
+
+        Assert.Equal(8, restored.LcdBusWidth);
+    }
+
+    [Fact]
     public void CorruptExtendedCheckpointRollsBackDisplayConfiguration()
     {
         Gpl951xx machine = SyntheticMachine.Create();
@@ -108,6 +185,18 @@ public sealed class I80LcdControllerTests
         Assert.False(machine.TryRestoreCheckpoint(corrupt, out _));
 
         Assert.True(original.AsSpan().SequenceEqual(machine.CreateCheckpoint()));
+    }
+
+    private static void Command(Gpl951xx machine, ushort command)
+    {
+        machine.Bus.Write(0x705b, command);
+        machine.Bus.Write(0x7050, 0x81);
+    }
+
+    private static void Data(Gpl951xx machine, ushort data)
+    {
+        machine.Bus.Write(0x705b, data);
+        machine.Bus.Write(0x7050, 0xa1);
     }
 
     private static void Window(I80LcdController lcd, ushort command, int minimum, int maximum)

@@ -18,7 +18,7 @@ public sealed partial class Gpl951xx
     /// <summary>Largest checkpoint file, header included, that a restore accepts.</summary>
     public const int MaximumCheckpointSize = 2 * 1024 * 1024;
 
-    private const uint CheckpointVersion = 6;
+    private const uint CheckpointVersion = 7;
 
     /// <summary>Serializes machine state for diagnostic hashing, without hashing the flash image.</summary>
     /// <remarks>This is an opaque diagnostic payload, not a save format. Hash flash and frame outputs separately.</remarks>
@@ -100,7 +100,7 @@ public sealed partial class Gpl951xx
             }
 
             uint version = BinaryPrimitives.ReadUInt32LittleEndian(file[8..]);
-            if (version is not (1 or 2 or 3 or 4 or 5 or 6))
+            if (version is not (1 or 2 or 3 or 4 or 5 or 6 or 7))
             {
                 throw new InvalidDataException("Session version is incompatible.");
             }
@@ -206,7 +206,8 @@ public sealed partial class Gpl951xx
             int width = archive.I32(PixelWidth);
             int height = archive.I32(PixelHeight);
             bool externalLcd = archive.Boolean(UsesExternalLcd);
-            ConfigureDisplay(width, height, externalLcd);
+            // Keeps the configured bus width; version 7 restores the saved one below.
+            ConfigureDisplay(width, height, externalLcd, LcdBusWidth == 8 ? 8 : 16);
         }
         else if (PixelWidth != 128 || PixelHeight != 128 || _lcd is not null)
         {
@@ -306,5 +307,9 @@ public sealed partial class Gpl951xx
             }
         }
         Waiting = version >= 6 && archive.Boolean(Waiting);
+        if (version >= 7)
+        {
+            _lcd?.ArchiveBus(archive);
+        }
     }
 }

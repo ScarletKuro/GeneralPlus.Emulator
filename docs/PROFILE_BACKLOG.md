@@ -49,7 +49,6 @@ None of these exact dumps was available locally during this audit. Parent/clone 
 | Kiratto Pri-Chan Design Palette | `dsgnpal` | Verify MAME's six B0–B5 buttons, ADC5 and `ROT270` presentation. The current profile schema permits only four primary buttons. |
 | Mocchifuwa Pet, set 2 | `segapet3a` | Compare with tested set 1 before sharing its profile; complete ear-input verification. |
 | Mazemaze Mix! Puni Tapi-chan | `bubltea` | Three surface buttons plus the straw noted by MAME; identify straw signals and verify button roles. |
-| 218-in-1 handheld, pink | `pink218` | ROM loading needs MAME's separate `init_pink218` transform. Then verify display and controls; a JSON profile alone cannot add the missing loader behavior. |
 | Sumikko Friend | `smkfrnd` | Check original instructions and all interactive accessories against firmware. The shared `segapet2` map does not verify the device's controls. |
 
 ## Known gaps in shipped profiles

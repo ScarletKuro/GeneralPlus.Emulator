@@ -28,6 +28,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Sumikko Gacha | `sumikko-gacha` | ✅ | ✅ | ✅ |
 | Mecha Nage! Monster Ball | `monster-ball-mecha-nage` | ⚠️ motion/capture experimental | ❌ no tilt, shake or throw input | ❌ no tilt, shake or throw input |
 | Mocchifuwa Pet Mocchimaruzu (set 1) | `mocchifuwa-pet` | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing |
+| 218-in-1 handheld (pink) | `multi-game-218` | ✅ | ✅ | ✅ |
 
 ¹ Browser/Android have a **Touch** button and directional controls for Punirunes. Hold Touch while using the direction pad/joystick; with a keyboard, hold **V** and use the arrows. They do not have the desktop's dedicated finger pad.
 
@@ -122,6 +123,15 @@ Use the **arrow keys** or drag the **on-screen joystick** to move. Press **X** a
 - **Z / X / C:** Left cheek / Nose-OK / Right cheek-Next.
 - During setup, use **C** to change values and **X** to advance.
 - **Partial support:** ear controls are missing; gameplay is unverified.
+
+## 218-in-1 handheld (pink)
+
+- **Arrow keys / pad:** Choose the language and a game.
+- **C (Start):** Confirm, start the selected game, pause and resume.
+- **Z (A) / X (B):** Game actions; **A** also confirms in menus.
+- **Leaving a game:** **C (Start)** to pause, **X (B)** to the game's title screen, then **X (B)** again to the game menu. **B** during play is a game action, not an exit.
+- **V (Power):** Turns the handheld off and on.
+- About ten of the games were played without problems; they share one design, so the rest are expected to work too. Please report any game that does not.
 
 <details>
 <summary>Developer notes and references</summary>

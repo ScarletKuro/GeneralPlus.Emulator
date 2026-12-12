@@ -3,13 +3,17 @@
 namespace GeneralPlus.Core.Storage;
 
 /// <summary>
-/// Cartridge images as the SoC reads them. Some boards (the Basic Fun mini
-/// arcades) store SPI words scrambled; a dump must be decoded before the
-/// machine can boot from it.
+/// Cartridge images as the SoC reads them. Some boards store SPI words
+/// scrambled (an XOR with a per-board key, then a fixed bit permutation); a
+/// dump must be decoded before the machine can boot from it.
 /// </summary>
 public static class SpiImageEncoding
 {
     private static readonly int[] BitOrder = [3, 1, 11, 9, 6, 14, 0, 2, 8, 7, 13, 15, 4, 5, 12, 10];
+
+    // The XOR keys known from board families' dumps. The one
+    // that turns the first words into the flash header decodes the image.
+    private static readonly ushort[] Keys = [0xdd0d, 0xc8a9];
 
     /// <summary>The image with scrambled SPI words decoded; images already in SoC order are returned as is.</summary>
     public static byte[] Normalize(byte[] image)
@@ -19,27 +23,48 @@ public static class SpiImageEncoding
         {
             return image;
         }
-        for (int offset = 0; offset < signature.Length; offset += 2)
+        foreach (ushort key in Keys)
         {
-            ushort word = DecodeWord((ushort)(image[offset] | (image[offset + 1] << 8)));
-            if ((byte)word != signature[offset] || (byte)(word >> 8) != signature[offset + 1])
+            if (DecodesHeader(image, signature, key))
             {
-                return image;
+                return Decode(image, key);
             }
         }
-        var decoded = new byte[image.Length];
-        for (int offset = 0; offset < image.Length; offset += 2)
+        return image;
+    }
+
+    private static bool DecodesHeader(byte[] image, ReadOnlySpan<byte> signature, ushort key)
+    {
+        for (int offset = 0; offset < signature.Length; offset += 2)
         {
-            ushort word = DecodeWord((ushort)(image[offset] | (image[offset + 1] << 8)));
+            ushort word = DecodeWord((ushort)(image[offset] | (image[offset + 1] << 8)), key);
+            if ((byte)word != signature[offset] || (byte)(word >> 8) != signature[offset + 1])
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static byte[] Decode(byte[] image, ushort key)
+    {
+        var decoded = new byte[image.Length];
+        if ((image.Length & 1) != 0)
+        {
+            decoded[^1] = image[^1];
+        }
+        for (int offset = 0; offset + 1 < image.Length; offset += 2)
+        {
+            ushort word = DecodeWord((ushort)(image[offset] | (image[offset + 1] << 8)), key);
             decoded[offset] = (byte)word;
             decoded[offset + 1] = (byte)(word >> 8);
         }
         return decoded;
     }
 
-    private static ushort DecodeWord(ushort word)
+    private static ushort DecodeWord(ushort word, ushort key)
     {
-        int source = word ^ 0xdd0d;
+        int source = word ^ key;
         int result = 0;
         foreach (int bit in BitOrder)
         {

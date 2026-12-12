@@ -14,8 +14,9 @@ public sealed class CheckpointTests
         var source = SyntheticMachine.Create();
         source.RunFrame();
         byte[] current = source.CreateCheckpoint();
-        // This synthetic board has no sensor or external LCD. Its version 6
-        // prefix is ten bytes and its timing/WAIT suffix is 33 bytes.
+        // This synthetic board has no sensor or external LCD. Its current
+        // prefix is ten bytes and its timing/WAIT suffix is 33 bytes (version 7
+        // adds LCD bus state only with an external LCD).
         ReadOnlySpan<byte> oldPayload = current.AsSpan(Gpl951xx.CheckpointHeaderSize + 10,
             current.Length - Gpl951xx.CheckpointHeaderSize - 10 - 33);
         var legacy = new byte[Gpl951xx.CheckpointHeaderSize + oldPayload.Length];

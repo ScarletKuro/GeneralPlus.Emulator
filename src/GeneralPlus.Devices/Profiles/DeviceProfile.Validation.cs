@@ -12,7 +12,8 @@ public sealed partial class DeviceProfile
     public void Validate()
     {
         if (Display is null || Display.Width is < 1 or > 640 || Display.Height is < 1 or > 480
-            || (Display.ExternalLcd && (Display.Width > 512 || Display.Height > 256)) || Flash is null)
+            || (Display.ExternalLcd && (Display.Width > 512 || Display.Height > 256))
+            || Display.LcdBusWidth is not (8 or 16) || Flash is null)
         {
             throw new InvalidDataException("Invalid display or flash chip configuration.");
         }
