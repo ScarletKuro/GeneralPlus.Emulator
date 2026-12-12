@@ -490,6 +490,11 @@
         color: #bad1ff;
     }
 
+    .button-icon .icon {
+        width: 1.15rem;
+        height: 1.15rem;
+    }
+
     .button-caption {
         @apply mt-1 max-w-full px-1 text-[0.6rem] leading-tight;
         overflow-wrap: anywhere;

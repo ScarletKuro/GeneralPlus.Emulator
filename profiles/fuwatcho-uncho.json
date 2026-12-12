@@ -15,5 +15,5 @@
     "travelDegrees": 35
   },
   "microphone": { "signals": [{ "port": "F", "bit": 15, "activeLow": false }] },
-  "help": "Use the flush lever to select, Confirm to choose and Cancel to go back. Hold the lever to sustain a flush; release to return to neutral. Tap or hold the microphone button (B) to simulate your voice."
+  "help": "Use the flush lever to select, Confirm to choose and Cancel to go back. Hold the lever to sustain a flush; release to return to neutral. Tap or hold the microphone button or the B key to simulate your voice."
 }

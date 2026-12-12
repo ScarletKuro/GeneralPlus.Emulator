@@ -61,7 +61,7 @@ Sword, stick and motion controls currently require the desktop application. Simu
 
 - **Z / X / C:** Left / OK / Right.
 - Hold **V** to close the lid; release it to open the lid.
-- Tap **B** for a microphone tap gesture, or hold it for sustained sound.
+- Tap the **B key** or the on-screen **Mic** button for a microphone tap gesture, or hold it for sustained sound.
 - For **Pokémon to Issho!**, hold **OK (X) for about six seconds** on a cold start. Keep holding through initialization.
 - For **Gachitto / Monster Ball Go!**, hold **OK (X)** to wake it. If the game asks you to open the lid, release **V**.
 
@@ -138,7 +138,7 @@ Use the **arrow keys** or drag the **on-screen joystick** to move. Press **X** a
 
 - **Z / X:** Cancel / Confirm.
 - Drag the **flush lever** left or right and hold, or hold **Left / Right**. Release to return to neutral.
-- Tap or hold **B**, or the on-screen **Microphone** button, to simulate your voice. See the [official manual](https://www.happinettoys.com/wp/wp-content/uploads/2024/03/manual_fuwacchouncho.jpg).
+- Tap or hold the **B key** or the on-screen **Mic** button to simulate your voice; the **Confirm** button is on **X**. See the [official manual](https://www.happinettoys.com/wp/wp-content/uploads/2024/03/manual_fuwacchouncho.jpg).
 
 <details>
 <summary>Developer notes and references</summary>

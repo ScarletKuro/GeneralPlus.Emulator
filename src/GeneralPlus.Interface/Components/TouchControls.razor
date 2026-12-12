@@ -75,9 +75,10 @@
         @if (Controls.HasMicrophone)
         {
             <button type="button" class="game-button action-button" data-input="@KeyboardMap.Microphone"
-                    data-key="KeyB" aria-label="Microphone" title="Tap or hold to simulate your voice (B)">
-                <span class="button-id">B</span>
-                <span class="button-caption">Microphone</span>
+                    data-key="KeyB" aria-label="Microphone" title="Tap or hold to simulate your voice (B key)">
+                @* An icon, not a letter: the profile's own buttons already use letters such as B. *@
+                <span class="button-id button-icon"><AppIcon Name="microphone" /></span>
+                <span class="button-caption">Mic</span>
                 <kbd class="button-key">B</kbd>
             </button>
         }

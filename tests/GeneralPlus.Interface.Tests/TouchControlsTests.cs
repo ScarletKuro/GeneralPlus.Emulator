@@ -33,6 +33,20 @@ public sealed class TouchControlsTests
     }
 
     [Fact]
+    public void MicrophoneBadgeIsAnIconSoNoTwoButtonsShowTheSameLetter()
+    {
+        using var context = new BunitContext();
+        // This board has buttons A to D and a microphone on the B key.
+        HandheldControls controls = Profiles.Catalog().Resolve([], "monster-ball");
+        var view = context.Render<TouchControls>(parameters => parameters.Add(component => component.Controls, controls));
+
+        string[] badges = [.. view.FindAll(".button-id").Select(badge => badge.TextContent.Trim()).Where(text => text.Length != 0)];
+
+        Assert.Equal(badges.Length, badges.Distinct(StringComparer.Ordinal).Count());
+        Assert.NotNull(view.Find("button[aria-label='Microphone'] .button-id svg"));
+    }
+
+    [Fact]
     public void RotaryControlsOfferContinuousTurningWithoutJoystickRepeat()
     {
         using var context = new BunitContext();
