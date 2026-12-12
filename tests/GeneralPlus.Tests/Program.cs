@@ -9,6 +9,7 @@ try
         HandheldControlsTests.Run();
         SwordInputTests.Run();
         AccessoryInputTests.Run();
+        LeverInputTests.Run();
         ProfileTests.Run();
         return 0;
     }
@@ -62,6 +63,7 @@ try
     HandheldControlsTests.Run();
     SwordInputTests.Run();
     AccessoryInputTests.Run();
+    LeverInputTests.Run();
     ProfileTests.Run();
     if (args.Length is >= 1 and <= 6)
     {

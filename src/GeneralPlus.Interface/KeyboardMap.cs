@@ -6,12 +6,13 @@ namespace GeneralPlus.Interface;
 /// <summary>
 /// Default keys by <c>KeyboardEvent.code</c>, matching the desktop's
 /// bindings.json: Z, X, C and V for buttons A to D (V is the finger contact
-/// on boards with one), arrows for directions.
+/// on boards with one), arrows for directions and B for the microphone.
 /// </summary>
 internal static class KeyboardMap
 {
     public const int FingerContact = 3;
     public const int FirstDirection = 4;
+    public const int Microphone = 8;
 
     private static readonly Dictionary<string, string> Buttons = new(StringComparer.Ordinal)
     {
@@ -49,15 +50,19 @@ internal static class KeyboardMap
     /// </summary>
     public static string[] GameKeys(HandheldControls controls)
     {
-        return [.. Directions.Keys.Concat(Buttons.Keys).Where(code => InputFor(code, controls) >= 0)];
+        return [.. Directions.Keys.Concat(Buttons.Keys).Append("KeyB").Where(code => InputFor(code, controls) >= 0)];
     }
 
     /// <summary>The HandheldControls input index of a key, or -1.</summary>
     public static int InputFor(string code, HandheldControls controls)
     {
+        if (code == "KeyB" && controls.HasMicrophone)
+        {
+            return Microphone;
+        }
         if (Directions.TryGetValue(code, out int direction))
         {
-            return controls.HasDirections && (!controls.HasRotary || direction < FirstDirection + 2)
+            return controls.HasDirections && (!(controls.HasRotary || controls.HasLever) || direction < FirstDirection + 2)
                 ? direction : -1;
         }
         if (code == "KeyV" && controls.HasFinger)

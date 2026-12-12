@@ -9,6 +9,30 @@ namespace GeneralPlus.Interface.Tests;
 public sealed class TouchControlsTests
 {
     [Fact]
+    public void MicrophoneHasItsOwnHeldInputAlongsideTheLever()
+    {
+        using var context = new BunitContext();
+        const string definition = """
+            {
+              "id":"audio-board", "name":"Audio board", "isDefault":true,
+              "buttons":{"A":[{"port":"B","bit":5,"activeLow":true}]},
+              "microphone":{"level":30000},
+              "lever":{
+                "left":[{"port":"B","bit":4,"activeLow":true}],
+                "right":[{"port":"B","bit":3,"activeLow":true}]
+              }
+            }
+            """;
+        var catalog = GeneralPlus.Devices.Profiles.DeviceProfileCatalog.Load([("board.json", definition)]);
+        HandheldControls controls = catalog.Resolve([], "auto");
+        var view = context.Render<TouchControls>(parameters => parameters.Add(component => component.Controls, controls));
+        var microphone = view.Find("button[aria-label='Microphone']");
+        Assert.Equal("8", microphone.GetAttribute("data-input"));
+        Assert.Equal("KeyB", microphone.GetAttribute("data-key"));
+        Assert.NotNull(view.Find("[data-lever]"));
+    }
+
+    [Fact]
     public void RotaryControlsOfferContinuousTurningWithoutJoystickRepeat()
     {
         using var context = new BunitContext();

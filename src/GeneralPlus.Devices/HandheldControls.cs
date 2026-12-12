@@ -26,7 +26,7 @@ public sealed class HandheldControls
     public bool HasFinger => Definition.Finger is not null;
 
     /// <summary>Whether the directional inputs drive anything: a joystick map, finger directions, motion or rotary.</summary>
-    public bool HasDirections => HasFinger || HasMotion || HasRotary || Definition.Selector?.Encoder is not null
+    public bool HasDirections => HasLever || HasFinger || HasMotion || HasRotary || Definition.Selector?.Encoder is not null
         || Definition.Directions.Count != 0;
 
     /// <summary>Whether the board has a motion sensor on GPIO-driven I2C.</summary>
@@ -34,6 +34,8 @@ public sealed class HandheldControls
 
     /// <summary>Whether the board has a two-contact quadrature rotary encoder.</summary>
     public bool HasRotary => Definition.Rotary is not null;
+    /// <summary>Whether left/right operate a spring-return lever.</summary>
+    public bool HasLever => Definition.Lever is not null;
 
     /// <summary>Whether the board has an accessory selector reported through GPIO identity contacts.</summary>
     public bool HasSelector => Definition.Selector is not null;
@@ -41,7 +43,7 @@ public sealed class HandheldControls
     /// <summary>Whether the board has a sword accessory with identity contacts and an insertion encoder.</summary>
     public bool HasSword => Definition.Sword is not null;
 
-    /// <summary>Whether the board has a microphone that feeds a fixed ADC level while held.</summary>
+    /// <summary>Whether the board has a microphone ADC or external sound-detector contacts.</summary>
     public bool HasMicrophone => Definition.Microphone is not null;
 
     /// <summary>Wraps a profile, ordering its buttons by ordinal ID to fix their numeric slots.</summary>
@@ -114,6 +116,18 @@ public sealed class HandheldControls
     /// <param name="down">True to press, false to release.</param>
     public void SetDirection(Gpl951xx machine, int direction, bool down)
     {
+        if (Definition.Lever is { } lever)
+        {
+            if (direction == 0)
+            {
+                Apply(machine, lever.Left, down);
+            }
+            else if (direction == 1)
+            {
+                Apply(machine, lever.Right, down);
+            }
+            return;
+        }
         if (!HasMotion && !HasRotary && Definition.Selector?.Encoder is null
             && HasDirections && direction >= 0 && direction < DirectionNames.Length)
         {
@@ -157,6 +171,10 @@ public sealed class HandheldControls
     /// <param name="machine">The emulated SoC whose input ports are driven.</param>
     public void Release(Gpl951xx machine)
     {
+        if (Definition.Microphone is { } microphone)
+        {
+            Apply(machine, microphone.Signals, false);
+        }
         for (int button = 0; button < 4; button++)
         {
             SetButton(machine, button, false);

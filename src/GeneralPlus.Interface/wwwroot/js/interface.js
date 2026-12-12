@@ -7,10 +7,12 @@
 // that may only start audio then.
 import { TouchJoystick } from './joystick.js';
 import { RotaryWheel } from './rotary.js';
+import { SpringLever } from './lever.js';
 
 let callbacks = null;
 let joystick = null;
 let rotary = null;
+let lever = null;
 // Key codes the open game uses; Space and M always pause and mute.
 let gameKeys = new Set();
 // Reports where the game screen is, for hosts with their own surface.
@@ -23,12 +25,14 @@ export function start(dotnet) {
     callbacks = dotnet;
     joystick = new TouchJoystick((input, down) => sendInput(input, down), gesture);
     rotary = new RotaryWheel((steps, speed) => invoke('Rotary', steps, speed));
+    lever = new SpringLever((input, down) => sendInput(input, down));
     window.addEventListener('keydown', event => onKey(event, true));
     window.addEventListener('keyup', event => onKey(event, false));
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('pointermove', event => {
         joystick.move(event);
         rotary.move(event);
+        lever.move(event);
     });
     document.addEventListener('pointerup', releasePointer);
     document.addEventListener('pointercancel', releasePointer);
@@ -185,6 +189,7 @@ function onKey(event, down) {
     if (event.code === 'Space' && down && !event.repeat) {
         joystick.release();
         rotary.release();
+        lever.release();
     }
     if (handlesKey(event.code)) {
         invoke('Key', event.code, down, event.repeat);
@@ -202,7 +207,7 @@ function onPointerDown(event) {
     if (event.target.closest('.toolbar, .fullscreen-actions')) {
         releaseHeldInputs();
     }
-    if (rotary.press(event) || joystick.press(event)) {
+    if (lever.press(event) || rotary.press(event) || joystick.press(event)) {
         return;
     }
     const button = event.target.closest('button[data-input]');
@@ -219,6 +224,8 @@ function onPointerDown(event) {
 
 function releasePointer(event) {
     rotary.releasePointer(event);
+    lever.releasePointer(event);
+    lever.updateKeys(heldKeys);
     joystick.releasePointer(event);
     joystick.updateKeys(heldKeys);
     const button = heldPointers.get(event.pointerId);
@@ -231,6 +238,7 @@ function releasePointer(event) {
 }
 
 function updateKeyPressed(code) {
+    lever.updateKeys(heldKeys);
     joystick.updateKeys(heldKeys);
     for (const button of document.querySelectorAll('button[data-key]')) {
         if (button.dataset.key === code) {
@@ -246,12 +254,14 @@ function updatePressed(button) {
 }
 
 function releaseHeldInputs() {
+    lever?.release();
     rotary?.release();
     joystick?.release();
     for (const code of heldKeys) {
         invoke('Key', code, false, false);
     }
     heldKeys.clear();
+    lever?.updateKeys(heldKeys);
     joystick?.updateKeys(heldKeys);
     const pointers = [...heldPointers];
     heldPointers.clear();

@@ -72,7 +72,15 @@ public sealed class DeviceInputs
     {
         Require(direction is >= 0 and < 4 && _controls.HasDirections, $"direction {direction}");
         _directions[direction] = down;
-        _controls.SetDirection(_machine, direction, down);
+        if (_controls.HasLever)
+        {
+            _controls.SetDirection(_machine, 0, _directions[0] && !_directions[1]);
+            _controls.SetDirection(_machine, 1, _directions[1] && !_directions[0]);
+        }
+        else
+        {
+            _controls.SetDirection(_machine, direction, down);
+        }
         Motion?.SetDirection(direction, down);
         if (Rotary is not null)
         {
@@ -99,7 +107,11 @@ public sealed class DeviceInputs
     public void SetMicrophone(bool sounding)
     {
         Require(_controls.HasMicrophone, InputActions.Microphone);
-        _machine.MicrophoneSample = sounding ? _controls.Definition.Microphone!.Level!.Value : (short)0;
+        _machine.MicrophoneSample = sounding ? _controls.Definition.Microphone!.Level.GetValueOrDefault() : (short)0;
+        foreach (InputSignal signal in _controls.Definition.Microphone!.Signals)
+        {
+            signal.Apply(_machine, sounding);
+        }
         Report(InputActions.Microphone, sounding);
     }
 
@@ -108,6 +120,10 @@ public sealed class DeviceInputs
     {
         Require(_controls.HasMicrophone, InputActions.MicrophoneLevel);
         _machine.MicrophoneSample = level;
+        foreach (InputSignal signal in _controls.Definition.Microphone!.Signals)
+        {
+            signal.Apply(_machine, level != 0);
+        }
         Applied?.Invoke(new InputCommand(InputActions.MicrophoneLevel, level));
     }
 

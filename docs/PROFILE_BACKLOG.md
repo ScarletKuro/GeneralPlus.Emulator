@@ -1,12 +1,12 @@
 # Profile verification backlog
 
-Updated: 2026-12-12. This backlog lists missing profiles, unverified controls and known input gaps. Fully supported games belong in the [compatibility list](COMPATIBILITY.md) and are omitted here.
+Updated: 2026-12-13. This backlog lists missing profiles, unverified controls and known input gaps. Fully supported games belong in the [compatibility list](COMPATIBILITY.md) and are omitted here.
 
 | State | Sets | Meaning |
 | --- | ---: | --- |
-| Draft profile only | 6 | Four opt-in profiles, excluded from application builds |
-| No profile | 16 | Controls or board configuration still need investigation |
-| Shipped profile with input gaps | 9 | Seven profiles with specific missing or experimental controls |
+| Draft profile only | 5 | Three opt-in profiles, excluded from application builds |
+| No profile | 15 | Controls or board configuration still need investigation |
+| Shipped profile with input gaps | 6 | Five profiles with specific missing or experimental controls |
 
 Counts refer to MAME ROM sets, including revisions of the same game.
 
@@ -28,9 +28,8 @@ These are under `profiles/drafts/`, outside the top-level profile glob loaded an
 | Mocchiri Pet Mocchimaruzu, 2018 | `segapet1`, `segapet1a` | `mocchiri-pet-draft` | MAME maps B2/B3/B4/B5. Verify physical roles, startup and all activities; ADC5 is unspecified. No matching local ROM was available for this audit. |
 | Mocchiri Pet Mocchimaruzu DX | `segaptdx` | `mocchiri-pet-dx-draft` | Same MAME digital map, separate revision fingerprint. Physical roles and ADC5 need verification. No matching local ROM available. |
 | Mocchiri Pet Mocchimaruzu, 2019 | `segapet2`, `segapet2a` | `mocchiri-pet-2019-draft` | MAME labels B2/B3/B4/B5 Left/OK/Right/Cancel. Verify against the device and ROM; ADC5 is unspecified. No matching local ROM available. |
-| Fuwatcho Uncho, lavender | `flufflav` | `fuwatcho-uncho-draft` | Local ROM boots. Its ordinary sampler reads B5/B6, not all four buttons in MAME's reused map. Physical button roles, toilet lever and microphone wiring remain unverified. |
 
-The [official 2018 product announcement](https://www.sega.jp/topics/detail/180926_goods_1/) confirms cheek/nose squeeze controls, but does not establish a role for every MAME pin. Do not copy the newer model's wiring into these drafts. Happinet's [product announcement](https://prtimes.jp/main/html/rd/p/000000590.000031422.html) confirms a small/large flush lever and microphone interaction; two digital inputs alone are incomplete.
+The [official 2018 product announcement](https://www.sega.jp/topics/detail/180926_goods_1/) confirms cheek/nose squeeze controls, but does not establish a role for every MAME pin. Do not copy the newer model's wiring into these drafts.
 
 ## No profile yet
 
@@ -57,8 +56,6 @@ These entries have specific missing or experimental controls. Platform limitatio
 
 | Profile | MAME sets matched by SHA1 | Remaining verification or limitation |
 | --- | --- | --- |
-| `monster-ball` | `pokeissh` | Browser and Android lack microphone input. |
-| `monster-ball-gachitto` | `pokgoget`, `pokebala` | Browser and Android lack microphone input. |
 | `monster-ball-mecha-nage` | `pokemech` | Desktop motion/capture remains experimental; other frontends lack these inputs. |
 | `kenshi-no-michi` | `kenshino` | Sword controls are desktop-only. |
 | `sumikko-dx` | `smkguras`, `smkgurasa` | Actual device is Water DX. Tilt, shake and upside-down controls are missing. |
@@ -68,8 +65,6 @@ These entries have specific missing or experimental controls. Platform limitatio
 ## Local firmware checks
 
 Mocchifuwa Pet set 1 (`3487C7B42E1B818AC1FE3A9429320519574CA4AC`): sampler `0x07fa79` reads B3 for the nose/OK; `0x07fb71` separately reads B1 and B4. Replays exercised all three pins, confirmed B4 changes the month and B3 advances to the day. B1's role beyond the left-cheek input remains to be checked in gameplay, so its label does not promise a generic decrement action. Another debounced input routine at `0x07fc6d` reads B2/B5; their individual physical roles are unconfirmed and neither is exposed yet. The [official Sega description](https://www.sega.jp/topics/detail/200825_2/) establishes nose, cheeks and ear opening/closing controls. It does not justify treating ear movement as a generic joystick or assuming a motor interface.
-
-Fuwatcho Uncho (`5FFB140BF8E4608B5420A649AEDE3946923F6DAC`): sampler `0x03f5c8` reads GPIO B at `0x03f5d0`, XORs and masks `0x0060`, establishing active-low B5/B6 ordinary inputs. Boot/title screenshots do not prove physical roles or lever operation; its profile remains a draft.
 
 ## Refreshing the census
 
@@ -82,4 +77,4 @@ The audit script reads local reference source and compares only the main SPI ROM
 
 To try a draft, copy the top-level shipped profiles into a separate directory, then add the desired draft JSON and pass that directory with `--profiles`. Retain the single default profile. See [profile configuration](INPUT_PROFILES.md). Promote a draft only after checking startup, physical control roles and required accessories with ROM replays and original instructions.
 
-Audit validation: the existing device-input regression suite passed; the actual profile catalog accepted all 18 shipped and four draft JSON definitions together; automatic profile selection and setup input were replayed with the local Mocchifuwa ROM; the web profile-copy target included the new shipped profile and excluded drafts. These checks do not certify gameplay or untested ROM revisions.
+Validation includes device-input regression checks, profile catalog loading, automatic selection and setup replays. Draft profiles are excluded from application packaging.

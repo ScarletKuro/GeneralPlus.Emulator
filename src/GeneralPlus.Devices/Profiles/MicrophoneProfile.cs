@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 namespace GeneralPlus.Devices.Profiles;
 
-/// <summary>A microphone that feeds the ADC a constant sample while held and silence otherwise.</summary>
+/// <summary>A simulated microphone supplying ADC samples or external sound-detector contacts.</summary>
 public sealed class MicrophoneProfile
 {
-    /// <summary>Nonzero signed 16-bit ADC sample presented while the microphone input is held.</summary>
+    /// <summary>Optional GPIO signals from an external sound detector.</summary>
+    public InputSignal[] Signals { get; init; } = [];
+    /// <summary>Optional nonzero signed 16-bit ADC sample presented while held.</summary>
     public short? Level { get; init; }
 }

@@ -12,8 +12,8 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | --- | --- | --- | --- | --- |
 | Chiikawa to Issho | `chiikawa` | ✅ | ✅ | ✅ |
 | Punirunes | `punirunes` | ✅: finger pad | ✅: Touch + directions¹ | ✅: Touch + directions¹ |
-| Pokémon to Issho! Monster Ball | `monster-ball` | ✅ | ⚠️ no microphone | ⚠️ no microphone |
-| Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` | ✅ | ⚠️ no microphone | ⚠️ no microphone |
+| Pokémon to Issho! Monster Ball | `monster-ball` | ✅ | ✅ | ✅ |
+| Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` | ✅ | ✅ | ✅ |
 | Kenshi no Michi | `kenshi-no-michi` | ✅ | ❌ no sword controls | ❌ no sword controls |
 | Dig Dug (Basic Fun mini arcade) | `arcade-dig-dug` | ✅ | ✅ | ✅ |
 | Galaga (Basic Fun mini arcade) | `arcade-galaga` | ✅ | ✅ | ✅ |
@@ -28,6 +28,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Sumikko Gacha | `sumikko-gacha` | ✅ | ✅ | ✅ |
 | Mecha Nage! Monster Ball | `monster-ball-mecha-nage` | ⚠️ motion/capture experimental | ❌ no tilt, shake or throw input | ❌ no tilt, shake or throw input |
 | Mocchifuwa Pet Mocchimaruzu (set 1) | `mocchifuwa-pet` | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing |
+| Fuwatcho Uncho (lavender) | `fuwatcho-uncho` | ✅ | ✅ | ✅ |
 | 218-in-1 handheld (pink) | `multi-game-218` | ✅ | ✅ | ✅ |
 
 ¹ Browser/Android have a **Touch** button and directional controls for Punirunes. Hold Touch while using the direction pad/joystick; with a keyboard, hold **V** and use the arrows. They do not have the desktop's dedicated finger pad.
@@ -43,7 +44,7 @@ All keys below are the defaults. You can also click the on-screen buttons. See [
 | M | Mute or unmute |
 | F5 | Restart the device (cold boot, desktop) |
 
-Microphone, sword, stick, crank and motion controls currently require the desktop application. Finger contact is also available in the browser and Android through **Touch + directions**.
+Sword, stick and motion controls currently require the desktop application. Simulated microphone input, the rotating handle and flush lever are also available in the browser and Android. Finger contact is available there through **Touch + directions**.
 
 ## Chiikawa to Issho
 
@@ -133,12 +134,18 @@ Use the **arrow keys** or drag the **on-screen joystick** to move. Press **X** a
 - **V (Power):** Turns the handheld off and on.
 - About ten of the games were played without problems; they share one design, so the rest are expected to work too. Please report any game that does not.
 
+## Fuwatcho Uncho
+
+- **Z / X:** Cancel / Confirm.
+- Drag the **flush lever** left or right and hold, or hold **Left / Right**. Release to return to neutral.
+- Tap or hold **B**, or the on-screen **Microphone** button, to simulate your voice. See the [official manual](https://www.happinettoys.com/wp/wp-content/uploads/2024/03/manual_fuwacchouncho.jpg).
+
 <details>
 <summary>Developer notes and references</summary>
 
 Support can vary by ROM revision; the profile list is not a complete-game certification. See [hardware model status](HARDWARE_STATUS.md) for implementation limits, [input configuration](INPUT_PROFILES.md) for wiring and [development tools](DEVELOPMENT_TOOLS.md) for reproducing scenarios. Basic Fun and additional handheld ROM fingerprints come from [MAME's GPL951xx driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp).
 
-Frontend columns describe the current input implementations, not completed playthroughs on every platform. Browser and Android use the shared touch interface and `DeviceInputs`: primary buttons, finger contact, direct GPIO directions and the rotating handle reach the machine. Microphone, sword, selector and motion gesture controls remain available through the desktop frontend only.
+Frontend columns describe the current input implementations, not completed playthroughs on every platform. Browser and Android use the shared touch interface and `DeviceInputs`: primary buttons, finger contact, direct GPIO directions, simulated microphone input, the rotating handle and flush lever reach the machine. Sword, selector and motion gesture controls remain available through the desktop frontend only.
 
 Device names identify compatibility only. This independent project is not affiliated with their manufacturers or rights holders and does not distribute commercial ROMs, proprietary BIOS/firmware or game assets.
 

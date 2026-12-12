@@ -55,7 +55,7 @@ public sealed partial class DeviceProfile
     public FlashProfile Flash { get; init; } = new();
     /// <summary>Optional finger accessory with a contact signal and four direction signals.</summary>
     public FingerProfile? Finger { get; init; }
-    /// <summary>Optional microphone feeding a fixed ADC sample while held.</summary>
+    /// <summary>Optional simulated microphone using ADC samples or sound-detector contacts.</summary>
     public MicrophoneProfile? Microphone { get; init; }
     /// <summary>Optional sword accessory with identity contacts and an insertion encoder.</summary>
     public SwordProfile? Sword { get; init; }
@@ -65,4 +65,6 @@ public sealed partial class DeviceProfile
     public RotaryProfile? Rotary { get; init; }
     /// <summary>Optional removable accessory identified by static GPIO contacts.</summary>
     public SelectorProfile? Selector { get; init; }
+    /// <summary>Optional spring-return lever, controlled by left/right directions.</summary>
+    public LeverProfile? Lever { get; init; }
 }

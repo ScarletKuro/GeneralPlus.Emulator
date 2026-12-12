@@ -44,6 +44,7 @@ internal sealed partial class EmulatorWindow
         {
             _fingerPad.CancelGesture();
             _rotaryDial.CancelGesture();
+            _leverDial.CancelGesture();
             _heldKeyActions.Clear();
             Array.Clear(_inputSources);
             Array.Clear(_directionSources);

@@ -162,9 +162,14 @@
             <p class="keyboard-hints">
                 @if (currentControls.HasDirections)
                 {
-                    <kbd>@(currentControls.HasRotary ? "←→" : "↑↓←→")</kbd><span>@(currentControls.HasRotary ? "Turn" : "Move") ·</span>
+                    <kbd>@(currentControls.HasRotary || currentControls.HasLever ? "←→" : "↑↓←→")</kbd><span>@(currentControls.HasLever ? "Lever" : currentControls.HasRotary ? "Turn" : "Move") ·</span>
                 }
-                <kbd>@keys@(currentControls.HasFinger ? " V" : "")</kbd> Buttons <span>·</span> <kbd>Space</kbd> Pause
+                <kbd>@keys@(currentControls.HasFinger ? " V" : "")</kbd> Buttons
+                @if (currentControls.HasMicrophone)
+                {
+                    <span>·</span> <kbd>B</kbd><span>Microphone</span>
+                }
+                <span>·</span> <kbd>Space</kbd> Pause
             </p>
             <p class="touch-hint">Progress saves automatically</p>
         }

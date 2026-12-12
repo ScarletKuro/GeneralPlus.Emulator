@@ -2,7 +2,18 @@
 @using GeneralPlus.Devices
 
 <section class="touch-controls @(Controls.HasDirections ? "" : "buttons-only")" aria-label="Game controls">
-    @if (Controls.HasRotary)
+    @if (Controls.HasLever)
+    {
+        <div class="lever-controls" role="group" aria-label="Flush lever">
+            <span>@Controls.Definition.Lever!.LeftLabel</span>
+            <div class="spring-lever" data-lever data-travel="@Controls.Definition.Lever.TravelDegrees"
+                 aria-label="Drag and hold the flush lever; release to return to neutral" title="Drag left or right and hold">
+                <span class="lever-arm"><span></span></span>
+            </div>
+            <span>@Controls.Definition.Lever.RightLabel</span>
+        </div>
+    }
+    else if (Controls.HasRotary)
     {
         <div class="rotary-controls" role="group" aria-label="Rotating handle" aria-describedby="rotary-help">
             <div class="rotary-wheel" data-rotary data-transitions-per-turn="@Controls.Definition.Rotary!.TransitionsPerRevolution"
@@ -59,6 +70,15 @@
                     <span class="button-caption">@label</span>
                 }
                 <kbd class="button-key">@(key ?? id)</kbd>
+            </button>
+        }
+        @if (Controls.HasMicrophone)
+        {
+            <button type="button" class="game-button action-button" data-input="@KeyboardMap.Microphone"
+                    data-key="KeyB" aria-label="Microphone" title="Tap or hold to simulate your voice (B)">
+                <span class="button-id">B</span>
+                <span class="button-caption">Microphone</span>
+                <kbd class="button-key">B</kbd>
             </button>
         }
         @if (Controls.HasFinger)

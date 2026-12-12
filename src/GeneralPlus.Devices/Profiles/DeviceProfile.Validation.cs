@@ -66,9 +66,17 @@ public sealed partial class DeviceProfile
         {
             throw new InvalidDataException("ROM fingerprints must be 40 hexadecimal SHA1 characters.");
         }
-        if (Microphone is not null && Microphone.Level is null or 0)
+        if (Microphone is { } microphone)
         {
-            throw new InvalidDataException("A microphone needs a nonzero signed 16-bit level.");
+            if (microphone.Signals is null || microphone.Level == 0
+                || (microphone.Level is null && microphone.Signals.Length == 0))
+            {
+                throw new InvalidDataException("A microphone needs a nonzero ADC level or sound-detector signals.");
+            }
+            if (microphone.Signals.Length != 0)
+            {
+                ValidateSignals(microphone.Signals);
+            }
         }
         if (Finger is not null)
         {
@@ -144,7 +152,17 @@ public sealed partial class DeviceProfile
                 }
             }
         }
-        if (new[] { Finger is not null, Microphone is not null, Sword is not null,
+        if (Lever is { } lever)
+        {
+            ValidateSignals(lever.Left);
+            ValidateSignals(lever.Right);
+            if (lever.TravelDegrees is < 1 or > 90 || string.IsNullOrWhiteSpace(lever.LeftLabel)
+                || string.IsNullOrWhiteSpace(lever.RightLabel) || Directions.Count != 0)
+            {
+                throw new InvalidDataException("Invalid lever travel, labels or competing directions.");
+            }
+        }
+        if (new[] { Lever is not null, Finger is not null, Sword is not null,
             Motion is not null, Rotary is not null, Selector is not null }.Count(value => value) > 1)
         {
             throw new InvalidDataException("This frontend supports one accessory controller per profile.");
@@ -156,6 +174,14 @@ public sealed partial class DeviceProfile
         var pins = new HashSet<string>(StringComparer.Ordinal);
         IEnumerable<InputSignal> allSignals = Buttons.Values.SelectMany(signals => signals)
             .Concat(Directions.Values.SelectMany(signals => signals));
+        if (Microphone is not null)
+        {
+            allSignals = allSignals.Concat(Microphone.Signals);
+        }
+        if (Lever is not null)
+        {
+            allSignals = allSignals.Concat(Lever.Left).Concat(Lever.Right);
+        }
         if (Display.SyncPin is { } syncPin)
         {
             allSignals = allSignals.Append(syncPin);

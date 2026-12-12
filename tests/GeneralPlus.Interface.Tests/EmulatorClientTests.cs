@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using Xunit;
+using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Interface.Tests;
 
@@ -90,6 +91,36 @@ public sealed class EmulatorClientTests
         int input = KeyboardMap.InputFor("KeyZ", client.Controls);
         Assert.True(input >= 0);
         return input;
+    }
+
+    [Fact]
+    public async Task MicrophoneKeyboardAndTouchShareAHoldAndReleaseOnGameChange()
+    {
+        const string definition = """
+            {
+              "id":"audio-board", "name":"Audio board", "isDefault":true,
+              "buttons":{"A":[{"port":"B","bit":5,"activeLow":true}]},
+              "microphone":{"level":30000},
+              "lever":{
+                "left":[{"port":"B","bit":4,"activeLow":true}],
+                "right":[{"port":"B","bit":3,"activeLow":true}]
+              }
+            }
+            """;
+        var catalog = DeviceProfileCatalog.Load([("board.json", definition)]);
+        var client = new EmulatorClient(_host);
+        await client.OpenAsync([1, 2, 3], catalog);
+        Assert.Contains("KeyB", KeyboardMap.GameKeys(client.Controls!));
+        client.OnKey("KeyB", true, false);
+        client.OnKey("KeyB", true, true);
+        client.SetInput(KeyboardMap.Microphone, true);
+        client.OnKey("KeyB", false, false);
+        Assert.Equal([(8, true)], _host.Inputs);
+        client.SetInput(KeyboardMap.Microphone, false);
+        Assert.Equal([(8, true), (8, false)], _host.Inputs);
+        client.OnKey("KeyB", true, false);
+        await client.OpenAsync([4, 5, 6], catalog);
+        Assert.Equal([(8, true), (8, false), (8, true), (8, false)], _host.Inputs);
     }
 
     private async Task<EmulatorClient> OpenedAsync()

@@ -10,7 +10,7 @@ namespace GeneralPlus.Interface;
 /// </summary>
 public sealed class EmulatorClient : IEmulatorEvents
 {
-    private const int InputCount = 8;
+    private const int InputCount = 9;
     private readonly IEmulatorHost _host;
     private readonly int[] _inputSources = new int[InputCount];
 

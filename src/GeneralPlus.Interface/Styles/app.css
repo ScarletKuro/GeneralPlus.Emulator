@@ -790,3 +790,10 @@
         transition-duration: 0.01ms !important;
     }
 }
+.lever-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 140px; flex-shrink: 0; gap: 0 .25rem; text-align: center; font-size: .75rem; }
+.lever-controls > span { grid-row: 2; }
+.spring-lever { grid-area: 1 / 1 / 2 / 3; margin: 0 auto; position: relative; width: 120px; height: 100px; touch-action: none; user-select: none; cursor: grab; }
+.spring-lever:active { cursor: grabbing; }
+.spring-lever::before { content: ''; position: absolute; width: 28px; height: 28px; border-radius: 50%; background: #64748b; left: calc(50% - 14px); top: 4px; }
+.lever-arm { position: absolute; top: 18px; left: calc(50% - 7px); width: 14px; height: 64px; border-radius: 9px; background: #5995b9; transform-origin: 50% 0; transform: rotate(var(--lever-angle, 0deg)); }
+.lever-arm > span { position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #a4d5ef; bottom: -5px; left: -5px; }

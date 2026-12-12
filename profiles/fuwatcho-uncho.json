@@ -1,0 +1,19 @@
+{
+  "id": "fuwatcho-uncho",
+  "name": "Fuwatcho Uncho",
+  "romSha1": ["5FFB140BF8E4608B5420A649AEDE3946923F6DAC"],
+  "buttons": {
+    "A": [{ "port": "B", "bit": 6, "activeLow": true }],
+    "B": [{ "port": "B", "bit": 5, "activeLow": true }]
+  },
+  "labels": { "A": "Cancel", "B": "Confirm" },
+  "lever": {
+    "left": [{ "port": "B", "bit": 3, "activeLow": true }],
+    "right": [{ "port": "B", "bit": 4, "activeLow": true }],
+    "leftLabel": "Large flush",
+    "rightLabel": "Small flush",
+    "travelDegrees": 35
+  },
+  "microphone": { "signals": [{ "port": "F", "bit": 15, "activeLow": false }] },
+  "help": "Use the flush lever to select, Confirm to choose and Cancel to go back. Hold the lever to sustain a flush; release to return to neutral. Tap or hold the microphone button (B) to simulate your voice."
+}

@@ -14,6 +14,7 @@ internal sealed partial class EmulatorWindow
     private readonly Label? _controlHelp;
     private readonly FingerPad _fingerPad = new();
     private readonly RotaryDial _rotaryDial = new();
+    private readonly LeverDial _leverDial = new();
     private readonly Label _fingerHelp = new() { AutoSize = true, Padding = new Padding(12, 12, 0, 0) };
     private readonly int[] _directionSources = new int[4];
     private Panel? _bottomPanel;
@@ -32,8 +33,14 @@ internal sealed partial class EmulatorWindow
         };
         _fingerPanel.Controls.Add(_fingerPad);
         _fingerPanel.Controls.Add(_rotaryDial);
+        _fingerPanel.Controls.Add(_leverDial);
         _fingerPanel.Controls.Add(_fingerHelp);
         _rotaryDial.Turned += TurnRotary;
+        _leverDial.DirectionChanged += direction =>
+        {
+            SetDirection(0, 2, direction < 0);
+            SetDirection(1, 2, direction > 0);
+        };
         _fingerPad.FingerHeld += down =>
         {
             if (_controls.HasFinger)
@@ -51,6 +58,7 @@ internal sealed partial class EmulatorWindow
         bottom.Controls.Add(_fingerPanel);
         _sessionControls.Add(_fingerPad);
         _sessionControls.Add(_rotaryDial);
+        _sessionControls.Add(_leverDial);
     }
 
     private void TurnRotary(int steps, int transitionsPerSecond)
@@ -82,6 +90,10 @@ internal sealed partial class EmulatorWindow
                 _directionSources[direction] &= ~source;
             }
             _deviceInputs?.SetDirection(direction, _directionSources[direction] != 0);
+            if (_controls.HasLever)
+            {
+                _leverDial.ShowDirection((_directionSources[1] != 0 ? 1 : 0) - (_directionSources[0] != 0 ? 1 : 0));
+            }
         }
     }
 
@@ -142,8 +154,10 @@ internal sealed partial class EmulatorWindow
             ConfigureSwordControls();
             ConfigureMotionControls();
             ConfigureSelectorControls();
-            _fingerPad.Visible = !_controls.HasRotary;
+            _fingerPad.Visible = !_controls.HasRotary && !_controls.HasLever;
             _rotaryDial.Visible = _controls.HasRotary;
+            _leverDial.Visible = _controls.HasLever;
+            _leverDial.TravelDegrees = _controls.Definition.Lever?.TravelDegrees ?? 35;
             _rotaryDial.TransitionsPerRevolution = _controls.Definition.Rotary?.TransitionsPerRevolution ?? 48;
             foreach ((string key, ToolStripMenuItem item) in _controlsItems)
             {
@@ -179,7 +193,12 @@ internal sealed partial class EmulatorWindow
                     + $"Left: {_bindings.Describe("direction.left")} · Right: {_bindings.Describe("direction.right")}\n"
                     + $"Up: {_bindings.Describe("direction.up")} · Down: {_bindings.Describe("direction.down")}";
             }
-            if (_controls.HasMotion)
+            if (_controls.HasLever)
+            {
+                _fingerHelp.Text = "Drag the lever left or right and hold.\nRelease to return to neutral.\n"
+                    + $"← {_controls.Definition.Lever!.LeftLabel} · → {_controls.Definition.Lever.RightLabel}";
+            }
+            else if (_controls.HasMotion)
             {
                 _fingerPad.AccessibleName = "Tilt controller";
                 _fingerHelp.Text = "Drag here or use arrow keys to tilt.\n"
