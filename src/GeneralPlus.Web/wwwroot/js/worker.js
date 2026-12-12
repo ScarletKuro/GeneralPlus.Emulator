@@ -28,6 +28,9 @@ self.addEventListener('message', event => {
         case 'input':
             callbacks.SetInput(message.input, message.down);
             break;
+        case 'rotary':
+            callbacks.TurnRotary(message.steps, message.transitionsPerSecond);
+            break;
         case 'pause':
             callbacks.SetPaused(message.paused);
             break;

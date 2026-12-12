@@ -66,6 +66,12 @@ internal static partial class WorkerCallbacks
     }
 
     [JSExport]
+    public static void TurnRotary(int steps, int transitionsPerSecond)
+    {
+        _emulator?.TurnRotary(steps, transitionsPerSecond);
+    }
+
+    [JSExport]
     public static void SetPaused(bool paused)
     {
         _emulator?.SetPaused(paused);

@@ -28,6 +28,13 @@ public sealed class InterfaceCallbacks
         _client.SetInput(input, down);
     }
 
+    /// <summary>Mouse or touch movement around the handle.</summary>
+    [JSInvokable]
+    public void Rotary(int steps, int transitionsPerSecond)
+    {
+        _client.TurnRotary(steps, transitionsPerSecond);
+    }
+
     /// <summary>The game screen element moved or changed size, in CSS pixels.</summary>
     [JSInvokable]
     public void ScreenMoved(double x, double y, double width, double height, double pixelRatio)

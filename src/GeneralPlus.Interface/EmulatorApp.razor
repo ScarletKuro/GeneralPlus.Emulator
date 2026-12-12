@@ -162,7 +162,7 @@
             <p class="keyboard-hints">
                 @if (currentControls.HasDirections)
                 {
-                    <kbd>↑↓←→</kbd><span>Move ·</span>
+                    <kbd>@(currentControls.HasRotary ? "←→" : "↑↓←→")</kbd><span>@(currentControls.HasRotary ? "Turn" : "Move") ·</span>
                 }
                 <kbd>@keys@(currentControls.HasFinger ? " V" : "")</kbd> Buttons <span>·</span> <kbd>Space</kbd> Pause
             </p>

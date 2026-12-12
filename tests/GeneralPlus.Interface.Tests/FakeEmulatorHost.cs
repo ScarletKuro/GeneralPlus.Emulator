@@ -30,6 +30,8 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
 
     public List<(int Input, bool Down)> Inputs { get; } = [];
 
+    public List<(int Steps, int Speed)> RotaryTurns { get; } = [];
+
     public List<bool> Paused { get; } = [];
 
     public List<bool> Muted { get; } = [];
@@ -69,6 +71,11 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
     public void SetInput(int input, bool down)
     {
         Inputs.Add((input, down));
+    }
+
+    public void TurnRotary(int steps, int transitionsPerSecond)
+    {
+        RotaryTurns.Add((steps, transitionsPerSecond));
     }
 
     public void SetPaused(bool paused)

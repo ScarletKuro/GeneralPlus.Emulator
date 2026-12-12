@@ -23,7 +23,7 @@ These games have built-in profiles. On desktop, select your game in **Controls**
 | Where in the World Is Carmen Sandiego? (Basic Fun handheld) | `carmen-sandiego` | ✅ | ✅ | ✅ |
 | Sumikko Gurashi DX (two ROM revisions) | `sumikko-dx` | ✅ | ✅ | ✅ |
 | Sumikko Catch | `sumikko-catch` | ⚠️ sticks experimental; camera unverified | ❌ no stick selection/movement | ❌ no stick selection/movement |
-| Sumikko Gacha | `sumikko-gacha` | ✅ | ❌ no crank input | ❌ no crank input |
+| Sumikko Gacha | `sumikko-gacha` | ✅ | ✅ | ✅ |
 | Mecha Nage! Monster Ball | `monster-ball-mecha-nage` | ⚠️ motion/capture experimental | ❌ no tilt, shake or throw input | ❌ no tilt, shake or throw input |
 
 ¹ Browser/Android have a **Touch** button and directional controls for Punirunes. Hold Touch while using the direction pad/joystick; with a keyboard, hold **V** and use the arrows. They do not have the desktop's dedicated finger pad.
@@ -102,9 +102,8 @@ Use the **arrow keys** or drag the **on-screen joystick** to move. Press **X** a
 
 ## Sumikko Gacha
 
-- Hold **V (Power)** to start.
-- **Z / X / C:** Select / Confirm / Back.
-- Hold **Left**, or drag the pad left, to turn the handle.
+- **Z / X / C:** Select / Confirm-Power / Cancel. Hold **X** to start.
+- Drag around the **rotating handle** with a mouse or finger. Turn faster or slower to control its speed. **Left / Right** provide slow keyboard turning.
 - At the end of setup, select **Yes** before confirming; **No** returns to editing.
 
 ## Mecha Nage! Monster Ball
@@ -119,7 +118,7 @@ Use the **arrow keys** or drag the **on-screen joystick** to move. Press **X** a
 
 Support can vary by ROM revision; the profile list is not a complete-game certification. See [hardware model status](HARDWARE_STATUS.md) for implementation limits, [input configuration](INPUT_PROFILES.md) for wiring and [development tools](DEVELOPMENT_TOOLS.md) for reproducing scenarios. Basic Fun and additional handheld ROM fingerprints come from [MAME's GPL951xx driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp).
 
-Frontend columns describe the current input implementations, not completed playthroughs on every platform. Browser and Android use the shared touch interface and `HandheldControls.SetButton`: primary buttons, finger contact and direct GPIO directions reach the machine. Microphone and the sword, selector, rotary and motion accessory controllers are connected by the desktop frontend only; showing a directional pad alone does not drive those accessories.
+Frontend columns describe the current input implementations, not completed playthroughs on every platform. Browser and Android use the shared touch interface and `DeviceInputs`: primary buttons, finger contact, direct GPIO directions and the rotating handle reach the machine. Microphone, sword, selector and motion gesture controls remain available through the desktop frontend only.
 
 Device names identify compatibility only. This independent project is not affiliated with their manufacturers or rights holders and does not distribute commercial ROMs, proprietary BIOS/firmware or game assets.
 

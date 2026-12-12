@@ -66,6 +66,11 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         PageBridge.SetInput(input, down);
     }
 
+    public void TurnRotary(int steps, int transitionsPerSecond)
+    {
+        PageBridge.TurnRotary(steps, transitionsPerSecond);
+    }
+
     public void SetPaused(bool paused)
     {
         PageBridge.SetPaused(paused);

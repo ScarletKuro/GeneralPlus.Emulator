@@ -31,6 +31,8 @@ internal sealed class AndroidSession
 
     public HandheldControls Controls { get; }
 
+    public DeviceInputs Inputs { get; private set; } = null!;
+
     public byte[] Rom { get; }
 
     public bool Resumed { get; private set; }
@@ -89,6 +91,7 @@ internal sealed class AndroidSession
             }
         }
         Controls.ConfigureHardware(Machine);
+        Inputs = new DeviceInputs(Machine, Controls);
         if (Resumed && Session.OfflineSeconds(HostSeconds()) is { } away and > 0)
         {
             Machine.AdvanceRtcSeconds(away);

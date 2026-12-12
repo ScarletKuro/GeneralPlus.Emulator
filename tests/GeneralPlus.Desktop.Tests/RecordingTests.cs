@@ -83,7 +83,8 @@ internal static class RecordingTests
                 Call("SetSwordDepth", 8);
                 break;
             case "sumikko-gacha":
-                Call("SetDirection", 1, 1, true);
+                Call("TurnRotary", 4, 120);
+                Call("TurnRotary", 4, 120);
                 break;
             case "sumikko-catch":
                 Call("SelectAccessory", 2);

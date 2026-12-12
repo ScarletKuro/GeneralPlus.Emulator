@@ -76,6 +76,10 @@ public sealed class DeviceInputs
         Motion?.SetDirection(direction, down);
         if (Rotary is not null)
         {
+            if (_controls.HasRotary)
+            {
+                Rotary.SetSpeed(_controls.Definition.Rotary!.TransitionsPerSecond, _machine.Cycles);
+            }
             Rotary.Direction = _controls.HasSelector
                 ? (SelectedAccessory > 0 ? (_directions[3] ? 1 : 0) - (_directions[2] ? 1 : 0) : 0)
                 : (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);
@@ -122,6 +126,22 @@ public sealed class DeviceInputs
             && (!_controls.HasSelector || SelectedAccessory > 0 || direction == 0), InputActions.RotaryDirection);
         Rotary!.Direction = direction;
         Applied?.Invoke(new InputCommand(InputActions.RotaryDirection, direction));
+    }
+
+    /// <summary>Sets a rotating handle's speed in contact transitions per emulated second.</summary>
+    public void SetRotarySpeed(int transitionsPerSecond)
+    {
+        Require(_controls.HasRotary && transitionsPerSecond is >= 1 and <= 48000, InputActions.RotarySpeed);
+        Rotary!.SetSpeed(transitionsPerSecond, _machine.Cycles);
+        Applied?.Invoke(new InputCommand(InputActions.RotarySpeed, transitionsPerSecond));
+    }
+
+    /// <summary>Moves the handle by a finite number of encoder edges.</summary>
+    public void TurnRotary(int steps)
+    {
+        Require(_controls.HasRotary && steps is >= -48000 and <= 48000, InputActions.RotaryTurn);
+        Rotary!.TurnBy(steps);
+        Applied?.Invoke(new InputCommand(InputActions.RotaryTurn, steps));
     }
 
     /// <summary>
@@ -211,7 +231,7 @@ public sealed class DeviceInputs
         _machine.MicrophoneSample = 0;
         Motion?.Stop();
         Sword?.Stop();
-        Rotary?.Direction = 0;
+        Rotary?.Stop();
         Applied?.Invoke(new InputCommand(InputActions.Release));
     }
 
@@ -233,6 +253,10 @@ public sealed class DeviceInputs
     /// </summary>
     public IEnumerable<InputCommand> SetupCommands()
     {
+        if (_controls.HasRotary)
+        {
+            yield return new InputCommand(InputActions.RotarySpeed, Rotary!.TransitionsPerSecond);
+        }
         if (SelectedAccessory >= 0)
         {
             yield return new InputCommand(InputActions.SelectorSelect, SelectedAccessory);
@@ -286,6 +310,12 @@ public sealed class DeviceInputs
                 break;
             case InputActions.RotaryDirection:
                 SetRotaryDirection(value);
+                break;
+            case InputActions.RotarySpeed:
+                SetRotarySpeed(value);
+                break;
+            case InputActions.RotaryTurn:
+                TurnRotary(value);
                 break;
             case InputActions.SwordSelect:
                 Require(TrySelectSword(value), action);

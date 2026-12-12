@@ -146,6 +146,18 @@ internal sealed class AndroidEmulatorHost : IEmulatorHost
         }
     }
 
+    public void TurnRotary(int steps, int transitionsPerSecond)
+    {
+        Post(() =>
+        {
+            if (_session?.Controls.HasRotary == true)
+            {
+                _session.Inputs.SetRotarySpeed(transitionsPerSecond);
+                _session.Inputs.TurnRotary(steps);
+            }
+        });
+    }
+
     public void SetPaused(bool paused)
     {
         Post(() => _paused = paused);
@@ -383,7 +395,7 @@ internal sealed class AndroidEmulatorHost : IEmulatorHost
         {
             if ((changed & 1) != 0)
             {
-                _session!.Controls.SetButton(_session.Machine, input, (inputs & (1 << input)) != 0);
+                _session!.Inputs.SetSlot(input, (inputs & (1 << input)) != 0);
             }
         }
         _appliedInputs = inputs;

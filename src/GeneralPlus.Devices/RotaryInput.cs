@@ -11,12 +11,51 @@ public sealed class RotaryInput(RotaryProfile profile)
     private int _phase;
     private ulong _nextEdge;
     private ulong _lastCycles;
+    private int _pendingSteps;
+    private int _pendingRate;
+    private readonly Queue<(int Steps, int Rate)> _movements = new();
 
     /// <summary>Turning direction: positive and negative turn opposite ways, zero holds the current phase.</summary>
     public int Direction { get; set; }
 
     /// <summary>Position in encoder steps, starting at zero; bounded when the profile specifies a travel limit.</summary>
     public int Position { get; private set; }
+
+    /// <summary>Encoder edges per second while turning.</summary>
+    public int TransitionsPerSecond { get; private set; } = profile.TransitionsPerSecond;
+
+    /// <summary>Changes turning speed without moving the contacts or resetting position.</summary>
+    public void SetSpeed(int transitionsPerSecond, ulong cycles)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(transitionsPerSecond, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(transitionsPerSecond, 48000);
+        if (TransitionsPerSecond == transitionsPerSecond)
+        {
+            return;
+        }
+        TransitionsPerSecond = transitionsPerSecond;
+        if (_pendingSteps == 0 && _movements.Count == 0)
+        {
+            _nextEdge = Math.Min(_nextEdge, cycles + Gpl951xx.TimebaseHz / (ulong)transitionsPerSecond);
+        }
+    }
+
+    /// <summary>Queues a finite signed movement; a stationary pointer cannot keep the encoder turning.</summary>
+    public void TurnBy(int steps)
+    {
+        if (steps != 0)
+        {
+            _movements.Enqueue((steps, TransitionsPerSecond));
+        }
+    }
+
+    /// <summary>Stops held and queued movement without changing the contacts.</summary>
+    public void Stop()
+    {
+        Direction = 0;
+        _pendingSteps = 0;
+        _movements.Clear();
+    }
 
     /// <summary>
     /// Advances the Gray-code phase at the profile's transition rate while turning
@@ -31,14 +70,24 @@ public sealed class RotaryInput(RotaryProfile profile)
             _nextEdge = cycles + Gpl951xx.FrameCycles * (ulong)profile.EntryFrames;
         }
         _lastCycles = cycles;
-        if (Direction != 0 && cycles >= _nextEdge)
+        if (_pendingSteps == 0 && _movements.Count != 0)
         {
-            int step = Direction > 0 ? 1 : -1;
+            (_pendingSteps, _pendingRate) = _movements.Dequeue();
+        }
+        int movement = _pendingSteps != 0 ? _pendingSteps : Direction;
+        if (movement != 0 && cycles >= _nextEdge)
+        {
+            int step = movement > 0 ? 1 : -1;
+            int rate = _pendingSteps != 0 ? _pendingRate : TransitionsPerSecond;
             if (profile.MaximumPosition is not { } maximum || Position + step >= 0 && Position + step <= maximum)
             {
                 Position += step;
+                if (_pendingSteps != 0)
+                {
+                    _pendingSteps -= step;
+                }
                 _phase = (_phase + (step > 0 ? 1 : 3)) & 3;
-                _nextEdge = cycles + Gpl951xx.TimebaseHz / (ulong)profile.TransitionsPerSecond;
+                _nextEdge = cycles + Gpl951xx.TimebaseHz / (ulong)rate;
             }
         }
         ApplyPins(machine);
@@ -52,7 +101,7 @@ public sealed class RotaryInput(RotaryProfile profile)
     /// <param name="machine">The emulated SoC whose input ports are driven.</param>
     public void Reset(Gpl951xx machine)
     {
-        Direction = 0;
+        Stop();
         Position = 0;
         _phase = 0;
         _nextEdge = machine.Cycles + Gpl951xx.FrameCycles * (ulong)profile.EntryFrames;

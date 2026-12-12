@@ -13,6 +13,7 @@ internal sealed partial class EmulatorWindow
     private readonly Dictionary<string, ToolStripMenuItem> _controlsItems = new();
     private readonly Label? _controlHelp;
     private readonly FingerPad _fingerPad = new();
+    private readonly RotaryDial _rotaryDial = new();
     private readonly Label _fingerHelp = new() { AutoSize = true, Padding = new Padding(12, 12, 0, 0) };
     private readonly int[] _directionSources = new int[4];
     private Panel? _bottomPanel;
@@ -30,7 +31,9 @@ internal sealed partial class EmulatorWindow
             Visible = false
         };
         _fingerPanel.Controls.Add(_fingerPad);
+        _fingerPanel.Controls.Add(_rotaryDial);
         _fingerPanel.Controls.Add(_fingerHelp);
+        _rotaryDial.Turned += TurnRotary;
         _fingerPad.FingerHeld += down =>
         {
             if (_controls.HasFinger)
@@ -47,6 +50,19 @@ internal sealed partial class EmulatorWindow
         };
         bottom.Controls.Add(_fingerPanel);
         _sessionControls.Add(_fingerPad);
+        _sessionControls.Add(_rotaryDial);
+    }
+
+    private void TurnRotary(int steps, int transitionsPerSecond)
+    {
+        lock (_emulation.Gate)
+        {
+            if (_deviceInputs is not null && _controls.HasRotary)
+            {
+                _deviceInputs.SetRotarySpeed(transitionsPerSecond);
+                _deviceInputs.TurnRotary(steps);
+            }
+        }
     }
 
     private void SetDirection(int direction, int source, bool down)
@@ -126,6 +142,9 @@ internal sealed partial class EmulatorWindow
             ConfigureSwordControls();
             ConfigureMotionControls();
             ConfigureSelectorControls();
+            _fingerPad.Visible = !_controls.HasRotary;
+            _rotaryDial.Visible = _controls.HasRotary;
+            _rotaryDial.TransitionsPerRevolution = _controls.Definition.Rotary?.TransitionsPerRevolution ?? 48;
             foreach ((string key, ToolStripMenuItem item) in _controlsItems)
             {
                 item.Checked = key.Equals(_options.Controls, StringComparison.OrdinalIgnoreCase);
@@ -170,8 +189,9 @@ internal sealed partial class EmulatorWindow
             else if (_controls.HasRotary)
             {
                 _fingerPad.AccessibleName = "Crank controller";
-                _fingerHelp.Text = "Hold Left or Right, or drag horizontally,\n"
-                    + "to turn the crank. Release to stop.";
+                _fingerHelp.Text = "Drag around the handle to turn it.\n"
+                    + "Your movement sets the speed.\n"
+                    + "Left / Right keys turn slowly.";
             }
             if (_fingerPanel is not null && _bottomPanel is not null)
             {

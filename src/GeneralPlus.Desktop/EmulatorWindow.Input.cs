@@ -43,6 +43,7 @@ internal sealed partial class EmulatorWindow
         lock (_emulation.Gate)
         {
             _fingerPad.CancelGesture();
+            _rotaryDial.CancelGesture();
             _heldKeyActions.Clear();
             Array.Clear(_inputSources);
             Array.Clear(_directionSources);

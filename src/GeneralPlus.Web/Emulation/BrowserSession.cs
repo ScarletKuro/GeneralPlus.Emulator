@@ -35,6 +35,8 @@ internal sealed class BrowserSession
 
     public HandheldControls Controls { get; }
 
+    public DeviceInputs Inputs { get; private set; } = null!;
+
     /// <summary>Whether a running checkpoint was restored, rather than booting.</summary>
     public bool Resumed { get; private set; }
 
@@ -96,6 +98,7 @@ internal sealed class BrowserSession
             }
         }
         Controls.ConfigureHardware(Machine);
+        Inputs = new DeviceInputs(Machine, Controls);
         if (Resumed && Session.OfflineSeconds(HostSeconds()) is { } away and > 0)
         {
             Machine.AdvanceRtcSeconds(away);

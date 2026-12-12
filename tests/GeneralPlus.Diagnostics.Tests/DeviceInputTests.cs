@@ -61,6 +61,58 @@ public sealed class DeviceInputTests
         Assert.Equal(0, inputs.Rotary.Direction);
     }
 
+    [Fact]
+    public void PointerTurnsHaveFiniteDistanceAndMeasuredSpeed()
+    {
+        var slowMachine = TestMachine.Create("sumikko-gacha");
+        var fastMachine = TestMachine.Create("sumikko-gacha");
+        var slow = new DeviceInputs(slowMachine, TestMachine.Controls("sumikko-gacha"));
+        var fast = new DeviceInputs(fastMachine, TestMachine.Controls("sumikko-gacha"));
+        slow.SetRotarySpeed(12);
+        fast.SetRotarySpeed(120);
+        slow.TurnRotary(12);
+        fast.TurnRotary(12);
+        for (int step = 0; step <= 30; step++)
+        {
+            ulong cycles = (ulong)step * Gpl951xx.TimebaseHz / 120;
+            slow.Rotary!.Sample(slowMachine, cycles);
+            fast.Rotary!.Sample(fastMachine, cycles);
+        }
+        Assert.InRange(slow.Rotary!.Position, 3, 4);
+        Assert.Equal(12, fast.Rotary!.Position);
+        for (int step = 31; step <= 240; step++)
+        {
+            ulong cycles = (ulong)step * Gpl951xx.TimebaseHz / 120;
+            slow.Rotary.Sample(slowMachine, cycles);
+            fast.Rotary.Sample(fastMachine, cycles);
+        }
+        Assert.Equal(12, slow.Rotary.Position);
+        Assert.Equal(12, fast.Rotary.Position);
+        fast.TurnRotary(-12);
+        fast.Rotary.Sample(fastMachine, Gpl951xx.TimebaseHz * 3);
+        fast.Release();
+        int stopped = fast.Rotary.Position;
+        fast.Rotary.Sample(fastMachine, Gpl951xx.TimebaseHz * 4);
+        Assert.Equal(stopped, fast.Rotary.Position);
+    }
+
+    [Fact]
+    public void QueuedDirectionChangesPreserveTheMovementBeforeReversing()
+    {
+        var machine = TestMachine.Create("sumikko-gacha");
+        var inputs = new DeviceInputs(machine, TestMachine.Controls("sumikko-gacha"));
+        inputs.SetRotarySpeed(120);
+        inputs.TurnRotary(4);
+        inputs.TurnRotary(-4);
+        inputs.Rotary!.Sample(machine, 0);
+        Assert.Equal(1, inputs.Rotary.Position);
+        for (int step = 1; step <= 8; step++)
+        {
+            inputs.Rotary.Sample(machine, (ulong)step * Gpl951xx.TimebaseHz / 120);
+        }
+        Assert.Equal(0, inputs.Rotary.Position);
+    }
+
     /// <summary>
     /// A recording started after the encoder has turned replays like one from
     /// fresh models: the reset returns the phase and edge timing that

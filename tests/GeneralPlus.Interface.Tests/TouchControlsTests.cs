@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using Bunit;
+using GeneralPlus.Devices;
+using GeneralPlus.Interface.Components;
+using Xunit;
+
+namespace GeneralPlus.Interface.Tests;
+
+public sealed class TouchControlsTests
+{
+    [Fact]
+    public void RotaryControlsOfferContinuousTurningWithoutJoystickRepeat()
+    {
+        using var context = new BunitContext();
+        HandheldControls controls = Profiles.Catalog().Resolve([], "sumikko-gacha");
+
+        var view = context.Render<TouchControls>(parameters => parameters.Add(component => component.Controls, controls));
+
+        Assert.Empty(view.FindAll("[data-joystick], .direction-pad"));
+        Assert.Equal("4", view.Find("button[aria-label='Turn left']").GetAttribute("data-input"));
+        Assert.Equal("5", view.Find("button[aria-label='Turn right']").GetAttribute("data-input"));
+        Assert.Equal(3, view.FindAll(".action-button").Count);
+        Assert.NotNull(view.Find("button[aria-label='Confirm / Power']"));
+        Assert.NotNull(view.Find("[data-rotary]"));
+        Assert.Contains("Your movement sets the speed", view.Markup);
+        Assert.Equal(["ArrowLeft", "ArrowRight", "KeyZ", "KeyX", "KeyC"], KeyboardMap.GameKeys(controls));
+    }
+}

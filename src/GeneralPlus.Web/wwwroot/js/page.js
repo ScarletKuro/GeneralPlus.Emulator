@@ -140,6 +140,10 @@ export function setInput(input, down) {
     worker.postMessage({ type: 'input', input, down });
 }
 
+export function turnRotary(steps, transitionsPerSecond) {
+    worker.postMessage({ type: 'rotary', steps, transitionsPerSecond });
+}
+
 export function setPaused(paused) {
     worker.postMessage({ type: 'pause', paused });
 }

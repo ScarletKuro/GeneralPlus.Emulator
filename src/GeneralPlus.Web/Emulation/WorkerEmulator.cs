@@ -176,6 +176,15 @@ internal sealed class WorkerEmulator
         }
     }
 
+    public void TurnRotary(int steps, int transitionsPerSecond)
+    {
+        if (_session?.Controls.HasRotary == true)
+        {
+            _session.Inputs.SetRotarySpeed(transitionsPerSecond);
+            _session.Inputs.TurnRotary(steps);
+        }
+    }
+
     /// <summary>Save the open game to IndexedDB; returns the container, or null without a game or when saving failed.</summary>
     public async Task<byte[]?> SaveAsync()
     {
@@ -239,12 +248,11 @@ internal sealed class WorkerEmulator
     {
         uint state = _inputs.FrameState;
         uint changed = state ^ _appliedInputs;
-        HandheldControls controls = _session!.Controls;
         for (int input = 0; changed != 0; input++, changed >>= 1)
         {
             if ((changed & 1) != 0)
             {
-                controls.SetButton(_session.Machine, input, (state & (1u << input)) != 0);
+                _session!.Inputs.SetSlot(input, (state & (1u << input)) != 0);
             }
         }
         _appliedInputs = state;

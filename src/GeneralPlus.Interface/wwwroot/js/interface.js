@@ -6,9 +6,11 @@
 // A user gesture dispatches 'generalplus-gesture' on the document, for hosts
 // that may only start audio then.
 import { TouchJoystick } from './joystick.js';
+import { RotaryWheel } from './rotary.js';
 
 let callbacks = null;
 let joystick = null;
+let rotary = null;
 // Key codes the open game uses; Space and M always pause and mute.
 let gameKeys = new Set();
 // Reports where the game screen is, for hosts with their own surface.
@@ -20,10 +22,14 @@ const heldButtonKeys = new Map();
 export function start(dotnet) {
     callbacks = dotnet;
     joystick = new TouchJoystick((input, down) => sendInput(input, down), gesture);
+    rotary = new RotaryWheel((steps, speed) => invoke('Rotary', steps, speed));
     window.addEventListener('keydown', event => onKey(event, true));
     window.addEventListener('keyup', event => onKey(event, false));
     document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('pointermove', event => joystick.move(event));
+    document.addEventListener('pointermove', event => {
+        joystick.move(event);
+        rotary.move(event);
+    });
     document.addEventListener('pointerup', releasePointer);
     document.addEventListener('pointercancel', releasePointer);
     document.addEventListener('lostpointercapture', releasePointer);
@@ -178,6 +184,7 @@ function onKey(event, down) {
     gesture();
     if (event.code === 'Space' && down && !event.repeat) {
         joystick.release();
+        rotary.release();
     }
     if (handlesKey(event.code)) {
         invoke('Key', event.code, down, event.repeat);
@@ -195,7 +202,7 @@ function onPointerDown(event) {
     if (event.target.closest('.toolbar, .fullscreen-actions')) {
         releaseHeldInputs();
     }
-    if (joystick.press(event)) {
+    if (rotary.press(event) || joystick.press(event)) {
         return;
     }
     const button = event.target.closest('button[data-input]');
@@ -211,6 +218,7 @@ function onPointerDown(event) {
 }
 
 function releasePointer(event) {
+    rotary.releasePointer(event);
     joystick.releasePointer(event);
     joystick.updateKeys(heldKeys);
     const button = heldPointers.get(event.pointerId);
@@ -238,6 +246,7 @@ function updatePressed(button) {
 }
 
 function releaseHeldInputs() {
+    rotary?.release();
     joystick?.release();
     for (const code of heldKeys) {
         invoke('Key', code, false, false);

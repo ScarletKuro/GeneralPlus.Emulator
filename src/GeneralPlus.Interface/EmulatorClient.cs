@@ -119,6 +119,16 @@ public sealed class EmulatorClient : IEmulatorEvents
         }
     }
 
+    /// <summary>A pointer moved around the rotating handle; holding still sends no movement.</summary>
+    public void TurnRotary(int steps, int transitionsPerSecond)
+    {
+        if (Controls?.HasRotary == true && steps is >= -48000 and <= 48000
+            && transitionsPerSecond is >= 1 and <= 48000)
+        {
+            _host.TurnRotary(steps, transitionsPerSecond);
+        }
+    }
+
     /// <summary>A key change by <c>KeyboardEvent.code</c>: Space pauses, M mutes, the rest drive the game.</summary>
     public void OnKey(string code, bool down, bool repeat)
     {

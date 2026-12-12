@@ -57,7 +57,8 @@ internal static class KeyboardMap
     {
         if (Directions.TryGetValue(code, out int direction))
         {
-            return controls.HasDirections ? direction : -1;
+            return controls.HasDirections && (!controls.HasRotary || direction < FirstDirection + 2)
+                ? direction : -1;
         }
         if (code == "KeyV" && controls.HasFinger)
         {

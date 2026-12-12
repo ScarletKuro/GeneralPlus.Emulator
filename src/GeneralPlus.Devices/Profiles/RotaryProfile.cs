@@ -8,6 +8,8 @@ public sealed class RotaryProfile
     public InputSignal[] Pins { get; init; } = [];
     /// <summary>Encoder edges per second of emulated time while turning, 1–48000; defaults to 120.</summary>
     public int TransitionsPerSecond { get; init; } = 120;
+    /// <summary>Encoder edges represented by a full turn of the on-screen handle.</summary>
+    public int TransitionsPerRevolution { get; init; } = 48;
     /// <summary>Optional travel limit in encoder steps; null allows continuous rotation.</summary>
     public int? MaximumPosition { get; init; }
     /// <summary>Frames to wait after resetting the encoder, allowing accessory contacts to settle.</summary>

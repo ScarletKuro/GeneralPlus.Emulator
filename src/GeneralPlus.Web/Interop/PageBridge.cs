@@ -31,6 +31,9 @@ internal static partial class PageBridge
     [JSImport("setInput", Module)]
     public static partial void SetInput(int input, bool down);
 
+    [JSImport("turnRotary", Module)]
+    public static partial void TurnRotary(int steps, int transitionsPerSecond);
+
     [JSImport("setPaused", Module)]
     public static partial void SetPaused(bool paused);
 

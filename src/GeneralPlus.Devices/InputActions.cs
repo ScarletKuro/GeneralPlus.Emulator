@@ -31,6 +31,12 @@ public static class InputActions
     /// <summary>Rotary encoder turning: -1, 0 or 1.</summary>
     public const string RotaryDirection = "rotary.direction";
 
+    /// <summary>Rotary encoder edges per emulated second, from 1 to 48000.</summary>
+    public const string RotarySpeed = "rotary.speed";
+
+    /// <summary>A finite signed number of encoder edges from a pointer turning the handle.</summary>
+    public const string RotaryTurn = "rotary.turn";
+
     /// <summary>The one-based sword identity for the next insertion.</summary>
     public const string SwordSelect = "sword.select";
 
@@ -91,6 +97,6 @@ public static class InputActions
     /// <summary>Whether the action is a one-off event rather than a state, so repeating it is meaningful.</summary>
     public static bool IsImpulse(string action)
     {
-        return action is MotionShake or MotionThrow or Release;
+        return action is MotionShake or MotionThrow or RotaryTurn or Release;
     }
 }

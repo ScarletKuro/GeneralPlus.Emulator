@@ -2,7 +2,27 @@
 @using GeneralPlus.Devices
 
 <section class="touch-controls @(Controls.HasDirections ? "" : "buttons-only")" aria-label="Game controls">
-    @if (Controls.HasDirections)
+    @if (Controls.HasRotary)
+    {
+        <div class="rotary-controls" role="group" aria-label="Rotating handle" aria-describedby="rotary-help">
+            <div class="rotary-wheel" data-rotary data-transitions-per-turn="@Controls.Definition.Rotary!.TransitionsPerRevolution"
+                 tabindex="0" aria-label="Drag to turn the handle" title="Drag in a circle to turn the handle">
+                <span class="rotary-grip" aria-hidden="true"><span></span></span>
+            </div>
+            <div class="rotary-buttons">
+                <button type="button" class="game-button rotary-button" data-input="@KeyboardMap.FirstDirection"
+                        data-key="ArrowLeft" aria-label="Turn left" title="Hold to turn left (←)">
+                    <AppIcon Name="rotate-left" />
+                </button>
+                <button type="button" class="game-button rotary-button" data-input="@(KeyboardMap.FirstDirection + 1)"
+                        data-key="ArrowRight" aria-label="Turn right" title="Hold to turn right (→)">
+                    <AppIcon Name="rotate-right" />
+                </button>
+            </div>
+            <span id="rotary-help" class="rotary-help">Drag around to turn.<br />Your movement sets the speed.</span>
+        </div>
+    }
+    else if (Controls.HasDirections)
     {
         <div class="joystick" data-joystick data-first-input="@KeyboardMap.FirstDirection" role="group"
              tabindex="0" aria-label="Directional joystick" aria-describedby="joystick-help">

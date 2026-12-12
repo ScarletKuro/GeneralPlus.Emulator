@@ -198,6 +198,7 @@ public sealed partial class DeviceProfile
         ValidateSignals(encoder.Pins);
         if (encoder.Pins.Length != 2 || encoder.Pins.Any(pin => pin.Type != "gpio")
             || encoder.TransitionsPerSecond is < 1 or > 48000
+            || encoder.TransitionsPerRevolution is < 4 or > 48000
             || encoder.MaximumPosition is < 1 or > 10000 || encoder.EntryFrames is < 0 or > 30
             || encoder.Phases is null || encoder.Phases.Length != 4 || encoder.Phases[0] != 0
             || !encoder.Phases.Order().SequenceEqual([0, 1, 2, 3]))

@@ -30,20 +30,47 @@ internal static class AccessoryInputTests
         controls.ConfigureHardware(machine);
         Expect(machine.MotionSensor is null && (machine.Bus.Read(0x7860) & 1) == 0,
             "Changing boards disconnects the IMU and connects the LCD synchronization input.");
+        Expect(controls.ButtonCount == 3 && controls.ButtonIndex("D") == -1,
+            "The rotary board exposes three face buttons with power on the confirm button.");
+        controls.SetButton(machine, controls.ButtonIndex("B"), true);
+        Expect(machine.PowerKeyPressed && (machine.Buttons[2] & 0x10) == 0,
+            "Confirm drives both its GPIO contact and the dedicated power key.");
+        controls.Release(machine);
+        Expect(!machine.PowerKeyPressed && (machine.Buttons[2] & 0x10) != 0,
+            "Releasing confirm releases both its GPIO contact and the power key.");
+        controls.SetButton(machine, controls.ButtonIndex("A"), true);
+        controls.SetButton(machine, controls.ButtonIndex("C"), true);
+        Expect((machine.Buttons[2] & 0x180) == 0 && !machine.PowerKeyPressed,
+            "Select and cancel drive their separate GPIO contacts without pressing power.");
+        controls.Release(machine);
         var rotary = new RotaryInput(controls.Definition.Rotary!);
+        Expect(rotary.TransitionsPerSecond == 12, "The handle starts at a gentle menu selection speed.");
+        Expect(controls.Definition.Rotary!.Phases.SequenceEqual([0, 2, 3, 1]),
+            "Clockwise turning leads on the second contact; counterclockwise turning leads on the first.");
+        rotary.SetSpeed(120, 0);
         rotary.Sample(machine, 0);
         int previous = Pins();
         var phases = new HashSet<int> { previous };
         rotary.Direction = 1;
         for (int step = 0; step < 4; step++)
         {
-            rotary.Sample(machine, (ulong)step * Gpl951xx.TimebaseHz / 120);
+            rotary.Sample(machine, (ulong)(step + 1) * Gpl951xx.TimebaseHz / 120);
             int current = Pins();
             Expect((current ^ previous) is 1 or 2, "Every quadrature transition changes exactly one contact.");
             phases.Add(current);
             previous = current;
         }
         Expect(phases.Count == 4, "Turning the crank traverses all four contact phases.");
+        Expect(rotary.Position == 4, "Four forward edges advance the encoder four positions.");
+        rotary.Direction = -1;
+        for (int step = 4; step < 8; step++)
+        {
+            rotary.Sample(machine, (ulong)(step + 1) * Gpl951xx.TimebaseHz / 120);
+            int current = Pins();
+            Expect((current ^ previous) is 1 or 2, "Reverse turning also changes one contact per edge.");
+            previous = current;
+        }
+        Expect(rotary.Position == 0, "Reverse turning returns the encoder to its starting position.");
         rotary.Direction = 0;
         rotary.Sample(machine, Gpl951xx.TimebaseHz);
         Expect(Pins() == previous, "Stopping the crank preserves its physical contact position.");

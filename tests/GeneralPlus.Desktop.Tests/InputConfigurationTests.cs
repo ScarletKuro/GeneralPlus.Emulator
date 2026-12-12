@@ -151,12 +151,31 @@ internal static partial class InputConfigurationTests
         SelectBoard("Sumikko Gacha");
         Key("OnKeyDown", Keys.Left);
         machine.Advance(1000);
-        Expect(machine.MotionSensor is null && (machine.Buttons[5] & 0x8000) == 0,
+        Expect(machine.MotionSensor is null && (machine.Buttons[4] & 1) == 0,
             "Switching boards connects the rotary controller and disconnects the IMU.");
         Key("OnKeyUp", Keys.Left);
-        ushort contact = machine.Buttons[5];
+        ushort contact = machine.Buttons[4];
         machine.Advance(100000);
-        Expect(machine.Buttons[5] == contact, "Releasing a crank key stops its contacts.");
+        Expect(machine.Buttons[4] == contact, "Releasing a crank key stops its contacts.");
+        Control dial = Descendants(window).Single(control => control.AccessibleName == "Rotating handle");
+        Expect(dial.Visible, "The rotary board shows a draggable handle.");
+        int turned = 0;
+        dial.GetType().GetEvent("Turned")!.AddEventHandler(dial, new Action<int, int>((steps, _) => turned += steps));
+        void DialMouse(string method, int x, int y)
+        {
+            dial.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(dial, [new MouseEventArgs(MouseButtons.Left, 1, x, y, 0)]);
+        }
+        int dialX = dial.Width / 2;
+        int dialY = dial.Height / 2;
+        DialMouse("OnMouseDown", dialX + 30, dialY);
+        DialMouse("OnMouseMove", dialX, dialY + 30);
+        Expect(turned == 12, "A quarter turn moves a finite quarter revolution of encoder contacts.");
+        DialMouse("OnMouseMove", dialX, dialY + 30);
+        Expect(turned == 12, "Holding the handle still does not generate more movement.");
+        DialMouse("OnMouseUp", dialX, dialY + 30);
+        DialMouse("OnMouseMove", dialX - 30, dialY);
+        Expect(turned == 12, "Releasing the handle ends the gesture.");
         CheckRomSelection(window, secondGame, game, directory);
         window.Close();
 
