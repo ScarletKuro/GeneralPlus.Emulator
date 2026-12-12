@@ -21,7 +21,7 @@ These games have built-in profiles. On desktop, select your game in **Controls**
 | Tetris (Basic Fun mini arcade) | `arcade-tetris` | ✅ | ✅ | ✅ |
 | Fix-It Felix Jr. (Basic Fun mini arcade) | `arcade-fix-it-felix` | ✅ | ✅ | ✅ |
 | Where in the World Is Carmen Sandiego? (Basic Fun handheld) | `carmen-sandiego` | ✅ | ✅ | ✅ |
-| Sumikko Gurashi DX (two ROM revisions) | `sumikko-dx` | ✅ | ✅ | ✅ |
+| Sumikko Water DX (`smkguras` / `smkgurasa`) | `sumikko-dx` | ⚠️ buttons only; motion missing | ⚠️ buttons only; motion missing | ⚠️ buttons only; motion missing |
 | Sumikko Catch | `sumikko-catch` | ⚠️ sticks experimental | ❌ no stick selection/movement | ❌ no stick selection/movement |
 | Sumikko Gacha | `sumikko-gacha` | ✅ | ✅ | ✅ |
 | Mecha Nage! Monster Ball | `monster-ball-mecha-nage` | ⚠️ motion/capture experimental | ❌ no tilt, shake or throw input | ❌ no tilt, shake or throw input |
@@ -87,11 +87,12 @@ Use the **arrow keys** or drag the **on-screen joystick** to move. Press **X** a
 - **Fix-It Felix Jr.:** **Up** jumps to the next floor. **Z** repairs the window in front of Felix.
 - **Carmen Sandiego:** press a button to skip the typing intro. Use the arrows and **X** to enter your name and select choices; **Z** goes back and **C** opens the menu.
 
-## Sumikko Gurashi DX
+## Sumikko Water DX
 
-- **Z:** Previous. **X:** Confirm. **C:** Next / Wake. **V:** Back.
+- **Z / X / C / V:** Left / OK-Power / Right / Cancel. Hold **X** to turn off.
 - Use **Z / C** to change setup values, then **X** to advance.
 - At the final confirmation, select **Yes** before confirming. Choosing **No** returns to editing.
+- **Partial support:** tilt, shake and upside-down controls are missing, including switching between land and water modes. See the [original instructions](https://www.takaratomy.co.jp/products/sumikko/goods/pdf/sumikkowaterdx_manual.pdf).
 
 ## Sumikko Catch
 
