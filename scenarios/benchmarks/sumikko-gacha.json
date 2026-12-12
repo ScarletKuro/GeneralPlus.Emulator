@@ -6,12 +6,12 @@
   "events": [
     {
       "frame": 30,
-      "action": "button.D",
+      "action": "button.B",
       "value": 1
     },
     {
       "frame": 90,
-      "action": "button.D",
+      "action": "button.B",
       "value": 0
     },
     {
@@ -146,13 +146,13 @@
     },
     {
       "frame": 1400,
-      "action": "direction.left",
-      "value": 1
+      "action": "rotary.speed",
+      "value": 120
     },
     {
-      "frame": 1490,
-      "action": "direction.left",
-      "value": 0
+      "frame": 1400,
+      "action": "rotary.turn",
+      "value": 360
     },
     {
       "frame": 1600,
@@ -236,8 +236,8 @@
     },
     {
       "frame": 3200,
-      "action": "direction.left",
-      "value": 1
+      "action": "rotary.turn",
+      "value": 160
     },
     {
       "frame": 3220,
@@ -247,11 +247,6 @@
     {
       "frame": 3228,
       "action": "button.A",
-      "value": 0
-    },
-    {
-      "frame": 3240,
-      "action": "direction.left",
       "value": 0
     },
     {
@@ -266,8 +261,8 @@
     },
     {
       "frame": 3260,
-      "action": "direction.left",
-      "value": 1
+      "action": "rotary.turn",
+      "value": 160
     },
     {
       "frame": 3280,
@@ -277,11 +272,6 @@
     {
       "frame": 3288,
       "action": "button.A",
-      "value": 0
-    },
-    {
-      "frame": 3300,
-      "action": "direction.left",
       "value": 0
     },
     {
@@ -296,8 +286,8 @@
     },
     {
       "frame": 3320,
-      "action": "direction.left",
-      "value": 1
+      "action": "rotary.turn",
+      "value": 160
     },
     {
       "frame": 3340,
@@ -307,11 +297,6 @@
     {
       "frame": 3348,
       "action": "button.A",
-      "value": 0
-    },
-    {
-      "frame": 3360,
-      "action": "direction.left",
       "value": 0
     },
     {
@@ -326,8 +311,8 @@
     },
     {
       "frame": 3380,
-      "action": "direction.left",
-      "value": 1
+      "action": "rotary.turn",
+      "value": 160
     },
     {
       "frame": 3400,
@@ -337,11 +322,6 @@
     {
       "frame": 3408,
       "action": "button.A",
-      "value": 0
-    },
-    {
-      "frame": 3420,
-      "action": "direction.left",
       "value": 0
     },
     {
@@ -356,8 +336,8 @@
     },
     {
       "frame": 3440,
-      "action": "direction.left",
-      "value": 1
+      "action": "rotary.turn",
+      "value": 160
     },
     {
       "frame": 3460,
@@ -367,11 +347,6 @@
     {
       "frame": 3468,
       "action": "button.A",
-      "value": 0
-    },
-    {
-      "frame": 3480,
-      "action": "direction.left",
       "value": 0
     },
     {
@@ -386,8 +361,8 @@
     },
     {
       "frame": 3500,
-      "action": "direction.left",
-      "value": 1
+      "action": "rotary.turn",
+      "value": 160
     },
     {
       "frame": 3520,
@@ -397,11 +372,6 @@
     {
       "frame": 3528,
       "action": "button.A",
-      "value": 0
-    },
-    {
-      "frame": 3540,
-      "action": "direction.left",
       "value": 0
     },
     {

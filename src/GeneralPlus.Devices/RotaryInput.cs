@@ -89,6 +89,12 @@ public sealed class RotaryInput(RotaryProfile profile)
                 _phase = (_phase + (step > 0 ? 1 : 3)) & 3;
                 _nextEdge = cycles + Gpl951xx.TimebaseHz / (ulong)rate;
             }
+            else
+            {
+                // The travel limit stops the handle: the rest of this movement is
+                // lost, as a hand meets the stop, and the next one can start.
+                _pendingSteps = 0;
+            }
         }
         ApplyPins(machine);
     }

@@ -57,10 +57,9 @@ Core references nothing in the solution. Everything game- or board-specific
 lives in profiles and is handed to Core as generic hardware signals, so Core
 code never names a game.
 
-Interactive hosts use `DeviceInputs` to translate held buttons and directions
-into GPIO levels and timed accessory signals. The shared touch interface shows
-a circular draggable handle for rotary profiles. Pointer movement supplies
-finite encoder steps and their rate; holding still does not keep turning.
+Every interactive host (desktop, browser and Android) goes through
+`DeviceInputs`, which translates held buttons, directions and accessory gestures
+into GPIO levels and timed accessory signals; see [input configuration](INPUT_PROFILES.md).
 
 ## The machine
 

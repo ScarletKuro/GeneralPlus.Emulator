@@ -21,29 +21,54 @@ function gesture() {
         clientX: 50 + 40 * Math.cos(degrees * Math.PI / 180),
         clientY: 50 + 40 * Math.sin(degrees * Math.PI / 180), preventDefault() {}
     });
-    return { wheel, calls, event, captured };
+    // Turns from one angle to another in pointer events every 10 ms, as a finger sends them.
+    const turn = (from, to, start, duration) => {
+        for (let time = 10; time <= duration; time += 10) {
+            wheel.move(event(from + (to - from) * time / duration, start + time));
+        }
+    };
+    return { wheel, calls, event, captured, turn };
 }
 
+const total = calls => calls.reduce((sum, call) => sum + call.steps, 0);
+// Emulated time the handle takes to play the messages: each moves steps / speed.
+const playback = calls => calls.reduce((sum, call) => sum + Math.abs(call.steps) / call.speed, 0);
+const near = (actual, expected) => Math.abs(actual - expected) <= expected * 0.15;
+
 test('holding a handle still produces no movement; quarter turns have finite distance', () => {
-    const { wheel, calls, event, captured } = gesture();
+    const { wheel, calls, event, captured, turn } = gesture();
     wheel.press(event(0, 0));
     wheel.move(event(0, 500));
     assert.deepEqual(calls, []);
-    wheel.move(event(90, 1000));
-    assert.deepEqual(calls, [{ steps: 12, speed: 12 }]);
-    wheel.move(event(90, 2000));
-    assert.equal(calls.length, 1);
-    wheel.releasePointer(event(90, 2001));
+    turn(0, 90, 500, 1000);
+    assert.equal(total(calls), 12);
+    assert.ok(near(playback(calls), 1), `plays over ${playback(calls)} s`);
+    const sent = calls.length;
+    wheel.move(event(90, 2500));
+    assert.equal(calls.length, sent);
+    wheel.releasePointer(event(90, 2501));
     assert.equal(captured.size, 0);
-    wheel.move(event(180, 2100));
-    assert.equal(calls.length, 1);
+    wheel.move(event(180, 2600));
+    assert.equal(calls.length, sent);
 });
 
 test('the same angle moved faster has the same distance at a higher speed', () => {
-    const { wheel, calls, event } = gesture();
+    const { wheel, calls, event, turn } = gesture();
     wheel.press(event(0, 0));
-    wheel.move(event(90, 100));
-    assert.deepEqual(calls, [{ steps: 12, speed: 120 }]);
+    turn(0, 90, 0, 100);
+    assert.equal(total(calls), 12);
+    assert.ok(near(playback(calls), 0.1), `plays over ${playback(calls)} s`);
+});
+
+test('a turn resumed after holding still keeps the speed of the finger', () => {
+    const { wheel, calls, event, turn } = gesture();
+    wheel.press(event(0, 0));
+    wheel.move(event(0, 1000));
+    turn(0, 90, 3000, 100);
+    assert.equal(total(calls), 12);
+    // Holding still beforehand must not stretch the quick turn that follows: the
+    // first event after it counts at most 50 ms of turning.
+    assert.ok(playback(calls) <= 0.1 + 0.05 + 0.005, `plays over ${playback(calls)} s`);
 });
 
 test('crossing the angle boundary takes the short path and can reverse', () => {

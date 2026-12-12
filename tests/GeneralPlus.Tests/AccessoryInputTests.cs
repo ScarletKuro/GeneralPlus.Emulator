@@ -74,6 +74,31 @@ internal static class AccessoryInputTests
         rotary.Direction = 0;
         rotary.Sample(machine, Gpl951xx.TimebaseHz);
         Expect(Pins() == previous, "Stopping the crank preserves its physical contact position.");
+        var limited = new RotaryInput(new RotaryProfile
+        {
+            Pins = controls.Definition.Rotary!.Pins,
+            Phases = controls.Definition.Rotary.Phases,
+            MaximumPosition = 3,
+        });
+        limited.SetSpeed(120, 0);
+        ulong limitedCycles = 2 * Gpl951xx.TimebaseHz;
+        void TurnLimited(int samples)
+        {
+            for (int sample = 0; sample < samples; sample++)
+            {
+                limited.Sample(machine, limitedCycles);
+                limitedCycles += Gpl951xx.TimebaseHz / 120;
+            }
+        }
+        limited.TurnBy(10);
+        TurnLimited(20);
+        Expect(limited.Position == 3, "A turn past the travel limit stops at the limit.");
+        limited.TurnBy(-2);
+        TurnLimited(10);
+        Expect(limited.Position == 1, "A turn that met the travel limit does not block the movements after it.");
+        limited.Direction = 1;
+        TurnLimited(10);
+        Expect(limited.Position == 3, "Held turning works again after a turn met the travel limit.");
 
         controls = DeviceProfileCatalog.Default.Resolve([], "sumikko-catch");
         controls.ConfigureHardware(machine);
