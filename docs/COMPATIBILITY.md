@@ -1,16 +1,15 @@
-# Device compatibility and controls
+# Game compatibility and controls
 
-The emulator has been exercised with the devices below. Support remains experimental and varies by ROM revision. Some peripherals and audio decoding remain incomplete or approximate; startup and working controls do not guarantee that every minigame or the complete game lifecycle works correctly.
+These games have built-in profiles. Select your game in **Controls** if it is not detected automatically. Check the notes below for controls, startup help and known limitations.
 
-Names identify devices and software for compatibility purposes. This project is independent and is not affiliated with or endorsed by their manufacturers or rights holders. It does not include or distribute commercial ROMs, proprietary BIOS/firmware, or game assets.
+## Available games and profiles
 
-## Device profiles
-
-| Device/software | Profile ID |
+| Game | Profile |
 | --- | --- |
 | Chiikawa to Issho | `chiikawa` |
 | Punirunes | `punirunes` |
 | Pokémon to Issho! Monster Ball | `monster-ball` |
+| Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` |
 | Kenshi no Michi | `kenshi-no-michi` |
 | Dig Dug (Basic Fun mini arcade) | `arcade-dig-dug` |
 | Galaga (Basic Fun mini arcade) | `arcade-galaga` |
@@ -20,76 +19,101 @@ Names identify devices and software for compatibility purposes. This project is 
 | Tetris (Basic Fun mini arcade) | `arcade-tetris` |
 | Fix-It Felix Jr. (Basic Fun mini arcade) | `arcade-fix-it-felix` |
 | Where in the World Is Carmen Sandiego? (Basic Fun handheld) | `carmen-sandiego` |
-| Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` |
-| Sumikko Gurashi DX (both listed revisions) | `sumikko-dx` |
-| Sumikko Catch | `sumikko-catch` |
+| Sumikko Gurashi DX (two ROM revisions) | `sumikko-dx` |
+| Sumikko Catch (partial support) | `sumikko-catch` |
 | Sumikko Gacha | `sumikko-gacha` |
-| Mecha Nage! Monster Ball | `monster-ball-mecha-nage` |
+| Mecha Nage! Monster Ball (early support) | `monster-ball-mecha-nage` |
 
-Select a profile from the **Controls** menu if automatic selection does not match your image. The following instructions use the default keyboard bindings. See [input configuration](INPUT_PROFILES.md) to remap them.
+## Common controls
 
-## Additional controls
+All keys below are the defaults. You can also click the on-screen buttons. See [input configuration](INPUT_PROFILES.md) to change keyboard bindings.
 
-### Punirunes
+| Key | Action |
+| --- | --- |
+| Space | Pause or resume the emulator |
+| Ctrl+S | Save (desktop) |
+| M | Mute or unmute |
+| F5 | Restart the device (cold boot) |
 
-Use the finger pad with the mouse, or hold V and use the arrow keys.
+Finger, microphone, sword, stick, crank and motion controls currently require the desktop application.
 
-### Pokémon to Issho! Monster Ball
+## Chiikawa to Issho
 
-V closes the lid; B simulates microphone sound. Tap B briefly for a tap gesture, or hold it for sustained sound.
+- **Z:** Select. **X:** OK. **C:** Back.
+- **Hold OK (X) for 2–3 seconds to wake a black screen after standby.** The game sleeps when left idle.
 
-### Kenshi no Michi
+## Punirunes
 
-Select Tanjiro, Zenitsu or Inosuke with 1/2/3 while the sword is withdrawn. Hold V to insert and release to withdraw. The slider or Up/Down controls partial insertion; Insert/Withdraw buttons are also available.
+- **Z:** Next. **X:** OK. **C:** Back. Hold **X** to wake it.
+- Use the **finger pad with the mouse**, or hold **V** for finger contact and use the **arrow keys** to move it.
 
-### Basic Fun
+## Pokémon Monster Ball / Gachitto Get Monster Ball
 
-Use the arrow keys or drag the on-screen joystick for directions. X is Start/Pause; press it after the opening logo. Space pauses the emulator itself. With the default key bindings:
+- **Z / X / C:** Left / OK / Right.
+- Hold **V** to close the lid; release it to open the lid.
+- Tap **B** for a microphone tap gesture, or hold it for sustained sound.
+- For **Pokémon to Issho!**, hold **OK (X) for about six seconds** on a cold start. Keep holding through initialization.
+- For **Gachitto / Monster Ball Go!**, hold **OK (X)** to wake it. If the game asks you to open the lid, release **V**.
 
-| Device | Z | X | C |
+## Kenshi no Michi
+
+- **Z / X / C:** Left / OK-Power / Right. Hold **X** to power on.
+- With the sword withdrawn, choose **1: Tanjiro**, **2: Zenitsu**, or **3: Inosuke**.
+- Hold **V** to insert the sword; release it to withdraw.
+- Use **Up / Down** or the slider for partial insertion. You can also use the on-screen **Insert / Withdraw** buttons.
+
+## Basic Fun arcade games and Carmen Sandiego
+
+Use the **arrow keys** or drag the **on-screen joystick** to move. Press **X** after the opening logo to start or continue. Space pauses the emulator; X is the game's own Start/Pause button where supported.
+
+| Game | Z | X | C |
 | --- | --- | --- | --- |
-| Dig Dug | Pump | Start/Pause | Unbound |
-| Galaga | Fire | Start/Pause | Unbound |
-| Pac-Man / Ms. Pac-Man | Unbound | Start/Pause | Unbound |
-| Spy Hunter | Unbound | Start | Fire |
+| Dig Dug | Pump | Start/Pause | — |
+| Galaga | Fire | Start/Pause | — |
+| Pac-Man / Ms. Pac-Man | — | Start/Pause | — |
+| Spy Hunter | — | Start | Fire |
 | Tetris | Rotate counterclockwise | Start/Pause | Rotate clockwise |
-| Fix-It Felix Jr. | Fix | Start | Unbound |
+| Fix-It Felix Jr. | Fix | Start | — |
 | Carmen Sandiego | Back | Select | Menu |
 
-Every title needs its normal title and start sequence: an opening logo or instruction screen is not yet gameplay.
+- **Dig Dug:** turns happen at grid intersections. If a turn is pressed just after one, Dig Dug continues to the next intersection before turning.
+- **Spy Hunter:** tap **Up twice quickly** for high gear; press **Down** for low gear.
+- **Tetris:** choose **New Game** and confirm with **X**. Left/Right moves the piece, Down soft drops and Up hard drops.
+- **Fix-It Felix Jr.:** **Up** jumps to the next floor. **Z** repairs the window in front of Felix.
+- **Carmen Sandiego:** press a button to skip the typing intro. Use the arrows and **X** to enter your name and select choices; **Z** goes back and **C** opens the menu.
 
-Tetris uses a menu: select New Game and confirm with Start. Left/right move the piece, Down soft drops and Up hard drops. Its two rotation buttons, documented in the [Basic Fun instructions](https://www.basicfun.com/wp-content/uploads/2025/06/09686_1L_IM.pdf), are wired to C13/C14, as firmware input tracing shows; C3 is an output.
+## Sumikko Gurashi DX
 
-Fix-It Felix Jr. uses Dig Dug's wiring: the joystick moves Felix and Up jumps to the next floor, and its one action button, Fix (C3), repairs the window in front of him, as its instruction screen shows. Carmen Sandiego reads Start's C1 as Select and C13/C14 as Back and Menu, as input tracing and play show; it ignores C3, so MAME's Pac-Man input set does not apply. Its typing intro skips on any key; the name keyboard then takes the joystick and Select.
+- **Z:** Previous. **X:** Confirm. **C:** Next / Wake. **V:** Back.
+- Use **Z / C** to change setup values, then **X** to advance.
+- At the final confirmation, select **Yes** before confirming. Choosing **No** returns to editing.
 
-Dig Dug turns only on its 16-pixel grid. A turn pressed just after a grid point first continues to the next one, about a third of a second later. That is the game's own movement, not input lag.
+## Sumikko Catch
 
-The eight profile hashes match MAME's [GPL951xx driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp). Their SPI images use word scrambling, decoded automatically without modifying the source file. The boards have 320×240 displays, active-high port C controls and GigaDevice flash identification. Tetris drives an external I80 LCD controller through CPU register writes instead of the usual tile/sprite output.
+- **Z / X / C:** Select / OK-Power / Cancel. Hold **X** to start.
+- Choose **1: Arm**, **2: Food**, or **3: Hand**. **0** removes the stick.
+- **Down** pushes the selected stick in; **Up** pulls it out. Select a stick before trying to move it.
+- Stick interaction is experimental and has been checked further in **Independent** BIOS mode. Camera features have not been verified.
 
-Startup, audio output and exact save/resume have been exercised in both BIOS modes on the listed revisions. Gameplay checks compare Dig Dug movement and digging and both Tetris rotations against no-input playback from the same checkpoint. Fix-It Felix Jr. was played through fixing a window and jumping a floor, and Carmen Sandiego through name entry, case briefing and its first city. These are bounded checks, not complete-game walkthroughs. Instruction cache and SPI latency and exact panel timing are not modelled; see [hardware model status](HARDWARE_STATUS.md).
+## Sumikko Gacha
 
-### Additional handhelds
+- Hold **V (Power)** to start.
+- **Z / X / C:** Select / Confirm / Back.
+- Hold **Left**, or drag the pad left, to turn the handle.
+- At the end of setup, select **Yes** before confirming; **No** returns to editing.
 
-The additional handheld fingerprints also match the GPL951xx MAME driver. They have separate board profiles; sharing the default profile gives incorrect input levels or missing controls.
+## Mecha Nage! Monster Ball
 
-| Software | Bounded checks in both BIOS modes |
-| --- | --- |
-| Gachitto Get Monster Ball / Go | Startup and open-lid prompt |
-| Pokémon to Issho! Monster Ball | Startup and room screen |
-| Sumikko Gurashi DX, both revisions | Date/time setup and running hide-and-seek minigame |
-| Sumikko Gacha | Date/time/birthday setup, crank operation and a character reward |
-| Sumikko Catch | Startup/date entry; room and stick input additionally checked in independent mode |
-| Mecha Nage | SH3001 initialization, strap/title screens and early interaction; full motion calibration and capture gameplay remain unverified |
+- **Z / X / C:** Left / OK-Power / Right.
+- Cold startup is slow. **Keep OK (X) held until the strap prompt appears.**
+- Use the **arrow keys / direction pad** to tilt, **B** to shake and **N** to throw.
+- **Early support:** startup and early interaction work, but motion calibration and full capture gameplay are not yet confirmed. Motion gestures are approximate.
 
-Disk save/resume restored exact checkpoint bytes for all eight images in both BIOS modes. These results do not establish complete handheld playability. Catch tool interaction, camera features, sensor timing and Mecha Nage's slow cold startup remain experimental.
+<details>
+<summary>Developer notes and references</summary>
 
-Monster Ball's cold initialization can take several seconds: keep OK held through it. Catch combines power and OK on X, while Gacha exposes Power separately on V. DX exposes all four GPIO buttons on Z/X/C/V. On a setup confirmation screen, select Yes before confirming; confirming the default No returns to editing. Gacha supplies the display synchronization input its firmware waits on, and the internal battery ADC reports an emulated supply instead of zero volts.
+Support can vary by ROM revision; the profile list is not a complete-game certification. See [hardware model status](HARDWARE_STATUS.md) for implementation limits, [input configuration](INPUT_PROFILES.md) for wiring and [development tools](DEVELOPMENT_TOOLS.md) for reproducing scenarios. Basic Fun and additional handheld ROM fingerprints come from [MAME's GPL951xx driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp).
 
-For Gacha, hold Left or drag the pad left to turn its handle. Mecha Nage exposes tilt on the direction pad, Shake on B and Throw on N; gestures are approximate sensor inputs.
+Device names identify compatibility only. This independent project is not affiliated with their manufacturers or rights holders and does not distribute commercial ROMs, proprietary BIOS/firmware or game assets.
 
-| Sumikko Catch | Control |
-| --- | --- |
-| Z / X / C | Select / OK-Power / Cancel |
-| 1 / 2 / 3 | Arm / Food / Hand stick |
-| 0 | Remove stick |
-| Down / Up | Push stick in / pull stick out |
+</details>
