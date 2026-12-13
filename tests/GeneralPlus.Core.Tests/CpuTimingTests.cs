@@ -163,6 +163,33 @@ public sealed class CpuTimingTests
         Assert.Equal(1u, cpu.State.Irq);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FiqReturnPopsOnlyWhatFiqEntryPushedEvenWithNesting(bool nested)
+    {
+        // FIQ entry pushes PC and SR; only IRQ entry with nesting also pushes FR.
+        var (cpu, memory) = Program(0xf165, 0xf165);
+        cpu.VectorBase = 0xfff0;
+        memory[0xfff6] = 0x8100;
+        memory[0x8100] = 0x9a98; // reti
+        cpu.State.EnableFiq = 1;
+        cpu.State.EnableIrq = 1;
+        cpu.State.NestedInterrupts = nested ? 1u : 0u;
+        cpu.SetInterruptLine(UnspCpu.FiqLine, true);
+        cpu.Step();
+        Assert.Equal(0x8100u, cpu.ProgramCounter);
+        ushort returnAddress = memory[0x200];
+        cpu.SetInterruptLine(UnspCpu.FiqLine, false);
+
+        cpu.Step();
+
+        Assert.Equal(returnAddress, (ushort)cpu.ProgramCounter);
+        Assert.Equal(0x200u, cpu.State.Registers[0]);
+        Assert.Equal(0u, cpu.State.Fiq);
+        Assert.Equal(nested ? 1u : 0u, cpu.State.NestedInterrupts);
+    }
+
     private static (UnspCpu Cpu, ushort[] Memory) Program(params ushort[] words)
     {
         var memory = new ushort[0x10000];

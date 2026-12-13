@@ -10,6 +10,48 @@ namespace GeneralPlus.Core.Tests;
 /// </summary>
 public sealed class MulsTests
 {
+    // MULS [r1], [r2], 1 as ss (0xf38a) and us (0xf28a): [rs] is signed in both;
+    // [rd] is signed in ss and unsigned in us.
+    [Theory]
+    [InlineData(0xf38a, 0x8000, 0xffff, 0x00008000u)]
+    [InlineData(0xf28a, 0x8000, 0xffff, 0xffff8000u)]
+    [InlineData(0xf38a, 0x8000, 0x0002, 0xffff0000u)]
+    [InlineData(0xf28a, 0x8000, 0x0002, 0x00010000u)]
+    public void SignModeDecidesWhetherTheRdOperandIsSigned(int op, int left, int right, uint product)
+    {
+        (UnspCpu cpu, ushort[] memory) = CreateProgram((ushort)op);
+        cpu.State.Registers[1] = 0x0100;
+        cpu.State.Registers[2] = 0x0200;
+        memory[0x0100] = (ushort)left;
+        memory[0x0200] = (ushort)right;
+
+        cpu.Step();
+
+        Assert.Equal(product, cpu.State.Registers[4] << 16 | cpu.State.Registers[3]);
+        Assert.Equal(0x0101u, cpu.State.Registers[1]);
+        Assert.Equal(0x0201u, cpu.State.Registers[2]);
+    }
+
+    [Fact]
+    public void UnsignedFormWithTheUpperSizeBitSumsEightTerms()
+    {
+        // MULS [r1], [r2], us, 8 (0xf2c2): 8 * 65535 * 1.
+        (UnspCpu cpu, ushort[] memory) = CreateProgram(0xf2c2);
+        cpu.State.Registers[1] = 0x0100;
+        cpu.State.Registers[2] = 0x0200;
+        for (int i = 0; i < 8; i++)
+        {
+            memory[0x0100 + i] = 0xffff;
+            memory[0x0200 + i] = 1;
+        }
+
+        cpu.Step();
+
+        Assert.Equal(0x7fff8u, cpu.State.Registers[4] << 16 | cpu.State.Registers[3]);
+        Assert.Equal(0x0108u, cpu.State.Registers[1]);
+        Assert.Equal(0x0208u, cpu.State.Registers[2]);
+    }
+
     [Fact]
     public void AliasedPointersAdvanceTwice()
     {

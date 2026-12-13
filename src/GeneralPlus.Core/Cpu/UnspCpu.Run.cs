@@ -230,7 +230,7 @@ public sealed partial class UnspCpu
         {
             _instructionTiming.Cycles = checked((byte)MulsCycles(op));
         }
-        else if (op == 0x9a98 && State.NestedInterrupts != 0)
+        else if (op == 0x9a98 && InterruptReturnPopsFr)
         {
             _instructionTiming.Cycles = 3;
         }

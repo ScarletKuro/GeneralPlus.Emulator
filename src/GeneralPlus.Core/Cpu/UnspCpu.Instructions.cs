@@ -20,12 +20,19 @@ public sealed partial class UnspCpu
         }
     }
 
+    /// <summary>
+    /// Whether a reti now pops FR before SR and PC: only from an IRQ with
+    /// nesting enabled, whose entry pushed FR. FIQ entry pushes only PC and SR,
+    /// with or without nesting; FIQ handlers save FR themselves if they change it.
+    /// </summary>
+    private bool InterruptReturnPopsFr => State.NestedInterrupts != 0 && State.Fiq == 0;
+
     /// <summary>pop rA+1.., [rB], or reti (0x9a98).</summary>
     private void ExecutePopOrReturn(ushort op)
     {
         if (op == 0x9a98) // reti
         {
-            if (State.NestedInterrupts != 0)
+            if (InterruptReturnPopsFr)
             {
                 SetFr(Pop(ref RegisterAt(SpIndex)));
             }

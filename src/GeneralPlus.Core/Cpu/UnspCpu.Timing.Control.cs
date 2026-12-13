@@ -67,7 +67,10 @@ public sealed partial class UnspCpu
                 timing.Writes = RegisterMask(R2Index);
             }
         }
-        else if (op != 0xff80 && (op & 0xf180) == 0xf180)
+        // MULS ss (bit 8 set) and us (bit 8 clear); the far goto and JMPR share
+        // the us pattern with register 7, the program counter.
+        else if (op != 0xff80 && ((op & 0xf180) == 0xf180
+            || ((op & 0xf180) == 0xf080 && (op & 0xffc0) is not (0xfe80 or 0xfec0))))
         {
             int left = (op >> 9) & 7;
             int right = op & 7;

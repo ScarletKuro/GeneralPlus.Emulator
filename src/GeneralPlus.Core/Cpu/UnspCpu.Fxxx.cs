@@ -121,8 +121,8 @@ public sealed partial class UnspCpu
         // MULS    1 1 1 1*  r r r 0*  1 0*s s   s r r r    (1* = sign bit, 0* = sign bit 0* = upper size bit)
 
         // MULS us with upper size bit not set
-
-        UnimplementedOpcode(op);
+        ushort size = (ushort)((((op >> 3) & 7) != 0) ? ((op >> 3) & 7) : 16);
+        ExecuteMuls((ushort)((op >> 9) & 7), (ushort)(op & 7), size, leftSigned: false);
     }
 
     private void ExecuteFxxx011Group(ushort op)
@@ -142,8 +142,7 @@ public sealed partial class UnspCpu
         // MULS    1 1 1 1*  r r r 0*  1 1*s s   s r r r    (1* = sign bit, 0* = sign bit 1* = upper size bit)
 
         // MULS us with upper size bit set
-
-        UnimplementedOpcode(op);
+        ExecuteMuls((ushort)((op >> 9) & 7), (ushort)(op & 7), (ushort)(((op >> 3) & 7) + 8), leftSigned: false);
     }
 
     private void ExecuteFxxx100Group(ushort op)
@@ -175,6 +174,13 @@ public sealed partial class UnspCpu
         UnimplementedOpcode(op);
     }
 
+    /// <summary>
+    /// DIVQ: one step of the non-restoring division of MR (R4:R3) by R2; sixteen
+    /// steps leave the quotient in R3. The partial remainder starts at the high
+    /// word, R4, and the steps shift in R3's bits. (The reference started it at
+    /// zero, dividing R3 alone: firmware dividing a 32-bit product, such as a
+    /// timer preload from a clock and a sample rate, got a quotient near 1.)
+    /// </summary>
     private void ExecuteDivq()
     {
         if (State.DivisionBit == uint.MaxValue)
@@ -182,7 +188,7 @@ public sealed partial class UnspCpu
             State.DivisionBit = 15;
             State.DivisionDividend = (RegisterAt(R4Index) << 16) | RegisterAt(R3Index);
             State.DivisionDivisor = RegisterAt(R2Index);
-            State.DivisionAccumulator = 0;
+            State.DivisionAccumulator = RegisterAt(R4Index);
         }
         State.Aq = Bit(State.DivisionAccumulator, 31);
         if (State.Aq != 0)
@@ -704,16 +710,17 @@ public sealed partial class UnspCpu
         ushort size = (ushort)((((op >> 3) & 7) != 0) ? ((op >> 3) & 7) : 16);
         ushort rd = (ushort)((op >> 9) & 7);
         ushort rs = (ushort)(op & 7);
-        ExecuteMulsSs(rd, rs, size);
+        ExecuteMuls(rd, rs, size, leftSigned: true);
     }
 
     /// <summary>
-    /// MULS: the sum of products of [rd + i] and [rs + i]. Its pointers are
+    /// MULS: the sum of products of [rd + i] and [rs + i], [rs + i] signed and
+    /// [rd + i] signed (ss) or unsigned (us, as MUL us treats rd). Its pointers are
     /// 16-bit registers addressing the first 64K words without DS: they and
     /// the operand addresses wrap at 0xffff. (The reference advanced wider
     /// variables, leaving registers above 16 bits that later multiplies read.)
     /// </summary>
-    private void ExecuteMulsSs(ushort rd, ushort rs, ushort size)
+    private void ExecuteMuls(ushort rd, ushort rs, ushort size, bool leftSigned)
     {
         uint rdv = RegisterAt(rd);
         uint rsv = RegisterAt(rs);
@@ -736,7 +743,7 @@ public sealed partial class UnspCpu
                 _memoryWaits -= Math.Min(leftWait, rightWait);
             }
             uint tres = (uint)(values[i] * rhs);
-            if ((values[i] & 0x8000) != 0)
+            if (leftSigned && (values[i] & 0x8000) != 0)
             {
                 tres -= (uint)(rhs << 16);
             }
@@ -772,6 +779,6 @@ public sealed partial class UnspCpu
         // MULS ss with upper size bit set.
         ushort rd = (ushort)((op >> 9) & 7);
         ushort rs = (ushort)(op & 7);
-        ExecuteMulsSs(rd, rs, (ushort)(((op >> 3) & 7) + 8));
+        ExecuteMuls(rd, rs, (ushort)(((op >> 3) & 7) + 8), leftSigned: true);
     }
 }

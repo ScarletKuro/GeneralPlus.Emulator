@@ -129,9 +129,9 @@ public sealed partial class UnspCpu
                 ExecuteFxxx010Group(op);
                 return RegisterProgramCounter;
             case BlockInstructionKind.InterruptReturn:
-                // A nested return takes one more cycle; the block ends here
-                // and its end settles that cycle (SettleBlockEnd).
-                _interruptReturnCycles = State.NestedInterrupts != 0 ? 1 : 0;
+                // A return that pops FR takes one more cycle; the block ends
+                // here and its end settles that cycle (SettleBlockEnd).
+                _interruptReturnCycles = InterruptReturnPopsFr ? 1 : 0;
                 ExecutePopOrReturn(op);
                 _busAccess = true;
                 _leaveBlock = true;
