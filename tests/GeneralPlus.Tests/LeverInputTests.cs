@@ -27,6 +27,8 @@ internal static class LeverInputTests
         var controls = new HandheldControls(profile);
         controls.ConfigureHardware(machine);
         var inputs = new DeviceInputs(machine, controls);
+        // Signed microphone data (C_MICADC_SignData): reads return the host sample.
+        machine.Bus.Write(0x79b0, 0x1000);
         inputs.SetDirection(0, true);
         Check(0x08);
         inputs.SetMicrophone(true);

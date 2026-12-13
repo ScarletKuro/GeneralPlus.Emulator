@@ -8,7 +8,8 @@ static partial class HardwareTests
         machine.Bus.Write(0x7a23, 0xfffe);
         machine.Bus.Write(0x7a25, 0xfffc);
         machine.Bus.Write(0x7a21, 0x2060);
-        machine.Bus.Write(0x79b0, 0xa0);
+        // Signed data (C_MICADC_SignData): reads return the host sample as is.
+        machine.Bus.Write(0x79b0, 0x10a0);
         machine.Bus.Write(0x79b3, 0xc880);
         machine.Advance(31);
         Expect((machine.Bus.Read(0x78a1) & 1) == 0,

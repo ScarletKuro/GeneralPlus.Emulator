@@ -56,6 +56,8 @@ internal static class HandheldControlsTests
         controls.SetButton(machine, 1, true);
         Expect(!machine.Sleeping && (machine.Bus.Read(0x78ab) & 2) != 0,
             "An active-high confirm edge wakes through the low A/B key flags.");
+        // Monster Ball's firmware selects signed microphone data (C_MICADC_SignData).
+        machine.Bus.Write(0x79b0, 0x1000);
         machine.MicrophoneSample = -30000;
         Expect(machine.Bus.Read(0x79b4) == unchecked((ushort)-30000),
             "The microphone ADC exposes the external signed input sample.");

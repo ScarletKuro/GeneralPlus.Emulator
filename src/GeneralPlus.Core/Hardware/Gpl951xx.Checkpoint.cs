@@ -126,6 +126,7 @@ public sealed partial class Gpl951xx
 
             using var input = new SessionArchive(payload);
             ArchiveState(input, version);
+            DiscardMicrophoneConversions();
             if (version == 1)
             {
                 Cpu.State.IrqShiftBuffer = 0;

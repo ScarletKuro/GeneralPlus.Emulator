@@ -78,6 +78,7 @@ public sealed partial class Gpl951xx
             _timerPhases[timer] = 0;
         }
         UpdateInterrupts();
+        ReportPwmOutput(timer);
     }
 
     private void WriteTimebaseControl(uint address, ushort old, ushort value)
@@ -146,8 +147,12 @@ public sealed partial class Gpl951xx
     // Timers G and H feed the DACs, whose output audio samples mix.
     private const int FirstDacTimer = 6;
 
-    /// <summary>Advance timers <paramref name="first"/> up to <paramref name="last"/> by <paramref name="count"/> master ticks.</summary>
-    private void AdvanceTimers(ulong count, int first, int last)
+    /// <summary>
+    /// Advance timers <paramref name="first"/> up to <paramref name="last"/> by
+    /// <paramref name="count"/> master ticks, through a span ending at master tick
+    /// <paramref name="end"/>, from which overflow times are counted back.
+    /// </summary>
+    private void AdvanceTimers(ulong count, ulong end, int first, int last)
     {
         if (count == 0)
         {
@@ -173,7 +178,8 @@ public sealed partial class Gpl951xx
                 while (phase >= period)
                 {
                     phase -= period;
-                    TimerTick(timer);
+                    // The remaining phase is the time since this overflow.
+                    TimerTick(timer, end - phase / frequency);
                 }
                 _timerPhases[timer] = phase;
             }
@@ -183,7 +189,7 @@ public sealed partial class Gpl951xx
                 while (phase >= period)
                 {
                     phase -= period;
-                    TimerTick(timer);
+                    TimerTick(timer, end - (ulong)(phase / frequency));
                 }
                 _timerPhases[timer] = (ulong)phase;
             }
@@ -279,14 +285,15 @@ public sealed partial class Gpl951xx
         return next;
     }
 
-    private void TimerTick(int timer)
+    /// <summary>A <paramref name="timer"/> overflow at master tick <paramref name="time"/>.</summary>
+    private void TimerTick(int timer, ulong time)
     {
         _memory[TimerBase(timer)] |= 0x8000;
         // MICADC auto sampling currently follows Timer F. Other trigger selections
         // and analog conversion delays still need hardware documentation.
         if (timer == 5)
         {
-            MicrophoneTick();
+            MicrophoneTick(time);
         }
         if (timer < 6)
         {
@@ -332,7 +339,7 @@ public sealed partial class Gpl951xx
         }
     }
 
-    private const uint DrivenInterruptLines = (1u << 1) | (1u << 2) | (1u << 3) | (1u << 5) | (1u << 6) | (1u << 7) | (1u << 8);
+    private const uint DrivenInterruptLines = (1u << 0) | (1u << 1) | (1u << 2) | (1u << 3) | (1u << 5) | (1u << 6) | (1u << 7) | (1u << 8);
 
     private static uint Line(int line, bool asserted)
     {
@@ -344,19 +351,38 @@ public sealed partial class Gpl951xx
         bool timebase0 = (_memory[0x78b0] & 0xc000) == 0xc000;
         bool timebase1 = (_memory[0x78b1] & 0xc000) == 0xc000;
         bool timebase2 = (_memory[0x78b2] & 0xc000) == 0xc000;
-        bool timerPending = false;
-        for (int timer = 0; timer < 8; timer++)
+        // P_INT_Priority1-3 move individual sources from their IRQ to the FIQ.
+        ushort priority1 = _memory[0x78a3];
+        ushort priority2 = _memory[0x78a4];
+        ushort priority3 = _memory[0x78a5];
+        bool fiq = false;
+        bool Route(bool pending, bool toFiq)
         {
-            timerPending |= (_memory[TimerBase(timer)] & 0xc000) == 0xc000;
+            fiq |= pending && toFiq;
+            return pending && !toFiq;
         }
 
-        // CPU input lines 1-3 and 5-8 (IRQ0-2 and IRQ4-7); line 4 is not driven here.
-        uint asserted = Line(8, timebase0 || timebase1)
-            | Line(7, timebase2 || (_memory[0x7ac5] != 0 && (_memory[0x7ac0] & 0x400) != 0))
-            | Line(2, (_memory[0x79b3] & 0xc000) == 0xc000)
-            | Line(3, (_memory[0x78a0] & _memory[0x78a6] & 3) != 0)
-            | Line(5, timerPending)
-            | Line(1, (_memory[0x78f0] & 0xc000) == 0xc000 || (_memory[0x78f8] & 0xc000) == 0xc000)
+        bool timerIrq = false;
+        for (int timer = 0; timer < 8; timer++)
+        {
+            timerIrq |= Route((_memory[TimerBase(timer)] & 0xc000) == 0xc000, (priority3 & (0x100 << timer)) != 0);
+        }
+        bool dacIrq = Route((_memory[0x78f0] & 0xc000) == 0xc000, (priority1 & 0x10) != 0)
+            | Route((_memory[0x78f8] & 0xc000) == 0xc000, (priority1 & 0x20) != 0);
+        bool microphoneIrq = Route((_memory[0x79b3] & 0xc000) == 0xc000, (priority2 & 1) != 0);
+        int external = _memory[0x78a0] & _memory[0x78a6];
+        bool externalIrq = Route((external & 1) != 0, (priority1 & 1) != 0)
+            | Route((external & 2) != 0, (priority1 & 2) != 0);
+        bool touchIrq = Route(_memory[0x7ac5] != 0 && (_memory[0x7ac0] & 0x400) != 0, (priority2 & 0x80) != 0);
+
+        // CPU input lines 0 (FIQ), 1-3 and 5-8 (IRQ0-2 and IRQ4-7); line 4 is not driven here.
+        uint asserted = Line(GeneralPlus.Core.Cpu.UnspCpu.FiqLine, fiq)
+            | Line(8, timebase0 || timebase1)
+            | Line(7, timebase2 || touchIrq)
+            | Line(2, microphoneIrq)
+            | Line(3, externalIrq)
+            | Line(5, timerIrq)
+            | Line(1, dacIrq)
             | Line(6, (_memory[0x7062] & _memory[0x7063]) != 0);
         Cpu.SetInterruptLines(DrivenInterruptLines, asserted);
     }

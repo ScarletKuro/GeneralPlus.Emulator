@@ -270,7 +270,7 @@ public sealed partial class Gpl951xx : ICpuHost
             Wake();
         }
 
-        AdvanceTimers(count, 0, FirstDacTimer - 1);
+        AdvanceTimers(count, Cycles, 0, FirstDacTimer - 1);
         AdvanceTimebases(count);
         AdvanceTouch(previous);
         // The DAC timers advance up to each audio sample in turn: an overflow
@@ -279,7 +279,7 @@ public sealed partial class Gpl951xx : ICpuHost
         ulong time = previous;
         while (Cycles >= _nextSample)
         {
-            AdvanceTimers(unchecked(_nextSample - time), FirstDacTimer, 7);
+            AdvanceTimers(unchecked(_nextSample - time), _nextSample, FirstDacTimer, 7);
             time = _nextSample;
             SampleInputs?.Invoke(_nextSample);
             _sound.Tick();
@@ -289,7 +289,7 @@ public sealed partial class Gpl951xx : ICpuHost
             Audio.Add((short)Math.Clamp(right, short.MinValue, short.MaxValue));
             _nextSample = unchecked(_nextSample + 1000);
         }
-        AdvanceTimers(unchecked(Cycles - time), FirstDacTimer, 7);
+        AdvanceTimers(unchecked(Cycles - time), Cycles, FirstDacTimer, 7);
 
         UpdateInterrupts();
     }

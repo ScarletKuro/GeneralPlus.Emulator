@@ -41,6 +41,8 @@ internal static partial class DesktopMenuTests
         Key("OnKeyDown", Keys.X);
         Expect((machine.Buttons[0] & 15) == 2, "X drives the actual confirm input.");
         Key("OnKeyUp", Keys.X);
+        // Monster Ball's firmware selects signed microphone data, as this paused checkpoint may not yet have.
+        machine.Bus.Write(0x79b0, 0x1000);
         Key("OnKeyDown", Keys.B);
         Expect(machine.Bus.Read(0x79b4) == 30000, "B supplies the simulated microphone level.");
         Key("OnKeyUp", Keys.B);

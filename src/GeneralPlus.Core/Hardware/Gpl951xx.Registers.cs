@@ -32,6 +32,7 @@ public sealed partial class Gpl951xx : IRegisterClock
         MapSoundRegisters(map);
         MapSystemRegisters(map);
         MapSpi0Registers(map);
+        MapPwmRegisters(map);
         MapTouchRegisters(map);
     }
 
@@ -162,6 +163,12 @@ public sealed partial class Gpl951xx : IRegisterClock
         });
         map.MapRead(0x78a1, ReadTimebaseInterruptStatus);
         map.MapRead(0x78a2, ReadTimerInterruptStatus);
+        // P_INT_Priority1-3: which sources raise the FIQ instead of their IRQ.
+        map.MapWrite(0x78a3, 0x78a5, (address, _, value) =>
+        {
+            _memory[address] = value;
+            UpdateInterrupts();
+        });
         map.MapWrite(0x78a6, (_, _, _) => UpdateInterrupts());
         map.MapWrite(0x78ab, 0x78ae, ClearWrittenBits);
         map.MapWrite(0x7abf, ClearWrittenBits);
