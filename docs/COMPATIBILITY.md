@@ -150,7 +150,7 @@ Use the **arrow keys** or drag the **on-screen joystick** to move. Press **X** a
 | B key / Mic button | Hold to simulate your voice |
 | R / Shake button | Hold to move continuously; release to stop |
 | Device motion (browser/Android) | Uses gyroscope/accelerometer readings when available; browsers need HTTPS or localhost and may request permission |
-| Insert / Replace card; saved-card list | Load a TamaSma Card `.bin`, then download through Connect → TamaSma Card in the game |
+| Smartcard icon (top right) | Open card controls to insert, replace or select a saved `.bin`; download through Connect → TamaSma Card in the game |
 | Eject card | Remove the card; downloaded content stays installed |
 
 The screen has four touch regions: upper left, upper right, lower left and lower right. Only the center physical button works. Device linking remains unsupported. See [Bandai's manual](https://toy.bandai.co.jp/manuals/files/2567016.pdf?ver=tcfy06) and the [translated guide](https://gotchi-garden.blogspot.com/p/tamagotchi-smart-guide.html).

@@ -4,6 +4,10 @@
 <main class="emulator @(Client.Controls is null ? "is-idle" : "is-playing") controls-@_controlLayout @(FullscreenLayout ? "fullscreen-layout" : "") @(_fullscreenToolbarVisible ? "fullscreen-toolbar-visible" : "")"
       style="@($"--touch-opacity: {_controlOpacity / 100.0:F2}")">
     <div class="fullscreen-actions" aria-label="Fullscreen controls">
+        @if (FullscreenLayout && Client.Controls?.Definition.CardSlot is { } fullscreenSlot)
+        {
+            <CardSlot Client="Client" Name="@fullscreenSlot.Name" Accept="@(Host.FiltersFilesByExtension ? ".bin" : null)" />
+        }
         <button class="action icon-action" @onclick="() => _fullscreenToolbarVisible = !_fullscreenToolbarVisible"
                 aria-controls="emulator-toolbar" aria-expanded="@(_fullscreenToolbarVisible ? "true" : "false")"
                 aria-label="@(_fullscreenToolbarVisible ? "Hide toolbar" : "Show toolbar")"
@@ -46,6 +50,10 @@
                         aria-label="@(Client.Fullscreen ? "Exit fullscreen" : "Enter fullscreen")" title="Fullscreen">
                     <AppIcon Name="@(Client.Fullscreen ? "collapse" : "expand")" />
                 </button>
+            }
+            @if (!FullscreenLayout && Client.Controls?.Definition.CardSlot is { } slot)
+            {
+                <CardSlot Client="Client" Name="@slot.Name" Accept="@(Host.FiltersFilesByExtension ? ".bin" : null)" />
             }
             <details class="options-menu">
                 <summary class="action icon-action" aria-label="Options" title="Options"><AppIcon Name="settings" /></summary>
@@ -105,10 +113,6 @@
         </div>
     </header>
 
-    @if (Client.Controls?.Definition.CardSlot is { } slot)
-    {
-        <CardSlot Client="Client" Name="@slot.Name" Accept="@(Host.FiltersFilesByExtension ? ".bin" : null)" />
-    }
     <section class="play-area" aria-label="Emulator display and controls">
         <div class="screen" @onpointerdown="HideFullscreenToolbar">
             <canvas id="@IEmulatorHost.ScreenElementId" width="320" height="240" aria-label="Game display"

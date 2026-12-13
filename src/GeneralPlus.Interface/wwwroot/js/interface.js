@@ -62,8 +62,11 @@ export function start(dotnet) {
     }, { capture: true });
     document.addEventListener('click', event => {
         for (const menu of document.querySelectorAll('.options-menu[open]')) {
-            if (!menu.contains(event.target) || event.target.closest('button, .file-action')) {
+            const closeButton = event.target.closest('[data-close-menu]');
+            if (!menu.contains(event.target) || closeButton
+                || (!menu.classList.contains('card-menu') && event.target.closest('button, .file-action'))) {
                 menu.open = false;
+                if (closeButton && menu.contains(closeButton)) menu.querySelector('summary')?.focus();
             }
         }
     });
