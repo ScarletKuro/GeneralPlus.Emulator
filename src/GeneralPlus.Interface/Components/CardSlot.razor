@@ -1,0 +1,83 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+@using GeneralPlus.Devices
+
+<section class="card-slot" aria-label="@Name" aria-busy="@(_busy ? "true" : "false")">
+    <div class="card-slot-heading">
+        <strong>@Name</strong>
+        <span>@(Client.Cards.InsertedName ?? "No card inserted")</span>
+    </div>
+    <div class="card-slot-actions">
+        <label class="action file-action">
+            <AppIcon Name="folder" />@(Client.Cards.InsertedHash is null ? "Insert card…" : "Replace…")
+            <InputFile OnChange="ImportAsync" accept="@Accept" disabled="@_busy" aria-label="Insert card file" />
+        </label>
+        @if (Client.Cards.Cards.Length > 0)
+        {
+            <select aria-label="Saved cards" value="@(Client.Cards.InsertedHash ?? "")" @onchange="SelectAsync" disabled="@_busy">
+                <option value="">Choose a saved card…</option>
+                @foreach (CardInfo card in Client.Cards.Cards)
+                {
+                    <option value="@card.Hash">@card.Name</option>
+                }
+            </select>
+        }
+        @if (Client.Cards.InsertedHash is not null)
+        {
+            <button class="action" @onclick="EjectAsync" disabled="@_busy">Eject</button>
+        }
+    </div>
+    <p class="card-slot-hint">Use the game's card menu to download. Cards stay on this device.</p>
+    @if (_error is not null)
+    {
+        <p class="card-slot-error" role="alert">@_error</p>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public EmulatorClient Client { get; set; } = null!;
+    [Parameter] public string Name { get; set; } = "Expansion card";
+    [Parameter] public string? Accept { get; set; }
+    private bool _busy;
+    private string? _error;
+
+    private async Task ImportAsync(InputFileChangeEventArgs change)
+    {
+        await RunAsync(async () =>
+        {
+            using var input = new MemoryStream();
+            await change.File.OpenReadStream(CardImage.MaximumSize).CopyToAsync(input);
+            await Client.CardAsync(new CardCommand(CardOperation.Import, change.File.Name, Image: input.ToArray()));
+        });
+    }
+
+    private Task SelectAsync(ChangeEventArgs change)
+    {
+        string hash = change.Value?.ToString() ?? "";
+        return hash.Length == 0 ? Task.CompletedTask
+            : RunAsync(() => Client.CardAsync(new CardCommand(CardOperation.Insert, Hash: hash)));
+    }
+
+    private Task EjectAsync() => RunAsync(() => Client.CardAsync(new CardCommand(CardOperation.Eject)));
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        if (_busy)
+        {
+            return;
+        }
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or ArgumentException or EmulatorHostException)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

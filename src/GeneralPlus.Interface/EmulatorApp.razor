@@ -105,6 +105,10 @@
         </div>
     </header>
 
+    @if (Client.Controls?.Definition.CardSlot is { } slot)
+    {
+        <CardSlot Client="Client" Name="@slot.Name" Accept="@(Host.FiltersFilesByExtension ? ".bin" : null)" />
+    }
     <section class="play-area" aria-label="Emulator display and controls">
         <div class="screen" @onpointerdown="HideFullscreenToolbar">
             <canvas id="@IEmulatorHost.ScreenElementId" width="320" height="240" aria-label="Game display"

@@ -49,6 +49,14 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         return Translate(PageBridge.ImportSave(container));
     }
 
+    public async Task<GeneralPlus.Devices.CardSlotState> CardAsync(GeneralPlus.Devices.CardCommand command)
+    {
+        byte[] bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(command, GeneralPlus.Devices.CardJsonContext.Default.CardCommand);
+        string result = await Translate(PageBridge.Card(bytes));
+        return System.Text.Json.JsonSerializer.Deserialize(result, GeneralPlus.Devices.CardJsonContext.Default.CardSlotState)
+            ?? throw new EmulatorHostException("Invalid card response.");
+    }
+
     public async Task ExportSaveAsync()
     {
         try

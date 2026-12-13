@@ -11,6 +11,18 @@ public sealed partial class DeviceProfile
     /// <exception cref="InvalidDataException">The profile is invalid.</exception>
     public void Validate()
     {
+        if (CardSlot is { } slot)
+        {
+            if (string.IsNullOrWhiteSpace(slot.Name) || slot.ChipSelect is null)
+            {
+                throw new InvalidDataException("A card slot needs a name and chip select.");
+            }
+            slot.ChipSelect.Validate();
+            if (slot.ChipSelect.Type != "gpio")
+            {
+                throw new InvalidDataException("A card slot requires a GPIO chip select.");
+            }
+        }
         if (Display is null || Display.Width is < 1 or > 640 || Display.Height is < 1 or > 480
             || (Display.ExternalLcd && (Display.Width > 512 || Display.Height > 256))
             || Display.LcdBusWidth is not (8 or 16) || Flash is null)
@@ -206,6 +218,10 @@ public sealed partial class DeviceProfile
         if (Display.SyncPin is { } syncPin)
         {
             allSignals = allSignals.Append(syncPin);
+        }
+        if (CardSlot is { } cardSlot)
+        {
+            allSignals = allSignals.Append(cardSlot.ChipSelect);
         }
         if (Finger is not null)
         {

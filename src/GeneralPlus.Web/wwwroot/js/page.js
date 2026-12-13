@@ -141,6 +141,10 @@ export function exportSave() {
     return request('exportSave');
 }
 
+export function card(command) {
+    return request('card', command);
+}
+
 export function setInput(input, down) {
     worker.postMessage({ type: 'input', input, down });
 }

@@ -25,7 +25,7 @@ Sources, in the order this project trusts them: the GPL95101UA datasheet and `GP
 | RTC | Firmware behaviour, MAME | Persistence, resume and activity tests | — |
 | SPI flash and controller | MAME, flash datasheets | Save and persistence tests | SPI clock selection (`P_PLL_Sel` bits 13-9) and exact transfer timing are not modelled |
 | Capacitive touch controller | Register names and firmware conversion/IRQ handlers | Four selected channels, latched count, FIFO pop and IRQ; both Smart dumps reach setup | Synthetic counts (100 idle, 110 touched) and divider-based conversion period; analog calibration and exact timing unmeasured |
-| External SPI0 | Register map and firmware polling | Unattached bus clocks pulled-high words into a bounded receive FIFO | No attached cartridge/card model or measured transfer timing |
+| External SPI0 | Register map and firmware polling | Removable serial NOR flash, GPIO chip select, eight-byte receive FIFO; Smart card downloads | Transfers complete immediately; transfer timing and SPI interrupts are not modelled |
 | ADC | MAME register descriptions, firmware arithmetic | Battery measurement checks | Bounded electrical model at 3 V; no discharge |
 | Microphone ADC | `GPL951_Body.h`, firmware | Conversion, FIFO and format tests | Timer F triggers conversions; P_MICADC_Setup bit 12 selects signed or unsigned data. A host signal is sampled at each conversion's time (for device links); gain, AGC and the peak and flag registers are not modelled |
 | Timer PWM output | `GPL951_Body.h` (CCP, PWM) | Configuration tests | Timers A-D report their PWM frequency and duty to the host (a board's speaker for links); pins carry no output inside the emulated machine |

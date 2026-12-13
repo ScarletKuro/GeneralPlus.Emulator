@@ -14,7 +14,7 @@ internal sealed class DebugProtocol(PersistentSession session, HandheldControls 
     public const string Help =
         "state, step [N], run [N], frames [N], play SCRIPT, hits N [steps], profile [FRAMES], trace [N], memory ADDR [N]\n"
         + "peripherals, disasm [ADDR] [N], backtrace, break ADDR, unbreak ADDR, watch ADDR [N] [r|w|rw] [=VALUE], unwatch ADDR, clear, input ACTION [VALUE]\n"
-        + "label ADDR NAME [note], unlabel ADDR, labels, capture PATH, save PATH, quit; ADDR may be a label name";
+        + "label ADDR NAME [note], unlabel ADDR, labels, capture PATH, save PATH, card PATH, card-info, eject, quit; ADDR may be a label name";
 
     private readonly DebugText _text = new(labels);
 
@@ -28,6 +28,19 @@ internal sealed class DebugProtocol(PersistentSession session, HandheldControls 
             ?? throw new ArgumentException("This command needs an address: a label, or a number with 0x for hexadecimal."));
         switch (request.Command)
         {
+            case "card":
+                string path = request.Text ?? throw new ArgumentException("Supply a card image path.");
+                byte[] image = File.ReadAllBytes(path);
+                CardImage.Validate(image);
+                machine.InsertRemovableFlash(image, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(image)), Path.GetFileName(path));
+                return "inserted " + machine.RemovableFlashName;
+            case "eject":
+                machine.EjectRemovableFlash();
+                return "card ejected";
+            case "card-info":
+                return machine.RemovableFlash is { } card
+                    ? $"card {machine.RemovableFlashName} sha256 {machine.RemovableFlashHash} bytes {card.Data.Length}\nheader {Convert.ToHexString(card.Data.Span[..80])}"
+                    : "no card inserted";
             case "help":
                 return Help;
             case "state":
@@ -183,6 +196,7 @@ internal sealed class DebugProtocol(PersistentSession session, HandheldControls 
             case "play":
             case "save":
             case "capture":
+            case "card":
                 request.Text = fields.Length > 1 ? line.Trim()[fields[0].Length..].Trim().Trim('"') : null;
                 break;
         }

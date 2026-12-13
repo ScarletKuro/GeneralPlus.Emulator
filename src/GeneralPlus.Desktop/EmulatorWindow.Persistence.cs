@@ -142,7 +142,11 @@ internal sealed partial class EmulatorWindow
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_options.SavePath))!);
         }
-        _session?.SaveSession(HostSeconds());
+        if (_session is not null)
+        {
+            _cards.SaveAsync(Machine).GetAwaiter().GetResult();
+            _session.SaveSession(HostSeconds());
+        }
         if (_session is null)
         {
             return;

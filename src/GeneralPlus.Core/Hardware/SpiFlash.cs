@@ -63,9 +63,13 @@ public sealed partial class SpiFlash
 
     /// <summary>Create a chip holding a copy of an image.</summary>
     /// <param name="image">Initial contents with a supported capacity, or empty for absent flash that reads as 0xff.</param>
-    public SpiFlash(ReadOnlySpan<byte> image = default)
+    /// <param name="removable">Allow small serial-flash cards down to 128 KiB.</param>
+    public SpiFlash(ReadOnlySpan<byte> image = default, bool removable = false)
     {
-        if (!image.IsEmpty && !IsSupportedCapacity(image.Length))
+        bool valid = removable
+            ? image.Length >= 0x20000 && image.Length <= MaximumCapacity && (image.Length & (image.Length - 1)) == 0
+            : IsSupportedCapacity(image.Length);
+        if (!image.IsEmpty && !valid)
         {
             throw new ArgumentException("SPI flash images must have a power-of-two size from 1 to 32 MiB.", nameof(image));
         }

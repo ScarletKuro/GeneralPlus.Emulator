@@ -111,3 +111,18 @@ The shipped profiles provide complete examples:
 Sword movement and sensor timing remain implemented in C#. JSON supplies wiring and parameters. The current layout supports one accessory controller per profile plus independent microphone and movement-contact inputs. Finger and sword profiles reserve the fourth replay input slot for their accessory and therefore allow at most three primary buttons. Motion, rotary, lever and selector profiles also reserve the direction pad when applicable and cannot combine with a separate joystick map.
 
 The Fuwatcho Uncho sound detector drives active-high F15, sampled by firmware at `0x03fa4a`; it does not use the dedicated microphone ADC. Matched minigame replays counted eight calls while the simulated microphone was held, versus zero with silence. Its ordinary buttons are active-low B5 (Confirm) and B6 (Cancel). The lever uses active-low B3 for left/large flush and B4 for right/small flush. Replays confirm Right advances through the minigame list and Left returns to the previous entry. The 35° visual lever travel comes from the user's device description.
+
+## Removable cards
+
+`cardSlot` declares external SPI flash wiring and a UI label, for example:
+
+```json
+"cardSlot": {
+  "name": "TamaSma Card",
+  "chipSelect": { "port": "C", "bit": 12, "activeLow": true }
+}
+```
+
+Card binaries remain separate from profiles. Import validates the sector count, vendor/product header, header MD5, payload word checksum and package bounds. Supported capacities are powers of two from 128 KiB to 4 MiB; the local official and translated set contains 128 KiB, 1 MiB and 2 MiB images. The layout follows the [published card format](https://zenzoa.com/pocketfriends/tama-smart/data-format.html); [smartypants](https://github.com/zenzoa/smartypants) is a useful independent inspection tool.
+
+The UI offers Insert/Replace, saved-card selection and Eject only for profiles with a slot. The firmware runs its own download and pairing logic. A local library stores private writable copies under the original image SHA-256, so translations sharing a card ID remain distinct and reimporting the original does not reset pairing. Browser storage uses IndexedDB; native hosts use their application data directories. No original file is modified. The inserted card is also included in exported session saves.

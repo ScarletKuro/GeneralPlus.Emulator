@@ -96,10 +96,12 @@ public sealed partial class Gpl951xx
     {
         _memory[address + 1] = value;
         UpdateMotionBus(address);
+        UpdateSpi0Selection();
     }
 
     private void WriteGpioControl(uint address, ushort old, ushort value)
     {
         UpdateMotionBus(address);
+        UpdateSpi0Selection();
     }
 }

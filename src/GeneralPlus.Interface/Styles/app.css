@@ -810,3 +810,10 @@
 .spring-lever::before { content: ''; position: absolute; width: 28px; height: 28px; border-radius: 50%; background: #64748b; left: calc(50% - 14px); top: 4px; }
 .lever-arm { position: absolute; top: 18px; left: calc(50% - 7px); width: 14px; height: 64px; border-radius: 9px; background: #5995b9; transform-origin: 50% 0; transform: rotate(var(--lever-angle, 0deg)); }
 .lever-arm > span { position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #a4d5ef; bottom: -5px; left: -5px; }
+ .card-slot { display: grid; gap: .55rem; padding: .8rem; border: 1px solid #ffffff20; border-radius: 16px; margin-bottom: .8rem; }
+ .card-slot-heading { display: flex; flex-wrap: wrap; gap: .3rem .8rem; align-items: baseline; }
+ .card-slot-heading span { font-size: .8rem; overflow-wrap: anywhere; color: #a9bad4; }
+ .card-slot-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+ .card-slot-actions select { flex: 1 1 180px; min-width: 0; max-width: 100%; min-height: 44px; border-radius: 10px; padding: .5rem; color: inherit; background: #182332; border: 1px solid #ffffff30; }
+ .card-slot-hint, .card-slot-error { margin: 0; font-size: .75rem; color: #91a5c1; }
+ .card-slot-error { color: #ffb1b1; }

@@ -179,6 +179,8 @@ internal static partial class InputConfigurationTests
         DialMouse("OnMouseMove", dialX - 30, dialY);
         Expect(turned == 12, "Releasing the handle ends the gesture.");
         SelectBoard("Tamagotchi Smart");
+        var cardMenu = (ToolStripMenuItem)window.GetType().GetField("_cardMenu", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(window)!;
+        Expect(cardMenu.Visible && cardMenu.Text == "TamaSma Card", "Selecting a card-capable board exposes its card slot menu.");
         var shake = (Control)window.GetType().GetField("_shakeButton", BindingFlags.NonPublic | BindingFlags.Instance)!
             .GetValue(window)!;
         Expect(shake.Visible && shake.Text == "Shake · T", "Movement has a visible hold control and a configurable key.");

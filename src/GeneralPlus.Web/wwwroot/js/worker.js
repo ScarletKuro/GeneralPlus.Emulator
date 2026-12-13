@@ -96,6 +96,9 @@ async function answer({ id, method, data }) {
             case 'exportSave':
                 result = await callbacks.ExportSave();
                 break;
+            case 'card':
+                result = await callbacks.Card(data);
+                break;
             default:
                 throw new Error(`Unknown request ${method}.`);
         }

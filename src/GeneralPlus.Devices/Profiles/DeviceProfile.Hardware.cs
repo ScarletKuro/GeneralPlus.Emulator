@@ -15,6 +15,7 @@ public sealed partial class DeviceProfile
     public bool HasSameHardware(DeviceProfile other)
     {
         return Display == other.Display && Flash == other.Flash && Motion == other.Motion
+            && CardSlot?.ChipSelect == other.CardSlot?.ChipSelect
             && PortDefaults.Count == other.PortDefaults.Count
             && PortDefaults.All(pair => other.PortDefaults.TryGetValue(pair.Key, out ushort value) && value == pair.Value);
     }

@@ -9,6 +9,7 @@ internal sealed class SessionArchive : IDisposable
     private readonly BinaryWriter? _writer;
 
     public bool Finished => _stream.Position == _stream.Length;
+    public bool Reading => _reader is not null;
 
     public SessionArchive()
     {

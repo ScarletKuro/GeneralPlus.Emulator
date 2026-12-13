@@ -205,6 +205,10 @@ public sealed partial class Gpl951xx
         Bus.Reset();
         _memory[0x7817] = PllSelectionResetValue;
         ResetMotionBus();
+        _spi0Receive.Clear();
+        _spi0Command = false;
+        _spi0Selected = false;
+        RemovableFlash?.Reset();
         Video.Reset();
         Array.Fill(Pixels, 0xff000000u);
         Array.Clear(_timerPhases);

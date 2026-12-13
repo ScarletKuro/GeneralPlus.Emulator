@@ -16,7 +16,7 @@ public sealed partial class Gpl951xx
     public const int CheckpointHeaderSize = 44;
 
     /// <summary>Largest checkpoint file, header included, that a restore accepts.</summary>
-    public const int MaximumCheckpointSize = 2 * 1024 * 1024;
+    public const int MaximumCheckpointSize = 8 * 1024 * 1024;
 
     private const uint CheckpointVersion = 8;
 
@@ -40,6 +40,10 @@ public sealed partial class Gpl951xx
         {
             payload.U16(CapacitiveTouchMask);
         }
+        if (RemovableFlash is not null)
+        {
+            ArchiveRemovableFlash(payload);
+        }
         return payload.ToArray();
     }
 
@@ -51,7 +55,7 @@ public sealed partial class Gpl951xx
     {
         SynchronizePeripherals();
         using var payload = new SessionArchive();
-        uint version = CheckpointVersion;
+        uint version = RemovableFlash is null ? CheckpointVersion : 9;
         ArchiveState(payload, version);
         ArchiveMicrophoneConversions(payload);
         byte[] state = payload.ToArray();
@@ -94,7 +98,7 @@ public sealed partial class Gpl951xx
     private bool RestoreCheckpoint(ReadOnlySpan<byte> file, out string? error)
     {
         using var backupArchive = new SessionArchive();
-        uint backupVersion = CheckpointVersion;
+        uint backupVersion = RemovableFlash is null ? CheckpointVersion : 9;
         ArchiveState(backupArchive, backupVersion);
         ArchiveMicrophoneConversions(backupArchive);
         byte[] backup = backupArchive.ToArray();
@@ -112,7 +116,7 @@ public sealed partial class Gpl951xx
             }
 
             uint version = BinaryPrimitives.ReadUInt32LittleEndian(file[8..]);
-            if (version is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8))
+            if (version is < 1 or > 9)
             {
                 throw new InvalidDataException("Session version is incompatible.");
             }
@@ -335,6 +339,14 @@ public sealed partial class Gpl951xx
         else
         {
             _lcd?.ResetBus();
+        }
+        if (version >= 9)
+        {
+            ArchiveRemovableFlash(archive);
+        }
+        else if (archive.Reading)
+        {
+            EjectRemovableFlash();
         }
     }
 }

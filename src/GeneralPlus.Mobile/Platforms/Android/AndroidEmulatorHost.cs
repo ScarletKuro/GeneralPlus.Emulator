@@ -283,6 +283,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         }
         try
         {
+            Cards.SaveAsync(_session.Machine).GetAwaiter().GetResult();
             _session.Save();
             _framesSinceSave = 0;
             _events?.OnStatus($"Saved at {DateTime.Now:T} ({_session.LastSaveMilliseconds:F0} ms).");

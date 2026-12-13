@@ -19,7 +19,7 @@ namespace GeneralPlus.Web.Emulation;
 /// The page's main thread only shows the interface, so a heavy frame delays
 /// neither its input events nor its rendering.
 /// </remarks>
-internal sealed class WorkerEmulator
+internal sealed partial class WorkerEmulator
 {
     // As the desktop: save every 30 emulated seconds.
     private const int FramesPerSave = 900;
@@ -204,15 +204,17 @@ internal sealed class WorkerEmulator
     /// <summary>Save the open game to IndexedDB; returns the container, or null without a game or when saving failed.</summary>
     public async Task<byte[]?> SaveAsync()
     {
-        if (_session is null)
+        BrowserSession? session = _session;
+        if (session is null)
         {
             return null;
         }
         try
         {
-            byte[] container = await _session.SaveAsync();
+            await _cards.SaveAsync(session.Machine);
+            byte[] container = await session.SaveAsync();
             _framesSinceSave = 0;
-            WorkerBridge.PostStatus($"Saved at {DateTime.Now:T} ({_session.LastSaveMilliseconds:F0} ms).");
+            WorkerBridge.PostStatus($"Saved at {DateTime.Now:T} ({session.LastSaveMilliseconds:F0} ms).");
             return container;
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or JSException)
