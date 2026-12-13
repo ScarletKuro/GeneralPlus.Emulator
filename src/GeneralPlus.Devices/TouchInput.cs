@@ -4,9 +4,22 @@ using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Devices;
 
-/// <summary>Preserves single-contact transitions when several pointer events arrive between frames.</summary>
+/// <summary>
+/// Preserves single-contact transitions when several pointer events arrive between
+/// frames: each region is held for <see cref="Dwell"/> so the controller's scan and
+/// the firmware's debounce can see it.
+/// </summary>
 public sealed class TouchInput(TouchScreenProfile profile)
 {
+    /// <summary>How long each queued region is presented.</summary>
+    public const ulong Dwell = Gpl951xx.FrameCycles * 6;
+
+    // One gesture: a swipe across all three other regions, then the lift.
+    // Faster input than the dwell allows drops its oldest changes instead of
+    // building a backlog that keeps touching after the player has stopped; the
+    // newest change always decides where the contact ends.
+    private const int MaximumPending = 4;
+
     private readonly Queue<int> _pending = new();
     private int _requested;
     private ulong _next;
@@ -20,6 +33,10 @@ public sealed class TouchInput(TouchScreenProfile profile)
         }
         _requested = region;
         _pending.Enqueue(region);
+        while (_pending.Count > MaximumPending)
+        {
+            _pending.Dequeue();
+        }
         Sample(machine, machine.Cycles);
     }
 
@@ -30,7 +47,7 @@ public sealed class TouchInput(TouchScreenProfile profile)
         {
             int region = _pending.Dequeue();
             machine.CapacitiveTouchMask = region == 0 ? (ushort)0 : (ushort)(1 << profile.Channels[region - 1]);
-            _next = cycles + Gpl951xx.FrameCycles * 6;
+            _next = cycles + Dwell;
         }
     }
 

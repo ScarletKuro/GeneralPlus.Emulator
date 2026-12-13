@@ -144,7 +144,7 @@ public sealed class EmulatorClientTests
     }
 
     [Fact]
-    public async Task MovementSensorsStartWhenAvailableAndManualHoldSurvivesSensorToggling()
+    public async Task MovementSensorsStartOnlyWhenTurnedOnAndManualHoldSurvivesSensorToggling()
     {
         var catalog = DeviceProfileCatalog.Load([("movement.json", """
             {"id":"movement-board","name":"Movement board","isDefault":true,
@@ -154,8 +154,11 @@ public sealed class EmulatorClientTests
         _host.DeviceMotionResult = DeviceMotionStatus.Enabled;
         var client = new EmulatorClient(_host);
         await client.OpenAsync([1, 2, 3], catalog);
+        Assert.Equal(DeviceMotionStatus.Unavailable, client.DeviceMotion);
+        Assert.Equal([(false, false)], _host.DeviceMotionChanges);
+        await client.ToggleDeviceMotionAsync();
         Assert.Equal(DeviceMotionStatus.Enabled, client.DeviceMotion);
-        Assert.Equal([(false, false), (true, false)], _host.DeviceMotionChanges);
+        Assert.Equal((true, true), _host.DeviceMotionChanges[^1]);
         client.OnKey("KeyR", true, false);
         client.SetInput(9, true);
         client.OnKey("KeyR", false, false);

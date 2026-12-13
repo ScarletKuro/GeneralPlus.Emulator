@@ -24,10 +24,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Compilation unit tests failed.' }
     & dotnet test --project tests/GeneralPlus.Interface.Tests/GeneralPlus.Interface.Tests.csproj --configuration Release --no-build --artifacts-path $artifacts --report-trx --results-directory (Join-Path $artifacts 'interface-tests')
     if ($LASTEXITCODE -ne 0) { throw 'Interface tests failed.' }
-    # The interface's own scripts (pointer handling), under Node.js's test runner.
-    $scriptTests = @(Get-ChildItem tests/GeneralPlus.Interface.Tests -Filter '*.test.mjs' | ForEach-Object FullName)
+    # The frontends' own scripts (pointer handling, device motion), under Node.js's test runner.
+    $scriptTests = @(Get-ChildItem tests -Recurse -Filter '*.test.mjs' |
+        Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' } | ForEach-Object FullName)
     & node --test @scriptTests
-    if ($LASTEXITCODE -ne 0) { throw 'Interface script tests failed.' }
+    if ($LASTEXITCODE -ne 0) { throw 'Script tests failed.' }
     & dotnet test --project tests/GeneralPlus.Diagnostics.Tests/GeneralPlus.Diagnostics.Tests.csproj --configuration Release --no-build --artifacts-path $artifacts --report-trx --results-directory (Join-Path $artifacts 'diagnostics-tests')
     if ($LASTEXITCODE -ne 0) { throw 'Diagnostics and tool tests failed.' }
     & dotnet (Join-Path $artifacts 'bin/GeneralPlus.Tests/release/GeneralPlus.Tests.dll')

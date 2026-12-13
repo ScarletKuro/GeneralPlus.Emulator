@@ -63,13 +63,13 @@ public sealed class EmulatorClient : IEmulatorEvents
     /// <summary>Opens a game; its controls come from <paramref name="catalog"/>, as the host resolves them.</summary>
     public async Task OpenAsync(byte[] rom, DeviceProfileCatalog catalog)
     {
+        // Sensors stay off until the player turns them on: carrying or holding the
+        // device would otherwise count as movement, and they cost battery.
         DeviceMotion = await _host.SetDeviceMotionEnabledAsync(false);
         ReleaseInputs();
         Error = null;
         string status = await _host.OpenGameAsync(rom);
         Controls = catalog.Resolve(rom, "auto");
-        DeviceMotion = Controls.HasMotionContact
-            ? await _host.SetDeviceMotionEnabledAsync(true) : DeviceMotionStatus.Unavailable;
         Stats = default;
         Status = status;
         Changed?.Invoke();

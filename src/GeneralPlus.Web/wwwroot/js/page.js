@@ -7,7 +7,7 @@
 // is GeneralPlus.Interface's interface.js.
 
 const SampleRate = 48000;
-import { DeviceMotionSource } from '../_content/GeneralPlus.Interface/js/device-motion.js';
+import { DeviceMotionSource } from './device-motion.js';
 let motionPaused = false;
 const deviceMotion = new DeviceMotionSource(activity => {
     worker?.postMessage({ type: 'motionActivity', activity: motionPaused ? 0 : activity });

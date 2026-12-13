@@ -47,7 +47,7 @@ public interface IEmulatorHost
     /// <summary>Presses or releases an input (a <c>HandheldControls</c> slot, 0 to 7).</summary>
     void SetInput(int input, bool down);
 
-    /// <summary>Set the single screen contact: zero releases, 1–4 select quadrants A–D.</summary>
+    /// <summary>Set the single screen contact: zero releases; 1–4 select the upper-left, upper-right, lower-left and lower-right quadrants.</summary>
     void SetTouchRegion(int region);
 
     /// <summary>Enable physical movement sensors, optionally requesting browser permission after a user gesture.</summary>

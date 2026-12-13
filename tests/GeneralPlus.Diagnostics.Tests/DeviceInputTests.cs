@@ -296,4 +296,60 @@ public sealed class DeviceInputTests
         Assert.Equal(1, inputs.Sword.Sword);
         Assert.Throws<ArgumentException>(() => inputs.Apply(new InputCommand("sword.select", 2)));
     }
+
+    [Fact]
+    public void FastTappingDoesNotKeepTouchingAfterThePlayerStops()
+    {
+        var machine = TestMachine.Create("tamagotchi-smart");
+        var inputs = new DeviceInputs(machine, TestMachine.Controls("tamagotchi-smart"));
+        // Ten taps a second for ten seconds, faster than the 200 ms dwell.
+        for (int frame = 0; frame < 300; frame++)
+        {
+            if (frame % 3 == 0)
+            {
+                inputs.SetTouchRegion(1);
+            }
+            else if (frame % 3 == 1)
+            {
+                inputs.SetTouchRegion(0);
+            }
+            machine.RunFrame();
+        }
+        int lastChange = 0;
+        ushort previous = machine.CapacitiveTouchMask;
+        for (int frame = 1; frame <= 30 * 60; frame++)
+        {
+            machine.RunFrame();
+            if (machine.CapacitiveTouchMask != previous)
+            {
+                previous = machine.CapacitiveTouchMask;
+                lastChange = frame;
+            }
+        }
+
+        // At most one gesture is still pending: four dwells, about 0.8 s.
+        Assert.True(lastChange <= 24, $"touch kept changing for {lastChange} frames after the last tap");
+        Assert.Equal(0, machine.CapacitiveTouchMask);
+    }
+
+    [Fact]
+    public void SwipeAcrossThreeRegionsReachesTheFirmwareInOrder()
+    {
+        var machine = TestMachine.Create("tamagotchi-smart");
+        var inputs = new DeviceInputs(machine, TestMachine.Controls("tamagotchi-smart"));
+        ulong start = machine.Cycles;
+        // Upper left, upper right, lower right, lift: all before the first dwell ends.
+        inputs.SetTouchRegion(1);
+        inputs.SetTouchRegion(2);
+        inputs.SetTouchRegion(4);
+        inputs.SetTouchRegion(0);
+        var seen = new List<int> { machine.CapacitiveTouchMask };
+        for (ulong step = 1; step <= 3; step++)
+        {
+            inputs.Touch!.Sample(machine, start + TouchInput.Dwell * step);
+            seen.Add(machine.CapacitiveTouchMask);
+        }
+
+        Assert.Equal([1 << 10, 1 << 9, 1 << 8, 0], seen);
+    }
 }
