@@ -176,6 +176,22 @@ internal sealed class WorkerEmulator
         }
     }
 
+    public void SetTouchRegion(int region)
+    {
+        if (_session?.Controls.HasTouchScreen == true && region is >= 0 and <= 4)
+        {
+            _session.Inputs.SetTouchRegion(region);
+        }
+    }
+
+    public void SetMotionActivity(int activity)
+    {
+        if (_session?.Controls.HasMotionContact == true && activity is >= 0 and <= 1000)
+        {
+            _session.Inputs.SetMotionActivity(activity);
+        }
+    }
+
     public void TurnRotary(int steps, int transitionsPerSecond)
     {
         if (_session?.Controls.HasRotary == true)

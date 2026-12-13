@@ -24,6 +24,8 @@ Sources, in the order this project trusts them: the GPL95101UA datasheet and `GP
 | DAC and FIFOs | MAME | Traces hash audio | — |
 | RTC | Firmware behaviour, MAME | Persistence, resume and activity tests | — |
 | SPI flash and controller | MAME, flash datasheets | Save and persistence tests | SPI clock selection (`P_PLL_Sel` bits 13-9) and exact transfer timing are not modelled |
+| Capacitive touch controller | Register names and firmware conversion/IRQ handlers | Four selected channels, latched count, FIFO pop and IRQ; both Smart dumps reach setup | Synthetic counts (100 idle, 110 touched) and divider-based conversion period; analog calibration and exact timing unmeasured |
+| External SPI0 | Register map and firmware polling | Unattached bus clocks pulled-high words into a bounded receive FIFO | No attached cartridge/card model or measured transfer timing |
 | ADC | MAME register descriptions, firmware arithmetic | Battery measurement checks | Bounded electrical model at 3 V; no discharge |
 | DMA | MAME | Hardware tests | Transfer duration is not modelled (completes at once) |
 | Watchdog | — | — | Not modelled; `P_WatchDog_Clear` writes have no effect |

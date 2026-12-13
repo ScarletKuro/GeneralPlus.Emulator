@@ -67,4 +67,9 @@ public sealed partial class DeviceProfile
     public SelectorProfile? Selector { get; init; }
     /// <summary>Optional spring-return lever, controlled by left/right directions.</summary>
     public LeverProfile? Lever { get; init; }
+    /// <summary>Optional independent movement-switch contacts.</summary>
+    public MotionContactProfile? MotionContact { get; init; }
+
+    /// <summary>Optional four-region capacitive screen.</summary>
+    public TouchScreenProfile? TouchScreen { get; init; }
 }

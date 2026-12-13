@@ -31,6 +31,8 @@ public sealed partial class Gpl951xx : IRegisterClock
         MapDmaRegisters(map);
         MapSoundRegisters(map);
         MapSystemRegisters(map);
+        MapSpi0Registers(map);
+        MapTouchRegisters(map);
     }
 
     private static RegisterTiming TimingOf(uint address)
@@ -63,6 +65,7 @@ public sealed partial class Gpl951xx : IRegisterClock
             table[address - 0x7000] = !IsTimerCounter(address)
                 && address != 0x70e0 // random number generator advances on read
                 && address != 0x79b4 // microphone data read consumes a sample
+                && address is not (0x7944 or 0x7ac9) // receive FIFO reads consume data
                 && address is not (0x78f2 or 0x78fa) // DAC FIFO counts fall at overflows that are no edges
                 && address is not (>= 0x7b40 and <= 0x7b48) // SPI controller
                 && address is not (>= 0x7b80 and <= 0x7fff); // sound processor
@@ -273,6 +276,10 @@ public sealed partial class Gpl951xx : IRegisterClock
     private ushort ReadTimebaseInterruptStatus(uint address)
     {
         ushort value = (ushort)((_memory[0x79b3] >> 15) & 1);
+        if (_memory[0x7ac5] != 0)
+        {
+            value |= 0x80;
+        }
         for (int timer = 0; timer < 3; timer++)
         {
             if ((_memory[0x78b0 + timer] & 0x8000) != 0)

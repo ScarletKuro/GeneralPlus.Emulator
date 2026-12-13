@@ -352,7 +352,7 @@ public sealed partial class Gpl951xx
 
         // CPU input lines 1-3 and 5-8 (IRQ0-2 and IRQ4-7); line 4 is not driven here.
         uint asserted = Line(8, timebase0 || timebase1)
-            | Line(7, timebase2)
+            | Line(7, timebase2 || (_memory[0x7ac5] != 0 && (_memory[0x7ac0] & 0x400) != 0))
             | Line(2, (_memory[0x79b3] & 0xc000) == 0xc000)
             | Line(3, (_memory[0x78a0] & _memory[0x78a6] & 3) != 0)
             | Line(5, timerPending)

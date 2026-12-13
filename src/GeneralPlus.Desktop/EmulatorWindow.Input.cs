@@ -43,12 +43,14 @@ internal sealed partial class EmulatorWindow
         lock (_emulation.Gate)
         {
             _fingerPad.CancelGesture();
+            _display.CancelTouch();
             _rotaryDial.CancelGesture();
             _leverDial.CancelGesture();
             _heldKeyActions.Clear();
             Array.Clear(_inputSources);
             Array.Clear(_directionSources);
             _microphoneSources = 0;
+            _motionSources = 0;
             if (_session is not null)
             {
                 _deviceInputs?.Release();
@@ -131,7 +133,8 @@ internal sealed partial class EmulatorWindow
         return (action == "finger.contact" && _controls.HasFinger)
             || (action.StartsWith("direction.", StringComparison.Ordinal) && _controls.HasDirections)
             || (action == "sword.hold" && _controls.HasSword)
-            || (action == "microphone" && _controls.HasMicrophone);
+            || (action == "microphone" && _controls.HasMicrophone)
+            || (action == "motion.hold" && _controls.HasMotionContact);
     }
 
     private void ApplyHeldAction(string action, bool down)
@@ -143,6 +146,10 @@ internal sealed partial class EmulatorWindow
         else if (action is "finger.contact" or "sword.hold")
         {
             SetInput(3, 1, down);
+        }
+        else if (action == "motion.hold")
+        {
+            SetMotionHold(1, down);
         }
         else if (action == "microphone")
         {

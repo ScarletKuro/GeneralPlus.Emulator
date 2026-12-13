@@ -21,6 +21,10 @@ public sealed class MainActivity : MauiAppCompatActivity
     public override void OnWindowFocusChanged(bool hasFocus)
     {
         base.OnWindowFocusChanged(hasFocus);
+        if (Microsoft.Maui.IPlatformApplication.Current?.Services.GetService<GeneralPlus.Interface.IEmulatorHost>() is AndroidEmulatorHost host)
+        {
+            host.SetMotionForeground(hasFocus);
+        }
         if (hasFocus)
         {
             // Dialogs such as the file picker bring the system bars back.

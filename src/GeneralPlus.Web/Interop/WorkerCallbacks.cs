@@ -66,6 +66,18 @@ internal static partial class WorkerCallbacks
     }
 
     [JSExport]
+    public static void SetTouchRegion(int region)
+    {
+        _emulator?.SetTouchRegion(region);
+    }
+
+    [JSExport]
+    public static void SetMotionActivity(int activity)
+    {
+        _emulator?.SetMotionActivity(activity);
+    }
+
+    [JSExport]
     public static void TurnRotary(int steps, int transitionsPerSecond)
     {
         _emulator?.TurnRotary(steps, transitionsPerSecond);

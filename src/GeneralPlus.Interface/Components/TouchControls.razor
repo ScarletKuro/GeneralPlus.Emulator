@@ -2,6 +2,18 @@
 @using GeneralPlus.Devices
 
 <section class="touch-controls @(Controls.HasDirections ? "" : "buttons-only")" aria-label="Game controls">
+    @if (Controls.HasMotionContact)
+    {
+        <div class="movement-controls" role="group" aria-label="Device movement">
+            <button type="button" class="game-button movement-shake" data-input="@KeyboardMap.MotionHold"
+                    data-key="KeyR" aria-label="Hold to shake" title="Hold to shake (R key)">
+                <span aria-hidden="true">↔</span><span>Shake</span><kbd>R</kbd>
+            </button>
+            <button type="button" class="movement-sensor" aria-pressed="@(MotionStatus == DeviceMotionStatus.Enabled ? "true" : "false")"
+                    @onclick="ToggleDeviceMotion">@(MotionStatus == DeviceMotionStatus.Enabled ? "Device motion on" : "Use device motion")</button>
+            <span class="movement-help">@(MotionStatus == DeviceMotionStatus.Enabled ? "Move your device, or hold Shake." : "Hold Shake or R. Enable device motion to use sensors.")</span>
+        </div>
+    }
     @if (Controls.HasLever)
     {
         <div class="lever-controls" role="group" aria-label="Flush lever">
@@ -97,4 +109,7 @@
 @code {
     [Parameter, EditorRequired]
     public HandheldControls Controls { get; set; } = null!;
+
+    [Parameter] public DeviceMotionStatus MotionStatus { get; set; }
+    [Parameter] public EventCallback ToggleDeviceMotion { get; set; }
 }

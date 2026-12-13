@@ -5,8 +5,8 @@ Updated: 2026-12-13. This backlog lists missing profiles, unverified controls an
 | State | Sets | Meaning |
 | --- | ---: | --- |
 | Draft profile only | 5 | Three opt-in profiles, excluded from application builds |
-| No profile | 15 | Controls or board configuration still need investigation |
-| Shipped profile with input gaps | 6 | Five profiles with specific missing or experimental controls |
+| No profile | 13 | Controls or board configuration still need investigation |
+| Shipped profile with input gaps | 8 | Six profiles with specific missing or experimental controls |
 
 Counts refer to MAME ROM sets, including revisions of the same game.
 
@@ -42,7 +42,6 @@ None of these exact dumps was available locally during this audit. Parent/clone 
 | Punirunes Punitomo Tsuushin | `punifrnd` | Finger controls plus the link feature noted in MAME. |
 | Punirunes Punistarz | `punistar` | Device instructions and firmware input handlers; MAME has only a debug map. |
 | Pixel Stars Dreamhouse | `pixlstar` | Button wiring and display/board configuration; debug input map only. |
-| Tamagotchi Smart | `tamasmrt`, `tamasmrta` | Identify all physical inputs and accessory interfaces from instructions/firmware; debug map only. |
 | Terriermon | `teriermn` | Establish the exact retail device, physical controls and firmware handlers. The database title alone is insufficient. |
 | Pocket Room: Sanrio Characters | `pockrmsr` | Physical controls and accessory requirements; debug map only. |
 | Kiratto Pri-Chan Design Palette | `dsgnpal` | Verify MAME's six B0–B5 buttons, ADC5 and `ROT270` presentation. The current profile schema permits only four primary buttons. |
@@ -61,6 +60,7 @@ These entries have specific missing or experimental controls. Platform limitatio
 | `sumikko-dx` | `smkguras`, `smkgurasa` | Actual device is Water DX. Tilt, shake and upside-down controls are missing. |
 | `sumikko-catch` | `smkcatch` | Desktop stick identity/movement remains experimental; other frontends lack it. |
 | `mocchifuwa-pet` | `segapet3` | New partial profile: three face inputs; ear controls missing. Boot/setup checked, gameplay remains unverified. |
+| `tamagotchi-smart` | `tamasmrt`, `tamasmrta` | Device linking and TamaSma Card loading are missing. Touch, Home, simulated microphone and movement inputs are available. |
 
 ## Local firmware checks
 

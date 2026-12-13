@@ -36,6 +36,16 @@ internal sealed partial class EmulatorWindow
         _fingerPanel.Controls.Add(_leverDial);
         _fingerPanel.Controls.Add(_fingerHelp);
         _rotaryDial.Turned += TurnRotary;
+        _display.TouchRegionChanged += region =>
+        {
+            lock (_emulation.Gate)
+            {
+                if (_controls.HasTouchScreen)
+                {
+                    _deviceInputs?.SetTouchRegion(region);
+                }
+            }
+        };
         _leverDial.DirectionChanged += direction =>
         {
             SetDirection(0, 2, direction < 0);
@@ -146,6 +156,7 @@ internal sealed partial class EmulatorWindow
             byte[] game = _session is not null && File.Exists(_options.GamePath)
                 ? File.ReadAllBytes(_options.GamePath) : [];
             _controls = _profiles.Resolve(game, _options.Controls);
+            _display.TouchEnabled = _controls.HasTouchScreen;
             if (_session is not null)
             {
                 _controls.ConfigureHardware(Machine);

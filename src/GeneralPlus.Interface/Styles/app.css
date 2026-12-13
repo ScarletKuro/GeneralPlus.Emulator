@@ -243,6 +243,7 @@
         image-rendering: pixelated;
     }
 
+    .screen canvas[data-touchscreen] { touch-action: none; cursor: pointer; }
     .is-idle .screen canvas {
         @apply invisible;
     }
@@ -328,6 +329,13 @@
     .touch-controls.buttons-only {
         @apply justify-center;
     }
+
+    .movement-controls { display:grid; gap:5px; width:160px; flex-shrink:0; text-align:center; }
+    .movement-shake { display:flex; align-items:center; justify-content:center; gap:9px; min-height:54px; width:100%; border-radius:18px; }
+    .movement-shake > span:first-child { font-size:26px; }
+    .movement-sensor { border:1px solid var(--edge); border-radius:12px; padding:7px; min-height:44px; font-size:12px; }
+    .movement-sensor[aria-pressed=true] { color:#a1e2b9; border-color:#438369; }
+    .movement-help { font-size:11px; line-height:1.35; color:var(--muted); }
 
     .direction-pad {
         @apply grid shrink-0;

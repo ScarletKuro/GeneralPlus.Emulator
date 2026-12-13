@@ -30,6 +30,10 @@ public sealed partial class Gpl951xx
         payload.Values(Buttons);
         payload.Values(_inputDefaults);
         payload.I16(MicrophoneSample);
+        if (CapacitiveTouchMask != 0)
+        {
+            payload.U16(CapacitiveTouchMask);
+        }
         return payload.ToArray();
     }
 

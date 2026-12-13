@@ -7,6 +7,11 @@
 // is GeneralPlus.Interface's interface.js.
 
 const SampleRate = 48000;
+import { DeviceMotionSource } from '../_content/GeneralPlus.Interface/js/device-motion.js';
+let motionPaused = false;
+const deviceMotion = new DeviceMotionSource(activity => {
+    worker?.postMessage({ type: 'motionActivity', activity: motionPaused ? 0 : activity });
+});
 let callbacks = null;
 let worker = null;
 let audio = null;
@@ -140,12 +145,27 @@ export function setInput(input, down) {
     worker.postMessage({ type: 'input', input, down });
 }
 
+export function setTouchRegion(region) {
+    worker.postMessage({ type: 'touch', region });
+}
+
 export function turnRotary(steps, transitionsPerSecond) {
     worker.postMessage({ type: 'rotary', steps, transitionsPerSecond });
 }
 
 export function setPaused(paused) {
+    motionPaused = paused;
+    deviceMotion.reset();
+    if (paused) worker.postMessage({ type: 'motionActivity', activity: 0 });
     worker.postMessage({ type: 'pause', paused });
+}
+
+export async function setDeviceMotionEnabled(enabled, requestPermission) {
+    if (!enabled) {
+        deviceMotion.stop();
+        return 0;
+    }
+    return await deviceMotion.enable(requestPermission);
 }
 
 export function setMuted(muted) {

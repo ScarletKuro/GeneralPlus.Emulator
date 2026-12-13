@@ -162,7 +162,20 @@ public sealed partial class DeviceProfile
                 throw new InvalidDataException("Invalid lever travel, labels or competing directions.");
             }
         }
-        if (new[] { Lever is not null, Finger is not null, Sword is not null,
+        if (MotionContact is { } contact)
+        {
+            ValidateSignals(contact.Signals);
+            if (contact.Signals.Any(signal => signal.Type != "gpio") || contact.PulsesPerSecond is < 1 or > 30)
+            {
+                throw new InvalidDataException("Invalid movement contacts or pulse rate.");
+            }
+        }
+        if (TouchScreen is { } touch && (touch.Channels is null || touch.Channels.Length != 4
+            || touch.Channels.Any(channel => channel is < 0 or > 15) || touch.Channels.Distinct().Count() != 4))
+        {
+            throw new InvalidDataException("A touch screen needs four distinct capacitive channels.");
+        }
+        if (new[] { TouchScreen is not null, Lever is not null, Finger is not null, Sword is not null,
             Motion is not null, Rotary is not null, Selector is not null }.Count(value => value) > 1)
         {
             throw new InvalidDataException("This frontend supports one accessory controller per profile.");
@@ -174,6 +187,10 @@ public sealed partial class DeviceProfile
         var pins = new HashSet<string>(StringComparer.Ordinal);
         IEnumerable<InputSignal> allSignals = Buttons.Values.SelectMany(signals => signals)
             .Concat(Directions.Values.SelectMany(signals => signals));
+        if (MotionContact is not null)
+        {
+            allSignals = allSignals.Concat(MotionContact.Signals);
+        }
         if (Microphone is not null)
         {
             allSignals = allSignals.Concat(Microphone.Signals);

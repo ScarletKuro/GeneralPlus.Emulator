@@ -32,6 +32,15 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
 
     public List<(int Steps, int Speed)> RotaryTurns { get; } = [];
 
+    public List<(bool Enabled, bool RequestPermission)> DeviceMotionChanges { get; } = [];
+    public DeviceMotionStatus DeviceMotionResult { get; set; }
+
+    public Task<DeviceMotionStatus> SetDeviceMotionEnabledAsync(bool enabled, bool requestPermission = false)
+    {
+        DeviceMotionChanges.Add((enabled, requestPermission));
+        return Task.FromResult(enabled ? DeviceMotionResult : DeviceMotionStatus.Unavailable);
+    }
+
     public List<bool> Paused { get; } = [];
 
     public List<bool> Muted { get; } = [];
@@ -72,6 +81,13 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
     {
         Inputs.Add((input, down));
     }
+
+    public void SetTouchRegion(int region)
+    {
+        TouchRegions.Add(region);
+    }
+
+    public List<int> TouchRegions { get; } = [];
 
     public void TurnRotary(int steps, int transitionsPerSecond)
     {

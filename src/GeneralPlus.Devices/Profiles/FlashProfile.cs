@@ -9,8 +9,7 @@ public sealed record FlashProfile
 {
     /// <summary>JEDEC manufacturer ID byte; defaults to 0xC2.</summary>
     /// <remarks>
-    /// The value 0xC8 also enables that vendor's writable status and
-    /// configuration registers.
+    /// The value 0xC8 also enables that vendor's configuration-read command.
     /// </remarks>
     public byte ManufacturerId { get; init; } = 0xc2;
     /// <summary>JEDEC memory-type byte; defaults to 0x20.</summary>

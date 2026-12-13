@@ -123,6 +123,53 @@ public sealed class EmulatorClientTests
         Assert.Equal([(8, true), (8, false), (8, true), (8, false)], _host.Inputs);
     }
 
+    [Fact]
+    public async Task ScreenContactIsValidatedAndReleasedBeforeOpeningAnotherGame()
+    {
+        var catalog = DeviceProfileCatalog.Load([("screen.json", """
+            {"id":"screen-board","name":"Screen board","isDefault":true,
+             "buttons":{"B":[{"port":"B","bit":2,"activeLow":true}]},
+             "touchScreen":{"channels":[8,9,11,10]}}
+            """)]);
+        var client = new EmulatorClient(_host);
+        client.SetTouchRegion(1);
+        Assert.Empty(_host.TouchRegions);
+        await client.OpenAsync([1, 2, 3], catalog);
+        client.SetTouchRegion(1);
+        client.SetTouchRegion(4);
+        client.SetTouchRegion(5);
+        client.SetTouchRegion(-1);
+        await client.OpenAsync([4, 5, 6], catalog);
+        Assert.Equal([1, 4, 0], _host.TouchRegions);
+    }
+
+    [Fact]
+    public async Task MovementSensorsStartWhenAvailableAndManualHoldSurvivesSensorToggling()
+    {
+        var catalog = DeviceProfileCatalog.Load([("movement.json", """
+            {"id":"movement-board","name":"Movement board","isDefault":true,
+             "buttons":{"B":[{"port":"B","bit":2,"activeLow":true}]},
+             "motionContact":{"signals":[{"port":"A","bit":0,"activeLow":true}]}}
+            """)]);
+        _host.DeviceMotionResult = DeviceMotionStatus.Enabled;
+        var client = new EmulatorClient(_host);
+        await client.OpenAsync([1, 2, 3], catalog);
+        Assert.Equal(DeviceMotionStatus.Enabled, client.DeviceMotion);
+        Assert.Equal([(false, false), (true, false)], _host.DeviceMotionChanges);
+        client.OnKey("KeyR", true, false);
+        client.SetInput(9, true);
+        client.OnKey("KeyR", false, false);
+        Assert.Equal([(9, true)], _host.Inputs);
+        await client.ToggleDeviceMotionAsync();
+        Assert.Equal(DeviceMotionStatus.Unavailable, client.DeviceMotion);
+        Assert.Equal((false, true), _host.DeviceMotionChanges[^1]);
+        client.SetInput(9, false);
+        Assert.Equal([(9, true), (9, false)], _host.Inputs);
+        await client.OpenAsync([4, 5, 6], Profiles.Catalog());
+        client.OnKey("KeyR", true, false);
+        Assert.Equal(2, _host.Inputs.Count);
+    }
+
     private async Task<EmulatorClient> OpenedAsync()
     {
         var client = new EmulatorClient(_host);

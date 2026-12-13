@@ -21,6 +21,8 @@ public sealed class DeviceInputs
     private readonly Gpl951xx _machine;
     private readonly HandheldControls _controls;
     private readonly bool[] _directions = new bool[4];
+    private int _motionActivity;
+    private bool _motionHeld;
 
     /// <summary>Connects the profile's timed input models to an already configured machine.</summary>
     public DeviceInputs(Gpl951xx machine, HandheldControls controls)
@@ -29,6 +31,8 @@ public sealed class DeviceInputs
         _controls = controls;
         Sword = controls.Definition.Sword is { } sword ? new SwordInput(sword) : null;
         Motion = controls.HasMotion ? new MotionInput() : null;
+        Movement = controls.Definition.MotionContact is { } contact ? new MotionContactInput(contact) : null;
+        Touch = controls.Definition.TouchScreen is { } touch ? new TouchInput(touch) : null;
         RotaryProfile? rotary = controls.Definition.Rotary ?? controls.Definition.Selector?.Encoder;
         Rotary = rotary is not null ? new RotaryInput(rotary) : null;
         if (controls.Definition.Selector?.Encoder is not null)
@@ -40,7 +44,35 @@ public sealed class DeviceInputs
         {
             SelectAccessory(0);
         }
-        machine.SampleInputs = Sword is not null || Motion is not null || Rotary is not null ? Sample : null;
+        machine.SampleInputs = Sword is not null || Motion is not null || Rotary is not null || Touch is not null || Movement is not null ? Sample : null;
+    }
+
+    /// <summary>Active movement-contact detector, when present.</summary>
+    public MotionContactInput? Movement { get; }
+
+    /// <summary>Measured host movement, zero to 1000.</summary>
+    public void SetMotionActivity(int activity)
+    {
+        Require(Movement is not null && activity is >= 0 and <= 1000, InputActions.MotionActivity);
+        _motionActivity = activity;
+        Movement!.SetActivity(_machine, _motionHeld ? 1000 : activity);
+        Applied?.Invoke(new InputCommand(InputActions.MotionActivity, activity));
+    }
+
+    /// <summary>Hold to move continuously; releasing retains any physical sensor movement.</summary>
+    public void SetMotionHold(bool held)
+    {
+        Require(Movement is not null, InputActions.MotionHold);
+        _motionHeld = held;
+        Movement!.SetActivity(_machine, held ? 1000 : _motionActivity);
+        Report(InputActions.MotionHold, held);
+    }
+
+    private void StopMovement()
+    {
+        _motionHeld = false;
+        _motionActivity = 0;
+        Movement?.Stop(_machine);
     }
 
     /// <summary>Active sword encoder, when present.</summary>
@@ -48,6 +80,16 @@ public sealed class DeviceInputs
 
     /// <summary>Active motion model, when present.</summary>
     public MotionInput? Motion { get; }
+    /// <summary>Active capacitive screen contact model, when present.</summary>
+    public TouchInput? Touch { get; }
+
+    /// <summary>Touch region 1–4 in screen order, or zero to release.</summary>
+    public void SetTouchRegion(int region)
+    {
+        Require(Touch is not null && region is >= 0 and <= 4, InputActions.TouchRegion);
+        Touch!.SetRegion(_machine, region);
+        Applied?.Invoke(new InputCommand(InputActions.TouchRegion, region));
+    }
 
     /// <summary>Active quadrature encoder for a crank or sliding accessory, when present.</summary>
     public RotaryInput? Rotary { get; }
@@ -230,6 +272,9 @@ public sealed class DeviceInputs
             case >= 4 and <= 7:
                 SetDirection(slot - 4, down);
                 break;
+            case 9:
+                SetMotionHold(down);
+                break;
             case 8:
                 SetMicrophone(down);
                 break;
@@ -245,6 +290,8 @@ public sealed class DeviceInputs
         Array.Clear(_directions);
         _controls.Release(_machine);
         _machine.MicrophoneSample = 0;
+        Touch?.Release(_machine);
+        StopMovement();
         Motion?.Stop();
         Sword?.Stop();
         Rotary?.Stop();
@@ -259,6 +306,8 @@ public sealed class DeviceInputs
     public void ResetHostModels()
     {
         Sword?.Reset(_machine);
+        Touch?.Release(_machine);
+        StopMovement();
         Motion?.Stop();
         Rotary?.Reset(_machine);
     }
@@ -346,6 +395,15 @@ public sealed class DeviceInputs
             case InputActions.SelectorSelect:
                 SelectAccessory(value);
                 break;
+            case InputActions.MotionActivity:
+                SetMotionActivity(value);
+                break;
+            case InputActions.MotionHold:
+                SetMotionHold(held);
+                break;
+            case InputActions.TouchRegion:
+                SetTouchRegion(value);
+                break;
             case InputActions.Release:
                 Require(value == 1, action);
                 Release();
@@ -360,6 +418,8 @@ public sealed class DeviceInputs
         Sword?.Sample(_machine, cycles);
         Motion?.Sample(_machine, cycles);
         Rotary?.Sample(_machine, cycles);
+        Movement?.Sample(_machine, cycles);
+        Touch?.Sample(_machine, cycles);
     }
 
     private void Report(string action, bool down)

@@ -45,6 +45,11 @@ public sealed class HandheldControls
 
     /// <summary>Whether the board has a microphone ADC or external sound-detector contacts.</summary>
     public bool HasMicrophone => Definition.Microphone is not null;
+    /// <summary>Whether the board has movement-switch contacts.</summary>
+    public bool HasMotionContact => Definition.MotionContact is not null;
+
+    /// <summary>Whether the display has four capacitive touch regions.</summary>
+    public bool HasTouchScreen => Definition.TouchScreen is not null;
 
     /// <summary>Wraps a profile, ordering its buttons by ordinal ID to fix their numeric slots.</summary>
     /// <param name="definition">The profile describing the board's wiring.</param>
@@ -171,6 +176,11 @@ public sealed class HandheldControls
     /// <param name="machine">The emulated SoC whose input ports are driven.</param>
     public void Release(Gpl951xx machine)
     {
+        if (Definition.MotionContact is { } contact)
+        {
+            Apply(machine, contact.Signals, false);
+        }
+        machine.CapacitiveTouchMask = 0;
         if (Definition.Microphone is { } microphone)
         {
             Apply(machine, microphone.Signals, false);

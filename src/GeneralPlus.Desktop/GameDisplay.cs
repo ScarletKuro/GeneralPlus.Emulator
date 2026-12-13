@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 
 namespace GeneralPlus.Desktop;
 
-internal sealed class GameDisplay : Control
+internal sealed partial class GameDisplay : Control
 {
     private Bitmap _image = new(128, 128, PixelFormat.Format32bppArgb);
     private int[] _pixels = new int[128 * 128];

@@ -15,12 +15,20 @@ public static class InputActions
 
     /// <summary>The finger pad's contact; held, 0 or 1.</summary>
     public const string FingerContact = "finger.contact";
+    /// <summary>Capacitive region 1–4, or zero to release.</summary>
+    public const string TouchRegion = "touch.region";
 
     /// <summary>Sound at the profile's microphone level; held, 0 or 1.</summary>
     public const string Microphone = "microphone";
 
     /// <summary>A signed 16-bit microphone sample.</summary>
     public const string MicrophoneLevel = "microphone.level";
+
+    /// <summary>Host movement intensity, zero to 1000.</summary>
+    public const string MotionActivity = "motion.activity";
+
+    /// <summary>Held continuous movement, zero or one.</summary>
+    public const string MotionHold = "motion.hold";
 
     /// <summary>A shake gesture on the motion sensor; value 1.</summary>
     public const string MotionShake = "motion.shake";
@@ -91,7 +99,7 @@ public static class InputActions
     {
         return action.StartsWith(ButtonPrefix, StringComparison.Ordinal)
             || action.StartsWith(DirectionPrefix, StringComparison.Ordinal)
-            || action is FingerContact or Microphone or SwordHold;
+            || action is FingerContact or Microphone or SwordHold or MotionHold;
     }
 
     /// <summary>Whether the action is a one-off event rather than a state, so repeating it is meaningful.</summary>

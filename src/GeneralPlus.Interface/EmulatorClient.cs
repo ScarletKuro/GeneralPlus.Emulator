@@ -10,7 +10,7 @@ namespace GeneralPlus.Interface;
 /// </summary>
 public sealed class EmulatorClient : IEmulatorEvents
 {
-    private const int InputCount = 9;
+    private const int InputCount = 10;
     private readonly IEmulatorHost _host;
     private readonly int[] _inputSources = new int[InputCount];
 
@@ -25,6 +25,19 @@ public sealed class EmulatorClient : IEmulatorEvents
 
     /// <summary>The open game's controls, resolved here as in the host; null before a game opens.</summary>
     public HandheldControls? Controls { get; private set; }
+
+    /// <summary>Whether physical movement readings are available and enabled.</summary>
+    public DeviceMotionStatus DeviceMotion { get; private set; }
+
+    /// <summary>Switch between physical movement and the always available manual control.</summary>
+    public async Task ToggleDeviceMotionAsync()
+    {
+        if (Controls?.HasMotionContact == true)
+        {
+            DeviceMotion = await _host.SetDeviceMotionEnabledAsync(DeviceMotion != DeviceMotionStatus.Enabled, true);
+            Changed?.Invoke();
+        }
+    }
 
     /// <summary>Whether emulation is paused.</summary>
     public bool Paused { get; private set; }
@@ -50,10 +63,13 @@ public sealed class EmulatorClient : IEmulatorEvents
     /// <summary>Opens a game; its controls come from <paramref name="catalog"/>, as the host resolves them.</summary>
     public async Task OpenAsync(byte[] rom, DeviceProfileCatalog catalog)
     {
+        DeviceMotion = await _host.SetDeviceMotionEnabledAsync(false);
         ReleaseInputs();
         Error = null;
         string status = await _host.OpenGameAsync(rom);
         Controls = catalog.Resolve(rom, "auto");
+        DeviceMotion = Controls.HasMotionContact
+            ? await _host.SetDeviceMotionEnabledAsync(true) : DeviceMotionStatus.Unavailable;
         Stats = default;
         Status = status;
         Changed?.Invoke();
@@ -106,7 +122,8 @@ public sealed class EmulatorClient : IEmulatorEvents
     /// </summary>
     public void SetInput(int input, bool down)
     {
-        if (Controls is null || input < 0 || input >= InputCount)
+        if (Controls is null || input < 0 || input >= InputCount
+            || input == KeyboardMap.MotionHold && !Controls.HasMotionContact)
         {
             return;
         }
@@ -116,6 +133,15 @@ public sealed class EmulatorClient : IEmulatorEvents
         if (isDown != wasDown)
         {
             _host.SetInput(input, isDown);
+        }
+    }
+
+    /// <summary>Touch one quadrant of the displayed screen, or release with zero.</summary>
+    public void SetTouchRegion(int region)
+    {
+        if (Controls?.HasTouchScreen == true && region is >= 0 and <= 4)
+        {
+            _host.SetTouchRegion(region);
         }
     }
 
@@ -192,6 +218,10 @@ public sealed class EmulatorClient : IEmulatorEvents
     /// <summary>Release every held input before another game opens.</summary>
     private void ReleaseInputs()
     {
+        if (Controls?.HasTouchScreen == true)
+        {
+            _host.SetTouchRegion(0);
+        }
         for (int input = 0; input < InputCount; input++)
         {
             if (_inputSources[input] != 0)

@@ -234,6 +234,7 @@ public sealed partial class Gpl951xx : ICpuHost
         ticks = Math.Min(ticks, TicksUntilTimerEdge());
         ticks = Math.Min(ticks, TicksUntilTimebaseEdge());
         ticks = Math.Min(ticks, Rtc.CyclesUntilFlagEdge());
+        ticks = Math.Min(ticks, TicksUntilTouchEdge());
         return Math.Max(ticks, 1);
     }
 
@@ -271,6 +272,7 @@ public sealed partial class Gpl951xx : ICpuHost
 
         AdvanceTimers(count, 0, FirstDacTimer - 1);
         AdvanceTimebases(count);
+        AdvanceTouch(previous);
         // The DAC timers advance up to each audio sample in turn: an overflow
         // that only plays the next value is no edge, so a span can hold
         // several, and each sample must mix the value current at its time.

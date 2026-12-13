@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const source = await readFile(new URL('../../src/GeneralPlus.Interface/wwwroot/js/device-motion.js', import.meta.url), 'utf8');
+const { motionActivity, DeviceMotionSource } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+
+function fixture(permission) {
+    const listeners = new Map(), timers = new Map(), sent = [];
+    let timerId = 0;
+    const env = {
+        isSecureContext: true, document: { visibilityState: 'visible' },
+        DeviceMotionEvent: permission === undefined ? {} : { requestPermission: permission },
+        addEventListener: (name, callback) => listeners.set(name, callback),
+        removeEventListener: name => listeners.delete(name),
+        setTimeout: (callback, delay) => { timers.set(++timerId, {callback, delay}); return timerId; },
+        clearTimeout: id => timers.delete(id)
+    };
+    return { env, sent, timers, source: new DeviceMotionSource(value => sent.push(value), env),
+        emit: event => listeners.get('devicemotion')?.(event) };
+}
+
+test('gyro rates use degrees per second, acceleration uses m/s² and still readings ignore noise', () => {
+    assert.equal(motionActivity(15, 1.2), 0);
+    assert.equal(motionActivity(220, 0), 1000);
+    assert.equal(motionActivity(20.125, 0), 50);
+    assert.equal(motionActivity(0, 10), 1000);
+    assert.equal(motionActivity(NaN, 0), 0);
+});
+
+test('gyro-only devices produce activity and stale samples return to still', async () => {
+    const f = fixture();
+    const ready = f.source.enable(false);
+    f.emit({ rotationRate: { alpha: 220, beta: 0, gamma: 0 } });
+    assert.equal(await ready, 2);
+    assert.equal(f.sent.at(-1), 1000);
+    const stale = [...f.timers.values()].find(timer => timer.delay === 300);
+    stale.callback();
+    assert.equal(f.sent.at(-1), 0);
+    f.source.stop();
+});
+
+test('permission requires an explicit user gesture and denial leaves manual controls usable', async () => {
+    let requests = 0;
+    const f = fixture(async () => { requests++; return 'denied'; });
+    assert.equal(await f.source.enable(false), 1);
+    assert.equal(requests, 0);
+    assert.equal(await f.source.enable(true), 0);
+    assert.equal(requests, 1);
+    assert.equal(f.sent.at(-1), 0);
+});
+
+test('null sensor events do not claim availability; no readings time out', async () => {
+    const f = fixture();
+    const ready = f.source.enable(false);
+    f.emit({ acceleration: {x:null, y:null, z:null}, rotationRate:null });
+    [...f.timers.values()].find(timer => timer.delay === 1500).callback();
+    assert.equal(await ready, 0);
+    assert.equal(f.sent.at(-1), 0);
+});
+
+test('permission grant starts readings and resume accepts a previously unchanged rate', async () => {
+    const f = fixture(async () => 'granted');
+    const ready = f.source.enable(true);
+    await Promise.resolve();
+    f.emit({ rotationRate: { beta: 220 } });
+    assert.equal(await ready, 2);
+    f.source.reset();
+    assert.equal(f.sent.at(-1), 0);
+    f.emit({ rotationRate: { beta: 220 } });
+    assert.equal(f.sent.at(-1), 1000);
+    f.source.stop();
+});
+
+test('gravity at rest is not movement and hidden pages release movement', async () => {
+    const f = fixture();
+    const ready = f.source.enable(false);
+    f.emit({ accelerationIncludingGravity: { x: 0, y: 0, z: 9.80665 } });
+    assert.equal(await ready, 2);
+    assert.equal(f.sent.at(-1), 0);
+    f.emit({ acceleration: { x:10, y:0, z:0 } });
+    assert.equal(f.sent.at(-1), 1000);
+    f.env.document.visibilityState = 'hidden';
+    f.emit({ rotationRate: { alpha:220 } });
+    assert.equal(f.sent.at(-1), 0);
+    f.source.stop();
+});

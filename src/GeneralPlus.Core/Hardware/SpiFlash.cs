@@ -32,7 +32,7 @@ public sealed partial class SpiFlash
     /// <summary>Whether an erase or program has changed the contents since the image was loaded or last saved.</summary>
     public bool Dirty { get; private set; }
 
-    /// <summary>First JEDEC ID byte, which also selects the vendor's status-register write layout.</summary>
+    /// <summary>First JEDEC ID byte, which also selects vendor-specific register commands.</summary>
     public byte ManufacturerId { get; set; } = 0xc2;
 
     /// <summary>Second JEDEC ID byte; the third reports the capacity as log2 of its size in bytes.</summary>
@@ -150,25 +150,11 @@ public sealed partial class SpiFlash
             {
                 if (_position++ == 0)
                 {
-                    if (ManufacturerId == 0xc8)
-                    {
-                        _status = (byte)(value & 0xfc);
-                    }
-                    else
-                    {
-                        _configuration = value;
-                    }
+                    _status = (byte)(value & 0xfc);
                 }
                 else
                 {
-                    if (ManufacturerId == 0xc8)
-                    {
-                        _configuration = value;
-                    }
-                    else
-                    {
-                        _status = (byte)(value & 0xfc);
-                    }
+                    _configuration = value;
                     _writeEnabled = false;
                 }
             }

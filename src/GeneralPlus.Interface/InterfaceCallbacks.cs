@@ -28,6 +28,13 @@ public sealed class InterfaceCallbacks
         _client.SetInput(input, down);
     }
 
+    /// <summary>Single-contact input on the displayed screen.</summary>
+    [JSInvokable]
+    public void Touch(int region)
+    {
+        _client.SetTouchRegion(region);
+    }
+
     /// <summary>Mouse or touch movement around the handle.</summary>
     [JSInvokable]
     public void Rotary(int steps, int transitionsPerSecond)

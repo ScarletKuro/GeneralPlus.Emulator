@@ -13,6 +13,7 @@ internal static class KeyboardMap
     public const int FingerContact = 3;
     public const int FirstDirection = 4;
     public const int Microphone = 8;
+    public const int MotionHold = 9;
 
     private static readonly Dictionary<string, string> Buttons = new(StringComparer.Ordinal)
     {
@@ -50,12 +51,16 @@ internal static class KeyboardMap
     /// </summary>
     public static string[] GameKeys(HandheldControls controls)
     {
-        return [.. Directions.Keys.Concat(Buttons.Keys).Append("KeyB").Where(code => InputFor(code, controls) >= 0)];
+        return [.. Directions.Keys.Concat(Buttons.Keys).Append("KeyB").Append("KeyR").Where(code => InputFor(code, controls) >= 0)];
     }
 
     /// <summary>The HandheldControls input index of a key, or -1.</summary>
     public static int InputFor(string code, HandheldControls controls)
     {
+        if (code == "KeyR" && controls.HasMotionContact)
+        {
+            return MotionHold;
+        }
         if (code == "KeyB" && controls.HasMicrophone)
         {
             return Microphone;

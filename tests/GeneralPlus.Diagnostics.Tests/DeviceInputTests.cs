@@ -9,6 +9,57 @@ namespace GeneralPlus.Diagnostics.Tests;
 public sealed class DeviceInputTests
 {
     [Fact]
+    public void ScreenContactPreservesFastSwipeOrderAndReleaseClearsPendingContacts()
+    {
+        var machine = TestMachine.Create("tamagotchi-smart");
+        var inputs = new DeviceInputs(machine, TestMachine.Controls("tamagotchi-smart"));
+        inputs.Apply(new InputCommand("touch.region", 1));
+        inputs.Apply(new InputCommand("touch.region", 2));
+        inputs.Apply(new InputCommand("touch.region", 0));
+        Assert.Equal(1 << 10, machine.CapacitiveTouchMask);
+        inputs.Touch!.Sample(machine, machine.Cycles + Gpl951xx.FrameCycles * 6);
+        Assert.Equal(1 << 9, machine.CapacitiveTouchMask);
+        inputs.Touch.Sample(machine, machine.Cycles + Gpl951xx.FrameCycles * 12);
+        Assert.Equal(0, machine.CapacitiveTouchMask);
+        inputs.Apply(new InputCommand("touch.region", 4));
+        inputs.Release();
+        inputs.Touch.Sample(machine, machine.Cycles + Gpl951xx.FrameCycles * 18);
+        Assert.Equal(0, machine.CapacitiveTouchMask);
+        Assert.Throws<ArgumentException>(() => inputs.Apply(new InputCommand("touch.region", 5)));
+    }
+
+    [Theory]
+    [InlineData(1, 0x0400)]
+    [InlineData(2, 0x0200)]
+    [InlineData(3, 0x0800)]
+    [InlineData(4, 0x0100)]
+    public void ScreenQuadrantsMatchTheVisibleContactFeedback(int region, int channelMask)
+    {
+        var machine = TestMachine.Create("tamagotchi-smart");
+        var inputs = new DeviceInputs(machine, TestMachine.Controls("tamagotchi-smart"));
+        inputs.SetTouchRegion(region);
+        Assert.Equal(channelMask, machine.CapacitiveTouchMask);
+    }
+
+    [Fact]
+    public void ScreenContactAndMicrophoneAreIndependentAndReleaseTogether()
+    {
+        var machine = TestMachine.Create("tamagotchi-smart");
+        var inputs = new DeviceInputs(machine, TestMachine.Controls("tamagotchi-smart"));
+        inputs.SetTouchRegion(4);
+        inputs.SetSlot(8, true);
+        Assert.Equal(0x0100, machine.CapacitiveTouchMask);
+        Assert.Equal(30000, machine.MicrophoneSample);
+        inputs.SetSlot(8, false);
+        Assert.Equal(0, machine.MicrophoneSample);
+        Assert.Equal(0x0100, machine.CapacitiveTouchMask);
+        inputs.SetSlot(8, true);
+        inputs.Release();
+        Assert.Equal(0, machine.MicrophoneSample);
+        Assert.Equal(0, machine.CapacitiveTouchMask);
+    }
+
+    [Fact]
     public void MicrophoneCanBeHeldOrDrivenWithSignedLevels()
     {
         var machine = TestMachine.Create("monster-ball");

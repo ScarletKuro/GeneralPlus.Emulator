@@ -28,6 +28,12 @@ self.addEventListener('message', event => {
         case 'input':
             callbacks.SetInput(message.input, message.down);
             break;
+        case 'touch':
+            callbacks.SetTouchRegion(message.region);
+            break;
+        case 'motionActivity':
+            callbacks.SetMotionActivity(message.activity);
+            break;
         case 'rotary':
             callbacks.TurnRotary(message.steps, message.transitionsPerSecond);
             break;

@@ -127,9 +127,9 @@ static partial class HardwareTests
         flash.Transfer(0xff);
         flash.Reset();
         flash.Begin(0x15);
-        Expect(flash.Transfer(0) == 0xa5, "Reset preserves configuration.");
+        Expect(flash.Transfer(0) == 0xff, "Reset preserves the second WRSR byte as configuration.");
         flash.Begin(5);
-        Expect(flash.Transfer(0) == 0xfc, "Reset preserves masked status while clearing write-enable.");
+        Expect(flash.Transfer(0) == 0xa4, "Reset preserves the first WRSR byte as masked status while clearing write-enable.");
         Expect(flash.Dirty, "Reset preserves the pending flash save.");
 
         var empty = new SpiFlash();

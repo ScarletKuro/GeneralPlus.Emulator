@@ -8,11 +8,13 @@
 import { TouchJoystick } from './joystick.js';
 import { RotaryWheel } from './rotary.js';
 import { SpringLever } from './lever.js';
+import { TouchScreen } from './touchscreen.js';
 
 let callbacks = null;
 let joystick = null;
 let rotary = null;
 let lever = null;
+let touchScreen = null;
 // Key codes the open game uses; Space and M always pause and mute.
 let gameKeys = new Set();
 // Reports where the game screen is, for hosts with their own surface.
@@ -23,6 +25,7 @@ const heldButtonKeys = new Map();
 
 export function start(dotnet) {
     callbacks = dotnet;
+    touchScreen = new TouchScreen(region => invoke('Touch', region));
     joystick = new TouchJoystick((input, down) => sendInput(input, down), gesture);
     rotary = new RotaryWheel((steps, speed) => invoke('Rotary', steps, speed));
     lever = new SpringLever((input, down) => sendInput(input, down));
@@ -30,6 +33,7 @@ export function start(dotnet) {
     window.addEventListener('keyup', event => onKey(event, false));
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('pointermove', event => {
+        touchScreen.move(event);
         joystick.move(event);
         rotary.move(event);
         lever.move(event);
@@ -207,7 +211,7 @@ function onPointerDown(event) {
     if (event.target.closest('.toolbar, .fullscreen-actions')) {
         releaseHeldInputs();
     }
-    if (lever.press(event) || rotary.press(event) || joystick.press(event)) {
+    if (touchScreen.press(event) || lever.press(event) || rotary.press(event) || joystick.press(event)) {
         return;
     }
     const button = event.target.closest('button[data-input]');
@@ -223,6 +227,7 @@ function onPointerDown(event) {
 }
 
 function releasePointer(event) {
+    touchScreen.releasePointer(event);
     rotary.releasePointer(event);
     lever.releasePointer(event);
     lever.updateKeys(heldKeys);
@@ -254,6 +259,7 @@ function updatePressed(button) {
 }
 
 function releaseHeldInputs() {
+    touchScreen?.release();
     lever?.release();
     rotary?.release();
     joystick?.release();

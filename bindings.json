@@ -11,6 +11,7 @@
     "direction.down": ["Down"],
     "microphone": ["B"],
     "motion.shake": ["B"],
+    "motion.hold": ["R"],
     "motion.throw": ["N"],
     "selector.select.0": ["D0"],
     "selector.select.1": ["D1"],

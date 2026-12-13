@@ -9,3 +9,8 @@ html, body, #app, .emulator, .play-area, .screen {
 #screen {
     visibility: hidden;
 }
+
+#screen[data-touchscreen] {
+    visibility: visible;
+    opacity: 0;
+}

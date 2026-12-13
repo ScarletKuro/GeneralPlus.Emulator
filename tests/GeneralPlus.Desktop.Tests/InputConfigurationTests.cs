@@ -21,6 +21,7 @@ internal static partial class InputConfigurationTests
         }
         Console.WriteLine("PASS: custom profiles, key holds, display sync, motion, rotary controls and tool selectors.");
         RotaryTurnTimerTests.Run();
+        ScreenContactTests.Run();
     }
 
     private static void CheckWindow(string directory)
@@ -46,14 +47,14 @@ internal static partial class InputConfigurationTests
               }
             }
             """);
-        foreach (string profile in new[] { "monster-ball-mecha-nage", "sumikko-gacha", "sumikko-catch" })
+        foreach (string profile in new[] { "monster-ball-mecha-nage", "sumikko-gacha", "sumikko-catch", "tamagotchi-smart" })
         {
             File.Copy(Path.Combine(AppContext.BaseDirectory, "profiles", profile + ".json"),
                 Path.Combine(profiles, profile + ".json"));
         }
         string bindings = Path.Combine(directory, "bindings.json");
         File.WriteAllText(bindings, """
-            { "keyboard": { "button.A": ["Q", "W"], "button.B": ["R"], "direction.left": ["Left"], "app.pause": ["P"] } }
+            { "keyboard": { "button.A": ["Q", "W"], "button.B": ["R"], "direction.left": ["Left"], "motion.hold": ["T"], "app.pause": ["P"] } }
             """);
         string game = Path.Combine(directory, "synthetic.rom");
         var image = new byte[8388608];
@@ -177,6 +178,20 @@ internal static partial class InputConfigurationTests
         DialMouse("OnMouseUp", dialX, dialY + 30);
         DialMouse("OnMouseMove", dialX - 30, dialY);
         Expect(turned == 12, "Releasing the handle ends the gesture.");
+        SelectBoard("Tamagotchi Smart");
+        var shake = (Control)window.GetType().GetField("_shakeButton", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .GetValue(window)!;
+        Expect(shake.Visible && shake.Text == "Shake · T", "Movement has a visible hold control and a configurable key.");
+        Key("OnKeyDown", Keys.T);
+        Expect((machine.Buttons[0] & 1) == 0, "Holding the movement key closes the contact.");
+        shake.GetType().GetMethod("OnMouseDown", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .Invoke(shake, [new MouseEventArgs(MouseButtons.Left, 1, 10, 10, 0)]);
+        Key("OnKeyUp", Keys.T);
+        Expect((machine.Buttons[0] & 1) == 0, "Releasing the key retains a mouse hold.");
+        shake.GetType().GetMethod("OnMouseUp", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .Invoke(shake, [new MouseEventArgs(MouseButtons.Left, 1, 10, 10, 0)]);
+        Expect((machine.Buttons[0] & 1) != 0, "Releasing every movement source opens the contact.");
+
         CheckRomSelection(window, secondGame, game, directory);
         window.Close();
 

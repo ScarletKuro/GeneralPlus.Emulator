@@ -24,7 +24,7 @@ namespace GeneralPlus.Mobile;
 /// so only that thread touches the machine. Input is latched under a lock
 /// and applied at the start of each frame.
 /// </remarks>
-internal sealed class AndroidEmulatorHost : IEmulatorHost
+internal sealed partial class AndroidEmulatorHost : IEmulatorHost
 {
     private const int FramesPerSecond = 30;
     // As the browser host: every 30 emulated seconds.
@@ -146,6 +146,17 @@ internal sealed class AndroidEmulatorHost : IEmulatorHost
         }
     }
 
+    public void SetTouchRegion(int region)
+    {
+        Post(() =>
+        {
+            if (_session?.Controls.HasTouchScreen == true && region is >= 0 and <= 4)
+            {
+                _session.Inputs.SetTouchRegion(region);
+            }
+        });
+    }
+
     public void TurnRotary(int steps, int transitionsPerSecond)
     {
         Post(() =>
@@ -160,6 +171,7 @@ internal sealed class AndroidEmulatorHost : IEmulatorHost
 
     public void SetPaused(bool paused)
     {
+        SetMotionPaused(paused);
         Post(() => _paused = paused);
     }
 

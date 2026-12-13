@@ -234,6 +234,7 @@ public sealed partial class Gpl951xx
         Sleeping = false;
         Waiting = false;
         MicrophoneSample = 0;
+        CapacitiveTouchMask = 0;
         _nextFrame = FrameCycles;
         _nextSample = 1000;
         Rtc.ResetPhase();
