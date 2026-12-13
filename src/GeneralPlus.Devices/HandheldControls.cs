@@ -48,6 +48,9 @@ public sealed class HandheldControls
     /// <summary>Whether the board has movement-switch contacts.</summary>
     public bool HasMotionContact => Definition.MotionContact is not null;
 
+    /// <summary>Whether the device can link with another through its speaker and microphone.</summary>
+    public bool HasLink => Definition.Link is not null;
+
     /// <summary>Whether the display has four capacitive touch regions.</summary>
     public bool HasTouchScreen => Definition.TouchScreen is not null;
 

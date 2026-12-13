@@ -72,4 +72,7 @@ public sealed partial class DeviceProfile
 
     /// <summary>Optional four-region capacitive screen.</summary>
     public TouchScreenProfile? TouchScreen { get; init; }
+
+    /// <summary>Optional sound link to another device of the same kind.</summary>
+    public LinkProfile? Link { get; init; }
 }

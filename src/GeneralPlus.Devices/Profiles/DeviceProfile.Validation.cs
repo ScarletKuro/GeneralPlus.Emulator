@@ -162,6 +162,10 @@ public sealed partial class DeviceProfile
                 throw new InvalidDataException("Invalid lever travel, labels or competing directions.");
             }
         }
+        if (Link is { } link && (link.Timer is not ("A" or "B" or "C" or "D") || link.Level is < 1 or > 32767))
+        {
+            throw new InvalidDataException("A link needs a PWM timer A-D and a level of 1-32767.");
+        }
         if (MotionContact is { } contact)
         {
             ValidateSignals(contact.Signals);

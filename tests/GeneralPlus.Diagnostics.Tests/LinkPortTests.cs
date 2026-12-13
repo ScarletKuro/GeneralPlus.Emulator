@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Hardware;
+using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
+using Xunit;
+
+namespace GeneralPlus.Diagnostics.Tests;
+
+public sealed class LinkPortTests
+{
+    // The receiver's microphone is sampled at 48 kHz: every 1000 master ticks.
+    private const ulong SampleTicks = Gpl951xx.TimebaseHz / 48000;
+    private const ulong Delay = Gpl951xx.TimebaseHz * 15 / 100;
+
+    [Fact]
+    public void ReceivedToneBecomesTheMicrophoneSignalAfterTheJitterBuffer()
+    {
+        using var link = new Link();
+        link.Tone(222);
+        double frequency = link.Sender.PwmOutputOf(1).FrequencyHz;
+        ulong start = link.Receiver.Cycles;
+
+        Assert.Equal(0, link.Signal(start));
+        Assert.Equal(0, link.Signal(start + Delay - SampleTicks));
+        double measured = link.Frequency(start + Delay, Gpl951xx.TimebaseHz / 4);
+
+        Assert.InRange(measured, frequency * 0.99, frequency * 1.01);
+    }
+
+    [Fact]
+    public void ToneAfterAStaleChangePlaysWithoutTheStaleDelay()
+    {
+        // The receiver starts listening two seconds after the sender attached:
+        // all it has is the sender's initial "off", and the tone comes later.
+        using var link = new Link();
+        ulong listening = link.Receiver.Cycles + 2 * Gpl951xx.TimebaseHz;
+        link.Signal(listening);
+        for (int frame = 0; frame < 60; frame++)
+        {
+            link.Sender.RunFrame();
+        }
+        link.Tone(222);
+        double frequency = link.Sender.PwmOutputOf(1).FrequencyHz;
+        ulong arrival = listening + 2 * Gpl951xx.TimebaseHz;
+
+        double measured = link.Frequency(arrival + Delay, Gpl951xx.TimebaseHz / 4);
+
+        Assert.InRange(measured, frequency * 0.99, frequency * 1.01);
+    }
+
+    [Fact]
+    public void ToneArrivingWhileAStaleChangeIsPendingStillPlaysOnTime()
+    {
+        // As above, but the tone arrives before the stale "off" has played.
+        using var link = new Link();
+        ulong listening = link.Receiver.Cycles + 2 * Gpl951xx.TimebaseHz;
+        link.Signal(listening);
+        for (int frame = 0; frame < 60; frame++)
+        {
+            link.Sender.RunFrame();
+        }
+        link.Tone(222);
+        double frequency = link.Sender.PwmOutputOf(1).FrequencyHz;
+        ulong arrival = listening + Delay / 3;
+        link.Signal(arrival);
+
+        double measured = link.Frequency(arrival + Delay, Gpl951xx.TimebaseHz / 4);
+
+        Assert.InRange(measured, frequency * 0.99, frequency * 1.01);
+    }
+
+    [Fact]
+    public void ToneChangesKeepTheirTimingAtTheReceiver()
+    {
+        using var link = new Link();
+        link.Tone(222);
+        ulong first = link.Sender.Cycles;
+        link.Sender.RunFrame();
+        link.Tone(444);
+        ulong gap = link.Sender.Cycles - first;
+        ulong start = link.Receiver.Cycles;
+        link.Signal(start);
+
+        // Half the frequency after the change: the zero-crossing spacing doubles.
+        ulong change = start + Delay + gap;
+        double before = link.Frequency(change - Gpl951xx.TimebaseHz / 50, Gpl951xx.TimebaseHz / 50);
+        double after = link.Frequency(change, Gpl951xx.TimebaseHz / 50);
+
+        Assert.InRange(before / after, 1.9, 2.1);
+    }
+
+    [Fact]
+    public void TurningThePwmOffSilencesTheOtherMicrophone()
+    {
+        using var link = new Link();
+        link.Tone(222);
+        link.Sender.RunFrame();
+        link.Sender.Bus.Write(0x7a09, 0x0000);
+        link.Port.Poll();
+        ulong start = link.Receiver.Cycles;
+        link.Signal(start);
+        ulong silent = start + Delay + Gpl951xx.FrameCycles + SampleTicks * 10;
+
+        Assert.All(Enumerable.Range(0, 100), step => Assert.Equal(0, link.Signal(silent + (ulong)step * SampleTicks)));
+    }
+
+    [Fact]
+    public void ManyChangesAreBatchedIntoSmallPackets()
+    {
+        var (sending, receiving) = LoopbackLinkTransport.CreatePair();
+        var sizes = new List<int>();
+        receiving.Received += packet => sizes.Add(packet.Length);
+        Gpl951xx sender = TestMachine.Create("tamagotchi-smart");
+        using var port = new LinkPort(sender, Profile, sending);
+        StartPwm(sender);
+        // A glide: the period moves by a few counts at every symbol-clock tick.
+        for (int step = 0; step < 1000; step++)
+        {
+            sender.Bus.Write(0x7a0a, (ushort)(65536 - 200 - step % 50));
+        }
+        port.Poll();
+
+        Assert.True(sizes.Count >= 1000 / 64);
+        Assert.All(sizes, size => Assert.True(size <= 14 + 64 * 8));
+    }
+
+    private static LinkProfile Profile => TestMachine.Controls("tamagotchi-smart").Definition.Link!;
+
+    private static void StartPwm(Gpl951xx machine)
+    {
+        machine.Bus.Write(0x7a09, 0xc000);
+        machine.Bus.Write(0x7a08, 0x2060);
+    }
+
+    private sealed class Link : IDisposable
+    {
+        private readonly LinkPort _receiving;
+
+        public Link()
+        {
+            var (first, second) = LoopbackLinkTransport.CreatePair();
+            Sender = TestMachine.Create("tamagotchi-smart");
+            Receiver = TestMachine.Create("tamagotchi-smart");
+            Port = new LinkPort(Sender, Profile, first);
+            _receiving = new LinkPort(Receiver, Profile, second);
+            StartPwm(Sender);
+        }
+
+        public Gpl951xx Sender { get; }
+
+        public Gpl951xx Receiver { get; }
+
+        public LinkPort Port { get; }
+
+        public void Tone(int period)
+        {
+            Sender.Bus.Write(0x7a0a, (ushort)(65536 - period));
+            Port.Poll();
+        }
+
+        public short Signal(ulong time)
+        {
+            Assert.NotNull(Receiver.MicrophoneSignal);
+            return Receiver.MicrophoneSignal(time);
+        }
+
+        // Frequency from zero crossings of the signal sampled at 48 kHz.
+        public double Frequency(ulong from, ulong length)
+        {
+            int crossings = 0;
+            short previous = Signal(from);
+            for (ulong time = from + SampleTicks; time < from + length; time += SampleTicks)
+            {
+                short sample = Signal(time);
+                if ((previous < 0) != (sample < 0))
+                {
+                    crossings++;
+                }
+                previous = sample;
+            }
+            return crossings / 2.0 / ((double)length / Gpl951xx.TimebaseHz);
+        }
+
+        public void Dispose()
+        {
+            Port.Dispose();
+            _receiving.Dispose();
+        }
+    }
+}

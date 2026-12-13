@@ -7,5 +7,6 @@
   "touchScreen": { "channels": [10, 9, 11, 8] },
   "microphone": { "level": 30000 },
   "help": "Touch and hold a screen region to select it. Drag across the screen to swipe. Home goes back; hold Home to wake the device. Hold the B key or Mic to simulate your voice. Hold R / Shake to move, or enable device motion.",
+  "link": { "timer": "B" },
   "motionContact": { "signals": [{ "port": "A", "bit": 0, "activeLow": true }], "pulsesPerSecond": 8 }
 }
