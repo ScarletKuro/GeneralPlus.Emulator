@@ -30,7 +30,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Mocchifuwa Pet Mocchimaruzu (set 1) | `mocchifuwa-pet` | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing |
 | Fuwatcho Uncho (lavender) | `fuwatcho-uncho` | ✅ | ✅ | ✅ |
 | 218-in-1 handheld (pink) | `multi-game-218` | ✅ | ✅ | ✅ |
-| Tamagotchi Smart (both dumps) | `tamagotchi-smart` | ⚠️ cards/link missing | ⚠️ cards/link missing | ⚠️ cards/link missing |
+| Tamagotchi Smart (two Japanese dumps; English translation 1.4) | `tamagotchi-smart` | ⚠️ cards/link missing | ⚠️ cards/link missing | ⚠️ cards/link missing |
 
 ¹ Browser/Android have a **Touch** button and directional controls for Punirunes. Hold Touch while using the direction pad/joystick; with a keyboard, hold **V** and use the arrows. They do not have the desktop's dedicated finger pad.
 

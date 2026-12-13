@@ -1,7 +1,7 @@
 {
   "id": "tamagotchi-smart",
   "name": "Tamagotchi Smart",
-  "romSha1": ["B17F245E1C5919584CD84E8708ED7ABA25C3ACED", "92B5F92FC06274EE886D4CE3C11DAE9E40C1F219"],
+  "romSha1": ["B17F245E1C5919584CD84E8708ED7ABA25C3ACED", "92B5F92FC06274EE886D4CE3C11DAE9E40C1F219", "9E8D00E3CCDD5213ADBBDFE1E3EB4324701E85AD"],
   "buttons": { "B": [{ "port": "B", "bit": 2, "activeLow": true }] },
   "labels": { "B": "Home / Back" },
   "touchScreen": { "channels": [10, 9, 11, 8] },
