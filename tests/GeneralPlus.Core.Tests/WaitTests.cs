@@ -103,7 +103,8 @@ public sealed class WaitTests
     {
         var source = SyntheticMachine.Create();
         byte[] current = source.CreateCheckpoint();
-        byte[] previous = current[..^1];
+        // Version 6 appended the WAIT flag; version 8 then an empty microphone FIFO.
+        byte[] previous = current[..^2];
         BinaryPrimitives.WriteUInt32LittleEndian(previous.AsSpan(8), 5);
         BinaryPrimitives.WriteUInt64LittleEndian(previous.AsSpan(28), (ulong)(previous.Length - Gpl951xx.CheckpointHeaderSize));
         BinaryPrimitives.WriteUInt64LittleEndian(previous.AsSpan(36),

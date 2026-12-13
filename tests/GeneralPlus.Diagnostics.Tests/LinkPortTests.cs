@@ -105,6 +105,53 @@ public sealed class LinkPortTests
     }
 
     [Fact]
+    public void AClockSourceChangeWithTheSamePeriodChangesTheTone()
+    {
+        using var link = new Link();
+        link.Tone(240);
+        double before = link.Sender.PwmOutputOf(1).FrequencyHz;
+        // Same period, another timer clock source.
+        link.Sender.Bus.Write(0x7a08, 0x2061);
+        link.Port.Poll();
+        double after = link.Sender.PwmOutputOf(1).FrequencyHz;
+        ulong start = link.Receiver.Cycles;
+        link.Signal(start);
+        ulong settled = start + Delay + Gpl951xx.FrameCycles;
+
+        Assert.NotEqual(before, after);
+        Assert.InRange(link.Frequency(settled, Gpl951xx.TimebaseHz / 2), after * 0.95, after * 1.05);
+    }
+
+    [Fact]
+    public void ASystemClockChangeReportsTheNewPwmFrequency()
+    {
+        Gpl951xx machine = TestMachine.Create("tamagotchi-smart");
+        StartPwm(machine);
+        machine.Bus.Write(0x7a0a, (ushort)(65536 - 240));
+        var reported = new List<PwmOutput>();
+        machine.PwmOutputChanged = reported.Add;
+        double before = machine.PwmOutputOf(1).FrequencyHz;
+
+        machine.Bus.Write(0x7807, (ushort)((machine.Bus.Read(0x7807) & ~7) | ((machine.Bus.Read(0x7807) + 1) & 7)));
+
+        Assert.Contains(reported, output => output.Timer == 1 && output.FrequencyHz != before);
+    }
+
+    [Fact]
+    public void DisconnectingSilencesTheOtherMicrophone()
+    {
+        using var link = new Link();
+        link.Tone(222);
+        link.Sender.RunFrame();
+        link.Port.Dispose();
+        ulong start = link.Receiver.Cycles;
+        link.Signal(start);
+        ulong silent = start + Delay + Gpl951xx.FrameCycles + SampleTicks * 10;
+
+        Assert.All(Enumerable.Range(0, 100), step => Assert.Equal(0, link.Signal(silent + (ulong)step * SampleTicks)));
+    }
+
+    [Fact]
     public void ManyChangesAreBatchedIntoSmallPackets()
     {
         var (sending, receiving) = LoopbackLinkTransport.CreatePair();

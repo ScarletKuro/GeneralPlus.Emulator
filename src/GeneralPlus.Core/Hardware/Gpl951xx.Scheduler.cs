@@ -193,6 +193,11 @@ public sealed partial class Gpl951xx : ICpuHost
         SynchronizePeripherals();
         SetCpuClockFrequency(CpuClockHz);
         ScheduleNextEvent();
+        // PWM frequencies follow SYSCLK.
+        for (int timer = 0; timer < 4; timer++)
+        {
+            ReportPwmOutput(timer);
+        }
     }
 
     /// <summary>Find the next edge and the CPU cycle budget that reaches it.</summary>

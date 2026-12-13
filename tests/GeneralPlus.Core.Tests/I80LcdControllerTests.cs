@@ -69,7 +69,7 @@ public sealed class I80LcdControllerTests
         machine.Render();
         Assert.Equal(0xffff0000u, machine.Pixels[0]);
         byte[] checkpoint = machine.CreateCheckpoint();
-        Assert.Equal(7u, BinaryPrimitives.ReadUInt32LittleEndian(checkpoint.AsSpan(8)));
+        Assert.Equal(8u, BinaryPrimitives.ReadUInt32LittleEndian(checkpoint.AsSpan(8)));
         Gpl951xx restored = SyntheticMachine.Create();
 
         Assert.True(restored.TryRestoreCheckpoint(checkpoint, out string? error), error);
@@ -185,11 +185,12 @@ public sealed class I80LcdControllerTests
         Assert.Equal(0xffff0000u, halfway.Pixels[0]);
     }
 
-    // Version 7 appends the bus width, a half-sent flag and its byte: six bytes.
+    // Version 7 appends the bus width, a half-sent flag and its byte: six bytes;
+    // version 8 then an empty microphone FIFO: one byte.
     private static byte[] VersionSix(byte[] current)
     {
         ReadOnlySpan<byte> payload = current.AsSpan(Gpl951xx.CheckpointHeaderSize,
-            current.Length - Gpl951xx.CheckpointHeaderSize - 6);
+            current.Length - Gpl951xx.CheckpointHeaderSize - 7);
         var legacy = new byte[Gpl951xx.CheckpointHeaderSize + payload.Length];
         current.AsSpan(0, Gpl951xx.CheckpointHeaderSize).CopyTo(legacy);
         payload.CopyTo(legacy.AsSpan(Gpl951xx.CheckpointHeaderSize));

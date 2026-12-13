@@ -42,6 +42,7 @@ public sealed class LinkPort : IDisposable
     private readonly List<(ulong Time, uint Period)> _outgoing = [];
     private ulong _outgoingCountHz;
     private uint _lastSentPeriod = uint.MaxValue;
+    private ulong _lastSentCountHz;
 
     private readonly ConcurrentQueue<(ulong Time, double Frequency)> _arrived = new();
     private readonly Queue<(ulong Time, double Frequency)> _scheduled = new();
@@ -70,9 +71,14 @@ public sealed class LinkPort : IDisposable
         Flush();
     }
 
-    /// <summary>Disconnects the speaker and microphone; the microphone falls silent.</summary>
+    /// <summary>Disconnects the speaker and microphone; both this microphone and the other device's fall silent.</summary>
     public void Dispose()
     {
+        if (_lastSentPeriod != 0)
+        {
+            _lastSentPeriod = 0;
+            _outgoing.Add((_machine.Cycles, 0));
+        }
         Flush();
         _transport.Received -= Receive;
         _machine.PwmOutputChanged = null;
@@ -87,7 +93,8 @@ public sealed class LinkPort : IDisposable
         }
         // Period 0 means silence: disabled, or clocked from outside.
         uint period = output.Enabled && output.CountHz != 0 ? output.Period : 0;
-        if (period == _lastSentPeriod)
+        // The same period at another counting rate is another tone.
+        if (period == _lastSentPeriod && (period == 0 || output.CountHz == _lastSentCountHz))
         {
             return;
         }
@@ -100,6 +107,7 @@ public sealed class LinkPort : IDisposable
             _outgoingCountHz = output.CountHz;
         }
         _lastSentPeriod = period;
+        _lastSentCountHz = output.CountHz;
         _outgoing.Add((output.Time, period));
         if (_outgoing.Count == MaximumChanges)
         {

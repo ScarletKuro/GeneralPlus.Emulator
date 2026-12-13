@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
 using GeneralPlus.Core.Hardware;
+using GeneralPlus.Core.Storage;
 using Xunit;
 
 namespace GeneralPlus.Core.Tests;
@@ -56,6 +58,48 @@ public sealed class MicrophoneSignalTests
         Assert.Equal(silence, machine.Bus.Read(0x79b4));
         machine.MicrophoneSample = -1;
         Assert.Equal(silence == 0 ? 0xffff : 0x7fff, machine.Bus.Read(0x79b4));
+    }
+
+    [Fact]
+    public void CheckpointsKeepConversionsWaitingToBeRead()
+    {
+        Gpl951xx machine = SyntheticMachine.Create();
+        machine.MicrophoneSignal = time => (short)(time / ConversionTicks % 30000);
+        StartConversions(machine);
+        machine.RunFrame();
+        byte[] checkpoint = machine.CreateCheckpoint();
+        ushort[] expected = ReadSixteen(machine);
+        // The restoring host supplies another signal; conversions already made are kept.
+        machine.MicrophoneSignal = _ => 0;
+
+        Assert.True(machine.TryRestoreCheckpoint(checkpoint, out string? error), error);
+        Assert.Equal(expected, ReadSixteen(machine));
+    }
+
+    [Fact]
+    public void ARejectedCheckpointKeepsConversionsWaitingToBeRead()
+    {
+        Gpl951xx machine = SyntheticMachine.Create();
+        machine.MicrophoneSignal = time => (short)(time / ConversionTicks % 30000);
+        StartConversions(machine);
+        machine.RunFrame();
+        Gpl951xx copy = SyntheticMachine.Create();
+        Assert.True(copy.TryRestoreCheckpoint(machine.CreateCheckpoint(), out string? copied), copied);
+        // Invalid clock state, found only after the whole state was read: the
+        // last clock-phase word, before the WAIT flag and sixteen conversions.
+        byte[] damaged = machine.CreateCheckpoint();
+        BinaryPrimitives.WriteUInt64LittleEndian(damaged.AsSpan(damaged.Length - 9 - (1 + 16 * 2)), 0);
+        BinaryPrimitives.WriteUInt64LittleEndian(damaged.AsSpan(36),
+            PersistenceHash.Compute(damaged.AsSpan(Gpl951xx.CheckpointHeaderSize)));
+
+        Assert.False(machine.TryRestoreCheckpoint(damaged, out string? error));
+        Assert.Contains("hardware", error);
+        Assert.Equal(ReadSixteen(copy), ReadSixteen(machine));
+    }
+
+    private static ushort[] ReadSixteen(Gpl951xx machine)
+    {
+        return Enumerable.Range(0, 16).Select(_ => machine.Bus.Read(0x79b4)).ToArray();
     }
 
     private static void StartConversions(Gpl951xx machine)

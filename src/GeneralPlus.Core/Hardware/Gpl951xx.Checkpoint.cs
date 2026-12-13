@@ -18,7 +18,7 @@ public sealed partial class Gpl951xx
     /// <summary>Largest checkpoint file, header included, that a restore accepts.</summary>
     public const int MaximumCheckpointSize = 2 * 1024 * 1024;
 
-    private const uint CheckpointVersion = 7;
+    private const uint CheckpointVersion = 8;
 
     /// <summary>Serializes machine state for diagnostic hashing, without hashing the flash image.</summary>
     /// <remarks>This is an opaque diagnostic payload, not a save format. Hash flash and frame outputs separately.</remarks>
@@ -30,6 +30,12 @@ public sealed partial class Gpl951xx
         payload.Values(Buttons);
         payload.Values(_inputDefaults);
         payload.I16(MicrophoneSample);
+        // Only a host microphone signal fills the ADC FIFO; without one the
+        // payload, and every trace hash, is unchanged.
+        if (_storedConversions != 0)
+        {
+            ArchiveMicrophoneConversions(payload);
+        }
         if (CapacitiveTouchMask != 0)
         {
             payload.U16(CapacitiveTouchMask);
@@ -47,6 +53,7 @@ public sealed partial class Gpl951xx
         using var payload = new SessionArchive();
         uint version = CheckpointVersion;
         ArchiveState(payload, version);
+        ArchiveMicrophoneConversions(payload);
         byte[] state = payload.ToArray();
         var file = new byte[CheckpointHeaderSize + state.Length];
         "CHIIRESM"u8.CopyTo(file);
@@ -89,6 +96,7 @@ public sealed partial class Gpl951xx
         using var backupArchive = new SessionArchive();
         uint backupVersion = CheckpointVersion;
         ArchiveState(backupArchive, backupVersion);
+        ArchiveMicrophoneConversions(backupArchive);
         byte[] backup = backupArchive.ToArray();
         ushort[]? bootRom = BootMode == BootMode.ReferenceRom ? _memory[0x8000..0x9000] : null;
         error = null;
@@ -104,7 +112,7 @@ public sealed partial class Gpl951xx
             }
 
             uint version = BinaryPrimitives.ReadUInt32LittleEndian(file[8..]);
-            if (version is not (1 or 2 or 3 or 4 or 5 or 6 or 7))
+            if (version is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8))
             {
                 throw new InvalidDataException("Session version is incompatible.");
             }
@@ -126,7 +134,14 @@ public sealed partial class Gpl951xx
 
             using var input = new SessionArchive(payload);
             ArchiveState(input, version);
-            DiscardMicrophoneConversions();
+            if (version >= 8)
+            {
+                ArchiveMicrophoneConversions(input);
+            }
+            else
+            {
+                DiscardMicrophoneConversions();
+            }
             if (version == 1)
             {
                 Cpu.State.IrqShiftBuffer = 0;
@@ -167,6 +182,7 @@ public sealed partial class Gpl951xx
         {
             using var rollback = new SessionArchive(backup);
             ArchiveState(rollback, backupVersion);
+            ArchiveMicrophoneConversions(rollback);
             error = exception.Message;
             return false;
         }

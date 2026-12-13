@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Storage;
+
 namespace GeneralPlus.Core.Hardware;
 
 public sealed partial class Gpl951xx
@@ -35,6 +37,29 @@ public sealed partial class Gpl951xx
     {
         _firstConversion = 0;
         _storedConversions = 0;
+    }
+
+    /// <summary>
+    /// Conversions not yet read are hardware state, unlike the host signal that
+    /// produced them: checkpoints keep them, oldest first, so a restored machine
+    /// reads what the original would have.
+    /// </summary>
+    private void ArchiveMicrophoneConversions(SessionArchive archive)
+    {
+        int count = archive.U8((byte)_storedConversions);
+        if (count > _microphoneConversions.Length)
+        {
+            throw new InvalidDataException("Invalid microphone conversions.");
+        }
+        var ordered = new short[count];
+        for (int index = 0; index < count; index++)
+        {
+            ordered[index] = _microphoneConversions[(_firstConversion + index) % _microphoneConversions.Length];
+        }
+        archive.Values(ordered);
+        ordered.CopyTo(_microphoneConversions, 0);
+        _firstConversion = 0;
+        _storedConversions = count;
     }
 
     /// <summary>A conversion at master tick <paramref name="time"/>, which may precede <see cref="Cycles"/> within a catch-up span.</summary>
@@ -79,19 +104,17 @@ public sealed partial class Gpl951xx
             _memory[0x79b3] &= 0x7fff;
             UpdateInterrupts();
         }
-        short sample = MicrophoneSample;
-        if (MicrophoneSignal is { } signal)
+        // Conversions already made come first, whatever the host now supplies.
+        short sample;
+        if (_storedConversions != 0)
         {
-            if (_storedConversions == 0)
-            {
-                sample = signal(Cycles);
-            }
-            else
-            {
-                sample = _microphoneConversions[_firstConversion];
-                _firstConversion = (_firstConversion + 1) % _microphoneConversions.Length;
-                _storedConversions--;
-            }
+            sample = _microphoneConversions[_firstConversion];
+            _firstConversion = (_firstConversion + 1) % _microphoneConversions.Length;
+            _storedConversions--;
+        }
+        else
+        {
+            sample = MicrophoneSignal is { } signal ? signal(Cycles) : MicrophoneSample;
         }
         return MicrophoneData(sample);
     }
