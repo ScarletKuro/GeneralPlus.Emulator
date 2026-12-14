@@ -28,6 +28,9 @@ internal static partial class PageBridge
     [JSImport("exportSave", Module)]
     public static partial Task ExportSave();
 
+    [JSImport("card", Module)]
+    public static partial Task<string> Card(byte[] command);
+
     [JSImport("setInput", Module)]
     public static partial void SetInput(int input, bool down);
 

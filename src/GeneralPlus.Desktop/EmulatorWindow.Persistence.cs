@@ -9,10 +9,13 @@ internal sealed partial class EmulatorWindow
     private void StartSession()
     {
         DesktopSaveLock? nextLock = new(_options.SavePath);
+        string? cardMessage;
         try
         {
             PersistentSession session = LoadSelection(_options);
             bool restored = !_options.ColdBoot && RestoreSelection(session, _options);
+            // A restored session names its card; the contents come from the library.
+            cardMessage = _cards.ReconnectAsync(session.Machine).GetAwaiter().GetResult();
             if (restored && !ChooseOfflineTime(session, _options))
             {
                 Close();
@@ -29,6 +32,10 @@ internal sealed partial class EmulatorWindow
         }
         EnsureAudio();
         ShowRestoreWarning(_session!);
+        if (cardMessage is not null)
+        {
+            MessageBox.Show(this, cardMessage, "Card", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
         BeginSession();
         _timer.Start();
     }
@@ -142,7 +149,11 @@ internal sealed partial class EmulatorWindow
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_options.SavePath))!);
         }
-        _session?.SaveSession(HostSeconds());
+        if (_session is not null)
+        {
+            _cards.SaveAsync(Machine).GetAwaiter().GetResult();
+            _session.SaveSession(HostSeconds());
+        }
         if (_session is null)
         {
             return;

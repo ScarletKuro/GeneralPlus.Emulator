@@ -26,6 +26,25 @@ public sealed class EmulatorClient : IEmulatorEvents
     /// <summary>The open game's controls, resolved here as in the host; null before a game opens.</summary>
     public HandheldControls? Controls { get; private set; }
 
+    /// <summary>Locally imported cards and the inserted image, for devices with a slot.</summary>
+    public CardSlotState Cards { get; private set; } = new([], null, null);
+
+    /// <summary>Import, insert or eject a card, then refresh the library shown in the UI.</summary>
+    public async Task CardAsync(CardCommand command)
+    {
+        if (Controls?.Definition.CardSlot is null)
+        {
+            throw new EmulatorHostException("This device has no card slot.");
+        }
+        HandheldControls controls = Controls;
+        CardSlotState result = await _host.CardAsync(command);
+        if (ReferenceEquals(Controls, controls))
+        {
+            Cards = result;
+        }
+        Changed?.Invoke();
+    }
+
     /// <summary>Whether physical movement readings are available and enabled.</summary>
     public DeviceMotionStatus DeviceMotion { get; private set; }
 
@@ -70,6 +89,8 @@ public sealed class EmulatorClient : IEmulatorEvents
         Error = null;
         string status = await _host.OpenGameAsync(rom);
         Controls = catalog.Resolve(rom, "auto");
+        Cards = Controls.Definition.CardSlot is null ? new([], null, null)
+            : await _host.CardAsync(new CardCommand(CardOperation.List));
         Stats = default;
         Status = status;
         Changed?.Invoke();
@@ -107,6 +128,10 @@ public sealed class EmulatorClient : IEmulatorEvents
         ReleaseInputs();
         Error = null;
         Status = await _host.ImportSaveAsync(container);
+        if (Controls?.Definition.CardSlot is not null)
+        {
+            Cards = await _host.CardAsync(new CardCommand(CardOperation.List));
+        }
         Changed?.Invoke();
     }
 

@@ -782,7 +782,8 @@
 
 .emulator.fullscreen-layout .fullscreen-actions:hover,
 .emulator.fullscreen-layout .fullscreen-actions:focus-within { opacity: 1; }
-.emulator.fullscreen-layout .fullscreen-actions .action { width: 44px; min-height: 44px; }
+.emulator.fullscreen-layout .fullscreen-actions > .action,
+.emulator.fullscreen-layout .fullscreen-actions .card-menu > summary { width: 44px; min-height: 44px; }
 
 .emulator.fullscreen-layout:is(.controls-auto, .controls-overlay) .touch-controls {
     bottom: max(20px, env(safe-area-inset-bottom));
@@ -810,3 +811,35 @@
 .spring-lever::before { content: ''; position: absolute; width: 28px; height: 28px; border-radius: 50%; background: #64748b; left: calc(50% - 14px); top: 4px; }
 .lever-arm { position: absolute; top: 18px; left: calc(50% - 7px); width: 14px; height: 64px; border-radius: 9px; background: #5995b9; transform-origin: 50% 0; transform: rotate(var(--lever-angle, 0deg)); }
 .lever-arm > span { position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #a4d5ef; bottom: -5px; left: -5px; }
+.card-menu > summary { position: relative; }
+.card-menu > summary.has-card::after { content: ''; position: absolute; right: 6px; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: #91d6b3; }
+.card-menu .card-panel {
+    position: fixed;
+    top: calc(var(--toolbar-bottom, 140px) + 8px);
+    right: max(12px, env(safe-area-inset-right));
+    width: min(320px, calc(100vw - 24px));
+    max-height: calc(100dvh - var(--toolbar-bottom, 140px) - 24px - env(safe-area-inset-bottom));
+    margin: 0;
+    display: grid;
+    gap: 12px;
+    z-index: 50;
+}
+.card-slot-heading { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.card-slot-heading > div { min-width: 0; display: grid; gap: 6px; }
+.card-slot-heading span { font-size: .8rem; overflow-wrap: anywhere; color: #a9bad4; }
+.card-slot-heading > button { flex-shrink: 0; }
+.card-slot-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.card-slot-actions select { flex: 1 1 100%; min-width: 0; max-width: 100%; min-height: 44px; border-radius: 10px; padding: .5rem; color: inherit; background: #182332; border: 1px solid #ffffff30; }
+.card-slot-hint, .card-slot-error { margin: 0; font-size: .75rem; line-height: 1.5; color: #91a5c1; }
+.card-slot-error { color: #ffb1b1; }
+.fullscreen-actions .card-menu > summary { background: transparent; border-color: transparent; }
+.emulator.fullscreen-layout .fullscreen-actions:has(.card-menu[open]) { opacity: 1; }
+.emulator.fullscreen-layout .fullscreen-actions .card-panel {
+    top: max(76px, calc(env(safe-area-inset-top) + 76px));
+    max-height: calc(100dvh - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+@media (min-width: 800px) {
+    .emulator.fullscreen-layout:has(.fullscreen-actions .card-menu) > .toolbar {
+        right: max(176px, calc(env(safe-area-inset-right) + 176px));
+    }
+}

@@ -28,6 +28,10 @@ internal static partial class WorkerBridge
     [JSImport("bytesOf", Module)]
     public static partial byte[] BytesOf(JSObject bytes);
 
+    /// <summary>Keys of stored entries starting with a prefix, one per line.</summary>
+    [JSImport("listSaveKeys", Module)]
+    public static partial Task<string> ListSaveKeys(string prefix);
+
     [JSImport("storeSave", Module)]
     public static partial Task StoreSave(string key, [JSMarshalAs<JSType.MemoryView>] ArraySegment<byte> container);
 

@@ -130,6 +130,13 @@ internal sealed partial class EmulatorWindow
             byte[] game = _session is not null ? File.ReadAllBytes(_options.GamePath) : [];
             HandheldControls next = _profiles.Resolve(game, selection);
             bool restart = _session is not null && !_controls.Definition.HasSameHardware(next.Definition);
+            if (restart)
+            {
+                lock (_emulation.Gate)
+                {
+                    _cards.SaveAsync(Machine).GetAwaiter().GetResult();
+                }
+            }
             ReleaseInputs();
             _options = _options.WithControls(selection);
             if (restart)
@@ -156,6 +163,7 @@ internal sealed partial class EmulatorWindow
             byte[] game = _session is not null && File.Exists(_options.GamePath)
                 ? File.ReadAllBytes(_options.GamePath) : [];
             _controls = _profiles.Resolve(game, _options.Controls);
+            UpdateCardMenuAvailability();
             _display.TouchEnabled = _controls.HasTouchScreen;
             if (_session is not null)
             {

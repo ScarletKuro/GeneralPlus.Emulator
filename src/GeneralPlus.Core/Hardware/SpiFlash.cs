@@ -63,9 +63,13 @@ public sealed partial class SpiFlash
 
     /// <summary>Create a chip holding a copy of an image.</summary>
     /// <param name="image">Initial contents with a supported capacity, or empty for absent flash that reads as 0xff.</param>
-    public SpiFlash(ReadOnlySpan<byte> image = default)
+    /// <param name="removable">Allow small serial-flash cards down to 128 KiB.</param>
+    public SpiFlash(ReadOnlySpan<byte> image = default, bool removable = false)
     {
-        if (!image.IsEmpty && !IsSupportedCapacity(image.Length))
+        bool valid = removable
+            ? image.Length >= 0x20000 && image.Length <= MaximumCapacity && (image.Length & (image.Length - 1)) == 0
+            : IsSupportedCapacity(image.Length);
+        if (!image.IsEmpty && !valid)
         {
             throw new ArgumentException("SPI flash images must have a power-of-two size from 1 to 32 MiB.", nameof(image));
         }
@@ -102,11 +106,17 @@ public sealed partial class SpiFlash
 
     /// <summary>
     /// Select the chip with a new command byte; write enable (0x06) and write
-    /// disable (0x04) take effect immediately.
+    /// disable (0x04) take effect immediately. A new command means chip select
+    /// went high after the previous one: a page program that received data
+    /// then completes, which clears write enable.
     /// </summary>
     /// <param name="command">SPI flash command opcode.</param>
     public void Begin(byte command)
     {
+        if (_command is 2 or 0x12 && _position > AddressByteCount(_command))
+        {
+            _writeEnabled = false;
+        }
         _command = command;
         _position = 0;
         _address = 0;

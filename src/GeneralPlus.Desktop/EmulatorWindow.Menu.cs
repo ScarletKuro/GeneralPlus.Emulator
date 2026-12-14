@@ -58,6 +58,7 @@ internal sealed partial class EmulatorWindow
             _biosFileItem
         ]);
         menu.Items.AddRange([file, boot]);
+        InitializeCardMenu(menu);
         InitializeControlsMenu(menu);
         menu.MenuActivate += (_, _) =>
         {
@@ -235,6 +236,7 @@ internal sealed partial class EmulatorWindow
 
     private void UpdateSessionControls()
     {
+        UpdateCardMenuAvailability();
         foreach (Control control in _sessionControls)
         {
             control.Enabled = _started;

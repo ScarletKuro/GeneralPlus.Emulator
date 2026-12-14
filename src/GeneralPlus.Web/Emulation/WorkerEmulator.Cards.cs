@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Runtime.InteropServices.JavaScript;
+using GeneralPlus.Devices;
+using GeneralPlus.Web.Interop;
+
+namespace GeneralPlus.Web.Emulation;
+
+internal sealed partial class WorkerEmulator
+{
+    private readonly CardLibrary _cards = new(LoadCardAsync, StoreCardAsync, ListCardKeysAsync);
+
+    public async Task<CardSlotState> CardAsync(CardCommand command)
+    {
+        BrowserSession session = _session ?? throw new InvalidOperationException("Open a game first.");
+        GeneralPlus.Devices.Profiles.CardSlotProfile slot = session.Controls.Definition.CardSlot
+            ?? throw new InvalidOperationException("This device has no card slot.");
+        await _saveGate.WaitAsync();
+        try
+        {
+            CardSlotState result = await _cards.ExecuteAsync(session.Machine, slot, command);
+            await session.SaveAsync();
+            return result;
+        }
+        finally
+        {
+            _saveGate.Release();
+        }
+    }
+
+    private static async Task<byte[]?> LoadCardAsync(string key)
+    {
+        using JSObject? bytes = await WorkerBridge.LoadSave(key);
+        return bytes is null ? null : WorkerBridge.BytesOf(bytes);
+    }
+
+    private static Task StoreCardAsync(string key, byte[] bytes) => WorkerBridge.StoreSave(key, bytes);
+
+    private static async Task<IReadOnlyList<string>> ListCardKeysAsync(string prefix)
+    {
+        string keys = await WorkerBridge.ListSaveKeys(prefix);
+        return keys.Length == 0 ? [] : keys.Split('\n');
+    }
+}

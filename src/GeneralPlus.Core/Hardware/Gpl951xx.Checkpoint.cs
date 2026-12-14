@@ -20,6 +20,10 @@ public sealed partial class Gpl951xx
 
     private const uint CheckpointVersion = 8;
 
+    // Version 9 adds a card slot's state, written only while a card is inserted
+    // (or awaited), so sessions without one stay readable by older builds.
+    private uint SavedCheckpointVersion => HasRemovableFlashState ? 9u : CheckpointVersion;
+
     /// <summary>Serializes machine state for diagnostic hashing, without hashing the flash image.</summary>
     /// <remarks>This is an opaque diagnostic payload, not a save format. Hash flash and frame outputs separately.</remarks>
     public byte[] CreateDiagnosticState()
@@ -40,6 +44,14 @@ public sealed partial class Gpl951xx
         {
             payload.U16(CapacitiveTouchMask);
         }
+        if (HasRemovableFlashState)
+        {
+            ArchiveRemovableFlash(payload);
+            if (RemovableFlash is { } card)
+            {
+                payload.Values(card.Data.ToArray());
+            }
+        }
         return payload.ToArray();
     }
 
@@ -51,7 +63,7 @@ public sealed partial class Gpl951xx
     {
         SynchronizePeripherals();
         using var payload = new SessionArchive();
-        uint version = CheckpointVersion;
+        uint version = SavedCheckpointVersion;
         ArchiveState(payload, version);
         ArchiveMicrophoneConversions(payload);
         byte[] state = payload.ToArray();
@@ -94,7 +106,13 @@ public sealed partial class Gpl951xx
     private bool RestoreCheckpoint(ReadOnlySpan<byte> file, out string? error)
     {
         using var backupArchive = new SessionArchive();
-        uint backupVersion = CheckpointVersion;
+        uint backupVersion = SavedCheckpointVersion;
+        // The backup keeps the card's identity only; a rollback reattaches this chip.
+        SpiFlash? liveCard = RemovableFlash;
+        string liveCardHash = RemovableFlashHash;
+        string liveCardName = RemovableFlashName;
+        // Without a card the backup (version 8) omits the slot; a rollback restores it from here.
+        RemovableFlashSlot liveSlot = CaptureRemovableFlashSlot();
         ArchiveState(backupArchive, backupVersion);
         ArchiveMicrophoneConversions(backupArchive);
         byte[] backup = backupArchive.ToArray();
@@ -112,7 +130,7 @@ public sealed partial class Gpl951xx
             }
 
             uint version = BinaryPrimitives.ReadUInt32LittleEndian(file[8..]);
-            if (version is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8))
+            if (version is < 1 or > 9)
             {
                 throw new InvalidDataException("Session version is incompatible.");
             }
@@ -183,6 +201,8 @@ public sealed partial class Gpl951xx
             using var rollback = new SessionArchive(backup);
             ArchiveState(rollback, backupVersion);
             ArchiveMicrophoneConversions(rollback);
+            RestoreRemovableFlashSlot(liveSlot);
+            ReattachRemovableFlash(liveCard, liveCardHash, liveCardName);
             error = exception.Message;
             return false;
         }
@@ -335,6 +355,14 @@ public sealed partial class Gpl951xx
         else
         {
             _lcd?.ResetBus();
+        }
+        if (version >= 9)
+        {
+            ArchiveRemovableFlash(archive);
+        }
+        else if (archive.Reading)
+        {
+            EjectRemovableFlash();
         }
     }
 }

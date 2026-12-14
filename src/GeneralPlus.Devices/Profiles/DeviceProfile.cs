@@ -14,6 +14,8 @@ namespace GeneralPlus.Devices.Profiles;
 /// </remarks>
 public sealed partial class DeviceProfile
 {
+    /// <summary>Optional removable serial-flash card slot.</summary>
+    public CardSlotProfile? CardSlot { get; init; }
     /// <summary>Case-insensitive identifier of letters, digits and hyphens, selectable with <c>--controls</c>; <c>auto</c> is reserved.</summary>
     public string Id { get; init; } = "";
     /// <summary>Display name shown in the Controls menu.</summary>

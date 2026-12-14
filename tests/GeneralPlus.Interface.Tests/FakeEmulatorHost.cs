@@ -1,11 +1,19 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Devices.Profiles;
+using GeneralPlus.Devices;
 
 namespace GeneralPlus.Interface.Tests;
 
 /// <summary>A host that records the interface's commands and answers as configured.</summary>
 internal sealed class FakeEmulatorHost : IEmulatorHost
 {
+    public List<CardCommand> CardCommands { get; } = [];
+    public CardSlotState CardResult { get; set; } = new([], null, null);
+    public Task<CardSlotState> CardAsync(CardCommand command)
+    {
+        CardCommands.Add(command);
+        return Task.FromResult(CardResult);
+    }
     public IEmulatorEvents? Events { get; private set; }
 
     public bool? StartedWithCompiledCode { get; private set; }

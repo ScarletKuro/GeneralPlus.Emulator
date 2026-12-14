@@ -61,7 +61,7 @@ async function start({ dotnetUrl, canvas, profileNames, profileTexts, compiledCo
         const { dotnet } = await import(dotnetUrl);
         const runtime = await dotnet.create();
         runtime.setModuleImports('worker', {
-            drawFrame, queueAudio, loadSave, bytesOf, storeSave, postSaveFile, postStatus, postStopped, postStats
+            drawFrame, queueAudio, loadSave, bytesOf, storeSave, listSaveKeys, postSaveFile, postStatus, postStopped, postStats
         });
         runtime.setModuleImports('compiled-code', compiled.compiledCode);
         const exports = await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName);
@@ -95,6 +95,9 @@ async function answer({ id, method, data }) {
                 break;
             case 'exportSave':
                 result = await callbacks.ExportSave();
+                break;
+            case 'card':
+                result = await callbacks.Card(data);
                 break;
             default:
                 throw new Error(`Unknown request ${method}.`);
@@ -178,6 +181,18 @@ async function loadSave(key) {
 // object and reads its bytes through this.
 function bytesOf(bytes) {
     return bytes;
+}
+
+// Keys of stored entries starting with a prefix, one per line (a promise of
+// an array cannot be marshalled).
+async function listSaveKeys(prefix) {
+    const db = await openDatabase();
+    return await new Promise((resolve, reject) => {
+        const range = IDBKeyRange.bound(prefix, prefix + '\uffff');
+        const request = db.transaction('saves', 'readonly').objectStore('saves').getAllKeys(range);
+        request.onsuccess = () => resolve(request.result.join('\n'));
+        request.onerror = () => reject(request.error);
+    });
 }
 
 async function storeSave(key, view) {

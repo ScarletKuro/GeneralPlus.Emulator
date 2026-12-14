@@ -110,12 +110,20 @@ static partial class HardwareTests
         Expect(flash.Data.Span[0xfe] == 0xa5 && flash.Data.Span[0xff] == 0x5a && flash.Data.Span[0] == 0x42,
             "Page programming wraps inside its 256-byte page.");
         Expect(flash.Dirty && flash.CaptureState().WriteEnabled,
-            "Page programming marks flash dirty and preserves reference write-enable behavior.");
+            "Page programming marks flash dirty; write-enable holds until the program ends.");
+        flash.Begin(5);
+        Expect(!flash.CaptureState().WriteEnabled, "Ending a page program clears write-enable, as on the chip.");
+        flash.Begin(2);
+        Address(flash, 0xfe);
+        flash.Transfer(0);
+        Expect(flash.Data.Span[0xfe] == 0xa5, "A program without a new write-enable is ignored.");
+        flash.Begin(6);
         flash.Begin(2);
         Address(flash, 0xfe);
         flash.Transfer(0x0f);
         Expect(flash.Data.Span[0xfe] == 0x05, "Programming only clears bits.");
         Expect(source[0xfe] == 255 && source[0] == 255, "Flash operations do not mutate the caller's source image.");
+        flash.Begin(6);
         flash.Begin(0x20);
         Address(flash, 0xfe);
         Expect(flash.Data.Span[0xfe] == 255 && !flash.CaptureState().WriteEnabled,

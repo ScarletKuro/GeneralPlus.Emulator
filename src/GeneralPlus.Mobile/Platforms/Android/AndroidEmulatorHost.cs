@@ -105,7 +105,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         {
             SaveSession();
             Attach(OpenSession(rom, null));
-            return _session!.StartStatus();
+            return WithCard(_session!.StartStatus(), ReconnectCard());
         });
     }
 
@@ -114,9 +114,14 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         return RunAsync(() =>
         {
             byte[] rom = _session?.Rom ?? throw new EmulatorHostException("Open the game the save belongs to first.");
-            // Not saved first: that would only be overwritten.
+            // The session is not saved first, as the import replaces it; the
+            // card is, since it belongs to the library rather than the session.
+            if (!SaveCard())
+            {
+                throw new EmulatorHostException("The inserted card could not be saved, so the save was not imported.");
+            }
             Attach(OpenSession(rom, container));
-            return "Imported the save. " + _session!.StartStatus();
+            return WithCard("Imported the save. " + _session!.StartStatus(), ReconnectCard());
         });
     }
 
@@ -125,6 +130,11 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         (byte[] container, string name) = await RunAsync(() =>
         {
             AndroidSession session = _session ?? throw new EmulatorHostException("No game is open.");
+            // The card first, as for every save: the export must not resume against older card data.
+            if (!SaveCard())
+            {
+                throw new EmulatorHostException("The inserted card could not be saved, so the save was not exported.");
+            }
             return (session.Save(), session.Controls.Name);
         });
         string fileName = string.Concat(name.Select(
@@ -278,6 +288,10 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
     private void SaveSession()
     {
         if (_session is null)
+        {
+            return;
+        }
+        if (!SaveCard())
         {
             return;
         }

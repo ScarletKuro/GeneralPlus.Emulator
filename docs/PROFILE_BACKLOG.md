@@ -60,7 +60,7 @@ These entries have specific missing or experimental controls. Platform limitatio
 | `sumikko-dx` | `smkguras`, `smkgurasa` | Actual device is Water DX. Tilt, shake and upside-down controls are missing. |
 | `sumikko-catch` | `smkcatch` | Desktop stick identity/movement remains experimental; other frontends lack it. |
 | `mocchifuwa-pet` | `segapet3` | New partial profile: three face inputs; ear controls missing. Boot/setup checked, gameplay remains unverified. |
-| `tamagotchi-smart` | `tamasmrt`, `tamasmrta` | Device linking and TamaSma Card loading are missing. Touch, Home, simulated microphone and movement inputs are available. |
+| `tamagotchi-smart` | `tamasmrt`, `tamasmrta` | Device linking is missing. Touch, Home, simulated microphone, movement and removable TamaSma Cards are available. |
 
 ## Local firmware checks
 

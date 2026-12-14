@@ -173,6 +173,29 @@ public sealed class EmulatorClientTests
         Assert.Equal(2, _host.Inputs.Count);
     }
 
+    [Fact]
+    public async Task CardStateRefreshesOnOpenImportAndCardOperationsAndClearsOnGameChange()
+    {
+        var catalog = DeviceProfileCatalog.Load([("card.json", """
+            {"id":"card-board","name":"Card board","isDefault":true,
+             "buttons":{"B":[{"port":"B","bit":2,"activeLow":true}]},
+             "cardSlot":{"chipSelect":{"port":"C","bit":12,"activeLow":true},"signatures":[{"offset":16,"text":"CARD"}]}}
+            """)]);
+        var client = new EmulatorClient(_host);
+        _host.CardResult = new([], "hash", "card.bin");
+        await client.OpenAsync([1, 2, 3], catalog);
+        Assert.Equal("card.bin", client.Cards.InsertedName);
+        Assert.Equal(GeneralPlus.Devices.CardOperation.List, _host.CardCommands[^1].Operation);
+        await client.ImportSaveAsync([1]);
+        Assert.Equal(2, _host.CardCommands.Count);
+        _host.CardResult = new([], null, null);
+        await client.CardAsync(new(GeneralPlus.Devices.CardOperation.Eject));
+        Assert.Null(client.Cards.InsertedHash);
+        await client.OpenAsync([4], Profiles.Catalog());
+        Assert.Empty(client.Cards.Cards);
+        await Assert.ThrowsAsync<EmulatorHostException>(() => client.CardAsync(new(GeneralPlus.Devices.CardOperation.Import)));
+    }
+
     private async Task<EmulatorClient> OpenedAsync()
     {
         var client = new EmulatorClient(_host);

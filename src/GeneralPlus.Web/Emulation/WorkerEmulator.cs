@@ -19,7 +19,7 @@ namespace GeneralPlus.Web.Emulation;
 /// The page's main thread only shows the interface, so a heavy frame delays
 /// neither its input events nor its rendering.
 /// </remarks>
-internal sealed class WorkerEmulator
+internal sealed partial class WorkerEmulator
 {
     // As the desktop: save every 30 emulated seconds.
     private const int FramesPerSave = 900;
@@ -35,6 +35,9 @@ internal sealed class WorkerEmulator
     private bool _paused;
     private bool _muted;
     private bool _stopped;
+    // Saves, card operations and session changes each capture and commit in
+    // turn, so an older checkpoint never lands after a newer one.
+    private readonly SemaphoreSlim _saveGate = new(1);
     private uint[] _rgba = [];
     private short[] _audio = [];
     private int _framesSinceSave;
@@ -82,10 +85,20 @@ internal sealed class WorkerEmulator
     /// <summary>Open a game, saving the previous one first; returns the status line.</summary>
     public async Task<string> OpenAsync(byte[] rom)
     {
-        await SaveAsync();
-        RetireSession();
-        Start(await BrowserSession.OpenAsync(rom, _catalog), rom);
-        return StartStatus();
+        await _saveGate.WaitAsync();
+        try
+        {
+            await SaveCoreAsync();
+            RetireSession();
+            BrowserSession session = await BrowserSession.OpenAsync(rom, _catalog);
+            string? card = await _cards.ReconnectAsync(session.Machine);
+            Start(session, rom);
+            return WithCard(StartStatus(), card);
+        }
+        finally
+        {
+            _saveGate.Release();
+        }
     }
 
     /// <summary>
@@ -99,9 +112,24 @@ internal sealed class WorkerEmulator
         {
             throw new InvalidOperationException("Open the game the save belongs to first.");
         }
-        // Not saved first: that would only be overwritten.
-        Start(await BrowserSession.OpenAsync(_rom, _catalog, container), _rom);
-        return "Imported the save. " + StartStatus();
+        await _saveGate.WaitAsync();
+        try
+        {
+            // The session is not saved first, as the import replaces it; the card
+            // is, since it belongs to the library rather than the session.
+            if (_session is not null)
+            {
+                await _cards.SaveAsync(_session.Machine);
+            }
+            BrowserSession session = await BrowserSession.OpenAsync(_rom, _catalog, container);
+            string? card = await _cards.ReconnectAsync(session.Machine);
+            Start(session, _rom);
+            return WithCard("Imported the save. " + StartStatus(), card);
+        }
+        finally
+        {
+            _saveGate.Release();
+        }
     }
 
     /// <summary>Save, then send the save container to the page as a file to download.</summary>
@@ -141,6 +169,11 @@ internal sealed class WorkerEmulator
         _speedStarted = double.NaN;
         _lastFrameAt = double.NaN;
         Present();
+    }
+
+    private static string WithCard(string status, string? card)
+    {
+        return card is null ? status : status + " " + card;
     }
 
     private string StartStatus()
@@ -204,15 +237,38 @@ internal sealed class WorkerEmulator
     /// <summary>Save the open game to IndexedDB; returns the container, or null without a game or when saving failed.</summary>
     public async Task<byte[]?> SaveAsync()
     {
-        if (_session is null)
+        await _saveGate.WaitAsync();
+        try
+        {
+            return await SaveCoreAsync();
+        }
+        finally
+        {
+            _saveGate.Release();
+        }
+    }
+
+    // The caller holds the save gate.
+    private async Task<byte[]?> SaveCoreAsync()
+    {
+        BrowserSession? session = _session;
+        if (session is null)
         {
             return null;
         }
         try
         {
-            byte[] container = await _session.SaveAsync();
+            // Card and checkpoint at the same machine boundary; the card is
+            // stored first, so a failure leaves the previous save in place.
+            CardSnapshot? card = _cards.Capture(session.Machine);
+            byte[] container = session.Capture();
+            if (card is not null)
+            {
+                await _cards.StoreAsync(card);
+            }
+            await session.StoreAsync(container);
             _framesSinceSave = 0;
-            WorkerBridge.PostStatus($"Saved at {DateTime.Now:T} ({_session.LastSaveMilliseconds:F0} ms).");
+            WorkerBridge.PostStatus($"Saved at {DateTime.Now:T} ({session.LastSaveMilliseconds:F0} ms).");
             return container;
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or JSException)

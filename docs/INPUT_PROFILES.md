@@ -111,3 +111,19 @@ The shipped profiles provide complete examples:
 Sword movement and sensor timing remain implemented in C#. JSON supplies wiring and parameters. The current layout supports one accessory controller per profile plus independent microphone and movement-contact inputs. Finger and sword profiles reserve the fourth replay input slot for their accessory and therefore allow at most three primary buttons. Motion, rotary, lever and selector profiles also reserve the direction pad when applicable and cannot combine with a separate joystick map.
 
 The Fuwatcho Uncho sound detector drives active-high F15, sampled by firmware at `0x03fa4a`; it does not use the dedicated microphone ADC. Matched minigame replays counted eight calls while the simulated microphone was held, versus zero with silence. Its ordinary buttons are active-low B5 (Confirm) and B6 (Cancel). The lever uses active-low B3 for left/large flush and B4 for right/small flush. Replays confirm Right advances through the minigame list and Left returns to the previous entry. The 35° visual lever travel comes from the user's device description.
+
+## Removable cards
+
+`cardSlot` declares external SPI flash wiring and a UI label, for example:
+
+```json
+"cardSlot": {
+  "name": "TamaSma Card",
+  "chipSelect": { "port": "C", "bit": 12, "activeLow": true },
+  "signatures": [{ "offset": 16, "text": "BANDAINTPD_0_0_0" }, { "offset": 32, "text": "TAMASUMA_TIM0000" }]
+}
+```
+
+Card binaries remain separate from profiles. `signatures` lists header texts (printable ASCII, within the 4 KiB header) that identify the slot's card images; at least one is required. Import validates the sector count, those signatures, header MD5, payload word checksum and package bounds. Supported capacities are powers of two from 128 KiB to 4 MiB; the local official and translated set contains 128 KiB, 1 MiB and 2 MiB images. The layout follows the [published card format](https://zenzoa.com/pocketfriends/tama-smart/data-format.html); [smartypants](https://github.com/zenzoa/smartypants) is a useful independent inspection tool.
+
+For profiles with a slot, the card icon offers Insert or Replace, a saved card and Eject; the firmware runs its own download and pairing. Imported cards live in a local library; see [save format](SAVE_FORMAT.md) for how sessions and the library share them.

@@ -79,6 +79,8 @@ public sealed partial class Gpl951xx
         {
             uint data = 0x7860 + port * 8;
             map.MapRead(data, ReadGpioData);
+            // Reading the key-change latch samples the port's electrical level.
+            map.MapRead(data + 6, address => ReadGpioData(address - 6));
             map.MapWrite(data, WriteGpioData);
             map.MapWrite(data + 1, data + 7, WriteGpioControl);
         }
@@ -96,10 +98,12 @@ public sealed partial class Gpl951xx
     {
         _memory[address + 1] = value;
         UpdateMotionBus(address);
+        UpdateSpi0Selection();
     }
 
     private void WriteGpioControl(uint address, ushort old, ushort value)
     {
         UpdateMotionBus(address);
+        UpdateSpi0Selection();
     }
 }
