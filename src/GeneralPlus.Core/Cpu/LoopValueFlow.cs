@@ -40,7 +40,8 @@ namespace GeneralPlus.Core.Cpu;
 /// Latched data registers (GPIO ports whose pins drive nothing modelled)
 /// store a write in the data word and in the latch after it, and their reads
 /// return the latch in output bits and edge-stable pins elsewhere: a read
-/// varies at most in the bits the latch varies in.
+/// varies at most in the bits the latch varies in. The key-change latch six
+/// words later reads the same port.
 /// </para>
 /// <para>
 /// Only the base ALU forms, conditional jumps, calls, gotos, returns, pushes,
@@ -91,6 +92,11 @@ internal sealed partial class LoopValueFlow
             if (IsLatchedData(access.Address))
             {
                 _firstAccessWrites.TryAdd(access.Address + 1, access.Write);
+            }
+            else if (IsKeyLatchOfLatchedData(access.Address))
+            {
+                // Reading the key latch reads the port as its data register does.
+                _firstAccessWrites.TryAdd(access.Address - 5, false);
             }
         }
     }
@@ -493,6 +499,18 @@ internal sealed partial class LoopValueFlow
         return _latched.Contains(address);
     }
 
+    // The key-change latch six words after a latched data register samples
+    // the same port, output latch included.
+    private bool IsKeyLatchOfLatchedData(uint address)
+    {
+        return address >= 6 && _latched.Contains(address - 6);
+    }
+
+    private static uint PortBase(uint address)
+    {
+        return address & ~7u;
+    }
+
     private bool IsChanged(uint address)
     {
         foreach ((uint word, _) in _changed)
@@ -535,9 +553,9 @@ internal sealed partial class LoopValueFlow
     /// </summary>
     private Flow Read(uint address)
     {
-        if (IsLatchedData(address))
+        if (IsLatchedData(address) || IsKeyLatchOfLatchedData(address))
         {
-            Flow latch = Read(address + 1);
+            Flow latch = Read(PortBase(address) + 1);
             return latch.IsClean ? Flow.Clean : Flow.VariesIn(latch.Mask);
         }
         if (_memory.TryGetValue(address, out Flow flow))

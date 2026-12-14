@@ -111,6 +111,23 @@ public sealed partial class Gpl951xx
         _pendingCardBus = null;
     }
 
+    private readonly record struct RemovableFlashSlot(int Port, int Bit, bool ActiveLow, bool Selected, bool Command);
+
+    private RemovableFlashSlot CaptureRemovableFlashSlot()
+    {
+        return new(_spi0SelectPort, _spi0SelectBit, _spi0SelectActiveLow, _spi0Selected, _spi0Command);
+    }
+
+    /// <summary>After a rejected restore, put back the slot's wiring and selection, card or not.</summary>
+    private void RestoreRemovableFlashSlot(RemovableFlashSlot slot)
+    {
+        _spi0SelectPort = slot.Port;
+        _spi0SelectBit = slot.Bit;
+        _spi0SelectActiveLow = slot.ActiveLow;
+        _spi0Selected = slot.Selected;
+        _spi0Command = slot.Command;
+    }
+
     /// <summary>After a rejected restore, put back the card that was inserted, contents and all.</summary>
     private void ReattachRemovableFlash(SpiFlash? card, string hash, string name)
     {

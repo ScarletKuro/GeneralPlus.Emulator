@@ -165,6 +165,28 @@ public sealed class RemovableFlashTests
         Assert.Null(machine.RemovableFlash);
     }
 
+    [Fact]
+    public void ARejectedRestoreKeepsAnEmptySlotsWiring()
+    {
+        Gpl951xx empty = SyntheticMachine.Create();
+        empty.ConfigureRemovableFlash(2, 12);
+        empty.Bus.Write(0x7872, 0x1000);
+        Gpl951xx other = SyntheticMachine.Create();
+        other.ConfigureRemovableFlash(5, 15);
+        other.InsertRemovableFlash(new byte[0x20000], new string('A', 64), "card.bin");
+        // Rejected after the card state was read: seventeen microphone conversions.
+        byte[] invalid = other.CreateCheckpoint();
+        invalid[^1] = 17;
+        BinaryPrimitives.WriteUInt64LittleEndian(invalid.AsSpan(36),
+            PersistenceHash.Compute(invalid.AsSpan(Gpl951xx.CheckpointHeaderSize)));
+
+        Assert.False(empty.TryRestoreCheckpoint(invalid, out _));
+        empty.InsertRemovableFlash(new byte[0x20000], new string('B', 64), "next.bin");
+        Select(empty, true);
+        Transfer(empty, 0x9f);
+        Assert.Equal(0xc2, Transfer(empty, 0));
+    }
+
     private static Gpl951xx Opened(byte[]? image = null)
     {
         Gpl951xx machine = SyntheticMachine.Create();

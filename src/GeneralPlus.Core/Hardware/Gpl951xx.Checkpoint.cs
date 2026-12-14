@@ -111,6 +111,8 @@ public sealed partial class Gpl951xx
         SpiFlash? liveCard = RemovableFlash;
         string liveCardHash = RemovableFlashHash;
         string liveCardName = RemovableFlashName;
+        // Without a card the backup (version 8) omits the slot; a rollback restores it from here.
+        RemovableFlashSlot liveSlot = CaptureRemovableFlashSlot();
         ArchiveState(backupArchive, backupVersion);
         ArchiveMicrophoneConversions(backupArchive);
         byte[] backup = backupArchive.ToArray();
@@ -199,6 +201,7 @@ public sealed partial class Gpl951xx
             using var rollback = new SessionArchive(backup);
             ArchiveState(rollback, backupVersion);
             ArchiveMicrophoneConversions(rollback);
+            RestoreRemovableFlashSlot(liveSlot);
             ReattachRemovableFlash(liveCard, liveCardHash, liveCardName);
             error = exception.Message;
             return false;

@@ -24,22 +24,15 @@ public sealed class CardLibrary(Func<string, Task<byte[]?>> load, Func<string, b
     /// <summary>Store an inserted card's writable contents in its library entry, when they changed.</summary>
     public async Task SaveAsync(Gpl951xx machine)
     {
-        if (machine.RemovableFlash is not { } flash)
+        if (!Unsaved(machine))
         {
             return;
         }
-        string hash = machine.RemovableFlashHash;
-        if (hash == _storedHash && flash.Data.Span.SequenceEqual(_storedImage))
-        {
-            return;
-        }
-        string name = machine.RemovableFlashName;
-        byte[] image = flash.Data.ToArray();
         await _gate.WaitAsync();
         try
         {
             await LoadIndexAsync();
-            await StoreCardAsync(hash, name, image);
+            await StoreInsertedAsync(machine);
         }
         finally
         {
@@ -91,17 +84,23 @@ public sealed class CardLibrary(Func<string, Task<byte[]?>> load, Func<string, b
         }
     }
 
-    /// <summary>Execute a card operation at a host-controlled machine boundary.</summary>
+    /// <summary>
+    /// Execute a card operation. The host may keep running the machine during
+    /// it: everything the operation needs is loaded first, then the inserted
+    /// card is stored until no firmware write is left unsaved, and the slot
+    /// changes right after that, with no wait in between.
+    /// </summary>
     /// <param name="machine">The machine whose slot to change.</param>
     /// <param name="slot">The device's card slot, whose signatures imported images must carry.</param>
     /// <param name="command">The operation.</param>
     public async Task<CardSlotState> ExecuteAsync(Gpl951xx machine, CardSlotProfile slot, CardCommand command)
     {
-        await SaveAsync(machine);
         await _gate.WaitAsync();
         try
         {
             await LoadIndexAsync();
+            // The card to insert, with its identity; null to eject or leave the slot.
+            (byte[] Contents, string Hash, string Name)? incoming = null;
             switch (command.Operation)
             {
                 case CardOperation.Import:
@@ -116,24 +115,35 @@ public sealed class CardLibrary(Func<string, Task<byte[]?>> load, Func<string, b
                     // Importing the same source again preserves its existing pairing state.
                     byte[] current = await load("card:" + hash) ?? image;
                     await StoreCardAsync(hash, name, current);
-                    machine.InsertRemovableFlash(current, hash, name);
-                    Remember(hash, current);
+                    incoming = (current, hash, name);
                     break;
                 case CardOperation.Insert:
                     CardInfo card = _cards!.FirstOrDefault(card => card.Hash == command.Hash)
                         ?? throw new InvalidDataException("This card is not in the local library.");
                     byte[] contents = await load("card:" + card.Hash)
                         ?? throw new InvalidDataException("The stored card image is missing. Import it again.");
+                    incoming = (contents, card.Hash, card.Name);
+                    break;
+                case CardOperation.Eject:
+                case CardOperation.List:
+                    break;
+                default:
+                    throw new InvalidDataException("Unknown card operation.");
+            }
+            await StoreUntilSavedAsync(machine);
+            // From here to the end of the switch nothing waits, so no write is lost.
+            switch (command.Operation)
+            {
+                case CardOperation.Import or CardOperation.Insert when incoming is { } card:
+                    // The inserted card itself, stored just now, is newer than any earlier load.
+                    byte[] contents = card.Hash == machine.RemovableFlashHash && machine.RemovableFlash is { } same
+                        ? same.Data.ToArray() : card.Contents;
                     machine.InsertRemovableFlash(contents, card.Hash, card.Name);
                     Remember(card.Hash, contents);
                     break;
                 case CardOperation.Eject:
                     machine.EjectRemovableFlash();
                     break;
-                case CardOperation.List:
-                    break;
-                default:
-                    throw new InvalidDataException("Unknown card operation.");
             }
             return new CardSlotState(_cards!, machine.RemovableFlash is null ? null : machine.RemovableFlashHash,
                 machine.RemovableFlash is null ? null : machine.RemovableFlashName);
@@ -144,20 +154,44 @@ public sealed class CardLibrary(Func<string, Task<byte[]?>> load, Func<string, b
         }
     }
 
+    // Read every time: other library instances (browser tabs) share the storage.
     private async Task LoadIndexAsync()
     {
-        if (_cards is null)
+        byte[]? index = await load(IndexKey);
+        try
         {
-            byte[]? index = await load(IndexKey);
-            try
+            _cards = index is null ? [] : JsonSerializer.Deserialize(index, CardJsonContext.Default.CardInfoArray)
+                ?? throw new InvalidDataException("Invalid card library index.");
+        }
+        catch (JsonException exception)
+        {
+            throw new InvalidDataException("The local card library index could not be read.", exception);
+        }
+    }
+
+    private bool Unsaved(Gpl951xx machine)
+    {
+        return machine.RemovableFlash is { } flash
+            && !(machine.RemovableFlashHash == _storedHash && flash.Data.Span.SequenceEqual(_storedImage));
+    }
+
+    // Snapshot and store the inserted card; the caller holds the gate.
+    private Task StoreInsertedAsync(Gpl951xx machine)
+    {
+        SpiFlash flash = machine.RemovableFlash ?? throw new InvalidOperationException("No card is inserted.");
+        return StoreCardAsync(machine.RemovableFlashHash, machine.RemovableFlashName, flash.Data.ToArray());
+    }
+
+    // Firmware may write during a store; store again until a snapshot is current.
+    private async Task StoreUntilSavedAsync(Gpl951xx machine)
+    {
+        for (int attempt = 0; Unsaved(machine); attempt++)
+        {
+            if (attempt == 8)
             {
-                _cards = index is null ? [] : JsonSerializer.Deserialize(index, CardJsonContext.Default.CardInfoArray)
-                    ?? throw new InvalidDataException("Invalid card library index.");
+                throw new IOException("The card is busy being written; try again.");
             }
-            catch (JsonException exception)
-            {
-                throw new InvalidDataException("The local card library index could not be read.", exception);
-            }
+            await StoreInsertedAsync(machine);
         }
     }
 
