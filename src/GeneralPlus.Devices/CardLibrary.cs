@@ -12,31 +12,60 @@ namespace GeneralPlus.Devices;
 /// library is the only home of a card's contents: device checkpoints record
 /// which card was inserted, and <see cref="ReconnectAsync"/> inserts it again.
 /// </summary>
-public sealed class CardLibrary(Func<string, Task<byte[]?>> load, Func<string, byte[], Task> store)
+/// <remarks>
+/// Each card is two entries, <c>card:HASH</c> (contents) and
+/// <c>cardinfo:HASH</c> (its listing), so libraries sharing storage, such as
+/// browser tabs, never rewrite each other's entries.
+/// </remarks>
+/// <param name="load">Reads an entry, or null when absent.</param>
+/// <param name="store">Writes an entry.</param>
+/// <param name="list">The keys of all entries starting with a prefix.</param>
+public sealed class CardLibrary(
+    Func<string, Task<byte[]?>> load,
+    Func<string, byte[], Task> store,
+    Func<string, Task<IReadOnlyList<string>>> list)
 {
-    private const string IndexKey = "cards:index";
-    private CardInfo[]? _cards;
+    private const string ContentsPrefix = "card:";
+    private const string InfoPrefix = "cardinfo:";
+    // The single index of earlier builds, converted into entries when listing.
+    private const string LegacyIndexKey = "cards:index";
     private readonly SemaphoreSlim _gate = new(1);
     // The contents last stored or loaded for a card: an unchanged card is not written again.
     private string _storedHash = "";
     private byte[] _storedImage = [];
 
-    /// <summary>Store an inserted card's writable contents in its library entry, when they changed.</summary>
-    public async Task SaveAsync(Gpl951xx machine)
+    /// <summary>
+    /// Take the inserted card's contents now when they changed since last
+    /// stored; null otherwise. Capture at the same machine boundary as the
+    /// session's checkpoint, then <see cref="StoreAsync"/> it, so the two agree.
+    /// </summary>
+    public CardSnapshot? Capture(Gpl951xx machine)
     {
-        if (!Unsaved(machine))
-        {
-            return;
-        }
+        return machine.RemovableFlash is { } flash && Unsaved(machine)
+            ? new CardSnapshot(machine.RemovableFlashHash, machine.RemovableFlashName, flash.Data.ToArray())
+            : null;
+    }
+
+    /// <summary>Store a captured card in its library entry.</summary>
+    public async Task StoreAsync(CardSnapshot snapshot)
+    {
         await _gate.WaitAsync();
         try
         {
-            await LoadIndexAsync();
-            await StoreInsertedAsync(machine);
+            await StoreCardAsync(snapshot.Hash, snapshot.Name, snapshot.Image);
         }
         finally
         {
             _gate.Release();
+        }
+    }
+
+    /// <summary>Store an inserted card's writable contents in its library entry, when they changed.</summary>
+    public async Task SaveAsync(Gpl951xx machine)
+    {
+        if (Capture(machine) is { } snapshot)
+        {
+            await StoreAsync(snapshot);
         }
     }
 
@@ -59,7 +88,7 @@ public sealed class CardLibrary(Func<string, Task<byte[]?>> load, Func<string, b
             byte[]? contents;
             try
             {
-                contents = await load("card:" + hash);
+                contents = await load(ContentsPrefix + hash);
                 if (contents is not null)
                 {
                     machine.InsertRemovableFlash(contents, hash, name);
@@ -98,7 +127,6 @@ public sealed class CardLibrary(Func<string, Task<byte[]?>> load, Func<string, b
         await _gate.WaitAsync();
         try
         {
-            await LoadIndexAsync();
             // The card to insert, with its identity; null to eject or leave the slot.
             (byte[] Contents, string Hash, string Name)? incoming = null;
             switch (command.Operation)
@@ -113,14 +141,14 @@ public sealed class CardLibrary(Func<string, Task<byte[]?>> load, Func<string, b
                         throw new InvalidDataException("Invalid card filename.");
                     }
                     // Importing the same source again preserves its existing pairing state.
-                    byte[] current = await load("card:" + hash) ?? image;
+                    byte[] current = await load(ContentsPrefix + hash) ?? image;
                     await StoreCardAsync(hash, name, current);
                     incoming = (current, hash, name);
                     break;
                 case CardOperation.Insert:
-                    CardInfo card = _cards!.FirstOrDefault(card => card.Hash == command.Hash)
+                    CardInfo card = (await ListAsync()).FirstOrDefault(card => card.Hash == command.Hash)
                         ?? throw new InvalidDataException("This card is not in the local library.");
-                    byte[] contents = await load("card:" + card.Hash)
+                    byte[] contents = await load(ContentsPrefix + card.Hash)
                         ?? throw new InvalidDataException("The stored card image is missing. Import it again.");
                     incoming = (contents, card.Hash, card.Name);
                     break;
@@ -130,6 +158,7 @@ public sealed class CardLibrary(Func<string, Task<byte[]?>> load, Func<string, b
                 default:
                     throw new InvalidDataException("Unknown card operation.");
             }
+            CardInfo[] cards = await ListAsync();
             await StoreUntilSavedAsync(machine);
             // From here to the end of the switch nothing waits, so no write is lost.
             switch (command.Operation)
@@ -145,7 +174,7 @@ public sealed class CardLibrary(Func<string, Task<byte[]?>> load, Func<string, b
                     machine.EjectRemovableFlash();
                     break;
             }
-            return new CardSlotState(_cards!, machine.RemovableFlash is null ? null : machine.RemovableFlashHash,
+            return new CardSlotState(cards, machine.RemovableFlash is null ? null : machine.RemovableFlashHash,
                 machine.RemovableFlash is null ? null : machine.RemovableFlashName);
         }
         finally
@@ -154,19 +183,47 @@ public sealed class CardLibrary(Func<string, Task<byte[]?>> load, Func<string, b
         }
     }
 
-    // Read every time: other library instances (browser tabs) share the storage.
-    private async Task LoadIndexAsync()
+    // Every card's listing, sorted by name; converts an earlier single index first.
+    private async Task<CardInfo[]> ListAsync()
     {
-        byte[]? index = await load(IndexKey);
-        try
+        IReadOnlyList<string> keys = await list(InfoPrefix);
+        if (keys.Count == 0 && await load(LegacyIndexKey) is { } legacy)
         {
-            _cards = index is null ? [] : JsonSerializer.Deserialize(index, CardJsonContext.Default.CardInfoArray)
-                ?? throw new InvalidDataException("Invalid card library index.");
+            CardInfo[] converted;
+            try
+            {
+                converted = JsonSerializer.Deserialize(legacy, CardJsonContext.Default.CardInfoArray) ?? [];
+            }
+            catch (JsonException exception)
+            {
+                throw new InvalidDataException("The local card library index could not be read.", exception);
+            }
+            foreach (CardInfo card in converted)
+            {
+                await store(InfoPrefix + card.Hash, JsonSerializer.SerializeToUtf8Bytes(card, CardJsonContext.Default.CardInfo));
+            }
+            keys = await list(InfoPrefix);
         }
-        catch (JsonException exception)
+        var cards = new List<CardInfo>(keys.Count);
+        foreach (string key in keys)
         {
-            throw new InvalidDataException("The local card library index could not be read.", exception);
+            if (await load(key) is not { } entry)
+            {
+                continue;
+            }
+            try
+            {
+                if (JsonSerializer.Deserialize(entry, CardJsonContext.Default.CardInfo) is { } card)
+                {
+                    cards.Add(card);
+                }
+            }
+            catch (JsonException exception)
+            {
+                throw new InvalidDataException("A card library entry could not be read.", exception);
+            }
         }
+        return cards.OrderBy(card => card.Name, StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
     private bool Unsaved(Gpl951xx machine)
@@ -175,23 +232,17 @@ public sealed class CardLibrary(Func<string, Task<byte[]?>> load, Func<string, b
             && !(machine.RemovableFlashHash == _storedHash && flash.Data.Span.SequenceEqual(_storedImage));
     }
 
-    // Snapshot and store the inserted card; the caller holds the gate.
-    private Task StoreInsertedAsync(Gpl951xx machine)
-    {
-        SpiFlash flash = machine.RemovableFlash ?? throw new InvalidOperationException("No card is inserted.");
-        return StoreCardAsync(machine.RemovableFlashHash, machine.RemovableFlashName, flash.Data.ToArray());
-    }
-
     // Firmware may write during a store; store again until a snapshot is current.
+    // The caller holds the gate, so the card checked here is the one stored.
     private async Task StoreUntilSavedAsync(Gpl951xx machine)
     {
-        for (int attempt = 0; Unsaved(machine); attempt++)
+        for (int attempt = 0; Capture(machine) is { } snapshot; attempt++)
         {
             if (attempt == 8)
             {
                 throw new IOException("The card is busy being written; try again.");
             }
-            await StoreInsertedAsync(machine);
+            await StoreCardAsync(snapshot.Hash, snapshot.Name, snapshot.Image);
         }
     }
 
@@ -205,14 +256,8 @@ public sealed class CardLibrary(Func<string, Task<byte[]?>> load, Func<string, b
     {
         var card = new CardInfo(hash, name, image.Length, BinaryPrimitives.ReadUInt16LittleEndian(image.AsSpan(50)),
             BinaryPrimitives.ReadUInt16LittleEndian(image.AsSpan(48)));
-        await store("card:" + hash, image);
+        await store(ContentsPrefix + hash, image);
+        await store(InfoPrefix + hash, JsonSerializer.SerializeToUtf8Bytes(card, CardJsonContext.Default.CardInfo));
         Remember(hash, image);
-        CardInfo[] updated = _cards!.Where(existing => existing.Hash != hash).Append(card)
-            .OrderBy(existing => existing.Name, StringComparer.OrdinalIgnoreCase).ToArray();
-        if (!_cards.SequenceEqual(updated))
-        {
-            await store(IndexKey, JsonSerializer.SerializeToUtf8Bytes(updated, CardJsonContext.Default.CardInfoArray));
-            _cards = updated;
-        }
     }
 }

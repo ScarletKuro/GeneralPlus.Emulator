@@ -225,8 +225,15 @@ internal sealed partial class WorkerEmulator
         }
         try
         {
-            await _cards.SaveAsync(session.Machine);
-            byte[] container = await session.SaveAsync();
+            // Card and checkpoint at the same machine boundary: the session
+            // builds its container before its first wait.
+            CardSnapshot? card = _cards.Capture(session.Machine);
+            Task<byte[]> saving = session.SaveAsync();
+            if (card is not null)
+            {
+                await _cards.StoreAsync(card);
+            }
+            byte[] container = await saving;
             _framesSinceSave = 0;
             WorkerBridge.PostStatus($"Saved at {DateTime.Now:T} ({session.LastSaveMilliseconds:F0} ms).");
             return container;

@@ -7,7 +7,7 @@ namespace GeneralPlus.Web.Emulation;
 
 internal sealed partial class WorkerEmulator
 {
-    private readonly CardLibrary _cards = new(LoadCardAsync, StoreCardAsync);
+    private readonly CardLibrary _cards = new(LoadCardAsync, StoreCardAsync, ListCardKeysAsync);
 
     public async Task<CardSlotState> CardAsync(CardCommand command)
     {
@@ -26,4 +26,10 @@ internal sealed partial class WorkerEmulator
     }
 
     private static Task StoreCardAsync(string key, byte[] bytes) => WorkerBridge.StoreSave(key, bytes);
+
+    private static async Task<IReadOnlyList<string>> ListCardKeysAsync(string prefix)
+    {
+        string keys = await WorkerBridge.ListSaveKeys(prefix);
+        return keys.Length == 0 ? [] : keys.Split('\n');
+    }
 }

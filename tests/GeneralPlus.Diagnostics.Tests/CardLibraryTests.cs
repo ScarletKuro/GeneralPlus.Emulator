@@ -18,7 +18,7 @@ public sealed class CardLibraryTests
         {
             files[key] = bytes.ToArray();
             return Task.CompletedTask;
-        });
+        }, Keys(files));
         CardLibrary library = Library();
         var machine = TestMachine.Create("tamagotchi-smart");
         byte[] first = Image(1);
@@ -68,7 +68,7 @@ public sealed class CardLibraryTests
         {
             files[key] = bytes;
             return Task.CompletedTask;
-        });
+        }, Keys(files));
         var machine = TestMachine.Create("tamagotchi-smart");
         await library.ExecuteAsync(machine, Slot, new(CardOperation.Import, "valid.bin", Image: Image(1)));
         string hash = machine.RemovableFlashHash;
@@ -86,7 +86,7 @@ public sealed class CardLibraryTests
             cardWrites += key.StartsWith("card:", StringComparison.Ordinal) ? 1 : 0;
             files[key] = bytes;
             return Task.CompletedTask;
-        });
+        }, Keys(files));
         var machine = TestMachine.Create("tamagotchi-smart");
         await library.ExecuteAsync(machine, Slot, new(CardOperation.Import, "card.bin", Image: Image(1)));
         int afterImport = cardWrites;
@@ -108,7 +108,7 @@ public sealed class CardLibraryTests
         {
             files[key] = bytes;
             return Task.CompletedTask;
-        });
+        }, Keys(files));
         var machine = TestMachine.Create("tamagotchi-smart");
         await library.ExecuteAsync(machine, Slot, new(CardOperation.Import, "card.bin", Image: Image(1)));
         byte[] older = machine.CreateCheckpoint();
@@ -135,12 +135,13 @@ public sealed class CardLibraryTests
         {
             files[key] = bytes;
             return Task.CompletedTask;
-        });
+        }, Keys(files));
         var machine = TestMachine.Create("tamagotchi-smart");
         await library.ExecuteAsync(machine, Slot, new(CardOperation.Import, "card.bin", Image: Image(1)));
         byte[] checkpoint = machine.CreateCheckpoint();
         var elsewhere = TestMachine.Create("tamagotchi-smart");
-        var empty = new CardLibrary(_ => Task.FromResult<byte[]?>(null), (_, _) => Task.CompletedTask);
+        var empty = new CardLibrary(_ => Task.FromResult<byte[]?>(null), (_, _) => Task.CompletedTask,
+            _ => Task.FromResult<IReadOnlyList<string>>([]));
 
         Assert.True(elsewhere.TryRestoreCheckpoint(checkpoint, out string? error), error);
         string? message = await empty.ReconnectAsync(elsewhere);
@@ -166,7 +167,7 @@ public sealed class CardLibraryTests
                 await release.Task;
             }
             files[key] = bytes.ToArray();
-        });
+        }, Keys(files));
         var machine = TestMachine.Create("tamagotchi-smart");
         CardSlotState imported = await library.ExecuteAsync(machine, Slot, new(CardOperation.Import, "card.bin", Image: Image(1)));
         Assert.NotNull(imported.InsertedHash);
@@ -192,7 +193,7 @@ public sealed class CardLibraryTests
         {
             shared[key] = bytes.ToArray();
             return Task.CompletedTask;
-        });
+        }, Keys(shared));
         CardLibrary first = Library();
         CardLibrary second = Library();
         var one = TestMachine.Create("tamagotchi-smart");
@@ -203,6 +204,107 @@ public sealed class CardLibraryTests
         CardSlotState state = await first.ExecuteAsync(one, Slot, new(CardOperation.Import, "three.bin", Image: Image(3)));
 
         Assert.Equal(["one.bin", "three.bin", "two.bin"], state.Cards.Select(card => card.Name));
+    }
+
+    [Fact]
+    public async Task ACapturedCardMatchesTheCheckpointTakenWithIt()
+    {
+        var files = new Dictionary<string, byte[]>();
+        var library = new CardLibrary(key => Task.FromResult(files.GetValueOrDefault(key)), (key, bytes) =>
+        {
+            files[key] = bytes.ToArray();
+            return Task.CompletedTask;
+        }, Keys(files));
+        var machine = TestMachine.Create("tamagotchi-smart");
+        await library.ExecuteAsync(machine, Slot, new(CardOperation.Import, "card.bin", Image: Image(1)));
+        Program(machine, 8, 0x12);
+
+        CardSnapshot? card = library.Capture(machine);
+        byte[] checkpoint = machine.CreateCheckpoint();
+        // Frames run while the browser stores: a later write belongs to the next save.
+        Program(machine, 9, 0xa5);
+        Assert.NotNull(card);
+        await library.StoreAsync(card);
+        var resumed = TestMachine.Create("tamagotchi-smart");
+        Assert.True(resumed.TryRestoreCheckpoint(checkpoint, out string? error), error);
+        Assert.Null(await library.ReconnectAsync(resumed));
+
+        Assert.NotNull(resumed.RemovableFlash);
+        Assert.Equal(0x12, resumed.RemovableFlash.Data.Span[8]);
+        Assert.Equal(0xff, resumed.RemovableFlash.Data.Span[9]);
+        Assert.NotNull(library.Capture(machine));
+    }
+
+    [Fact]
+    public async Task OverlappingImportsFromTwoLibrariesKeepBothCards()
+    {
+        var shared = new Dictionary<string, byte[]>();
+        var firstStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool hold = true;
+        var first = new CardLibrary(key => Task.FromResult(shared.GetValueOrDefault(key)), async (key, bytes) =>
+        {
+            if (hold)
+            {
+                hold = false;
+                firstStarted.SetResult();
+                await resume.Task;
+            }
+            shared[key] = bytes.ToArray();
+        }, Keys(shared));
+        var second = new CardLibrary(key => Task.FromResult(shared.GetValueOrDefault(key)), (key, bytes) =>
+        {
+            shared[key] = bytes.ToArray();
+            return Task.CompletedTask;
+        }, Keys(shared));
+
+        Task<CardSlotState> left = first.ExecuteAsync(TestMachine.Create("tamagotchi-smart"), Slot,
+            new(CardOperation.Import, "left.bin", Image: Image(1)));
+        await firstStarted.Task;
+        await second.ExecuteAsync(TestMachine.Create("tamagotchi-smart"), Slot, new(CardOperation.Import, "right.bin", Image: Image(2)));
+        resume.SetResult();
+        CardSlotState state = await left;
+
+        Assert.Equal(["left.bin", "right.bin"], state.Cards.Select(card => card.Name));
+    }
+
+    [Fact]
+    public async Task ASaveQueuedBehindAnEjectCompletes()
+    {
+        var files = new Dictionary<string, byte[]>();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool delay = false;
+        var library = new CardLibrary(key => Task.FromResult(files.GetValueOrDefault(key)), async (key, bytes) =>
+        {
+            if (delay && key.StartsWith("card:", StringComparison.Ordinal))
+            {
+                delay = false;
+                entered.TrySetResult();
+                await release.Task;
+            }
+            files[key] = bytes.ToArray();
+        }, Keys(files));
+        var machine = TestMachine.Create("tamagotchi-smart");
+        await library.ExecuteAsync(machine, Slot, new(CardOperation.Import, "card.bin", Image: Image(1)));
+        Program(machine, 8, 0x12);
+        delay = true;
+
+        Task<CardSlotState> eject = library.ExecuteAsync(machine, Slot, new(CardOperation.Eject));
+        await entered.Task;
+        Task save = library.SaveAsync(machine);
+        release.SetResult();
+        await eject;
+        await save;
+
+        Assert.Null(machine.RemovableFlash);
+        Assert.Equal(0x12, files.Single(pair => pair.Key.StartsWith("card:", StringComparison.Ordinal)).Value[8]);
+    }
+
+    private static Func<string, Task<IReadOnlyList<string>>> Keys(Dictionary<string, byte[]> files)
+    {
+        return prefix => Task.FromResult<IReadOnlyList<string>>(
+            files.Keys.Where(key => key.StartsWith(prefix, StringComparison.Ordinal)).ToArray());
     }
 
     private static CardSlotProfile Slot
