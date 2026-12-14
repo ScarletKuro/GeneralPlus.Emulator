@@ -166,6 +166,38 @@ public sealed class RemovableFlashTests
     }
 
     [Fact]
+    public void ACompletedProgramClearsWriteEnable()
+    {
+        Gpl951xx machine = Opened(Enumerable.Repeat((byte)255, 0x20000).ToArray());
+        Select(machine, true);
+        Transfer(machine, 6);
+        Select(machine, false);
+        ProgramByte(machine, 8, 0x55);
+        Select(machine, true);
+        Transfer(machine, 5);
+        ushort status = Transfer(machine, 0);
+        Select(machine, false);
+        // No new write enable: a real chip ignores this program.
+        ProgramByte(machine, 9, 0x33);
+
+        Assert.Equal(0, status & 2);
+        Assert.NotNull(machine.RemovableFlash);
+        Assert.Equal(0x55, machine.RemovableFlash.Data.Span[8]);
+        Assert.Equal(255, machine.RemovableFlash.Data.Span[9]);
+    }
+
+    private static void ProgramByte(Gpl951xx machine, byte address, byte value)
+    {
+        Select(machine, true);
+        Transfer(machine, 2);
+        Transfer(machine, 0);
+        Transfer(machine, 0);
+        Transfer(machine, address);
+        Transfer(machine, value);
+        Select(machine, false);
+    }
+
+    [Fact]
     public void ARejectedRestoreKeepsAnEmptySlotsWiring()
     {
         Gpl951xx empty = SyntheticMachine.Create();

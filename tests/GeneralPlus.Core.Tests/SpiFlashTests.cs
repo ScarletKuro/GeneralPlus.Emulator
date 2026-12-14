@@ -102,6 +102,8 @@ public sealed class SpiFlashTests
         var flash = CreateErasedFlash();
         flash.Begin(6);
         Program(flash, 0x123, 0xa5);
+        // A completed program clears write enable; each program needs its own.
+        flash.Begin(6);
 
         Program(flash, 0x123, 0x0f);
 
@@ -114,7 +116,9 @@ public sealed class SpiFlashTests
         var flash = CreateErasedFlash();
         flash.Begin(6);
         Program(flash, 0x123, 0);
+        flash.Begin(6);
         Program(flash, 0x1123, 0x42);
+        flash.Begin(6);
 
         flash.Begin(0x20);
         Address(flash, 0x123);

@@ -106,11 +106,17 @@ public sealed partial class SpiFlash
 
     /// <summary>
     /// Select the chip with a new command byte; write enable (0x06) and write
-    /// disable (0x04) take effect immediately.
+    /// disable (0x04) take effect immediately. A new command means chip select
+    /// went high after the previous one: a page program that received data
+    /// then completes, which clears write enable.
     /// </summary>
     /// <param name="command">SPI flash command opcode.</param>
     public void Begin(byte command)
     {
+        if (_command is 2 or 0x12 && _position > AddressByteCount(_command))
+        {
+            _writeEnabled = false;
+        }
         _command = command;
         _position = 0;
         _address = 0;
