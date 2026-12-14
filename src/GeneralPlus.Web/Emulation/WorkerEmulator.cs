@@ -35,6 +35,9 @@ internal sealed partial class WorkerEmulator
     private bool _paused;
     private bool _muted;
     private bool _stopped;
+    // Saves, card operations and session changes each capture and commit in
+    // turn, so an older checkpoint never lands after a newer one.
+    private readonly SemaphoreSlim _saveGate = new(1);
     private uint[] _rgba = [];
     private short[] _audio = [];
     private int _framesSinceSave;
@@ -82,12 +85,20 @@ internal sealed partial class WorkerEmulator
     /// <summary>Open a game, saving the previous one first; returns the status line.</summary>
     public async Task<string> OpenAsync(byte[] rom)
     {
-        await SaveAsync();
-        RetireSession();
-        BrowserSession session = await BrowserSession.OpenAsync(rom, _catalog);
-        string? card = await _cards.ReconnectAsync(session.Machine);
-        Start(session, rom);
-        return WithCard(StartStatus(), card);
+        await _saveGate.WaitAsync();
+        try
+        {
+            await SaveCoreAsync();
+            RetireSession();
+            BrowserSession session = await BrowserSession.OpenAsync(rom, _catalog);
+            string? card = await _cards.ReconnectAsync(session.Machine);
+            Start(session, rom);
+            return WithCard(StartStatus(), card);
+        }
+        finally
+        {
+            _saveGate.Release();
+        }
     }
 
     /// <summary>
@@ -101,16 +112,24 @@ internal sealed partial class WorkerEmulator
         {
             throw new InvalidOperationException("Open the game the save belongs to first.");
         }
-        // The session is not saved first, as the import replaces it; the card
-        // is, since it belongs to the library rather than the session.
-        if (_session is not null)
+        await _saveGate.WaitAsync();
+        try
         {
-            await _cards.SaveAsync(_session.Machine);
+            // The session is not saved first, as the import replaces it; the card
+            // is, since it belongs to the library rather than the session.
+            if (_session is not null)
+            {
+                await _cards.SaveAsync(_session.Machine);
+            }
+            BrowserSession session = await BrowserSession.OpenAsync(_rom, _catalog, container);
+            string? card = await _cards.ReconnectAsync(session.Machine);
+            Start(session, _rom);
+            return WithCard("Imported the save. " + StartStatus(), card);
         }
-        BrowserSession session = await BrowserSession.OpenAsync(_rom, _catalog, container);
-        string? card = await _cards.ReconnectAsync(session.Machine);
-        Start(session, _rom);
-        return WithCard("Imported the save. " + StartStatus(), card);
+        finally
+        {
+            _saveGate.Release();
+        }
     }
 
     /// <summary>Save, then send the save container to the page as a file to download.</summary>
@@ -217,6 +236,20 @@ internal sealed partial class WorkerEmulator
 
     /// <summary>Save the open game to IndexedDB; returns the container, or null without a game or when saving failed.</summary>
     public async Task<byte[]?> SaveAsync()
+    {
+        await _saveGate.WaitAsync();
+        try
+        {
+            return await SaveCoreAsync();
+        }
+        finally
+        {
+            _saveGate.Release();
+        }
+    }
+
+    // The caller holds the save gate.
+    private async Task<byte[]?> SaveCoreAsync()
     {
         BrowserSession? session = _session;
         if (session is null)

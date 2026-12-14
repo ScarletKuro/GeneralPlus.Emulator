@@ -130,6 +130,11 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         (byte[] container, string name) = await RunAsync(() =>
         {
             AndroidSession session = _session ?? throw new EmulatorHostException("No game is open.");
+            // The card first, as for every save: the export must not resume against older card data.
+            if (!SaveCard())
+            {
+                throw new EmulatorHostException("The inserted card could not be saved, so the save was not exported.");
+            }
             return (session.Save(), session.Controls.Name);
         });
         string fileName = string.Concat(name.Select(
