@@ -31,6 +31,9 @@ public sealed class CardLibrary(
     // The contents last stored or loaded for a card: an unchanged card is not written again.
     private string _storedHash = "";
     private byte[] _storedImage = [];
+    // Snapshots are numbered as taken; the library holds the contents of the newest stored or loaded.
+    private long _snapshots;
+    private long _storedSnapshot;
 
     /// <summary>
     /// Take the inserted card's contents now when they changed since last
@@ -40,17 +43,18 @@ public sealed class CardLibrary(
     public CardSnapshot? Capture(Gpl951xx machine)
     {
         return machine.RemovableFlash is { } flash && Unsaved(machine)
-            ? new CardSnapshot(machine.RemovableFlashHash, machine.RemovableFlashName, flash.Data.ToArray())
+            ? new CardSnapshot(machine.RemovableFlashHash, machine.RemovableFlashName, flash.Data.ToArray(),
+                Interlocked.Increment(ref _snapshots))
             : null;
     }
 
-    /// <summary>Store a captured card in its library entry.</summary>
+    /// <summary>Store a captured card in its library entry, unless a newer snapshot was stored meanwhile.</summary>
     public async Task StoreAsync(CardSnapshot snapshot)
     {
         await _gate.WaitAsync();
         try
         {
-            await StoreCardAsync(snapshot.Hash, snapshot.Name, snapshot.Image);
+            await StoreSnapshotAsync(snapshot);
         }
         finally
         {
@@ -61,9 +65,18 @@ public sealed class CardLibrary(
     /// <summary>Store an inserted card's writable contents in its library entry, when they changed.</summary>
     public async Task SaveAsync(Gpl951xx machine)
     {
-        if (Capture(machine) is { } snapshot)
+        await _gate.WaitAsync();
+        try
         {
-            await StoreAsync(snapshot);
+            // Taken inside the gate, after any slot operation before it.
+            if (Capture(machine) is { } snapshot)
+            {
+                await StoreSnapshotAsync(snapshot);
+            }
+        }
+        finally
+        {
+            _gate.Release();
         }
     }
 
@@ -223,14 +236,25 @@ public sealed class CardLibrary(
             {
                 throw new IOException("The card is busy being written; try again.");
             }
-            await StoreCardAsync(snapshot.Hash, snapshot.Name, snapshot.Image);
+            await StoreSnapshotAsync(snapshot);
         }
+    }
+
+    private async Task StoreSnapshotAsync(CardSnapshot snapshot)
+    {
+        if (snapshot.Sequence <= _storedSnapshot)
+        {
+            return;
+        }
+        await StoreCardAsync(snapshot.Hash, snapshot.Name, snapshot.Image);
+        _storedSnapshot = snapshot.Sequence;
     }
 
     private void Remember(string hash, byte[] image)
     {
         _storedHash = hash;
         _storedImage = image;
+        _storedSnapshot = Interlocked.Increment(ref _snapshots);
     }
 
     private async Task StoreCardAsync(string hash, string name, byte[] image)
@@ -239,6 +263,7 @@ public sealed class CardLibrary(
             BinaryPrimitives.ReadUInt16LittleEndian(image.AsSpan(48)));
         await store(ContentsPrefix + hash, image);
         await store(InfoPrefix + hash, JsonSerializer.SerializeToUtf8Bytes(card, CardJsonContext.Default.CardInfo));
-        Remember(hash, image);
+        _storedHash = hash;
+        _storedImage = image;
     }
 }

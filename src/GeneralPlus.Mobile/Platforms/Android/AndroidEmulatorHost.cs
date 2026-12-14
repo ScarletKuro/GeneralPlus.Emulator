@@ -116,7 +116,10 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             byte[] rom = _session?.Rom ?? throw new EmulatorHostException("Open the game the save belongs to first.");
             // The session is not saved first, as the import replaces it; the
             // card is, since it belongs to the library rather than the session.
-            SaveCard();
+            if (!SaveCard())
+            {
+                throw new EmulatorHostException("The inserted card could not be saved, so the save was not imported.");
+            }
             Attach(OpenSession(rom, container));
             return WithCard("Imported the save. " + _session!.StartStatus(), ReconnectCard());
         });
@@ -283,7 +286,10 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         {
             return;
         }
-        SaveCard();
+        if (!SaveCard())
+        {
+            return;
+        }
         try
         {
             _session.Save();

@@ -31,20 +31,25 @@ internal sealed partial class AndroidEmulatorHost
         });
     }
 
-    /// <summary>Store the inserted card's contents if they changed; a failure is reported, not thrown.</summary>
-    private void SaveCard()
+    /// <summary>
+    /// Store the inserted card's contents if they changed; false (reported,
+    /// not thrown) when that failed, and the session must not be saved past it.
+    /// </summary>
+    private bool SaveCard()
     {
         if (_session is null)
         {
-            return;
+            return true;
         }
         try
         {
             Cards.SaveAsync(_session.Machine).GetAwaiter().GetResult();
+            return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            _events?.OnStatus("Saving the card failed: " + exception.Message);
+            _events?.OnStatus("Saving the card failed, so the game was not saved: " + exception.Message);
+            return false;
         }
     }
 

@@ -236,6 +236,27 @@ public sealed class CardLibraryTests
     }
 
     [Fact]
+    public async Task AnOlderSnapshotDoesNotOverwriteANewerOne()
+    {
+        var files = new Dictionary<string, byte[]>();
+        var library = new CardLibrary(key => Task.FromResult(files.GetValueOrDefault(key)), (key, bytes) =>
+        {
+            files[key] = bytes.ToArray();
+            return Task.CompletedTask;
+        }, Keys(files));
+        var machine = TestMachine.Create("tamagotchi-smart");
+        CardSlotState imported = await library.ExecuteAsync(machine, Slot, new(CardOperation.Import, "card.bin", Image: Image(1)));
+        Program(machine, 8, 0x12);
+        CardSnapshot? older = library.Capture(machine);
+        Program(machine, 9, 0xa5);
+        await library.SaveAsync(machine);
+
+        Assert.NotNull(older);
+        await library.StoreAsync(older);
+        Assert.Equal(0xa5, files["card:" + imported.InsertedHash][9]);
+    }
+
+    [Fact]
     public async Task OverlappingImportsFromTwoLibrariesKeepBothCards()
     {
         var shared = new Dictionary<string, byte[]>();
@@ -293,12 +314,16 @@ public sealed class CardLibraryTests
         Task<CardSlotState> eject = library.ExecuteAsync(machine, Slot, new(CardOperation.Eject));
         await entered.Task;
         Task save = library.SaveAsync(machine);
+        // The firmware writes after the save queued; the eject must keep it.
+        Program(machine, 9, 0xa5);
         release.SetResult();
         await eject;
         await save;
 
         Assert.Null(machine.RemovableFlash);
-        Assert.Equal(0x12, files.Single(pair => pair.Key.StartsWith("card:", StringComparison.Ordinal)).Value[8]);
+        byte[] stored = files.Single(pair => pair.Key.StartsWith("card:", StringComparison.Ordinal)).Value;
+        Assert.Equal(0x12, stored[8]);
+        Assert.Equal(0xa5, stored[9]);
     }
 
     private static Func<string, Task<IReadOnlyList<string>>> Keys(Dictionary<string, byte[]> files)

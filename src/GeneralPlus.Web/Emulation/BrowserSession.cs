@@ -72,11 +72,24 @@ internal sealed class BrowserSession
     /// </summary>
     public async Task<byte[]> SaveAsync()
     {
+        byte[] container = Capture();
+        await StoreAsync(container);
+        return container;
+    }
+
+    /// <summary>The running session as a save container, taken now.</summary>
+    public byte[] Capture()
+    {
         long started = Stopwatch.GetTimestamp();
         byte[] container = Session.CreateSaveContainer(HostSeconds());
         LastSaveMilliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-        await WorkerBridge.StoreSave(_key, container);
         return container;
+    }
+
+    /// <summary>Store a captured container in IndexedDB.</summary>
+    public Task StoreAsync(byte[] container)
+    {
+        return WorkerBridge.StoreSave(_key, container);
     }
 
     private static async Task<byte[]?> LoadStoredSaveAsync(string key)

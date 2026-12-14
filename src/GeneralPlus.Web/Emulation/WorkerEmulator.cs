@@ -225,15 +225,15 @@ internal sealed partial class WorkerEmulator
         }
         try
         {
-            // Card and checkpoint at the same machine boundary: the session
-            // builds its container before its first wait.
+            // Card and checkpoint at the same machine boundary; the card is
+            // stored first, so a failure leaves the previous save in place.
             CardSnapshot? card = _cards.Capture(session.Machine);
-            Task<byte[]> saving = session.SaveAsync();
+            byte[] container = session.Capture();
             if (card is not null)
             {
                 await _cards.StoreAsync(card);
             }
-            byte[] container = await saving;
+            await session.StoreAsync(container);
             _framesSinceSave = 0;
             WorkerBridge.PostStatus($"Saved at {DateTime.Now:T} ({session.LastSaveMilliseconds:F0} ms).");
             return container;
