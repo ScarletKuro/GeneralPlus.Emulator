@@ -31,19 +31,19 @@ public sealed class DeviceInputs
     {
         _machine = machine;
         _controls = controls;
-        Sword = controls.Definition.Sword is { } sword ? new SwordInput(sword) : null;
-        Motion = controls.Definition.Motion is not null ? new MotionInput() : null;
-        Movement = controls.Definition.MotionContact is { } contact ? new MotionContactInput(contact) : null;
-        Touch = controls.Definition.TouchScreen is { } touch ? new TouchInput(touch) : null;
-        RotaryProfile? rotary = controls.Definition.Rotary ?? controls.Definition.Selector?.Encoder;
+        Sword = controls.Sword is { } sword ? new SwordInput(sword) : null;
+        Motion = controls.Motion is not null ? new MotionInput() : null;
+        Movement = controls.MotionContact is { } contact ? new MotionContactInput(contact) : null;
+        Touch = controls.TouchScreen is { } touch ? new TouchInput(touch) : null;
+        RotaryProfile? rotary = controls.Rotary ?? controls.Selector?.Encoder;
         Rotary = rotary is not null ? new RotaryInput(rotary) : null;
-        if (controls.Definition.Selector?.Encoder is not null)
+        if (controls.Selector?.Encoder is not null)
         {
             Debug.Assert(Rotary is not null);
             Rotary.Reset(machine);
         }
         Sword?.Reset(machine);
-        if (controls.Definition.Selector is not null)
+        if (controls.Selector is not null)
         {
             SelectAccessory(0);
         }
@@ -117,7 +117,7 @@ public sealed class DeviceInputs
     {
         Require(direction is >= 0 and < 4 && _controls.HasDirections, $"direction {direction}");
         _directions[direction] = down;
-        if (_controls.Definition.Lever is not null)
+        if (_controls.Lever is not null)
         {
             _controls.SetDirection(_machine, 0, _directions[0] && !_directions[1]);
             _controls.SetDirection(_machine, 1, _directions[1] && !_directions[0]);
@@ -129,11 +129,11 @@ public sealed class DeviceInputs
         Motion?.SetDirection(direction, down);
         if (Rotary is not null)
         {
-            if (_controls.Definition.Rotary is { } rotary)
+            if (_controls.Rotary is { } rotary)
             {
                 Rotary.SetSpeed(rotary.TransitionsPerSecond, _machine.Cycles);
             }
-            Rotary.Direction = _controls.Definition.Selector is not null
+            Rotary.Direction = _controls.Selector is not null
                 ? (SelectedAccessory > 0 ? (_directions[3] ? 1 : 0) - (_directions[2] ? 1 : 0) : 0)
                 : (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);
         }
@@ -143,7 +143,7 @@ public sealed class DeviceInputs
     /// <summary>Touches or lifts the finger pad's contact.</summary>
     public void SetFingerContact(bool down)
     {
-        Require(_controls.Definition.Finger is not null, InputActions.FingerContact);
+        Require(_controls.Finger is not null, InputActions.FingerContact);
         _controls.SetButton(_machine, 3, down);
         Report(InputActions.FingerContact, down);
     }
@@ -151,7 +151,7 @@ public sealed class DeviceInputs
     /// <summary>Makes the microphone hear sound at the profile's level, or silence.</summary>
     public void SetMicrophone(bool sounding)
     {
-        MicrophoneProfile? microphone = _controls.Definition.Microphone;
+        MicrophoneProfile? microphone = _controls.Microphone;
         Require(microphone is not null, InputActions.Microphone);
         _machine.MicrophoneSample = sounding ? microphone.Level.GetValueOrDefault() : (short)0;
         foreach (InputSignal signal in microphone.Signals)
@@ -164,7 +164,7 @@ public sealed class DeviceInputs
     /// <summary>Sets the microphone's signed ADC sample directly.</summary>
     public void SetMicrophoneLevel(short level)
     {
-        MicrophoneProfile? microphone = _controls.Definition.Microphone;
+        MicrophoneProfile? microphone = _controls.Microphone;
         Require(microphone is not null, InputActions.MicrophoneLevel);
         _machine.MicrophoneSample = level;
         foreach (InputSignal signal in microphone.Signals)
@@ -186,7 +186,7 @@ public sealed class DeviceInputs
     public void SetRotaryDirection(int direction)
     {
         Require(Rotary is not null && direction is >= -1 and <= 1
-            && (_controls.Definition.Selector is null || SelectedAccessory > 0 || direction == 0), InputActions.RotaryDirection);
+            && (_controls.Selector is null || SelectedAccessory > 0 || direction == 0), InputActions.RotaryDirection);
         Rotary.Direction = direction;
         Applied?.Invoke(new InputCommand(InputActions.RotaryDirection, direction));
     }
@@ -194,7 +194,7 @@ public sealed class DeviceInputs
     /// <summary>Sets a rotating handle's speed in contact transitions per emulated second.</summary>
     public void SetRotarySpeed(int transitionsPerSecond)
     {
-        Require(_controls.Definition.Rotary is not null && Rotary is not null
+        Require(_controls.Rotary is not null && Rotary is not null
             && transitionsPerSecond is >= 1 and <= 48000, InputActions.RotarySpeed);
         Rotary.SetSpeed(transitionsPerSecond, _machine.Cycles);
         Applied?.Invoke(new InputCommand(InputActions.RotarySpeed, transitionsPerSecond));
@@ -203,7 +203,7 @@ public sealed class DeviceInputs
     /// <summary>Moves the handle by a finite number of encoder edges.</summary>
     public void TurnRotary(int steps)
     {
-        Require(_controls.Definition.Rotary is not null && Rotary is not null && steps is >= -48000 and <= 48000, InputActions.RotaryTurn);
+        Require(_controls.Rotary is not null && Rotary is not null && steps is >= -48000 and <= 48000, InputActions.RotaryTurn);
         Rotary.TurnBy(steps);
         Applied?.Invoke(new InputCommand(InputActions.RotaryTurn, steps));
     }
@@ -243,7 +243,7 @@ public sealed class DeviceInputs
     /// <summary>Selects an accessory choice on the board's selector pins.</summary>
     public void SelectAccessory(int index)
     {
-        SelectorProfile? profile = _controls.Definition.Selector;
+        SelectorProfile? profile = _controls.Selector;
         Require(profile is not null && index >= 0 && index < profile.Choices.Length, InputActions.SelectorSelect);
         if (index != SelectedAccessory && profile.Encoder is not null)
         {
@@ -262,33 +262,15 @@ public sealed class DeviceInputs
     }
 
     /// <summary>
-    /// Presses or releases a <see cref="HandheldControls"/> input slot as
-    /// <see cref="InputActions.ForSlot"/> names it: a button, the finger contact
-    /// or sword on slot 3, a direction, or the microphone on slot 8.
+    /// Presses or releases a <see cref="HandheldControls"/> input slot, the
+    /// action <see cref="HandheldControls.SlotAction"/> names.
     /// </summary>
+    /// <exception cref="ArgumentException">The board does not wire the slot.</exception>
     public void SetSlot(int slot, bool down)
     {
-        switch (slot)
-        {
-            case 3 when _controls.Definition.Sword is not null:
-                HoldSword(down);
-                break;
-            case 3 when _controls.Definition.Finger is not null:
-                SetFingerContact(down);
-                break;
-            case >= 4 and <= 7:
-                SetDirection(slot - 4, down);
-                break;
-            case 9:
-                SetMotionHold(down);
-                break;
-            case 8:
-                SetMicrophone(down);
-                break;
-            default:
-                SetButton(slot, down);
-                break;
-        }
+        string action = _controls.SlotAction(slot)
+            ?? throw new ArgumentException($"Input slot {slot} is not wired on {_controls.Id}.");
+        Apply(new InputCommand(action, down ? 1 : 0));
     }
 
     /// <summary>Releases held inputs and cancels motion, holding a sword at its current depth.</summary>
@@ -325,7 +307,7 @@ public sealed class DeviceInputs
     /// </summary>
     public IEnumerable<InputCommand> SetupCommands()
     {
-        if (_controls.Definition.Rotary is not null)
+        if (_controls.Rotary is not null)
         {
             Debug.Assert(Rotary is not null);
             yield return new InputCommand(InputActions.RotarySpeed, Rotary.TransitionsPerSecond);

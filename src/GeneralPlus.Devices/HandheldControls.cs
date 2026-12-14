@@ -22,10 +22,48 @@ public sealed class HandheldControls
     /// <summary>Number of primary buttons wired by the profile, one to four.</summary>
     public int ButtonCount => _buttonIds.Length;
 
-    /// <summary>Whether the directional inputs drive anything: a joystick map, finger directions, motion or rotary.</summary>
-    public bool HasDirections => Definition.Lever is not null || Definition.Finger is not null
-        || Definition.Motion is not null || Definition.Rotary is not null
-        || Definition.Selector?.Encoder is not null || Definition.Directions.Count != 0;
+    /// <summary>The board's special control besides its buttons.</summary>
+    public ControlKind Kind { get; }
+
+    /// <summary>The finger joystick, or null.</summary>
+    public FingerProfile? Finger => Definition.Finger;
+
+    /// <summary>The spring-return lever, or null.</summary>
+    public LeverProfile? Lever => Definition.Lever;
+
+    /// <summary>The rotating handle, or null.</summary>
+    public RotaryProfile? Rotary => Definition.Rotary;
+
+    /// <summary>The motion sensor, or null.</summary>
+    public MotionProfile? Motion => Definition.Motion;
+
+    /// <summary>The sword accessory, or null.</summary>
+    public SwordProfile? Sword => Definition.Sword;
+
+    /// <summary>The accessory selector, or null.</summary>
+    public SelectorProfile? Selector => Definition.Selector;
+
+    /// <summary>The touch screen, or null.</summary>
+    public TouchScreenProfile? TouchScreen => Definition.TouchScreen;
+
+    /// <summary>The microphone, or null.</summary>
+    public MicrophoneProfile? Microphone => Definition.Microphone;
+
+    /// <summary>The movement contact, or null.</summary>
+    public MotionContactProfile? MotionContact => Definition.MotionContact;
+
+    /// <summary>The sound link to another device, or null.</summary>
+    public LinkProfile? Link => Definition.Link;
+
+    /// <summary>The removable card slot, or null.</summary>
+    public CardSlotProfile? CardSlot => Definition.CardSlot;
+
+    /// <summary>Whether the directional inputs drive anything: a joystick, finger, lever, motion, a handle or an encoder.</summary>
+    public bool HasDirections => Kind is ControlKind.Joystick or ControlKind.Finger or ControlKind.Lever
+        or ControlKind.Motion or ControlKind.Rotary || Selector?.Encoder is not null;
+
+    /// <summary>Whether only left and right act: a lever or a rotating handle.</summary>
+    public bool HorizontalOnly => Kind is ControlKind.Lever or ControlKind.Rotary;
 
     /// <summary>Wraps a profile, ordering its buttons by ordinal ID to fix their numeric slots.</summary>
     /// <param name="definition">The profile describing the board's wiring.</param>
@@ -33,6 +71,38 @@ public sealed class HandheldControls
     {
         Definition = definition;
         _buttonIds = definition.Buttons.Keys.Order(StringComparer.Ordinal).ToArray();
+        Kind = definition switch
+        {
+            { TouchScreen: not null } => ControlKind.TouchScreen,
+            { Lever: not null } => ControlKind.Lever,
+            { Finger: not null } => ControlKind.Finger,
+            { Sword: not null } => ControlKind.Sword,
+            { Motion: not null } => ControlKind.Motion,
+            { Rotary: not null } => ControlKind.Rotary,
+            { Selector: not null } => ControlKind.Selector,
+            { Directions.Count: > 0 } => ControlKind.Joystick,
+            _ => ControlKind.Buttons
+        };
+    }
+
+    /// <summary>
+    /// The action an input slot drives on this board, or null when it wires
+    /// none: slots 0 to 3 are buttons, with slot 3 the sword hold or finger
+    /// contact on such boards; 4 to 7 are directions; 8 is the microphone and
+    /// 9 the movement contact.
+    /// </summary>
+    public string? SlotAction(int slot)
+    {
+        return slot switch
+        {
+            3 when Kind == ControlKind.Sword => InputActions.SwordHold,
+            3 when Kind == ControlKind.Finger => InputActions.FingerContact,
+            >= 0 and < 4 when slot < ButtonCount => InputActions.Button(ButtonId(slot)),
+            >= 4 and <= 7 when HasDirections => InputActions.Direction(slot - 4),
+            8 when Microphone is not null => InputActions.Microphone,
+            9 when MotionContact is not null => InputActions.MotionHold,
+            _ => null
+        };
     }
 
     /// <summary>Returns the profile button ID in a numeric button slot.</summary>
@@ -77,7 +147,7 @@ public sealed class HandheldControls
             SetDirection(machine, button - 4, down);
             return;
         }
-        if (Definition.Finger is { } finger && button == 3)
+        if (Finger is { } finger && button == 3)
         {
             Apply(machine, finger.Contact, down);
             return;
@@ -97,23 +167,24 @@ public sealed class HandheldControls
     /// <param name="down">True to press, false to release.</param>
     public void SetDirection(Gpl951xx machine, int direction, bool down)
     {
-        if (Definition.Lever is { } lever)
+        if (direction is < 0 or >= 4)
         {
-            if (direction == 0)
-            {
-                Apply(machine, lever.Left, down);
-            }
-            else if (direction == 1)
-            {
-                Apply(machine, lever.Right, down);
-            }
             return;
         }
-        if (Definition.Motion is null && Definition.Rotary is null && Definition.Selector?.Encoder is null
-            && HasDirections && direction >= 0 && direction < DirectionNames.Length)
+        switch (Kind)
         {
-            Dictionary<string, InputSignal[]> directions = Definition.Finger?.Directions ?? Definition.Directions;
-            Apply(machine, directions[DirectionNames[direction]], down);
+            case ControlKind.Lever when Lever is { } lever:
+                if (direction < 2)
+                {
+                    Apply(machine, direction == 0 ? lever.Left : lever.Right, down);
+                }
+                break;
+            case ControlKind.Finger when Finger is { } finger:
+                Apply(machine, finger.Directions[DirectionNames[direction]], down);
+                break;
+            case ControlKind.Joystick:
+                Apply(machine, Definition.Directions[DirectionNames[direction]], down);
+                break;
         }
     }
 

@@ -24,7 +24,7 @@ internal sealed partial class EmulatorWindow
 
     private void SetMicrophoneInputCore(int source, bool down)
     {
-        if (_session is null || _controls.Definition.Microphone is null)
+        if (_session is null || _controls.Microphone is null)
         {
             return;
         }

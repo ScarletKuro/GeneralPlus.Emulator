@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Managed adaptation of src/session.hpp. Explicit widths and little-endian storage.
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 
 namespace GeneralPlus.Core.Storage;
@@ -14,18 +13,7 @@ internal sealed class SessionArchive : IDisposable
     public bool Finished => _stream.Position == _stream.Length;
     [MemberNotNullWhen(true, nameof(_reader))]
     [MemberNotNullWhen(false, nameof(_writer))]
-    public bool Reading
-    {
-        get
-        {
-            if (_reader is not null)
-            {
-                return true;
-            }
-            Debug.Assert(_writer is not null);
-            return false;
-        }
-    }
+    public bool Reading => _reader is not null;
 
     public SessionArchive()
     {

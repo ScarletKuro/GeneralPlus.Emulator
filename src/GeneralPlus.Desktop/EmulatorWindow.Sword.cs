@@ -43,7 +43,7 @@ internal sealed partial class EmulatorWindow
         _swordDepth.ValueChanged += (_, _) => SetSwordDepth(_swordDepth.Value);
         var insert = new Button { Text = "Insert", AutoSize = true };
         var withdraw = new Button { Text = "Withdraw", AutoSize = true };
-        insert.Click += (_, _) => SetSwordDepth(_controls.Definition.Sword?.MaximumDepth ?? 0);
+        insert.Click += (_, _) => SetSwordDepth(_controls.Sword?.MaximumDepth ?? 0);
         withdraw.Click += (_, _) => SetSwordDepth(0);
         _swordPanel.Controls.AddRange([_swordSelection, _swordDepth, insert, withdraw, _swordPosition]);
         _swordPanel.Controls.Add(_swordHelp);
@@ -57,8 +57,8 @@ internal sealed partial class EmulatorWindow
         {
             return;
         }
-        _swordPanel.Visible = _controls.Definition.Sword is not null;
-        if (_session is not null && _controls.Definition.Sword is SwordProfile profile)
+        _swordPanel.Visible = _controls.Sword is not null;
+        if (_session is not null && _controls.Sword is SwordProfile profile)
         {
             _swordSelection.Items.Clear();
             _swordSelection.Items.AddRange(profile.Identities.Select(identity => (object)identity.Name).ToArray());

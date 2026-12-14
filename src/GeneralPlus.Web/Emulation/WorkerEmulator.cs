@@ -212,7 +212,7 @@ internal sealed partial class WorkerEmulator
 
     public void SetTouchRegion(int region)
     {
-        if (_session?.Controls.Definition.TouchScreen is not null == true && region is >= 0 and <= 4)
+        if (_session?.Controls.TouchScreen is not null && region is >= 0 and <= 4)
         {
             _session.Inputs.SetTouchRegion(region);
         }
@@ -220,7 +220,7 @@ internal sealed partial class WorkerEmulator
 
     public void SetMotionActivity(int activity)
     {
-        if (_session?.Controls.Definition.MotionContact is not null == true && activity is >= 0 and <= 1000)
+        if (_session?.Controls.MotionContact is not null && activity is >= 0 and <= 1000)
         {
             _session.Inputs.SetMotionActivity(activity);
         }
@@ -228,7 +228,7 @@ internal sealed partial class WorkerEmulator
 
     public void TurnRotary(int steps, int transitionsPerSecond)
     {
-        if (_session?.Controls.Definition.Rotary is not null == true)
+        if (_session?.Controls.Rotary is not null)
         {
             _session.Inputs.SetRotarySpeed(transitionsPerSecond);
             _session.Inputs.TurnRotary(steps);

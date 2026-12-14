@@ -11,7 +11,7 @@ internal sealed partial class EmulatorWindow
     {
         _shakeButton.Held += down =>
         {
-            if (_controls.Definition.MotionContact is not null)
+            if (_controls.MotionContact is not null)
             {
                 SetMotionHold(2, down);
             }
@@ -33,9 +33,9 @@ internal sealed partial class EmulatorWindow
 
     private void ConfigureMotionControls()
     {
-        _shakeButton.Visible = _controls.Definition.Motion is not null || _controls.Definition.MotionContact is not null;
-        _throwButton.Visible = _controls.Definition.Motion is not null;
-        string shakeAction = _controls.Definition.MotionContact is not null ? "motion.hold" : "motion.shake";
+        _shakeButton.Visible = _controls.Motion is not null || _controls.MotionContact is not null;
+        _throwButton.Visible = _controls.Motion is not null;
+        string shakeAction = _controls.MotionContact is not null ? "motion.hold" : "motion.shake";
         _shakeButton.Text = $"Shake · {_bindings.Describe(shakeAction)}";
         _throwButton.Text = $"Throw · {_bindings.Describe("motion.throw")}";
     }
@@ -44,7 +44,7 @@ internal sealed partial class EmulatorWindow
     {
         lock (_emulation.Gate)
         {
-            if (_deviceInputs is null || _controls.Definition.MotionContact is null)
+            if (_deviceInputs is null || _controls.MotionContact is null)
             {
                 return;
             }

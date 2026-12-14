@@ -29,21 +29,21 @@ internal sealed partial class EmulatorWindow
 
     private void UpdateCardMenuAvailability()
     {
-        _cardMenu.Visible = _started && _controls.Definition.CardSlot is not null;
-        _cardMenu.Text = _controls.Definition.CardSlot?.Name ?? "Expansion card";
+        _cardMenu.Visible = _started && _controls.CardSlot is not null;
+        _cardMenu.Text = _controls.CardSlot?.Name ?? "Expansion card";
     }
 
     private void RefreshCardMenu()
     {
         _cardMenu.DropDownItems.Clear();
-        if (!_started || _controls.Definition.CardSlot is null)
+        if (!_started || _controls.CardSlot is null)
         {
             return;
         }
         CardSlotState state;
         lock (_emulation.Gate)
         {
-            state = _cards.ExecuteAsync(Machine, _controls.Definition.CardSlot, new CardCommand(CardOperation.List)).GetAwaiter().GetResult();
+            state = _cards.ExecuteAsync(Machine, _controls.CardSlot, new CardCommand(CardOperation.List)).GetAwaiter().GetResult();
         }
         var current = new ToolStripMenuItem(state.InsertedName ?? "No card inserted") { Enabled = false };
         var import = new ToolStripMenuItem(state.InsertedHash is null ? "Insert card…" : "Replace card…");
@@ -76,7 +76,7 @@ internal sealed partial class EmulatorWindow
 
     private void ExecuteCard(CardCommand command)
     {
-        CardSlotProfile slot = _controls.Definition.CardSlot ?? throw new InvalidDataException("This device has no card slot.");
+        CardSlotProfile slot = _controls.CardSlot ?? throw new InvalidDataException("This device has no card slot.");
         lock (_emulation.Gate)
         {
             _cards.ExecuteAsync(Machine, slot, command).GetAwaiter().GetResult();

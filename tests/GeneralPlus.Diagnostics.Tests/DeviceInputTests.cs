@@ -210,17 +210,17 @@ public sealed class DeviceInputTests
             var inputs = new DeviceInputs(machine, controls);
             inputs.Apply(new InputCommand("button." + controls.ButtonId(0)));
             inputs.Apply(new InputCommand("button." + controls.ButtonId(0), 0));
-            if (controls.Definition.Motion is not null)
+            if (controls.Motion is not null)
             {
                 inputs.Apply(new InputCommand("direction.left"));
                 inputs.Apply(new InputCommand("motion.shake"));
                 machine.RunFrame();
                 inputs.Apply(new InputCommand("motion.throw"));
             }
-            if (controls.Definition.Selector is not null)
+            if (controls.Selector is not null)
             {
-                Assert.NotNull(controls.Definition.Selector);
-                inputs.Apply(new InputCommand("selector.select", controls.Definition.Selector.Choices.Length - 1));
+                Assert.NotNull(controls.Selector);
+                inputs.Apply(new InputCommand("selector.select", controls.Selector.Choices.Length - 1));
             }
             inputs.Apply(new InputCommand("release"));
         }

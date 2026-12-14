@@ -12,6 +12,7 @@ using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Interface;
 using GeneralPlus.Mobile.Emulation;
 using AudioEncoding = Android.Media.Encoding;
+using Path = System.IO.Path;
 
 namespace GeneralPlus.Mobile;
 
@@ -61,7 +62,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
     public AndroidEmulatorHost(GameSurface surface)
     {
         _surface = surface;
-        _saveDirectory = System.IO.Path.Combine(FileSystem.AppDataDirectory, "saves");
+        _saveDirectory = Path.Combine(FileSystem.AppDataDirectory, "saves");
     }
 
     /// <summary>The app's window is the screen.</summary>
@@ -140,8 +141,8 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             return (session.Save(), session.Controls.Name);
         });
         string fileName = string.Concat(name.Select(
-            character => System.IO.Path.GetInvalidFileNameChars().Contains(character) ? '_' : character)) + ".sav";
-        string path = System.IO.Path.Combine(FileSystem.CacheDirectory, fileName);
+            character => Path.GetInvalidFileNameChars().Contains(character) ? '_' : character)) + ".sav";
+        string path = Path.Combine(FileSystem.CacheDirectory, fileName);
         await File.WriteAllBytesAsync(path, container);
         await Share.Default.RequestAsync(new ShareFileRequest("Export save", new ShareFile(path)));
     }
@@ -162,7 +163,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
     {
         Post(() =>
         {
-            if (_session?.Controls.Definition.TouchScreen is not null == true && region is >= 0 and <= 4)
+            if (_session?.Controls.TouchScreen is not null && region is >= 0 and <= 4)
             {
                 _session.Inputs.SetTouchRegion(region);
             }
@@ -173,7 +174,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
     {
         Post(() =>
         {
-            if (_session?.Controls.Definition.Rotary is not null == true)
+            if (_session?.Controls.Rotary is not null)
             {
                 _session.Inputs.SetRotarySpeed(transitionsPerSecond);
                 _session.Inputs.TurnRotary(steps);

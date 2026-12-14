@@ -57,21 +57,19 @@ internal static class KeyboardMap
     /// <summary>The HandheldControls input index of a key, or -1.</summary>
     public static int InputFor(string code, HandheldControls controls)
     {
-        if (code == "KeyR" && controls.Definition.MotionContact is not null)
+        if (code == "KeyR" && controls.MotionContact is not null)
         {
             return MotionHold;
         }
-        if (code == "KeyB" && controls.Definition.Microphone is not null)
+        if (code == "KeyB" && controls.Microphone is not null)
         {
             return Microphone;
         }
         if (Directions.TryGetValue(code, out int direction))
         {
-            // A rotary handle or lever turns with left and right only.
-            bool leftRightOnly = controls.Definition.Rotary is not null || controls.Definition.Lever is not null;
-            return controls.HasDirections && (!leftRightOnly || direction < FirstDirection + 2) ? direction : -1;
+            return controls.HasDirections && (!controls.HorizontalOnly || direction < FirstDirection + 2) ? direction : -1;
         }
-        if (code == "KeyV" && controls.Definition.Finger is not null)
+        if (code == "KeyV" && controls.Finger is not null)
         {
             return FingerContact;
         }

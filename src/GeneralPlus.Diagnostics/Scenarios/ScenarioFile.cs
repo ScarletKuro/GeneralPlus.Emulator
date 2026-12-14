@@ -93,7 +93,9 @@ public static class ScenarioFile
                 {
                     throw new FormatException($"Line {line}: expected frame,button,down.");
                 }
-                scenario.Events.Add(new InputEvent(frame, InputActions.ForSlot(controls, button), down));
+                string action = controls.SlotAction(button)
+                    ?? throw new FormatException($"Line {line}: input slot {button} is not wired on {controls.Id}.");
+                scenario.Events.Add(new InputEvent(frame, action, down));
                 scenario.Frames = Math.Max(scenario.Frames, checked(frame + 1));
                 continue;
             }

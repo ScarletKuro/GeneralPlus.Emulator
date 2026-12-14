@@ -50,9 +50,10 @@ public sealed partial class DeviceProfile
         string[] directionNames = ["left", "right", "up", "down"];
         if (Directions is null || (Directions.Count != 0 && (Directions.Count != 4
                                                              || directionNames.Any(direction => !Directions.ContainsKey(direction))
-                                                             || Finger is not null || Motion is not null || Rotary is not null || Selector is not null)))
+                                                             || Finger is not null || Motion is not null || Rotary is not null || Selector is not null
+                                                             || Sword is not null || TouchScreen is not null)))
         {
-            throw new InvalidDataException("Joystick directions must contain left, right, up and down, without a finger controller.");
+            throw new InvalidDataException("Joystick directions must contain left, right, up and down, and are the board's only special control.");
         }
         foreach (InputSignal[] signals in Directions.Values)
         {

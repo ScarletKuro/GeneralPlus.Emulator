@@ -70,9 +70,9 @@ internal sealed partial class EmulatorWindow
         {
             return;
         }
-        _selectorPanel.Visible = _controls.Definition.Selector is not null;
+        _selectorPanel.Visible = _controls.Selector is not null;
         _selector.Items.Clear();
-        if (_controls.Definition.Selector is SelectorProfile profile)
+        if (_controls.Selector is SelectorProfile profile)
         {
             _selectorLabel.Text = $"{profile.Name}:";
             _selector.Items.AddRange(profile.Choices.Select(choice => (object)choice.Name).ToArray());
@@ -104,7 +104,7 @@ internal sealed partial class EmulatorWindow
     {
         lock (_emulation.Gate)
         {
-            if (_session is null || _controls.Definition.Selector is not SelectorProfile profile
+            if (_session is null || _controls.Selector is not SelectorProfile profile
                 || index < 0 || index >= profile.Choices.Length)
             {
                 return;

@@ -31,9 +31,7 @@ internal sealed partial class EmulatorWindow
             {
                 _inputSources[button] &= ~source;
             }
-            // Slot 3 beyond the buttons is the sword hold or the finger contact.
-            bool fourthSlot = button == 3 && (_controls.Definition.Sword is not null || _controls.Definition.Finger is not null);
-            if (button < _controls.ButtonCount || fourthSlot)
+            if (_controls.SlotAction(button) is not null)
             {
                 _deviceInputs?.SetSlot(button, _inputSources[button] != 0);
             }
@@ -132,11 +130,11 @@ internal sealed partial class EmulatorWindow
         {
             return _controls.ButtonIndex(action[7..]) >= 0;
         }
-        return (action == "finger.contact" && _controls.Definition.Finger is not null)
+        return (action == "finger.contact" && _controls.Finger is not null)
             || (action.StartsWith("direction.", StringComparison.Ordinal) && _controls.HasDirections)
-            || (action == "sword.hold" && _controls.Definition.Sword is not null)
-            || (action == "microphone" && _controls.Definition.Microphone is not null)
-            || (action == "motion.hold" && _controls.Definition.MotionContact is not null);
+            || (action == "sword.hold" && _controls.Sword is not null)
+            || (action == "microphone" && _controls.Microphone is not null)
+            || (action == "motion.hold" && _controls.MotionContact is not null);
     }
 
     private void ApplyHeldAction(string action, bool down)
@@ -187,12 +185,12 @@ internal sealed partial class EmulatorWindow
         {
             return HandleSwordAction(action);
         }
-        if (_controls.Definition.Motion is not null && action is "motion.shake" or "motion.throw")
+        if (_controls.Motion is not null && action is "motion.shake" or "motion.throw")
         {
             StartMotionGesture(action == "motion.throw");
             return true;
         }
-        if (_controls.Definition.Selector is not null && action.StartsWith("selector.select.", StringComparison.Ordinal))
+        if (_controls.Selector is not null && action.StartsWith("selector.select.", StringComparison.Ordinal))
         {
             SelectAccessory(action[^1] - '0');
             return true;

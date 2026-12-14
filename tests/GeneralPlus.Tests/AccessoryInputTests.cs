@@ -44,10 +44,10 @@ internal static class AccessoryInputTests
         Expect((machine.Buttons[2] & 0x180) == 0 && !machine.PowerKeyPressed,
             "Select and cancel drive their separate GPIO contacts without pressing power.");
         controls.Release(machine);
-        Expect(controls.Definition.Rotary is not null, "The rotary board declares its encoder.");
-        var rotary = new RotaryInput(controls.Definition.Rotary);
+        Expect(controls.Rotary is not null, "The rotary board declares its encoder.");
+        var rotary = new RotaryInput(controls.Rotary);
         Expect(rotary.TransitionsPerSecond == 12, "The handle starts at a gentle menu selection speed.");
-        Expect(controls.Definition.Rotary.Phases.SequenceEqual([0, 2, 3, 1]),
+        Expect(controls.Rotary.Phases.SequenceEqual([0, 2, 3, 1]),
             "Clockwise turning leads on the second contact; counterclockwise turning leads on the first.");
         rotary.SetSpeed(120, 0);
         rotary.Sample(machine, 0);
@@ -78,8 +78,8 @@ internal static class AccessoryInputTests
         Expect(Pins() == previous, "Stopping the crank preserves its physical contact position.");
         var limited = new RotaryInput(new RotaryProfile
         {
-            Pins = controls.Definition.Rotary.Pins,
-            Phases = controls.Definition.Rotary.Phases,
+            Pins = controls.Rotary.Pins,
+            Phases = controls.Rotary.Phases,
             MaximumPosition = 3,
         });
         limited.SetSpeed(120, 0);
@@ -107,8 +107,8 @@ internal static class AccessoryInputTests
         var catchInputs = new DeviceInputs(machine, controls);
         Expect(controls.ButtonCount == 3 && controls.ButtonIndex("D") == -1,
             "Sumikko Catch exposes three face buttons without a fictional tool-touch button.");
-        Expect(controls.Definition.Selector is not null, "The accessory board declares its selector.");
-        Expect(controls.Definition.Selector.Choices.Select(choice => choice.Name)
+        Expect(controls.Selector is not null, "The accessory board declares its selector.");
+        Expect(controls.Selector.Choices.Select(choice => choice.Name)
             .SequenceEqual(["None", "Arm", "Food", "Hand"]),
             "Catch's removable sticks are named independently of its face buttons.");
         catchInputs.SelectAccessory(1);

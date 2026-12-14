@@ -336,7 +336,7 @@ public sealed class CardLibraryTests
     {
         get
         {
-            CardSlotProfile? slot = TestMachine.Controls("tamagotchi-smart").Definition.CardSlot;
+            CardSlotProfile? slot = TestMachine.Controls("tamagotchi-smart").CardSlot;
             Assert.NotNull(slot);
             return slot;
         }

@@ -16,7 +16,7 @@ internal sealed partial class AndroidEmulatorHost
         return RunAsync(() =>
         {
             AndroidSession session = _session ?? throw new EmulatorHostException("No game is open.");
-            CardSlotProfile slot = session.Controls.Definition.CardSlot
+            CardSlotProfile slot = session.Controls.CardSlot
                 ?? throw new EmulatorHostException("This device has no card slot.");
             try
             {

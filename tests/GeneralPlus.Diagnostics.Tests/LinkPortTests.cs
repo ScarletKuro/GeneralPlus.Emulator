@@ -171,7 +171,7 @@ public sealed class LinkPortTests
         Assert.All(sizes, size => Assert.True(size <= 14 + 64 * 8));
     }
 
-    private static LinkProfile Profile => TestMachine.Controls("tamagotchi-smart").Definition.Link!;
+    private static LinkProfile Profile => TestMachine.Controls("tamagotchi-smart").Link!;
 
     private static void StartPwm(Gpl951xx machine)
     {

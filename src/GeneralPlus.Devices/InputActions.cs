@@ -75,25 +75,6 @@ public static class InputActions
         return DirectionPrefix + Directions[direction];
     }
 
-    /// <summary>
-    /// The action of a <see cref="HandheldControls"/> input slot: 0 to 3 are
-    /// buttons, with slot 3 the finger contact or sword on such boards; 4 to 7
-    /// are directions; 8 is the microphone.
-    /// </summary>
-    /// <exception cref="FormatException">The board does not wire the slot.</exception>
-    public static string ForSlot(HandheldControls controls, int slot)
-    {
-        return slot switch
-        {
-            3 when controls.Definition.Sword is not null => SwordHold,
-            3 when controls.Definition.Finger is not null => FingerContact,
-            8 when controls.Definition.Microphone is not null => Microphone,
-            >= 4 and <= 7 => Direction(slot - 4),
-            >= 0 and < 4 when slot < controls.ButtonCount => Button(controls.ButtonId(slot)),
-            _ => throw new FormatException($"Input slot {slot} is not wired on {controls.Id}.")
-        };
-    }
-
     /// <summary>Whether the action holds an input down (value 1) or releases it (value 0).</summary>
     public static bool IsHeld(string action)
     {

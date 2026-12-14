@@ -2,7 +2,7 @@
 @using GeneralPlus.Devices
 
 <section class="touch-controls @(Controls.HasDirections ? "" : "buttons-only")" aria-label="Game controls">
-    @if (Controls.Definition.MotionContact is not null)
+    @if (Controls.MotionContact is not null)
     {
         <div class="movement-controls" role="group" aria-label="Device movement">
             <button type="button" class="game-button movement-shake" data-input="@KeyboardMap.MotionHold"
@@ -14,7 +14,7 @@
             <span class="movement-help">@(MotionStatus == DeviceMotionStatus.Enabled ? "Move your device, or hold Shake." : "Hold Shake or R. Enable device motion to use sensors.")</span>
         </div>
     }
-    @if (Controls.Definition.Lever is { } lever)
+    @if (Controls.Lever is { } lever)
     {
         <div class="lever-controls" role="group" aria-label="Flush lever">
             <span>@lever.LeftLabel</span>
@@ -25,7 +25,7 @@
             <span>@lever.RightLabel</span>
         </div>
     }
-    else if (Controls.Definition.Rotary is { } rotary)
+    else if (Controls.Rotary is { } rotary)
     {
         <div class="rotary-controls" role="group" aria-label="Rotating handle" aria-describedby="rotary-help">
             <div class="rotary-wheel" data-rotary data-transitions-per-turn="@rotary.TransitionsPerRevolution"
@@ -84,7 +84,7 @@
                 <kbd class="button-key">@(key ?? id)</kbd>
             </button>
         }
-        @if (Controls.Definition.Microphone is not null)
+        @if (Controls.Microphone is not null)
         {
             <button type="button" class="game-button action-button" data-input="@KeyboardMap.Microphone"
                     data-key="KeyB" aria-label="Microphone" title="Tap or hold to simulate your voice (B key)">
@@ -94,7 +94,7 @@
                 <kbd class="button-key">B</kbd>
             </button>
         }
-        @if (Controls.Definition.Finger is not null)
+        @if (Controls.Finger is not null)
         {
             <button type="button" class="game-button action-button" data-input="@KeyboardMap.FingerContact"
                     data-key="KeyV" aria-label="Touch sensor" title="Touch sensor (V)">
