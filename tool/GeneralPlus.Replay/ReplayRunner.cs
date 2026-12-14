@@ -178,7 +178,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
     private static string Inputs(ReplayScenario? scenario, int frame)
     {
         string actions = scenario is null ? "" : string.Join("+", scenario.Events.Where(input => input.Frame == frame)
-            .Select(input => input.Action + "=" + input.Value));
+            .Select(input => $"{input.Action}={input.Value}"));
         return actions.Length == 0 ? "-" : actions;
     }
 

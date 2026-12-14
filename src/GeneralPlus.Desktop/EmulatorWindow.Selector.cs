@@ -74,7 +74,7 @@ internal sealed partial class EmulatorWindow
         _selector.Items.Clear();
         if (_controls.Definition.Selector is SelectorProfile profile)
         {
-            _selectorLabel.Text = profile.Name + ":";
+            _selectorLabel.Text = $"{profile.Name}:";
             _selector.Items.AddRange(profile.Choices.Select(choice => (object)choice.Name).ToArray());
             _selector.SelectedIndex = 0;
             foreach (Button button in _selectorMovement)

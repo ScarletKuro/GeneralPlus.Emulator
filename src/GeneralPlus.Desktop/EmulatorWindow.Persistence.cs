@@ -217,7 +217,7 @@ internal sealed partial class EmulatorWindow
             }
             catch (Exception exception)
             {
-                DialogResult choice = MessageBox.Show(this, exception.Message + "\n\nExit without saving?",
+                DialogResult choice = MessageBox.Show(this, $"{exception.Message}\n\nExit without saving?",
                     "Save failed", MessageBoxButtons.YesNo, MessageBoxIcon.Error, MessageBoxDefaultButton.Button2);
                 if (choice != DialogResult.Yes)
                 {

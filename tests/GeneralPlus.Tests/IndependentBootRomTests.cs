@@ -51,7 +51,7 @@ internal static partial class IndependentBootRomTests
         PersistentSession reopened = PersistentSession.LoadIndependent(game, save);
         if (!reopened.RestoreSession() || !reopened.Machine.CreateCheckpoint().AsSpan().SequenceEqual(expected))
         {
-            throw new Exception("Independent ROM checkpoint did not restore exactly: " + reopened.LastRestoreError);
+            throw new Exception($"Independent ROM checkpoint did not restore exactly: {reopened.LastRestoreError}");
         }
         return reopened;
     }

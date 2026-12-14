@@ -32,7 +32,7 @@ internal static class Program
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException
             or InvalidDataException or NotSupportedException)
         {
-            Console.Error.WriteLine("Migration failed: " + exception.Message);
+            Console.Error.WriteLine($"Migration failed: {exception.Message}");
             return 1;
         }
     }

@@ -124,7 +124,7 @@ internal sealed partial class WorkerEmulator
             BrowserSession session = await BrowserSession.OpenAsync(_rom, _catalog, container);
             string? card = await _cards.ReconnectAsync(session.Machine);
             Start(session, _rom);
-            return WithCard("Imported the save. " + StartStatus(), card);
+            return WithCard($"Imported the save. {StartStatus()}", card);
         }
         finally
         {
@@ -173,7 +173,7 @@ internal sealed partial class WorkerEmulator
 
     private static string WithCard(string status, string? card)
     {
-        return card is null ? status : status + " " + card;
+        return card is null ? status : $"{status} {card}";
     }
 
     private string StartStatus()
@@ -273,7 +273,7 @@ internal sealed partial class WorkerEmulator
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or JSException)
         {
-            WorkerBridge.PostStatus("Saving failed: " + exception.Message);
+            WorkerBridge.PostStatus($"Saving failed: {exception.Message}");
             return null;
         }
     }

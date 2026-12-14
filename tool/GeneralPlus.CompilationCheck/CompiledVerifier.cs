@@ -22,7 +22,7 @@ internal static class CompiledVerifier
             interpreted.RunFrame();
             string? difference = compiled.Cycles != interpreted.Cycles ? "machine time"
                 : !compiled.Audio.SequenceEqual(interpreted.Audio) ? "audio output"
-                : !compiled.CreateCheckpoint().AsSpan().SequenceEqual(interpreted.CreateCheckpoint()) ? "machine state (" + DescribeState(compiled, interpreted) + ")"
+                : !compiled.CreateCheckpoint().AsSpan().SequenceEqual(interpreted.CreateCheckpoint()) ? $"machine state ({DescribeState(compiled, interpreted)})"
                 : null;
             if (difference is not null)
             {

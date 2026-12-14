@@ -129,7 +129,7 @@ internal sealed class DebugLabels
             return "labels none" + (_path is null ? " (no --labels file)" : "");
         }
         return string.Join('\n', _labels.Select(label =>
-            (Hex(label.Key) + " " + label.Value.Name + (label.Value.Note.Length == 0 ? "" : "  # " + label.Value.Note)).TrimEnd()));
+            $"{Hex(label.Key)} {label.Value.Name}{(label.Value.Note.Length == 0 ? "" : $"  # {label.Value.Note}")}".TrimEnd()));
     }
 
     public static bool TryParseAddress(string text, out uint address)
@@ -173,6 +173,6 @@ internal sealed class DebugLabels
             return;
         }
         File.WriteAllLines(_path, _labels.Select(label =>
-            (Hex(label.Key) + " " + label.Value.Name + " " + label.Value.Note).TrimEnd()));
+            $"{Hex(label.Key)} {label.Value.Name} {label.Value.Note}".TrimEnd()));
     }
 }

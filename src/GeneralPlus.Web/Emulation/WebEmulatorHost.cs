@@ -24,7 +24,7 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidDataException)
         {
-            throw new EmulatorHostException("Device profiles could not be loaded: " + exception.Message, exception);
+            throw new EmulatorHostException($"Device profiles could not be loaded: {exception.Message}", exception);
         }
         try
         {
@@ -35,7 +35,7 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         }
         catch (JSException exception)
         {
-            throw new EmulatorHostException("The emulation worker could not start: " + exception.Message, exception);
+            throw new EmulatorHostException($"The emulation worker could not start: {exception.Message}", exception);
         }
     }
 

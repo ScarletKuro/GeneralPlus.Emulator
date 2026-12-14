@@ -88,6 +88,6 @@ internal static partial class DesktopDialogDriver
             }
             return true;
         }, IntPtr.Zero);
-        throw new Exception("Dialog did not appear: " + title);
+        throw new Exception($"Dialog did not appear: {title}");
     }
 }

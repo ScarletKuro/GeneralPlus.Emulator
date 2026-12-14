@@ -31,7 +31,7 @@ public sealed class CardFileStorage(string directory)
     {
         Directory.CreateDirectory(directory);
         string path = FilePath(key);
-        string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        string temporary = $"{path}.{Guid.NewGuid():N}.tmp";
         try
         {
             File.WriteAllBytes(temporary, bytes);

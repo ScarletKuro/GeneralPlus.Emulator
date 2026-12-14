@@ -13,7 +13,7 @@ internal static class RecordingTests
 {
     public static void Run()
     {
-        string directory = Path.Combine(Path.GetTempPath(), "generalplus-recording-" + Guid.NewGuid().ToString("N"));
+        string directory = Path.Combine(Path.GetTempPath(), $"generalplus-recording-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
@@ -62,7 +62,7 @@ internal static class RecordingTests
         if ((profile == "kenshi-no-michi" && deviceInputs.Sword!.Sword != 3)
             || (profile == "sumikko-catch" && deviceInputs.SelectedAccessory != 1))
         {
-            throw new Exception(profile + ": starting a recording reset the accessory setup.");
+            throw new Exception($"{profile}: starting a recording reset the accessory setup.");
         }
         Call("SetInput", 0, 1, true);
         switch (profile)
@@ -115,7 +115,7 @@ internal static class RecordingTests
             string? failure = AssertionEvaluator.Check(assertion, loaded.Session.Machine, final, loaded.Resumed);
             if (failure is not null)
             {
-                throw new Exception(profile + ": " + failure);
+                throw new Exception($"{profile}: {failure}");
             }
         }
         string originalHash = TraceMetadata.HashFile(recording + ".sav");
@@ -146,7 +146,7 @@ internal static class RecordingTests
         }
         if (final != FrameFingerprint.Capture(replaySession.Machine, scenario.Frames))
         {
-            throw new Exception(profile + ": desktop playback diverged from headless playback.");
+            throw new Exception($"{profile}: desktop playback diverged from headless playback.");
         }
     }
 }

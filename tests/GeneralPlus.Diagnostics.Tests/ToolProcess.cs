@@ -28,7 +28,7 @@ internal static class ToolProcess
         if (!process.WaitForExit(60000))
         {
             process.Kill(entireProcessTree: true);
-            throw new TimeoutException(tool + " did not finish.");
+            throw new TimeoutException($"{tool} did not finish.");
         }
         return (process.ExitCode, output.GetAwaiter().GetResult(), error.GetAwaiter().GetResult());
     }

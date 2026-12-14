@@ -33,7 +33,7 @@ internal sealed class BenchmarkWorkload
         _save = save;
         _controls = controls;
         // WebAssembly has an in-memory file system; saves and scenarios load from files.
-        _directory = Path.Combine(Path.GetTempPath(), "generalplus-runtimebench-" + Guid.NewGuid().ToString("N"));
+        _directory = Path.Combine(Path.GetTempPath(), $"generalplus-runtimebench-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_directory);
         if (script is not null)
         {

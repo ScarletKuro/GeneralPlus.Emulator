@@ -28,7 +28,7 @@ internal sealed class GameMachines
         _save = save;
         _controls = LoadProfiles().Resolve(game, "auto");
         // Saves load from files, which here live in the runtime's in-memory file system.
-        _directory = Path.Combine(Path.GetTempPath(), "generalplus-check-" + Guid.NewGuid().ToString("N"));
+        _directory = Path.Combine(Path.GetTempPath(), $"generalplus-check-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_directory);
     }
 

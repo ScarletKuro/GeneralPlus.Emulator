@@ -23,7 +23,7 @@ internal static class Program
             {
                 if (arguments[index] is not ("--rom" or "--boot" or "--save" or "--profile" or "--profiles" or "--labels" or "--commands") || index + 1 == arguments.Length)
                 {
-                    throw new ArgumentException("Unknown option or missing value: " + arguments[index]);
+                    throw new ArgumentException($"Unknown option or missing value: {arguments[index]}");
                 }
                 options.Add(arguments[index], arguments[index + 1]);
             }
@@ -39,7 +39,7 @@ internal static class Program
                 {
                     continue;
                 }
-                Console.WriteLine("> " + line.Trim());
+                Console.WriteLine($"> {line.Trim()}");
                 try
                 {
                     DebugRequest request = DebugProtocol.Parse(line);
@@ -53,7 +53,7 @@ internal static class Program
                     or InvalidDataException or NotSupportedException or OverflowException)
                 {
                     failed = true;
-                    Console.WriteLine("error: " + exception.Message);
+                    Console.WriteLine($"error: {exception.Message}");
                 }
             }
             return failed ? 1 : 0;
@@ -61,7 +61,7 @@ internal static class Program
         catch (Exception exception) when (exception is ArgumentException or IOException or FormatException or NotSupportedException
             or InvalidDataException or UnauthorizedAccessException or JsonException)
         {
-            Console.Error.WriteLine("error: " + exception.Message);
+            Console.Error.WriteLine($"error: {exception.Message}");
             return 1;
         }
     }

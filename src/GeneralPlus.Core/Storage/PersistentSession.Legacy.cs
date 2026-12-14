@@ -70,7 +70,7 @@ public sealed partial class PersistentSession
         byte[] legacyRtc = imported.Machine.Rtc.ExportPersistentState();
         if (checkpoint.Length != 0 && !imported.RestoreSession())
         {
-            throw new InvalidDataException("Cannot migrate the running checkpoint: " + imported.LastRestoreError);
+            throw new InvalidDataException($"Cannot migrate the running checkpoint: {imported.LastRestoreError}");
         }
         byte[] rtc = imported.Machine.Rtc.ExportPersistentState();
         bool rtcMismatch = checkpoint.Length != 0 && File.Exists(source + ".rtc")

@@ -145,7 +145,7 @@ static class PersistenceTests
             Expect(!restored && error is not null && (expectedError is null || error.Contains(expectedError)), reason);
             Expect(machine.CreateCheckpoint().AsSpan().SequenceEqual(original)
                 && machine.Buttons.SequenceEqual(buttons) && machine.Audio.SequenceEqual(audio),
-                reason + " leaves complete running state intact.");
+                $"{reason} leaves complete running state intact.");
         }
 
         Reject([], "Empty checkpoints reject");

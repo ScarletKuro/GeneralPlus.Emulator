@@ -180,7 +180,7 @@ internal sealed class DesktopOptions
             string mode = options.BootMode == BootMode.Independent ? "-independent" : "";
             string saveRoot = Path.Combine(AppContext.BaseDirectory, "Saves");
             options.SavePath = Path.Combine(saveRoot, string.IsNullOrEmpty(game)
-                ? "default.sav" : game + "-managed" + mode + ".sav");
+                ? "default.sav" : $"{game}-managed{mode}.sav");
         }
         return options;
     }

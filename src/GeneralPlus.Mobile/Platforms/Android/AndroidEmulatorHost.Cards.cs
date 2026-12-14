@@ -26,7 +26,7 @@ internal sealed partial class AndroidEmulatorHost
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                throw new EmulatorHostException("The card library could not be updated: " + exception.Message);
+                throw new EmulatorHostException($"The card library could not be updated: {exception.Message}");
             }
         });
     }
@@ -48,7 +48,7 @@ internal sealed partial class AndroidEmulatorHost
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            _events?.OnStatus("Saving the card failed, so the game was not saved: " + exception.Message);
+            _events?.OnStatus($"Saving the card failed, so the game was not saved: {exception.Message}");
             return false;
         }
     }
@@ -61,6 +61,6 @@ internal sealed partial class AndroidEmulatorHost
 
     private static string WithCard(string status, string? card)
     {
-        return card is null ? status : status + " " + card;
+        return card is null ? status : $"{status} {card}";
     }
 }

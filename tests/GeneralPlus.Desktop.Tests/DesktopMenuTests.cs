@@ -52,7 +52,7 @@ internal static partial class DesktopMenuTests
         Menu(window, "File", "Open ROM…").PerformClick();
         picker.GetAwaiter().GetResult();
         Expect(window.Text.Contains("menu-game.rom"),
-            "The ROM picker loads a file from a path containing spaces. Actual title: " + window.Text);
+            $"The ROM picker loads a file from a path containing spaces. Actual title: {window.Text}");
         Pump();
         ButtonNamed(window, "Pause").PerformClick();
         int independentFrame = Frame(window);
@@ -129,7 +129,7 @@ internal static partial class DesktopMenuTests
             && selected.RootElement.GetProperty("Saved").GetBoolean(), "Closing saves the selected ROM and mode.");
         Console.WriteLine("PASS: empty startup, ROM/BIOS pickers, cancellation, boot-mode checks, per-selection save/restore, "
             + "invalid-ROM recovery, cross-process save-lock transfer, keyboard/mouse finger controls and cold boot.");
-        Console.WriteLine("Disposable menu reports and screenshot: " + destination);
+        Console.WriteLine($"Disposable menu reports and screenshot: {destination}");
     }
 
     private static ToolStripMenuItem Menu(Form window, string root, string name)

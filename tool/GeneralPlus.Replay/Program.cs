@@ -54,20 +54,20 @@ internal static class Program
         }
         catch (VerificationException exception)
         {
-            Console.Error.WriteLine("Verification failed: " + exception.Message);
+            Console.Error.WriteLine($"Verification failed: {exception.Message}");
             ReplayReport.WriteFailure(options, exception.Message, Mismatch);
             return Mismatch;
         }
         catch (NotSupportedException exception)
         {
-            Console.Error.WriteLine("Unsupported: " + exception.Message);
+            Console.Error.WriteLine($"Unsupported: {exception.Message}");
             ReplayReport.WriteFailure(options, exception.Message, Unsupported);
             return Unsupported;
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException
             or InvalidDataException or FormatException or OverflowException or System.Text.Json.JsonException)
         {
-            Console.Error.WriteLine("Replay failed: " + exception.Message);
+            Console.Error.WriteLine($"Replay failed: {exception.Message}");
             ReplayReport.WriteFailure(options, exception.Message, Failure);
             return Failure;
         }

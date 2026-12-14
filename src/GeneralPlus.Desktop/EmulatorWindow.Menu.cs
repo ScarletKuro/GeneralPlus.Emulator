@@ -245,7 +245,7 @@ internal sealed partial class EmulatorWindow
         _saveButton?.Enabled = _menuSave.Enabled;
         _referenceModeItem.Checked = _options.BootMode == BootMode.ReferenceRom;
         _independentModeItem.Checked = _options.BootMode == BootMode.Independent;
-        _biosFileItem.Text = "BIOS: " + Path.GetFileName(_options.BootPath);
+        _biosFileItem.Text = $"BIOS: {Path.GetFileName(_options.BootPath)}";
         _biosFileItem.ToolTipText = string.IsNullOrWhiteSpace(_options.BootPath)
             ? "No boot image selected." : Path.GetFullPath(_options.BootPath);
         string game = _started ? Path.GetFileName(_options.GamePath) : "No ROM loaded";

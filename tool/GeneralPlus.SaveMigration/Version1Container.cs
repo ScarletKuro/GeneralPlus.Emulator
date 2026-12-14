@@ -84,7 +84,7 @@ public static class Version1Container
         byte[] container = [.. bytes, .. SHA256.HashData(bytes)];
 
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-        string temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        string temporary = $"{destination}.{Guid.NewGuid():N}.tmp";
         File.WriteAllBytes(temporary, container);
         try
         {

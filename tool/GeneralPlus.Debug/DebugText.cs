@@ -35,7 +35,7 @@ internal sealed class DebugText(DebugLabels labels)
 
     public string Played(DebugPlayed played)
     {
-        return Invariant($"played {played.Frames} of {played.Total} frames\n") + Stop(played.Stop);
+        return Invariant($"played {played.Frames} of {played.Total} frames\n{Stop(played.Stop)}");
     }
 
     public string Hits(DebugHits hits, int requested)
@@ -104,7 +104,7 @@ internal sealed class DebugText(DebugLabels labels)
             Invariant($"frame {machine.Frames}, instructions {machine.Instructions}, cycles {machine.Cycles}, pc {labels.Code(machine.Cpu.ProgramCounter)}, {mode}"),
             $"sp {Word(registers[0])} r1 {Word(registers[1])} r2 {Word(registers[2])} r3 {Word(registers[3])} r4 {Word(registers[4])} bp {Word(registers[5])} sr {Word(registers[6])}",
             Invariant($"irq {(machine.Cpu.State.EnableIrq != 0 ? "on" : "off")}, fiq {(machine.Cpu.State.EnableFiq != 0 ? "on" : "off")}, rtc {machine.Rtc.Ticks}, microphone {machine.MicrophoneSample}"),
-            "buttons " + string.Join(' ', machine.Buttons.Select(word => Word(word))) + ", adc " + string.Join(' ', machine.Adc.Select(word => Word(word))),
+            $"buttons {string.Join(' ', machine.Buttons.Select(word => Word(word)))}, adc {string.Join(' ', machine.Adc.Select(word => Word(word)))}",
             Breakpoints(debugger.Breakpoints),
             Watchpoints(debugger.Watchpoints));
     }
@@ -120,7 +120,7 @@ internal sealed class DebugText(DebugLabels labels)
             {
                 continue;
             }
-            rows.Add(Address(address + (uint)offset) + ": " + string.Join(' ', row.Select(word => Word(word))));
+            rows.Add($"{Address(address + (uint)offset)}: {string.Join(' ', row.Select(word => Word(word)))}");
         }
         return rows.Count == 0 ? "all zero" : string.Join('\n', rows);
     }
@@ -142,20 +142,20 @@ internal sealed class DebugText(DebugLabels labels)
 
     public string Calls(uint[] callStack)
     {
-        return callStack.Length == 0 ? "calls none" : "calls " + string.Join(" < ", callStack.Select(labels.Code));
+        return callStack.Length == 0 ? "calls none" : $"calls {string.Join(" < ", callStack.Select(labels.Code))}";
     }
 
     public string Breakpoints(IEnumerable<uint> breakpoints)
     {
         string list = string.Join(", ", breakpoints.Order().Select(labels.Code));
-        return "breakpoints " + (list.Length == 0 ? "none" : list);
+        return $"breakpoints {(list.Length == 0 ? "none" : list)}";
     }
 
     public string Watchpoints(IEnumerable<MemoryWatchpoint> watchpoints)
     {
         string list = string.Join(", ", watchpoints.Select(point =>
-            Invariant($"[{labels.Data(point.Address)}]+{point.Length} {point.Access}") + (point.Value is ushort value ? " =" + Word(value) : "")));
-        return "watchpoints " + (list.Length == 0 ? "none" : list);
+            Invariant($"[{labels.Data(point.Address)}]+{point.Length} {point.Access}{(point.Value is ushort value ? $" ={Word(value)}" : "")}")));
+        return $"watchpoints {(list.Length == 0 ? "none" : list)}";
     }
 
     public static string Address(uint address)
@@ -165,7 +165,7 @@ internal sealed class DebugText(DebugLabels labels)
 
     private string Access(HardwareEvent access)
     {
-        string by = access.ProgramCounter is uint pc ? " by " + labels.Code(pc) : "";
+        string by = access.ProgramCounter is uint pc ? $" by {labels.Code(pc)}" : "";
         return $"{(access.Write ? "write" : "read")} [{labels.Data(access.Address)}] = {Word(access.Value)}{by}";
     }
 

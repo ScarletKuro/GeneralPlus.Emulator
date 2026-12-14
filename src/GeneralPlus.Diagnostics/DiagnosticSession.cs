@@ -37,7 +37,7 @@ public sealed class DiagnosticSession
         Resumed = Session.RestoreSession();
         if (Session.LastRestoreError is not null)
         {
-            throw new InvalidDataException("Initial checkpoint cannot be restored: " + Session.LastRestoreError);
+            throw new InvalidDataException($"Initial checkpoint cannot be restored: {Session.LastRestoreError}");
         }
         if (Resumed && !Controls.Definition.MatchesCheckpointHardware(Session.Machine))
         {

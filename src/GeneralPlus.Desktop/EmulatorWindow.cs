@@ -238,7 +238,7 @@ internal sealed partial class EmulatorWindow : Form
         {
             state = "Standby — hold X to wake";
         }
-        string audio = _audioError is null ? "" : " · Audio unavailable: " + _audioError;
+        string audio = _audioError is null ? "" : $" · Audio unavailable: {_audioError}";
         string save = _options.SavePath is null ? " · Saving disabled" : "";
         string recording = _recorder is null ? "" : " · Recording replay";
         double fps = _emulation.FramesPerSecond;

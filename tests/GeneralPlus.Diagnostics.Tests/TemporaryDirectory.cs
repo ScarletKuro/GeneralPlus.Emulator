@@ -3,7 +3,7 @@ namespace GeneralPlus.Diagnostics.Tests;
 
 internal sealed class TemporaryDirectory : IDisposable
 {
-    public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "generalplus-diagnostics-" + Guid.NewGuid().ToString("N"));
+    public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"generalplus-diagnostics-{Guid.NewGuid():N}");
 
     public TemporaryDirectory() => Directory.CreateDirectory(Path);
 

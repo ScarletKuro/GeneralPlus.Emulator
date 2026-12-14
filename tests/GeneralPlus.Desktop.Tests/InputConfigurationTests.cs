@@ -9,7 +9,7 @@ internal static partial class InputConfigurationTests
 {
     public static void Run()
     {
-        string directory = Path.Combine(Path.GetTempPath(), "generalplus-input-" + Guid.NewGuid().ToString("N"));
+        string directory = Path.Combine(Path.GetTempPath(), $"generalplus-input-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {

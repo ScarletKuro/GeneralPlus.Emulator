@@ -16,7 +16,7 @@ public static class OutputProtection
         {
             if (sources.Contains(Path.GetFullPath(output)))
             {
-                throw new ArgumentException("Output must not overwrite an input or baseline: " + output);
+                throw new ArgumentException($"Output must not overwrite an input or baseline: {output}");
             }
         }
     }

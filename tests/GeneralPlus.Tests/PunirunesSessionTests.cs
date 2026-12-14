@@ -30,7 +30,7 @@ internal static class PunirunesSessionTests
         HandheldControls controls = DeviceProfileCatalog.Default.Resolve(originals[game], "auto");
         Expect(controls == DeviceProfileCatalog.Default.Resolve([], "punirunes"), "The game fingerprint selects Punirunes controls.");
         PersistentSession session = Load();
-        Expect(session.RestoreSession(), "The desktop checkpoint restores: " + session.LastRestoreError);
+        Expect(session.RestoreSession(), $"The desktop checkpoint restores: {session.LastRestoreError}");
         controls.Release(session.Machine);
         byte[] imported = session.Machine.CreateCheckpoint();
         byte[] expected = (byte[])originals[source + ".resume"].Clone();

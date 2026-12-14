@@ -79,7 +79,7 @@ internal static class ReplayReport
         if (options.Watches.Count > 0)
         {
             console.WriteLine("Watched words at the end of each step:");
-            console.WriteLine("  step  frame  inputs        " + string.Join("  ", options.Watches.Select(address => $"{address:x4}")));
+            console.WriteLine($"  step  frame  inputs        {string.Join("  ", options.Watches.Select(address => $"{address:x4}"))}");
             foreach (FrameRecord frame in frames.Where(frame => frame.Frame == frames.Length - 1 || frames[frame.Frame + 1].Step != frame.Step))
             {
                 string values = string.Join("  ", frame.Watches.Select(value => $"{value:x4}"));
@@ -143,7 +143,7 @@ internal static class ReplayReport
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            Console.Error.WriteLine("Could not write failure report: " + exception.Message);
+            Console.Error.WriteLine($"Could not write failure report: {exception.Message}");
         }
     }
 }

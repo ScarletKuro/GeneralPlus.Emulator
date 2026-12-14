@@ -34,7 +34,7 @@ internal sealed class DebugProtocol(PersistentSession session, HandheldControls 
                 CardImage.Validate(image, controls.Definition.CardSlot
                     ?? throw new ArgumentException("This device has no card slot."));
                 machine.InsertRemovableFlash(image, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(image)), Path.GetFileName(path));
-                return "inserted " + machine.RemovableFlashName;
+                return $"inserted {machine.RemovableFlashName}";
             case "eject":
                 machine.EjectRemovableFlash();
                 return "card ejected";
@@ -104,7 +104,7 @@ internal sealed class DebugProtocol(PersistentSession session, HandheldControls 
             case "label":
                 uint labelled = Address();
                 labels.Set(labelled, request.Text ?? throw new ArgumentException("label needs a name."), request.Note);
-                return "label " + labels.Data(labelled);
+                return $"label {labels.Data(labelled)}";
             case "unlabel":
                 return labels.Remove(Address()) ? "unlabelled" : "no such label";
             case "labels":
@@ -120,7 +120,7 @@ internal sealed class DebugProtocol(PersistentSession session, HandheldControls 
                 {
                     file.Write(session.CreateSaveContainer(0));
                 }
-                return "saved " + save;
+                return $"saved {save}";
             case "quit":
                 return "bye";
             default:
@@ -220,7 +220,7 @@ internal sealed class DebugProtocol(PersistentSession session, HandheldControls 
         string full = Path.GetFullPath(path ?? throw new ArgumentException("This command needs a path."));
         if (File.Exists(full))
         {
-            throw new IOException("Output already exists: " + full);
+            throw new IOException($"Output already exists: {full}");
         }
         return full;
     }

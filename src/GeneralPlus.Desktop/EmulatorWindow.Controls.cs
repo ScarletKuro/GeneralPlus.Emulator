@@ -255,7 +255,7 @@ internal sealed partial class EmulatorWindow
                         Math.Max(ClientSize.Height, _controls.Definition.Display.Height * 2 + _bottomPanel.Height + 80));
                 }
             }
-            _controlHelp?.Text = _controls.Name + " · " + _controls.Definition.Help;
+            _controlHelp?.Text = $"{_controls.Name} · {_controls.Definition.Help}";
         }
     }
 }

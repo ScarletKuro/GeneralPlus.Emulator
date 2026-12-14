@@ -85,7 +85,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException)
         {
-            throw new EmulatorHostException("Device profiles could not be loaded: " + exception.Message, exception);
+            throw new EmulatorHostException($"Device profiles could not be loaded: {exception.Message}", exception);
         }
         _compiler = ILBlockCompiler.Create();
         _compiledCode = compiledCode;
@@ -121,7 +121,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
                 throw new EmulatorHostException("The inserted card could not be saved, so the save was not imported.");
             }
             Attach(OpenSession(rom, container));
-            return WithCard("Imported the save. " + _session!.StartStatus(), ReconnectCard());
+            return WithCard($"Imported the save. {_session!.StartStatus()}", ReconnectCard());
         });
     }
 
@@ -303,7 +303,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            _events?.OnStatus("Saving failed: " + exception.Message);
+            _events?.OnStatus($"Saving failed: {exception.Message}");
         }
     }
 

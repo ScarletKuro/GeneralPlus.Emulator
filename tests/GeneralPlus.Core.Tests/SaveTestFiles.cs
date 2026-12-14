@@ -7,7 +7,7 @@ namespace GeneralPlus.Core.Tests;
 
 internal sealed class SaveTestFiles : IDisposable
 {
-    public string DirectoryPath { get; } = Path.Combine(Path.GetTempPath(), "generalplus-save-" + Guid.NewGuid().ToString("N"));
+    public string DirectoryPath { get; } = Path.Combine(Path.GetTempPath(), $"generalplus-save-{Guid.NewGuid():N}");
     public string RomPath => Path.Combine(DirectoryPath, "synthetic.rom");
     public string BootPath => Path.Combine(DirectoryPath, "synthetic.boot");
     public string SavePath => Path.Combine(DirectoryPath, "progress.sav");
