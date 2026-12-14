@@ -31,7 +31,8 @@ internal sealed class DebugProtocol(PersistentSession session, HandheldControls 
             case "card":
                 string path = request.Text ?? throw new ArgumentException("Supply a card image path.");
                 byte[] image = File.ReadAllBytes(path);
-                CardImage.Validate(image);
+                CardImage.Validate(image, controls.Definition.CardSlot
+                    ?? throw new ArgumentException("This device has no card slot."));
                 machine.InsertRemovableFlash(image, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(image)), Path.GetFileName(path));
                 return "inserted " + machine.RemovableFlashName;
             case "eject":

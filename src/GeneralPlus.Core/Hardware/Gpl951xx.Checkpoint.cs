@@ -16,9 +16,13 @@ public sealed partial class Gpl951xx
     public const int CheckpointHeaderSize = 44;
 
     /// <summary>Largest checkpoint file, header included, that a restore accepts.</summary>
-    public const int MaximumCheckpointSize = 8 * 1024 * 1024;
+    public const int MaximumCheckpointSize = 2 * 1024 * 1024;
 
     private const uint CheckpointVersion = 8;
+
+    // Version 9 adds a card slot's state, written only while a card is inserted
+    // (or awaited), so sessions without one stay readable by older builds.
+    private uint SavedCheckpointVersion => HasRemovableFlashState ? 9u : CheckpointVersion;
 
     /// <summary>Serializes machine state for diagnostic hashing, without hashing the flash image.</summary>
     /// <remarks>This is an opaque diagnostic payload, not a save format. Hash flash and frame outputs separately.</remarks>
@@ -40,9 +44,13 @@ public sealed partial class Gpl951xx
         {
             payload.U16(CapacitiveTouchMask);
         }
-        if (RemovableFlash is not null)
+        if (HasRemovableFlashState)
         {
             ArchiveRemovableFlash(payload);
+            if (RemovableFlash is { } card)
+            {
+                payload.Values(card.Data.ToArray());
+            }
         }
         return payload.ToArray();
     }
@@ -55,7 +63,7 @@ public sealed partial class Gpl951xx
     {
         SynchronizePeripherals();
         using var payload = new SessionArchive();
-        uint version = RemovableFlash is null ? CheckpointVersion : 9;
+        uint version = SavedCheckpointVersion;
         ArchiveState(payload, version);
         ArchiveMicrophoneConversions(payload);
         byte[] state = payload.ToArray();
@@ -98,7 +106,11 @@ public sealed partial class Gpl951xx
     private bool RestoreCheckpoint(ReadOnlySpan<byte> file, out string? error)
     {
         using var backupArchive = new SessionArchive();
-        uint backupVersion = RemovableFlash is null ? CheckpointVersion : 9;
+        uint backupVersion = SavedCheckpointVersion;
+        // The backup keeps the card's identity only; a rollback reattaches this chip.
+        SpiFlash? liveCard = RemovableFlash;
+        string liveCardHash = RemovableFlashHash;
+        string liveCardName = RemovableFlashName;
         ArchiveState(backupArchive, backupVersion);
         ArchiveMicrophoneConversions(backupArchive);
         byte[] backup = backupArchive.ToArray();
@@ -187,6 +199,7 @@ public sealed partial class Gpl951xx
             using var rollback = new SessionArchive(backup);
             ArchiveState(rollback, backupVersion);
             ArchiveMicrophoneConversions(rollback);
+            ReattachRemovableFlash(liveCard, liveCardHash, liveCardName);
             error = exception.Message;
             return false;
         }

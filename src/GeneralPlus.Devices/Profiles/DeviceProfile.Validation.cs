@@ -18,6 +18,12 @@ public sealed partial class DeviceProfile
                 throw new InvalidDataException("A card slot needs a name and chip select.");
             }
             slot.ChipSelect.Validate();
+            if (slot.Signatures.Count == 0 || slot.Signatures.Any(signature => signature is null
+                || signature.Text.Length is < 1 or > 64 || signature.Text.Any(character => character is < (char)32 or > (char)126)
+                || signature.Offset < 0 || signature.Offset + signature.Text.Length > 4096))
+            {
+                throw new InvalidDataException("A card slot needs header signatures: printable ASCII text within the 4 KiB header.");
+            }
             if (slot.ChipSelect.Type != "gpio")
             {
                 throw new InvalidDataException("A card slot requires a GPIO chip select.");

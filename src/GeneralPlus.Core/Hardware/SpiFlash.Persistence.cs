@@ -16,6 +16,17 @@ public sealed partial class SpiFlash
         _configuration = archive.U8(_configuration);
     }
 
+    /// <summary>Take over another chip's command in progress, as when the same card is inserted again after a restore.</summary>
+    internal void CopyCommandState(SpiFlash source)
+    {
+        _command = source._command;
+        _position = source._position;
+        _address = source._address & AddressMask;
+        _writeEnabled = source._writeEnabled;
+        _status = source._status;
+        _configuration = source._configuration;
+    }
+
     internal void LoadPersistentImage(ReadOnlySpan<byte> image)
     {
         if (image.Length != _data.Length)

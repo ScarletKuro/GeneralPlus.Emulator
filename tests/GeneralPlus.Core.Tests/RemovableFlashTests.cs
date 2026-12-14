@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
 using GeneralPlus.Core.Hardware;
+using GeneralPlus.Core.Storage;
 using Xunit;
 
 namespace GeneralPlus.Core.Tests;
@@ -8,17 +10,23 @@ public sealed class RemovableFlashTests
 {
     [Theory]
     [InlineData(0x20000)]
-    [InlineData(0x200000)]
     [InlineData(0x400000)]
-    public void FullCapacityCardsFitTheCheckpointAndRestore(int size)
+    public void CheckpointsRecordTheCardButNotItsContents(int size)
     {
+        Gpl951xx empty = SyntheticMachine.Create();
+        empty.RunFrame();
         Gpl951xx source = Opened(new byte[size]);
         source.RunFrame();
         byte[] checkpoint = source.CreateCheckpoint();
-        Assert.True(checkpoint.Length <= Gpl951xx.MaximumCheckpointSize);
         Gpl951xx destination = SyntheticMachine.Create();
+
+        Assert.True(checkpoint.Length - empty.CreateCheckpoint().Length < 100);
         Assert.True(destination.TryRestoreCheckpoint(checkpoint, out string? error), error);
-        Assert.Equal(size, destination.RemovableFlash!.Data.Length);
+        Assert.Null(destination.RemovableFlash);
+        Assert.Equal(new string('A', 64), destination.PendingRemovableFlashHash);
+        Assert.Equal("card.bin", destination.PendingRemovableFlashName);
+        // A checkpoint taken while the card is awaited still records it.
+        Assert.Equal(checkpoint, destination.CreateCheckpoint());
     }
 
     [Fact]
@@ -62,7 +70,8 @@ public sealed class RemovableFlashTests
         Transfer(machine, 0);
         Transfer(machine, 8);
         Transfer(machine, 0x55);
-        Assert.Equal(255, machine.RemovableFlash!.Data.Span[8]);
+        Assert.NotNull(machine.RemovableFlash);
+        Assert.Equal(255, machine.RemovableFlash.Data.Span[8]);
         Select(machine, false);
         Select(machine, true);
         Transfer(machine, 6);
@@ -79,7 +88,7 @@ public sealed class RemovableFlashTests
     }
 
     [Fact]
-    public void CheckpointRestoresCardContentsPendingReadAndIdentity()
+    public void ReinsertingTheSameCardContinuesItsTransfer()
     {
         Gpl951xx machine = Opened();
         machine.RunFrame();
@@ -93,9 +102,9 @@ public sealed class RemovableFlashTests
         Assert.NotNull(machine.RemovableFlash);
         var restored = SyntheticMachine.Create();
         Assert.True(restored.TryRestoreCheckpoint(checkpoint, out string? error), error);
+        restored.InsertRemovableFlash(machine.RemovableFlash.Data.Span, new string('A', 64), "card.bin");
         Assert.Equal(new string('A', 64), restored.RemovableFlashHash);
-        Assert.Equal("card.bin", restored.RemovableFlashName);
-        Assert.Equal(machine.RemovableFlash.Data.ToArray(), restored.RemovableFlash!.Data.ToArray());
+        Assert.Equal("", restored.PendingRemovableFlashHash);
         Assert.Equal(5, restored.Bus.Read(0x7944));
         Assert.Equal(6, Transfer(restored, 0));
         Assert.Equal(5, machine.Bus.Read(0x7944));
@@ -104,14 +113,51 @@ public sealed class RemovableFlashTests
     }
 
     [Fact]
+    public void AnotherCardAfterARestoreIsAFreshInsertion()
+    {
+        Gpl951xx machine = Opened();
+        Select(machine, true);
+        Transfer(machine, 3);
+        Transfer(machine, 0);
+        byte[] checkpoint = machine.CreateCheckpoint();
+        var restored = SyntheticMachine.Create();
+        Assert.True(restored.TryRestoreCheckpoint(checkpoint, out string? error), error);
+
+        restored.InsertRemovableFlash(new byte[0x20000], new string('B', 64), "other.bin");
+        Assert.Equal("", restored.PendingRemovableFlashHash);
+        Assert.Equal(0, restored.Bus.Read(0x7943));
+    }
+
+    [Fact]
     public void InvalidRestoreRollsBackInsertedCardAndOldCheckpointEjectsIt()
     {
         Gpl951xx machine = Opened();
         machine.RunFrame();
+        Select(machine, true);
+        Transfer(machine, 6);
+        Select(machine, false);
+        Select(machine, true);
+        Transfer(machine, 2);
+        Transfer(machine, 0);
+        Transfer(machine, 0);
+        Transfer(machine, 8);
+        Transfer(machine, 0x55);
+        Select(machine, false);
+        SpiFlash? card = machine.RemovableFlash;
+        Assert.NotNull(card);
+        byte[] contents = card.Data.ToArray();
+        Assert.True(card.Dirty);
         byte[] before = machine.CreateCheckpoint();
+        // Rejected after the whole state was read: seventeen microphone conversions.
         byte[] invalid = before.ToArray();
-        invalid[^1] ^= 1;
-        Assert.False(machine.TryRestoreCheckpoint(invalid, out _));
+        invalid[^1] = 17;
+        BinaryPrimitives.WriteUInt64LittleEndian(invalid.AsSpan(36),
+            PersistenceHash.Compute(invalid.AsSpan(Gpl951xx.CheckpointHeaderSize)));
+
+        Assert.False(machine.TryRestoreCheckpoint(invalid, out string? rejected));
+        Assert.Contains("microphone", rejected);
+        Assert.Same(card, machine.RemovableFlash);
+        Assert.Equal(contents, card.Data.ToArray());
         Assert.Equal(before, machine.CreateCheckpoint());
         Gpl951xx empty = SyntheticMachine.Create();
         empty.RunFrame();

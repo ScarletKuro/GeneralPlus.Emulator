@@ -107,4 +107,4 @@ execution paths. The disassembler is a managed adaptation of the retained MAME
 reference. Maintain the C# source directly; the optional
 `scripts/verify-disassembler.cjs` compares it with the standalone native reference.
 
-`card PATH` inserts a validated expansion image into a supported profile's external SPI slot. `card-info` prints its original image identity and current header, including pairing writes. `eject` removes it. Input card files are read only; `save PATH` includes the inserted writable card and current SPI transaction in the session checkpoint.
+`card PATH` inserts a validated expansion image into a supported profile's external SPI slot. `card-info` prints its original image identity and current header, including pairing writes. `eject` removes it. Input card files are read only. `save PATH` records which card is inserted and its SPI transaction, not its contents; after loading such a save, `card PATH` with the same image file continues the transaction.

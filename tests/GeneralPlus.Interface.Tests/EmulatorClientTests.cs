@@ -179,7 +179,7 @@ public sealed class EmulatorClientTests
         var catalog = DeviceProfileCatalog.Load([("card.json", """
             {"id":"card-board","name":"Card board","isDefault":true,
              "buttons":{"B":[{"port":"B","bit":2,"activeLow":true}]},
-             "cardSlot":{"chipSelect":{"port":"C","bit":12,"activeLow":true}}}
+             "cardSlot":{"chipSelect":{"port":"C","bit":12,"activeLow":true},"signatures":[{"offset":16,"text":"CARD"}]}}
             """)]);
         var client = new EmulatorClient(_host);
         _host.CardResult = new([], "hash", "card.bin");

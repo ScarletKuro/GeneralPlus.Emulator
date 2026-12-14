@@ -105,7 +105,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         {
             SaveSession();
             Attach(OpenSession(rom, null));
-            return _session!.StartStatus();
+            return WithCard(_session!.StartStatus(), ReconnectCard());
         });
     }
 
@@ -114,9 +114,11 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         return RunAsync(() =>
         {
             byte[] rom = _session?.Rom ?? throw new EmulatorHostException("Open the game the save belongs to first.");
-            // Not saved first: that would only be overwritten.
+            // The session is not saved first, as the import replaces it; the
+            // card is, since it belongs to the library rather than the session.
+            SaveCard();
             Attach(OpenSession(rom, container));
-            return "Imported the save. " + _session!.StartStatus();
+            return WithCard("Imported the save. " + _session!.StartStatus(), ReconnectCard());
         });
     }
 
@@ -281,9 +283,9 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         {
             return;
         }
+        SaveCard();
         try
         {
-            Cards.SaveAsync(_session.Machine).GetAwaiter().GetResult();
             _session.Save();
             _framesSinceSave = 0;
             _events?.OnStatus($"Saved at {DateTime.Now:T} ({_session.LastSaveMilliseconds:F0} ms).");

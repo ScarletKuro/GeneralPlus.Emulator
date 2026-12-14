@@ -84,8 +84,10 @@ internal sealed partial class WorkerEmulator
     {
         await SaveAsync();
         RetireSession();
-        Start(await BrowserSession.OpenAsync(rom, _catalog), rom);
-        return StartStatus();
+        BrowserSession session = await BrowserSession.OpenAsync(rom, _catalog);
+        string? card = await _cards.ReconnectAsync(session.Machine);
+        Start(session, rom);
+        return WithCard(StartStatus(), card);
     }
 
     /// <summary>
@@ -99,9 +101,16 @@ internal sealed partial class WorkerEmulator
         {
             throw new InvalidOperationException("Open the game the save belongs to first.");
         }
-        // Not saved first: that would only be overwritten.
-        Start(await BrowserSession.OpenAsync(_rom, _catalog, container), _rom);
-        return "Imported the save. " + StartStatus();
+        // The session is not saved first, as the import replaces it; the card
+        // is, since it belongs to the library rather than the session.
+        if (_session is not null)
+        {
+            await _cards.SaveAsync(_session.Machine);
+        }
+        BrowserSession session = await BrowserSession.OpenAsync(_rom, _catalog, container);
+        string? card = await _cards.ReconnectAsync(session.Machine);
+        Start(session, _rom);
+        return WithCard("Imported the save. " + StartStatus(), card);
     }
 
     /// <summary>Save, then send the save container to the page as a file to download.</summary>
@@ -141,6 +150,11 @@ internal sealed partial class WorkerEmulator
         _speedStarted = double.NaN;
         _lastFrameAt = double.NaN;
         Present();
+    }
+
+    private static string WithCard(string status, string? card)
+    {
+        return card is null ? status : status + " " + card;
     }
 
     private string StartStatus()

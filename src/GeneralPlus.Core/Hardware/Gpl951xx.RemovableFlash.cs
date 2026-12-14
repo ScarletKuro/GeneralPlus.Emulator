@@ -13,12 +13,30 @@ public sealed partial class Gpl951xx
     private bool _spi0Command;
     private readonly Queue<byte> _spi0Receive = new();
 
+    // A card a restored checkpoint had inserted, waiting for its contents:
+    // its identity, size and the command it was in.
+    private string _pendingCardHash = "";
+    private string _pendingCardName = "";
+    private int _pendingCardSize;
+    private SpiFlash? _pendingCardBus;
+
     /// <summary>The removable serial flash, or null when the slot is empty.</summary>
     public SpiFlash? RemovableFlash { get; private set; }
     /// <summary>Original image SHA-256, independent of subsequent card writes.</summary>
     public string RemovableFlashHash { get; private set; } = "";
     /// <summary>Player-facing filename of the inserted image.</summary>
     public string RemovableFlashName { get; private set; } = "";
+
+    /// <summary>
+    /// The original image hash of a card a restored checkpoint had inserted,
+    /// or empty. Checkpoints keep a card's identity and bus state but not its
+    /// contents, which belong to the card, not the device: the host inserts
+    /// them again (<see cref="InsertRemovableFlash"/> with this hash continues
+    /// the interrupted transfer) or ejects the card.
+    /// </summary>
+    public string PendingRemovableFlashHash => _pendingCardHash;
+    /// <summary>Player-facing filename of the card a restored checkpoint had inserted, or empty.</summary>
+    public string PendingRemovableFlashName => _pendingCardName;
 
     /// <summary>Connect the external SPI chip-select pin, or disconnect the slot with -1.</summary>
     public void ConfigureRemovableFlash(int port = -1, int bit = 0, bool activeLow = true)
@@ -37,7 +55,11 @@ public sealed partial class Gpl951xx
         UpdateSpi0Selection();
     }
 
-    /// <summary>Insert a private writable copy; source files are never modified.</summary>
+    /// <summary>
+    /// Insert a private writable copy; source files are never modified. The
+    /// card a restore is waiting for (same hash and size) continues its bus
+    /// state; any other card is a fresh insertion.
+    /// </summary>
     public void InsertRemovableFlash(ReadOnlySpan<byte> image, string hash, string name)
     {
         if (_spi0SelectPort < 0)
@@ -53,20 +75,53 @@ public sealed partial class Gpl951xx
             throw new InvalidDataException("Card images must be between 128 KiB and 4 MiB.");
         }
         var flash = new SpiFlash(image, removable: true) { MemoryType = 0x23 };
-        EjectRemovableFlash();
+        if (_pendingCardBus is { } bus && string.Equals(hash, _pendingCardHash, StringComparison.OrdinalIgnoreCase)
+            && image.Length == _pendingCardSize)
+        {
+            flash.CopyCommandState(bus);
+            ClearPendingCard();
+        }
+        else
+        {
+            EjectRemovableFlash();
+        }
         RemovableFlash = flash;
         RemovableFlashHash = hash;
         RemovableFlashName = name;
     }
 
-    /// <summary>Remove the card and discard the bus's pending response bytes.</summary>
+    /// <summary>Remove the card (or forget the one a restore was waiting for) and discard the bus's pending response bytes.</summary>
     public void EjectRemovableFlash()
     {
         RemovableFlash = null;
         RemovableFlashHash = "";
         RemovableFlashName = "";
+        ClearPendingCard();
         _spi0Receive.Clear();
         _spi0Command = false;
+    }
+
+    private bool HasRemovableFlashState => RemovableFlash is not null || _pendingCardBus is not null;
+
+    private void ClearPendingCard()
+    {
+        _pendingCardHash = "";
+        _pendingCardName = "";
+        _pendingCardSize = 0;
+        _pendingCardBus = null;
+    }
+
+    /// <summary>After a rejected restore, put back the card that was inserted, contents and all.</summary>
+    private void ReattachRemovableFlash(SpiFlash? card, string hash, string name)
+    {
+        if (card is null)
+        {
+            return;
+        }
+        ClearPendingCard();
+        RemovableFlash = card;
+        RemovableFlashHash = hash;
+        RemovableFlashName = name;
     }
 
     private void UpdateSpi0Selection()
@@ -86,6 +141,8 @@ public sealed partial class Gpl951xx
         }
     }
 
+    // The slot's wiring, the card's identity and the bus state; not the
+    // contents. Reading leaves the card pending until the host inserts it.
     private void ArchiveRemovableFlash(SessionArchive archive)
     {
         int port = archive.I32(_spi0SelectPort);
@@ -93,29 +150,25 @@ public sealed partial class Gpl951xx
         bool activeLow = archive.Boolean(_spi0SelectActiveLow);
         bool selected = archive.Boolean(_spi0Selected);
         bool command = archive.Boolean(_spi0Command);
-        int size = archive.I32(RemovableFlash?.Data.Length ?? 0);
+        int size = archive.I32(RemovableFlash?.Data.Length ?? _pendingCardSize);
         if (port is < 0 or > 5 || bit is < 0 or > 15 || size < 0x20000 || size > 0x400000
             || (size & (size - 1)) != 0)
         {
             throw new InvalidDataException("Invalid removable flash state.");
         }
-        byte[] hash = archive.Reading ? new byte[32] : Convert.FromHexString(RemovableFlashHash);
+        string currentHash = RemovableFlash is null ? _pendingCardHash : RemovableFlashHash;
+        string currentName = RemovableFlash is null ? _pendingCardName : RemovableFlashName;
+        byte[] hash = archive.Reading ? new byte[32] : Convert.FromHexString(currentHash);
         archive.Values(hash);
-        int nameLength = archive.I32(Encoding.UTF8.GetByteCount(RemovableFlashName));
+        int nameLength = archive.I32(Encoding.UTF8.GetByteCount(currentName));
         if (nameLength is < 0 or > 1024)
         {
             throw new InvalidDataException("Invalid card filename length.");
         }
-        byte[] name = archive.Reading ? new byte[nameLength] : Encoding.UTF8.GetBytes(RemovableFlashName);
+        byte[] name = archive.Reading ? new byte[nameLength] : Encoding.UTF8.GetBytes(currentName);
         archive.Values(name);
-        byte[] data = archive.Reading ? new byte[size] : RemovableFlash!.Data.ToArray();
-        archive.Values(data);
-        if (archive.Reading)
-        {
-            ConfigureRemovableFlash(port, bit, activeLow);
-            InsertRemovableFlash(data, Convert.ToHexString(hash), Encoding.UTF8.GetString(name));
-        }
-        RemovableFlash!.ArchiveCommand(archive);
+        SpiFlash bus = archive.Reading ? new SpiFlash() : RemovableFlash ?? _pendingCardBus!;
+        bus.ArchiveCommand(archive);
         int count = archive.I32(_spi0Receive.Count);
         if (count is < 0 or > 8)
         {
@@ -125,13 +178,18 @@ public sealed partial class Gpl951xx
         archive.Values(pending);
         if (archive.Reading)
         {
+            EjectRemovableFlash();
+            ConfigureRemovableFlash(port, bit, activeLow);
             _spi0Selected = selected;
             _spi0Command = command;
-            _spi0Receive.Clear();
             foreach (byte value in pending)
             {
                 _spi0Receive.Enqueue(value);
             }
+            _pendingCardHash = Convert.ToHexString(hash);
+            _pendingCardName = Encoding.UTF8.GetString(name);
+            _pendingCardSize = size;
+            _pendingCardBus = bus;
         }
     }
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Desktop;
 
@@ -42,7 +43,7 @@ internal sealed partial class EmulatorWindow
         CardSlotState state;
         lock (_emulation.Gate)
         {
-            state = _cards.ExecuteAsync(Machine, new CardCommand(CardOperation.List)).GetAwaiter().GetResult();
+            state = _cards.ExecuteAsync(Machine, _controls.Definition.CardSlot, new CardCommand(CardOperation.List)).GetAwaiter().GetResult();
         }
         var current = new ToolStripMenuItem(state.InsertedName ?? "No card inserted") { Enabled = false };
         var import = new ToolStripMenuItem(state.InsertedHash is null ? "Insert card…" : "Replace card…");
@@ -75,9 +76,10 @@ internal sealed partial class EmulatorWindow
 
     private void ExecuteCard(CardCommand command)
     {
+        CardSlotProfile slot = _controls.Definition.CardSlot ?? throw new InvalidDataException("This device has no card slot.");
         lock (_emulation.Gate)
         {
-            _cards.ExecuteAsync(Machine, command).GetAwaiter().GetResult();
+            _cards.ExecuteAsync(Machine, slot, command).GetAwaiter().GetResult();
             SaveSessionCore();
         }
     }

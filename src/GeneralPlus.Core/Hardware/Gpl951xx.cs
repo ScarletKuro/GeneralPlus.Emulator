@@ -209,6 +209,7 @@ public sealed partial class Gpl951xx
         _spi0Command = false;
         _spi0Selected = false;
         RemovableFlash?.Reset();
+        _pendingCardBus?.Reset();
         Video.Reset();
         Array.Fill(Pixels, 0xff000000u);
         Array.Clear(_timerPhases);

@@ -82,7 +82,8 @@
         {
             await action();
         }
-        catch (Exception exception) when (exception is IOException or InvalidDataException or ArgumentException or EmulatorHostException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException
+            or ArgumentException or EmulatorHostException)
         {
             _error = exception.Message;
         }

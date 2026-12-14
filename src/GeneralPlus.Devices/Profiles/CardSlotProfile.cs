@@ -8,4 +8,6 @@ public sealed record CardSlotProfile
     public string Name { get; init; } = "Expansion card";
     /// <summary>GPIO output driven by firmware to select the card.</summary>
     public required InputSignal ChipSelect { get; init; }
+    /// <summary>Header texts that identify this slot's card images; at least one.</summary>
+    public IReadOnlyList<CardSignature> Signatures { get; init; } = [];
 }
