@@ -10,10 +10,6 @@ public sealed class CardFileStorage(string directory)
 
     private string FilePath(string key)
     {
-        if (key == "cards:index")
-        {
-            return Path.Combine(directory, "index.json");
-        }
         (string prefix, string extension) = key.StartsWith("cardinfo:", StringComparison.Ordinal) ? ("cardinfo:", ".json")
             : key.StartsWith("card:", StringComparison.Ordinal) ? ("card:", ".bin")
             : throw new InvalidDataException("Invalid card storage key.");
@@ -51,7 +47,7 @@ public sealed class CardFileStorage(string directory)
         return Task.CompletedTask;
     }
 
-    // Only listings are enumerated: HASH.json files, not the legacy index.
+    // Only listings are enumerated: HASH.json files.
     private Task<IReadOnlyList<string>> ListAsync(string prefix)
     {
         if (prefix != "cardinfo:" || !Directory.Exists(directory))

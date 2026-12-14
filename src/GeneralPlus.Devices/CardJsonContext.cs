@@ -7,5 +7,4 @@ namespace GeneralPlus.Devices;
 [JsonSerializable(typeof(CardCommand))]
 [JsonSerializable(typeof(CardSlotState))]
 [JsonSerializable(typeof(CardInfo))]
-[JsonSerializable(typeof(CardInfo[]))]
 public partial class CardJsonContext : JsonSerializerContext;

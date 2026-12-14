@@ -27,8 +27,6 @@ public sealed class CardLibrary(
 {
     private const string ContentsPrefix = "card:";
     private const string InfoPrefix = "cardinfo:";
-    // The single index of earlier builds, converted into entries when listing.
-    private const string LegacyIndexKey = "cards:index";
     private readonly SemaphoreSlim _gate = new(1);
     // The contents last stored or loaded for a card: an unchanged card is not written again.
     private string _storedHash = "";
@@ -183,27 +181,10 @@ public sealed class CardLibrary(
         }
     }
 
-    // Every card's listing, sorted by name; converts an earlier single index first.
+    // Every card's listing, sorted by name.
     private async Task<CardInfo[]> ListAsync()
     {
         IReadOnlyList<string> keys = await list(InfoPrefix);
-        if (keys.Count == 0 && await load(LegacyIndexKey) is { } legacy)
-        {
-            CardInfo[] converted;
-            try
-            {
-                converted = JsonSerializer.Deserialize(legacy, CardJsonContext.Default.CardInfoArray) ?? [];
-            }
-            catch (JsonException exception)
-            {
-                throw new InvalidDataException("The local card library index could not be read.", exception);
-            }
-            foreach (CardInfo card in converted)
-            {
-                await store(InfoPrefix + card.Hash, JsonSerializer.SerializeToUtf8Bytes(card, CardJsonContext.Default.CardInfo));
-            }
-            keys = await list(InfoPrefix);
-        }
         var cards = new List<CardInfo>(keys.Count);
         foreach (string key in keys)
         {
