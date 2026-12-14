@@ -21,7 +21,7 @@ internal static class TestMachine
     }
 
     public static HandheldControls Controls(string profile) => DeviceProfileCatalog.LoadDirectory(
-        System.IO.Path.Combine(AppContext.BaseDirectory, "profiles")).Resolve([], profile);
+        Path.Combine(AppContext.BaseDirectory, "profiles")).Resolve([], profile);
 
     public static TraceMetadata Metadata { get; } = new(1, "rom", null, null, "chiikawa", "profile", "script");
 }

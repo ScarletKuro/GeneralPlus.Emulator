@@ -45,7 +45,7 @@ public interface IEmulatorHost
     Task ExportSaveAsync();
 
     /// <summary>Manage the current device's removable card and local card library.</summary>
-    Task<GeneralPlus.Devices.CardSlotState> CardAsync(GeneralPlus.Devices.CardCommand command);
+    Task<Devices.CardSlotState> CardAsync(Devices.CardCommand command);
 
     /// <summary>Presses or releases an input (a <c>HandheldControls</c> slot, 0 to 7).</summary>
     void SetInput(int input, bool down);

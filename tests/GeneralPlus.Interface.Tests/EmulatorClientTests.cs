@@ -186,15 +186,15 @@ public sealed class EmulatorClientTests
         _host.CardResult = new([], "hash", "card.bin");
         await client.OpenAsync([1, 2, 3], catalog);
         Assert.Equal("card.bin", client.Cards.InsertedName);
-        Assert.Equal(GeneralPlus.Devices.CardOperation.List, _host.CardCommands[^1].Operation);
+        Assert.Equal(Devices.CardOperation.List, _host.CardCommands[^1].Operation);
         await client.ImportSaveAsync([1]);
         Assert.Equal(2, _host.CardCommands.Count);
         _host.CardResult = new([], null, null);
-        await client.CardAsync(new(GeneralPlus.Devices.CardOperation.Eject));
+        await client.CardAsync(new(Devices.CardOperation.Eject));
         Assert.Null(client.Cards.InsertedHash);
         await client.OpenAsync([4], Profiles.Catalog());
         Assert.Empty(client.Cards.Cards);
-        await Assert.ThrowsAsync<EmulatorHostException>(() => client.CardAsync(new(GeneralPlus.Devices.CardOperation.Import)));
+        await Assert.ThrowsAsync<EmulatorHostException>(() => client.CardAsync(new(Devices.CardOperation.Import)));
     }
 
     private async Task<EmulatorClient> OpenedAsync()

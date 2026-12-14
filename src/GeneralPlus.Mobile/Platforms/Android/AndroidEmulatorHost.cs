@@ -33,7 +33,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
     private const int FramesPerSave = 900;
     private readonly GameSurface _surface;
     private readonly string _saveDirectory;
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private readonly Queue<Action> _commands = new();
     private readonly AutoResetEvent _wake = new(false);
     private volatile IEmulatorEvents? _events;
@@ -95,7 +95,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         {
             IsBackground = true,
             Name = "Emulation",
-            Priority = System.Threading.ThreadPriority.AboveNormal,
+            Priority = ThreadPriority.AboveNormal,
         };
         _thread.Start();
         return Task.FromResult(new HostStart(_catalog, _compiler is not null));

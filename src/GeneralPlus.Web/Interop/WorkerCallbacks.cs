@@ -56,10 +56,10 @@ internal static partial class WorkerCallbacks
     [JSExport]
     public static async Task<string> Card(byte[] bytes)
     {
-        var command = System.Text.Json.JsonSerializer.Deserialize(bytes, GeneralPlus.Devices.CardJsonContext.Default.CardCommand)
+        var command = System.Text.Json.JsonSerializer.Deserialize(bytes, Devices.CardJsonContext.Default.CardCommand)
             ?? throw new InvalidDataException("Invalid card request.");
         var result = await Emulator.CardAsync(command);
-        return System.Text.Json.JsonSerializer.Serialize(result, GeneralPlus.Devices.CardJsonContext.Default.CardSlotState);
+        return System.Text.Json.JsonSerializer.Serialize(result, Devices.CardJsonContext.Default.CardSlotState);
     }
 
     [JSExport]

@@ -21,7 +21,7 @@ public sealed class MainActivity : MauiAppCompatActivity
     public override void OnWindowFocusChanged(bool hasFocus)
     {
         base.OnWindowFocusChanged(hasFocus);
-        if (Microsoft.Maui.IPlatformApplication.Current?.Services.GetService<GeneralPlus.Interface.IEmulatorHost>() is AndroidEmulatorHost host)
+        if (IPlatformApplication.Current?.Services.GetService<Interface.IEmulatorHost>() is AndroidEmulatorHost host)
         {
             host.SetMotionForeground(hasFocus);
         }

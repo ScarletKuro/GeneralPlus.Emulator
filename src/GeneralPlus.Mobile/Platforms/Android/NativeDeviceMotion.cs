@@ -10,7 +10,7 @@ namespace GeneralPlus.Mobile;
 internal sealed class NativeDeviceMotion(Action<int> send)
 {
     private readonly object _gate = new();
-    private System.Threading.Timer? _timer;
+    private Timer? _timer;
     private Vector3? _gravity;
     private double _rotation;
     private double _acceleration;
@@ -57,7 +57,7 @@ internal sealed class NativeDeviceMotion(Action<int> send)
         }
         if (_gyro || _accelerometer)
         {
-            _timer = new System.Threading.Timer(Sample, null, 0, 50);
+            _timer = new Timer(Sample, null, 0, 50);
             return true;
         }
         return false;

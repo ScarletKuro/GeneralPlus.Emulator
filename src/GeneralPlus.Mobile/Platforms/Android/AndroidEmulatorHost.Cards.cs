@@ -9,7 +9,7 @@ namespace GeneralPlus.Mobile;
 internal sealed partial class AndroidEmulatorHost
 {
     private CardLibrary? _cards;
-    private CardLibrary Cards => _cards ??= new CardFileStorage(System.IO.Path.Combine(FileSystem.AppDataDirectory, "cards")).CreateLibrary();
+    private CardLibrary Cards => _cards ??= new CardFileStorage(Path.Combine(FileSystem.AppDataDirectory, "cards")).CreateLibrary();
 
     public Task<CardSlotState> CardAsync(CardCommand command)
     {
