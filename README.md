@@ -42,6 +42,8 @@ dotnet publish src/GeneralPlus.Web -c Release -o artifacts/web
 
 Serve `artifacts/web/wwwroot` with any static web server.
 
+In the browser and Android app, **Options → Your game → Restart device…** cold boots the open device. The confirmation pauses play and explains that flash progress is kept, changes not yet written by the game may be lost, and date/time setup may appear again. Cancel returns to the current session; restarting retains the previous pause and sound settings.
+
 ## Controls
 
 | Input | Action |

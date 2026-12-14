@@ -141,6 +141,21 @@ public sealed class EmulatorClient : IEmulatorEvents
         return _host.ExportSaveAsync();
     }
 
+    /// <summary>Restarts the open device without restoring its running checkpoint.</summary>
+    public async Task ColdBootAsync()
+    {
+        if (Controls is null)
+        {
+            throw new EmulatorHostException("Open a ROM before restarting the device.");
+        }
+        ReleaseInputs();
+        string status = await _host.ColdBootAsync();
+        Error = null;
+        Stats = default;
+        Status = status;
+        Changed?.Invoke();
+    }
+
     /// <summary>
     /// Press or release an input (a HandheldControls index). The keyboard and
     /// the on-screen buttons count separately, so either can hold it down.

@@ -136,6 +136,10 @@ export function importSave(container) {
     return request('importSave', container);
 }
 
+export function coldBoot() {
+    return request('coldBoot');
+}
+
 // The worker saves and sends the container back as a download.
 export function exportSave() {
     return request('exportSave');

@@ -57,6 +57,18 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
 
     public int Saves { get; private set; }
 
+    public int ColdBoots { get; private set; }
+
+    public string? ColdBootFailure { get; set; }
+
+    public Task<string> ColdBootAsync()
+    {
+        ColdBoots++;
+        return ColdBootFailure is null
+            ? Task.FromResult("Device restarted (cold boot). Flash progress kept.")
+            : throw new EmulatorHostException(ColdBootFailure);
+    }
+
     public Task<HostStart> StartAsync(IEmulatorEvents events, bool compiledCode)
     {
         Events = events;

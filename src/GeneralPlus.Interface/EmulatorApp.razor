@@ -105,6 +105,12 @@
                         <button class="menu-action menu-sound" @onclick="() => Client.SetMuted(!Client.Muted)">
                             <AppIcon Name="@(Client.Muted ? "muted" : "volume")" />@(Client.Muted ? "Unmute" : "Mute")
                         </button>
+                        <div class="menu-divider"></div>
+                        <button class="menu-action" @onclick="ColdBootAsync" disabled="@_restarting"
+                                aria-haspopup="dialog" aria-controls="cold-boot-dialog">
+                            <AppIcon Name="rotate-left" />Restart device…
+                        </button>
+                        <p class="setting-hint">Cold boot the firmware, keeping flash progress.</p>
                     }
                     <p class="menu-note"><AppIcon Name="lock" />ROMs and saves stay on your device.</p>
                     <BuildVersion />
@@ -195,6 +201,18 @@
             <p class="footer-note">Made for your favorite little handhelds</p>
         }
     </footer>
+    <dialog id="cold-boot-dialog" class="restart-dialog" aria-labelledby="cold-boot-title" aria-describedby="cold-boot-description">
+        <form method="dialog">
+            <h2 id="cold-boot-title">Restart device?</h2>
+            <p id="cold-boot-description">This cold boots the firmware instead of resuming the current screen.
+                Flash progress is kept, but changes the game hasn’t written to flash may be lost.
+                You may need to set the date and time again.</p>
+            <div class="dialog-actions">
+                <button class="action" value="cancel" autofocus>Cancel</button>
+                <button class="action primary" value="restart">Restart device</button>
+            </div>
+        </form>
+    </dialog>
 </main>
 
 @code {
@@ -215,6 +233,7 @@
     private bool _showFps;
     private bool _repeatJoystick = true;
     private bool _compiledCode = true;
+    private bool _restarting;
     // Null until the host has checked whether it can run compiled code.
     private bool? _compiledCodeAvailable;
 
@@ -333,6 +352,34 @@
         catch (EmulatorHostException exception)
         {
             _message = $"The save could not be exported: {exception.Message}";
+        }
+    }
+
+    private async Task ColdBootAsync()
+    {
+        if (_restarting || Client.Controls is null || _interface is null)
+        {
+            return;
+        }
+        _restarting = true;
+        bool paused = Client.Paused;
+        Client.SetPaused(true);
+        try
+        {
+            if (await _interface.ConfirmColdBootAsync())
+            {
+                await Client.ColdBootAsync();
+                _message = null;
+            }
+        }
+        catch (EmulatorHostException exception)
+        {
+            _message = $"The device could not be restarted: {exception.Message}";
+        }
+        finally
+        {
+            Client.SetPaused(paused);
+            _restarting = false;
         }
     }
 

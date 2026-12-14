@@ -73,6 +73,41 @@ public sealed class EmulatorClientTests
     }
 
     [Fact]
+    public async Task ColdBootReleasesInputsAndRecoversAStoppedSessionWithoutChangingPreferences()
+    {
+        EmulatorClient client = await OpenedAsync();
+        client.SetInput(0, true);
+        client.SetPaused(true);
+        client.SetMuted(true);
+        ((IEmulatorEvents)client).OnStopped("Unsupported instruction");
+        ((IEmulatorEvents)client).OnStats(new EmulatorStats(30, 2, 4, 33, 0, 0));
+        var controls = client.Controls;
+
+        await client.ColdBootAsync();
+
+        Assert.Equal(1, _host.ColdBoots);
+        Assert.Equal([(0, true), (0, false)], _host.Inputs);
+        Assert.Null(client.Error);
+        Assert.Equal(default, client.Stats);
+        Assert.Contains("Device restarted", client.Status);
+        Assert.Same(controls, client.Controls);
+        Assert.True(client.Paused);
+        Assert.True(client.Muted);
+    }
+
+    [Fact]
+    public async Task AFailedColdBootPreservesTheExistingFault()
+    {
+        EmulatorClient client = await OpenedAsync();
+        ((IEmulatorEvents)client).OnStopped("Existing fault");
+        _host.ColdBootFailure = "Restart failed";
+
+        await Assert.ThrowsAsync<EmulatorHostException>(() => client.ColdBootAsync());
+
+        Assert.Equal("Existing fault", client.Error);
+    }
+
+    [Fact]
     public async Task TheGameKeysAreTheOnesTheControlsUse()
     {
         EmulatorClient client = await OpenedAsync();

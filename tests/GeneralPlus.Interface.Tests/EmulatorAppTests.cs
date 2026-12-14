@@ -212,6 +212,68 @@ public sealed class EmulatorAppTests : IDisposable
         app.WaitForAssertion(() => Assert.Contains("The save could not be exported: Storage is full", app.Markup));
     }
 
+    [Fact]
+    public void RestartIsOnlyOfferedForAnOpenGameAndExplainsItsConsequences()
+    {
+        IRenderedComponent<EmulatorApp> app = Started();
+        Assert.Empty(app.FindAll("button[aria-controls=cold-boot-dialog]"));
+
+        Open(app, [1, 2, 3, 4]);
+
+        app.WaitForAssertion(() => Assert.Single(app.FindAll(".options-panel button[aria-controls=cold-boot-dialog]")));
+        Assert.Contains("Flash progress is kept", app.Find("#cold-boot-description").TextContent);
+        Assert.Contains("date and time", app.Find("#cold-boot-description").TextContent);
+        Assert.True(app.Find("#cold-boot-dialog button[value=cancel]").HasAttribute("autofocus"));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ConfirmationPausesPlayAndRestoresThePreviousPauseState(bool confirmed, bool paused)
+    {
+        var confirmation = _script.Setup<bool>("confirmColdBoot");
+        IRenderedComponent<EmulatorApp> app = Started();
+        Open(app, [1, 2, 3, 4]);
+        app.WaitForAssertion(() => Assert.Contains("touch-controls", app.Markup));
+        if (paused)
+        {
+            app.Find("button[aria-label=Pause]").Click();
+        }
+        _host.Paused.Clear();
+
+        app.Find("button[aria-controls=cold-boot-dialog]").Click();
+
+        Assert.Equal([true], _host.Paused);
+        Assert.Equal(0, _host.ColdBoots);
+        Assert.True(app.Find("button[aria-controls=cold-boot-dialog]").HasAttribute("disabled"));
+        confirmation.SetResult(confirmed);
+
+        app.WaitForAssertion(() => Assert.Equal([true, paused], _host.Paused));
+        Assert.Equal(confirmed ? 1 : 0, _host.ColdBoots);
+        Assert.False(app.Find("button[aria-controls=cold-boot-dialog]").HasAttribute("disabled"));
+        if (confirmed)
+        {
+            Assert.Contains("Device restarted (cold boot)", app.Markup);
+        }
+    }
+
+    [Fact]
+    public void RestartFailureIsShownAndRestoresPlay()
+    {
+        _host.ColdBootFailure = "Device unavailable";
+        _script.Setup<bool>("confirmColdBoot").SetResult(true);
+        IRenderedComponent<EmulatorApp> app = Started();
+        Open(app, [1, 2, 3, 4]);
+        app.WaitForAssertion(() => Assert.Contains("touch-controls", app.Markup));
+
+        app.Find("button[aria-controls=cold-boot-dialog]").Click();
+
+        app.WaitForAssertion(() => Assert.Contains("The device could not be restarted: Device unavailable", app.Markup));
+        Assert.Equal([true, false], _host.Paused);
+    }
+
     public void Dispose()
     {
         _context.Dispose();

@@ -102,6 +102,37 @@ export function setJoystickRepeat(enabled) {
     joystick?.setRepeatEnabled(enabled);
 }
 
+// Native modal semantics provide focus containment, an inert game and Escape
+// cancellation in the browser and Android WebView, including fullscreen.
+export function confirmColdBoot() {
+    releaseHeldInputs();
+    document.querySelectorAll('.options-menu[open]').forEach(menu => menu.open = false);
+    const dialog = document.getElementById('cold-boot-dialog');
+    dialog.returnValue = 'cancel';
+    const buttons = [...dialog.querySelectorAll('button')];
+    const containFocus = event => {
+        if (event.key !== 'Tab') return;
+        const first = buttons[0];
+        const last = buttons[buttons.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    };
+    return new Promise(resolve => {
+        dialog.addEventListener('keydown', containFocus);
+        dialog.addEventListener('close', () => {
+            dialog.removeEventListener('keydown', containFocus);
+            document.querySelector('.options-menu:not(.card-menu) > summary')?.focus();
+            resolve(dialog.returnValue === 'restart');
+        }, { once: true });
+        dialog.showModal();
+    });
+}
+
 export function fullscreenAvailable() {
     return !!document.fullscreenEnabled;
 }
@@ -149,6 +180,10 @@ function handlesKey(code) {
 }
 
 function onKey(event, down) {
+    // Let modal buttons, Tab and Escape use their native keyboard behaviour.
+    if (document.querySelector('dialog[open]')) {
+        return;
+    }
     if (event.code === 'Escape') {
         document.querySelectorAll('.options-menu[open]').forEach(menu => menu.open = false);
         if (down && !event.repeat && document.fullscreenElement) {

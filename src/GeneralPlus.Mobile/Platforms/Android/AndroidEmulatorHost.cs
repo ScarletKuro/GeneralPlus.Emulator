@@ -128,6 +128,30 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         });
     }
 
+    public Task<string> ColdBootAsync()
+    {
+        return RunAsync(() =>
+        {
+            AndroidSession session = _session ?? throw new EmulatorHostException("No game is open.");
+            session.Machine.Reset();
+            session.Controls.ConfigureHardware(session.Machine);
+            session.Inputs.ResetHostModels();
+            session.Inputs.Release();
+            lock (_gate)
+            {
+                _inputs = 0;
+            }
+            _appliedInputs = 0;
+            _framesSinceSave = 0;
+            _stopped = false;
+            // Discard sound queued before the restart, including when already paused.
+            _audio?.Pause();
+            _audio?.Flush();
+            Present(session.Machine);
+            return "Device restarted (cold boot). Flash progress kept.";
+        });
+    }
+
     public async Task ExportSaveAsync()
     {
         (byte[] container, string name) = await RunAsync(() =>

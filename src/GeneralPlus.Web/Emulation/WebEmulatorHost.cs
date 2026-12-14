@@ -49,6 +49,11 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         return Translate(PageBridge.ImportSave(container));
     }
 
+    public Task<string> ColdBootAsync()
+    {
+        return Translate(PageBridge.ColdBoot());
+    }
+
     public async Task<Devices.CardSlotState> CardAsync(Devices.CardCommand command)
     {
         byte[] bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(command, Devices.CardJsonContext.Default.CardCommand);

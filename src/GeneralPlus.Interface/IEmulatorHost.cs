@@ -41,6 +41,9 @@ public interface IEmulatorHost
     /// <summary>Continues the open game from a save container; returns the status line.</summary>
     Task<string> ImportSaveAsync(byte[] container);
 
+    /// <summary>Restarts the firmware in place, retaining flash progress and the inserted card.</summary>
+    Task<string> ColdBootAsync();
+
     /// <summary>Saves and hands the player the save container.</summary>
     Task ExportSaveAsync();
 

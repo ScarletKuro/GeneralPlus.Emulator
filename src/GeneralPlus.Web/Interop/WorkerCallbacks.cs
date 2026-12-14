@@ -46,6 +46,12 @@ internal static partial class WorkerCallbacks
         return Emulator.ImportSaveAsync(container);
     }
 
+    [JSExport]
+    public static Task<string> ColdBoot()
+    {
+        return Emulator.ColdBootAsync();
+    }
+
     /// <summary>Save and send the container to the page as a file; rejects when no game is open.</summary>
     [JSExport]
     public static Task ExportSave()

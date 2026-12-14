@@ -24,6 +24,9 @@ internal static partial class PageBridge
     [JSImport("importSave", Module)]
     public static partial Task<string> ImportSave(byte[] container);
 
+    [JSImport("coldBoot", Module)]
+    public static partial Task<string> ColdBoot();
+
     /// <summary>Save, then download the save container.</summary>
     [JSImport("exportSave", Module)]
     public static partial Task ExportSave();

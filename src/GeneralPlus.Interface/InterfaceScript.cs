@@ -74,6 +74,19 @@ internal sealed class InterfaceScript(IJSRuntime js) : IAsyncDisposable
         }
     }
 
+    /// <summary>Shows the modal restart confirmation; script failures safely cancel.</summary>
+    public async Task<bool> ConfirmColdBootAsync()
+    {
+        try
+        {
+            return _module is not null && await _module.InvokeAsync<bool>("confirmColdBoot");
+        }
+        catch (JSException)
+        {
+            return false;
+        }
+    }
+
     public Task SetJoystickRepeatAsync(bool enabled)
     {
         return InvokeAsync("setJoystickRepeat", enabled);

@@ -133,6 +133,33 @@ internal sealed partial class WorkerEmulator
         }
     }
 
+    /// <summary>Restart in place, serialized with saves and card operations.</summary>
+    public async Task<string> ColdBootAsync()
+    {
+        await _saveGate.WaitAsync();
+        try
+        {
+            BrowserSession session = _session ?? throw new InvalidOperationException("No game is open.");
+            session.Machine.Reset();
+            session.Controls.ConfigureHardware(session.Machine);
+            session.Inputs.ResetHostModels();
+            session.Inputs.Release();
+            _inputs.Clear();
+            _appliedInputs = 0;
+            _framesSinceSave = 0;
+            _stopped = false;
+            _pacer.Reset();
+            _speedStarted = double.NaN;
+            _lastFrameAt = double.NaN;
+            Present(session.Machine);
+            return "Device restarted (cold boot). Flash progress kept.";
+        }
+        finally
+        {
+            _saveGate.Release();
+        }
+    }
+
     /// <summary>Save, then send the save container to the page as a file to download.</summary>
     public async Task ExportSaveAsync()
     {

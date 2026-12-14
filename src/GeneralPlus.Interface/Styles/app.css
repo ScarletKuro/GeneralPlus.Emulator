@@ -214,6 +214,32 @@
         color: var(--muted);
     }
 
+    .restart-dialog {
+        @apply m-auto w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border p-6;
+        max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        border-color: rgb(255 255 255 / 12%);
+        background: #1b212d;
+        color: #e8edf7;
+        box-shadow: 0 20px 70px rgb(0 0 0 / 45%);
+    }
+
+    .restart-dialog::backdrop {
+        background: rgb(0 0 0 / 65%);
+    }
+
+    .restart-dialog h2 {
+        @apply text-lg font-semibold;
+    }
+
+    .restart-dialog p {
+        @apply mt-3 text-sm leading-relaxed;
+        color: #a9b5ca;
+    }
+
+    .dialog-actions {
+        @apply mt-6 flex flex-wrap justify-end gap-3;
+    }
+
     .game-help {
         @apply mb-2 text-xs leading-relaxed;
         color: #a9b5ca;

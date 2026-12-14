@@ -93,6 +93,9 @@ async function answer({ id, method, data }) {
             case 'importSave':
                 result = await callbacks.ImportSave(data);
                 break;
+            case 'coldBoot':
+                result = await callbacks.ColdBoot();
+                break;
             case 'exportSave':
                 result = await callbacks.ExportSave();
                 break;
