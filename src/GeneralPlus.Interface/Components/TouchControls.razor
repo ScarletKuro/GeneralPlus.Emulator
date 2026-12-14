@@ -2,7 +2,7 @@
 @using GeneralPlus.Devices
 
 <section class="touch-controls @(Controls.HasDirections ? "" : "buttons-only")" aria-label="Game controls">
-    @if (Controls.HasMotionContact)
+    @if (Controls.Definition.MotionContact is not null)
     {
         <div class="movement-controls" role="group" aria-label="Device movement">
             <button type="button" class="game-button movement-shake" data-input="@KeyboardMap.MotionHold"
@@ -84,7 +84,7 @@
                 <kbd class="button-key">@(key ?? id)</kbd>
             </button>
         }
-        @if (Controls.HasMicrophone)
+        @if (Controls.Definition.Microphone is not null)
         {
             <button type="button" class="game-button action-button" data-input="@KeyboardMap.Microphone"
                     data-key="KeyB" aria-label="Microphone" title="Tap or hold to simulate your voice (B key)">
@@ -94,7 +94,7 @@
                 <kbd class="button-key">B</kbd>
             </button>
         }
-        @if (Controls.HasFinger)
+        @if (Controls.Definition.Finger is not null)
         {
             <button type="button" class="game-button action-button" data-input="@KeyboardMap.FingerContact"
                     data-key="KeyV" aria-label="Touch sensor" title="Touch sensor (V)">

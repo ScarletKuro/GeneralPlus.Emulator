@@ -38,7 +38,7 @@ internal sealed partial class AndroidEmulatorHost
     {
         _deviceMotion ??= new NativeDeviceMotion(activity => Post(() =>
         {
-            if (_session?.Controls.HasMotionContact == true)
+            if (_session?.Controls.Definition.MotionContact is not null == true)
             {
                 _session.Inputs.SetMotionActivity(activity);
             }

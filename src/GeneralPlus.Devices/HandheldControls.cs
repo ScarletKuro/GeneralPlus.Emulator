@@ -22,37 +22,10 @@ public sealed class HandheldControls
     /// <summary>Number of primary buttons wired by the profile, one to four.</summary>
     public int ButtonCount => _buttonIds.Length;
 
-    /// <summary>Whether the board has a finger contact sensor, driven through button slot 3 and the directions.</summary>
-    public bool HasFinger => Definition.Finger is not null;
-
     /// <summary>Whether the directional inputs drive anything: a joystick map, finger directions, motion or rotary.</summary>
-    public bool HasDirections => HasLever || HasFinger || HasMotion || HasRotary || Definition.Selector?.Encoder is not null
-        || Definition.Directions.Count != 0;
-
-    /// <summary>Whether the board has a motion sensor on GPIO-driven I2C.</summary>
-    public bool HasMotion => Definition.Motion is not null;
-
-    /// <summary>Whether the board has a two-contact quadrature rotary encoder.</summary>
-    public bool HasRotary => Definition.Rotary is not null;
-    /// <summary>Whether left/right operate a spring-return lever.</summary>
-    public bool HasLever => Definition.Lever is not null;
-
-    /// <summary>Whether the board has an accessory selector reported through GPIO identity contacts.</summary>
-    public bool HasSelector => Definition.Selector is not null;
-
-    /// <summary>Whether the board has a sword accessory with identity contacts and an insertion encoder.</summary>
-    public bool HasSword => Definition.Sword is not null;
-
-    /// <summary>Whether the board has a microphone ADC or external sound-detector contacts.</summary>
-    public bool HasMicrophone => Definition.Microphone is not null;
-    /// <summary>Whether the board has movement-switch contacts.</summary>
-    public bool HasMotionContact => Definition.MotionContact is not null;
-
-    /// <summary>Whether the device can link with another through its speaker and microphone.</summary>
-    public bool HasLink => Definition.Link is not null;
-
-    /// <summary>Whether the display has four capacitive touch regions.</summary>
-    public bool HasTouchScreen => Definition.TouchScreen is not null;
+    public bool HasDirections => Definition.Lever is not null || Definition.Finger is not null
+        || Definition.Motion is not null || Definition.Rotary is not null
+        || Definition.Selector?.Encoder is not null || Definition.Directions.Count != 0;
 
     /// <summary>Wraps a profile, ordering its buttons by ordinal ID to fix their numeric slots.</summary>
     /// <param name="definition">The profile describing the board's wiring.</param>
@@ -136,7 +109,7 @@ public sealed class HandheldControls
             }
             return;
         }
-        if (!HasMotion && !HasRotary && Definition.Selector?.Encoder is null
+        if (Definition.Motion is null && Definition.Rotary is null && Definition.Selector?.Encoder is null
             && HasDirections && direction >= 0 && direction < DirectionNames.Length)
         {
             Dictionary<string, InputSignal[]> directions = Definition.Finger?.Directions ?? Definition.Directions;

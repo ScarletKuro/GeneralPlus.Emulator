@@ -70,7 +70,7 @@ internal sealed partial class EmulatorWindow
         {
             return;
         }
-        _selectorPanel.Visible = _controls.HasSelector;
+        _selectorPanel.Visible = _controls.Definition.Selector is not null;
         _selector.Items.Clear();
         if (_controls.Definition.Selector is SelectorProfile profile)
         {

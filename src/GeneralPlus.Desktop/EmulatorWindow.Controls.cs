@@ -40,7 +40,7 @@ internal sealed partial class EmulatorWindow
         {
             lock (_emulation.Gate)
             {
-                if (_controls.HasTouchScreen)
+                if (_controls.Definition.TouchScreen is not null)
                 {
                     _deviceInputs?.SetTouchRegion(region);
                 }
@@ -53,7 +53,7 @@ internal sealed partial class EmulatorWindow
         };
         _fingerPad.FingerHeld += down =>
         {
-            if (_controls.HasFinger)
+            if (_controls.Definition.Finger is not null)
             {
                 SetInput(3, 8, down);
             }
@@ -75,7 +75,7 @@ internal sealed partial class EmulatorWindow
     {
         lock (_emulation.Gate)
         {
-            if (_deviceInputs is not null && _controls.HasRotary)
+            if (_deviceInputs is not null && _controls.Definition.Rotary is not null)
             {
                 _deviceInputs.SetRotarySpeed(transitionsPerSecond);
                 _deviceInputs.TurnRotary(steps);
@@ -100,7 +100,7 @@ internal sealed partial class EmulatorWindow
                 _directionSources[direction] &= ~source;
             }
             _deviceInputs?.SetDirection(direction, _directionSources[direction] != 0);
-            if (_controls.HasLever)
+            if (_controls.Definition.Lever is not null)
             {
                 _leverDial.ShowDirection((_directionSources[1] != 0 ? 1 : 0) - (_directionSources[0] != 0 ? 1 : 0));
             }
@@ -164,7 +164,7 @@ internal sealed partial class EmulatorWindow
                 ? File.ReadAllBytes(_options.GamePath) : [];
             _controls = _profiles.Resolve(game, _options.Controls);
             UpdateCardMenuAvailability();
-            _display.TouchEnabled = _controls.HasTouchScreen;
+            _display.TouchEnabled = _controls.Definition.TouchScreen is not null;
             if (_session is not null)
             {
                 _controls.ConfigureHardware(Machine);
@@ -173,9 +173,9 @@ internal sealed partial class EmulatorWindow
             ConfigureSwordControls();
             ConfigureMotionControls();
             ConfigureSelectorControls();
-            _fingerPad.Visible = !_controls.HasRotary && !_controls.HasLever;
-            _rotaryDial.Visible = _controls.HasRotary;
-            _leverDial.Visible = _controls.HasLever;
+            _fingerPad.Visible = _controls.Definition.Rotary is null && _controls.Definition.Lever is null;
+            _rotaryDial.Visible = _controls.Definition.Rotary is not null;
+            _leverDial.Visible = _controls.Definition.Lever is not null;
             _leverDial.TravelDegrees = _controls.Definition.Lever?.TravelDegrees ?? 35;
             _rotaryDial.TransitionsPerRevolution = _controls.Definition.Rotary?.TransitionsPerRevolution ?? 48;
             foreach ((string key, ToolStripMenuItem item) in _controlsItems)
@@ -190,23 +190,23 @@ internal sealed partial class EmulatorWindow
                 {
                     string label = _controls.ButtonLabel(index);
                     button.Text = $"{label} · {_bindings.Describe("button." + _controls.ButtonId(index))}";
-                    button.Width = Math.Max(_controls.HasMicrophone ? 80 : 104,
+                    button.Width = Math.Max(_controls.Definition.Microphone is not null ? 80 : 104,
                         TextRenderer.MeasureText(button.Text, button.Font).Width + 24);
                 }
             }
-            if (_controls.HasFinger)
+            if (_controls.Definition.Finger is not null)
             {
                 _gameButtons[3].Visible = true;
                 _gameButtons[3].Text = $"Finger · {_bindings.Describe("finger.contact")}";
             }
-            _microphoneButton.Visible = _controls.HasMicrophone;
+            _microphoneButton.Visible = _controls.Definition.Microphone is not null;
             _microphoneButton.Text = $"Tap · {_bindings.Describe("microphone")}";
             _microphoneButton.Width = 80;
             _fingerHelp.Text = $"Drag here, or hold {_bindings.Describe("finger.contact")} and use direction keys.\n"
                 + $"Hold contact + {_bindings.Describe("direction.up")} at a doorway to enter.\n"
                 + "Release your finger to use the primary buttons.";
-            _fingerPad.AccessibleName = _controls.HasFinger ? "Finger joystick" : "Joystick";
-            if (!_controls.HasFinger && _controls.HasDirections)
+            _fingerPad.AccessibleName = _controls.Definition.Finger is not null ? "Finger joystick" : "Joystick";
+            if (_controls.Definition.Finger is null && _controls.HasDirections)
             {
                 _fingerHelp.Text = "Drag here, or use the direction keys.\n"
                     + $"Left: {_bindings.Describe("direction.left")} · Right: {_bindings.Describe("direction.right")}\n"
@@ -217,14 +217,14 @@ internal sealed partial class EmulatorWindow
                 _fingerHelp.Text = "Drag the lever left or right and hold.\nRelease to return to neutral.\n"
                     + $"← {lever.LeftLabel} · → {lever.RightLabel}";
             }
-            else if (_controls.HasMotion)
+            else if (_controls.Definition.Motion is not null)
             {
                 _fingerPad.AccessibleName = "Tilt controller";
                 _fingerHelp.Text = "Drag here or use arrow keys to tilt.\n"
                     + "Release directions to hold the device still.\n"
                     + "Use Shake and Throw for motion gestures.";
             }
-            else if (_controls.HasRotary)
+            else if (_controls.Definition.Rotary is not null)
             {
                 _fingerPad.AccessibleName = "Crank controller";
                 _fingerHelp.Text = "Drag around the handle to turn it.\n"
@@ -233,10 +233,10 @@ internal sealed partial class EmulatorWindow
             }
             if (_fingerPanel is not null && _bottomPanel is not null)
             {
-                bool show = _controls.HasDirections || _controls.HasSword || _controls.HasSelector;
+                bool show = _controls.HasDirections || _controls.Definition.Sword is not null || _controls.Definition.Selector is not null;
                 _fingerPanel.Visible = _controls.HasDirections && _controls.Definition.Selector?.Encoder is null;
                 _bottomPanel.Height = show ? 206 : 112;
-                if (_controls.HasMotion)
+                if (_controls.Definition.Motion is not null)
                 {
                     MinimumSize = new Size(Math.Max(MinimumSize.Width, 600), MinimumSize.Height);
                     ClientSize = new Size(Math.Max(ClientSize.Width, 600), ClientSize.Height);

@@ -116,7 +116,7 @@
     <section class="play-area" aria-label="Emulator display and controls">
         <div class="screen" @onpointerdown="HideFullscreenToolbar">
             <canvas id="@IEmulatorHost.ScreenElementId" width="320" height="240" aria-label="Game display"
-                    data-touchscreen="@(Client.Controls?.HasTouchScreen == true ? "" : null)"
+                    data-touchscreen="@(Client.Controls?.Definition.TouchScreen is not null ? "" : null)"
                     data-touch-aspect="@((double)(Client.Controls?.Definition.Display.Width ?? 128) / (Client.Controls?.Definition.Display.Height ?? 128))"></canvas>
             @if (Client.Controls is null)
             {
@@ -172,10 +172,13 @@
             <p class="keyboard-hints">
                 @if (currentControls.HasDirections)
                 {
-                    <kbd>@(currentControls.HasRotary || currentControls.HasLever ? "←→" : "↑↓←→")</kbd><span>@(currentControls.HasLever ? "Lever" : currentControls.HasRotary ? "Turn" : "Move") ·</span>
+                    DeviceProfile profile = currentControls.Definition;
+                    string directionKeys = profile.Rotary is not null || profile.Lever is not null ? "←→" : "↑↓←→";
+                    string directionLabel = profile.Lever is not null ? "Lever" : profile.Rotary is not null ? "Turn" : "Move";
+                    <kbd>@directionKeys</kbd><span>@directionLabel ·</span>
                 }
-                <kbd>@keys@(currentControls.HasFinger ? " V" : "")</kbd> Buttons
-                @if (currentControls.HasMicrophone)
+                <kbd>@keys@(currentControls.Definition.Finger is not null ? " V" : "")</kbd> Buttons
+                @if (currentControls.Definition.Microphone is not null)
                 {
                     <span>·</span> <kbd>B</kbd><span>Microphone</span>
                 }

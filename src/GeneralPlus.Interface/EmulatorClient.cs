@@ -51,7 +51,7 @@ public sealed class EmulatorClient : IEmulatorEvents
     /// <summary>Switch between physical movement and the always available manual control.</summary>
     public async Task ToggleDeviceMotionAsync()
     {
-        if (Controls?.HasMotionContact == true)
+        if (Controls?.Definition.MotionContact is not null)
         {
             DeviceMotion = await _host.SetDeviceMotionEnabledAsync(DeviceMotion != DeviceMotionStatus.Enabled, true);
             Changed?.Invoke();
@@ -148,7 +148,7 @@ public sealed class EmulatorClient : IEmulatorEvents
     public void SetInput(int input, bool down)
     {
         if (Controls is null || input < 0 || input >= InputCount
-            || input == KeyboardMap.MotionHold && !Controls.HasMotionContact)
+            || input == KeyboardMap.MotionHold && Controls.Definition.MotionContact is null)
         {
             return;
         }
@@ -164,7 +164,7 @@ public sealed class EmulatorClient : IEmulatorEvents
     /// <summary>Touch one quadrant of the displayed screen, or release with zero.</summary>
     public void SetTouchRegion(int region)
     {
-        if (Controls?.HasTouchScreen == true && region is >= 0 and <= 4)
+        if (Controls?.Definition.TouchScreen is not null && region is >= 0 and <= 4)
         {
             _host.SetTouchRegion(region);
         }
@@ -173,7 +173,7 @@ public sealed class EmulatorClient : IEmulatorEvents
     /// <summary>A pointer moved around the rotating handle; holding still sends no movement.</summary>
     public void TurnRotary(int steps, int transitionsPerSecond)
     {
-        if (Controls?.HasRotary == true && steps is >= -48000 and <= 48000
+        if (Controls?.Definition.Rotary is not null && steps is >= -48000 and <= 48000
             && transitionsPerSecond is >= 1 and <= 48000)
         {
             _host.TurnRotary(steps, transitionsPerSecond);
@@ -243,7 +243,7 @@ public sealed class EmulatorClient : IEmulatorEvents
     /// <summary>Release every held input before another game opens.</summary>
     private void ReleaseInputs()
     {
-        if (Controls?.HasTouchScreen == true)
+        if (Controls?.Definition.TouchScreen is not null)
         {
             _host.SetTouchRegion(0);
         }

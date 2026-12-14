@@ -162,7 +162,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
     {
         Post(() =>
         {
-            if (_session?.Controls.HasTouchScreen == true && region is >= 0 and <= 4)
+            if (_session?.Controls.Definition.TouchScreen is not null == true && region is >= 0 and <= 4)
             {
                 _session.Inputs.SetTouchRegion(region);
             }
@@ -173,7 +173,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
     {
         Post(() =>
         {
-            if (_session?.Controls.HasRotary == true)
+            if (_session?.Controls.Definition.Rotary is not null == true)
             {
                 _session.Inputs.SetRotarySpeed(transitionsPerSecond);
                 _session.Inputs.TurnRotary(steps);

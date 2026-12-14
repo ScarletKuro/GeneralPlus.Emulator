@@ -32,7 +32,7 @@ public sealed class DeviceInputs
         _machine = machine;
         _controls = controls;
         Sword = controls.Definition.Sword is { } sword ? new SwordInput(sword) : null;
-        Motion = controls.HasMotion ? new MotionInput() : null;
+        Motion = controls.Definition.Motion is not null ? new MotionInput() : null;
         Movement = controls.Definition.MotionContact is { } contact ? new MotionContactInput(contact) : null;
         Touch = controls.Definition.TouchScreen is { } touch ? new TouchInput(touch) : null;
         RotaryProfile? rotary = controls.Definition.Rotary ?? controls.Definition.Selector?.Encoder;
@@ -43,7 +43,7 @@ public sealed class DeviceInputs
             Rotary.Reset(machine);
         }
         Sword?.Reset(machine);
-        if (controls.HasSelector)
+        if (controls.Definition.Selector is not null)
         {
             SelectAccessory(0);
         }
@@ -117,7 +117,7 @@ public sealed class DeviceInputs
     {
         Require(direction is >= 0 and < 4 && _controls.HasDirections, $"direction {direction}");
         _directions[direction] = down;
-        if (_controls.HasLever)
+        if (_controls.Definition.Lever is not null)
         {
             _controls.SetDirection(_machine, 0, _directions[0] && !_directions[1]);
             _controls.SetDirection(_machine, 1, _directions[1] && !_directions[0]);
@@ -133,7 +133,7 @@ public sealed class DeviceInputs
             {
                 Rotary.SetSpeed(rotary.TransitionsPerSecond, _machine.Cycles);
             }
-            Rotary.Direction = _controls.HasSelector
+            Rotary.Direction = _controls.Definition.Selector is not null
                 ? (SelectedAccessory > 0 ? (_directions[3] ? 1 : 0) - (_directions[2] ? 1 : 0) : 0)
                 : (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);
         }
@@ -143,7 +143,7 @@ public sealed class DeviceInputs
     /// <summary>Touches or lifts the finger pad's contact.</summary>
     public void SetFingerContact(bool down)
     {
-        Require(_controls.HasFinger, InputActions.FingerContact);
+        Require(_controls.Definition.Finger is not null, InputActions.FingerContact);
         _controls.SetButton(_machine, 3, down);
         Report(InputActions.FingerContact, down);
     }
@@ -186,7 +186,7 @@ public sealed class DeviceInputs
     public void SetRotaryDirection(int direction)
     {
         Require(Rotary is not null && direction is >= -1 and <= 1
-            && (!_controls.HasSelector || SelectedAccessory > 0 || direction == 0), InputActions.RotaryDirection);
+            && (_controls.Definition.Selector is null || SelectedAccessory > 0 || direction == 0), InputActions.RotaryDirection);
         Rotary.Direction = direction;
         Applied?.Invoke(new InputCommand(InputActions.RotaryDirection, direction));
     }
@@ -194,7 +194,8 @@ public sealed class DeviceInputs
     /// <summary>Sets a rotating handle's speed in contact transitions per emulated second.</summary>
     public void SetRotarySpeed(int transitionsPerSecond)
     {
-        Require(_controls.HasRotary && Rotary is not null && transitionsPerSecond is >= 1 and <= 48000, InputActions.RotarySpeed);
+        Require(_controls.Definition.Rotary is not null && Rotary is not null
+            && transitionsPerSecond is >= 1 and <= 48000, InputActions.RotarySpeed);
         Rotary.SetSpeed(transitionsPerSecond, _machine.Cycles);
         Applied?.Invoke(new InputCommand(InputActions.RotarySpeed, transitionsPerSecond));
     }
@@ -202,7 +203,7 @@ public sealed class DeviceInputs
     /// <summary>Moves the handle by a finite number of encoder edges.</summary>
     public void TurnRotary(int steps)
     {
-        Require(_controls.HasRotary && Rotary is not null && steps is >= -48000 and <= 48000, InputActions.RotaryTurn);
+        Require(_controls.Definition.Rotary is not null && Rotary is not null && steps is >= -48000 and <= 48000, InputActions.RotaryTurn);
         Rotary.TurnBy(steps);
         Applied?.Invoke(new InputCommand(InputActions.RotaryTurn, steps));
     }
@@ -269,10 +270,10 @@ public sealed class DeviceInputs
     {
         switch (slot)
         {
-            case 3 when _controls.HasSword:
+            case 3 when _controls.Definition.Sword is not null:
                 HoldSword(down);
                 break;
-            case 3 when _controls.HasFinger:
+            case 3 when _controls.Definition.Finger is not null:
                 SetFingerContact(down);
                 break;
             case >= 4 and <= 7:
@@ -324,7 +325,7 @@ public sealed class DeviceInputs
     /// </summary>
     public IEnumerable<InputCommand> SetupCommands()
     {
-        if (_controls.HasRotary)
+        if (_controls.Definition.Rotary is not null)
         {
             Debug.Assert(Rotary is not null);
             yield return new InputCommand(InputActions.RotarySpeed, Rotary.TransitionsPerSecond);

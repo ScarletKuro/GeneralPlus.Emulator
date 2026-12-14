@@ -85,9 +85,9 @@ public static class InputActions
     {
         return slot switch
         {
-            3 when controls.HasSword => SwordHold,
-            3 when controls.HasFinger => FingerContact,
-            8 when controls.HasMicrophone => Microphone,
+            3 when controls.Definition.Sword is not null => SwordHold,
+            3 when controls.Definition.Finger is not null => FingerContact,
+            8 when controls.Definition.Microphone is not null => Microphone,
             >= 4 and <= 7 => Direction(slot - 4),
             >= 0 and < 4 when slot < controls.ButtonCount => Button(controls.ButtonId(slot)),
             _ => throw new FormatException($"Input slot {slot} is not wired on {controls.Id}.")

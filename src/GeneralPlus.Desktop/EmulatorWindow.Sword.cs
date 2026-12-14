@@ -57,7 +57,7 @@ internal sealed partial class EmulatorWindow
         {
             return;
         }
-        _swordPanel.Visible = _controls.HasSword;
+        _swordPanel.Visible = _controls.Definition.Sword is not null;
         if (_session is not null && _controls.Definition.Sword is SwordProfile profile)
         {
             _swordSelection.Items.Clear();
