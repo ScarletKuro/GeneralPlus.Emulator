@@ -18,11 +18,12 @@ public sealed partial class Gpl951xx
     /// <summary>Largest checkpoint file, header included, that a restore accepts.</summary>
     public const int MaximumCheckpointSize = 2 * 1024 * 1024;
 
-    private const uint CheckpointVersion = 8;
+    // The current layout. Earlier numbers other than the released one were
+    // development layouts; their sessions are rejected rather than misread.
+    private const uint CheckpointVersion = 10;
 
-    // Version 9 adds a card slot's state, written only while a card is inserted
-    // (or awaited), so sessions without one stay readable by older builds.
-    private uint SavedCheckpointVersion => HasRemovableFlashState ? 9u : CheckpointVersion;
+    // The layout every released build wrote; restore still reads it.
+    internal const uint ReleasedCheckpointVersion = 6;
 
     /// <summary>Serializes machine state for diagnostic hashing, without hashing the flash image.</summary>
     /// <remarks>This is an opaque diagnostic payload, not a save format. Hash flash and frame outputs separately.</remarks>
@@ -34,23 +35,11 @@ public sealed partial class Gpl951xx
         payload.Values(Buttons);
         payload.Values(_inputDefaults);
         payload.I16(MicrophoneSample);
-        // Only a host microphone signal fills the ADC FIFO; without one the
-        // payload, and every trace hash, is unchanged.
-        if (_storedConversions != 0)
+        payload.U16(CapacitiveTouchMask);
+        // A card's contents are not checkpoint state, but they are machine state.
+        if (RemovableFlash is { } card)
         {
-            ArchiveMicrophoneConversions(payload);
-        }
-        if (CapacitiveTouchMask != 0)
-        {
-            payload.U16(CapacitiveTouchMask);
-        }
-        if (HasRemovableFlashState)
-        {
-            ArchiveRemovableFlash(payload);
-            if (RemovableFlash is { } card)
-            {
-                payload.Values(card.Data.ToArray());
-            }
+            payload.Values(card.Data.ToArray());
         }
         return payload.ToArray();
     }
@@ -61,11 +50,15 @@ public sealed partial class Gpl951xx
     /// </summary>
     public byte[] CreateCheckpoint()
     {
+        return CreateCheckpoint(CheckpointVersion);
+    }
+
+    /// <summary>A checkpoint in a given layout; tests write the released one to check it still restores.</summary>
+    internal byte[] CreateCheckpoint(uint version)
+    {
         SynchronizePeripherals();
         using var payload = new SessionArchive();
-        uint version = SavedCheckpointVersion;
         ArchiveState(payload, version);
-        ArchiveMicrophoneConversions(payload);
         byte[] state = payload.ToArray();
         var file = new byte[CheckpointHeaderSize + state.Length];
         "CHIIRESM"u8.CopyTo(file);
@@ -106,15 +99,14 @@ public sealed partial class Gpl951xx
     private bool RestoreCheckpoint(ReadOnlySpan<byte> file, out string? error)
     {
         using var backupArchive = new SessionArchive();
-        uint backupVersion = SavedCheckpointVersion;
+        uint backupVersion = CheckpointVersion;
         // The backup keeps the card's identity only; a rollback reattaches this chip.
         SpiFlash? liveCard = RemovableFlash;
         string liveCardHash = RemovableFlashHash;
         string liveCardName = RemovableFlashName;
-        // Without a card the backup (version 8) omits the slot; a rollback restores it from here.
+        // Without a card the backup omits the slot's wiring; a rollback restores it from here.
         RemovableFlashSlot liveSlot = CaptureRemovableFlashSlot();
         ArchiveState(backupArchive, backupVersion);
-        ArchiveMicrophoneConversions(backupArchive);
         byte[] backup = backupArchive.ToArray();
         ushort[]? bootRom = BootMode == BootMode.ReferenceRom ? _memory[0x8000..0x9000] : null;
         error = null;
@@ -130,7 +122,7 @@ public sealed partial class Gpl951xx
             }
 
             uint version = BinaryPrimitives.ReadUInt32LittleEndian(file[8..]);
-            if (version is < 1 or > 9)
+            if (version is not (ReleasedCheckpointVersion or CheckpointVersion))
             {
                 throw new InvalidDataException("Session version is incompatible.");
             }
@@ -152,29 +144,6 @@ public sealed partial class Gpl951xx
 
             using var input = new SessionArchive(payload);
             ArchiveState(input, version);
-            if (version >= 8)
-            {
-                ArchiveMicrophoneConversions(input);
-            }
-            else
-            {
-                DiscardMicrophoneConversions();
-            }
-            if (version == 1)
-            {
-                Cpu.State.IrqShiftBuffer = 0;
-                Cpu.State.FiqShiftBuffer = 0;
-                if (Cpu.State.Fiq != 0)
-                {
-                    Cpu.State.FiqShiftBuffer = Cpu.State.ShiftBuffer;
-                    Cpu.State.ShiftBuffer = 0;
-                }
-                else if (Cpu.State.Irq != 0 && Cpu.State.NestedInterrupts == 0)
-                {
-                    Cpu.State.IrqShiftBuffer = Cpu.State.ShiftBuffer;
-                    Cpu.State.ShiftBuffer = 0;
-                }
-            }
             if (!input.Finished || _nextFrame <= Cycles || _nextFrame - Cycles > FrameCycles
                 || _nextSample <= Cycles || _nextSample - Cycles > 1000
                 || Rtc.CycleRemainder >= TimebaseHz || !Bus.ValidSessionBanks()
@@ -200,7 +169,6 @@ public sealed partial class Gpl951xx
         {
             using var rollback = new SessionArchive(backup);
             ArchiveState(rollback, backupVersion);
-            ArchiveMicrophoneConversions(rollback);
             RestoreRemovableFlashSlot(liveSlot);
             ReattachRemovableFlash(liveCard, liveCardHash, liveCardName);
             error = exception.Message;
@@ -232,28 +200,20 @@ public sealed partial class Gpl951xx
         return registers | (effects << PipelineHazards.EffectShift);
     }
 
+    /// <summary>
+    /// Writes or reads the machine state in the current layout, or reads the
+    /// released one (version 6), which also held four unused reference CPU
+    /// words and lacked the LCD bus, microphone FIFO and card slot.
+    /// </summary>
     private void ArchiveState(SessionArchive archive, uint version)
     {
-        if (version >= 4)
-        {
-            ArchiveMotion(archive);
-        }
-        else
-        {
-            DisconnectMotionSensor();
-        }
-        if (version >= 3)
-        {
-            int width = archive.I32(PixelWidth);
-            int height = archive.I32(PixelHeight);
-            bool externalLcd = archive.Boolean(UsesExternalLcd);
-            // Keeps the configured bus width; version 7 restores the saved one below.
-            ConfigureDisplay(width, height, externalLcd, LcdBusWidth == 8 ? 8 : 16);
-        }
-        else if (PixelWidth != 128 || PixelHeight != 128 || _lcd is not null)
-        {
-            ConfigureDisplay(128, 128);
-        }
+        bool released = version == ReleasedCheckpointVersion;
+        ArchiveMotion(archive);
+        int width = archive.I32(PixelWidth);
+        int height = archive.I32(PixelHeight);
+        bool externalLcd = archive.Boolean(UsesExternalLcd);
+        // Keeps the configured bus width; the current layout restores the saved one below.
+        ConfigureDisplay(width, height, externalLcd, LcdBusWidth == 8 ? 8 : 16);
         if (_sound is not SpgSoundProcessor sound)
         {
             throw new NotSupportedException("Checkpoints require the reference SPG sound processor.");
@@ -278,10 +238,14 @@ public sealed partial class Gpl951xx
         state.DivisionDividend = archive.U32(state.DivisionDividend);
         state.DivisionDivisor = archive.U32(state.DivisionDivisor);
         state.DivisionAccumulator = archive.U32(state.DivisionAccumulator);
-        state.Argument0 = archive.U32(state.Argument0);
-        state.Argument1 = archive.U32(state.Argument1);
-        state.JumpDestination = archive.U32(state.JumpDestination);
-        state.CycleBudget = archive.I32(state.CycleBudget);
+        if (released)
+        {
+            // Recompiler scratch words and the cycle budget of the reference CPU.
+            archive.U32(0);
+            archive.U32(0);
+            archive.U32(0);
+            archive.I32(0);
+        }
         Cpu.VectorBase = archive.U16(Cpu.VectorBase);
 
         archive.Values(_memory);
@@ -310,53 +274,26 @@ public sealed partial class Gpl951xx
         _rng = archive.U32(_rng);
         Bus.ArchiveVideoStorage(archive);
         sound.Archive(archive);
-        if (version >= 2)
+        state.IrqShiftBuffer = archive.U32(state.IrqShiftBuffer);
+        state.FiqShiftBuffer = archive.U32(state.FiqShiftBuffer);
+        _lcd?.Archive(archive);
+        ArchivePipeline(archive, ref state);
+        _cpuClockRemainder = archive.U64(_cpuClockRemainder);
+        _cpuClockDenominator = archive.U64(_cpuClockDenominator);
+        Waiting = archive.Boolean(Waiting);
+        if (released)
         {
-            state.IrqShiftBuffer = archive.U32(state.IrqShiftBuffer);
-            state.FiqShiftBuffer = archive.U32(state.FiqShiftBuffer);
-        }
-        if (version >= 3)
-        {
-            _lcd?.Archive(archive);
-        }
-        if (version >= 5)
-        {
-            ArchivePipeline(archive, ref state);
-            _cpuClockRemainder = archive.U64(_cpuClockRemainder);
-            _cpuClockDenominator = archive.U64(_cpuClockDenominator);
-        }
-        else
-        {
-            Cpu.ClearPipeline();
-            _cpuClockRemainder = 0;
-            _cpuClockDenominator = CpuClockHz;
-            // Legacy phases were elapsed 48 MHz master ticks; retain the
-            // accumulated counter position while converting their units.
-            for (int timer = 0; timer < _timerPhases.Length; timer++)
+            if (archive.Reading)
             {
-                ushort control = _memory[TimerBase(timer)];
-                ulong frequency = (control & 15) is 0 or 1 ? TimebaseHz : TimerSourceHz(control, SystemClockHz);
-                _timerPhases[timer] = checked(_timerPhases[timer] * frequency);
+                _lcd?.ResetBus();
+                DiscardMicrophoneConversions();
+                EjectRemovableFlash();
             }
-            for (int timer = 0; timer < _timebasePhases.Length; timer++)
-            {
-                int which = timer * 4 + (_memory[0x78b0 + timer] & 3);
-                if (which != 0)
-                {
-                    _timebasePhases[timer] = checked(_timebasePhases[timer] * (1UL << (which - 1)));
-                }
-            }
+            return;
         }
-        Waiting = version >= 6 && archive.Boolean(Waiting);
-        if (version >= 7)
-        {
-            _lcd?.ArchiveBus(archive);
-        }
-        else
-        {
-            _lcd?.ResetBus();
-        }
-        if (version >= 9)
+        _lcd?.ArchiveBus(archive);
+        ArchiveMicrophoneConversions(archive);
+        if (archive.Boolean(HasRemovableFlashState))
         {
             ArchiveRemovableFlash(archive);
         }

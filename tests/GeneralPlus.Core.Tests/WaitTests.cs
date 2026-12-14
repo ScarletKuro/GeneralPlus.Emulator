@@ -98,22 +98,6 @@ public sealed class WaitTests
         Assert.True(source.CreateCheckpoint().AsSpan().SequenceEqual(restored.CreateCheckpoint()));
     }
 
-    [Fact]
-    public void VersionFiveCheckpointLoadsWithCpuRunning()
-    {
-        var source = SyntheticMachine.Create();
-        byte[] current = source.CreateCheckpoint();
-        // Version 6 appended the WAIT flag; version 8 then an empty microphone FIFO.
-        byte[] previous = current[..^2];
-        BinaryPrimitives.WriteUInt32LittleEndian(previous.AsSpan(8), 5);
-        BinaryPrimitives.WriteUInt64LittleEndian(previous.AsSpan(28), (ulong)(previous.Length - Gpl951xx.CheckpointHeaderSize));
-        BinaryPrimitives.WriteUInt64LittleEndian(previous.AsSpan(36),
-            Storage.PersistenceHash.Compute(previous.AsSpan(Gpl951xx.CheckpointHeaderSize)));
-        source.Bus.Write(0x780c, 0x5005);
-        Assert.True(source.TryRestoreCheckpoint(previous, out string? error), error);
-        Assert.False(source.Waiting);
-    }
-
     private static void ConfigureIrq(Gpl951xx machine)
     {
         machine.Cpu.VectorBase = 0x100;

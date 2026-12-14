@@ -690,7 +690,6 @@ public sealed partial class UnspCpu
         InstructionCount += (ulong)index;
         RomInstructionCount += (ulong)index * block.RomInstruction;
         SettleBlockEnd(in instructions[index - 1], ref cycles);
-        state.CycleBudget = -cycles;
         lastCycles = cycles;
         executed = index;
         return pc;

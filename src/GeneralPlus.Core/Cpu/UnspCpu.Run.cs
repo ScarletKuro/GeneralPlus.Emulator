@@ -241,7 +241,6 @@ public sealed partial class UnspCpu
         }
         int cycles = FinishInstructionTiming(bankBefore, pc);
         _deferInterruptSample = op == 0x9a98;
-        State.CycleBudget = -cycles;
         return cycles;
     }
 

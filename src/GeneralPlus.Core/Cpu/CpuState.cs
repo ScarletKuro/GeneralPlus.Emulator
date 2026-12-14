@@ -52,18 +52,6 @@ public struct CpuState
     public uint DivisionDivisor;
     /// <summary>DIVQ partial remainder.</summary>
     public uint DivisionAccumulator;
-    /// <summary>Recompiler scratch argument carried over from the reference CPU state (MAME <c>m_arg0</c>).</summary>
-    /// <remarks>Unused by the interpreter; kept so native checkpoints round-trip.</remarks>
-    public uint Argument0;
-    /// <summary>Recompiler scratch argument carried over from the reference CPU state (MAME <c>m_arg1</c>).</summary>
-    /// <remarks>Unused by the interpreter; kept so native checkpoints round-trip.</remarks>
-    public uint Argument1;
-    /// <summary>Recompiler jump target carried over from the reference CPU state (MAME <c>m_jmpdest</c>).</summary>
-    /// <remarks>Unused by the interpreter; kept so native checkpoints round-trip.</remarks>
-    public uint JumpDestination;
-    /// <summary>Negative CPU-cycle cost of the last instruction, including any interrupt entry that followed it.</summary>
-    /// <remarks>Kept for checkpoint compatibility; machine timing uses the scheduler's pending cycles instead.</remarks>
-    public int CycleBudget;
     /// <summary>Pipeline hazards of the previous instruction (see PipelineHazards).</summary>
     public uint PipelineHazards;
     /// <summary>Pipeline hazards of the instruction before the previous one.</summary>
@@ -91,10 +79,6 @@ public struct CpuState
             && DivisionDividend == other.DivisionDividend
             && DivisionDivisor == other.DivisionDivisor
             && DivisionAccumulator == other.DivisionAccumulator
-            && Argument0 == other.Argument0
-            && Argument1 == other.Argument1
-            && JumpDestination == other.JumpDestination
-            && CycleBudget == other.CycleBudget
             && PipelineHazards == other.PipelineHazards
             && PipelineOlderHazards == other.PipelineOlderHazards;
     }

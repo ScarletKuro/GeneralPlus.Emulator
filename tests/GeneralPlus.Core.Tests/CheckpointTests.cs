@@ -9,30 +9,34 @@ namespace GeneralPlus.Core.Tests;
 public sealed class CheckpointTests
 {
     [Fact]
-    public void VersionTwoCheckpointImportsIntoTheSharedTimingFormat()
+    public void ReleasedCheckpointsStillRestore()
     {
         var source = SyntheticMachine.Create();
         source.RunFrame();
-        byte[] current = source.CreateCheckpoint();
-        // This synthetic board has no sensor or external LCD. Its current
-        // prefix is ten bytes and its timing/WAIT suffix is 34 bytes (version 7
-        // adds LCD bus state only with an external LCD; version 8 one byte for
-        // an empty microphone FIFO).
-        ReadOnlySpan<byte> oldPayload = current.AsSpan(Gpl951xx.CheckpointHeaderSize + 10,
-            current.Length - Gpl951xx.CheckpointHeaderSize - 10 - 34);
-        var legacy = new byte[Gpl951xx.CheckpointHeaderSize + oldPayload.Length];
-        current.AsSpan(0, Gpl951xx.CheckpointHeaderSize).CopyTo(legacy);
-        oldPayload.CopyTo(legacy.AsSpan(Gpl951xx.CheckpointHeaderSize));
-        BinaryPrimitives.WriteUInt32LittleEndian(legacy.AsSpan(8), 2);
-        BinaryPrimitives.WriteUInt64LittleEndian(legacy.AsSpan(28), (ulong)oldPayload.Length);
-        BinaryPrimitives.WriteUInt64LittleEndian(legacy.AsSpan(36), PersistenceHash.Compute(oldPayload));
+        byte[] released = source.CreateCheckpoint(Gpl951xx.ReleasedCheckpointVersion);
         var restored = SyntheticMachine.Create();
 
-        Assert.True(restored.TryRestoreCheckpoint(legacy, out string? error), error);
-        Assert.True(current.AsSpan().SequenceEqual(restored.CreateCheckpoint()));
+        Assert.True(restored.TryRestoreCheckpoint(released, out string? error), error);
+        Assert.Equal(source.CreateCheckpoint(), restored.CreateCheckpoint());
         source.RunFrame();
         restored.RunFrame();
-        Assert.True(source.CreateCheckpoint().AsSpan().SequenceEqual(restored.CreateCheckpoint()));
+        Assert.Equal(source.CreateCheckpoint(), restored.CreateCheckpoint());
+    }
+
+    // Development layouts were never released; reading them as either known layout would misread them.
+    [Theory]
+    [InlineData(5u)]
+    [InlineData(7u)]
+    [InlineData(8u)]
+    [InlineData(9u)]
+    public void DevelopmentLayoutsAreRejected(uint version)
+    {
+        var machine = SyntheticMachine.Create();
+        byte[] checkpoint = machine.CreateCheckpoint();
+        BinaryPrimitives.WriteUInt32LittleEndian(checkpoint.AsSpan(8), version);
+
+        Assert.False(machine.TryRestoreCheckpoint(checkpoint, out string? error));
+        Assert.Contains("incompatible", error);
     }
 
     [Fact]
@@ -41,8 +45,8 @@ public sealed class CheckpointTests
         var machine = SyntheticMachine.Create();
         byte[] original = machine.CreateCheckpoint();
         byte[] damaged = (byte[])original.Clone();
-        // The last clock-phase word, before the WAIT flag and an empty microphone FIFO.
-        BinaryPrimitives.WriteUInt64LittleEndian(damaged.AsSpan(damaged.Length - 10), 0);
+        // The CPU clock denominator, before the WAIT flag, an empty microphone FIFO and an empty card slot.
+        BinaryPrimitives.WriteUInt64LittleEndian(damaged.AsSpan(damaged.Length - 11), 0);
         BinaryPrimitives.WriteUInt64LittleEndian(damaged.AsSpan(36),
             PersistenceHash.Compute(damaged.AsSpan(Gpl951xx.CheckpointHeaderSize)));
 

@@ -348,7 +348,6 @@ public sealed partial class UnspCpu
         RomInstructionCount += (ulong)*(int*)(context + CompiledContext.ChainedRomInstructions) + leftLoopedRom
             + (ulong)(index + looped) * current.RomInstruction;
         SettleBlockEnd(in instructions[index - 1], ref cycles);
-        state.CycleBudget = -cycles;
         lastCycles = cycles;
         executed = chained + index + looped;
         romInstruction = current.RomInstruction;

@@ -47,7 +47,6 @@ internal static class CompiledVerifier
         }
         Add(differences, "pipeline hazards", left.PipelineHazards, right.PipelineHazards);
         Add(differences, "older pipeline hazards", left.PipelineOlderHazards, right.PipelineOlderHazards);
-        Add(differences, "cycle budget", (ulong)(uint)left.CycleBudget, (ulong)(uint)right.CycleBudget);
         Add(differences, "shift buffer", left.ShiftBuffer, right.ShiftBuffer);
         ushort[] leftMemory = compiled.Bus.Memory;
         ushort[] rightMemory = interpreted.Bus.Memory;

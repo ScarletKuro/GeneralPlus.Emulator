@@ -85,12 +85,7 @@ public sealed class MicrophoneSignalTests
         machine.RunFrame();
         Gpl951xx copy = SyntheticMachine.Create();
         Assert.True(copy.TryRestoreCheckpoint(machine.CreateCheckpoint(), out string? copied), copied);
-        // Invalid clock state, found only after the whole state was read: the
-        // last clock-phase word, before the WAIT flag and sixteen conversions.
-        byte[] damaged = machine.CreateCheckpoint();
-        BinaryPrimitives.WriteUInt64LittleEndian(damaged.AsSpan(damaged.Length - 9 - (1 + 16 * 2)), 0);
-        BinaryPrimitives.WriteUInt64LittleEndian(damaged.AsSpan(36),
-            PersistenceHash.Compute(damaged.AsSpan(Gpl951xx.CheckpointHeaderSize)));
+        byte[] damaged = CheckpointDamage.Overlong(machine.CreateCheckpoint());
 
         Assert.False(machine.TryRestoreCheckpoint(damaged, out string? error));
         Assert.Contains("hardware", error);

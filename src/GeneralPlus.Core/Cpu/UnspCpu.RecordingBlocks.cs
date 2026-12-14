@@ -102,7 +102,6 @@ public sealed partial class UnspCpu
             state.PipelineOlderHazards = index >= 2 ? instructions[index - 2].Hazards : entryPrevious;
         }
         SettleBlockEnd(in instructions[index - 1], ref cycles);
-        state.CycleBudget = -cycles;
         lastCycles = cycles;
         executed = index;
         return pc;

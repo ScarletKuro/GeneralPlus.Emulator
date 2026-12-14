@@ -52,7 +52,6 @@ public sealed partial class UnspCpu
             }
         }
         _interruptTimingActive = false;
-        State.CycleBudget -= _interruptCycles;
         return _interruptCycles;
     }
 

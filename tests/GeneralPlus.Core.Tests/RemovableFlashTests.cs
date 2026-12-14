@@ -148,14 +148,10 @@ public sealed class RemovableFlashTests
         byte[] contents = card.Data.ToArray();
         Assert.True(card.Dirty);
         byte[] before = machine.CreateCheckpoint();
-        // Rejected after the whole state was read: seventeen microphone conversions.
-        byte[] invalid = before.ToArray();
-        invalid[^1] = 17;
-        BinaryPrimitives.WriteUInt64LittleEndian(invalid.AsSpan(36),
-            PersistenceHash.Compute(invalid.AsSpan(Gpl951xx.CheckpointHeaderSize)));
+        byte[] invalid = CheckpointDamage.Overlong(before);
 
         Assert.False(machine.TryRestoreCheckpoint(invalid, out string? rejected));
-        Assert.Contains("microphone", rejected);
+        Assert.Contains("hardware", rejected);
         Assert.Same(card, machine.RemovableFlash);
         Assert.Equal(contents, card.Data.ToArray());
         Assert.Equal(before, machine.CreateCheckpoint());
@@ -206,11 +202,7 @@ public sealed class RemovableFlashTests
         Gpl951xx other = SyntheticMachine.Create();
         other.ConfigureRemovableFlash(5, 15);
         other.InsertRemovableFlash(new byte[0x20000], new string('A', 64), "card.bin");
-        // Rejected after the card state was read: seventeen microphone conversions.
-        byte[] invalid = other.CreateCheckpoint();
-        invalid[^1] = 17;
-        BinaryPrimitives.WriteUInt64LittleEndian(invalid.AsSpan(36),
-            PersistenceHash.Compute(invalid.AsSpan(Gpl951xx.CheckpointHeaderSize)));
+        byte[] invalid = CheckpointDamage.Overlong(other.CreateCheckpoint());
 
         Assert.False(empty.TryRestoreCheckpoint(invalid, out _));
         empty.InsertRemovableFlash(new byte[0x20000], new string('B', 64), "next.bin");
