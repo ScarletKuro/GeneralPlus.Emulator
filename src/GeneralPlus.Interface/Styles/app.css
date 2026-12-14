@@ -821,6 +821,7 @@
     max-height: calc(100dvh - var(--toolbar-bottom, 140px) - 24px - env(safe-area-inset-bottom));
     margin: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     z-index: 50;
 }
@@ -828,8 +829,8 @@
 .card-slot-heading > div { min-width: 0; display: grid; gap: 6px; }
 .card-slot-heading span { font-size: .8rem; overflow-wrap: anywhere; color: #a9bad4; }
 .card-slot-heading > button { flex-shrink: 0; }
-.card-slot-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.card-slot-actions select { flex: 1 1 100%; min-width: 0; max-width: 100%; min-height: 44px; border-radius: 10px; padding: .5rem; color: inherit; background: #182332; border: 1px solid #ffffff30; }
+.card-slot-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; }
+.card-slot-actions select { flex: 1 1 100%; width: 100%; min-width: 0; max-width: 100%; min-height: 44px; border-radius: 10px; padding: .5rem; color: inherit; background: #182332; border: 1px solid #ffffff30; text-overflow: ellipsis; }
 .card-slot-hint, .card-slot-error { margin: 0; font-size: .75rem; line-height: 1.5; color: #91a5c1; }
 .card-slot-error { color: #ffb1b1; }
 .fullscreen-actions .card-menu > summary { background: transparent; border-color: transparent; }
