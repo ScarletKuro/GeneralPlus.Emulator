@@ -3,7 +3,7 @@ static partial class HardwareTests
 {
     private static void ExternalInterruptTests()
     {
-        var machine = TimingDifferentialTests.CreateMachine();
+        var machine = SyntheticMachine.Create();
         machine.SetButton(0, true, port: 0, firstBit: 0);
         machine.SetButton(0, true, port: 5, firstBit: 15);
         machine.Bus.Write(0x7865, 4);

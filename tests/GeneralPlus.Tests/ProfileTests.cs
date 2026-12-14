@@ -23,7 +23,7 @@ internal static class ProfileTests
         File.WriteAllText(path, definition);
         DeviceProfileCatalog catalog = DeviceProfileCatalog.LoadDirectory(directory.Path);
         HandheldControls controls = catalog.Resolve([], "custom-board");
-        var machine = TimingDifferentialTests.CreateMachine();
+        var machine = SyntheticMachine.Create();
         controls.Release(machine);
         Expect((machine.Bus.Read(0x7880) & 0x80) == 0, "JSON active-high wiring releases the declared E7 pin.");
         controls.SetButton(machine, 0, true);

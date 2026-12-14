@@ -170,7 +170,7 @@ static partial class VideoTests
 
     private static Gpl951xx TileMachine()
     {
-        Gpl951xx machine = TimingDifferentialTests.CreateMachine();
+        Gpl951xx machine = SyntheticMachine.Create();
         machine.Bus.Write(0x707f, 0x40);
         machine.Bus.Write(0x7020, 0x100);
         machine.Bus.Write(0x7012, 1);

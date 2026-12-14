@@ -4,7 +4,7 @@ static partial class HardwareTests
 {
     private static void MicrophoneTests()
     {
-        var machine = TimingDifferentialTests.CreateMachine();
+        var machine = SyntheticMachine.Create();
         machine.Bus.Write(0x7a23, 0xfffe);
         machine.Bus.Write(0x7a25, 0xfffc);
         machine.Bus.Write(0x7a21, 0x2060);

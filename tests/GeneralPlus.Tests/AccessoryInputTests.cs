@@ -7,7 +7,7 @@ internal static class AccessoryInputTests
 {
     public static void Run()
     {
-        var machine = TimingDifferentialTests.CreateMachine();
+        var machine = SyntheticMachine.Create();
         HandheldControls controls = DeviceProfileCatalog.Default.Resolve([], "monster-ball-mecha-nage");
         controls.ConfigureHardware(machine);
         Expect(machine.MotionSensor is not null && (machine.Buttons[0] & 15) == 0,

@@ -8,7 +8,7 @@ Sources, in the order this project trusts them: the GPL95101UA datasheet and `GP
 
 | Subsystem | Basis | Checked by | Not established |
 |---|---|---|---|
-| CPU instruction semantics | MAME u'nSP core, ported and extended | Every opcode and extension word against the C++ reference fixture; synthetic unit tests | Deliberate differences from the fixture: stores to `[imm6]` and extended stores to `[BP+imm6]` do not perform the reference's unused operand read (which could trigger read side effects in I/O); arithmetic shift right keeps 16-bit results where the reference stores a sign-extended 32-bit value; a few `ed`/`ef` forms differ only in that representation. Cycle fields predate the timing model |
+| CPU instruction semantics | MAME u'nSP core, ported and extended | Synthetic unit tests; block, compiled and single-step differential tests; whole-ROM traces | Deliberate differences from the C++ reference: stores to `[imm6]` and extended stores to `[BP+imm6]` do not perform the reference's unused operand read (which could trigger read side effects in I/O); arithmetic shift right keeps 16-bit results where the reference stores a sign-extended 32-bit value; a few `ed`/`ef` forms differ only in that representation; RETI after a FIQ, DIVQ and MULS us are corrected (see the reference audit) |
 | Instruction timing | unSP Programmer's Guide 6.1, 6.3 and Appendix D | Synthetic cycle tests per form and dependency rule | Appendix D gives RETF/RETI 2 cycles (nested RETI 3); the guide's main tables give 6/7. Appendix D is used throughout |
 | Clocks | Datasheet 5.3 (8 MHz oscillator, 96 MHz PLL, 32768 Hz, divider to 1/128) and `GPL951_Body.h` | Every observed firmware (Chiikawa, Kenshi no Michi, Monster Ball, Punirune) selects `PLL_Sel` 24 and the fast PLL: 96 MHz, one of the three system clock options the datasheet lists | `PLL_Sel` × 4 MHz is inferred from the datasheet's 4 MHz PLL steps, not read from a register table. Reset value assumed 24. PLL lock time and oscillator start-up are not modelled |
 | Instruction fetch and I-cache | Datasheet: 8 KB I-cache in front of XIP SPI flash; `P_Cache_Ctrl` (0x7819) | Every probed game (Chiikawa, Punirune, Mecha Nage! Monster Ball, Arcade Classics Tetris, Sumikko Gurashi DX) writes `0x000D`: cache on, 4 KB setting, no burst | Fetches are modelled as cache hits; line size, replacement and miss penalty are undocumented. See [instruction cache bounds](#instruction-cache-bounds). `P_Cache_HitRate` (0x781A) returns its stored word; no tested game reads it |
@@ -19,9 +19,9 @@ Sources, in the order this project trusts them: the GPL95101UA datasheet and `GP
 | CPU WAIT, HALT and sleep | `GPL951_Body.h` keys | Firmware power and wake tests | — |
 | GPIO data and key latches | Register map, firmware key-release polls | Six-port input/output sampling; restored Smart standby and Home wake | Key-latch reads sample port levels; analog synchronization timing is not calibrated |
 | Display timing | Provisional | Firmware runs and polls blanking correctly | 30 Hz frame and a blank over the final 10% of the frame are provisional; TFT pixel-clock and porch registers are not decoded |
-| PPU rendering | MAME SPG2xx/GPL951xx renderer | C++ video fixture (446 scenes and scanlines, RGB555 tables); traces hash frames | — |
+| PPU rendering | MAME SPG2xx/GPL951xx renderer | Synthetic video tests; traces hash frames | — |
 | External I80 LCD | MAME `unknown_bftetris_lcdc`; 8-bit bus from firmware pixel loops | Arcade board runs; 8-bit pixel assembly and checkpoint tests | Only window, memory-write, sleep and display on/off commands act; scan direction (`36`) and pixel format (`3a`) are assumed to match the firmware's landscape RGB565 |
-| Sound processor | MAME SPG2xx audio | C++ sound fixture; traces hash audio | ADPCM36 coefficients partly provisional; A1800 decoding not implemented; SPG2xx fields such as pitch bend and envelope IRQs, and the GPL951 attack/release and wave-bank registers, are stored without effect; no available game uses the former, and the latter two are undocumented (see [provenance](REFERENCE_AUDIT.md)) |
+| Sound processor | MAME SPG2xx audio | Synthetic sound tests; traces hash audio | ADPCM36 coefficients partly provisional; A1800 decoding not implemented; SPG2xx fields such as pitch bend and envelope IRQs, and the GPL951 attack/release and wave-bank registers, are stored without effect; no available game uses the former, and the latter two are undocumented (see [provenance](REFERENCE_AUDIT.md)) |
 | DAC and FIFOs | MAME | Traces hash audio | — |
 | RTC | Firmware behaviour, MAME | Persistence, resume and activity tests | — |
 | SPI flash and controller | MAME, flash datasheets | Save and persistence tests | SPI clock selection (`P_PLL_Sel` bits 13-9) and exact transfer timing are not modelled |
@@ -53,7 +53,7 @@ The model's instruction throughput is therefore at most about 11% higher than ha
 ## How the model is checked
 
 - **Unit and regression tests** (`tests/`) build synthetic instruction sequences, register patterns and archives in code.
-- **Reference fixtures** from the standalone C++ implementation compare every CPU opcode, renderer scenes, sound and hardware behaviour. Their cycle counts predate the documented timing model, so CPU comparisons check semantics; timing has its own synthetic tests.
+- **Differential tests** run decoded blocks, generated code and loop recording against single stepping, on random programs and on every game (`scripts/check-compiled.ps1` for the WebAssembly and IL backends).
 - **Whole-ROM traces** (`tool/GeneralPlus.Replay`, `scripts/trace-roms.ps1`) fingerprint RAM, frames, audio and time once per emulated second. Performance and structural changes must leave every trace identical.
 
 ## Adding to this list

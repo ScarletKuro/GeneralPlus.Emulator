@@ -15,7 +15,7 @@ static partial class TimingTests
 
     private static void SleepAndClockTests()
     {
-        Gpl951xx machine = TimingDifferentialTests.CreateMachine();
+        Gpl951xx machine = SyntheticMachine.Create();
         machine.Bus.Write(0x786f, 0x0e);
         machine.Bus.Write(0x78a7, 0x0e00);
         machine.Bus.Write(0x780d, 0x500a);
@@ -40,7 +40,7 @@ static partial class TimingTests
         machine.SetButton(1, true);
         Expect((machine.Bus.Read(0x78ab) & 0x400) != 0, "Release then press creates a new edge.");
 
-        machine = TimingDifferentialTests.CreateMachine();
+        machine = SyntheticMachine.Create();
         WriteRtc(machine, 0x50, 6);
         WriteRtc(machine, 0x20, 16);
         machine.Bus.Write(0x780d, 0x500a);
@@ -48,7 +48,7 @@ static partial class TimingTests
         Expect(!machine.Sleeping && machine.Instructions == 394000,
             "An alarm inside a sleeping frame resumes the CPU for that frame's remaining cycles.");
 
-        machine = TimingDifferentialTests.CreateMachine();
+        machine = SyntheticMachine.Create();
         WriteRtc(machine, 0x50, 6);
         WriteRtc(machine, 0x21, 0x80);
         machine.Bus.Write(0x780d, 0x500a);
@@ -63,7 +63,7 @@ static partial class TimingTests
         WriteRtc(machine, 0x40, 0xf0);
         Expect((machine.Rtc.Registers[0x40] & 15) == 0, "All RTC time events acknowledge with write-zero-to-clear.");
 
-        machine = TimingDifferentialTests.CreateMachine();
+        machine = SyntheticMachine.Create();
         machine.Advance(Gpl951xx.TimebaseHz / 3);
         ulong cycles = machine.Cycles;
         int samples = machine.Audio.Count;
@@ -90,7 +90,7 @@ static partial class TimingTests
 
     private static void TimerAndDmaTests()
     {
-        Gpl951xx machine = TimingDifferentialTests.CreateMachine();
+        Gpl951xx machine = SyntheticMachine.Create();
         machine.Bus.Write(0x7a24, 0xfffe);
         machine.Bus.Write(0x7a25, 0xfffc);
         machine.Bus.Write(0x7a20, 0x6060);
@@ -104,7 +104,7 @@ static partial class TimingTests
         machine.Advance(4);
         Expect((machine.Bus.Read(0x7a21) & 0x8000) != 0, "Timer F expires at its own preload.");
 
-        machine = TimingDifferentialTests.CreateMachine();
+        machine = SyntheticMachine.Create();
         machine.Bus.Write(0x78b0, 0xe001);
         machine.Advance(Gpl951xx.TimebaseHz - 1);
         Expect((machine.Bus.Read(0x78b0) & 0x8000) == 0, "The 1 Hz timebase does not fire early.");
@@ -113,7 +113,7 @@ static partial class TimingTests
         machine.Bus.Write(0x78b0, 0xe001);
         Expect((machine.Cpu.State.PendingInterrupts & (1 << 8)) == 0, "Timebase acknowledgement clears IRQ7.");
 
-        machine = TimingDifferentialTests.CreateMachine();
+        machine = SyntheticMachine.Create();
         machine.Bus.Write(0x100, 0x1234);
         machine.Bus.Write(0x101, 0xabcd);
         machine.Bus.Write(0x7a81, 0x100);
@@ -138,13 +138,13 @@ static partial class TimingTests
 
     private static void FrameAndSoundTests()
     {
-        Gpl951xx machine = TimingDifferentialTests.CreateMachine(true);
+        Gpl951xx machine = SyntheticMachine.Create(true);
         machine.RunFrame();
         Expect(machine.Cycles == Gpl951xx.FrameCycles + 2, "Instruction execution may overshoot a frame boundary.");
         machine.RunFrame();
         Expect(machine.Cycles == Gpl951xx.FrameCycles * 2, "The next frame retains cycle overshoot without drift.");
 
-        machine = TimingDifferentialTests.CreateMachine();
+        machine = SyntheticMachine.Create();
         machine.Bus.Write(0x78f0, 0x6800);
         machine.Bus.Write(0x78f1, 0x1234);
         machine.Bus.Write(0x78e2, 0xf448);

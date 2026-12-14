@@ -4,7 +4,7 @@ static partial class HardwareTests
 {
     private static void PowerAndCounterTests()
     {
-        var machine = TimingDifferentialTests.CreateMachine();
+        var machine = SyntheticMachine.Create();
         Expect(machine.Bus.Read(0x7802) == 0, "The dedicated power key starts released.");
         machine.Bus.Write(0x7809, 0x4000);
         machine.Bus.Write(0x100, 0x1234);

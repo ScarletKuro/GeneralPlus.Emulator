@@ -6,7 +6,7 @@ internal static class HandheldControlsTests
 {
     public static void Run()
     {
-        var machine = TimingDifferentialTests.CreateMachine();
+        var machine = SyntheticMachine.Create();
         HandheldControls controls = DeviceProfileCatalog.Default.Resolve([], "punirunes");
         controls.Release(machine);
         Expect((machine.Bus.Read(0x7868) & 0x20) == 0, "Finger release uses the inactive low level.");

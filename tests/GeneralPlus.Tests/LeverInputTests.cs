@@ -23,7 +23,7 @@ internal static class LeverInputTests
             }
         };
         profile.Validate();
-        var machine = TimingDifferentialTests.CreateMachine();
+        var machine = SyntheticMachine.Create();
         var controls = new HandheldControls(profile);
         controls.ConfigureHardware(machine);
         var inputs = new DeviceInputs(machine, controls);
