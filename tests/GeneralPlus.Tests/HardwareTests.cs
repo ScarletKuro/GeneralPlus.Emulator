@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.Hardware;
 
@@ -191,7 +192,7 @@ static partial class HardwareTests
         return bus.Read(0x7b46);
     }
 
-    private static void Expect(bool condition, string message)
+    private static void Expect([DoesNotReturnIf(false)] bool condition, string message)
     {
         _checks++;
         if (!condition)

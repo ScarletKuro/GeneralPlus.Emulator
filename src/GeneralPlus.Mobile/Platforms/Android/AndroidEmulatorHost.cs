@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Android.Graphics;
 using Android.Media;
 using GeneralPlus.Compilation.IL;
 using GeneralPlus.Core.Hardware;
+using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Interface;
 using GeneralPlus.Mobile.Emulation;
@@ -105,7 +107,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         {
             SaveSession();
             Attach(OpenSession(rom, null));
-            return WithCard(_session!.StartStatus(), ReconnectCard());
+            return WithCard(_session.StartStatus(), ReconnectCard());
         });
     }
 
@@ -121,7 +123,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
                 throw new EmulatorHostException("The inserted card could not be saved, so the save was not imported.");
             }
             Attach(OpenSession(rom, container));
-            return WithCard($"Imported the save. {_session!.StartStatus()}", ReconnectCard());
+            return WithCard($"Imported the save. {_session.StartStatus()}", ReconnectCard());
         });
     }
 
@@ -267,6 +269,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         return _catalog ?? throw new EmulatorHostException("The emulator has not started.");
     }
 
+    [MemberNotNull(nameof(_session))]
     private void Attach(AndroidSession session)
     {
         if (_session is not null)
@@ -282,7 +285,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         {
             _inputs = 0;
         }
-        Present();
+        Present(session.Machine);
     }
 
     private void SaveSession()
@@ -376,7 +379,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             long started = Stopwatch.GetTimestamp();
             try
             {
-                ApplyInputs();
+                ApplyInputs(_session.Inputs);
                 _session.Machine.RunFrame();
             }
             catch (Exception exception)
@@ -386,8 +389,8 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
                 _events?.OnStopped(exception.Message);
                 continue;
             }
-            QueueAudio();
-            Present();
+            QueueAudio(_session.Machine, _audio);
+            Present(_session.Machine);
             if (statistics.Record(started, Stopwatch.GetTimestamp()) is { } second)
             {
                 _events?.OnStats(second);
@@ -411,7 +414,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         }
     }
 
-    private void ApplyInputs()
+    private void ApplyInputs(DeviceInputs deviceInputs)
     {
         int inputs;
         lock (_gate)
@@ -423,16 +426,16 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         {
             if ((changed & 1) != 0)
             {
-                _session!.Inputs.SetSlot(input, (inputs & (1 << input)) != 0);
+                deviceInputs.SetSlot(input, (inputs & (1 << input)) != 0);
             }
         }
         _appliedInputs = inputs;
     }
 
     // The frame's interleaved stereo samples, written without blocking.
-    private void QueueAudio()
+    private void QueueAudio(Gpl951xx machine, AudioTrack audio)
     {
-        ReadOnlySpan<short> samples = CollectionsMarshal.AsSpan(_session!.Machine.Audio);
+        ReadOnlySpan<short> samples = CollectionsMarshal.AsSpan(machine.Audio);
         if (_muted || samples.IsEmpty)
         {
             return;
@@ -442,13 +445,12 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             _samples = new short[samples.Length];
         }
         samples.CopyTo(_samples);
-        _audio!.Write(_samples, 0, samples.Length, WriteMode.NonBlocking);
+        audio.Write(_samples, 0, samples.Length, WriteMode.NonBlocking);
     }
 
     // The machine's ARGB words are Android's bitmap pixels.
-    private void Present()
+    private void Present(Gpl951xx machine)
     {
-        Gpl951xx machine = _session!.Machine;
         int width = machine.PixelWidth;
         int height = machine.PixelHeight;
         if (_frame is null || _frame.Width != width || _frame.Height != height)
@@ -490,7 +492,8 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             {
                 continue;
             }
-            using System.IO.Stream stream = assembly.GetManifestResourceStream(resource)!;
+            using System.IO.Stream stream = assembly.GetManifestResourceStream(resource)
+                ?? throw new InvalidDataException($"Embedded profile '{resource}' is missing.");
             using var reader = new StreamReader(stream);
             yield return (resource["profile:".Length..], reader.ReadToEnd());
         }

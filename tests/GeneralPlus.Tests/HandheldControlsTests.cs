@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 
@@ -128,7 +129,7 @@ internal static class HandheldControlsTests
         Console.WriteLine("PASS: handheld and arcade input, board configuration, microphone and wake checks.");
     }
 
-    private static void Expect(bool condition, string message)
+    private static void Expect([DoesNotReturnIf(false)] bool condition, string message)
     {
         if (!condition)
         {

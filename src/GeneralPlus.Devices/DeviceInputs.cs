@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Devices.Profiles;
 
@@ -37,7 +39,8 @@ public sealed class DeviceInputs
         Rotary = rotary is not null ? new RotaryInput(rotary) : null;
         if (controls.Definition.Selector?.Encoder is not null)
         {
-            Rotary!.Reset(machine);
+            Debug.Assert(Rotary is not null);
+            Rotary.Reset(machine);
         }
         Sword?.Reset(machine);
         if (controls.HasSelector)
@@ -55,7 +58,7 @@ public sealed class DeviceInputs
     {
         Require(Movement is not null && activity is >= 0 and <= 1000, InputActions.MotionActivity);
         _motionActivity = activity;
-        Movement!.SetActivity(_machine, _motionHeld ? 1000 : activity);
+        Movement.SetActivity(_machine, _motionHeld ? 1000 : activity);
         Applied?.Invoke(new InputCommand(InputActions.MotionActivity, activity));
     }
 
@@ -64,7 +67,7 @@ public sealed class DeviceInputs
     {
         Require(Movement is not null, InputActions.MotionHold);
         _motionHeld = held;
-        Movement!.SetActivity(_machine, held ? 1000 : _motionActivity);
+        Movement.SetActivity(_machine, held ? 1000 : _motionActivity);
         Report(InputActions.MotionHold, held);
     }
 
@@ -87,7 +90,7 @@ public sealed class DeviceInputs
     public void SetTouchRegion(int region)
     {
         Require(Touch is not null && region is >= 0 and <= 4, InputActions.TouchRegion);
-        Touch!.SetRegion(_machine, region);
+        Touch.SetRegion(_machine, region);
         Applied?.Invoke(new InputCommand(InputActions.TouchRegion, region));
     }
 
@@ -126,9 +129,9 @@ public sealed class DeviceInputs
         Motion?.SetDirection(direction, down);
         if (Rotary is not null)
         {
-            if (_controls.HasRotary)
+            if (_controls.Definition.Rotary is { } rotary)
             {
-                Rotary.SetSpeed(_controls.Definition.Rotary!.TransitionsPerSecond, _machine.Cycles);
+                Rotary.SetSpeed(rotary.TransitionsPerSecond, _machine.Cycles);
             }
             Rotary.Direction = _controls.HasSelector
                 ? (SelectedAccessory > 0 ? (_directions[3] ? 1 : 0) - (_directions[2] ? 1 : 0) : 0)
@@ -148,9 +151,10 @@ public sealed class DeviceInputs
     /// <summary>Makes the microphone hear sound at the profile's level, or silence.</summary>
     public void SetMicrophone(bool sounding)
     {
-        Require(_controls.HasMicrophone, InputActions.Microphone);
-        _machine.MicrophoneSample = sounding ? _controls.Definition.Microphone!.Level.GetValueOrDefault() : (short)0;
-        foreach (InputSignal signal in _controls.Definition.Microphone!.Signals)
+        MicrophoneProfile? microphone = _controls.Definition.Microphone;
+        Require(microphone is not null, InputActions.Microphone);
+        _machine.MicrophoneSample = sounding ? microphone.Level.GetValueOrDefault() : (short)0;
+        foreach (InputSignal signal in microphone.Signals)
         {
             signal.Apply(_machine, sounding);
         }
@@ -160,9 +164,10 @@ public sealed class DeviceInputs
     /// <summary>Sets the microphone's signed ADC sample directly.</summary>
     public void SetMicrophoneLevel(short level)
     {
-        Require(_controls.HasMicrophone, InputActions.MicrophoneLevel);
+        MicrophoneProfile? microphone = _controls.Definition.Microphone;
+        Require(microphone is not null, InputActions.MicrophoneLevel);
         _machine.MicrophoneSample = level;
-        foreach (InputSignal signal in _controls.Definition.Microphone!.Signals)
+        foreach (InputSignal signal in microphone.Signals)
         {
             signal.Apply(_machine, level != 0);
         }
@@ -173,7 +178,7 @@ public sealed class DeviceInputs
     public void Gesture(bool throwing)
     {
         Require(Motion is not null, throwing ? InputActions.MotionThrow : InputActions.MotionShake);
-        Motion!.Gesture(throwing, _machine.Cycles);
+        Motion.Gesture(throwing, _machine.Cycles);
         Applied?.Invoke(new InputCommand(throwing ? InputActions.MotionThrow : InputActions.MotionShake));
     }
 
@@ -182,23 +187,23 @@ public sealed class DeviceInputs
     {
         Require(Rotary is not null && direction is >= -1 and <= 1
             && (!_controls.HasSelector || SelectedAccessory > 0 || direction == 0), InputActions.RotaryDirection);
-        Rotary!.Direction = direction;
+        Rotary.Direction = direction;
         Applied?.Invoke(new InputCommand(InputActions.RotaryDirection, direction));
     }
 
     /// <summary>Sets a rotating handle's speed in contact transitions per emulated second.</summary>
     public void SetRotarySpeed(int transitionsPerSecond)
     {
-        Require(_controls.HasRotary && transitionsPerSecond is >= 1 and <= 48000, InputActions.RotarySpeed);
-        Rotary!.SetSpeed(transitionsPerSecond, _machine.Cycles);
+        Require(_controls.HasRotary && Rotary is not null && transitionsPerSecond is >= 1 and <= 48000, InputActions.RotarySpeed);
+        Rotary.SetSpeed(transitionsPerSecond, _machine.Cycles);
         Applied?.Invoke(new InputCommand(InputActions.RotarySpeed, transitionsPerSecond));
     }
 
     /// <summary>Moves the handle by a finite number of encoder edges.</summary>
     public void TurnRotary(int steps)
     {
-        Require(_controls.HasRotary && steps is >= -48000 and <= 48000, InputActions.RotaryTurn);
-        Rotary!.TurnBy(steps);
+        Require(_controls.HasRotary && Rotary is not null && steps is >= -48000 and <= 48000, InputActions.RotaryTurn);
+        Rotary.TurnBy(steps);
         Applied?.Invoke(new InputCommand(InputActions.RotaryTurn, steps));
     }
 
@@ -209,7 +214,7 @@ public sealed class DeviceInputs
     public bool TrySelectSword(int sword)
     {
         Require(Sword is not null, InputActions.SwordSelect);
-        if (!Sword!.SelectSword(sword))
+        if (!Sword.SelectSword(sword))
         {
             return false;
         }
@@ -221,7 +226,7 @@ public sealed class DeviceInputs
     public void MoveSword(int depth)
     {
         Require(Sword is not null, InputActions.SwordDepth);
-        int target = Math.Clamp(depth, 0, Sword!.MaximumDepth);
+        int target = Math.Clamp(depth, 0, Sword.MaximumDepth);
         Sword.MoveTo(target);
         Applied?.Invoke(new InputCommand(InputActions.SwordDepth, target));
     }
@@ -230,7 +235,7 @@ public sealed class DeviceInputs
     public void HoldSword(bool inserted)
     {
         Require(Sword is not null, InputActions.SwordHold);
-        Sword!.MoveTo(inserted ? Sword.MaximumDepth : 0);
+        Sword.MoveTo(inserted ? Sword.MaximumDepth : 0);
         Report(InputActions.SwordHold, inserted);
     }
 
@@ -239,11 +244,12 @@ public sealed class DeviceInputs
     {
         SelectorProfile? profile = _controls.Definition.Selector;
         Require(profile is not null && index >= 0 && index < profile.Choices.Length, InputActions.SelectorSelect);
-        if (index != SelectedAccessory && profile!.Encoder is not null)
+        if (index != SelectedAccessory && profile.Encoder is not null)
         {
-            Rotary!.Reset(_machine);
+            Debug.Assert(Rotary is not null);
+            Rotary.Reset(_machine);
         }
-        int value = profile!.Choices[index].Value;
+        int value = profile.Choices[index].Value;
         for (int bit = 0; bit < profile.Pins.Length; bit++)
         {
             InputSignal pin = profile.Pins[bit];
@@ -320,7 +326,8 @@ public sealed class DeviceInputs
     {
         if (_controls.HasRotary)
         {
-            yield return new InputCommand(InputActions.RotarySpeed, Rotary!.TransitionsPerSecond);
+            Debug.Assert(Rotary is not null);
+            yield return new InputCommand(InputActions.RotarySpeed, Rotary.TransitionsPerSecond);
         }
         if (SelectedAccessory >= 0)
         {
@@ -439,7 +446,7 @@ public sealed class DeviceInputs
         return -1;
     }
 
-    private void Require(bool condition, string action)
+    private void Require([DoesNotReturnIf(false)] bool condition, string action)
     {
         if (!condition)
         {

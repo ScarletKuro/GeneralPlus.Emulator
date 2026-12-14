@@ -73,7 +73,8 @@ internal sealed class GameMachines
             {
                 continue;
             }
-            using Stream stream = assembly.GetManifestResourceStream(name)!;
+            using Stream stream = assembly.GetManifestResourceStream(name)
+                ?? throw new InvalidDataException($"Embedded profile '{name}' is missing.");
             using var reader = new StreamReader(stream, Encoding.UTF8);
             profiles.Add((name["profile:".Length..], reader.ReadToEnd()));
         }

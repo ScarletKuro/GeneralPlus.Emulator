@@ -110,7 +110,8 @@ public sealed class EmulatorClientTests
         var catalog = DeviceProfileCatalog.Load([("board.json", definition)]);
         var client = new EmulatorClient(_host);
         await client.OpenAsync([1, 2, 3], catalog);
-        Assert.Contains("KeyB", KeyboardMap.GameKeys(client.Controls!));
+        Assert.NotNull(client.Controls);
+        Assert.Contains("KeyB", KeyboardMap.GameKeys(client.Controls));
         client.OnKey("KeyB", true, false);
         client.OnKey("KeyB", true, true);
         client.SetInput(KeyboardMap.Microphone, true);

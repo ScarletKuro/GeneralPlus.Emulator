@@ -46,13 +46,13 @@ internal sealed class ReplayRunner(ReplayOptions options)
         {
             throw new ArgumentException("Output must be separate from the baseline directory.");
         }
-        ReplayResult? best = null;
-        for (int run = 0; run < options.Repeat; run++)
+        ReplayResult best = RunOnce(0, archive);
+        for (int run = 1; run < options.Repeat; run++)
         {
             ReplayResult result = RunOnce(run, archive);
-            best = best is null ? result : best with { Frames = Fastest(best.Frames, result.Frames) };
+            best = best with { Frames = Fastest(best.Frames, result.Frames) };
         }
-        return best! with { Seconds = HostTimes(best.Seconds, best.Frames) };
+        return best with { Seconds = HostTimes(best.Seconds, best.Frames) };
     }
 
     private ReplayResult RunOnce(int run, string? archive)
@@ -79,7 +79,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
         ScenarioPlayback? playback = scenario is null ? null : new(scenario, new DeviceInputs(machine, controls));
         string divergence = Path.Combine(output ?? "", "divergence");
         using FrameTraceWriter? writer = archive is not null && run == 0 && (options.Diagnostics || options.Repeat > 1) ? new(archive, metadata) : null;
-        using FrameVerifier? repeated = run > 0 ? new(archive!, metadata, divergence) : null;
+        using FrameVerifier? repeated = run > 0 && archive is not null ? new(archive, metadata, divergence) : null;
         using FrameVerifier? expected = options.Expect is null ? null : new(options.Expect, metadata, divergence);
         bool full = writer is not null || repeated is not null || expected is not null;
         using HardwareHistory? history = full ? new(machine) : null;
@@ -123,7 +123,8 @@ internal sealed class ReplayRunner(ReplayOptions options)
             }
             foreach (ScenarioAssertion check in checks)
             {
-                string? failure = AssertionEvaluator.Check(check, machine, fingerprint!, loaded.Resumed);
+                fingerprint ??= FrameFingerprint.Capture(machine, completed);
+                string? failure = AssertionEvaluator.Check(check, machine, fingerprint, loaded.Resumed);
                 if (failure is not null)
                 {
                     if (output is not null)

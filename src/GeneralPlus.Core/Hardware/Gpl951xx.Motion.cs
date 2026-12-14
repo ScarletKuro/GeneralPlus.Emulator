@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Core.Hardware;
@@ -25,6 +26,7 @@ public sealed partial class Gpl951xx
     /// <param name="dataPort">GPIO port (0-5) of the SDA pin.</param>
     /// <param name="dataBit">Pin number (0-15) of SDA within its port.</param>
     /// <param name="address">7-bit I2C slave address of the sensor.</param>
+    [MemberNotNull(nameof(MotionSensor), nameof(_motionBus))]
     public void ConfigureMotionSensor(int clockPort, int clockBit, int dataPort, int dataBit, byte address = 0x36)
     {
         if (clockPort is < 0 or > 5 || dataPort is < 0 or > 5 || clockBit is < 0 or > 15
@@ -33,7 +35,7 @@ public sealed partial class Gpl951xx
         {
             throw new ArgumentOutOfRangeException(nameof(clockPort));
         }
-        if (MotionSensor is not null && _motionClockPort == clockPort && _motionClockBit == clockBit
+        if (MotionSensor is not null && _motionBus is not null && _motionClockPort == clockPort && _motionClockBit == clockBit
             && _motionDataPort == dataPort && _motionDataBit == dataBit && _motionAddress == address)
         {
             return;
@@ -95,7 +97,7 @@ public sealed partial class Gpl951xx
         int dataBit = archive.I32(_motionDataBit);
         byte address = archive.U8(_motionAddress);
         ConfigureMotionSensor(clockPort, clockBit, dataPort, dataBit, address);
-        MotionSensor!.Archive(archive);
-        _motionBus!.Archive(archive);
+        MotionSensor.Archive(archive);
+        _motionBus.Archive(archive);
     }
 }

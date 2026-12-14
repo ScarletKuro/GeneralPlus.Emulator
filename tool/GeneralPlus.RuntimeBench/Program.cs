@@ -23,7 +23,7 @@ string? missing = game is null ? options.Game
     : options.Save is not null && save is null ? options.Save
     : options.Script is not null && script is null ? options.Script
     : null;
-if (missing is not null)
+if (game is null || missing is not null)
 {
     Console.Error.WriteLine($"Cannot read {missing}.");
     return 1;
@@ -31,7 +31,7 @@ if (missing is not null)
 BenchmarkWorkload workload;
 try
 {
-    workload = BenchmarkWorkload.Load(game!, save, script);
+    workload = BenchmarkWorkload.Load(game, save, script);
 }
 catch (FormatException exception)
 {

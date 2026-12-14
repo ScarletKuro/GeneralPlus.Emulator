@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices.JavaScript;
 using System.Security.Cryptography;
 using GeneralPlus.Core.Hardware;
@@ -27,6 +28,7 @@ internal sealed class BrowserSession
         _key = key;
         Session = session;
         Controls = controls;
+        Restore();
     }
 
     public PersistentSession Session { get; }
@@ -35,7 +37,7 @@ internal sealed class BrowserSession
 
     public HandheldControls Controls { get; }
 
-    public DeviceInputs Inputs { get; private set; } = null!;
+    public DeviceInputs Inputs { get; private set; }
 
     /// <summary>Whether a running checkpoint was restored, rather than booting.</summary>
     public bool Resumed { get; private set; }
@@ -61,9 +63,7 @@ internal sealed class BrowserSession
             await WorkerBridge.StoreSave(key, importedSave);
         }
         HandheldControls controls = catalog.Resolve(rom, "auto");
-        var browser = new BrowserSession(key, session, controls);
-        browser.Restore();
-        return browser;
+        return new BrowserSession(key, session, controls);
     }
 
     /// <summary>
@@ -98,6 +98,7 @@ internal sealed class BrowserSession
         return stored is null ? null : WorkerBridge.BytesOf(stored);
     }
 
+    [MemberNotNull(nameof(Inputs))]
     private void Restore()
     {
         if (Session.RestoreSession())

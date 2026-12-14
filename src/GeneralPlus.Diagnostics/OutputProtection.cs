@@ -11,7 +11,7 @@ public static class OutputProtection
     public static void EnsureDistinct(IEnumerable<string> outputs, IEnumerable<string?> inputs)
     {
         StringComparer comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
-        var sources = inputs.Where(path => path is not null).Select(path => Path.GetFullPath(path!)).ToHashSet(comparer);
+        var sources = inputs.OfType<string>().Select(Path.GetFullPath).ToHashSet(comparer);
         foreach (string output in outputs)
         {
             if (sources.Contains(Path.GetFullPath(output)))

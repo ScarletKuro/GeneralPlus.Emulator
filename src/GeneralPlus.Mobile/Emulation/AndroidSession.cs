@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Core.Storage;
@@ -23,6 +24,7 @@ internal sealed class AndroidSession
         Session = session;
         Controls = controls;
         Rom = rom;
+        Restore();
     }
 
     public PersistentSession Session { get; }
@@ -31,7 +33,7 @@ internal sealed class AndroidSession
 
     public HandheldControls Controls { get; }
 
-    public DeviceInputs Inputs { get; private set; } = null!;
+    public DeviceInputs Inputs { get; private set; }
 
     public byte[] Rom { get; }
 
@@ -51,9 +53,7 @@ internal sealed class AndroidSession
         {
             Store(path, importedSave);
         }
-        var opened = new AndroidSession(path, session, catalog.Resolve(rom, "auto"), rom);
-        opened.Restore();
-        return opened;
+        return new AndroidSession(path, session, catalog.Resolve(rom, "auto"), rom);
     }
 
     /// <summary>Saves the session and returns the save container.</summary>
@@ -78,6 +78,7 @@ internal sealed class AndroidSession
             : "Resumed.";
     }
 
+    [MemberNotNull(nameof(Inputs))]
     private void Restore()
     {
         if (Session.RestoreSession())

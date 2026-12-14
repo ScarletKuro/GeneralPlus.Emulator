@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics.CodeAnalysis;
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Reflection;
@@ -172,7 +173,7 @@ internal static partial class DesktopMenuTests
         }
     }
 
-    private static void Expect(bool condition, string message)
+    private static void Expect([DoesNotReturnIf(false)] bool condition, string message)
     {
         if (!condition)
         {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace GeneralPlus.Desktop.Tests;
@@ -55,7 +56,7 @@ internal static class RotaryTurnTimerTests
         return (int)timer.GetType().GetMethod("Speed")!.Invoke(timer, [steps])!;
     }
 
-    private static void Expect(bool condition, string message)
+    private static void Expect([DoesNotReturnIf(false)] bool condition, string message)
     {
         if (!condition)
         {

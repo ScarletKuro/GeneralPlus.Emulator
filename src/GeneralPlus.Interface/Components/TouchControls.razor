@@ -14,21 +14,21 @@
             <span class="movement-help">@(MotionStatus == DeviceMotionStatus.Enabled ? "Move your device, or hold Shake." : "Hold Shake or R. Enable device motion to use sensors.")</span>
         </div>
     }
-    @if (Controls.HasLever)
+    @if (Controls.Definition.Lever is { } lever)
     {
         <div class="lever-controls" role="group" aria-label="Flush lever">
-            <span>@Controls.Definition.Lever!.LeftLabel</span>
-            <div class="spring-lever" data-lever data-travel="@Controls.Definition.Lever.TravelDegrees"
+            <span>@lever.LeftLabel</span>
+            <div class="spring-lever" data-lever data-travel="@lever.TravelDegrees"
                  aria-label="Drag and hold the flush lever; release to return to neutral" title="Drag left or right and hold">
                 <span class="lever-arm"><span></span></span>
             </div>
-            <span>@Controls.Definition.Lever.RightLabel</span>
+            <span>@lever.RightLabel</span>
         </div>
     }
-    else if (Controls.HasRotary)
+    else if (Controls.Definition.Rotary is { } rotary)
     {
         <div class="rotary-controls" role="group" aria-label="Rotating handle" aria-describedby="rotary-help">
-            <div class="rotary-wheel" data-rotary data-transitions-per-turn="@Controls.Definition.Rotary!.TransitionsPerRevolution"
+            <div class="rotary-wheel" data-rotary data-transitions-per-turn="@rotary.TransitionsPerRevolution"
                  tabindex="0" aria-label="Drag to turn the handle" title="Drag in a circle to turn the handle">
                 <span class="rotary-grip" aria-hidden="true"><span></span></span>
             </div>

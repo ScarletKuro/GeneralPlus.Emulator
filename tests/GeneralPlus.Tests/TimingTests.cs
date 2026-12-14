@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Core.Hardware;
 
 static partial class TimingTests
@@ -189,7 +190,7 @@ static partial class TimingTests
         machine.Bus.Write(0x79f3, 1);
     }
 
-    private static void Expect(bool condition, string message)
+    private static void Expect([DoesNotReturnIf(false)] bool condition, string message)
     {
         _checks++;
         if (!condition)

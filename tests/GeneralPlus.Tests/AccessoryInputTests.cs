@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
@@ -14,7 +15,7 @@ internal static class AccessoryInputTests
             "The motion board connects its sensor and supplies inactive button levels.");
         var motion = new MotionInput();
         motion.Sample(machine, 0);
-        Expect(machine.MotionSensor!.ReadRegister(5) == 0x40,
+        Expect(machine.MotionSensor.ReadRegister(5) == 0x40,
             "A still sensor reports one g at the default two-g scale.");
         motion.Gesture(throwing: true, 0);
         motion.Sample(machine, Gpl951xx.TimebaseHz / 10);
@@ -43,9 +44,10 @@ internal static class AccessoryInputTests
         Expect((machine.Buttons[2] & 0x180) == 0 && !machine.PowerKeyPressed,
             "Select and cancel drive their separate GPIO contacts without pressing power.");
         controls.Release(machine);
-        var rotary = new RotaryInput(controls.Definition.Rotary!);
+        Expect(controls.Definition.Rotary is not null, "The rotary board declares its encoder.");
+        var rotary = new RotaryInput(controls.Definition.Rotary);
         Expect(rotary.TransitionsPerSecond == 12, "The handle starts at a gentle menu selection speed.");
-        Expect(controls.Definition.Rotary!.Phases.SequenceEqual([0, 2, 3, 1]),
+        Expect(controls.Definition.Rotary.Phases.SequenceEqual([0, 2, 3, 1]),
             "Clockwise turning leads on the second contact; counterclockwise turning leads on the first.");
         rotary.SetSpeed(120, 0);
         rotary.Sample(machine, 0);
@@ -76,7 +78,7 @@ internal static class AccessoryInputTests
         Expect(Pins() == previous, "Stopping the crank preserves its physical contact position.");
         var limited = new RotaryInput(new RotaryProfile
         {
-            Pins = controls.Definition.Rotary!.Pins,
+            Pins = controls.Definition.Rotary.Pins,
             Phases = controls.Definition.Rotary.Phases,
             MaximumPosition = 3,
         });
@@ -105,7 +107,8 @@ internal static class AccessoryInputTests
         var catchInputs = new DeviceInputs(machine, controls);
         Expect(controls.ButtonCount == 3 && controls.ButtonIndex("D") == -1,
             "Sumikko Catch exposes three face buttons without a fictional tool-touch button.");
-        Expect(controls.Definition.Selector!.Choices.Select(choice => choice.Name)
+        Expect(controls.Definition.Selector is not null, "The accessory board declares its selector.");
+        Expect(controls.Definition.Selector.Choices.Select(choice => choice.Name)
             .SequenceEqual(["None", "Arm", "Food", "Hand"]),
             "Catch's removable sticks are named independently of its face buttons.");
         catchInputs.SelectAccessory(1);
@@ -115,7 +118,8 @@ internal static class AccessoryInputTests
         machine.Bus.Write(0x788d, 0x10);
         machine.Bus.Write(0x78a6, 0x33);
         catchInputs.SetDirection(3, true);
-        var encoder = catchInputs.Rotary!;
+        Expect(catchInputs.Rotary is not null, "The selected accessory has an encoder.");
+        var encoder = catchInputs.Rotary;
         ulong catchCycles = machine.Cycles;
         encoder.Sample(machine, catchCycles);
         Expect(encoder.Position == 0, "Stick contacts settle before the first movement edge.");
@@ -164,7 +168,7 @@ internal static class AccessoryInputTests
         }
     }
 
-    private static void Expect(bool condition, string message)
+    private static void Expect([DoesNotReturnIf(false)] bool condition, string message)
     {
         if (!condition)
         {

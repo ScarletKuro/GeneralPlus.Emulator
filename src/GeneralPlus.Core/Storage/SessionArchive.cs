@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Managed adaptation of src/session.hpp. Explicit widths and little-endian storage.
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+
 namespace GeneralPlus.Core.Storage;
 
 internal sealed class SessionArchive : IDisposable
@@ -9,7 +12,20 @@ internal sealed class SessionArchive : IDisposable
     private readonly BinaryWriter? _writer;
 
     public bool Finished => _stream.Position == _stream.Length;
-    public bool Reading => _reader is not null;
+    [MemberNotNullWhen(true, nameof(_reader))]
+    [MemberNotNullWhen(false, nameof(_writer))]
+    public bool Reading
+    {
+        get
+        {
+            if (_reader is not null)
+            {
+                return true;
+            }
+            Debug.Assert(_writer is not null);
+            return false;
+        }
+    }
 
     public SessionArchive()
     {
@@ -30,21 +46,21 @@ internal sealed class SessionArchive : IDisposable
 
     public byte U8(byte value)
     {
-        if (_reader is not null)
+        if (Reading)
         {
             return _reader.ReadByte();
         }
-        _writer!.Write(value);
+        _writer.Write(value);
         return value;
     }
 
     public ushort U16(ushort value)
     {
-        if (_reader is not null)
+        if (Reading)
         {
             return _reader.ReadUInt16();
         }
-        _writer!.Write(value);
+        _writer.Write(value);
         return value;
     }
 
@@ -55,11 +71,11 @@ internal sealed class SessionArchive : IDisposable
 
     public uint U32(uint value)
     {
-        if (_reader is not null)
+        if (Reading)
         {
             return _reader.ReadUInt32();
         }
-        _writer!.Write(value);
+        _writer.Write(value);
         return value;
     }
 
@@ -70,11 +86,11 @@ internal sealed class SessionArchive : IDisposable
 
     public ulong U64(ulong value)
     {
-        if (_reader is not null)
+        if (Reading)
         {
             return _reader.ReadUInt64();
         }
-        _writer!.Write(value);
+        _writer.Write(value);
         return value;
     }
 

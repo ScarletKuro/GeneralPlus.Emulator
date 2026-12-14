@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace GeneralPlus.Desktop.Tests;
@@ -64,7 +65,7 @@ internal static class EmulationLoopTests
         Console.WriteLine("PASS: actual emulation speed and pause measurement checks.");
     }
 
-    private static void Expect(bool condition, string message)
+    private static void Expect([DoesNotReturnIf(false)] bool condition, string message)
     {
         if (!condition)
         {

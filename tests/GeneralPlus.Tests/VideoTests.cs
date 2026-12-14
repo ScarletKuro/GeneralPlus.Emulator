@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Core.Audio;
 using GeneralPlus.Core.Video;
@@ -185,7 +186,7 @@ static partial class VideoTests
         return machine;
     }
 
-    private static void Expect(bool condition, string message)
+    private static void Expect([DoesNotReturnIf(false)] bool condition, string message)
     {
         _checks++;
         if (!condition)

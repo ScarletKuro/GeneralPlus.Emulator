@@ -17,7 +17,8 @@ public sealed class DeviceInputTests
         inputs.Apply(new InputCommand("touch.region", 2));
         inputs.Apply(new InputCommand("touch.region", 0));
         Assert.Equal(1 << 10, machine.CapacitiveTouchMask);
-        inputs.Touch!.Sample(machine, machine.Cycles + Gpl951xx.FrameCycles * 6);
+        Assert.NotNull(inputs.Touch);
+        inputs.Touch.Sample(machine, machine.Cycles + Gpl951xx.FrameCycles * 6);
         Assert.Equal(1 << 9, machine.CapacitiveTouchMask);
         inputs.Touch.Sample(machine, machine.Cycles + Gpl951xx.FrameCycles * 12);
         Assert.Equal(0, machine.CapacitiveTouchMask);
@@ -123,14 +124,16 @@ public sealed class DeviceInputTests
         fast.SetRotarySpeed(120);
         slow.TurnRotary(12);
         fast.TurnRotary(12);
+        Assert.NotNull(slow.Rotary);
+        Assert.NotNull(fast.Rotary);
         for (int step = 0; step <= 30; step++)
         {
             ulong cycles = (ulong)step * Gpl951xx.TimebaseHz / 120;
-            slow.Rotary!.Sample(slowMachine, cycles);
-            fast.Rotary!.Sample(fastMachine, cycles);
+            slow.Rotary.Sample(slowMachine, cycles);
+            fast.Rotary.Sample(fastMachine, cycles);
         }
-        Assert.InRange(slow.Rotary!.Position, 3, 4);
-        Assert.Equal(12, fast.Rotary!.Position);
+        Assert.InRange(slow.Rotary.Position, 3, 4);
+        Assert.Equal(12, fast.Rotary.Position);
         for (int step = 31; step <= 240; step++)
         {
             ulong cycles = (ulong)step * Gpl951xx.TimebaseHz / 120;
@@ -155,7 +158,8 @@ public sealed class DeviceInputTests
         inputs.SetRotarySpeed(120);
         inputs.TurnRotary(4);
         inputs.TurnRotary(-4);
-        inputs.Rotary!.Sample(machine, 0);
+        Assert.NotNull(inputs.Rotary);
+        inputs.Rotary.Sample(machine, 0);
         Assert.Equal(1, inputs.Rotary.Position);
         for (int step = 1; step <= 8; step++)
         {
@@ -200,7 +204,7 @@ public sealed class DeviceInputTests
     public void EveryConfiguredDeviceSupportsItsDeclaredSemanticActions()
     {
         foreach (HandheldControls controls in DeviceProfileCatalog.LoadDirectory(
-            System.IO.Path.Combine(AppContext.BaseDirectory, "profiles")).Profiles)
+            Path.Combine(AppContext.BaseDirectory, "profiles")).Profiles)
         {
             var machine = TestMachine.Create(controls.Id);
             var inputs = new DeviceInputs(machine, controls);
@@ -344,9 +348,10 @@ public sealed class DeviceInputTests
         inputs.SetTouchRegion(4);
         inputs.SetTouchRegion(0);
         var seen = new List<int> { machine.CapacitiveTouchMask };
+        Assert.NotNull(inputs.Touch);
         for (ulong step = 1; step <= 3; step++)
         {
-            inputs.Touch!.Sample(machine, start + TouchInput.Dwell * step);
+            inputs.Touch.Sample(machine, start + TouchInput.Dwell * step);
             seen.Add(machine.CapacitiveTouchMask);
         }
 

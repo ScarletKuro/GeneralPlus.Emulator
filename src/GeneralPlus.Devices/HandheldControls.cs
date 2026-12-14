@@ -104,9 +104,9 @@ public sealed class HandheldControls
             SetDirection(machine, button - 4, down);
             return;
         }
-        if (HasFinger && button == 3)
+        if (Definition.Finger is { } finger && button == 3)
         {
-            Apply(machine, Definition.Finger!.Contact, down);
+            Apply(machine, finger.Contact, down);
             return;
         }
         if (button >= 0 && button < _buttonIds.Length)

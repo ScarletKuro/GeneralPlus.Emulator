@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Managed adaptation of Machine::session_state/save_session/restore_session in src/machine.cpp.
 using System.Buffers.Binary;
+using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Core.Audio;
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.Storage;
@@ -78,7 +79,7 @@ public sealed partial class Gpl951xx
     /// <param name="file">The checkpoint file, header included.</param>
     /// <param name="error">Why the checkpoint was rejected, or null on success.</param>
     /// <returns>True when the checkpoint was restored.</returns>
-    public bool TryRestoreCheckpoint(ReadOnlySpan<byte> file, out string? error)
+    public bool TryRestoreCheckpoint(ReadOnlySpan<byte> file, [NotNullWhen(false)] out string? error)
     {
         SynchronizePeripherals();
         try
@@ -96,7 +97,7 @@ public sealed partial class Gpl951xx
         }
     }
 
-    private bool RestoreCheckpoint(ReadOnlySpan<byte> file, out string? error)
+    private bool RestoreCheckpoint(ReadOnlySpan<byte> file, [NotNullWhen(false)] out string? error)
     {
         using var backupArchive = new SessionArchive();
         uint backupVersion = CheckpointVersion;

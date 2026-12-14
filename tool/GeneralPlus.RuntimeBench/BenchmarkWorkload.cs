@@ -52,7 +52,7 @@ internal sealed class BenchmarkWorkload
         Assembly assembly = typeof(BenchmarkWorkload).Assembly;
         var profiles = assembly.GetManifestResourceNames()
             .Where(name => name.StartsWith("profile:", StringComparison.Ordinal))
-            .Select(name => (name["profile:".Length..], Encoding.UTF8.GetString(Resource(assembly, name)!)))
+            .Select(name => (name["profile:".Length..], Encoding.UTF8.GetString(Resource(assembly, name))))
             .ToList();
         HandheldControls controls = DeviceProfileCatalog.Load(profiles).Resolve(game, "auto");
         return new BenchmarkWorkload(game, save, script, controls);
@@ -132,13 +132,10 @@ internal sealed class BenchmarkWorkload
         return session.Machine;
     }
 
-    private static byte[]? Resource(Assembly assembly, string name)
+    private static byte[] Resource(Assembly assembly, string name)
     {
-        using Stream? stream = assembly.GetManifestResourceStream(name);
-        if (stream is null)
-        {
-            return null;
-        }
+        using Stream stream = assembly.GetManifestResourceStream(name)
+            ?? throw new InvalidDataException($"Embedded profile '{name}' is missing.");
         using var memory = new MemoryStream();
         stream.CopyTo(memory);
         return memory.ToArray();

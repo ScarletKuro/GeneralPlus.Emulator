@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
 using GeneralPlus.Core.Cpu.Compilation;
+using GeneralPlus.Core.Hardware;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Web.Interop;
@@ -93,7 +94,7 @@ internal sealed partial class WorkerEmulator
             BrowserSession session = await BrowserSession.OpenAsync(rom, _catalog);
             string? card = await _cards.ReconnectAsync(session.Machine);
             Start(session, rom);
-            return WithCard(StartStatus(), card);
+            return WithCard(StartStatus(session), card);
         }
         finally
         {
@@ -124,7 +125,7 @@ internal sealed partial class WorkerEmulator
             BrowserSession session = await BrowserSession.OpenAsync(_rom, _catalog, container);
             string? card = await _cards.ReconnectAsync(session.Machine);
             Start(session, _rom);
-            return WithCard($"Imported the save. {StartStatus()}", card);
+            return WithCard($"Imported the save. {StartStatus(session)}", card);
         }
         finally
         {
@@ -168,7 +169,7 @@ internal sealed partial class WorkerEmulator
         _pacer.Reset();
         _speedStarted = double.NaN;
         _lastFrameAt = double.NaN;
-        Present();
+        Present(session.Machine);
     }
 
     private static string WithCard(string status, string? card)
@@ -176,14 +177,14 @@ internal sealed partial class WorkerEmulator
         return card is null ? status : $"{status} {card}";
     }
 
-    private string StartStatus()
+    private static string StartStatus(BrowserSession session)
     {
-        if (!_session!.Resumed)
+        if (!session.Resumed)
         {
             return "Started.";
         }
-        return _session.AdvancedSeconds > 0
-            ? $"Resumed; the clock advanced {TimeSpan.FromSeconds(_session.AdvancedSeconds):g} for time away."
+        return session.AdvancedSeconds > 0
+            ? $"Resumed; the clock advanced {TimeSpan.FromSeconds(session.AdvancedSeconds):g} for time away."
             : "Resumed.";
     }
 
@@ -292,11 +293,11 @@ internal sealed partial class WorkerEmulator
             }
             _lastFrameAt = now;
             long started = Stopwatch.GetTimestamp();
-            ApplyInputs();
+            ApplyInputs(_session.Inputs);
             _session.Machine.RunFrame();
             _inputs.FrameRan();
-            QueueAudio();
-            Present();
+            QueueAudio(_session.Machine);
+            Present(_session.Machine);
             RecordFrameTime(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         }
         catch (Exception exception)
@@ -316,7 +317,7 @@ internal sealed partial class WorkerEmulator
     }
 
     /// <summary>Set the buttons whose state changed since the last frame.</summary>
-    private void ApplyInputs()
+    private void ApplyInputs(DeviceInputs inputs)
     {
         uint state = _inputs.FrameState;
         uint changed = state ^ _appliedInputs;
@@ -324,7 +325,7 @@ internal sealed partial class WorkerEmulator
         {
             if ((changed & 1) != 0)
             {
-                _session!.Inputs.SetSlot(input, (state & (1u << input)) != 0);
+                inputs.SetSlot(input, (state & (1u << input)) != 0);
             }
         }
         _appliedInputs = state;
@@ -376,9 +377,9 @@ internal sealed partial class WorkerEmulator
     /// mono (AudioOutput.CenterMono); the browser plays it in both ears.
     /// </summary>
     /// <remarks>Boards often drive one channel only, which would play in one ear.</remarks>
-    private void QueueAudio()
+    private void QueueAudio(Gpl951xx machine)
     {
-        ReadOnlySpan<short> stereo = CollectionsMarshal.AsSpan(_session!.Machine.Audio);
+        ReadOnlySpan<short> stereo = CollectionsMarshal.AsSpan(machine.Audio);
         int frames = stereo.Length / 2;
         if (_muted || frames == 0)
         {
@@ -397,9 +398,8 @@ internal sealed partial class WorkerEmulator
     }
 
     /// <summary>Convert the machine's ARGB pixels to the canvas's RGBA bytes and draw them.</summary>
-    private void Present()
+    private void Present(Gpl951xx machine)
     {
-        var machine = _session!.Machine;
         uint[] pixels = machine.Pixels;
         int count = machine.PixelWidth * machine.PixelHeight;
         if (_rgba.Length != count)

@@ -8,7 +8,7 @@ internal sealed partial class EmulatorWindow
 {
     private readonly DeviceProfileCatalog _profiles;
     private readonly KeyboardBindings _bindings;
-    private HandheldControls _controls = null!;
+    private HandheldControls _controls;
     private readonly List<GameButton> _gameButtons = [];
     private readonly Dictionary<string, ToolStripMenuItem> _controlsItems = new();
     private readonly Label? _controlHelp;
@@ -212,10 +212,10 @@ internal sealed partial class EmulatorWindow
                     + $"Left: {_bindings.Describe("direction.left")} · Right: {_bindings.Describe("direction.right")}\n"
                     + $"Up: {_bindings.Describe("direction.up")} · Down: {_bindings.Describe("direction.down")}";
             }
-            if (_controls.HasLever)
+            if (_controls.Definition.Lever is { } lever)
             {
                 _fingerHelp.Text = "Drag the lever left or right and hold.\nRelease to return to neutral.\n"
-                    + $"← {_controls.Definition.Lever!.LeftLabel} · → {_controls.Definition.Lever.RightLabel}";
+                    + $"← {lever.LeftLabel} · → {lever.RightLabel}";
             }
             else if (_controls.HasMotion)
             {

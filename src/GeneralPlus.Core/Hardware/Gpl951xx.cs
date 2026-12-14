@@ -169,7 +169,7 @@ public sealed partial class Gpl951xx
         // RAM and the XIP flash image have no access side effects; the CPU reads
         // them directly. Flash is mapped as the exact array the bus reads.
         if (!MemoryMarshal.TryGetArray(Bus.Flash.Data, out ArraySegment<byte> flash)
-            || flash.Offset != 0 || flash.Count != flash.Array!.Length)
+            || flash.Array is null || flash.Offset != 0 || flash.Count != flash.Array.Length)
         {
             throw new InvalidOperationException("The SPI flash image must be backed by a whole array.");
         }

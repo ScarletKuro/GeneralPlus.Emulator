@@ -31,7 +31,7 @@ internal sealed partial class EmulatorWindow
             nextLock?.Dispose();
         }
         EnsureAudio();
-        ShowRestoreWarning(_session!);
+        ShowRestoreWarning(_session);
         if (cardMessage is not null)
         {
             MessageBox.Show(this, cardMessage, "Card", MessageBoxButtons.OK, MessageBoxIcon.Information);

@@ -126,12 +126,12 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
         {
             DebugStop stop = RunCore(maximumSteps - steps, stopAtBreakpoints: true, ulong.MaxValue);
             steps += stop.Steps;
-            if (stop.Reason != "watchpoint")
+            if (stop.Reason != "watchpoint" || stop.Access is not { } access)
             {
                 reason = stop.Reason;
                 break;
             }
-            hits.Add(new DebugHit(stop.Frame, stop.Access!, stop.CallStack));
+            hits.Add(new DebugHit(stop.Frame, access, stop.CallStack));
         }
         return new DebugHits(hits.Count == count ? "count" : reason, steps, hits.ToArray());
     }
