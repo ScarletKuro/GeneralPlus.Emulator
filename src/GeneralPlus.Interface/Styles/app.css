@@ -86,6 +86,28 @@
         color: var(--muted);
     }
 
+    .profile-trigger {
+        @apply relative flex max-w-full cursor-pointer items-center gap-2 rounded-lg text-left;
+        font: inherit;
+        color: inherit;
+    }
+
+    /* Enlarge the subtitle's touch target without separating the two brand lines. */
+    .profile-trigger::after { content: ""; position: absolute; inset: -14px -6px; }
+
+    .profile-trigger > span { @apply truncate; }
+    .profile-trigger .icon { @apply h-3.5 w-3.5; }
+    .profile-trigger:hover { color: var(--accent); }
+    .game-name:has(.profile-trigger) { overflow: visible; }
+
+    .profile-setting {
+        @apply flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2 text-left text-xs;
+    }
+
+    .profile-setting:hover { background: rgb(255 255 255 / 6%); }
+    .profile-setting strong, .profile-option strong { @apply block font-semibold; }
+    .profile-setting small, .profile-option small { @apply mt-1 block text-xs leading-relaxed; color: var(--muted); }
+
     .toolbar-actions {
         @apply flex shrink-0 items-center gap-2;
     }
@@ -214,7 +236,7 @@
         color: var(--muted);
     }
 
-    .restart-dialog {
+    .restart-dialog, .profile-dialog {
         @apply m-auto w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border p-6;
         max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
         border-color: rgb(255 255 255 / 12%);
@@ -223,11 +245,11 @@
         box-shadow: 0 20px 70px rgb(0 0 0 / 45%);
     }
 
-    .restart-dialog::backdrop {
+    .restart-dialog::backdrop, .profile-dialog::backdrop {
         background: rgb(0 0 0 / 65%);
     }
 
-    .restart-dialog h2 {
+    .restart-dialog h2, .profile-dialog h2 {
         @apply text-lg font-semibold;
     }
 
@@ -239,6 +261,21 @@
     .dialog-actions {
         @apply mt-6 flex flex-wrap justify-end gap-3;
     }
+
+    .profile-dialog { @apply overflow-hidden p-0; }
+    .profile-dialog form { @apply flex min-h-0 flex-col; max-height: inherit; }
+    .profile-dialog-heading { @apply shrink-0 px-6 pt-5 pb-4; }
+    .profile-dialog-heading p { @apply mt-2 text-xs leading-relaxed; color: var(--muted); }
+    .profile-list { @apply min-h-0 flex-auto overflow-y-auto border-y p-2; border-color: var(--edge); overscroll-behavior: contain; }
+    .profile-list fieldset { @apply min-w-0; }
+    .profile-option { @apply flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-4 py-3 text-sm; }
+    .profile-option:hover { background: rgb(255 255 255 / 6%); }
+    .profile-option:has(input:checked) { background: rgb(167 195 255 / 12%); }
+    .profile-option input { @apply h-4 w-4 shrink-0; accent-color: var(--accent); }
+    .profile-dialog-footer { @apply shrink-0 px-6 pt-3 pb-5; }
+    .profile-change-hint { @apply text-xs leading-relaxed; color: var(--muted); }
+    .profile-dialog-footer .dialog-actions { @apply mt-4; }
+    .profile-error { @apply mt-2 text-xs leading-relaxed; color: #ffb4bc; }
 
     .game-help {
         @apply mb-2 text-xs leading-relaxed;

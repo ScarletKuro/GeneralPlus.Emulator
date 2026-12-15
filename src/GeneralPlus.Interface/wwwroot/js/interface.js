@@ -105,15 +105,38 @@ export function setJoystickRepeat(enabled) {
 // Native modal semantics provide focus containment, an inert game and Escape
 // cancellation in the browser and Android WebView, including fullscreen.
 export function confirmColdBoot() {
+    return showDialog('cold-boot-dialog', '.options-menu:not(.card-menu) > summary')
+        .then(result => result === 'restart');
+}
+
+export function closeDialog(id) {
+    document.getElementById(id)?.close('apply');
+}
+
+export function showDialog(id, returnFocus, selection) {
     releaseHeldInputs();
     document.querySelectorAll('.options-menu[open]').forEach(menu => menu.open = false);
-    const dialog = document.getElementById('cold-boot-dialog');
+    const dialog = document.getElementById(id);
     dialog.returnValue = 'cancel';
-    const buttons = [...dialog.querySelectorAll('button')];
+    // The opening event's render batch may follow this interop call. Use its
+    // selection now so focus starts on the current profile on every opening.
+    if (selection !== undefined) {
+        dialog.querySelectorAll('input[type=radio]').forEach(input => input.checked = input.value === selection);
+    }
+    const preventBusyCancel = event => {
+        if (dialog.getAttribute('aria-busy') === 'true') event.preventDefault();
+    };
     const containFocus = event => {
         if (event.key !== 'Tab') return;
-        const first = buttons[0];
-        const last = buttons[buttons.length - 1];
+        const focusable = [...dialog.querySelectorAll('button, input')]
+            .filter(element => !element.matches(':disabled')
+                && (element.type !== 'radio' || element.checked));
+        if (focusable.length === 0) {
+            event.preventDefault();
+            return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
         if (event.shiftKey && document.activeElement === first) {
             event.preventDefault();
             last.focus();
@@ -124,12 +147,18 @@ export function confirmColdBoot() {
     };
     return new Promise(resolve => {
         dialog.addEventListener('keydown', containFocus);
+        dialog.addEventListener('cancel', preventBusyCancel);
         dialog.addEventListener('close', () => {
             dialog.removeEventListener('keydown', containFocus);
-            document.querySelector('.options-menu:not(.card-menu) > summary')?.focus();
-            resolve(dialog.returnValue === 'restart');
+            dialog.removeEventListener('cancel', preventBusyCancel);
+            document.querySelector(returnFocus)?.focus();
+            resolve(dialog.returnValue);
         }, { once: true });
         dialog.showModal();
+        // The current selection can be well down a long profile list.
+        const selected = dialog.querySelector('input:checked');
+        selected?.focus({ preventScroll: true });
+        selected?.scrollIntoView({ block: 'nearest' });
     });
 }
 

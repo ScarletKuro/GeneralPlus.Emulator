@@ -274,6 +274,86 @@ public sealed class EmulatorAppTests : IDisposable
         Assert.Equal([true, false], _host.Paused);
     }
 
+    [Fact]
+    public void HeaderAndOptionsOpenTheSamePickerWithoutChangingTheProfile()
+    {
+        var dialog = _script.Setup<string>("showDialog", "profile-dialog", ".profile-trigger", "auto");
+        IRenderedComponent<EmulatorApp> app = Started();
+        Assert.Empty(app.FindAll(".profile-trigger"));
+        Open(app, [1, 2, 3, 4]);
+        app.WaitForAssertion(() => Assert.Single(app.FindAll(".profile-trigger")));
+        Assert.Contains("No matching profile", app.Find(".profile-trigger").TextContent);
+        Assert.Single(app.FindAll(".options-panel .profile-setting"));
+
+        app.Find(".profile-trigger").Click();
+
+        Assert.Equal([true], _host.Paused);
+        Assert.Equal("auto", app.Find(".profile-list input").GetAttribute("value"));
+        Assert.Empty(_host.SelectedProfiles);
+        dialog.SetResult("cancel");
+        app.WaitForAssertion(() => Assert.Equal([true, false], _host.Paused));
+        Assert.Empty(_host.SelectedProfiles);
+    }
+
+    [Fact]
+    public void SelectingARadioDoesNothingUntilApplyAndRemembersOnlyThisRom()
+    {
+        byte[] rom = [1, 2, 3, 4];
+        string setting = "profile:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(rom));
+        var dialog = _script.Setup<string>("showDialog", "profile-dialog", ".profile-trigger", "auto");
+        IRenderedComponent<EmulatorApp> app = Started();
+        Open(app, rom);
+        app.WaitForAssertion(() => Assert.Single(app.FindAll(".profile-trigger")));
+        app.Find(".profile-trigger").Click();
+        var profile = Profiles.Catalog().Profiles.First(item => item.Id != Profiles.Catalog().Fallback.Id && item.CardSlot is null);
+
+        app.Find($".profile-list input[value='{profile.Id}']").Change(true);
+
+        Assert.Empty(_host.SelectedProfiles);
+        Assert.Contains("restarts the device", app.Find(".profile-change-hint").TextContent);
+        app.Find("#profile-dialog button[type=button]").Click();
+        app.WaitForAssertion(() => Assert.Equal([profile.Id], _host.SelectedProfiles));
+        Assert.Contains(_script.Invocations["storeSetting"], invocation => invocation.Arguments.SequenceEqual(new object[] { setting, profile.Id }));
+        Assert.Contains(profile.Name, app.Find(".profile-trigger").TextContent);
+        dialog.SetResult("apply");
+        app.WaitForAssertion(() => Assert.Equal([true, false], _host.Paused));
+    }
+
+    [Fact]
+    public void ProfileFailureStaysInTheDialogAndDoesNotSaveThePreference()
+    {
+        _host.ProfileFailure = "Storage full";
+        var dialog = _script.Setup<string>("showDialog", "profile-dialog", ".profile-trigger", "auto");
+        IRenderedComponent<EmulatorApp> app = Started();
+        Open(app, [1, 2, 3, 4]);
+        app.WaitForAssertion(() => Assert.Single(app.FindAll(".profile-trigger")));
+        app.Find(".profile-trigger").Click();
+        var profile = Profiles.Catalog().Profiles.First(item => item.Id != Profiles.Catalog().Fallback.Id);
+        app.Find($".profile-list input[value='{profile.Id}']").Change(true);
+
+        app.Find("#profile-dialog button[type=button]").Click();
+
+        app.WaitForAssertion(() => Assert.Contains("Storage full", app.Find(".profile-error").TextContent));
+        Assert.Equal([true], _host.Paused);
+        Assert.DoesNotContain(_script.Invocations, invocation => invocation.Identifier == "closeDialog");
+        dialog.SetResult("cancel");
+    }
+
+    [Fact]
+    public void SavedProfilesAreLoadedPerRom()
+    {
+        byte[] rom = [1, 2, 3, 4];
+        string setting = "profile:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(rom));
+        var profile = Profiles.Catalog().Profiles.First(item => item.Id != Profiles.Catalog().Fallback.Id);
+        _script.Setup<string?>("loadSetting", setting).SetResult(profile.Id);
+        IRenderedComponent<EmulatorApp> app = Started();
+
+        Open(app, rom);
+        app.WaitForAssertion(() => Assert.Equal(profile.Id, _host.OpenedProfile));
+        Open(app, [5, 6, 7]);
+        app.WaitForAssertion(() => Assert.Equal("auto", _host.OpenedProfile));
+    }
+
     public void Dispose()
     {
         _context.Dispose();

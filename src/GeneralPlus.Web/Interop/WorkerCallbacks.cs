@@ -34,9 +34,15 @@ internal static partial class WorkerCallbacks
 
     /// <summary>Open a ROM image; returns the status line, or rejects with the reason it could not open.</summary>
     [JSExport]
-    public static Task<string> Open(byte[] rom)
+    public static Task<string> Open(byte[] rom, string profile)
     {
-        return Emulator.OpenAsync(rom);
+        return Emulator.OpenAsync(rom, profile);
+    }
+
+    [JSExport]
+    public static Task<string> SelectProfile(string profile)
+    {
+        return Emulator.SelectProfileAsync(profile);
     }
 
     /// <summary>Continue the open game from a save container; returns the status line, or rejects with the reason.</summary>

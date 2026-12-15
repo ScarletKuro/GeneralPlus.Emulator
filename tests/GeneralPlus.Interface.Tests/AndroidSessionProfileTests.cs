@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using GeneralPlus.Core.Hardware;
+using GeneralPlus.Devices.Profiles;
+using GeneralPlus.Mobile.Emulation;
+using Xunit;
+
+namespace GeneralPlus.Interface.Tests;
+
+public sealed class AndroidSessionProfileTests
+{
+    [Fact]
+    public void ProfileChangesRestartHardwareKeepFlashAndSurviveSaveImportAndReopen()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "profile-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var rom = new byte[0x100000];
+            Array.Fill(rom, byte.MaxValue);
+            "GP-SPIF-HEADER--0123456789abcdef"u8.CopyTo(rom);
+            BinaryPrimitives.WriteUInt32LittleEndian(rom.AsSpan(0x7c), 0x9040);
+            BinaryPrimitives.WriteUInt16LittleEndian(rom.AsSpan(0x80), 0xee41);
+            DeviceProfileCatalog catalog = DeviceProfileCatalog.Load([
+                ("default.json", """
+                {"id":"square","name":"Square board","isDefault":true,
+                 "buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]},
+                 "display":{"width":128,"height":128}}
+                """),
+                ("wide.json", """
+                {"id":"wide","name":"Wide board",
+                 "buttons":{"A":[{"port":"B","bit":1,"activeLow":true}]},
+                 "display":{"width":160,"height":128}}
+                """)]);
+            AndroidSession session = AndroidSession.Open(directory, rom, catalog, "auto");
+            session.Machine.RunFrame();
+            session.Machine.Bus.Memory[0x50] = 0x1234;
+            SpiFlash flash = session.Machine.Bus.Flash;
+            flash.Begin(6);
+            flash.Begin(2);
+            flash.Transfer(1);
+            flash.Transfer(0);
+            flash.Transfer(0);
+            flash.Transfer(0x5a);
+            flash.Begin(0);
+            session.Inputs.SetButton(0, true);
+
+            session.SelectProfile(catalog.Resolve(rom, "wide"));
+
+            Assert.Equal(0ul, session.Machine.Frames);
+            Assert.Equal((ushort)0, session.Machine.Bus.Memory[0x50]);
+            Assert.Equal(160, session.Machine.PixelWidth);
+            Assert.Equal(0x5a, flash.Data.Span[0x10000]);
+            Assert.NotEqual(0, session.Machine.Buttons[1] & 2);
+            session.Machine.RunFrame();
+            byte[] save = session.Save();
+
+            AndroidSession reopened = AndroidSession.Open(directory, rom, catalog, "wide");
+            Assert.Equal("wide", reopened.Controls.Id);
+            Assert.True(reopened.Resumed);
+            Assert.Equal(1ul, reopened.Machine.Frames);
+            Assert.Equal(0x5a, reopened.Machine.Bus.Flash.Data.Span[0x10000]);
+            AndroidSession imported = AndroidSession.Open(directory, rom, catalog, "wide", save);
+            Assert.Equal("wide", imported.Controls.Id);
+            Assert.True(imported.Resumed);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+}

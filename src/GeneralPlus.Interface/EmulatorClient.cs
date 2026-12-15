@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
+using System.Security.Cryptography;
 
 namespace GeneralPlus.Interface;
 
@@ -13,6 +14,7 @@ public sealed class EmulatorClient : IEmulatorEvents
     private const int InputCount = 10;
     private readonly IEmulatorHost _host;
     private readonly int[] _inputSources = new int[InputCount];
+    private DeviceProfileCatalog? _catalog;
 
     /// <summary>A client sending commands to <paramref name="host"/>.</summary>
     public EmulatorClient(IEmulatorHost host)
@@ -25,6 +27,15 @@ public sealed class EmulatorClient : IEmulatorEvents
 
     /// <summary>The open game's controls, resolved here as in the host; null before a game opens.</summary>
     public HandheldControls? Controls { get; private set; }
+
+    /// <summary>The selected profile ID, or auto for fingerprint detection.</summary>
+    public string ProfileSelection { get; private set; } = "auto";
+
+    /// <summary>The automatic result for this ROM, including the fallback when unmatched.</summary>
+    public HandheldControls? AutomaticControls { get; private set; }
+
+    /// <summary>Whether automatic selection found a matching ROM fingerprint.</summary>
+    public bool AutomaticProfileMatched { get; private set; }
 
     /// <summary>Locally imported cards and the inserted image, for devices with a slot.</summary>
     public CardSlotState Cards { get; private set; } = new([], null, null);
@@ -80,18 +91,58 @@ public sealed class EmulatorClient : IEmulatorEvents
     public string? Status { get; private set; }
 
     /// <summary>Opens a game; its controls come from <paramref name="catalog"/>, as the host resolves them.</summary>
-    public async Task OpenAsync(byte[] rom, DeviceProfileCatalog catalog)
+    public async Task OpenAsync(byte[] rom, DeviceProfileCatalog catalog, string profile = "auto")
     {
+        HandheldControls controls = catalog.Resolve(rom, profile);
         // Sensors stay off until the player turns them on: carrying or holding the
         // device would otherwise count as movement, and they cost battery.
         DeviceMotion = await _host.SetDeviceMotionEnabledAsync(false);
         ReleaseInputs();
         Error = null;
-        string status = await _host.OpenGameAsync(rom);
-        Controls = catalog.Resolve(rom, "auto");
+        string status = await _host.OpenGameAsync(rom, profile);
+        _catalog = catalog;
+        ProfileSelection = profile.Equals("auto", StringComparison.OrdinalIgnoreCase) ? "auto" : controls.Id;
+        AutomaticControls = catalog.Resolve(rom, "auto");
+        AutomaticProfileMatched = AutomaticControls.Definition.RomSha1.Contains(
+            Convert.ToHexString(SHA1.HashData(rom)), StringComparer.OrdinalIgnoreCase);
+        Controls = controls;
         Cards = Controls.CardSlot is null ? new([], null, null)
             : await _host.CardAsync(new CardCommand(CardOperation.List));
         Stats = default;
+        Status = status;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Changes the open device; the host retains flash progress and restarts it.</summary>
+    public async Task SelectProfileAsync(string profile)
+    {
+        if (_catalog is null || AutomaticControls is null)
+        {
+            throw new EmulatorHostException("Open a ROM before choosing a device profile.");
+        }
+        HandheldControls controls = profile == "auto" ? AutomaticControls
+            : _catalog.Profiles.FirstOrDefault(item => item.Id == profile)
+                ?? throw new EmulatorHostException("That device profile is unavailable.");
+        if (profile == ProfileSelection)
+        {
+            return;
+        }
+        ReleaseInputs();
+        bool restarted = controls.Id != Controls?.Id;
+        string status = await _host.SelectProfileAsync(profile);
+        if (restarted)
+        {
+            DeviceMotion = await _host.SetDeviceMotionEnabledAsync(false);
+        }
+        Controls = controls;
+        ProfileSelection = profile;
+        Cards = controls.CardSlot is null ? new([], null, null)
+            : await _host.CardAsync(new CardCommand(CardOperation.List));
+        if (restarted)
+        {
+            Error = null;
+            Stats = default;
+        }
         Status = status;
         Changed?.Invoke();
     }

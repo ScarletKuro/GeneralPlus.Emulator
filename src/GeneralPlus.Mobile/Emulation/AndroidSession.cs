@@ -31,7 +31,7 @@ internal sealed class AndroidSession
 
     public Gpl951xx Machine => Session.Machine;
 
-    public HandheldControls Controls { get; }
+    public HandheldControls Controls { get; private set; }
 
     public DeviceInputs Inputs { get; private set; }
 
@@ -44,7 +44,7 @@ internal sealed class AndroidSession
     public double LastSaveMilliseconds { get; private set; }
 
     /// <summary>Opens a game, continuing its stored save or <paramref name="importedSave"/>, which then replaces it.</summary>
-    public static AndroidSession Open(string saveDirectory, byte[] rom, DeviceProfileCatalog catalog, byte[]? importedSave = null)
+    public static AndroidSession Open(string saveDirectory, byte[] rom, DeviceProfileCatalog catalog, string profile, byte[]? importedSave = null)
     {
         string path = Path.Combine(saveDirectory, Convert.ToHexString(SHA256.HashData(rom)) + ".sav");
         byte[]? save = importedSave ?? (File.Exists(path) ? File.ReadAllBytes(path) : null);
@@ -53,7 +53,17 @@ internal sealed class AndroidSession
         {
             Store(path, importedSave);
         }
-        return new AndroidSession(path, session, catalog.Resolve(rom, "auto"), rom);
+        return new AndroidSession(path, session, catalog.Resolve(rom, profile), rom);
+    }
+
+    /// <summary>Restart with new wiring, retaining the current flash and RTC.</summary>
+    public void SelectProfile(HandheldControls controls)
+    {
+        Inputs.Release();
+        Machine.Reset();
+        Controls = controls;
+        Controls.ConfigureHardware(Machine);
+        Inputs = new DeviceInputs(Machine, Controls);
     }
 
     /// <summary>Saves the session and returns the save container.</summary>

@@ -80,9 +80,26 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
         return Task.FromResult(new HostStart(Profiles.Catalog(), CompiledCodeAvailable));
     }
 
-    public Task<string> OpenGameAsync(byte[] rom)
+    public string OpenedProfile { get; private set; } = "auto";
+
+    public List<string> SelectedProfiles { get; } = [];
+
+    public string? ProfileFailure { get; set; }
+
+    public Task<string> SelectProfileAsync(string profile)
+    {
+        if (ProfileFailure is not null)
+        {
+            throw new EmulatorHostException(ProfileFailure);
+        }
+        SelectedProfiles.Add(profile);
+        return Task.FromResult("Device profile changed.");
+    }
+
+    public Task<string> OpenGameAsync(byte[] rom, string profile)
     {
         OpenedRom = rom;
+        OpenedProfile = profile;
         return OpenFailure is null ? Task.FromResult(OpenStatus) : throw new EmulatorHostException(OpenFailure);
     }
 

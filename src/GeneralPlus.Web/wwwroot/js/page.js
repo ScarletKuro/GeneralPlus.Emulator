@@ -108,12 +108,12 @@ function resumeAudio() {
 }
 
 // Ask the worker for something it answers, with the bytes moved to it.
-function request(method, bytes) {
+function request(method, bytes, profile) {
     return new Promise((resolve, reject) => {
         const id = ++lastRequest;
         pendingRequests.set(id, { resolve, reject });
         const data = bytes === undefined ? undefined : new Uint8Array(bytes);
-        worker.postMessage({ type: 'request', id, method, data }, data === undefined ? [] : [data.buffer]);
+        worker.postMessage({ type: 'request', id, method, data, profile }, data === undefined ? [] : [data.buffer]);
     });
 }
 
@@ -127,8 +127,12 @@ function download(bytes, fileName) {
 }
 
 // The ROM bytes; resolves with the status line once the worker has opened them.
-export function openGame(rom) {
-    return request('open', rom);
+export function openGame(rom, profile) {
+    return request('open', rom, profile);
+}
+
+export function selectProfile(profile) {
+    return request('selectProfile', undefined, profile);
 }
 
 // A save container for the open game; resolves with the status line.

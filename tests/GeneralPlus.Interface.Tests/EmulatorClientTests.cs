@@ -9,6 +9,59 @@ public sealed class EmulatorClientTests
     private readonly FakeEmulatorHost _host = new();
 
     [Fact]
+    public async Task AnExplicitProfileOpensAnUnknownRomAndCanReturnToAutomatic()
+    {
+        var catalog = Profiles.Catalog();
+        var explicitProfile = catalog.Profiles.First(profile => profile.Id != catalog.Fallback.Id && profile.CardSlot is null);
+        var client = new EmulatorClient(_host);
+        await client.OpenAsync([1, 2, 3], catalog, explicitProfile.Id);
+
+        Assert.Equal(explicitProfile.Id, _host.OpenedProfile);
+        Assert.Same(explicitProfile, client.Controls);
+        Assert.False(client.AutomaticProfileMatched);
+        Assert.Same(catalog.Fallback, client.AutomaticControls);
+        client.SetInput(0, true);
+        ((IEmulatorEvents)client).OnStopped("Fault");
+        await client.SelectProfileAsync("auto");
+
+        Assert.Equal(["auto"], _host.SelectedProfiles);
+        Assert.Equal([(0, true), (0, false)], _host.Inputs);
+        Assert.Equal("auto", client.ProfileSelection);
+        Assert.Same(catalog.Fallback, client.Controls);
+        Assert.Null(client.Error);
+    }
+
+    [Fact]
+    public async Task AFailedSelectionKeepsThePreviousProfileAndFault()
+    {
+        EmulatorClient client = await OpenedAsync();
+        var previous = client.Controls;
+        var other = Profiles.Catalog().Profiles.First(profile => profile.Id != previous!.Id);
+        _host.ProfileFailure = "Card storage unavailable";
+        ((IEmulatorEvents)client).OnStopped("Existing fault");
+
+        await Assert.ThrowsAsync<EmulatorHostException>(() => client.SelectProfileAsync(other.Id));
+
+        Assert.Same(previous, client.Controls);
+        Assert.Equal("auto", client.ProfileSelection);
+        Assert.Equal("Existing fault", client.Error);
+    }
+
+    [Fact]
+    public async Task ChangingOnlyTheSelectionPolicyKeepsAFaultAndOpeningAnotherRomStartsAutomatic()
+    {
+        EmulatorClient client = await OpenedAsync();
+        ((IEmulatorEvents)client).OnStopped("Existing fault");
+
+        await client.SelectProfileAsync(client.Controls!.Id);
+
+        Assert.Equal("Existing fault", client.Error);
+        await client.OpenAsync([4, 5, 6], Profiles.Catalog());
+        Assert.Equal("auto", client.ProfileSelection);
+        Assert.Equal("auto", _host.OpenedProfile);
+    }
+
+    [Fact]
     public void InputsBeforeAGameOpensAreIgnored()
     {
         var client = new EmulatorClient(_host);

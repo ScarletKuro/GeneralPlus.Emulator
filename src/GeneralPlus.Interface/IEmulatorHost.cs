@@ -36,7 +36,10 @@ public interface IEmulatorHost
     Task<HostStart> StartAsync(IEmulatorEvents events, bool compiledCode);
 
     /// <summary>Opens a game image, continuing its saved session; returns the status line.</summary>
-    Task<string> OpenGameAsync(byte[] rom);
+    Task<string> OpenGameAsync(byte[] rom, string profile);
+
+    /// <summary>Selects a profile for the open ROM, restarting when the device changes.</summary>
+    Task<string> SelectProfileAsync(string profile);
 
     /// <summary>Continues the open game from a save container; returns the status line.</summary>
     Task<string> ImportSaveAsync(byte[] container);

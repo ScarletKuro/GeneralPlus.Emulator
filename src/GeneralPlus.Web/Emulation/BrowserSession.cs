@@ -35,7 +35,7 @@ internal sealed class BrowserSession
 
     public Gpl951xx Machine => Session.Machine;
 
-    public HandheldControls Controls { get; }
+    public HandheldControls Controls { get; private set; }
 
     public DeviceInputs Inputs { get; private set; }
 
@@ -53,7 +53,7 @@ internal sealed class BrowserSession
     /// imported save container, which replaces the stored save once the
     /// session has loaded it: a container for another game is refused.
     /// </summary>
-    public static async Task<BrowserSession> OpenAsync(byte[] rom, DeviceProfileCatalog catalog, byte[]? importedSave = null)
+    public static async Task<BrowserSession> OpenAsync(byte[] rom, DeviceProfileCatalog catalog, string profile, byte[]? importedSave = null)
     {
         string key = "save:" + Convert.ToHexString(SHA256.HashData(rom));
         byte[]? save = importedSave ?? await LoadStoredSaveAsync(key);
@@ -62,8 +62,18 @@ internal sealed class BrowserSession
         {
             await WorkerBridge.StoreSave(key, importedSave);
         }
-        HandheldControls controls = catalog.Resolve(rom, "auto");
+        HandheldControls controls = catalog.Resolve(rom, profile);
         return new BrowserSession(key, session, controls);
+    }
+
+    /// <summary>Restart with new wiring, retaining the current flash and RTC.</summary>
+    public void SelectProfile(HandheldControls controls)
+    {
+        Inputs.Release();
+        Machine.Reset();
+        Controls = controls;
+        Controls.ConfigureHardware(Machine);
+        Inputs = new DeviceInputs(Machine, Controls);
     }
 
     /// <summary>

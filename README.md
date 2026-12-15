@@ -44,6 +44,8 @@ Serve `artifacts/web/wwwroot` with any static web server.
 
 In the browser and Android app, **Options → Your game → Restart device…** cold boots the open device. The confirmation pauses play and explains that flash progress is kept, changes not yet written by the game may be lost, and date/time setup may appear again. Cancel returns to the current session; restarting retains the previous pause and sound settings.
 
+Choose a device profile by tapping the profile name beneath **GeneralPlus**, or through **Options → Emulation → Device profile**. In fullscreen and Android, open **Show toolbar** first. The scrollable picker lists **Automatic** first, followed by device names. An unknown ROM shows **No matching profile** and uses the default device until an explicit profile is chosen. Apply remembers the choice for that ROM; changing devices restarts the firmware while keeping flash progress. Returning to Automatic or explicitly selecting the already active device keeps the current screen. Save imports and cold boots retain the selected profile.
+
 ## Controls
 
 | Input | Action |

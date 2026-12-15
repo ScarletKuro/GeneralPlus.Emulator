@@ -33,6 +33,7 @@ internal sealed partial class WorkerEmulator
     private BrowserSession? _session;
     // The open game's ROM file, to reopen it with an imported save.
     private byte[]? _rom;
+    private string _profile = "auto";
     private bool _paused;
     private bool _muted;
     private bool _stopped;
@@ -84,16 +85,18 @@ internal sealed partial class WorkerEmulator
     }
 
     /// <summary>Open a game, saving the previous one first; returns the status line.</summary>
-    public async Task<string> OpenAsync(byte[] rom)
+    public async Task<string> OpenAsync(byte[] rom, string profile)
     {
+        _catalog.Resolve(rom, profile);
         await _saveGate.WaitAsync();
         try
         {
             await SaveCoreAsync();
             RetireSession();
-            BrowserSession session = await BrowserSession.OpenAsync(rom, _catalog);
+            BrowserSession session = await BrowserSession.OpenAsync(rom, _catalog, profile);
             string? card = await _cards.ReconnectAsync(session.Machine);
             Start(session, rom);
+            _profile = profile;
             return WithCard(StartStatus(session), card);
         }
         finally
@@ -122,10 +125,42 @@ internal sealed partial class WorkerEmulator
             {
                 await _cards.SaveAsync(_session.Machine);
             }
-            BrowserSession session = await BrowserSession.OpenAsync(_rom, _catalog, container);
+            BrowserSession session = await BrowserSession.OpenAsync(_rom, _catalog, _profile, container);
             string? card = await _cards.ReconnectAsync(session.Machine);
             Start(session, _rom);
             return WithCard($"Imported the save. {StartStatus(session)}", card);
+        }
+        finally
+        {
+            _saveGate.Release();
+        }
+    }
+
+    public async Task<string> SelectProfileAsync(string profile)
+    {
+        await _saveGate.WaitAsync();
+        try
+        {
+            BrowserSession session = _session ?? throw new InvalidOperationException("No game is open.");
+            HandheldControls controls = _catalog.Resolve(_rom!, profile);
+            bool restart = controls.Id != session.Controls.Id;
+            if (restart)
+            {
+                // Store card writes before the new profile can disconnect its slot.
+                await _cards.SaveAsync(session.Machine);
+                session.SelectProfile(controls);
+                _inputs.Clear();
+                _appliedInputs = 0;
+                _framesSinceSave = 0;
+                _stopped = false;
+                _pacer.Reset();
+                _speedStarted = double.NaN;
+                _lastFrameAt = double.NaN;
+                Present(session.Machine);
+            }
+            _profile = profile;
+            return restart ? $"Device restarted with {controls.Name}. Flash progress kept."
+                : $"Device profile: {(profile == "auto" ? "Automatic · " : "")}{controls.Name}.";
         }
         finally
         {

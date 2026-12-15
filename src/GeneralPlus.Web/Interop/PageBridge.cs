@@ -18,7 +18,10 @@ internal static partial class PageBridge
 
     /// <summary>Open a game image in the worker; resolves with the status line.</summary>
     [JSImport("openGame", Module)]
-    public static partial Task<string> OpenGame(byte[] rom);
+    public static partial Task<string> OpenGame(byte[] rom, string profile);
+
+    [JSImport("selectProfile", Module)]
+    public static partial Task<string> SelectProfile(string profile);
 
     /// <summary>Continue the open game from a save container; resolves with the status line.</summary>
     [JSImport("importSave", Module)]

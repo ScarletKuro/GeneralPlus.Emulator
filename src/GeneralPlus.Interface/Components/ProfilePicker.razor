@@ -1,0 +1,54 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+<dialog id="profile-dialog" class="profile-dialog" aria-labelledby="profile-title" aria-describedby="profile-description"
+        aria-busy="@(Busy ? "true" : "false")">
+    <form method="dialog">
+        <div class="profile-dialog-heading">
+            <h2 id="profile-title">Device profile</h2>
+            <p id="profile-description">Choose the device your ROM was made for. This choice is remembered for this ROM.</p>
+        </div>
+        <div class="profile-list">
+        <fieldset disabled="@Busy" aria-label="Device profiles">
+            <label class="profile-option">
+                <input type="radio" name="device-profile" value="auto" checked="@(Selection == "auto")"
+                       autofocus="@(Selection == "auto")" @onchange='() => SelectionChanged.InvokeAsync("auto")' />
+                <span><strong>Automatic</strong><small>@(AutomaticMatched ? $"Detected: {AutomaticName}"
+                    : $"No fingerprint match. Uses {AutomaticName}.")</small></span>
+            </label>
+            @foreach (HandheldControls profile in Profiles.OrderBy(profile => profile.Name, StringComparer.CurrentCultureIgnoreCase))
+            {
+                <label class="profile-option" @key="profile.Id">
+                    <input type="radio" name="device-profile" value="@profile.Id" checked="@(Selection == profile.Id)"
+                           autofocus="@(Selection == profile.Id)" @onchange="() => SelectionChanged.InvokeAsync(profile.Id)" />
+                    <span>@profile.Name</span>
+                </label>
+            }
+        </fieldset>
+        </div>
+        <div class="profile-dialog-footer">
+            <p class="profile-change-hint" role="status">@(RestartsDevice
+                ? "Applying this profile restarts the device. In-game saved progress is kept; unsaved changes may be lost. Date/time setup may appear again."
+                : "The device stays on the current screen.")</p>
+            @if (Error is not null)
+            {
+                <p class="profile-error" role="alert">@Error</p>
+            }
+            <div class="dialog-actions">
+                <button class="action" value="cancel" disabled="@Busy">Cancel</button>
+                <button type="button" class="action primary" @onclick="Apply" disabled="@(Busy || Selection == CurrentSelection)">@(Busy ? "Applying…" : "Apply")</button>
+            </div>
+        </div>
+    </form>
+</dialog>
+
+@code {
+    [Parameter] public IReadOnlyList<HandheldControls> Profiles { get; set; } = [];
+    [Parameter] public string Selection { get; set; } = "auto";
+    [Parameter] public EventCallback<string> SelectionChanged { get; set; }
+    [Parameter] public string CurrentSelection { get; set; } = "auto";
+    [Parameter] public string? AutomaticName { get; set; }
+    [Parameter] public bool AutomaticMatched { get; set; }
+    [Parameter] public bool RestartsDevice { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback Apply { get; set; }
+}

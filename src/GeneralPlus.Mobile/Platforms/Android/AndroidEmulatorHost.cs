@@ -44,6 +44,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
 
     // Emulation thread only.
     private AndroidSession? _session;
+    private string _profile = "auto";
     private bool _compiledCode;
     private bool _paused;
     private bool _muted;
@@ -102,12 +103,14 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         return Task.FromResult(new HostStart(_catalog, _compiler is not null));
     }
 
-    public Task<string> OpenGameAsync(byte[] rom)
+    public Task<string> OpenGameAsync(byte[] rom, string profile)
     {
         return RunAsync(() =>
         {
             SaveSession();
-            Attach(OpenSession(rom, null));
+            Catalog().Resolve(rom, profile);
+            Attach(OpenSession(rom, null, profile));
+            _profile = profile;
             return WithCard(_session.StartStatus(), ReconnectCard());
         });
     }
@@ -149,6 +152,37 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             _audio?.Flush();
             Present(session.Machine);
             return "Device restarted (cold boot). Flash progress kept.";
+        });
+    }
+
+    public Task<string> SelectProfileAsync(string profile)
+    {
+        return RunAsync(() =>
+        {
+            AndroidSession session = _session ?? throw new EmulatorHostException("No game is open.");
+            HandheldControls controls = Catalog().Resolve(session.Rom, profile);
+            bool restart = controls.Id != session.Controls.Id;
+            if (restart)
+            {
+                if (!SaveCard())
+                {
+                    throw new EmulatorHostException("The inserted card could not be saved, so the profile was not changed.");
+                }
+                session.SelectProfile(controls);
+                lock (_gate)
+                {
+                    _inputs = 0;
+                }
+                _appliedInputs = 0;
+                _framesSinceSave = 0;
+                _stopped = false;
+                _audio?.Pause();
+                _audio?.Flush();
+                Present(session.Machine);
+            }
+            _profile = profile;
+            return restart ? $"Device restarted with {controls.Name}. Flash progress kept."
+                : $"Device profile: {(profile == "auto" ? "Automatic · " : "")}{controls.Name}.";
         });
     }
 
@@ -276,11 +310,11 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
     private ILBlockCompiler? ActiveCompiler => _compiledCode ? _compiler : null;
 
     /// <summary>Opens a game, reporting a file that is not one (or a save that does not fit) to the interface.</summary>
-    private AndroidSession OpenSession(byte[] rom, byte[]? importedSave)
+    private AndroidSession OpenSession(byte[] rom, byte[]? importedSave, string? profile = null)
     {
         try
         {
-            return AndroidSession.Open(_saveDirectory, rom, Catalog(), importedSave);
+            return AndroidSession.Open(_saveDirectory, rom, Catalog(), profile ?? _profile, importedSave);
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException
             or UnauthorizedAccessException or NotSupportedException)

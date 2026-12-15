@@ -39,9 +39,14 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         }
     }
 
-    public Task<string> OpenGameAsync(byte[] rom)
+    public Task<string> OpenGameAsync(byte[] rom, string profile)
     {
-        return Translate(PageBridge.OpenGame(rom));
+        return Translate(PageBridge.OpenGame(rom, profile));
+    }
+
+    public Task<string> SelectProfileAsync(string profile)
+    {
+        return Translate(PageBridge.SelectProfile(profile));
     }
 
     public Task<string> ImportSaveAsync(byte[] container)

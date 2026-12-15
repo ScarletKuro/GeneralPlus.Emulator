@@ -92,6 +92,27 @@ internal sealed class InterfaceScript(IJSRuntime js) : IAsyncDisposable
         return InvokeAsync("setJoystickRepeat", enabled);
     }
 
+    public async Task ShowProfilePickerAsync(bool fromHeader, string selection)
+    {
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.InvokeAsync<string>("showDialog", "profile-dialog",
+                    fromHeader ? ".profile-trigger" : ".options-menu:not(.card-menu) > summary", selection);
+            }
+        }
+        catch (JSException)
+        {
+            // A dialog that cannot open leaves the device and profile unchanged.
+        }
+    }
+
+    public Task CloseProfilePickerAsync()
+    {
+        return InvokeAsync("closeDialog", "profile-dialog");
+    }
+
     /// <summary>The open game's key codes, which the page keeps from scrolling or activating buttons.</summary>
     public Task SetGameKeysAsync(string[] codes)
     {
