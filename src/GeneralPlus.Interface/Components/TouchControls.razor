@@ -2,6 +2,18 @@
 @using GeneralPlus.Devices
 
 <section class="touch-controls @(Controls.HasDirections ? "" : "buttons-only")" aria-label="Game controls">
+    @if (Controls.Selector is { Encoder: null } selector && selector.Choices.Length != 2)
+    {
+        <label class="device-selector">
+            <span>@selector.Name</span>
+            <select aria-label="@selector.Name" value="@SelectedAccessory" @onchange="AccessoryChanged">
+                @for (int index = 0; index < selector.Choices.Length; index++)
+                {
+                    <option value="@index">@selector.Choices[index].Name</option>
+                }
+            </select>
+        </label>
+    }
     @if (Controls.MotionContact is not null)
     {
         <div class="movement-controls" role="group" aria-label="Device movement">
@@ -76,12 +88,23 @@
             string? key = KeyboardMap.KeyFor(id);
             <button type="button" class="game-button action-button" data-input="@input" data-key="@($"Key{key}")"
                     aria-label="@label" title="@($"{label} ({key ?? id})")">
-                <span class="button-id">@id</span>
+                <span class="button-id" aria-hidden="true">@Controls.ButtonSymbol(input)</span>
                 @if (label != id)
                 {
                     <span class="button-caption">@label</span>
                 }
                 <kbd class="button-key">@(key ?? id)</kbd>
+            </button>
+        }
+        @if (Controls.Selector is { Encoder: null } toggle && toggle.Choices.Length == 2)
+        {
+            <button type="button" class="game-button action-button accessory-toggle"
+                    aria-label="@($"{toggle.Name}: {toggle.Choices[SelectedAccessory].Name}")"
+                    aria-pressed="@(SelectedAccessory == 1 ? "true" : "false")"
+                    title="@($"Switch {toggle.Name} to {toggle.Choices[1 - SelectedAccessory].Name}")"
+                    @onclick="() => SelectAccessory.InvokeAsync(1 - SelectedAccessory)">
+                <span class="button-id button-icon"><AppIcon Name="handheld" /></span>
+                <span class="button-caption">@toggle.Name</span>
             </button>
         }
         @if (Controls.Microphone is not null)
@@ -109,6 +132,15 @@
 @code {
     [Parameter, EditorRequired]
     public HandheldControls Controls { get; set; } = null!;
+
+    [Parameter] public int SelectedAccessory { get; set; }
+    [Parameter] public EventCallback<int> SelectAccessory { get; set; }
+
+    private Task AccessoryChanged(ChangeEventArgs change)
+    {
+        return int.TryParse(change.Value?.ToString(), out int index)
+            ? SelectAccessory.InvokeAsync(index) : Task.CompletedTask;
+    }
 
     [Parameter] public DeviceMotionStatus MotionStatus { get; set; }
     [Parameter] public EventCallback ToggleDeviceMotion { get; set; }

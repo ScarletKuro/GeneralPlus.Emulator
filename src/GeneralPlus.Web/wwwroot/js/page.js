@@ -161,6 +161,10 @@ export function setTouchRegion(region) {
     worker.postMessage({ type: 'touch', region });
 }
 
+export function selectAccessory(index) {
+    worker.postMessage({ type: 'accessory', index });
+}
+
 export function turnRotary(steps, transitionsPerSecond) {
     worker.postMessage({ type: 'rotary', steps, transitionsPerSecond });
 }

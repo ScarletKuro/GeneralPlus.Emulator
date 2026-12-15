@@ -6,8 +6,18 @@ namespace GeneralPlus.Desktop;
 internal sealed partial class EmulatorWindow
 {
     private FlowLayoutPanel? _selectorPanel;
+    private bool _updatingSelector;
     private readonly Label _selectorLabel = new() { AutoSize = true };
     private readonly List<Button> _selectorMovement = [];
+    private readonly CheckBox _selectorToggle = new()
+    {
+        Appearance = Appearance.Button,
+        Width = 104,
+        Height = 36,
+        Margin = new Padding(6),
+        TextAlign = ContentAlignment.MiddleCenter,
+        Visible = false
+    };
     private readonly ComboBox _selector = new()
     {
         DropDownStyle = ComboBoxStyle.DropDownList,
@@ -15,7 +25,7 @@ internal sealed partial class EmulatorWindow
         Width = 180
     };
 
-    private void InitializeSelectorControls(Panel bottom)
+    private void InitializeSelectorControls(Panel bottom, Panel buttons)
     {
         _selectorPanel = new FlowLayoutPanel
         {
@@ -53,6 +63,7 @@ internal sealed partial class EmulatorWindow
         };
         _selectorPanel.Controls.Add(row);
         _selector.SelectedIndexChanged += (_, _) => SelectAccessory(_selector.SelectedIndex);
+        _selectorToggle.CheckedChanged += (_, _) => SelectAccessory(_selectorToggle.Checked ? 1 : 0);
         _selector.DropDown += (_, _) =>
         {
             _menuActive = true;
@@ -61,6 +72,8 @@ internal sealed partial class EmulatorWindow
         };
         _selector.DropDownClosed += (_, _) => _menuActive = false;
         _sessionControls.Add(_selector);
+        _sessionControls.Add(_selectorToggle);
+        buttons.Controls.Add(_selectorToggle);
         bottom.Controls.Add(_selectorPanel);
     }
 
@@ -70,18 +83,38 @@ internal sealed partial class EmulatorWindow
         {
             return;
         }
-        _selectorPanel.Visible = _controls.Selector is not null;
-        _selector.Items.Clear();
-        if (_controls.Selector is SelectorProfile profile)
+        _updatingSelector = true;
+        try
         {
-            _selectorLabel.Text = $"{profile.Name}:";
-            _selector.Items.AddRange(profile.Choices.Select(choice => (object)choice.Name).ToArray());
-            _selector.SelectedIndex = 0;
-            foreach (Button button in _selectorMovement)
+            _selectorPanel.Visible = false;
+            _selectorToggle.Visible = false;
+            _selector.Items.Clear();
+            if (_controls.Selector is SelectorProfile profile)
             {
-                button.Visible = profile.Encoder is not null;
+                bool toggle = profile.Encoder is null && profile.Choices.Length == 2;
+                _selectorPanel.Visible = !toggle;
+                _selectorToggle.Visible = toggle;
+                if (toggle)
+                {
+                    UpdateSelectorToggle(profile, 0);
+                }
+                else
+                {
+                    _selectorLabel.Text = $"{profile.Name}:";
+                    _selector.Items.AddRange(profile.Choices.Select(choice => (object)choice.Name).ToArray());
+                    _selector.SelectedIndex = 0;
+                }
+                foreach (Button button in _selectorMovement)
+                {
+                    button.Visible = profile.Encoder is not null;
+                }
             }
         }
+        finally
+        {
+            _updatingSelector = false;
+        }
+        SelectAccessory(0);
     }
 
     private Button CreateSelectorMovementButton(string text, int direction)
@@ -104,16 +137,39 @@ internal sealed partial class EmulatorWindow
     {
         lock (_emulation.Gate)
         {
-            if (_session is null || _controls.Selector is not SelectorProfile profile
+            if (_updatingSelector || _session is null || _controls.Selector is not SelectorProfile profile
                 || index < 0 || index >= profile.Choices.Length)
             {
                 return;
             }
-            if (_selector.SelectedIndex != index)
+            _updatingSelector = true;
+            try
             {
-                _selector.SelectedIndex = index;
+                if (profile.Encoder is null && profile.Choices.Length == 2)
+                {
+                    UpdateSelectorToggle(profile, index);
+                }
+                else
+                {
+                    _selector.SelectedIndex = index;
+                }
+            }
+            finally
+            {
+                _updatingSelector = false;
             }
             _deviceInputs?.SelectAccessory(index);
+        }
+    }
+
+    private void UpdateSelectorToggle(SelectorProfile profile, int index)
+    {
+        if (profile.Encoder is null && profile.Choices.Length == 2)
+        {
+            _selectorToggle.Checked = index == 1;
+            _selectorToggle.Text = profile.Name;
+            _selectorToggle.AccessibleName = $"{profile.Name}: {profile.Choices[index].Name}";
+            _selectorToggle.AccessibleDescription = $"Switch {profile.Name} to {profile.Choices[1 - index].Name}";
         }
     }
 }

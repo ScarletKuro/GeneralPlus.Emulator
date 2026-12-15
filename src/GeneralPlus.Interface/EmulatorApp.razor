@@ -173,7 +173,8 @@
         </div>
         @if (Client.Controls is { } controls)
         {
-            <TouchControls Controls="controls" MotionStatus="Client.DeviceMotion" ToggleDeviceMotion="Client.ToggleDeviceMotionAsync" />
+            <TouchControls Controls="controls" MotionStatus="Client.DeviceMotion" ToggleDeviceMotion="Client.ToggleDeviceMotionAsync"
+                           SelectedAccessory="Client.SelectedAccessory" SelectAccessory="Client.SelectAccessory" />
         }
     </section>
 

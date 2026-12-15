@@ -178,6 +178,10 @@ internal sealed partial class WorkerEmulator
             session.Machine.Reset();
             session.Controls.ConfigureHardware(session.Machine);
             session.Inputs.ResetHostModels();
+            if (session.Controls.Selector is not null)
+            {
+                session.Inputs.SelectAccessory(0);
+            }
             session.Inputs.Release();
             _inputs.Clear();
             _appliedInputs = 0;
@@ -285,6 +289,14 @@ internal sealed partial class WorkerEmulator
         if (_session?.Controls.MotionContact is not null && activity is >= 0 and <= 1000)
         {
             _session.Inputs.SetMotionActivity(activity);
+        }
+    }
+
+    public void SelectAccessory(int index)
+    {
+        if (_session?.Controls.Selector is { } selector && index >= 0 && index < selector.Choices.Length)
+        {
+            _session.Inputs.SelectAccessory(index);
         }
     }
 

@@ -7,13 +7,12 @@ namespace GeneralPlus.Interface.Tests;
 /// <summary>A host that records the interface's commands and answers as configured.</summary>
 internal sealed class FakeEmulatorHost : IEmulatorHost
 {
+    public List<int> AccessoryChoices { get; } = [];
+
     public List<CardCommand> CardCommands { get; } = [];
+
     public CardSlotState CardResult { get; set; } = new([], null, null);
-    public Task<CardSlotState> CardAsync(CardCommand command)
-    {
-        CardCommands.Add(command);
-        return Task.FromResult(CardResult);
-    }
+
     public IEmulatorEvents? Events { get; private set; }
 
     public bool? StartedWithCompiledCode { get; private set; }
@@ -41,13 +40,8 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
     public List<(int Steps, int Speed)> RotaryTurns { get; } = [];
 
     public List<(bool Enabled, bool RequestPermission)> DeviceMotionChanges { get; } = [];
-    public DeviceMotionStatus DeviceMotionResult { get; set; }
 
-    public Task<DeviceMotionStatus> SetDeviceMotionEnabledAsync(bool enabled, bool requestPermission = false)
-    {
-        DeviceMotionChanges.Add((enabled, requestPermission));
-        return Task.FromResult(enabled ? DeviceMotionResult : DeviceMotionStatus.Unavailable);
-    }
+    public DeviceMotionStatus DeviceMotionResult { get; set; }
 
     public List<bool> Paused { get; } = [];
 
@@ -60,6 +54,29 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
     public int ColdBoots { get; private set; }
 
     public string? ColdBootFailure { get; set; }
+
+    public string OpenedProfile { get; private set; } = "auto";
+
+    public List<string> SelectedProfiles { get; } = [];
+
+    public string? ProfileFailure { get; set; }
+
+    public void SelectAccessory(int index)
+    {
+        AccessoryChoices.Add(index);
+    }
+
+    public Task<CardSlotState> CardAsync(CardCommand command)
+    {
+        CardCommands.Add(command);
+        return Task.FromResult(CardResult);
+    }
+
+    public Task<DeviceMotionStatus> SetDeviceMotionEnabledAsync(bool enabled, bool requestPermission = false)
+    {
+        DeviceMotionChanges.Add((enabled, requestPermission));
+        return Task.FromResult(enabled ? DeviceMotionResult : DeviceMotionStatus.Unavailable);
+    }
 
     public Task<string> ColdBootAsync()
     {
@@ -79,12 +96,6 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
         }
         return Task.FromResult(new HostStart(Profiles.Catalog(), CompiledCodeAvailable));
     }
-
-    public string OpenedProfile { get; private set; } = "auto";
-
-    public List<string> SelectedProfiles { get; } = [];
-
-    public string? ProfileFailure { get; set; }
 
     public Task<string> SelectProfileAsync(string profile)
     {

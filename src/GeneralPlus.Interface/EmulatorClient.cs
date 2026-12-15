@@ -28,6 +28,21 @@ public sealed class EmulatorClient : IEmulatorEvents
     /// <summary>The open game's controls, resolved here as in the host; null before a game opens.</summary>
     public HandheldControls? Controls { get; private set; }
 
+    /// <summary>Selected accessory or physical switch position.</summary>
+    public int SelectedAccessory { get; private set; }
+
+    /// <summary>Choose a device's persistent switch position.</summary>
+    public void SelectAccessory(int index)
+    {
+        if (Controls?.Selector is not { } selector || index < 0 || index >= selector.Choices.Length)
+        {
+            return;
+        }
+        _host.SelectAccessory(index);
+        SelectedAccessory = index;
+        Changed?.Invoke();
+    }
+
     /// <summary>The selected profile ID, or auto for fingerprint detection.</summary>
     public string ProfileSelection { get; private set; } = "auto";
 
@@ -106,6 +121,7 @@ public sealed class EmulatorClient : IEmulatorEvents
         AutomaticProfileMatched = AutomaticControls.Definition.RomSha1.Contains(
             Convert.ToHexString(SHA1.HashData(rom)), StringComparer.OrdinalIgnoreCase);
         Controls = controls;
+        SelectedAccessory = 0;
         Cards = Controls.CardSlot is null ? new([], null, null)
             : await _host.CardAsync(new CardCommand(CardOperation.List));
         Stats = default;
@@ -135,6 +151,10 @@ public sealed class EmulatorClient : IEmulatorEvents
             DeviceMotion = await _host.SetDeviceMotionEnabledAsync(false);
         }
         Controls = controls;
+        if (restarted)
+        {
+            SelectedAccessory = 0;
+        }
         ProfileSelection = profile;
         Cards = controls.CardSlot is null ? new([], null, null)
             : await _host.CardAsync(new CardCommand(CardOperation.List));
@@ -179,6 +199,7 @@ public sealed class EmulatorClient : IEmulatorEvents
         ReleaseInputs();
         Error = null;
         Status = await _host.ImportSaveAsync(container);
+        SelectedAccessory = 0;
         if (Controls?.CardSlot is not null)
         {
             Cards = await _host.CardAsync(new CardCommand(CardOperation.List));
@@ -201,6 +222,7 @@ public sealed class EmulatorClient : IEmulatorEvents
         }
         ReleaseInputs();
         string status = await _host.ColdBootAsync();
+        SelectedAccessory = 0;
         Error = null;
         Stats = default;
         Status = status;

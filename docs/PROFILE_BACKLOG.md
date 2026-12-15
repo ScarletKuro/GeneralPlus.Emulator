@@ -1,11 +1,11 @@
 # Profile verification backlog
 
-Updated: 2026-12-13. This backlog lists missing profiles, unverified controls and known input gaps. Fully supported games belong in the [compatibility list](COMPATIBILITY.md) and are omitted here.
+Updated: 2026-12-15. This backlog lists missing profiles, unverified controls and known input gaps. Fully supported games belong in the [compatibility list](COMPATIBILITY.md) and are omitted here.
 
 | State | Sets | Meaning |
 | --- | ---: | --- |
 | Draft profile only | 5 | Three opt-in profiles, excluded from application builds |
-| No profile | 13 | Controls or board configuration still need investigation |
+| No profile | 12 | Controls or board configuration still need investigation |
 | Shipped profile with input gaps | 8 | Six profiles with specific missing or experimental controls |
 
 Counts refer to MAME ROM sets, including revisions of the same game.
@@ -41,7 +41,6 @@ None of these exact dumps was available locally during this audit. Parent/clone 
 | Punirunes, Japanese DICE_V1 and MAIN_V2 boards | `punij1m`, `punij1pu`, `punij2pk` | Confirm three face buttons and finger contact/directions on each board before adding these fingerprints to the European profile. |
 | Punirunes Punitomo Tsuushin | `punifrnd` | Finger controls plus the link feature noted in MAME. |
 | Punirunes Punistarz | `punistar` | Device instructions and firmware input handlers; MAME has only a debug map. |
-| Pixel Stars Dreamhouse | `pixlstar` | Button wiring and display/board configuration; debug input map only. |
 | Terriermon | `teriermn` | Establish the exact retail device, physical controls and firmware handlers. The database title alone is insufficient. |
 | Pocket Room: Sanrio Characters | `pockrmsr` | Physical controls and accessory requirements; debug map only. |
 | Kiratto Pri-Chan Design Palette | `dsgnpal` | Verify MAME's six B0–B5 buttons, ADC5 and `ROT270` presentation. The current profile schema permits only four primary buttons. |

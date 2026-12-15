@@ -93,6 +93,12 @@ internal static partial class WorkerCallbacks
     }
 
     [JSExport]
+    public static void SelectAccessory(int index)
+    {
+        _emulator?.SelectAccessory(index);
+    }
+
+    [JSExport]
     public static void SetMotionActivity(int activity)
     {
         _emulator?.SetMotionActivity(activity);

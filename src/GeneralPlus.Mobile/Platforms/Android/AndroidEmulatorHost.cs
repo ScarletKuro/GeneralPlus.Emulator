@@ -139,6 +139,10 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             session.Machine.Reset();
             session.Controls.ConfigureHardware(session.Machine);
             session.Inputs.ResetHostModels();
+            if (session.Controls.Selector is not null)
+            {
+                session.Inputs.SelectAccessory(0);
+            }
             session.Inputs.Release();
             lock (_gate)
             {
@@ -224,6 +228,17 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             if (_session?.Controls.TouchScreen is not null && region is >= 0 and <= 4)
             {
                 _session.Inputs.SetTouchRegion(region);
+            }
+        });
+    }
+
+    public void SelectAccessory(int index)
+    {
+        Post(() =>
+        {
+            if (_session?.Controls.Selector is { } selector && index >= 0 && index < selector.Choices.Length)
+            {
+                _session.Inputs.SelectAccessory(index);
             }
         });
     }

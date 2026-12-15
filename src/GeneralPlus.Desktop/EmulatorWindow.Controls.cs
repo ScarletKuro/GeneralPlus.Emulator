@@ -189,6 +189,11 @@ internal sealed partial class EmulatorWindow
                 if (button.Visible)
                 {
                     string label = _controls.ButtonLabel(index);
+                    string symbol = _controls.ButtonSymbol(index);
+                    if (symbol != _controls.ButtonId(index))
+                    {
+                        label = $"{symbol} {label}";
+                    }
                     button.Text = $"{label} · {_bindings.Describe("button." + _controls.ButtonId(index))}";
                     button.Width = Math.Max(_controls.Microphone is not null ? 80 : 104,
                         TextRenderer.MeasureText(button.Text, button.Font).Width + 24);

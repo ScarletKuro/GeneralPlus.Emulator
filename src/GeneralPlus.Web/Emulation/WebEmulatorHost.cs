@@ -89,6 +89,11 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         PageBridge.SetTouchRegion(region);
     }
 
+    public void SelectAccessory(int index)
+    {
+        PageBridge.SelectAccessory(index);
+    }
+
     public async Task<DeviceMotionStatus> SetDeviceMotionEnabledAsync(bool enabled, bool requestPermission = false)
     {
         return (DeviceMotionStatus)await PageBridge.SetDeviceMotionEnabled(enabled, requestPermission);

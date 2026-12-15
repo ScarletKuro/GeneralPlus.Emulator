@@ -81,6 +81,10 @@ public sealed partial class DeviceProfile
         {
             throw new InvalidDataException("Labels must name existing buttons and contain text.");
         }
+        if (Symbols is null || Symbols.Any(symbol => !Buttons.ContainsKey(symbol.Key) || string.IsNullOrWhiteSpace(symbol.Value)))
+        {
+            throw new InvalidDataException("Symbols must name existing buttons and contain text.");
+        }
         if (RomSha1 is null || RomSha1.Any(hash => hash is null || hash.Length != 40 || !hash.All(Uri.IsHexDigit)))
         {
             throw new InvalidDataException("ROM fingerprints must be 40 hexadecimal SHA1 characters.");

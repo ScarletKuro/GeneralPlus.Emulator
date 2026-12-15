@@ -59,6 +59,9 @@ public interface IEmulatorHost
     /// <summary>Set the single screen contact: zero releases; 1–4 select the upper-left, upper-right, lower-left and lower-right quadrants.</summary>
     void SetTouchRegion(int region);
 
+    /// <summary>Select a persistent accessory or switch position from the device profile.</summary>
+    void SelectAccessory(int index);
+
     /// <summary>Enable physical movement sensors, optionally requesting browser permission after a user gesture.</summary>
     Task<DeviceMotionStatus> SetDeviceMotionEnabledAsync(bool enabled, bool requestPermission = false)
     {

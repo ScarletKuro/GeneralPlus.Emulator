@@ -394,6 +394,8 @@
     }
 
     .movement-controls { display:grid; gap:5px; width:160px; flex-shrink:0; text-align:center; }
+    .device-selector { display: grid; gap: 8px; width: 120px; min-width: 0; color: var(--muted); font-size: .8rem; }
+    .device-selector select { width: 100%; min-height: 44px; padding: 8px; border: 1px solid var(--edge); border-radius: 12px; background: #182332; color: #e8edf7; }
     .movement-shake { display:flex; align-items:center; justify-content:center; gap:9px; min-height:54px; width:100%; border-radius:18px; }
     .movement-shake > span:first-child { font-size:26px; }
     .movement-sensor { border:1px solid var(--edge); border-radius:12px; padding:7px; min-height:44px; font-size:12px; }
@@ -555,6 +557,7 @@
         width: var(--action-key);
         height: var(--action-key);
     }
+
 
     .button-id {
         @apply text-lg font-semibold leading-none;
@@ -906,4 +909,11 @@
     .emulator.fullscreen-layout:has(.fullscreen-actions .card-menu) > .toolbar {
         right: max(176px, calc(env(safe-area-inset-right) + 176px));
     }
+}
+
+.game-button.accessory-toggle[aria-pressed="true"] {
+    background: #416396;
+    border-color: #a7c3ff;
+    box-shadow: inset 0 0 0 2px #a7c3ff;
+    opacity: 1;
 }

@@ -31,6 +31,9 @@ self.addEventListener('message', event => {
         case 'touch':
             callbacks.SetTouchRegion(message.region);
             break;
+        case 'accessory':
+            callbacks.SelectAccessory(message.index);
+            break;
         case 'motionActivity':
             callbacks.SetMotionActivity(message.activity);
             break;

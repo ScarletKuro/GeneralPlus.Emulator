@@ -9,6 +9,26 @@ public sealed class EmulatorClientTests
     private readonly FakeEmulatorHost _host = new();
 
     [Fact]
+    public async Task SwitchSelectionSurvivesInputReleaseAndResetsOnRestart()
+    {
+        var client = new EmulatorClient(_host);
+        client.SelectAccessory(1);
+        Assert.Empty(_host.AccessoryChoices);
+        await client.OpenAsync([1, 2, 3], Profiles.Catalog(), "pixel-stars-dreamhouse");
+
+        client.SelectAccessory(-1);
+        client.SelectAccessory(2);
+        client.SelectAccessory(1);
+        client.SetInput(0, true);
+        client.SetPaused(true);
+
+        Assert.Equal([1], _host.AccessoryChoices);
+        Assert.Equal(1, client.SelectedAccessory);
+        await client.ColdBootAsync();
+        Assert.Equal(0, client.SelectedAccessory);
+    }
+
+    [Fact]
     public async Task AnExplicitProfileOpensAnUnknownRomAndCanReturnToAutomatic()
     {
         var catalog = Profiles.Catalog();

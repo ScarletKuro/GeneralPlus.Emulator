@@ -43,6 +43,9 @@ internal static partial class PageBridge
     [JSImport("setTouchRegion", Module)]
     public static partial void SetTouchRegion(int region);
 
+    [JSImport("selectAccessory", Module)]
+    public static partial void SelectAccessory(int index);
+
     [JSImport("setDeviceMotionEnabled", Module)]
     public static partial Task<int> SetDeviceMotionEnabled(bool enabled, bool requestPermission);
 

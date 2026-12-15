@@ -9,6 +9,36 @@ namespace GeneralPlus.Interface.Tests;
 public sealed class TouchControlsTests
 {
     [Fact]
+    public void CoverSwitchOffersPersistentPositionsAlongsideFourButtons()
+    {
+        using var context = new BunitContext();
+        HandheldControls controls = Profiles.Catalog().Resolve([], "pixel-stars-dreamhouse");
+        int selected = -1;
+        var view = context.Render<TouchControls>(parameters => parameters
+            .Add(component => component.Controls, controls)
+            .Add(component => component.SelectedAccessory, 1)
+            .Add(component => component.SelectAccessory, index => selected = index));
+
+        var cover = view.Find("button[aria-label='Cover: Closed']");
+        Assert.Empty(view.FindAll("select"));
+        Assert.Equal("true", cover.GetAttribute("aria-pressed"));
+        cover.Click();
+        Assert.Equal(0, selected);
+        view.Render(parameters => parameters.Add(component => component.SelectedAccessory, 0));
+        cover = view.Find("button[aria-label='Cover: Open']");
+        Assert.Equal("false", cover.GetAttribute("aria-pressed"));
+        cover.Click();
+        Assert.Equal(1, selected);
+        Assert.Contains("action-button", cover.ClassList);
+        Assert.NotNull(cover.ParentElement);
+        Assert.Contains("action-buttons", cover.ParentElement.ClassList);
+        Assert.Equal(5, view.FindAll(".action-button").Count);
+        Assert.Equal(["Left", "Right", "Back", "Action"], view.FindAll(".action-button[data-input]").Select(button => button.GetAttribute("aria-label")));
+        Assert.Equal(["◀", "▶", "✕", "○"], view.FindAll(".action-button[data-input] .button-id").Select(marking => marking.TextContent));
+        Assert.Empty(view.FindAll("[data-joystick]"));
+    }
+
+    [Fact]
     public void MicrophoneHasItsOwnHeldInputAlongsideTheLever()
     {
         using var context = new BunitContext();

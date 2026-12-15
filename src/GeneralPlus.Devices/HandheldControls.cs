@@ -130,6 +130,13 @@ public sealed class HandheldControls
         return Definition.Labels.GetValueOrDefault(id, id);
     }
 
+    /// <summary>The physical marking to show on a button, or its logical ID.</summary>
+    public string ButtonSymbol(int index)
+    {
+        string id = ButtonId(index);
+        return Definition.Symbols.GetValueOrDefault(id, id);
+    }
+
     /// <summary>
     /// Presses or releases an input slot by driving its configured GPIO signals.
     /// </summary>

@@ -133,7 +133,7 @@ internal sealed partial class EmulatorWindow : Form
         _controlHelp = help;
         InitializeFingerControls(bottom);
         InitializeSwordControls(bottom);
-        InitializeSelectorControls(bottom);
+        InitializeSelectorControls(bottom, buttons);
         _status.Dock = DockStyle.Bottom;
         bottom.Controls.Add(buttons);
         bottom.Controls.Add(_status);

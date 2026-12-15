@@ -48,7 +48,7 @@ internal static partial class InputConfigurationTests
               }
             }
             """);
-        foreach (string profile in new[] { "monster-ball-mecha-nage", "sumikko-gacha", "sumikko-catch", "tamagotchi-smart" })
+        foreach (string profile in new[] { "monster-ball-mecha-nage", "sumikko-gacha", "sumikko-catch", "tamagotchi-smart", "pixel-stars-dreamhouse" })
         {
             File.Copy(Path.Combine(AppContext.BaseDirectory, "profiles", profile + ".json"),
                 Path.Combine(profiles, profile + ".json"));
@@ -141,6 +141,20 @@ internal static partial class InputConfigurationTests
         Expect((machine.Buttons[0] & 0x18) == 0, "Selecting the Arm stick drives identity three.");
         machine.Reset();
         Expect((machine.Buttons[0] & 0x18) == 0, "A selected physical tool survives a processor reset.");
+
+        SelectBoard("Pixel Stars Dreamhouse");
+        CheckBox cover = Descendants(window).OfType<CheckBox>()
+            .Single(control => control.Visible && control.AccessibleName == "Cover: Open");
+        Expect(!selector.Visible && !cover.Checked, "A two-position cover uses a toggle instead of the tool dropdown.");
+        cover.Checked = true;
+        Expect((machine.Buttons[5] & 0x2000) == 0 && cover.AccessibleName == "Cover: Closed",
+            "Closing the cover drives its physical switch and shows the closed state.");
+        cover.Checked = false;
+        Expect((machine.Buttons[5] & 0x2000) != 0 && cover.AccessibleName == "Cover: Open",
+            "Opening the cover releases its physical switch.");
+        Expect(Descendants(window).OfType<Button>().Any(button => button.Visible && button.Text.StartsWith("✕ Back", StringComparison.Ordinal))
+            && Descendants(window).OfType<Button>().Any(button => button.Visible && button.Text.StartsWith("○ Action", StringComparison.Ordinal)),
+            "The face controls show their physical markings and meanings.");
 
         SelectBoard("Mecha Nage Monster Ball");
         Key("OnKeyDown", Keys.Left);

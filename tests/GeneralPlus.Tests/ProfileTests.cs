@@ -52,6 +52,8 @@ internal static class ProfileTests
             definition.Replace(", \"activeLow\": false", ""),
             definition.Replace("\"bit\": 7", "\"bit\": 7, \"bit\": 8"),
             definition.Replace("\"isDefault\": true", "\"isDefault\": false"),
+            definition.Replace("\"isDefault\": true", "\"isDefault\": true, \"symbols\": {\"Missing\": \"○\"}"),
+            definition.Replace("\"isDefault\": true", "\"isDefault\": true, \"symbols\": {\"A\": \" \"}"),
             definition.Replace("\"name\": \"Custom board\"", "\"unknown\": true"),
             definition.Replace("\"name\": \"Custom board\"", "\"name\": \"Custom board\", \"display\": { \"width\": 0 }"),
             definition.Replace("\"name\": \"Custom board\"", "\"name\": \"Custom board\", \"portDefaults\": { \"G\": 0 }"),
