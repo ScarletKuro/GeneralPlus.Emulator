@@ -115,6 +115,15 @@ public sealed partial class VideoRenderer
         int x = (short)sprites[address + 1];
         int y = (short)sprites[address + 2];
         ushort attributes = sprites[address + 3];
+        // With zoom enabled (sprite control bit 7) the Y word holds Y[9:0]
+        // and a 6-bit zoom; see SpriteZoom.
+        int zoom = 32;
+        if ((_spriteControl & 0x80) != 0)
+        {
+            ushort raw = sprites[address + 2];
+            zoom = SpriteZoom(raw >> 10);
+            y = ((raw & 0x3ff) ^ 0x200) - 0x200;
+        }
         if (tile == 0 || ((attributes & 0x3000) >> 12) != priority)
         {
             return false;
@@ -125,12 +134,14 @@ public sealed partial class VideoRenderer
         int mask = highResolution ? 0x3ff : 0x1ff;
         int tileHeight = 8 << ((attributes & 0xc0) >> 6);
         int tileWidth = 8 << ((attributes & 0x30) >> 4);
+        int drawWidth = Math.Max(1, tileWidth * zoom / 32);
+        int drawHeight = Math.Max(1, tileHeight * zoom / 32);
         if ((_spriteControl & 2) == 0)
         {
             int coordinateWidth = SpriteCoordinateWidth > 0 ? SpriteCoordinateWidth : screenWidth;
             int coordinateHeight = SpriteCoordinateHeight > 0 ? SpriteCoordinateHeight : screenHeight;
-            x = coordinateWidth / 2 + x - tileWidth / 2;
-            y = coordinateHeight / 2 - y - tileHeight / 2;
+            x = coordinateWidth / 2 + x - drawWidth / 2;
+            y = coordinateHeight / 2 - y - drawHeight / 2;
         }
 
         x &= mask;
@@ -180,12 +191,15 @@ public sealed partial class VideoRenderer
             Tile = tile,
             X = x,
             FirstLine = y,
-            LastLine = (y + tileHeight - 1) & mask,
+            LastLine = (y + drawHeight - 1) & mask,
             ScreenWidth = screenWidth,
             ScreenHeight = screenHeight,
             Mask = mask,
             TileWidth = tileWidth,
             TileHeight = tileHeight,
+            Zoom = zoom,
+            DrawWidth = drawWidth,
+            DrawHeight = drawHeight,
             PaletteOffset = (paletteOffset >> bitsPerPixel) << bitsPerPixel,
             BitsPerPixel = bitsPerPixel,
             WordsPerRow = wordsPerRow,
@@ -218,12 +232,59 @@ public sealed partial class VideoRenderer
         uint graphics, ReadOnlySpan<ushort> palette)
     {
         int line = unchecked((int)scanline - first);
-        if (line >= 0 && scanline <= last)
+        if (line < 0 || scanline > last)
+        {
+            return;
+        }
+        if (sprite.Zoom == 32)
         {
             DrawTileStrip(readFromChipSelect, sprite.ScreenWidth, sprite.Mask, sprite.Blend, sprite.FlipX,
                 sprite.TileHeight, sprite.TileWidth, graphics, sprite.Tile, (uint)line, sprite.X, sprite.FlipY,
                 sprite.PaletteOffset, sprite.BitsPerPixel, sprite.WordsPerRow, sprite.WordsPerTile, palette,
                 sprite.BlendLevel);
+        }
+        else
+        {
+            DrawZoomedSpriteRow(in sprite, readFromChipSelect, (uint)(line * 32 / sprite.Zoom), graphics, palette);
+        }
+    }
+
+    /// <summary>
+    /// Zoom in 32nds from a sprite's 6-bit zoom field, alike in both directions:
+    /// codes 32-63 enlarge by 1 + n / 4 and codes 0-31 shrink to (32 - n) / 32,
+    /// n being the low five bits.
+    /// </summary>
+    /// <remarks>
+    /// The GPL95100UA datasheet gives 64 levels from 1/32 to 8.75 times; 8.75 is
+    /// 1 + 31 / 4. Firmware places sprites with 0 at full size, 36 at twice and
+    /// 44 at four times their size. The shrinking steps between 1 and 1/32 are
+    /// unverified: no firmware seen shrinks sprites.
+    /// </remarks>
+    private static int SpriteZoom(int zoom)
+    {
+        int n = zoom & 0x1f;
+        return (zoom & 0x20) != 0 ? 32 + n * 8 : 32 - n;
+    }
+
+    /// <summary>One screen row of a zoomed sprite: a source row decoded, then each screen pixel taken from its source column.</summary>
+    private void DrawZoomedSpriteRow(in PreparedSprite sprite, bool readFromChipSelect, uint sourceLine, uint graphics,
+        ReadOnlySpan<ushort> palette)
+    {
+        Span<ushort> row = stackalloc ushort[64];
+        DecodeTileRow(readFromChipSelect, graphics, sprite.Tile, sourceLine, sprite.FlipY, sprite.TileHeight,
+            sprite.TileWidth, sprite.BitsPerPixel, sprite.WordsPerRow, sprite.WordsPerTile, row);
+        for (int offset = 0; offset < sprite.DrawWidth; offset++)
+        {
+            int column = offset * 32 / sprite.Zoom;
+            if (sprite.FlipX)
+            {
+                column = sprite.TileWidth - 1 - column;
+            }
+            int destination = (sprite.X + offset) & sprite.Mask;
+            if (destination < sprite.ScreenWidth)
+            {
+                Plot(destination, palette[(int)(sprite.PaletteOffset + row[column])], sprite.Blend, sprite.BlendLevel);
+            }
         }
     }
 }

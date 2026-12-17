@@ -19,6 +19,10 @@ public sealed partial class VideoRenderer
         public int Mask;
         public int TileWidth;
         public int TileHeight;
+        // Zoom in 32nds (32 is full size) and the drawn size it gives.
+        public int Zoom;
+        public int DrawWidth;
+        public int DrawHeight;
         public uint PaletteOffset;
         public int BitsPerPixel;
         public int WordsPerRow;

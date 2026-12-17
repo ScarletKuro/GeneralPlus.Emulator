@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Managed adaptation of src/renderer.cpp. Copyright David Haywood, Ryan Holtz.
+using System.Runtime.CompilerServices;
+
 namespace GeneralPlus.Core.Video;
 
 public sealed partial class VideoRenderer
@@ -200,25 +202,66 @@ public sealed partial class VideoRenderer
             bits &= 0xffff;
             if (destination < screenWidth)
             {
-                ushort color = palette[(int)colorIndex];
-                if ((color & 0x8000) == 0)
-                {
-                    if (blend && (_line[destination] & 0x8000) == 0)
-                    {
-                        ushort bottom = _line[destination];
-                        _line[destination] = (ushort)(
-                            (Mix((bottom >> 10) & 31, (color >> 10) & 31, blendLevel) << 10)
-                            | (Mix((bottom >> 5) & 31, (color >> 5) & 31, blendLevel) << 5)
-                            | Mix(bottom & 31, color & 31, blendLevel));
-                    }
-                    else
-                    {
-                        _line[destination] = color;
-                    }
-                }
+                Plot(destination, palette[(int)colorIndex], blend, blendLevel);
             }
 
             x += flipX ? -1 : 1;
+        }
+    }
+
+    /// <summary>Write an opaque color to the line, blended with what is there when asked; bit 15 marks transparency.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Plot(int destination, ushort color, bool blend, byte blendLevel)
+    {
+        if ((color & 0x8000) != 0)
+        {
+            return;
+        }
+        if (blend && (_line[destination] & 0x8000) == 0)
+        {
+            ushort bottom = _line[destination];
+            _line[destination] = (ushort)(
+                (Mix((bottom >> 10) & 31, (color >> 10) & 31, blendLevel) << 10)
+                | (Mix((bottom >> 5) & 31, (color >> 5) & 31, blendLevel) << 5)
+                | Mix(bottom & 31, color & 31, blendLevel));
+        }
+        else
+        {
+            _line[destination] = color;
+        }
+    }
+
+    /// <summary>Decode one source row of a tile into palette indices, left to right as stored.</summary>
+    private void DecodeTileRow(bool readFromChipSelect, uint graphics, uint tile, uint tileLine, bool flipY,
+        int tileHeight, int tileWidth, int bitsPerPixel, int wordsPerRow, int wordsPerTile, Span<ushort> row)
+    {
+        uint yMask = flipY ? (uint)(tileHeight - 1) : 0;
+        uint address = unchecked(graphics + (uint)wordsPerTile * tile + (uint)wordsPerRow * (tileLine ^ yMask));
+        uint bits = 0;
+        int availableBits = 0;
+        for (int x = 0; x < tileWidth; x++)
+        {
+            bits <<= bitsPerPixel;
+            if (availableBits < bitsPerPixel)
+            {
+                ushort value;
+                if (!readFromChipSelect)
+                {
+                    value = ReadMemory(address++ & MemoryAddressMask);
+                }
+                else
+                {
+                    uint masked = address & 0x7ffffff;
+                    value = masked < ChipSelectBase ? ReadCpu(masked) : ReadChipSelect(masked - ChipSelectBase);
+                    address++;
+                }
+                value = (ushort)((value << 8) | (value >> 8));
+                bits |= (uint)value << (bitsPerPixel - availableBits);
+                availableBits += 16;
+            }
+            availableBits -= bitsPerPixel;
+            row[x] = (ushort)(bits >> 16);
+            bits &= 0xffff;
         }
     }
 

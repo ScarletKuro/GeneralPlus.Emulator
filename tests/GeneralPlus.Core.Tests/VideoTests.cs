@@ -127,4 +127,41 @@ public sealed class VideoTests
         video.Render(memory, palette, sprites, actual);
         Assert.All(actual, pixel => Assert.Equal(0xff000000u, pixel));
     }
+
+    // An 8x8 sprite at (10, 10): sprite control bit 7 enables zoom, and the Y
+    // word's top six bits then hold it: 36 draws at twice the size, 44 at four
+    // times, 0 at full size, 63 at 8.75 times (the datasheet maximum), 16 at half.
+    [Theory]
+    [InlineData(0x83, 36, 16)]
+    [InlineData(0x83, 44, 32)]
+    [InlineData(0x83, 0, 8)]
+    [InlineData(0x83, 63, 70)]
+    [InlineData(0x83, 16, 4)]
+    [InlineData(0x03, 36, 8)]
+    public void ZoomedSpritesDrawAtTheirZoomedSize(int control, int zoom, int size)
+    {
+        var video = new VideoRenderer(_ => 0x5555);
+        var memory = new ushort[0x9000];
+        var palette = new ushort[4096];
+        var sprites = new ushort[4096];
+        var pixels = new uint[128 * 128];
+        memory[0x7042] = (ushort)control;
+        palette[1] = 0x7c00;
+        sprites[0] = 1;
+        sprites[1] = 10;
+        // Without zoom the high bits are part of Y, masked to the same line.
+        sprites[2] = (ushort)((zoom << 10) | 10);
+        sprites[3] = 0x1000;
+
+        video.Render(memory, palette, sprites, pixels);
+
+        for (int y = 0; y < 60; y++)
+        {
+            for (int x = 0; x < 60; x++)
+            {
+                bool inside = x >= 10 && x < 10 + size && y >= 10 && y < 10 + size;
+                Assert.Equal(inside, pixels[y * 128 + x] != 0xff000000u);
+            }
+        }
+    }
 }
