@@ -100,8 +100,10 @@ dotnet run --project tool/GeneralPlus.Replay -c Release -- --rom "D:\Games\game.
 ```
 
 `--expect-trace` fails at the first emulated second whose fingerprint differs; host
-times may differ. `--max-host-ms N` fails when any emulated second takes more than
-`N` ms of host time; 1000 means real time.
+times may differ. `--max-host-ms N` fails when any emulated second after the first two takes more
+than `N` ms of host time; 1000 means real time. The first two seconds are left out
+because the host is still compiling and tiering up the emulator then; they are
+still reported and traced.
 
 `scripts/trace-roms.ps1` traces every `*.bin` below a folder in both modes and prints a status table:
 
@@ -113,7 +115,7 @@ times may differ. `--max-host-ms N` fails when any emulated second takes more th
 Runs are sequential by default so the speed figures are meaningful. Pass
 `-ThrottleLimit 8` for faster trace comparisons when speed does not matter.
 `scripts/verify.ps1 -RomDirectory … -Boot …` adds the same step to the full
-verification, failing if any emulated second takes longer than real time
+verification, failing if any emulated second after the first two takes longer than real time
 (`-MaxHostMs`, default 1000).
 
 `scripts/compare-speed.ps1` builds this tool from the working tree and from a git

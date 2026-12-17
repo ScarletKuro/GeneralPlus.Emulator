@@ -10,6 +10,9 @@ internal static class Program
     private const int Mismatch = 2;
     private const int OverBudget = 3;
     private const int Unsupported = 4;
+    // The host compiles and tiers up the emulator in its first emulated
+    // seconds; --max-host-ms judges the steady state after them.
+    private const int WarmUpSeconds = 2;
 
     private static int Main(string[] arguments)
     {
@@ -23,8 +26,8 @@ internal static class Program
             Console.WriteLine("from SAVE or from boot; without a script, presses the first two buttons periodically for N");
             Console.WriteLine("seconds (default 20). Omit --boot for independent mode. DIR receives a screenshot per step,");
             Console.WriteLine("frames.csv, report.json and trace.txt. --trace writes one fingerprint line per emulated second.");
-            Console.WriteLine("Exit 2: an assertion, baseline or trace differs; 3: an emulated second took longer than");
-            Console.WriteLine("--max-host-ms; 4: the game cannot run in the requested mode. --step-check compares every");
+            Console.WriteLine("Exit 2: an assertion, baseline or trace differs; 3: an emulated second after the first two took");
+            Console.WriteLine("longer than --max-host-ms; 4: the game cannot run in the requested mode. --step-check compares every");
             Console.WriteLine("frame with a second machine executing instruction by instruction (exit 2 on a difference).");
             return arguments.Length == 0 ? Failure : Success;
         }
@@ -42,10 +45,11 @@ internal static class Program
             string where = options.Output is null ? "" : $"; output in {Path.GetFullPath(options.Output)}";
             Console.WriteLine($"{result.Device}: {start}, {result.Scenario}{where}.");
             ReplayReport.Write(options, result, Console.Out);
-            long worst = result.Seconds.Max(second => second.HostMilliseconds);
+            int warmUp = result.Seconds.Length > WarmUpSeconds ? WarmUpSeconds : 0;
+            long worst = result.Seconds.Skip(warmUp).Max(second => second.HostMilliseconds);
             if (options.MaxHostMilliseconds is int budget && worst > budget)
             {
-                string message = $"Slower than the {budget} ms budget: worst emulated second took {worst} ms.";
+                string message = $"Slower than the {budget} ms budget: worst emulated second after warm-up took {worst} ms.";
                 Console.Error.WriteLine(message);
                 ReplayReport.WriteFailure(options, message, OverBudget);
                 return OverBudget;
