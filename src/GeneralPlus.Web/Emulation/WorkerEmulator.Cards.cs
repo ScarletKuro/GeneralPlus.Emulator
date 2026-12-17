@@ -11,12 +11,13 @@ internal sealed partial class WorkerEmulator
 
     public async Task<CardSlotState> CardAsync(CardCommand command)
     {
-        BrowserSession session = _session ?? throw new InvalidOperationException("Open a game first.");
-        Devices.Profiles.CardSlotProfile slot = session.Controls.CardSlot
-            ?? throw new InvalidOperationException("This device has no card slot.");
         await _saveGate.WaitAsync();
         try
         {
+            // Taken inside the gate: an import or open may have replaced the session while this waited.
+            BrowserSession session = _session ?? throw new InvalidOperationException("Open a game first.");
+            Devices.Profiles.CardSlotProfile slot = session.Controls.CardSlot
+                ?? throw new InvalidOperationException("This device has no card slot.");
             CardSlotState result = await _cards.ExecuteAsync(session.Machine, slot, command);
             await session.SaveAsync();
             return result;
