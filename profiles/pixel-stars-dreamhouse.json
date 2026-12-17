@@ -4,10 +4,10 @@
   "romSha1": ["104791A1E5783E6D657C6C3B37C2120DB8E6F4EB"],
   "display": { "width": 240, "height": 240 },
   "buttons": {
-    "A": [{ "port": "F", "bit": 9, "activeLow": true }],
-    "B": [{ "port": "F", "bit": 12, "activeLow": true }],
+    "A": [{ "port": "F", "bit": 12, "activeLow": true }],
+    "B": [{ "port": "F", "bit": 11, "activeLow": true }],
     "C": [{ "port": "F", "bit": 10, "activeLow": true }],
-    "D": [{ "port": "F", "bit": 11, "activeLow": true }]
+    "D": [{ "port": "F", "bit": 9, "activeLow": true }]
   },
   "labels": { "A": "Left", "B": "Right", "C": "Back", "D": "Action" },
   "symbols": { "A": "◀", "B": "▶", "C": "✕", "D": "○" },

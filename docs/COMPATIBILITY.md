@@ -11,7 +11,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Game | Profile | Desktop | WASM (browser) | Android |
 | --- | --- | --- | --- | --- |
 | Chiikawa to Issho | `chiikawa` | ✅ | ✅ | ✅ |
-| Pixel Stars Dreamhouse | `pixel-stars-dreamhouse` | ⚠️ sprite scaling incomplete | ⚠️ sprite scaling incomplete | ⚠️ sprite scaling incomplete |
+| Pixel Stars Dreamhouse | `pixel-stars-dreamhouse` | ✅ | ✅ | ✅ |
 | Punirunes | `punirunes` | ✅: finger pad | ✅: Touch + directions¹ | ✅: Touch + directions¹ |
 | Pokémon to Issho! Monster Ball | `monster-ball` | ✅ | ✅ | ✅ |
 | Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` | ✅ | ✅ | ✅ |
@@ -56,7 +56,7 @@ Sword, stick and motion controls currently require the desktop application. Simu
 | C / V | ✕ Back / ○ Action |
 | Cover toggle | Open / Closed; closing starts the window animation, then sleep |
 
-[Original Skyrocket manual, archived on MobyGames](https://www.mobygames.com/game/150121/pixel-stars-digital-dreamhouse/cover/group-270882/cover-685396/). The profile uses the full 240×240 screen; sprite scaling remains incomplete.
+[Original Skyrocket manual, archived on MobyGames](https://www.mobygames.com/game/150121/pixel-stars-digital-dreamhouse/cover/group-270882/cover-685396/). The profile uses the full 240×240 screen. The rooms are drawn with zoomed sprites, whose encoding is provisional (see the hardware status).
 
 ## Chiikawa to Issho
 
