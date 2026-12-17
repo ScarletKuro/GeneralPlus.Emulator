@@ -44,15 +44,22 @@ public sealed class AudioTests
         Assert.Equal((ushort)7, sound.ReadPhaseRegister(0));
     }
 
-    [Fact]
-    public void ChannelStatusReportsOnlyChannelsPlayingFromMemory()
+    // Enabled channels read busy unless left wholly unconfigured: software
+    // mode, zero phase and zero volume, which can neither advance nor sound.
+    [Theory]
+    [InlineData(0x1000, 0, 0, true)]
+    [InlineData(0x0000, 0, 0, false)]
+    [InlineData(0x0000, 0x011e, 0, true)]
+    [InlineData(0x0000, 0, 0x0400, true)]
+    public void ChannelStatusReadsIdleOnlyForUnconfiguredChannels(int mode, int panVolume, int phase, bool busy)
     {
         var sound = new SpgSoundProcessor(_ => 0x1234);
-        // Channel 0 plays one-shot from memory; channel 1 is in software mode.
-        sound.WriteRegister(0x01, 0x1000);
-        sound.WriteControl(0, 0x0003);
+        sound.WriteRegister(0x01, (ushort)mode);
+        sound.WriteRegister(0x03, (ushort)panVolume);
+        sound.WritePhaseRegister(0x04, (ushort)phase);
+        sound.WriteControl(0, 0x0001);
 
-        Assert.Equal(0x0001, sound.ReadControl(0x0f));
+        Assert.Equal(busy ? 1 : 0, sound.ReadControl(0x0f));
     }
 
     [Fact]
