@@ -40,10 +40,12 @@ public sealed partial class Gpl951xx
             {
                 return 32768;
             }
-            // C_PLL_Fast_En with C_CLK96M_En selects the fast PLL output;
-            // otherwise the internal 8 MHz oscillator. PLL lock time after a
-            // selection change is not modeled.
-            return (control & 0x8008) == 0x8008 ? PllClockHz : 8_000_000UL;
+            // C_PLL_Fast_En selects the fast PLL output, otherwise the internal
+            // 8 MHz oscillator. C_CLK96M_En does not take part: firmware that
+            // retunes the PLL to 48 MHz and the SPI flash clock with it, from
+            // RAM, then clears it, which would make no sense were the CPU
+            // falling back to 8 MHz. PLL lock time is not modeled.
+            return (control & 0x8000) != 0 ? PllClockHz : 8_000_000UL;
         }
     }
 
