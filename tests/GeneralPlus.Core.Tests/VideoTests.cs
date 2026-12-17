@@ -164,4 +164,65 @@ public sealed class VideoTests
             }
         }
     }
+
+    // Virtual 3D mode (P_PPU_Enable bit 9) uses the Y word's top bits as a
+    // corner coordinate; both flip bits set use them as the zoom again.
+    [Theory]
+    [InlineData(0x0000, 8)]
+    [InlineData(0x000c, 16)]
+    public void VirtualThreeDSpritesZoomOnlyWithBothFlipBits(int flip, int size)
+    {
+        var video = new VideoRenderer(_ => 0x5555);
+        var memory = new ushort[0x9000];
+        var palette = new ushort[4096];
+        var sprites = new ushort[4096];
+        var pixels = new uint[128 * 128];
+        memory[0x7042] = 0x83;
+        memory[0x707f] = 0x0200;
+        palette[1] = 0x7c00;
+        sprites[0] = 1;
+        sprites[1] = 10;
+        sprites[2] = (ushort)((36 << 10) | 10);
+        sprites[3] = (ushort)(0x1000 | flip);
+
+        video.Render(memory, palette, sprites, pixels);
+
+        for (int y = 0; y < 40; y++)
+        {
+            for (int x = 0; x < 40; x++)
+            {
+                bool inside = x >= 10 && x < 10 + size && y >= 10 && y < 10 + size;
+                Assert.Equal(inside, pixels[y * 128 + x] != 0xff000000u);
+            }
+        }
+    }
+
+    // A 64x64 sprite at 8.75 times is 560 lines, more than the 512-line
+    // coordinate space: line 10 carries rows 10 and 522, and the later wins.
+    [Fact]
+    public void SpritesZoomedTallerThanTheCoordinateSpaceDrawEveryWrappedRow()
+    {
+        // Tile 1 of 64x64 at 2 bits per pixel: eight words per row from word 512.
+        var video = new VideoRenderer(address => address >= 512 + 8 * 32 ? (ushort)0xaaaa : (ushort)0x5555);
+        var memory = new ushort[0x9000];
+        var palette = new ushort[4096];
+        var sprites = new ushort[4096];
+        var pixels = new uint[128 * 128];
+        memory[0x7042] = 0x83;
+        palette[1] = 0x7c00;
+        palette[2] = 0x03e0;
+        sprites[0] = 1;
+        sprites[1] = 0;
+        sprites[2] = 63 << 10;
+        sprites[3] = 0x10f0;
+
+        video.Render(memory, palette, sprites, pixels);
+
+        uint first = pixels[100 * 128 + 5];
+        uint second = pixels[10 * 128 + 5];
+        Assert.NotEqual(0xff000000u, first);
+        Assert.NotEqual(0xff000000u, second);
+        // Line 100 shows source row 11 (colour 1); line 10 ends on source row 59 (colour 2).
+        Assert.NotEqual(first, second);
+    }
 }

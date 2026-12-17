@@ -112,18 +112,20 @@ public sealed partial class VideoRenderer
     {
         sprite = default;
         uint tile = sprites[address];
-        int x = (short)sprites[address + 1];
-        int y = (short)sprites[address + 2];
+        ushort rawX = sprites[address + 1];
+        ushort rawY = sprites[address + 2];
         ushort attributes = sprites[address + 3];
-        // With zoom enabled (sprite control bit 7) the Y word holds Y[9:0]
-        // and a 6-bit zoom; see SpriteZoom.
-        int zoom = 32;
-        if ((_spriteControl & 0x80) != 0)
-        {
-            ushort raw = sprites[address + 2];
-            zoom = SpriteZoom(raw >> 10);
-            y = ((raw & 0x3ff) ^ 0x200) - 0x200;
-        }
+        // The top six bits of the X and Y words hold the rotation angle and the
+        // zoom when sprite control bits 6 and 7 enable them, and further corner
+        // coordinates in the virtual 3D mode, where both flip bits set re-enable
+        // rotation and zoom instead. The coordinate is then the low ten bits.
+        bool virtual3D = (_videoControl & 0x200) != 0;
+        bool transforms = !virtual3D || (attributes & 0x0c) == 0x0c;
+        bool rotates = transforms && (_spriteControl & 0x40) != 0;
+        bool zooms = transforms && (_spriteControl & 0x80) != 0;
+        int x = virtual3D || rotates ? TenBitCoordinate(rawX) : (short)rawX;
+        int y = virtual3D || zooms ? TenBitCoordinate(rawY) : (short)rawY;
+        int zoom = zooms ? SpriteZoom(rawY >> 10) : 32;
         if (tile == 0 || ((attributes & 0x3000) >> 12) != priority)
         {
             return false;
@@ -212,10 +214,21 @@ public sealed partial class VideoRenderer
         return true;
     }
 
+    /// <summary>A coordinate in the low ten bits of a sprite word, signed.</summary>
+    private static int TenBitCoordinate(ushort word)
+    {
+        return ((word & 0x3ff) ^ 0x200) - 0x200;
+    }
+
     /// <summary>Draw the sprite's row on a scanline, if it covers it; sprites wrap vertically.</summary>
     private void DrawSpriteLine(in PreparedSprite sprite, bool readFromChipSelect, uint scanline, uint graphics,
         ReadOnlySpan<ushort> palette)
     {
+        if (sprite.Zoom != 32)
+        {
+            DrawZoomedSpriteLine(in sprite, readFromChipSelect, scanline, graphics, palette);
+            return;
+        }
         if (sprite.FirstLine < sprite.LastLine)
         {
             DrawSpriteStrip(in sprite, sprite.FirstLine, sprite.LastLine, readFromChipSelect, scanline, graphics, palette);
@@ -232,18 +245,25 @@ public sealed partial class VideoRenderer
         uint graphics, ReadOnlySpan<ushort> palette)
     {
         int line = unchecked((int)scanline - first);
-        if (line < 0 || scanline > last)
-        {
-            return;
-        }
-        if (sprite.Zoom == 32)
+        if (line >= 0 && scanline <= last)
         {
             DrawTileStrip(readFromChipSelect, sprite.ScreenWidth, sprite.Mask, sprite.Blend, sprite.FlipX,
                 sprite.TileHeight, sprite.TileWidth, graphics, sprite.Tile, (uint)line, sprite.X, sprite.FlipY,
                 sprite.PaletteOffset, sprite.BitsPerPixel, sprite.WordsPerRow, sprite.WordsPerTile, palette,
                 sprite.BlendLevel);
         }
-        else
+    }
+
+    /// <summary>
+    /// Every row of a zoomed sprite that falls on a scanline. Coordinates wrap
+    /// at the coordinate space, so a sprite zoomed taller than it covers some
+    /// scanlines with more than one row; later rows draw over earlier ones.
+    /// </summary>
+    private void DrawZoomedSpriteLine(in PreparedSprite sprite, bool readFromChipSelect, uint scanline, uint graphics,
+        ReadOnlySpan<ushort> palette)
+    {
+        int space = sprite.Mask + 1;
+        for (int line = (int)((scanline - (uint)sprite.FirstLine) & (uint)sprite.Mask); line < sprite.DrawHeight; line += space)
         {
             DrawZoomedSpriteRow(in sprite, readFromChipSelect, (uint)(line * 32 / sprite.Zoom), graphics, palette);
         }
