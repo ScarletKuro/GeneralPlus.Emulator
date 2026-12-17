@@ -5,7 +5,8 @@ Records emulation traces and host speed for every game image in a directory.
 
 .DESCRIPTION
 Runs tool/GeneralPlus.Replay for each *.bin below -RomDirectory (except the
-boot ROM), in reference-BIOS mode when -Boot is given and in independent
+boot ROM and expansion-card images, recognised by the header signatures of
+the profiles' card slots), in reference-BIOS mode when -Boot is given and in independent
 mode. Traces are written to -Output. With -Baseline, each trace must match
 the fingerprints recorded there, proving a change emulates identically.
 With -MaxHostMs, any emulated second slower than that on the host fails.
@@ -38,8 +39,41 @@ New-Item -ItemType Directory -Force $Output | Out-Null
 
 $bootPath = if ($Boot) { (Resolve-Path $Boot).Path } else { $null }
 $root = (Resolve-Path $RomDirectory).Path
+
+# Card slots describe their images by header texts; such files are cards, not games.
+$cardSignatures = @(Get-ChildItem (Join-Path $repository 'profiles') -Filter '*.json' |
+    ForEach-Object { (Get-Content $_.FullName -Raw | ConvertFrom-Json).cardSlot } |
+    Where-Object { $_ } | ForEach-Object { , @($_.signatures) })
+
+function Test-CardImage([string]$path) {
+    if ($cardSignatures.Count -eq 0) {
+        return $false
+    }
+    $stream = [IO.File]::OpenRead($path)
+    try {
+        $header = [byte[]]::new([Math]::Min(4096, $stream.Length))
+        $read = $stream.Read($header, 0, $header.Length)
+    }
+    finally {
+        $stream.Dispose()
+    }
+    foreach ($signatures in $cardSignatures) {
+        $matches = $signatures | Where-Object {
+            $_.offset + $_.text.Length -le $read -and
+            [Text.Encoding]::ASCII.GetString($header, $_.offset, $_.text.Length) -eq $_.text
+        }
+        if (@($matches).Count -eq $signatures.Count) {
+            return $true
+        }
+    }
+    return $false
+}
+
 $jobs = foreach ($rom in Get-ChildItem $root -Filter '*.bin' -Recurse -File) {
     if ($bootPath -and $rom.FullName -eq $bootPath) {
+        continue
+    }
+    if (Test-CardImage $rom.FullName) {
         continue
     }
     # Name traces by relative path: different folders may hold equally named images.
