@@ -45,6 +45,17 @@ public sealed class AudioTests
     }
 
     [Fact]
+    public void ChannelStatusReportsOnlyChannelsPlayingFromMemory()
+    {
+        var sound = new SpgSoundProcessor(_ => 0x1234);
+        // Channel 0 plays one-shot from memory; channel 1 is in software mode.
+        sound.WriteRegister(0x01, 0x1000);
+        sound.WriteControl(0, 0x0003);
+
+        Assert.Equal(0x0001, sound.ReadControl(0x0f));
+    }
+
+    [Fact]
     public void SoftwareWaveProducesSignedStereoOutput()
     {
         var sound = new SpgSoundProcessor(_ => 0);
