@@ -23,6 +23,30 @@ public sealed class CheckpointTests
         Assert.Equal(source.CreateCheckpoint(), restored.CreateCheckpoint());
     }
 
+    [Fact]
+    public void RestoreRunsAtTheClockTheRegistersSelect()
+    {
+        var source = SyntheticMachine.Create();
+        // Fast PLL at 48 MHz without C_CLK96M_En.
+        source.Bus.Write(0x7817, 0x000c);
+        source.Bus.Write(0x7807, 0x8000);
+        source.RunFrame();
+        byte[] checkpoint = source.CreateCheckpoint();
+        // The same session as an older reading of the registers saved it: an 8 MHz CPU.
+        byte[] stale = checkpoint.ToArray();
+        BinaryPrimitives.WriteUInt64LittleEndian(stale.AsSpan(stale.Length - 11), 8_000_000);
+        BinaryPrimitives.WriteUInt64LittleEndian(stale.AsSpan(36),
+            PersistenceHash.Compute(stale.AsSpan(Gpl951xx.CheckpointHeaderSize)));
+        var current = SyntheticMachine.Create();
+        var resumed = SyntheticMachine.Create();
+
+        Assert.True(current.TryRestoreCheckpoint(checkpoint, out string? error), error);
+        Assert.True(resumed.TryRestoreCheckpoint(stale, out error), error);
+        current.RunFrame();
+        resumed.RunFrame();
+        Assert.Equal(current.Instructions, resumed.Instructions);
+    }
+
     // Development layouts were never released; reading them as either known layout would misread them.
     [Theory]
     [InlineData(5u)]
