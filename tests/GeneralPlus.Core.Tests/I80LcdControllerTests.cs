@@ -69,7 +69,7 @@ public sealed class I80LcdControllerTests
         machine.Render();
         Assert.Equal(0xffff0000u, machine.Pixels[0]);
         byte[] checkpoint = machine.CreateCheckpoint();
-        Assert.Equal(10u, BinaryPrimitives.ReadUInt32LittleEndian(checkpoint.AsSpan(8)));
+        Assert.Equal(11u, BinaryPrimitives.ReadUInt32LittleEndian(checkpoint.AsSpan(8)));
         Gpl951xx restored = SyntheticMachine.Create();
 
         Assert.True(restored.TryRestoreCheckpoint(checkpoint, out string? error), error);

@@ -202,6 +202,7 @@ public sealed class HandheldControls
     /// <param name="machine">The emulated SoC to configure.</param>
     public void ConfigureHardware(Gpl951xx machine)
     {
+        machine.BoardIdentity = Definition.HardwareIdentity;
         InputSignal? select = Definition.CardSlot?.ChipSelect;
         machine.ConfigureRemovableFlash(select is null ? -1 : select.Port![0] - 'A', select?.Bit ?? 0, select?.ActiveLow ?? true);
         machine.ConfigureDisplay(Definition.Display.Width, Definition.Display.Height,

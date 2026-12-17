@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Hardware;
+using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
+using Xunit;
+
+namespace GeneralPlus.Diagnostics.Tests;
+
+public sealed class BoardIdentityTests
+{
+    private static DeviceProfile Board(ushort portB) => new()
+    {
+        Id = "board",
+        Name = "Board",
+        Buttons = new() { ["A"] = [new InputSignal { Port = "A", Bit = 0, ActiveLow = true }] },
+        PortDefaults = new() { ["B"] = portB }
+    };
+
+    [Fact]
+    public void HardwareIdentityFollowsTheBoardNotTheInstance()
+    {
+        Assert.Equal(Board(0xffff).HardwareIdentity, Board(0xffff).HardwareIdentity);
+        Assert.NotEqual(0UL, Board(0xffff).HardwareIdentity);
+        Assert.True(Board(0xffff).HasSameHardware(Board(0xffff)));
+        Assert.False(Board(0xffff).HasSameHardware(Board(0xfffe)));
+    }
+
+    // Firmware reads straps at boot and keeps them in RAM, so a session saved
+    // on one board must not resume on a board strapped differently.
+    [Fact]
+    public void CheckpointsResumeOnlyOnTheBoardThatSavedThem()
+    {
+        DeviceProfile saved = Board(0xffff);
+        DeviceProfile other = Board(0xfffe);
+        Gpl951xx source = Machine(saved);
+        source.RunFrame();
+        byte[] checkpoint = source.CreateCheckpoint();
+
+        Gpl951xx restored = Machine(other);
+        Assert.True(restored.TryRestoreCheckpoint(checkpoint, out string? error), error);
+
+        Assert.Equal(saved.HardwareIdentity, restored.BoardIdentity);
+        Assert.True(saved.MatchesCheckpointHardware(restored));
+        Assert.False(other.MatchesCheckpointHardware(restored));
+    }
+
+    // Checkpoints in the released layout record no board (identity zero);
+    // then only display and motion-sensor presence are checked.
+    [Fact]
+    public void WithoutABoardIdentityOnlyDisplayAndSensorAreChecked()
+    {
+        Gpl951xx machine = Machine(Board(0xffff));
+        machine.BoardIdentity = 0;
+
+        Assert.True(Board(0xfffe).MatchesCheckpointHardware(machine));
+    }
+
+    private static Gpl951xx Machine(DeviceProfile profile)
+    {
+        var machine = new Gpl951xx(new byte[8192], new byte[0x100000]);
+        new HandheldControls(profile).ConfigureHardware(machine);
+        machine.Bus.Memory[0] = 0xee40; // jump to itself
+        machine.Cpu.SetProgramCounter(0);
+        return machine;
+    }
+}

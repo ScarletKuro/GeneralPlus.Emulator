@@ -21,10 +21,19 @@ public sealed partial class Gpl951xx
 
     // The current layout. Earlier numbers other than the released one were
     // development layouts; their sessions are rejected rather than misread.
-    private const uint CheckpointVersion = 10;
+    private const uint CheckpointVersion = 11;
 
     // The layout every released build wrote; restore still reads it.
     internal const uint ReleasedCheckpointVersion = 6;
+
+    /// <summary>
+    /// The host's identity for the board wiring this machine runs on: straps,
+    /// flash chip, display and attached devices. Checkpoints record it, and a
+    /// restore sets it to the recorded value, so a host can tell whether a
+    /// checkpoint came from the same board; zero when unknown, as for
+    /// checkpoints in the released layout. The emulator gives it no meaning.
+    /// </summary>
+    public ulong BoardIdentity { get; set; }
 
     /// <summary>Serializes machine state for diagnostic hashing, without hashing the flash image.</summary>
     /// <remarks>This is an opaque diagnostic payload, not a save format. Hash flash and frame outputs separately.</remarks>
@@ -60,6 +69,10 @@ public sealed partial class Gpl951xx
         SynchronizePeripherals();
         using var payload = new SessionArchive();
         ArchiveState(payload, version);
+        if (version != ReleasedCheckpointVersion)
+        {
+            payload.U64(BoardIdentity);
+        }
         byte[] state = payload.ToArray();
         var file = new byte[CheckpointHeaderSize + state.Length];
         "CHIIRESM"u8.CopyTo(file);
@@ -148,6 +161,7 @@ public sealed partial class Gpl951xx
 
             using var input = new SessionArchive(payload);
             ArchiveState(input, version);
+            ulong board = version == ReleasedCheckpointVersion ? 0 : input.U64(0);
             if (!input.Finished || _nextFrame <= Cycles || _nextFrame - Cycles > FrameCycles
                 || _nextSample <= Cycles || _nextSample - Cycles > 1000
                 || Rtc.CycleRemainder >= TimebaseHz || !Bus.ValidSessionBanks()
@@ -165,6 +179,7 @@ public sealed partial class Gpl951xx
                 bootRom.CopyTo(_memory, 0x8000);
             }
             _inputDefaults.CopyTo(Buttons, 0);
+            BoardIdentity = board;
             Audio.Clear();
             Video.Reset();
             return true;

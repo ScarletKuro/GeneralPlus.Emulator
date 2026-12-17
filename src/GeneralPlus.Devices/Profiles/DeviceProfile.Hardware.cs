@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Text;
 using GeneralPlus.Core.Hardware;
+using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Devices.Profiles;
 
@@ -14,21 +16,47 @@ public sealed partial class DeviceProfile
     /// <returns><see langword="true"/> when only input wiring differs.</returns>
     public bool HasSameHardware(DeviceProfile other)
     {
-        return Display == other.Display && Flash == other.Flash && Motion == other.Motion
-            && CardSlot?.ChipSelect == other.CardSlot?.ChipSelect
-            && PortDefaults.Count == other.PortDefaults.Count
-            && PortDefaults.All(pair => other.PortDefaults.TryGetValue(pair.Key, out ushort value) && value == pair.Value);
+        return HardwareIdentity == other.HardwareIdentity;
     }
 
     /// <summary>
-    /// Whether a machine restored from a checkpoint has this profile's display
-    /// dimensions, display controller and motion-sensor presence, so it can
-    /// resume instead of restarting firmware.
+    /// A stable, non-zero hash of the display, flash chip, motion sensor, card
+    /// chip select and port defaults: equal exactly when no firmware restart
+    /// is needed between two profiles. Recorded in checkpoints as the
+    /// machine's <see cref="Gpl951xx.BoardIdentity"/>.
+    /// </summary>
+    public ulong HardwareIdentity => _hardwareIdentity ??= ComputeHardwareIdentity();
+
+    private ulong? _hardwareIdentity;
+
+    private ulong ComputeHardwareIdentity()
+    {
+        // Records print every property, nested records included, in a fixed format.
+        var text = new StringBuilder();
+        text.Append(Display).Append('|').Append(Flash).Append('|').Append(Motion).Append('|')
+            .Append(CardSlot?.ChipSelect);
+        foreach ((string port, ushort value) in PortDefaults.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        {
+            text.Append('|').Append(port).Append('=').Append(value);
+        }
+        ulong hash = PersistenceHash.Compute(Encoding.UTF8.GetBytes(text.ToString()));
+        return hash == 0 ? 1 : hash;
+    }
+
+    /// <summary>
+    /// Whether a machine restored from a checkpoint ran on this profile's
+    /// hardware, so it can resume instead of restarting firmware: the recorded
+    /// board identity must match, or for checkpoints without one, the display
+    /// dimensions, display controller and motion-sensor presence.
     /// </summary>
     /// <param name="machine">The restored machine.</param>
     /// <returns><see langword="true"/> when the restored hardware is compatible.</returns>
     public bool MatchesCheckpointHardware(Gpl951xx machine)
     {
+        if (machine.BoardIdentity != 0)
+        {
+            return machine.BoardIdentity == HardwareIdentity;
+        }
         return machine.PixelWidth == Display.Width && machine.PixelHeight == Display.Height
             && machine.UsesExternalLcd == Display.ExternalLcd
             && (!Display.ExternalLcd || machine.LcdBusWidth == Display.LcdBusWidth)

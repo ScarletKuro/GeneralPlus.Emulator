@@ -188,8 +188,8 @@ static class PersistenceTests
         Reject(changed, "Oversized DAC FIFO rejects", "FIFO");
         const int soundStateBytes = 5378;
         const int timingStateBytes = 33;
-        // An empty microphone FIFO and an empty card slot, a byte each.
-        const int emptyTailBytes = 2;
+        // An empty microphone FIFO and an empty card slot, a byte each, then the 64-bit board identity.
+        const int emptyTailBytes = 2 + 8;
         int soundStart = original.Length - emptyTailBytes - timingStateBytes - 8 - soundStateBytes;
         changed = (byte[])original.Clone();
         BinaryPrimitives.WriteUInt64LittleEndian(changed.AsSpan(soundStart), 0x7ff8000000000000);
