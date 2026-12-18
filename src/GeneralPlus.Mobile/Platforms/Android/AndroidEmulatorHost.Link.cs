@@ -76,6 +76,16 @@ internal sealed partial class AndroidEmulatorHost
             + transport.TakeStatistics());
     }
 
+    // The machine's time restarted (cold boot, profile change) on the same machine: a port
+    // keeps tones scheduled against the old clock, so the next frame starts a new one.
+    private void RestartLinkPort()
+    {
+        _linkPort?.Dispose();
+        _linkPort = null;
+        _linkMachine = null;
+        _linkPortTransport = null;
+    }
+
     /// <summary>Keeps a link port on the running machine while the transport is connected and the device can link.</summary>
     private void SyncLinkPort()
     {

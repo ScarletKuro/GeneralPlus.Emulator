@@ -75,18 +75,34 @@ internal sealed partial class BleLinkTransport
         // Deprecated in API 37 but still working there; its replacement
         // (BluetoothGattConnectionSettings) only exists from API 37.
 #pragma warning disable CA1422
-        _gatt = device.ConnectGatt(_context, false, new ClientEvents(this), BluetoothTransports.Le);
+        BluetoothGatt? gatt = device.ConnectGatt(_context, false, new ClientEvents(this), BluetoothTransports.Le);
 #pragma warning restore CA1422
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                gatt?.Close();
+                return;
+            }
+            _gatt = gatt;
+        }
         _ = Task.Delay(OpenTimeout).ContinueWith(_ => RetryIfStuck(attempt), TaskScheduler.Default);
     }
 
     private void RetryIfStuck(int attempt)
     {
-        if (Connected || _disposed || attempt != _attempts || _gatt is not { } gatt)
+        BluetoothGatt gatt;
+        // Decided under the lock that Open takes, so the link cannot open on the
+        // connection being abandoned.
+        lock (_gate)
         {
-            return;
+            if (_ready || _disposed || attempt != _attempts || _gatt is not { } current)
+            {
+                return;
+            }
+            gatt = current;
+            _gatt = null;
         }
-        _gatt = null;
         gatt.Disconnect();
         gatt.Close();
         if (attempt >= MaximumAttempts)
@@ -194,18 +210,26 @@ internal sealed partial class BleLinkTransport
         public override void OnMtuChanged(BluetoothGatt? gatt, int mtu, GattStatus status)
         {
             Log($"join: MTU {mtu}, status {(int)status}");
+            if (gatt is null || gatt != owner._gatt)
+            {
+                return;
+            }
             if (status == GattStatus.Success)
             {
                 owner._joinedMtu = mtu;
                 owner.SetMtu(mtu);
             }
-            gatt?.DiscoverServices();
+            gatt.DiscoverServices();
         }
 
         public override void OnServicesDiscovered(BluetoothGatt? gatt, GattStatus status)
         {
             Log($"join: services discovered, status {(int)status}");
-            if (gatt is not null && status == GattStatus.Success)
+            if (gatt is null || gatt != owner._gatt)
+            {
+                return;
+            }
+            if (status == GattStatus.Success)
             {
                 owner.Subscribe(gatt);
             }
@@ -218,9 +242,13 @@ internal sealed partial class BleLinkTransport
         public override void OnDescriptorWrite(BluetoothGatt? gatt, BluetoothGattDescriptor? descriptor, GattStatus status)
         {
             Log($"join: subscribed, status {(int)status}");
+            if (gatt is null || gatt != owner._gatt)
+            {
+                return;
+            }
             if (status == GattStatus.Success)
             {
-                owner.Open(owner._joinedMtu);
+                owner.Open(owner._joinedMtu, gatt);
             }
             else
             {
@@ -230,6 +258,10 @@ internal sealed partial class BleLinkTransport
 
         public override void OnCharacteristicWrite(BluetoothGatt? gatt, BluetoothGattCharacteristic? characteristic, GattStatus status)
         {
+            if (gatt != owner._gatt)
+            {
+                return;
+            }
             if (status != GattStatus.Success)
             {
                 Log($"join: write failed, status {(int)status}");
@@ -239,13 +271,18 @@ internal sealed partial class BleLinkTransport
 
         public override void OnCharacteristicChanged(BluetoothGatt gatt, BluetoothGattCharacteristic characteristic, byte[] value)
         {
+            if (gatt != owner._gatt)
+            {
+                return;
+            }
             owner.Arrived(value);
         }
 
         // Before Android 13 the value arrives on the characteristic.
         public override void OnCharacteristicChanged(BluetoothGatt? gatt, BluetoothGattCharacteristic? characteristic)
         {
-            if (!OperatingSystem.IsAndroidVersionAtLeast(33) && characteristic?.GetValue() is { Length: > 0 } value)
+            if (gatt == owner._gatt && !OperatingSystem.IsAndroidVersionAtLeast(33)
+                && characteristic?.GetValue() is { Length: > 0 } value)
             {
                 owner.Arrived(value);
             }

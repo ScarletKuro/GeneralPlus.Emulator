@@ -28,7 +28,33 @@ internal sealed partial class BleLinkTransport
         _status(new LinkStatus(LinkState.Hosting, "Waiting for the other device to join…"));
     }
 
+    // Runs from the service-added callback, which can arrive after the link was
+    // closed: starting and stopping advertising share the lock, so a closed link
+    // never starts advertising.
     private void Advertise()
+    {
+        lock (_gate)
+        {
+            if (!_disposed && _server is not null && _advertising is null)
+            {
+                StartAdvertising();
+            }
+        }
+    }
+
+    private void Readvertise()
+    {
+        lock (_gate)
+        {
+            if (!_disposed && _server is not null && _guest is null)
+            {
+                StopAdvertising();
+                StartAdvertising();
+            }
+        }
+    }
+
+    private void StartAdvertising()
     {
         BluetoothLeAdvertiser? advertiser = _adapter.BluetoothLeAdvertiser;
         if (advertiser is null)
@@ -51,10 +77,13 @@ internal sealed partial class BleLinkTransport
 
     private void StopAdvertising()
     {
-        if (_advertising is { } advertising)
+        lock (_gate)
         {
-            _advertising = null;
-            _adapter.BluetoothLeAdvertiser?.StopAdvertising(advertising);
+            if (_advertising is { } advertising)
+            {
+                _advertising = null;
+                _adapter.BluetoothLeAdvertiser?.StopAdvertising(advertising);
+            }
         }
     }
 
@@ -114,6 +143,12 @@ internal sealed partial class BleLinkTransport
             // Every Bluetooth LE connection of the phone reports here, including unrelated ones such as a watch,
             // so a device becomes the guest only by subscribing to the link characteristic.
             Log($"host: {device?.Address} {newState}, status {(int)status}");
+            if (newState == ProfileState.Connected && owner._guest is null)
+            {
+                // A connection ends connectable advertising; until the guest has
+                // subscribed, keep advertising so it can still find this device.
+                owner.Readvertise();
+            }
             if (newState != ProfileState.Disconnected || device?.Address is not { } address)
             {
                 return;

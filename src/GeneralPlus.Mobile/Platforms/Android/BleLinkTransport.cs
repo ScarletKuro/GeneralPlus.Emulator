@@ -259,12 +259,14 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
         Android.Util.Log.Warn(LogTag, message);
     }
 
-    private void Open(int mtu)
+    // connection: the joiner's connection the link opens on, so a late callback from a
+    // connection the watchdog has replaced cannot open it; null for the host.
+    private void Open(int mtu, BluetoothGatt? connection = null)
     {
         Log($"open: MTU {mtu}");
         lock (_gate)
         {
-            if (_disposed)
+            if (_disposed || (connection is not null && connection != _gatt))
             {
                 return;
             }

@@ -137,6 +137,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         {
             AndroidSession session = _session ?? throw new EmulatorHostException("No game is open.");
             session.Machine.Reset();
+            RestartLinkPort();
             session.Controls.ConfigureHardware(session.Machine);
             session.Inputs.ResetHostModels();
             if (session.Controls.Selector is not null)
@@ -173,6 +174,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
                     throw new EmulatorHostException("The inserted card could not be saved, so the profile was not changed.");
                 }
                 session.SelectProfile(controls);
+                RestartLinkPort();
                 lock (_gate)
                 {
                     _inputs = 0;
