@@ -75,10 +75,27 @@ public sealed partial class Gpl951xx
         }
         if (((old ^ value) & 0x2000) != 0)
         {
-            _timerPhases[timer] = 0;
+            _timerPhases[timer] = ClockEdgePhase(value);
         }
         UpdateInterrupts();
         ReportPwmOutput(timer);
+    }
+
+    /// <summary>
+    /// The phase a timer starts at: aligned to the edges of a crystal source
+    /// (32768, 8192 or 4096 Hz), which is one divided clock shared by every
+    /// timer, and 0 for system-clock sources.
+    /// </summary>
+    /// <remarks>
+    /// Timers that count the same crystal source tick on the same edges
+    /// however far apart they were enabled: firmware runs two 4096 Hz timers
+    /// with one-count periods into one interrupt handler, which on hardware
+    /// overflow together and take one interrupt per edge.
+    /// </remarks>
+    private ulong ClockEdgePhase(ushort control)
+    {
+        ulong frequency = (control & 15) is 2 or 3 or 4 ? TimerSourceHz(control, 0) : 0;
+        return frequency == 0 ? 0 : (ulong)((UInt128)Cycles * frequency % TimebaseHz);
     }
 
     private void WriteTimebaseControl(uint address, ushort old, ushort value)

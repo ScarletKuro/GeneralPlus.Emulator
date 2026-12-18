@@ -117,6 +117,32 @@ public sealed class ClockTests
         Assert.NotEqual(0, machine.Bus.Read(0x7a20) & 0x8000);
     }
 
+    // Crystal sources are one divided clock: timers counting 4096 Hz overflow
+    // on its shared edges however far apart they were enabled.
+    [Fact]
+    public void TimersOnACrystalSourceOverflowOnTheSameEdges()
+    {
+        var machine = SyntheticMachine.Create();
+        machine.Bus.Write(0x7a12, 0xffff);
+        machine.Bus.Write(0x7a1a, 0xffff);
+        machine.Advance(35000);
+        machine.Bus.Write(0x7a10, 0x2064);
+        machine.Advance(5000);
+        machine.Bus.Write(0x7a18, 0x2064);
+        // Clear Timer C's flag from the edge after it started.
+        machine.Bus.Write(0x7a10, 0xa064);
+        // Edges fall every 48 MHz / 4096 = 11718.75 master ticks from time zero;
+        // 5000 ticks later both timers wait for the same one.
+        ulong phase = machine.Cycles * 4096 % Gpl951xx.TimebaseHz;
+        ulong next = (Gpl951xx.TimebaseHz - phase + 4095) / 4096;
+        machine.Advance(next - 1);
+        Assert.Equal(0, machine.Bus.Read(0x7a10) & 0x8000);
+        Assert.Equal(0, machine.Bus.Read(0x7a18) & 0x8000);
+        machine.Advance(1);
+        Assert.NotEqual(0, machine.Bus.Read(0x7a10) & 0x8000);
+        Assert.NotEqual(0, machine.Bus.Read(0x7a18) & 0x8000);
+    }
+
     [Fact]
     public void SlowTimerClockDoesNotTruncateFractionalPeriods()
     {
