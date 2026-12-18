@@ -145,6 +145,14 @@ public sealed partial class VideoRenderer
             x = coordinateWidth / 2 + x - drawWidth / 2;
             y = coordinateHeight / 2 - y - drawHeight / 2;
         }
+        else
+        {
+            // Zoom scales about the sprite's centre: X and Y place the
+            // unzoomed sprite. Firmware composes scenes from zoomed sprites of
+            // different sizes that only line up this way.
+            x -= (drawWidth - tileWidth) / 2;
+            y -= (drawHeight - tileHeight) / 2;
+        }
 
         x &= mask;
         y &= mask;
@@ -270,20 +278,24 @@ public sealed partial class VideoRenderer
     }
 
     /// <summary>
-    /// Zoom in 32nds from a sprite's 6-bit zoom field, alike in both directions:
-    /// codes 32-63 enlarge by 1 + n / 4 and codes 0-31 shrink to (32 - n) / 32,
-    /// n being the low five bits.
+    /// Zoom in 32nds from a sprite's 6-bit zoom field, alike in both directions,
+    /// n being the low five bits: codes 32-63 enlarge by 1 + n / 4, codes 1-31
+    /// shrink to n / 32, and code 0 is full size.
     /// </summary>
     /// <remarks>
     /// The GPL95100UA datasheet gives 64 levels from 1/32 to 8.75 times; 8.75 is
     /// 1 + 31 / 4. Firmware places sprites with 0 at full size, 36 at twice and
-    /// 44 at four times their size. The shrinking steps between 1 and 1/32 are
-    /// unverified: no firmware seen shrinks sprites.
+    /// 44 at four times their size, and animates shrinking sprites smoothly
+    /// through 32, 31, 30 and on down to 1 before removing them.
     /// </remarks>
     private static int SpriteZoom(int zoom)
     {
         int n = zoom & 0x1f;
-        return (zoom & 0x20) != 0 ? 32 + n * 8 : 32 - n;
+        if ((zoom & 0x20) != 0)
+        {
+            return 32 + n * 8;
+        }
+        return n == 0 ? 32 : n;
     }
 
     /// <summary>One screen row of a zoomed sprite: a source row decoded, then each screen pixel taken from its source column.</summary>

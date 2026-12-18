@@ -128,15 +128,19 @@ public sealed class VideoTests
         Assert.All(actual, pixel => Assert.Equal(0xff000000u, pixel));
     }
 
-    // An 8x8 sprite at (10, 10): sprite control bit 7 enables zoom, and the Y
+    // An 8x8 sprite at (40, 40): sprite control bit 7 enables zoom, and the Y
     // word's top six bits then hold it: 36 draws at twice the size, 44 at four
-    // times, 0 at full size, 63 at 8.75 times (the datasheet maximum), 16 at half.
+    // times, 0 at full size, 63 at 8.75 times (the datasheet maximum), 16 at
+    // half, 31 at 31/32 and 1 at 1/32 (at least a pixel). Zoom scales about
+    // the sprite's centre.
     [Theory]
     [InlineData(0x83, 36, 16)]
     [InlineData(0x83, 44, 32)]
     [InlineData(0x83, 0, 8)]
     [InlineData(0x83, 63, 70)]
     [InlineData(0x83, 16, 4)]
+    [InlineData(0x83, 31, 7)]
+    [InlineData(0x83, 1, 1)]
     [InlineData(0x03, 36, 8)]
     public void ZoomedSpritesDrawAtTheirZoomedSize(int control, int zoom, int size)
     {
@@ -148,18 +152,19 @@ public sealed class VideoTests
         memory[0x7042] = (ushort)control;
         palette[1] = 0x7c00;
         sprites[0] = 1;
-        sprites[1] = 10;
+        sprites[1] = 40;
         // Without zoom the high bits are part of Y, masked to the same line.
-        sprites[2] = (ushort)((zoom << 10) | 10);
+        sprites[2] = (ushort)((zoom << 10) | 40);
         sprites[3] = 0x1000;
+        int start = 40 - (size - 8) / 2;
 
         video.Render(memory, palette, sprites, pixels);
 
-        for (int y = 0; y < 60; y++)
+        for (int y = 0; y < 100; y++)
         {
-            for (int x = 0; x < 60; x++)
+            for (int x = 0; x < 100; x++)
             {
-                bool inside = x >= 10 && x < 10 + size && y >= 10 && y < 10 + size;
+                bool inside = x >= start && x < start + size && y >= start && y < start + size;
                 Assert.Equal(inside, pixels[y * 128 + x] != 0xff000000u);
             }
         }
@@ -184,6 +189,8 @@ public sealed class VideoTests
         sprites[1] = 10;
         sprites[2] = (ushort)((36 << 10) | 10);
         sprites[3] = (ushort)(0x1000 | flip);
+        // Zoomed, the sprite grows about its centre.
+        int start = size == 8 ? 10 : 6;
 
         video.Render(memory, palette, sprites, pixels);
 
@@ -191,14 +198,15 @@ public sealed class VideoTests
         {
             for (int x = 0; x < 40; x++)
             {
-                bool inside = x >= 10 && x < 10 + size && y >= 10 && y < 10 + size;
+                bool inside = x >= start && x < start + size && y >= start && y < start + size;
                 Assert.Equal(inside, pixels[y * 128 + x] != 0xff000000u);
             }
         }
     }
 
     // A 64x64 sprite at 8.75 times is 560 lines, more than the 512-line
-    // coordinate space: line 10 carries rows 10 and 522, and the later wins.
+    // coordinate space. Placed at 248 it starts on line 0, as it grows by
+    // 248 lines each way: line 10 carries rows 10 and 522, and the later wins.
     [Fact]
     public void SpritesZoomedTallerThanTheCoordinateSpaceDrawEveryWrappedRow()
     {
@@ -212,8 +220,8 @@ public sealed class VideoTests
         palette[1] = 0x7c00;
         palette[2] = 0x03e0;
         sprites[0] = 1;
-        sprites[1] = 0;
-        sprites[2] = 63 << 10;
+        sprites[1] = 248;
+        sprites[2] = (63 << 10) | 248;
         sprites[3] = 0x10f0;
 
         video.Render(memory, palette, sprites, pixels);
