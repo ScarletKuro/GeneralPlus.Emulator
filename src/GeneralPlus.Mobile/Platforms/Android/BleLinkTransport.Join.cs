@@ -29,7 +29,7 @@ internal sealed partial class BleLinkTransport
         ScanSettings? settings = new ScanSettings.Builder().SetScanMode(ScanMode.LowLatency)!.Build();
         _scanning = new Scanning(this);
         scanner.StartScan([filter!], settings, _scanning);
-        _status(new LinkStatus(LinkState.Searching, "Looking for a hosting device…"));
+        Report(new LinkStatus(LinkState.Searching, "Looking for a hosting device…"));
     }
 
     private void StopScanning()
@@ -60,7 +60,7 @@ internal sealed partial class BleLinkTransport
         }
         StopScanning();
         _hostDevice = device;
-        _status(new LinkStatus(LinkState.Searching, "Found a hosting device; connecting…"));
+        Report(new LinkStatus(LinkState.Searching, "Found a hosting device; connecting…"));
         ConnectAttempt();
     }
 

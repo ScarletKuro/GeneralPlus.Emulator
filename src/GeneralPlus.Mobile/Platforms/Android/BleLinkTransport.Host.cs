@@ -25,7 +25,7 @@ internal sealed partial class BleLinkTransport
         service.AddCharacteristic(_hostData);
         // Advertising starts once the service is in place (ServerEvents.OnServiceAdded).
         _server.AddService(service);
-        _status(new LinkStatus(LinkState.Hosting, "Waiting for the other device to join…"));
+        Report(new LinkStatus(LinkState.Hosting, "Waiting for the other device to join…"));
     }
 
     // Runs from the service-added callback, which can arrive after the link was
