@@ -162,8 +162,9 @@ public sealed partial class VideoRenderer
         int wordsPerRow = bitsPerPixel * tileWidth / 16;
         int wordsPerTile = wordsPerRow * tileHeight;
 
-        // Extended attributes supply the blend level in both modes, replacing
-        // the global blend setting even when the extended tile address is zero.
+        // With sprite control bit 2 the extended attributes supply a 64-level
+        // blend level, in both address modes and even when the extended tile
+        // address is zero; without it the 4-level register 0x702a applies.
         ushort extra;
         if ((_videoControl & 0x200) != 0)
         {
@@ -214,7 +215,9 @@ public sealed partial class VideoRenderer
             BitsPerPixel = bitsPerPixel,
             WordsPerRow = wordsPerRow,
             WordsPerTile = wordsPerTile,
-            BlendLevel = (byte)(((extra & 0x3f00) >> 8) >> 1),
+            BlendLevel = (_spriteControl & 4) != 0
+                ? (byte)(((extra & 0x3f00) >> 8) >> 1)
+                : BlendLevels[_blendControl & 3],
             Blend = (attributes & 0x4000) != 0,
             FlipX = flipX,
             FlipY = flipY

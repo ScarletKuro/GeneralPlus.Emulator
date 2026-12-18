@@ -83,7 +83,11 @@ public sealed partial class VideoRenderer
         uint tileLine = bitmapY % (uint)tileHeight;
         int bitsPerPixel = ((int)(attributes & 3) + 1) << 1;
         int wordsPerRow = bitsPerPixel * tileWidth / 16;
-        byte blendLevel = BlendLevels[_blendControl & 3];
+        // Text control bit 9 selects 64-level blending at the level in bits
+        // 10-15; otherwise the 4-level register 0x702a applies.
+        byte blendLevel = (control & 0x200) != 0
+            ? (byte)((control >> 10) >> 1)
+            : BlendLevels[_blendControl & 3];
         int wordsPerTile = (_videoControl & 4) != 0 ? 8 : wordsPerRow * tileHeight;
         int realScroll = scroll[0];
         if ((control & 0x10) != 0)

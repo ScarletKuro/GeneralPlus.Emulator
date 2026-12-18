@@ -107,7 +107,20 @@ static partial class VideoTests
         machine.Bus.Write(0x7400, 0x2000);
         machine.Bus.Write(0x707e, 0);
         machine.Render();
-        Expect(machine.Pixels[0] == 0xff7b007b, "Extended sprite blend level mixes foreground and background in RGB555.");
+        Expect(machine.Pixels[0] == 0xff3900bd, "Without sprite control bit 2, blended sprites use the 4-level register.");
+        machine.Bus.Write(0x7042, 0x0107);
+        machine.Render();
+        Expect(machine.Pixels[0] == 0xff7b007b, "Sprite control bit 2 takes a 64-level blend level from the extended attributes.");
+        // The blue second page blended over the red first page, sprites off.
+        machine.Bus.Write(0x7042, 0);
+        machine.Bus.Write(0x7019, 0x010a);
+        machine.Render();
+        Expect(machine.Pixels[0] == 0xffbd0039, "A 4-level blended page mixes at the 0x702a level.");
+        machine.Bus.Write(0x7019, 0x830a);
+        machine.Render();
+        Expect(machine.Pixels[0] == 0xff7b007b, "Text control bit 9 blends a page at the 64-level value in bits 10-15.");
+        machine.Bus.Write(0x7019, 0x0a);
+        machine.Bus.Write(0x7042, 0x0107);
         machine.Bus.Write(0x7042, 0);
         machine.Render();
         Expect(machine.Pixels[0] == 0xff0000ff, "Clearing sprite enable leaves the underlying page visible.");
