@@ -450,11 +450,22 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             {
                 _audio.Play();
             }
+            SyncLinkPort();
+            if (_linkPort is { AheadOfPeer: true } heldPort)
+            {
+                // Linked and ahead of the other device: hold this frame so both
+                // run at the slower one's pace (see LinkPort.AheadOfPeer).
+                heldPort.Poll();
+                deadline += frameTicks;
+                WaitForDeadline(ref deadline);
+                continue;
+            }
             long started = Stopwatch.GetTimestamp();
             try
             {
                 ApplyInputs(_session.Inputs);
                 _session.Machine.RunFrame();
+                _linkPort?.Poll();
             }
             catch (Exception exception)
             {
@@ -475,16 +486,21 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             }
 
             deadline += frameTicks;
-            double wait = (deadline - Stopwatch.GetTimestamp()) * 1000 / Stopwatch.Frequency;
-            if (wait >= 1)
-            {
-                _wake.WaitOne((int)wait);
-            }
-            else if (wait < -2000.0 / FramesPerSecond)
-            {
-                // Fell well behind (a long frame or a pause): start over rather than race to catch up.
-                deadline = Stopwatch.GetTimestamp();
-            }
+            WaitForDeadline(ref deadline);
+        }
+    }
+
+    private void WaitForDeadline(ref double deadline)
+    {
+        double wait = (deadline - Stopwatch.GetTimestamp()) * 1000 / Stopwatch.Frequency;
+        if (wait >= 1)
+        {
+            _wake.WaitOne((int)wait);
+        }
+        else if (wait < -2000.0 / FramesPerSecond)
+        {
+            // Fell well behind (a long frame or a pause): start over rather than race to catch up.
+            deadline = Stopwatch.GetTimestamp();
         }
     }
 

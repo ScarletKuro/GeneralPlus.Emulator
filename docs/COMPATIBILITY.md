@@ -31,7 +31,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Mocchifuwa Pet Mocchimaruzu (set 1) | `mocchifuwa-pet` | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing |
 | Fuwatcho Uncho (lavender) | `fuwatcho-uncho` | ✅ | ✅ | ✅ |
 | 218-in-1 handheld (pink) | `multi-game-218` | ✅ | ✅ | ✅ |
-| Tamagotchi Smart (two Japanese dumps; English translation 1.4) | `tamagotchi-smart` | ⚠️ linking missing | ⚠️ linking missing | ⚠️ linking missing |
+| Tamagotchi Smart (two Japanese dumps; English translation 1.4) | `tamagotchi-smart` | ⚠️ linking missing | ⚠️ linking missing | ⚠️ linking over Bluetooth, not yet tried on two phones |
 
 ¹ Browser/Android have a **Touch** button and directional controls for Punirunes. Hold Touch while using the direction pad/joystick; with a keyboard, hold **V** and use the arrows. They do not have the desktop's dedicated finger pad.
 
@@ -163,8 +163,9 @@ Use the **arrow keys** or drag the **on-screen joystick** to move. Press **X** a
 | Device motion (browser/Android) | Uses gyroscope/accelerometer readings when available; browsers need HTTPS or localhost and may request permission |
 | Smartcard icon (top right) | Open card controls to insert, replace or select a saved `.bin`; download through Connect → TamaSma Card in the game |
 | Eject card | Remove the card; downloaded content stays installed |
+| Link icon (Android) | Host on one phone and Join on the other over Bluetooth, then start the game's link (Connect → Tamagotchi Smart) on both |
 
-The screen has four touch regions: upper left, upper right, lower left and lower right. Only the center physical button works. Device linking remains unsupported. See [Bandai's manual](https://toy.bandai.co.jp/manuals/files/2567016.pdf?ver=tcfy06) and the [translated guide](https://gotchi-garden.blogspot.com/p/tamagotchi-smart-guide.html).
+The screen has four touch regions: upper left, upper right, lower left and lower right. Only the center physical button works. Device linking works between two emulated devices (verified on one machine); the Android app carries it over Bluetooth LE, which still needs trying on two phones; the browser and desktop hosts cannot link. See [Bandai's manual](https://toy.bandai.co.jp/manuals/files/2567016.pdf?ver=tcfy06) and the [translated guide](https://gotchi-garden.blogspot.com/p/tamagotchi-smart-guide.html).
 
 <details>
 <summary>Developer notes and references</summary>

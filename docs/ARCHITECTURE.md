@@ -130,6 +130,9 @@ state; restoring one continues exactly where it was taken.
   video and audio never cross the WebView; only commands and input do. The
   app always uses the fullscreen layout (`IEmulatorHost.FillsScreen`) in
   immersive mode, saves to app storage, and saves and stops in the background.
+  For devices with a link it hosts or joins a Bluetooth LE link
+  (`BleLinkTransport`) and holds frames while `LinkPort.AheadOfPeer` says
+  the other device is behind.
 - **Desktop** (`GeneralPlus.Desktop`): a WinForms window with an emulation and
   audio thread (`EmulationLoop`), keyboard bindings, and input devices for the
   profiles' controls (finger pad, motion, sword, rotary, microphone), plus input

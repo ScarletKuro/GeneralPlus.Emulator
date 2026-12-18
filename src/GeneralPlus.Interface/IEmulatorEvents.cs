@@ -12,4 +12,10 @@ public interface IEmulatorEvents
 
     /// <summary>The last second's frame rate, frame times and garbage-collection figures.</summary>
     void OnStats(EmulatorStats stats);
+
+    /// <summary>The device link changed state; may be called from any thread.</summary>
+    /// <param name="status">The new status.</param>
+    void OnLinkStatus(LinkStatus status)
+    {
+    }
 }

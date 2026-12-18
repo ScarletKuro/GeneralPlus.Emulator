@@ -61,6 +61,18 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
 
     public string? ProfileFailure { get; set; }
 
+    public bool CanLink { get; set; } = true;
+
+    public List<LinkMode> LinkModes { get; } = [];
+
+    public LinkStatus LinkResult { get; set; } = new(LinkState.Hosting, "Waiting");
+
+    public Task<LinkStatus> LinkAsync(LinkMode mode)
+    {
+        LinkModes.Add(mode);
+        return Task.FromResult(LinkResult);
+    }
+
     public void SelectAccessory(int index)
     {
         AccessoryChoices.Add(index);

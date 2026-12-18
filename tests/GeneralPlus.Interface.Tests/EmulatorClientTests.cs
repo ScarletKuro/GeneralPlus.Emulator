@@ -311,4 +311,29 @@ public sealed class EmulatorClientTests
         await client.OpenAsync([1, 2, 3, 4], Profiles.Catalog());
         return client;
     }
+
+    [Fact]
+    public async Task LinkRequestsReachTheHostAndItsStatusIsShown()
+    {
+        var client = new EmulatorClient(_host);
+        await client.OpenAsync([1, 2, 3], Profiles.Catalog(), "tamagotchi-smart");
+
+        await client.LinkAsync(LinkMode.Host);
+        Assert.Equal([LinkMode.Host], _host.LinkModes);
+        Assert.Equal(_host.LinkResult, client.Link);
+
+        var connected = new LinkStatus(LinkState.Connected, "Linked");
+        ((IEmulatorEvents)client).OnLinkStatus(connected);
+        Assert.Equal(connected, client.Link);
+    }
+
+    [Fact]
+    public async Task DevicesWithoutALinkRefuseToLink()
+    {
+        var client = new EmulatorClient(_host);
+        await client.OpenAsync([1, 2, 3], Profiles.Catalog(), "pixel-stars-dreamhouse");
+
+        await Assert.ThrowsAsync<EmulatorHostException>(() => client.LinkAsync(LinkMode.Join));
+        Assert.Empty(_host.LinkModes);
+    }
 }

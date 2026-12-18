@@ -8,6 +8,10 @@
         {
             <CardSlot Client="Client" Name="@fullscreenSlot.Name" Accept="@(Host.FiltersFilesByExtension ? ".bin" : null)" />
         }
+        @if (FullscreenLayout && Client.CanLink && Client.Controls?.Link is not null)
+        {
+            <LinkMenu Client="Client" />
+        }
         <button class="action icon-action" @onclick="() => _fullscreenToolbarVisible = !_fullscreenToolbarVisible"
                 aria-controls="emulator-toolbar" aria-expanded="@(_fullscreenToolbarVisible ? "true" : "false")"
                 aria-label="@(_fullscreenToolbarVisible ? "Hide toolbar" : "Show toolbar")"
@@ -65,6 +69,10 @@
             @if (!FullscreenLayout && Client.Controls?.CardSlot is { } slot)
             {
                 <CardSlot Client="Client" Name="@slot.Name" Accept="@(Host.FiltersFilesByExtension ? ".bin" : null)" />
+            }
+            @if (!FullscreenLayout && Client.CanLink && Client.Controls?.Link is not null)
+            {
+                <LinkMenu Client="Client" />
             }
             <details class="options-menu">
                 <summary class="action icon-action" aria-label="Options" title="Options"><AppIcon Name="settings" /></summary>

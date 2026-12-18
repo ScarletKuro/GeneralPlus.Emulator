@@ -1,0 +1,63 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+
+<details class="options-menu card-menu link-menu">
+    <summary class="action icon-action @(Client.Link.State == LinkState.Connected ? "has-card" : "")"
+             aria-label="Link" title="Link: @Client.Link.Message">
+        <AppIcon Name="link" />
+    </summary>
+    <section class="options-panel card-panel" aria-label="Device link" aria-busy="@(_busy ? "true" : "false")">
+    <div class="card-slot-heading">
+        <div>
+            <strong>Link</strong>
+            <span role="status">@Client.Link.Message</span>
+        </div>
+        <button class="action icon-action" data-close-menu aria-label="Close link menu" title="Close">
+            <AppIcon Name="close" />
+        </button>
+    </div>
+    <div class="card-slot-actions">
+        @if (Client.Link.State is LinkState.Off or LinkState.Failed)
+        {
+            <button class="action" @onclick="() => RunAsync(LinkMode.Host)" disabled="@_busy">Host</button>
+            <button class="action" @onclick="() => RunAsync(LinkMode.Join)" disabled="@_busy">Join</button>
+        }
+        else
+        {
+            <button class="action" @onclick="() => RunAsync(LinkMode.Disconnect)" disabled="@_busy">Disconnect</button>
+        }
+    </div>
+    <p class="card-slot-hint">One device hosts and the other joins over Bluetooth; then start the game's own link on both.</p>
+    @if (_error is not null)
+    {
+        <p class="card-slot-error" role="alert">@_error</p>
+    }
+    </section>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public EmulatorClient Client { get; set; } = null!;
+    private bool _busy;
+    private string? _error;
+
+    private async Task RunAsync(LinkMode mode)
+    {
+        if (_busy)
+        {
+            return;
+        }
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Client.LinkAsync(mode);
+        }
+        catch (EmulatorHostException exception)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

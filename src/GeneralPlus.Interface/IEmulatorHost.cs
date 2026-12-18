@@ -90,4 +90,16 @@ public interface IEmulatorHost
     void SetScreenBounds(ScreenBounds bounds)
     {
     }
+
+    /// <summary>Whether this host can link the running device with another, for profiles that have a link.</summary>
+    bool CanLink => false;
+
+    /// <summary>Host a link, join one or disconnect; progress arrives through <see cref="IEmulatorEvents.OnLinkStatus"/>.</summary>
+    /// <param name="mode">What to do.</param>
+    /// <returns>The link status once the request has started.</returns>
+    /// <exception cref="EmulatorHostException">The link cannot be opened, for example without Bluetooth permission.</exception>
+    Task<LinkStatus> LinkAsync(LinkMode mode)
+    {
+        return Task.FromResult(LinkStatus.Unavailable);
+    }
 }

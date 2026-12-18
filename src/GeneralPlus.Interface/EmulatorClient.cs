@@ -71,6 +71,23 @@ public sealed class EmulatorClient : IEmulatorEvents
         Changed?.Invoke();
     }
 
+    /// <summary>Whether this host can link devices, for profiles that have a link.</summary>
+    public bool CanLink => _host.CanLink;
+
+    /// <summary>The device link's current state.</summary>
+    public LinkStatus Link { get; private set; } = LinkStatus.Off;
+
+    /// <summary>Host a link, join one or disconnect.</summary>
+    public async Task LinkAsync(LinkMode mode)
+    {
+        if (Controls?.Link is null)
+        {
+            throw new EmulatorHostException("This device cannot link.");
+        }
+        Link = await _host.LinkAsync(mode);
+        Changed?.Invoke();
+    }
+
     /// <summary>Whether physical movement readings are available and enabled.</summary>
     public DeviceMotionStatus DeviceMotion { get; private set; }
 
@@ -313,6 +330,12 @@ public sealed class EmulatorClient : IEmulatorEvents
     void IEmulatorEvents.OnStatus(string text)
     {
         Status = text;
+        Changed?.Invoke();
+    }
+
+    void IEmulatorEvents.OnLinkStatus(LinkStatus status)
+    {
+        Link = status;
         Changed?.Invoke();
     }
 
