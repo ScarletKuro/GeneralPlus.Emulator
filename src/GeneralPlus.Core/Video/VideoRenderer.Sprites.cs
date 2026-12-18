@@ -153,6 +153,11 @@ public sealed partial class VideoRenderer
             x -= (drawWidth - tileWidth) / 2;
             y -= (drawHeight - tileHeight) / 2;
         }
+        if (zooms && !rotates)
+        {
+            x -= ZoomPivotOffset(tileWidth, drawWidth);
+            y -= ZoomPivotOffset(tileHeight, drawHeight);
+        }
 
         x &= mask;
         y &= mask;
@@ -223,6 +228,25 @@ public sealed partial class VideoRenderer
             FlipY = flipY
         };
         return true;
+    }
+
+    /// <summary>
+    /// How much further than the centre rule a dimension of a sprite zoomed
+    /// without rotation moves: 64-pixel dimensions scale about a point 5/8 of
+    /// the way across rather than the middle, the others about the middle.
+    /// </summary>
+    /// <remarks>
+    /// Measured from firmware, not documented: a game that zooms rooms to 2x
+    /// with rotation off adds 0, 8 and 32 pixels to the positions of 16-, 32-
+    /// and 64-pixel sprites so that they keep their 1x layout. Centre scaling
+    /// accounts for 0, 8 and 24; the further 8 for 64-pixel sprites is an
+    /// eighth of their growth. Other zoom levels are assumed to scale the same
+    /// way. With rotation enabled, zoom is about the exact centre: other games
+    /// pulse 64-pixel sprites in place.
+    /// </remarks>
+    private static int ZoomPivotOffset(int size, int drawSize)
+    {
+        return size == 64 ? (drawSize - size) / 8 : 0;
     }
 
     /// <summary>A coordinate in the low ten bits of a sprite word, signed.</summary>

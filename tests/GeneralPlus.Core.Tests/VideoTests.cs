@@ -206,7 +206,8 @@ public sealed class VideoTests
 
     // A 64x64 sprite at 8.75 times is 560 lines, more than the 512-line
     // coordinate space. Placed at 248 it starts on line 0, as it grows by
-    // 248 lines each way: line 10 carries rows 10 and 522, and the later wins.
+    // 248 lines each way (rotation on keeps the exact centre): line 10
+    // carries rows 10 and 522, and the later wins.
     [Fact]
     public void SpritesZoomedTallerThanTheCoordinateSpaceDrawEveryWrappedRow()
     {
@@ -216,7 +217,7 @@ public sealed class VideoTests
         var palette = new ushort[4096];
         var sprites = new ushort[4096];
         var pixels = new uint[128 * 128];
-        memory[0x7042] = 0x83;
+        memory[0x7042] = 0xc3;
         palette[1] = 0x7c00;
         palette[2] = 0x03e0;
         sprites[0] = 1;
@@ -232,5 +233,39 @@ public sealed class VideoTests
         Assert.NotEqual(0xff000000u, second);
         // Line 100 shows source row 11 (colour 1); line 10 ends on source row 59 (colour 2).
         Assert.NotEqual(first, second);
+    }
+
+    // A 64x64 sprite at (100, 100), zoomed to 2x: with rotation off it scales
+    // about a point 5/8 across (40 pixels up and left), with rotation on about
+    // its centre (32); a 32x32 sprite scales about its centre either way.
+    [Theory]
+    [InlineData(0x83, 64, 60)]
+    [InlineData(0xc3, 64, 68)]
+    [InlineData(0x83, 32, 84)]
+    public void ZoomWithoutRotationScales64PixelSpritesAboutFiveEighths(int control, int size, int start)
+    {
+        var video = new VideoRenderer(_ => 0x5555);
+        var memory = new ushort[0x9000];
+        var palette = new ushort[4096];
+        var sprites = new ushort[4096];
+        var pixels = new uint[320 * 256];
+        memory[0x7042] = (ushort)control;
+        palette[1] = 0x7c00;
+        int sizeBits = size == 64 ? 3 : 2;
+        sprites[0] = 1;
+        sprites[1] = 100;
+        sprites[2] = (36 << 10) | 100;
+        sprites[3] = (ushort)(0x1000 | (sizeBits << 6) | (sizeBits << 4));
+
+        video.Render(memory, palette, sprites, pixels, 320, 256);
+
+        for (int y = 0; y < 256; y++)
+        {
+            for (int x = 0; x < 320; x++)
+            {
+                bool inside = x >= start && x < start + 2 * size && y >= start && y < start + 2 * size;
+                Assert.Equal(inside, pixels[y * 320 + x] != 0xff000000u);
+            }
+        }
     }
 }
