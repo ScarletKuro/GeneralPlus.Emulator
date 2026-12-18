@@ -17,7 +17,8 @@ internal sealed partial class BleLinkTransport
     {
         _server = manager.OpenGattServer(_context, new ServerEvents(this))
             ?? throw new EmulatorHostException("Bluetooth could not start hosting.");
-        _hostData = new BluetoothGattCharacteristic(DataId, GattProperty.Write | GattProperty.Notify, GattPermission.Write);
+        _hostData = new BluetoothGattCharacteristic(DataId,
+            GattProperty.Write | GattProperty.WriteNoResponse | GattProperty.Notify, GattPermission.Write);
         _hostData.AddDescriptor(new BluetoothGattDescriptor(ClientConfigurationId,
             GattDescriptorPermission.Read | GattDescriptorPermission.Write));
         var service = new BluetoothGattService(ServiceId, GattServiceType.Primary);
@@ -101,6 +102,7 @@ internal sealed partial class BleLinkTransport
 
         public override void OnConnectionStateChange(BluetoothDevice? device, ProfileState status, ProfileState newState)
         {
+            Log($"host: connection {newState}, status {(int)status}");
             if (newState == ProfileState.Connected && owner._guest is null)
             {
                 owner._guest = device;
@@ -109,7 +111,7 @@ internal sealed partial class BleLinkTransport
             else if (newState == ProfileState.Disconnected && device is not null && device.Equals(owner._guest))
             {
                 owner._guest = null;
-                owner.Lost("The other device left the link.");
+                owner.Lost($"The other device left the link (status {(int)status}).");
             }
         }
 
@@ -156,6 +158,7 @@ internal sealed partial class BleLinkTransport
     {
         public override void OnStartFailure(AdvertiseFailure errorCode)
         {
+            Log($"advertising failed: {errorCode}");
             owner.Lost($"Bluetooth could not advertise ({errorCode}).");
         }
     }

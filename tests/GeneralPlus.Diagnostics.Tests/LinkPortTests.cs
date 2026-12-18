@@ -152,7 +152,7 @@ public sealed class LinkPortTests
     }
 
     [Fact]
-    public void ManyChangesAreBatchedIntoSmallPackets()
+    public void ManyChangesAreBatchedIntoCompactPackets()
     {
         var (sending, receiving) = LoopbackLinkTransport.CreatePair();
         var sizes = new List<int>();
@@ -167,8 +167,12 @@ public sealed class LinkPortTests
         }
         port.Poll();
 
-        Assert.True(sizes.Count >= 1000 / 64);
-        Assert.All(sizes, size => Assert.True(size <= 14 + 64 * 8));
+        // Tone packets only (time packets are 9 bytes): a glide step is a few
+        // ticks and a few counts, so changes stay near three bytes each.
+        List<int> tones = sizes.Where(size => size != 9).ToList();
+        Assert.True(tones.Count >= 1000 / 128);
+        Assert.True(tones.Sum() - tones.Count * 14 < 1000 * 4);
+        Assert.All(tones, size => Assert.True(size <= 14 + 128 * 10));
     }
 
     // Firmware times its protocol in emulated time: a device running at half

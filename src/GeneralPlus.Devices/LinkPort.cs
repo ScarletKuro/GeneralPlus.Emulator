@@ -35,8 +35,8 @@ public sealed class LinkPort : IDisposable
     // A peer silent this long (wall time) has gone: stop waiting for it.
     private static readonly TimeSpan PeerTimeout = TimeSpan.FromSeconds(2);
     private const int HeaderSize = 14;
-    private const int ChangeSize = 8;
-    private const int MaximumChanges = 64;
+    // Changes per packet; at about three bytes each a packet stays near 400 bytes.
+    private const int MaximumChanges = 128;
 
     // Received tones play this long after they could first, absorbing transport jitter.
     private const ulong Delay = Gpl951xx.TimebaseHz * 15 / 100;
@@ -165,30 +165,65 @@ public sealed class LinkPort : IDisposable
     }
 
     // Packet: kind, first change time, count rate, change count; then per change
-    // the ticks since the previous one, the period minus one and an on flag.
+    // the ticks since the previous one (unsigned LEB128) and the period's
+    // difference from the previous change's (zigzag LEB128, from 0), 0 being
+    // silence. A glide step, a few hundred ticks and a few counts, takes about
+    // three bytes, which keeps a Bluetooth link well within its rate.
     private void Flush()
     {
         if (_outgoing.Count == 0)
         {
             return;
         }
-        var packet = new byte[HeaderSize + _outgoing.Count * ChangeSize];
-        packet[0] = TonePacket;
-        BinaryPrimitives.WriteUInt64LittleEndian(packet.AsSpan(1), _outgoing[0].Time);
-        BinaryPrimitives.WriteUInt32LittleEndian(packet.AsSpan(9), (uint)Math.Min(_outgoingCountHz, uint.MaxValue));
-        packet[13] = (byte)_outgoing.Count;
-        ulong previous = _outgoing[0].Time;
-        for (int index = 0; index < _outgoing.Count; index++)
+        var packet = new List<byte>(HeaderSize + _outgoing.Count * 4);
+        Span<byte> header = stackalloc byte[HeaderSize];
+        header[0] = TonePacket;
+        BinaryPrimitives.WriteUInt64LittleEndian(header[1..], _outgoing[0].Time);
+        BinaryPrimitives.WriteUInt32LittleEndian(header[9..], (uint)Math.Min(_outgoingCountHz, uint.MaxValue));
+        header[13] = (byte)_outgoing.Count;
+        packet.AddRange(header);
+        ulong previousTime = _outgoing[0].Time;
+        long previousPeriod = 0;
+        foreach ((ulong time, uint period) in _outgoing)
         {
-            (ulong time, uint period) = _outgoing[index];
-            Span<byte> change = packet.AsSpan(HeaderSize + index * ChangeSize, ChangeSize);
-            BinaryPrimitives.WriteUInt32LittleEndian(change, (uint)Math.Min(time - previous, uint.MaxValue));
-            BinaryPrimitives.WriteUInt16LittleEndian(change[4..], (ushort)(period == 0 ? 0 : period - 1));
-            BinaryPrimitives.WriteUInt16LittleEndian(change[6..], (ushort)(period == 0 ? 0 : 1));
-            previous = time;
+            WriteUnsigned(packet, Math.Min(time - previousTime, uint.MaxValue));
+            long difference = period - previousPeriod;
+            WriteUnsigned(packet, (ulong)((difference << 1) ^ (difference >> 63)));
+            previousTime = time;
+            previousPeriod = period;
         }
         _outgoing.Clear();
-        _transport.Send(packet);
+        _transport.Send(packet.ToArray());
+    }
+
+    private static void WriteUnsigned(List<byte> packet, ulong value)
+    {
+        while (value >= 0x80)
+        {
+            packet.Add((byte)(value | 0x80));
+            value >>= 7;
+        }
+        packet.Add((byte)value);
+    }
+
+    // Reads one LEB128 value of at most five bytes; false past the end or if too long.
+    private static bool ReadUnsigned(ReadOnlySpan<byte> packet, ref int offset, out ulong value)
+    {
+        value = 0;
+        for (int shift = 0; shift < 35; shift += 7)
+        {
+            if (offset >= packet.Length)
+            {
+                return false;
+            }
+            byte part = packet[offset++];
+            value |= (ulong)(part & 0x7f) << shift;
+            if ((part & 0x80) == 0)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Any thread: decode and queue only; the machine is not touched here.
@@ -200,20 +235,37 @@ public sealed class LinkPort : IDisposable
             Volatile.Write(ref _peerSeen, Stopwatch.GetTimestamp());
             return;
         }
-        if (packet.Length < HeaderSize || packet[0] != TonePacket
-            || packet.Length != HeaderSize + packet[13] * ChangeSize)
+        if (packet.Length < HeaderSize || packet[0] != TonePacket)
         {
             return;
         }
         ulong time = BinaryPrimitives.ReadUInt64LittleEndian(packet.AsSpan(1));
         uint countHz = BinaryPrimitives.ReadUInt32LittleEndian(packet.AsSpan(9));
+        // Decode the whole packet first: a malformed one is dropped entirely.
+        var changes = new List<(ulong Time, double Frequency)>(packet[13]);
+        int offset = HeaderSize;
+        long period = 0;
         for (int index = 0; index < packet[13]; index++)
         {
-            ReadOnlySpan<byte> change = packet.AsSpan(HeaderSize + index * ChangeSize, ChangeSize);
-            time += BinaryPrimitives.ReadUInt32LittleEndian(change);
-            bool on = BinaryPrimitives.ReadUInt16LittleEndian(change[6..]) != 0;
-            uint period = BinaryPrimitives.ReadUInt16LittleEndian(change[4..]) + 1u;
-            _arrived.Enqueue((time, on && countHz != 0 ? (double)countHz / period : 0));
+            if (!ReadUnsigned(packet, ref offset, out ulong ticks) || !ReadUnsigned(packet, ref offset, out ulong zigzag))
+            {
+                return;
+            }
+            time += ticks;
+            period += (long)(zigzag >> 1) ^ -(long)(zigzag & 1);
+            if (period < 0 || period > 65536)
+            {
+                return;
+            }
+            changes.Add((time, period != 0 && countHz != 0 ? (double)countHz / period : 0));
+        }
+        if (offset != packet.Length)
+        {
+            return;
+        }
+        foreach ((ulong Time, double Frequency) change in changes)
+        {
+            _arrived.Enqueue(change);
             if (_arrived.Count > MaximumWaiting)
             {
                 _arrived.TryDequeue(out _);

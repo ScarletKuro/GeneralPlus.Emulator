@@ -91,9 +91,9 @@ internal sealed partial class BleLinkTransport
         }
         if (OperatingSystem.IsAndroidVersionAtLeast(33))
         {
-            return gatt.WriteCharacteristic(data, chunk, (int)GattWriteType.Default) == (int)CurrentBluetoothStatusCodes.Success;
+            return gatt.WriteCharacteristic(data, chunk, (int)GattWriteType.NoResponse) == (int)CurrentBluetoothStatusCodes.Success;
         }
-        data.WriteType = GattWriteType.Default;
+        data.WriteType = GattWriteType.NoResponse;
         data.SetValue(chunk);
         return gatt.WriteCharacteristic(data);
     }
@@ -111,6 +111,7 @@ internal sealed partial class BleLinkTransport
 
         public override void OnScanFailed(ScanFailure errorCode)
         {
+            Log($"scan failed: {errorCode}");
             owner.Lost($"Bluetooth could not look for the other device ({errorCode}).");
         }
     }
@@ -120,6 +121,7 @@ internal sealed partial class BleLinkTransport
     {
         public override void OnConnectionStateChange(BluetoothGatt? gatt, GattStatus status, ProfileState newState)
         {
+            Log($"join: connection {newState}, status {(int)status}");
             if (gatt is null)
             {
                 return;
@@ -135,12 +137,14 @@ internal sealed partial class BleLinkTransport
             }
             else if (newState == ProfileState.Disconnected)
             {
-                owner.Lost(status == GattStatus.Success ? "The other device left the link." : "The Bluetooth connection was lost.");
+                owner.Lost(status == GattStatus.Success ? "The other device left the link."
+                    : $"The Bluetooth connection was lost (status {(int)status}).");
             }
         }
 
         public override void OnMtuChanged(BluetoothGatt? gatt, int mtu, GattStatus status)
         {
+            Log($"join: MTU {mtu}, status {(int)status}");
             if (status == GattStatus.Success)
             {
                 owner._joinedMtu = mtu;
@@ -151,6 +155,7 @@ internal sealed partial class BleLinkTransport
 
         public override void OnServicesDiscovered(BluetoothGatt? gatt, GattStatus status)
         {
+            Log($"join: services discovered, status {(int)status}");
             if (gatt is not null && status == GattStatus.Success)
             {
                 owner.Subscribe(gatt);
@@ -163,6 +168,7 @@ internal sealed partial class BleLinkTransport
 
         public override void OnDescriptorWrite(BluetoothGatt? gatt, BluetoothGattDescriptor? descriptor, GattStatus status)
         {
+            Log($"join: subscribed, status {(int)status}");
             if (status == GattStatus.Success)
             {
                 owner.Open(owner._joinedMtu);

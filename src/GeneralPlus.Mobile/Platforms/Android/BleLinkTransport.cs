@@ -38,6 +38,7 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
     private bool _ready;
     private bool _writing;
     private bool _disposed;
+    private int _failedWrites;
 
     private BleLinkTransport(Context context, BluetoothAdapter adapter, Action<LinkStatus> status)
     {
@@ -127,6 +128,10 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
             _outgoing.RemoveRange(0, length);
             _writing = true;
         }
+        else if (_failedWrites++ % 100 == 0)
+        {
+            Log($"write refused ({_failedWrites} so far, {_outgoing.Count} bytes queued)");
+        }
     }
 
     // A write or notification completed: send what has queued meanwhile.
@@ -163,8 +168,17 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
         }
     }
 
+    // Link events go to logcat under this tag, so a failing link can be diagnosed.
+    private const string LogTag = "GeneralPlusLink";
+
+    private static void Log(string message)
+    {
+        Android.Util.Log.Info(LogTag, message);
+    }
+
     private void Open(int mtu)
     {
+        Log($"open: MTU {mtu}");
         lock (_gate)
         {
             if (_disposed)
@@ -182,6 +196,7 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
 
     private void Lost(string message)
     {
+        Log($"lost: {message}");
         bool report;
         lock (_gate)
         {
@@ -197,6 +212,7 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
 
     private void SetMtu(int mtu)
     {
+        Log($"MTU {mtu}");
         lock (_gate)
         {
             _payload = Math.Max(20, mtu - AttributeHeader);
