@@ -338,22 +338,46 @@
         StateHasChanged();
     }
 
-    // Opens the game the host was started for, resumes its save and sets up its link.
+    // Opens the game the host was started for, sets up its link and resumes its save.
+    // A linked launch resumes the save once the link is open (or has failed), so two
+    // devices started for a test reach the save's screen together, before it times out.
     private async Task LaunchAsync(HostLaunch launch)
     {
         if (!await OpenRomAsync(launch.Name, launch.Rom))
         {
             return;
         }
+        if (launch.Link is { } mode && Client.CanLink && Client.Controls?.Link is not null)
+        {
+            try
+            {
+                await Client.LinkAsync(mode);
+                await WaitForLinkAsync();
+            }
+            catch (EmulatorHostException exception)
+            {
+                _message = $"The link could not start: {exception.Message}";
+            }
+        }
         if (launch.Save is { } save)
         {
             await ImportSaveAsync("The save", save);
         }
-        if (launch.Link is { } mode && Client.CanLink && Client.Controls?.Link is not null)
+    }
+
+    private async Task WaitForLinkAsync()
+    {
+        for (int waited = 0; waited < LinkWaitMilliseconds; waited += 100)
         {
-            await Client.LinkAsync(mode);
+            if (Client.Link.State is LinkState.Connected or LinkState.Failed or LinkState.Off)
+            {
+                return;
+            }
+            await Task.Delay(100);
         }
     }
+
+    private const int LinkWaitMilliseconds = 60_000;
 
     private async Task OpenAsync(InputFileChangeEventArgs change)
     {

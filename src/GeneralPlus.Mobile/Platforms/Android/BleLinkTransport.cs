@@ -41,6 +41,19 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
     private readonly Lock _gate = new();
     private readonly List<byte> _outgoing = [];
     private readonly List<byte> _incoming = [];
+
+    // Every chunk starts with its sequence number and the offset of the first packet
+    // that begins in it (NoPacketStart if none). Phones occasionally lose a chunk; the
+    // receiver then drops the packet it was assembling and resumes at the next packet
+    // start, instead of reading the rest of the stream out of step.
+    private const int ChunkHeader = 2;
+    private const byte NoPacketStart = 0xff;
+    private readonly Queue<long> _packetStarts = new();
+    private long _outgoingPosition;
+    private byte _sendSequence;
+    private byte _receiveSequence;
+    private bool _receiving;
+    private int _lostChunks;
     private int _payload = 23 - AttributeHeader;
     private bool _ready;
     private bool _writing;
@@ -107,6 +120,7 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
             {
                 return;
             }
+            _packetStarts.Enqueue(_outgoingPosition + _outgoing.Count);
             _outgoing.Add((byte)packet.Length);
             _outgoing.Add((byte)(packet.Length >> 8));
             _outgoing.AddRange(packet);
@@ -142,11 +156,22 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
         {
             return;
         }
-        int length = Math.Min(_payload, _outgoing.Count);
-        byte[] chunk = _outgoing.GetRange(0, length).ToArray();
+        int length = Math.Min(_payload - ChunkHeader, _outgoing.Count);
+        while (_packetStarts.TryPeek(out long passed) && passed < _outgoingPosition)
+        {
+            _packetStarts.Dequeue();
+        }
+        var chunk = new byte[ChunkHeader + length];
+        chunk[0] = _sendSequence;
+        chunk[1] = _packetStarts.TryPeek(out long start) && start < _outgoingPosition + length
+            ? (byte)(start - _outgoingPosition)
+            : NoPacketStart;
+        _outgoing.CopyTo(0, chunk, ChunkHeader, length);
         if (Write(chunk))
         {
             _outgoing.RemoveRange(0, length);
+            _outgoingPosition += length;
+            _sendSequence++;
             _writing = true;
             _writeStarted = Stopwatch.GetTimestamp();
             _bytesSent += length;
@@ -173,8 +198,29 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
         var packets = new List<byte[]>();
         lock (_gate)
         {
-            _incoming.AddRange(chunk);
             _bytesReceived += chunk.Length;
+            if (chunk.Length < ChunkHeader)
+            {
+                return;
+            }
+            if (_receiving && chunk[0] != _receiveSequence)
+            {
+                _lostChunks++;
+                _incoming.Clear();
+                _receiving = false;
+            }
+            _receiveSequence = (byte)(chunk[0] + 1);
+            int from = ChunkHeader;
+            if (!_receiving)
+            {
+                if (chunk[1] == NoPacketStart || ChunkHeader + chunk[1] > chunk.Length)
+                {
+                    return;
+                }
+                from += chunk[1];
+                _receiving = true;
+            }
+            _incoming.AddRange(chunk.AsSpan(from));
             while (_incoming.Count >= 2)
             {
                 int length = _incoming[0] | _incoming[1] << 8;
@@ -197,7 +243,7 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
     {
         lock (_gate)
         {
-            string text = $"{_bytesSent} bytes sent, {_bytesReceived} received, {_outgoing.Count} queued, {_failedWrites} writes refused, {_lostCompletions} completions late";
+            string text = $"{_bytesSent} bytes sent, {_bytesReceived} received, {_outgoing.Count} queued, {_failedWrites} writes refused, {_lostCompletions} completions late, {_lostChunks} chunks lost";
             _bytesSent = 0;
             _bytesReceived = 0;
             return text;
@@ -227,6 +273,10 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
             _writing = false;
             _outgoing.Clear();
             _incoming.Clear();
+            _packetStarts.Clear();
+            _outgoingPosition = 0;
+            _sendSequence = 0;
+            _receiving = false;
         }
         _status(new LinkStatus(LinkState.Connected, "Linked. Start the game's link on both devices."));
     }

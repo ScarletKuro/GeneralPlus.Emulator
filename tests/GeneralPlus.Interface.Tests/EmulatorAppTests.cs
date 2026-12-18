@@ -42,12 +42,13 @@ public sealed class EmulatorAppTests : IDisposable
     {
         _script.Setup<string?>("loadSetting", _ => true).SetResult("tamagotchi-smart");
         _host.Launch = new HostLaunch("link.bin", [1, 2, 3], [4, 5], LinkMode.Join);
+        _host.LinkResult = new LinkStatus(LinkState.Connected, "Linked");
 
         IRenderedComponent<EmulatorApp> app = _context.Render<EmulatorApp>();
 
-        app.WaitForAssertion(() => Assert.Equal([LinkMode.Join], _host.LinkModes));
+        app.WaitForAssertion(() => Assert.Equal([4, 5], _host.ImportedSave));
+        Assert.Equal([LinkMode.Join], _host.LinkModes);
         Assert.Equal([1, 2, 3], _host.OpenedRom);
-        Assert.Equal([4, 5], _host.ImportedSave);
         Assert.Equal("tamagotchi-smart", _host.OpenedProfile);
     }
 

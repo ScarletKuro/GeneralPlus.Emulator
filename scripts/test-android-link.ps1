@@ -91,9 +91,47 @@ if (-not $opened) {
     throw 'The devices did not link within 30 seconds.'
 }
 
-# The talk/listen screen times out, so both buttons are pressed right away.
-Invoke-Adb $joinDevice shell input swipe $ListenPoint[0] $ListenPoint[1] $ListenPoint[0] $ListenPoint[1] 600
-Invoke-Adb $hostDevice shell input swipe $TalkPoint[0] $TalkPoint[1] $TalkPoint[0] $TalkPoint[1] 600
+# A linked launch restores the save once the link is open, and the talk/listen screen
+# then times out. Each device's button is pressed once that screen shows, and again if
+# the screen has not moved on.
+Add-Type -AssemblyName System.Drawing
+function Get-Screen([string] $device) {
+    Invoke-Adb $device shell screencap -p /sdcard/link.png
+    $file = Join-Path $output "$device-now.png"
+    Invoke-Adb $device pull /sdcard/link.png $file | Out-Null
+    return [System.Drawing.Bitmap]::FromFile($file)
+}
+
+# Talk/listen: both buttons white, the gap between them coloured.
+function Test-TalkListen([string] $device) {
+    $screen = Get-Screen $device
+    try {
+        $white = { param($pixel) $pixel.R -gt 240 -and $pixel.G -gt 240 -and $pixel.B -gt 240 }
+        $gap = $screen.GetPixel($TalkPoint[0], [int](($TalkPoint[1] + $ListenPoint[1]) / 2))
+        $colour = [Math]::Max([Math]::Max($gap.R, $gap.G), $gap.B) - [Math]::Min([Math]::Min($gap.R, $gap.G), $gap.B)
+        return (& $white $screen.GetPixel($TalkPoint[0], $TalkPoint[1])) -and (& $white $screen.GetPixel($ListenPoint[0], $ListenPoint[1])) -and $colour -gt 40
+    }
+    finally {
+        $screen.Dispose()
+    }
+}
+
+function Press-Choice([string] $device, [int[]] $point) {
+    for ($wait = 0; $wait -lt 30 -and -not (Test-TalkListen $device); $wait++) {
+        Start-Sleep -Milliseconds 500
+    }
+    for ($press = 0; $press -lt 3; $press++) {
+        Invoke-Adb $device shell input swipe $point[0] $point[1] $point[0] $point[1] 600
+        Start-Sleep -Milliseconds 1500
+        if (-not (Test-TalkListen $device)) {
+            return
+        }
+    }
+    Write-Warning "$device stayed on the talk/listen screen."
+}
+
+Press-Choice $joinDevice $ListenPoint
+Press-Choice $hostDevice $TalkPoint
 
 $end = [DateTime]::Now.AddSeconds($Seconds)
 $shot = 0

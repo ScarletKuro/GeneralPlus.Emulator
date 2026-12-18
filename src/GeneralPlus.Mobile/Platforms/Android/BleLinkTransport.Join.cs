@@ -13,6 +13,13 @@ internal sealed partial class BleLinkTransport
     private BluetoothGatt? _gatt;
     private BluetoothGattCharacteristic? _guestData;
     private int _joinedMtu = 23;
+    private BluetoothDevice? _hostDevice;
+    private int _attempts;
+
+    // A connection whose link has not opened by then is retried: after an app on either
+    // side was stopped mid-link, the next connection can hang before the MTU exchange.
+    private static readonly TimeSpan OpenTimeout = TimeSpan.FromSeconds(10);
+    private const int MaximumAttempts = 3;
 
     private void StartJoining()
     {
@@ -52,12 +59,43 @@ internal sealed partial class BleLinkTransport
             return;
         }
         StopScanning();
+        _hostDevice = device;
         _status(new LinkStatus(LinkState.Searching, "Found a hosting device; connecting…"));
+        ConnectAttempt();
+    }
+
+    private void ConnectAttempt()
+    {
+        if (_hostDevice is not { } device)
+        {
+            return;
+        }
+        int attempt = ++_attempts;
+        Log($"join: connecting, attempt {attempt}");
         // Deprecated in API 37 but still working there; its replacement
         // (BluetoothGattConnectionSettings) only exists from API 37.
 #pragma warning disable CA1422
         _gatt = device.ConnectGatt(_context, false, new ClientEvents(this), BluetoothTransports.Le);
 #pragma warning restore CA1422
+        _ = Task.Delay(OpenTimeout).ContinueWith(_ => RetryIfStuck(attempt), TaskScheduler.Default);
+    }
+
+    private void RetryIfStuck(int attempt)
+    {
+        if (Connected || _disposed || attempt != _attempts || _gatt is not { } gatt)
+        {
+            return;
+        }
+        _gatt = null;
+        gatt.Disconnect();
+        gatt.Close();
+        if (attempt >= MaximumAttempts)
+        {
+            Lost("The other device did not answer.");
+            return;
+        }
+        Log("join: the link did not open; connecting again");
+        ConnectAttempt();
     }
 
     private void Subscribe(BluetoothGatt gatt)
@@ -128,14 +166,23 @@ internal sealed partial class BleLinkTransport
             {
                 return;
             }
+            if (gatt != owner._gatt)
+            {
+                // A connection the watchdog has already given up on.
+                return;
+            }
             if (newState == ProfileState.Connected)
             {
                 gatt.RequestConnectionPriority(GattConnectionPriority.High);
-                // A larger MTU first; services are discovered once it is settled.
-                if (!gatt.RequestMtu(RequestedMtu))
+                // A larger MTU first; services are discovered once it is settled. Asking
+                // while the connection is still being set up can go unanswered.
+                _ = Task.Delay(500).ContinueWith(_ =>
                 {
-                    gatt.DiscoverServices();
-                }
+                    if (gatt == owner._gatt && !gatt.RequestMtu(RequestedMtu))
+                    {
+                        gatt.DiscoverServices();
+                    }
+                }, TaskScheduler.Default);
             }
             else if (newState == ProfileState.Disconnected)
             {
