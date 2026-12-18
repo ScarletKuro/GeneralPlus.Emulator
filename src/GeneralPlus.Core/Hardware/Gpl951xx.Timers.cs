@@ -122,11 +122,11 @@ public sealed partial class Gpl951xx
         return TimerSourceHz(control, systemClockHz);
     }
 
-    private static ulong TimerDivider(ushort control)
+    private static ulong TimerDivider(int timer, ushort control)
     {
         return (control & 15) switch
         {
-            0 => 2,
+            0 => timer == 5 ? 1UL : 2UL,
             1 => 256,
             _ => 1
         };
@@ -135,12 +135,12 @@ public sealed partial class Gpl951xx
     /// <summary>Master ticks times the source rate between overflows of a timer.</summary>
     private ulong TimerPeriod(int timer, ushort control)
     {
-        return (65536UL - _memory[TimerPreload(timer)]) * TimebaseHz * TimerDivider(control);
+        return (65536UL - _memory[TimerPreload(timer)]) * TimebaseHz * TimerDivider(timer, control);
     }
 
     private ushort ReadTimerCount(int timer)
     {
-        ulong scale = TimebaseHz * TimerDivider(_memory[TimerBase(timer)]);
+        ulong scale = TimebaseHz * TimerDivider(timer, _memory[TimerBase(timer)]);
         return (ushort)(_memory[TimerPreload(timer)] + _timerPhases[timer] / scale);
     }
 

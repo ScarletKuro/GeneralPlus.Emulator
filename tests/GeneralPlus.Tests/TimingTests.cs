@@ -92,8 +92,9 @@ static partial class TimingTests
     private static void TimerAndDmaTests()
     {
         Gpl951xx machine = SyntheticMachine.Create();
+        // Timer E counts SYSCLK / 2 and Timer F SYSCLK: four and eight master ticks.
         machine.Bus.Write(0x7a24, 0xfffe);
-        machine.Bus.Write(0x7a25, 0xfffc);
+        machine.Bus.Write(0x7a25, 0xfff8);
         machine.Bus.Write(0x7a20, 0x6060);
         machine.Bus.Write(0x7a21, 0x6060);
         machine.Advance(4);

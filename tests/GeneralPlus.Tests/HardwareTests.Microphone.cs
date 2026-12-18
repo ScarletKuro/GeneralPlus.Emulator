@@ -6,7 +6,8 @@ static partial class HardwareTests
     {
         var machine = SyntheticMachine.Create();
         machine.Bus.Write(0x7a23, 0xfffe);
-        machine.Bus.Write(0x7a25, 0xfffc);
+        // Eight counts of SYSCLK, which Timer F counts directly: eight master ticks.
+        machine.Bus.Write(0x7a25, 0xfff8);
         machine.Bus.Write(0x7a21, 0x2060);
         // Signed data (C_MICADC_SignData): reads return the host sample as is.
         machine.Bus.Write(0x79b0, 0x10a0);

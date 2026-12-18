@@ -8,9 +8,9 @@ namespace GeneralPlus.Core.Tests;
 
 public sealed class MicrophoneSignalTests
 {
-    // At the synthetic 48 MHz system clock, timer F counts at 24 MHz; a preload
-    // of 0xfc18 overflows every 1000 counts: 2000 master ticks.
-    private const ulong ConversionTicks = 2000;
+    // At the synthetic 48 MHz system clock Timer F counts SYSCLK itself; a
+    // preload of 0xfc18 overflows every 1000 counts: 1000 master ticks.
+    private const ulong ConversionTicks = 1000;
 
     [Fact]
     public void EachConversionSamplesTheSignalAtItsOwnTimeAndReadsReturnThemInOrder()

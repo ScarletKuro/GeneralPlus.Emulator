@@ -32,7 +32,9 @@ static partial class HardwareTests
             machine.Bus.Write((uint)preloads[timer], 0xfffc);
             machine.Bus.Write((uint)controls[timer], 0x2060);
             machine.Advance(2);
-            Expect(machine.Bus.Read((uint)counters[timer]) == 0xfffd,
+            // Source 0 is SYSCLK / 2, except for Timer F, which counts SYSCLK.
+            ushort counted = timer == 5 ? (ushort)0xfffe : (ushort)0xfffd;
+            Expect(machine.Bus.Read((uint)counters[timer]) == counted,
                 "Timer up-count reads advance from the preload at the selected clock rate.");
             machine.Advance(6);
             Expect(machine.Bus.Read((uint)counters[timer]) == 0xfffc,
