@@ -120,7 +120,7 @@ internal sealed partial class BleLinkTransport
         BluetoothGattDescriptor? configuration = data?.GetDescriptor(ClientConfigurationId);
         if (data is null || configuration is null)
         {
-            Lost("The other device is not hosting a link.");
+            Lost("The other device is not hosting a link.", gatt);
             return;
         }
         _guestData = data;
@@ -203,7 +203,7 @@ internal sealed partial class BleLinkTransport
             else if (newState == ProfileState.Disconnected)
             {
                 owner.Lost(status == GattStatus.Success ? "The other device left the link."
-                    : $"The Bluetooth connection was lost (status {(int)status}).");
+                    : $"The Bluetooth connection was lost (status {(int)status}).", gatt);
             }
         }
 
@@ -235,7 +235,7 @@ internal sealed partial class BleLinkTransport
             }
             else
             {
-                owner.Lost("The other device's link could not be read.");
+                owner.Lost("The other device's link could not be read.", gatt);
             }
         }
 
@@ -252,7 +252,7 @@ internal sealed partial class BleLinkTransport
             }
             else
             {
-                owner.Lost("The other device did not accept the link.");
+                owner.Lost("The other device did not accept the link.", gatt);
             }
         }
 

@@ -283,16 +283,22 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
         _status(new LinkStatus(LinkState.Connected, "Linked. Start the game's link on both devices."));
     }
 
-    private void Lost(string message)
+    // connection: as for Open, the joiner's connection reporting the failure; a late
+    // failure from a connection the watchdog has replaced leaves the link alone.
+    private void Lost(string message, BluetoothGatt? connection = null)
     {
-        Log($"lost: {message}");
         bool report;
         lock (_gate)
         {
+            if (connection is not null && connection != _gatt)
+            {
+                return;
+            }
             report = !_disposed;
             _ready = false;
             _writing = false;
         }
+        Log($"lost: {message}");
         if (report)
         {
             _status(new LinkStatus(LinkState.Failed, message));
