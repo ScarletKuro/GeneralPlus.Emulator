@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Devices.Profiles;
 
@@ -17,10 +18,22 @@ namespace GeneralPlus.Devices;
 /// Create, poll and dispose on the emulation thread; the transport may deliver
 /// packets on any thread. A link is live input: it is neither recorded nor
 /// replayed.
+/// <para>
+/// The firmware times its protocol in emulated time, which two devices only
+/// share while they run at the same speed. Each poll therefore also sends this
+/// machine's emulated time, and a host must not run a frame while
+/// <see cref="AheadOfPeer"/> is true: the faster device waits for the slower
+/// one, so both run at its pace while linked and every tone keeps the length
+/// its firmware gave it.
+/// </para>
 /// </remarks>
 public sealed class LinkPort : IDisposable
 {
     private const byte TonePacket = 1;
+    private const byte TimePacket = 2;
+
+    // A peer silent this long (wall time) has gone: stop waiting for it.
+    private static readonly TimeSpan PeerTimeout = TimeSpan.FromSeconds(2);
     private const int HeaderSize = 14;
     private const int ChangeSize = 8;
     private const int MaximumChanges = 64;
@@ -52,6 +65,10 @@ public sealed class LinkPort : IDisposable
     private double _phase;
     private ulong _lastSample;
 
+    // The peer's latest emulated time and when it arrived; written on any thread.
+    private long _peerTime = -1;
+    private long _peerSeen;
+
     /// <summary>Connects <paramref name="machine"/>'s speaker and microphone to <paramref name="transport"/>.</summary>
     public LinkPort(Gpl951xx machine, LinkProfile profile, ILinkTransport transport)
     {
@@ -65,10 +82,42 @@ public sealed class LinkPort : IDisposable
         Send(machine.PwmOutputOf(_timer));
     }
 
-    /// <summary>Sends tone changes still waiting for a full packet; call once per frame.</summary>
+    /// <summary>Sends tone changes still waiting for a full packet and this machine's emulated time; call once per frame.</summary>
     public void Poll()
     {
         Flush();
+        var packet = new byte[9];
+        packet[0] = TimePacket;
+        BinaryPrimitives.WriteUInt64LittleEndian(packet.AsSpan(1), _machine.Cycles);
+        _transport.Send(packet);
+    }
+
+    /// <summary>
+    /// Whether this machine has run past everything it has heard from the
+    /// other device, by more than the replay delay, so the host must hold its
+    /// next frame. False when no peer is present or it has gone silent.
+    /// </summary>
+    /// <remarks>Read on the emulation thread.</remarks>
+    public bool AheadOfPeer
+    {
+        get
+        {
+            long peer = Volatile.Read(ref _peerTime);
+            if (peer < 0 || Stopwatch.GetElapsedTime(Volatile.Read(ref _peerSeen)) > PeerTimeout)
+            {
+                _anchored = false;
+                return false;
+            }
+            long now = (long)_machine.Cycles;
+            // A new session, or a peer whose time jumped (reset or restored):
+            // its present plays one replay delay from now.
+            if (!_anchored || peer + _offset > now + (long)Horizon || peer + _offset + (long)Horizon < now)
+            {
+                _offset = now + (long)Delay - peer;
+                _anchored = true;
+            }
+            return now > peer + _offset;
+        }
     }
 
     /// <summary>Disconnects the speaker and microphone; both this microphone and the other device's fall silent.</summary>
@@ -145,6 +194,12 @@ public sealed class LinkPort : IDisposable
     // Any thread: decode and queue only; the machine is not touched here.
     private void Receive(byte[] packet)
     {
+        if (packet.Length == 9 && packet[0] == TimePacket)
+        {
+            Volatile.Write(ref _peerTime, (long)Math.Min(BinaryPrimitives.ReadUInt64LittleEndian(packet.AsSpan(1)), long.MaxValue));
+            Volatile.Write(ref _peerSeen, Stopwatch.GetTimestamp());
+            return;
+        }
         if (packet.Length < HeaderSize || packet[0] != TonePacket
             || packet.Length != HeaderSize + packet[13] * ChangeSize)
         {

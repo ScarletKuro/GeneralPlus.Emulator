@@ -171,6 +171,50 @@ public sealed class LinkPortTests
         Assert.All(sizes, size => Assert.True(size <= 14 + 64 * 8));
     }
 
+    // Firmware times its protocol in emulated time: a device running at half
+    // speed must hold the other back, so neither gets ahead by more than the
+    // replay delay and every tone keeps its emulated length.
+    [Fact]
+    public void TheFasterDeviceWaitsForTheSlowerOne()
+    {
+        using var link = new Link();
+        int held = 0;
+        for (int tick = 0; tick < 240; tick++)
+        {
+            if (link.Port.AheadOfPeer)
+            {
+                held++;
+            }
+            else
+            {
+                link.Sender.RunFrame();
+            }
+            if (tick % 2 == 0 && !link.ReceiverPort.AheadOfPeer)
+            {
+                link.Receiver.RunFrame();
+            }
+            link.Port.Poll();
+            link.ReceiverPort.Poll();
+            Assert.True(link.Sender.Cycles <= link.Receiver.Cycles + Delay + Gpl951xx.FrameCycles);
+        }
+
+        Assert.InRange(held, 100, 140);
+    }
+
+    [Fact]
+    public void WithoutAPeerNothingWaits()
+    {
+        var (sending, _) = LoopbackLinkTransport.CreatePair();
+        Gpl951xx machine = TestMachine.Create("tamagotchi-smart");
+        using var port = new LinkPort(machine, Profile, sending);
+        for (int frame = 0; frame < 30; frame++)
+        {
+            machine.RunFrame();
+            port.Poll();
+            Assert.False(port.AheadOfPeer);
+        }
+    }
+
     private static LinkProfile Profile => TestMachine.Controls("tamagotchi-smart").Link!;
 
     private static void StartPwm(Gpl951xx machine)
@@ -181,15 +225,13 @@ public sealed class LinkPortTests
 
     private sealed class Link : IDisposable
     {
-        private readonly LinkPort _receiving;
-
         public Link()
         {
             var (first, second) = LoopbackLinkTransport.CreatePair();
             Sender = TestMachine.Create("tamagotchi-smart");
             Receiver = TestMachine.Create("tamagotchi-smart");
             Port = new LinkPort(Sender, Profile, first);
-            _receiving = new LinkPort(Receiver, Profile, second);
+            ReceiverPort = new LinkPort(Receiver, Profile, second);
             StartPwm(Sender);
         }
 
@@ -198,6 +240,8 @@ public sealed class LinkPortTests
         public Gpl951xx Receiver { get; }
 
         public LinkPort Port { get; }
+
+        public LinkPort ReceiverPort { get; }
 
         public void Tone(int period)
         {
@@ -231,7 +275,7 @@ public sealed class LinkPortTests
         public void Dispose()
         {
             Port.Dispose();
-            _receiving.Dispose();
+            ReceiverPort.Dispose();
         }
     }
 }
