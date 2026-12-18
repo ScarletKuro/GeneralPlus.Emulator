@@ -15,6 +15,15 @@ public sealed class MainActivity : MauiAppCompatActivity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+        if (savedInstanceState is null && Intent?.GetStringExtra("linktest") is { } role)
+        {
+            LinkTest.Start(this, role == "host", Intent.GetIntExtra("rate", 60), Intent.GetIntExtra("size", 100));
+        }
+        else if (savedInstanceState is null && GetExternalFilesDir(null)?.AbsolutePath is { } directory
+            && IPlatformApplication.Current?.Services.GetService<Interface.IEmulatorHost>() is AndroidEmulatorHost host)
+        {
+            host.RequestLaunch(Intent, directory);
+        }
         EnterImmersiveMode();
     }
 

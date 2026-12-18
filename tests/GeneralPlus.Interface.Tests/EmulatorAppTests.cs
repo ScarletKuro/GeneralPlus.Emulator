@@ -38,6 +38,20 @@ public sealed class EmulatorAppTests : IDisposable
     }
 
     [Fact]
+    public void AHostStartedForAGameOpensItResumesItsSaveAndLinks()
+    {
+        _script.Setup<string?>("loadSetting", _ => true).SetResult("tamagotchi-smart");
+        _host.Launch = new HostLaunch("link.bin", [1, 2, 3], [4, 5], LinkMode.Join);
+
+        IRenderedComponent<EmulatorApp> app = _context.Render<EmulatorApp>();
+
+        app.WaitForAssertion(() => Assert.Equal([LinkMode.Join], _host.LinkModes));
+        Assert.Equal([1, 2, 3], _host.OpenedRom);
+        Assert.Equal([4, 5], _host.ImportedSave);
+        Assert.Equal("tamagotchi-smart", _host.OpenedProfile);
+    }
+
+    [Fact]
     public void CompiledCodeTurnedOffBeforeStartsTheHostWithout()
     {
         _script.Setup<string?>("loadSetting", "compiledCode").SetResult("false");

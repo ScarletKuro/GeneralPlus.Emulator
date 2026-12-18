@@ -80,7 +80,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             // The interface was created again (the activity was recreated): the
             // emulation thread keeps running and reports to the new interface.
             SetCompiledCode(compiledCode);
-            return Task.FromResult(new HostStart(Catalog(), _compiler is not null));
+            return Task.FromResult(new HostStart(Catalog(), _compiler is not null, TakeLaunch()));
         }
         try
         {
@@ -100,7 +100,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             Priority = ThreadPriority.AboveNormal,
         };
         _thread.Start();
-        return Task.FromResult(new HostStart(_catalog, _compiler is not null));
+        return Task.FromResult(new HostStart(_catalog, _compiler is not null, TakeLaunch()));
     }
 
     public Task<string> OpenGameAsync(byte[] rom, string profile)
@@ -451,6 +451,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
                 _audio.Play();
             }
             SyncLinkPort();
+            ReportLinkStatistics();
             if (_linkPort is { AheadOfPeer: true } heldPort)
             {
                 // Linked and ahead of the other device: hold this frame so both

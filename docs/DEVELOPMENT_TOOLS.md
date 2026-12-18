@@ -363,6 +363,58 @@ What to look for:
   are neutral without PGO and under Native AOT and WebAssembly. Which JIT
   decision causes them is not known.
 
+## Test the Android link
+
+Two Android emulators on one PC link over the emulator's virtual Bluetooth, so the
+Bluetooth link and a whole device-to-device exchange run without phones or taps.
+
+**Emulators.** Install the emulator and an image into a per-user SDK (the SDK under
+Program Files needs administrator rights), then define two devices:
+
+```powershell
+$sdk = "$env:LOCALAPPDATA\Android\Sdk"
+& "C:\Program Files (x86)\Android\android-sdk\cmdline-tools\12.0\bin\sdkmanager.bat" "--sdk_root=$sdk" emulator platform-tools "system-images;android-35;google_apis;x86_64"
+```
+
+`avdmanager` only sees its own SDK, so write `%USERPROFILE%\.android\avd\gp-link-a.ini`
+(`path=` the `.avd` folder, `target=android-35`) and `gp-link-a.avd\config.ini` by hand
+(`image.sysdir.1=system-images/android-35/google_apis/x86_64/`, `abi.type=x86_64`,
+`hw.lcd.width=1080`, `hw.lcd.height=2400`, `hw.lcd.density=420`, `hw.ramSize=3072`),
+and the same for `gp-link-b`. Start both with `ANDROID_SDK_ROOT` set to that SDK:
+`emulator -avd gp-link-a -port 5554` and `emulator -avd gp-link-b -port 5556`.
+They boot in about a minute and appear to adb as `emulator-5554` and `emulator-5556`.
+
+**Launch extras.** The app opens a game without the file picker when started with
+`--es rom NAME`, optionally `--es save NAME` and `--es link host|join`; names are files
+in the app's own folder, `/sdcard/Android/data/io.github.scarletkuro.generalplus/files`,
+where `adb push` can write. The launcher activity's name is generated, so resolve it
+with `adb shell cmd package resolve-activity --brief io.github.scarletkuro.generalplus`
+and start it with `adb shell am start -n ACTIVITY --es rom ...`.
+
+**Bluetooth alone.** `scripts/test-android-transport.ps1` starts the app's link test
+mode (`--es linktest host|join --ei rate N --ei size N`) on two devices: no game, just
+numbered packets both ways at each rate and size in `-Profiles` (`60x100` is 60 packets
+a second of 100 bytes). It prints, per device, packets sent and received, sequence
+numbers lost, the longest silence and the most data left waiting, in a few minutes for
+a sweep. Two emulators carry 120 packets of 240 bytes a second each way without loss;
+an exchange needs about 3 KB/s at its busiest.
+
+**A whole exchange.** `scripts/test-android-link.ps1 -Rom ROM -Save SAVE` pushes the
+ROM and a save on the talk/listen screen to both devices, links them, presses Talk on
+the first and Listen on the second (`-TalkPoint`, `-ListenPoint`; the defaults suit the
+emulators above), and saves screenshots and both link logs to `artifacts/android-link`.
+On phones the save's talk/listen screen can time out before the link opens, so the
+presses may miss.
+
+Both apps log the link to logcat under `GeneralPlusLink` at warning level (some phones
+drop informational app logs): link events and, every five seconds, tone changes sent,
+received and late, frames held for the slower device, and bytes sent, received and
+queued. Some phones refuse `pm grant` and `svc power stayon` from adb; allow Bluetooth
+once in the app there and keep the screen on, since a screen that turns off pauses the
+app. One phone tested (Android 10) received perfectly but could not transmit in either
+role, not even to a PC, so a phone that fails the transport test with every other
+partner will not link.
+
 ## Verification
 
 `scripts/verify.ps1` builds the solution, runs core tests, diagnostics/tool tests and

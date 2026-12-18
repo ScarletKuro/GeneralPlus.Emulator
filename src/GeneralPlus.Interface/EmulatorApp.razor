@@ -324,6 +324,10 @@
             _catalog = start.Profiles;
             _compiledCodeAvailable = start.CompiledCodeAvailable;
             _message = "Ready when you are. Open a ROM to begin.";
+            if (start.Launch is { } launch)
+            {
+                await LaunchAsync(launch);
+            }
         }
         catch (EmulatorHostException exception)
         {
@@ -334,18 +338,46 @@
         StateHasChanged();
     }
 
-    private async Task OpenAsync(InputFileChangeEventArgs change)
+    // Opens the game the host was started for, resumes its save and sets up its link.
+    private async Task LaunchAsync(HostLaunch launch)
     {
-        if (_catalog is null)
+        if (!await OpenRomAsync(launch.Name, launch.Rom))
         {
             return;
         }
+        if (launch.Save is { } save)
+        {
+            await ImportSaveAsync("The save", save);
+        }
+        if (launch.Link is { } mode && Client.CanLink && Client.Controls?.Link is not null)
+        {
+            await Client.LinkAsync(mode);
+        }
+    }
+
+    private async Task OpenAsync(InputFileChangeEventArgs change)
+    {
         try
         {
-            _message = $"Opening {change.File.Name}…";
             using var input = new MemoryStream();
             await change.File.OpenReadStream(MaximumRomSize).CopyToAsync(input);
-            byte[] rom = input.ToArray();
+            await OpenRomAsync(change.File.Name, input.ToArray());
+        }
+        catch (IOException exception)
+        {
+            _message = $"{change.File.Name} could not be opened: {exception.Message}";
+        }
+    }
+
+    private async Task<bool> OpenRomAsync(string name, byte[] rom)
+    {
+        if (_catalog is null)
+        {
+            return false;
+        }
+        try
+        {
+            _message = $"Opening {name}…";
             string settingKey = ProfileSettingKey(rom);
             string? selection = await LoadSettingAsync(settingKey);
             if (selection is null || !_catalog.Profiles.Any(profile => profile.Id == selection))
@@ -359,11 +391,13 @@
                 await _interface.SetGameKeysAsync(KeyboardMap.GameKeys(controls));
             }
             _message = null;
+            return true;
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException
             or ArgumentException or EmulatorHostException)
         {
-            _message = $"{change.File.Name} could not be opened: {exception.Message}";
+            _message = $"{name} could not be opened: {exception.Message}";
+            return false;
         }
     }
 
@@ -373,12 +407,24 @@
         {
             using var input = new MemoryStream();
             await change.File.OpenReadStream(MaximumRomSize).CopyToAsync(input);
-            await Client.ImportSaveAsync(input.ToArray());
-            _message = null;
+            await ImportSaveAsync(change.File.Name, input.ToArray());
         }
-        catch (Exception exception) when (exception is IOException or EmulatorHostException)
+        catch (IOException exception)
         {
             _message = $"{change.File.Name} could not be imported: {exception.Message}";
+        }
+    }
+
+    private async Task ImportSaveAsync(string name, byte[] save)
+    {
+        try
+        {
+            await Client.ImportSaveAsync(save);
+            _message = null;
+        }
+        catch (EmulatorHostException exception)
+        {
+            _message = $"{name} could not be imported: {exception.Message}";
         }
     }
 

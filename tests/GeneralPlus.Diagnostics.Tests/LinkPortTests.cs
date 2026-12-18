@@ -206,6 +206,30 @@ public sealed class LinkPortTests
     }
 
     [Fact]
+    public void StatisticsCountChangesAndTheLatestLateArrival()
+    {
+        using var link = new Link();
+        link.Tone(222);
+        ulong start = link.Receiver.Cycles;
+        link.Signal(start);
+        link.Port.TakeStatistics();
+        link.ReceiverPort.TakeStatistics();
+
+        // The sender has not run, so this change belongs where the first one played:
+        // sampled one replay delay later, it is that late.
+        link.Tone(300);
+        link.Signal(start + 2 * Delay);
+        LinkPortStatistics sent = link.Port.TakeStatistics();
+        LinkPortStatistics received = link.ReceiverPort.TakeStatistics();
+
+        Assert.Equal(1, sent.SentChanges);
+        Assert.Equal(1, received.ReceivedChanges);
+        Assert.Equal(1, received.LateChanges);
+        Assert.InRange(received.LongestLateMilliseconds, 149, 151);
+        Assert.Equal(default, link.ReceiverPort.TakeStatistics());
+    }
+
+    [Fact]
     public void WithoutAPeerNothingWaits()
     {
         var (sending, _) = LoopbackLinkTransport.CreatePair();

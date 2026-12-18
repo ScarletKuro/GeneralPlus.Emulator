@@ -132,7 +132,10 @@ state; restoring one continues exactly where it was taken.
   immersive mode, saves to app storage, and saves and stops in the background.
   For devices with a link it hosts or joins a Bluetooth LE link
   (`BleLinkTransport`) and holds frames while `LinkPort.AheadOfPeer` says
-  the other device is behind.
+  the other device is behind. Started with launch extras, it hands the
+  interface a game to open, a save and a link mode (`HostStart.Launch`), so
+  scripts can run it without the file picker; a link test mode measures the
+  Bluetooth link without a game.
 - **Desktop** (`GeneralPlus.Desktop`): a WinForms window with an emulation and
   audio thread (`EmulationLoop`), keyboard bindings, and input devices for the
   profiles' controls (finger pad, motion, sword, rotary, microphone), plus input

@@ -83,6 +83,8 @@ internal sealed partial class BleLinkTransport
         }
     }
 
+    // Writes without response: two phones tested never completed writes with response
+    // while the host was also notifying, so each write timed out and the link dropped.
     private bool WriteToHost(byte[] chunk)
     {
         if (_gatt is not { } gatt || _guestData is not { } data)
@@ -181,6 +183,10 @@ internal sealed partial class BleLinkTransport
 
         public override void OnCharacteristicWrite(BluetoothGatt? gatt, BluetoothGattCharacteristic? characteristic, GattStatus status)
         {
+            if (status != GattStatus.Success)
+            {
+                Log($"join: write failed, status {(int)status}");
+            }
             owner.Written();
         }
 

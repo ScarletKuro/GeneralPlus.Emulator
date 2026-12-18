@@ -18,7 +18,7 @@ internal sealed partial class BleLinkTransport
         _server = manager.OpenGattServer(_context, new ServerEvents(this))
             ?? throw new EmulatorHostException("Bluetooth could not start hosting.");
         _hostData = new BluetoothGattCharacteristic(DataId,
-            GattProperty.Write | GattProperty.WriteNoResponse | GattProperty.Notify, GattPermission.Write);
+            GattProperty.WriteNoResponse | GattProperty.Notify, GattPermission.Write);
         _hostData.AddDescriptor(new BluetoothGattDescriptor(ClientConfigurationId,
             GattDescriptorPermission.Read | GattDescriptorPermission.Write));
         var service = new BluetoothGattService(ServiceId, GattServiceType.Primary);
@@ -88,6 +88,15 @@ internal sealed partial class BleLinkTransport
     /// <summary>GATT server callbacks: the guest connecting, subscribing and writing.</summary>
     private sealed class ServerEvents(BleLinkTransport owner) : BluetoothGattServerCallback
     {
+        private const int DefaultMtu = 23;
+
+        private readonly Dictionary<string, int> _mtus = [];
+
+        private static bool IsLinkData(BluetoothGattCharacteristic? characteristic)
+        {
+            return DataId.Equals(characteristic?.Uuid);
+        }
+
         public override void OnServiceAdded(GattStatus status, BluetoothGattService? service)
         {
             if (status == GattStatus.Success)
@@ -102,13 +111,15 @@ internal sealed partial class BleLinkTransport
 
         public override void OnConnectionStateChange(BluetoothDevice? device, ProfileState status, ProfileState newState)
         {
-            Log($"host: connection {newState}, status {(int)status}");
-            if (newState == ProfileState.Connected && owner._guest is null)
+            // Every Bluetooth LE connection of the phone reports here, including unrelated ones such as a watch,
+            // so a device becomes the guest only by subscribing to the link characteristic.
+            Log($"host: {device?.Address} {newState}, status {(int)status}");
+            if (newState != ProfileState.Disconnected || device?.Address is not { } address)
             {
-                owner._guest = device;
-                owner.StopAdvertising();
+                return;
             }
-            else if (newState == ProfileState.Disconnected && device is not null && device.Equals(owner._guest))
+            _mtus.Remove(address);
+            if (device.Equals(owner._guest))
             {
                 owner._guest = null;
                 owner.Lost($"The other device left the link (status {(int)status}).");
@@ -117,7 +128,15 @@ internal sealed partial class BleLinkTransport
 
         public override void OnMtuChanged(BluetoothDevice? device, int mtu)
         {
-            owner.SetMtu(mtu);
+            if (device?.Address is not { } address)
+            {
+                return;
+            }
+            _mtus[address] = mtu;
+            if (device.Equals(owner._guest))
+            {
+                owner.SetMtu(mtu);
+            }
         }
 
         public override void OnDescriptorWriteRequest(BluetoothDevice? device, int requestId, BluetoothGattDescriptor? descriptor,
@@ -127,11 +146,23 @@ internal sealed partial class BleLinkTransport
             {
                 owner._server?.SendResponse(device, requestId, GattStatus.Success, offset, value ?? []);
             }
-            // The guest subscribing to notifications completes the link.
-            if (device is not null && device.Equals(owner._guest) && value is { Length: > 0 } && (value[0] & 1) != 0)
+            bool subscribes = value is { Length: > 0 } && (value[0] & 1) != 0;
+            if (device?.Address is not { } address || !subscribes || !IsLinkData(descriptor?.Characteristic)
+                || !ClientConfigurationId.Equals(descriptor?.Uuid))
             {
-                owner.Open(owner._payload + AttributeHeader);
+                return;
             }
+            if (owner._guest is null)
+            {
+                owner._guest = device;
+                owner.StopAdvertising();
+            }
+            else if (!device.Equals(owner._guest))
+            {
+                Log($"host: ignored a second guest {address}");
+                return;
+            }
+            owner.Open(_mtus.GetValueOrDefault(address, DefaultMtu));
         }
 
         public override void OnCharacteristicWriteRequest(BluetoothDevice? device, int requestId,
@@ -141,7 +172,7 @@ internal sealed partial class BleLinkTransport
             {
                 owner._server?.SendResponse(device, requestId, GattStatus.Success, offset, []);
             }
-            if (value is { Length: > 0 } && device is not null && device.Equals(owner._guest))
+            if (value is { Length: > 0 } && IsLinkData(characteristic) && device is not null && device.Equals(owner._guest))
             {
                 owner.Arrived(value);
             }

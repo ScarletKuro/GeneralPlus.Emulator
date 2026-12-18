@@ -25,6 +25,8 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
 
     public string? StartFailure { get; set; }
 
+    public HostLaunch? Launch { get; set; }
+
     public string? OpenFailure { get; set; }
 
     public string? ExportFailure { get; set; }
@@ -106,7 +108,7 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
         {
             throw new EmulatorHostException(StartFailure);
         }
-        return Task.FromResult(new HostStart(Profiles.Catalog(), CompiledCodeAvailable));
+        return Task.FromResult(new HostStart(Profiles.Catalog(), CompiledCodeAvailable, Launch));
     }
 
     public Task<string> SelectProfileAsync(string profile)

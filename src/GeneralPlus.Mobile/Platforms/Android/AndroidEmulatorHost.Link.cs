@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics;
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
@@ -16,6 +17,7 @@ internal sealed partial class AndroidEmulatorHost
     private LinkPort? _linkPort;
     private Gpl951xx? _linkMachine;
     private BleLinkTransport? _linkPortTransport;
+    private long _linkReported;
 
     public bool CanLink => true;
 
@@ -57,6 +59,21 @@ internal sealed partial class AndroidEmulatorHost
     {
         _linkStatus = status;
         _events?.OnLinkStatus(status);
+    }
+
+    /// <summary>Logs the link traffic every few seconds while linked, so a failing exchange can be diagnosed.</summary>
+    private void ReportLinkStatistics()
+    {
+        if (_linkPort is not { } port || _linkPortTransport is not { } transport
+            || Stopwatch.GetElapsedTime(_linkReported) < TimeSpan.FromSeconds(5))
+        {
+            return;
+        }
+        _linkReported = Stopwatch.GetTimestamp();
+        LinkPortStatistics tones = port.TakeStatistics();
+        BleLinkTransport.Log($"tones: {tones.SentChanges} sent, {tones.ReceivedChanges} received, "
+            + $"{tones.LateChanges} late (latest {tones.LongestLateMilliseconds:F0} ms), {tones.HeldFrames} frames held; "
+            + transport.TakeStatistics());
     }
 
     /// <summary>Keeps a link port on the running machine while the transport is connected and the device can link.</summary>

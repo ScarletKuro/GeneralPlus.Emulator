@@ -69,6 +69,12 @@ public sealed class LinkPort : IDisposable
     private long _peerTime = -1;
     private long _peerSeen;
 
+    private long _sentChanges;
+    private long _receivedChanges;
+    private long _lateChanges;
+    private ulong _longestLate;
+    private long _heldFrames;
+
     /// <summary>Connects <paramref name="machine"/>'s speaker and microphone to <paramref name="transport"/>.</summary>
     public LinkPort(Gpl951xx machine, LinkProfile profile, ILinkTransport transport)
     {
@@ -90,6 +96,23 @@ public sealed class LinkPort : IDisposable
         packet[0] = TimePacket;
         BinaryPrimitives.WriteUInt64LittleEndian(packet.AsSpan(1), _machine.Cycles);
         _transport.Send(packet);
+    }
+
+    /// <summary>Reports what happened since the previous call and starts counting again.</summary>
+    /// <remarks>Called on the emulation thread.</remarks>
+    public LinkPortStatistics TakeStatistics()
+    {
+        var statistics = new LinkPortStatistics(
+            _sentChanges,
+            Interlocked.Exchange(ref _receivedChanges, 0),
+            _lateChanges,
+            _longestLate * 1000.0 / Gpl951xx.TimebaseHz,
+            _heldFrames);
+        _sentChanges = 0;
+        _lateChanges = 0;
+        _longestLate = 0;
+        _heldFrames = 0;
+        return statistics;
     }
 
     /// <summary>
@@ -116,7 +139,12 @@ public sealed class LinkPort : IDisposable
                 _offset = now + (long)Delay - peer;
                 _anchored = true;
             }
-            return now > peer + _offset;
+            if (now <= peer + _offset)
+            {
+                return false;
+            }
+            _heldFrames++;
+            return true;
         }
     }
 
@@ -192,6 +220,7 @@ public sealed class LinkPort : IDisposable
             previousTime = time;
             previousPeriod = period;
         }
+        _sentChanges += _outgoing.Count;
         _outgoing.Clear();
         _transport.Send(packet.ToArray());
     }
@@ -263,6 +292,7 @@ public sealed class LinkPort : IDisposable
         {
             return;
         }
+        Interlocked.Add(ref _receivedChanges, changes.Count);
         foreach ((ulong Time, double Frequency) change in changes)
         {
             _arrived.Enqueue(change);
@@ -325,6 +355,8 @@ public sealed class LinkPort : IDisposable
             long local = (long)change.Time + _offset;
             if (local < (long)time)
             {
+                _lateChanges++;
+                _longestLate = Math.Max(_longestLate, (ulong)((long)time - local));
                 _offset += (long)time - local;
                 local = (long)time;
             }
