@@ -20,10 +20,12 @@ public sealed partial class DeviceProfile
     }
 
     /// <summary>
-    /// A stable, non-zero hash of the display, flash chip, motion sensor, card
-    /// chip select and port defaults: equal exactly when no firmware restart
-    /// is needed between two profiles. Recorded in checkpoints as the
-    /// machine's <see cref="Gpl951xx.BoardIdentity"/>.
+    /// A stable, non-zero hash of the hardware the firmware can observe: the display
+    /// controller (an external LCD with its bus width and panel size, and the sync pin),
+    /// flash chip, motion sensor, card chip select and port defaults. Equal exactly when
+    /// no firmware restart is needed between two profiles; how the picture is presented
+    /// (its rotation) is left out. Recorded in checkpoints as the machine's
+    /// <see cref="Gpl951xx.BoardIdentity"/>.
     /// </summary>
     public ulong HardwareIdentity => _hardwareIdentity ??= ComputeHardwareIdentity();
 
@@ -31,9 +33,17 @@ public sealed partial class DeviceProfile
 
     private ulong ComputeHardwareIdentity()
     {
-        // Records print every property, nested records included, in a fixed format.
+        // Records print every property, nested records included, in a fixed format. The
+        // display lists only what firmware sees, so presentation settings never change it.
         var text = new StringBuilder();
-        text.Append(Display).Append('|').Append(Flash).Append('|').Append(Motion).Append('|')
+        text.Append('(').Append(Display.ExternalLcd);
+        if (Display.ExternalLcd)
+        {
+            text.Append(',').Append(Display.LcdBusWidth).Append(',').Append(Display.Width)
+                .Append(',').Append(Display.Height);
+        }
+        text.Append(',').Append(Display.SyncPin).Append(')');
+        text.Append('|').Append(Flash).Append('|').Append(Motion).Append('|')
             .Append(CardSlot?.ChipSelect);
         foreach ((string port, ushort value) in PortDefaults.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {

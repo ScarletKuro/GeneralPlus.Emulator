@@ -8,12 +8,13 @@ namespace GeneralPlus.Diagnostics.Tests;
 
 public sealed class BoardIdentityTests
 {
-    private static DeviceProfile Board(ushort portB) => new()
+    private static DeviceProfile Board(ushort portB, DisplayProfile? display = null) => new()
     {
         Id = "board",
         Name = "Board",
         Buttons = new() { ["A"] = [new InputSignal { Port = "A", Bit = 0, ActiveLow = true }] },
-        PortDefaults = new() { ["B"] = portB }
+        PortDefaults = new() { ["B"] = portB },
+        Display = display ?? new DisplayProfile()
     };
 
     [Fact]
@@ -23,6 +24,19 @@ public sealed class BoardIdentityTests
         Assert.NotEqual(0UL, Board(0xffff).HardwareIdentity);
         Assert.True(Board(0xffff).HasSameHardware(Board(0xffff)));
         Assert.False(Board(0xffff).HasSameHardware(Board(0xfffe)));
+    }
+
+    // Only hardware the firmware observes identifies a board: turning the picture for a
+    // sideways panel is presentation, while the display controller is not.
+    [Fact]
+    public void HardwareIdentityIgnoresHowThePictureIsTurned()
+    {
+        DeviceProfile upright = Board(0xffff);
+        DeviceProfile turned = Board(0xffff, new DisplayProfile { Rotation = 270 });
+        DeviceProfile external = Board(0xffff, new DisplayProfile { ExternalLcd = true, Width = 320, Height = 240 });
+
+        Assert.True(upright.HasSameHardware(turned));
+        Assert.False(upright.HasSameHardware(external));
     }
 
     // Firmware reads straps at boot and keeps them in RAM, so a session saved
