@@ -41,7 +41,7 @@ Put each profile in a separate JSON file:
 
 Each button has an array of signals, so a physical button can drive both a GPIO and the dedicated power input. Signals apply in array order; put `powerKey` before GPIO signals when pressing it may reset the hardware. GPIO `type` defaults to `gpio`. Ports are uppercase A–F, bits are 0–15, and `activeLow` is required. An active-low signal is low while pressed and high while released; active-high signals behave oppositely.
 
-Profiles support one to four primary buttons. Button IDs are case-sensitive alphanumeric strings. Buttons appear in ordinal ID order, which also defines their numeric replay slots. Keep existing IDs and ordering to preserve old replay scripts. Labels are optional and default to the button ID. Optional `symbols`, keyed by button ID, provide physical markings such as `◀`, `✕` or `○` while labels retain readable action names. Profile IDs are case-insensitive, contain letters, digits or hyphens, and cannot be `auto`.
+Profiles support one to four primary buttons. Button IDs are case-sensitive alphanumeric strings. Buttons appear in ordinal ID order, which also defines their numeric replay slots. Keep existing IDs and ordering to preserve old replay scripts. Labels are optional and default to the button ID; a label may also name a wired joystick direction (`up`, `down`, `left`, `right`), such as Previous on a rocker. Optional `symbols`, keyed by button ID, provide physical markings such as `◀`, `✕` or `○` while labels retain readable action names. Profile IDs are case-insensitive, contain letters, digits or hyphens, and cannot be `auto`.
 
 Exactly one loaded profile must set `isDefault` to true. IDs and ROM fingerprints must be unique. `romSha1` is optional and contains only 40-character hexadecimal hashes; profiles contain no ROM bytes. Unknown properties, duplicate JSON properties, invalid signals and conflicting pin assignments are rejected with configuration errors.
 
@@ -55,6 +55,7 @@ The keyboard map connects logical actions to arrays of keys:
     "button.A": ["Z", "Q"],
     "button.B": ["X"],
     "button.C": ["C"],
+    "button.D": ["V"],
     "app.pause": ["Space"],
     "app.save": ["Control+S"],
     "app.openRom": ["Control+O"],
@@ -82,7 +83,7 @@ Accessory actions apply only when the selected profile supports them. Button cap
 
 ## Board configuration
 
-Profiles can also declare `display` (`externalLcd`, `lcdBusWidth`, for an external LCD its panel `width` and `height`, and `rotation`, the degrees 0, 90, 180 or 270 the board turns a panel mounted on its side clockwise), `flash` (`manufacturerId`, `memoryType`), `portDefaults` (GPIO port names mapped to 16-bit idle values), and `directions` (left/right/up/down signal arrays). The internal display takes its size from the TFT controller the game programs, starting at 128×128 until it does; omitted settings keep the default flash identity and high idle inputs. Flash density follows the ROM size.
+Profiles can also declare `display` (`externalLcd`, `lcdBusWidth`, for an external LCD its panel `width` and `height`, and `rotation`, the degrees 0, 90, 180 or 270 the board turns a panel mounted on its side clockwise), `flash` (`manufacturerId`, `memoryType`), `portDefaults` (GPIO port names mapped to 16-bit idle values), and `directions` (left/right/up/down signal arrays: all four for a joystick, or one axis, up and down or left and right, for a rocker, which the touch interface and desktop show as its two labelled ends). The internal display takes its size from the TFT controller the game programs, starting at 128×128 until it does; omitted settings keep the default flash identity and high idle inputs. Flash density follows the ROM size.
 
 Standalone joystick directions need no finger-contact action. The frontend displays a mouse joystick and accepts the configured direction keys. `portDefaults` supplies board straps and unused-input levels; releasing buttons preserves those defaults. `externalLcd` selects the I80 RGB565 controller for CPU-fed display boards. `lcdBusWidth` is the number of data lines the panel is wired to: 16 (the default; one transfer per pixel) or 8 (two transfers per pixel, high byte first, the panel reading the low byte of each). The firmware's pixel loop shows which: an 8-bit board latches `colour >> 8` and then the colour. The shipped arcade profiles demonstrate these settings.
 

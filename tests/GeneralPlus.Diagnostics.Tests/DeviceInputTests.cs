@@ -8,6 +8,37 @@ namespace GeneralPlus.Diagnostics.Tests;
 
 public sealed class DeviceInputTests
 {
+    // A joystick may wire one axis, a rocker: only its directions have slots and drive
+    // contacts, labels may name them, and the button with the power input wakes the board.
+    [Fact]
+    public void AnUpDownRockerWiresOnlyItsAxis()
+    {
+        HandheldControls controls = TestMachine.Controls("d-ark-terriermon");
+        var machine = TestMachine.Create("d-ark-terriermon");
+        var inputs = new DeviceInputs(machine, controls);
+
+        Assert.True(controls.VerticalOnly);
+        Assert.False(controls.HorizontalOnly);
+        Assert.Null(controls.SlotAction(4));
+        Assert.Equal("direction.up", controls.SlotAction(6));
+        Assert.Equal(["Previous", "Next"], [controls.DirectionLabel(2), controls.DirectionLabel(3)]);
+        Assert.Equal(0, controls.PowerButton);
+
+        ushort idle = machine.Buttons[2];
+        inputs.SetDirection(0, true);
+        Assert.Equal(idle, machine.Buttons[2]);
+        inputs.SetDirection(2, true);
+        Assert.Equal(0, machine.Buttons[2] & 0x40);
+        inputs.Release();
+        Assert.Equal(idle, machine.Buttons[2]);
+
+        Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.Load([("board.json", """
+            {"id":"half-rocker","name":"Half rocker","isDefault":true,
+             "buttons":{"A":[{"port":"C","bit":4,"activeLow":true}]},
+             "directions":{"up":[{"port":"C","bit":6,"activeLow":true}]}}
+            """)]));
+    }
+
     [Fact]
     public void ScreenContactPreservesFastSwipeOrderAndReleaseClearsPendingContacts()
     {

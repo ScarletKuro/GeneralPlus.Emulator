@@ -205,7 +205,7 @@
             <p class="keyboard-hints">
                 @if (currentControls.HasDirections)
                 {
-                    string directionKeys = currentControls.HorizontalOnly ? "←→" : "↑↓←→";
+                    string directionKeys = currentControls.HorizontalOnly ? "←→" : currentControls.VerticalOnly ? "↑↓" : "↑↓←→";
                     string directionLabel = currentControls.Kind switch
                     {
                         ControlKind.Lever => "Lever",

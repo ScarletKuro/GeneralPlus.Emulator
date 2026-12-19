@@ -48,13 +48,14 @@ public sealed partial class DeviceProfile
         {
             throw new InvalidDataException("Port defaults must use uppercase GPIO ports A through F.");
         }
-        string[] directionNames = ["left", "right", "up", "down"];
-        if (Directions is null || (Directions.Count != 0 && (Directions.Count != 4
-                                                             || directionNames.Any(direction => !Directions.ContainsKey(direction))
-                                                             || Finger is not null || Motion is not null || Rotary is not null || Selector is not null
-                                                             || Sword is not null || TouchScreen is not null)))
+        // A joystick, or a rocker on one axis: up and down, or left and right.
+        string[][] directionSets = [["left", "right", "up", "down"], ["up", "down"], ["left", "right"]];
+        if (Directions is null || (Directions.Count != 0
+                                   && (!directionSets.Any(set => set.Length == Directions.Count && set.All(Directions.ContainsKey))
+                                       || Finger is not null || Motion is not null || Rotary is not null || Selector is not null
+                                       || Sword is not null || TouchScreen is not null)))
         {
-            throw new InvalidDataException("Joystick directions must contain left, right, up and down, and are the board's only special control.");
+            throw new InvalidDataException("Joystick directions must contain left, right, up and down, or one axis (up and down, or left and right), and are the board's only special control.");
         }
         foreach (InputSignal[] signals in Directions.Values)
         {
@@ -78,9 +79,10 @@ public sealed partial class DeviceProfile
             }
             ValidateSignals(signals);
         }
-        if (Labels is null || Labels.Any(label => !Buttons.ContainsKey(label.Key) || string.IsNullOrWhiteSpace(label.Value)))
+        if (Labels is null || Labels.Any(label => (!Buttons.ContainsKey(label.Key) && !Directions.ContainsKey(label.Key))
+                                                  || string.IsNullOrWhiteSpace(label.Value)))
         {
-            throw new InvalidDataException("Labels must name existing buttons and contain text.");
+            throw new InvalidDataException("Labels must name existing buttons or joystick directions and contain text.");
         }
         if (Symbols is null || Symbols.Any(symbol => !Buttons.ContainsKey(symbol.Key) || string.IsNullOrWhiteSpace(symbol.Value)))
         {

@@ -1,0 +1,16 @@
+{
+  "id": "d-ark-terriermon",
+  "name": "SCSA D-Ark ver. Li Jianliang (Terriermon)",
+  "romSha1": ["8D4A947CF60463E9896F941D7647359A7EAC1C1E"],
+  "buttons": {
+    "A": [{ "type": "powerKey" }, { "port": "C", "bit": 4, "activeLow": true }],
+    "B": [{ "port": "C", "bit": 8, "activeLow": true }],
+    "C": [{ "port": "C", "bit": 7, "activeLow": true }]
+  },
+  "directions": {
+    "up": [{ "port": "C", "bit": 6, "activeLow": true }],
+    "down": [{ "port": "C", "bit": 5, "activeLow": true }]
+  },
+  "labels": { "A": "Home", "B": "Back", "C": "Confirm", "up": "Previous", "down": "Next" },
+  "help": "Wait one second after cold boot, then hold Home to power on. Back plays music and Confirm the character's voice on the home screen. The rocker's ends step through menus. Card slashing is not emulated."
+}

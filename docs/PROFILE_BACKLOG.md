@@ -1,12 +1,12 @@
 # Profile verification backlog
 
-Updated: 2026-12-15. This backlog lists missing profiles, unverified controls and known input gaps. Fully supported games belong in the [compatibility list](COMPATIBILITY.md) and are omitted here.
+Updated: 2026-12-19. This backlog lists missing profiles, unverified controls and known input gaps. Fully supported games belong in the [compatibility list](COMPATIBILITY.md) and are omitted here.
 
 | State | Sets | Meaning |
 | --- | ---: | --- |
 | Draft profile only | 5 | Three opt-in profiles, excluded from application builds |
-| No profile | 12 | Controls or board configuration still need investigation |
-| Shipped profile with input gaps | 8 | Six profiles with specific missing or experimental controls |
+| No profile | 11 | Controls or board configuration still need investigation |
+| Shipped profile with input gaps | 9 | Seven profiles with specific missing or experimental controls |
 
 Counts refer to MAME ROM sets, including revisions of the same game.
 
@@ -41,7 +41,6 @@ None of these exact dumps was available locally during this audit. Parent/clone 
 | Punirunes, Japanese DICE_V1 and MAIN_V2 boards | `punij1m`, `punij1pu`, `punij2pk` | Confirm three face buttons and finger contact/directions on each board before adding these fingerprints to the European profile. |
 | Punirunes Punitomo Tsuushin | `punifrnd` | Finger controls plus the link feature noted in MAME. |
 | Punirunes Punistarz | `punistar` | Device instructions and firmware input handlers; MAME has only a debug map. |
-| Terriermon | `teriermn` | Establish the exact retail device, physical controls and firmware handlers. The database title alone is insufficient. |
 | Pocket Room: Sanrio Characters | `pockrmsr` | Physical controls and accessory requirements; debug map only. |
 | Mocchifuwa Pet, set 2 | `segapet3a` | Compare with tested set 1 before sharing its profile; complete ear-input verification. |
 | Mazemaze Mix! Puni Tapi-chan | `bubltea` | Three surface buttons plus the straw noted by MAME; identify straw signals and verify button roles. |
@@ -59,6 +58,7 @@ These entries have specific missing or experimental controls. Platform limitatio
 | `sumikko-catch` | `smkcatch` | Desktop stick identity/movement remains experimental; other frontends lack it. |
 | `mocchifuwa-pet` | `segapet3` | New partial profile: three face inputs; ear controls missing. Boot/setup checked, gameplay remains unverified. |
 | `tamagotchi-smart` | `tamasmrt`, `tamasmrta` | Device linking is missing. Touch, Home, simulated microphone, movement and removable TamaSma Cards are available. |
+| `d-ark-terriermon` | `teriermn` | Identified as SCSA D-Ark ver. Li Jianliang. Boot and all five physical buttons verified against firmware, replays and the official manual; card slashing is missing. |
 
 ## Local firmware checks
 

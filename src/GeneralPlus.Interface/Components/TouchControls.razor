@@ -49,6 +49,26 @@
             <span id="rotary-help" class="rotary-help">Drag around to turn.<br />Your movement sets the speed.</span>
         </div>
     }
+    else if (Controls.Kind == ControlKind.Joystick && (Controls.VerticalOnly || Controls.HorizontalOnly))
+    {
+        @* A rocker on one axis: its two ends, labelled with what they do. *@
+        bool vertical = Controls.VerticalOnly;
+        int first = vertical ? 2 : 0;
+        <div class="rocker @(vertical ? "vertical" : "horizontal")" role="group" aria-label="@($"{Controls.DirectionLabel(first)} / {Controls.DirectionLabel(first + 1)}")">
+            @for (int end = 0; end < 2; end++)
+            {
+                int direction = first + end;
+                string label = Controls.DirectionLabel(direction);
+                string key = vertical ? (end == 0 ? "ArrowUp" : "ArrowDown") : (end == 0 ? "ArrowLeft" : "ArrowRight");
+                string arrow = vertical ? (end == 0 ? "↑" : "↓") : (end == 0 ? "←" : "→");
+                <button type="button" class="game-button rocker-end" data-input="@(KeyboardMap.FirstDirection + direction)"
+                        data-key="@key" aria-label="@label" title="@($"{label} ({arrow})")">
+                    <AppIcon Name="@(vertical ? (end == 0 ? "up" : "down") : (end == 0 ? "left" : "right"))" />
+                    <span class="rocker-label">@label</span>
+                </button>
+            }
+        </div>
+    }
     else if (Controls.HasDirections)
     {
         <div class="joystick" data-joystick data-first-input="@KeyboardMap.FirstDirection" role="group"

@@ -240,7 +240,10 @@ internal sealed partial class EmulatorWindow : Form
         }
         else if (Machine.Sleeping)
         {
-            state = "Standby — hold X to wake";
+            int power = _controls.PowerButton;
+            state = power < 0
+                ? "Standby"
+                : $"Standby — hold {_bindings.Describe("button." + _controls.ButtonId(power))} to wake";
         }
         string audio = _audioError is null ? "" : $" · Audio unavailable: {_audioError}";
         string save = _options.SavePath is null ? " · Saving disabled" : "";

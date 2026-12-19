@@ -394,6 +394,22 @@
     }
 
     .movement-controls { display:grid; gap:5px; width:160px; flex-shrink:0; text-align:center; }
+    /* A rocker on one axis, such as an up/down pair between face buttons: two joined
+       halves, each with its arrow and what it does. */
+    .rocker { --rocker-round: calc(var(--action-key) / 2); display: flex; flex-shrink: 0; gap: 3px; }
+    .rocker.vertical { flex-direction: column; }
+    .rocker.horizontal { flex-direction: row; }
+    .rocker-end {
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+        width: calc(var(--action-key) * 1.25); height: var(--action-key); padding: 0 4px;
+    }
+    .rocker.vertical .rocker-end:first-child { border-radius: var(--rocker-round) var(--rocker-round) 8px 8px; }
+    .rocker.vertical .rocker-end:last-child { border-radius: 8px 8px var(--rocker-round) var(--rocker-round); }
+    .rocker.horizontal .rocker-end:first-child { border-radius: var(--rocker-round) 8px 8px var(--rocker-round); }
+    .rocker.horizontal .rocker-end:last-child { border-radius: 8px var(--rocker-round) var(--rocker-round) 8px; }
+    .rocker-end .icon { width: 1.15rem; height: 1.15rem; flex-shrink: 0; color: #bad1ff; }
+    .rocker-label { max-width: 100%; font-size: .6rem; line-height: 1.2; color: #c9d4e7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
     /* A socket for an accessory with several identities, such as a jewel: the gem
        shows what is set, and the panel offers each accessory as a tile. */
     .accessory-menu { width: 150px; min-width: 0; flex-shrink: 0; }
@@ -580,6 +596,12 @@
 
     .action-buttons {
         @apply grid shrink-0 grid-cols-2 gap-3;
+    }
+
+    /* An odd last button sits centred under the pair above it. */
+    .action-buttons > .action-button:last-child:nth-child(odd):not(:first-child) {
+        grid-column: span 2;
+        justify-self: center;
     }
 
     .buttons-only .action-buttons {

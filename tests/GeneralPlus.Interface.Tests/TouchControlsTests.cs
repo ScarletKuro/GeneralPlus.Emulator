@@ -8,6 +8,25 @@ namespace GeneralPlus.Interface.Tests;
 
 public sealed class TouchControlsTests
 {
+    // An up/down rocker between face buttons shows as its two labelled ends, not a
+    // joystick, and only the vertical arrow keys drive it.
+    [Fact]
+    public void AnUpDownRockerShowsItsLabelledEndsInsteadOfAJoystick()
+    {
+        using var context = new BunitContext();
+        HandheldControls controls = Profiles.Catalog().Resolve([], "d-ark-terriermon");
+        var view = context.Render<TouchControls>(parameters => parameters.Add(component => component.Controls, controls));
+
+        Assert.Empty(view.FindAll("[data-joystick], .direction-pad"));
+        var ends = view.FindAll(".rocker.vertical .rocker-end");
+        Assert.Equal(["Previous", "Next"], ends.Select(end => end.GetAttribute("aria-label")));
+        Assert.Equal(["6", "7"], ends.Select(end => end.GetAttribute("data-input")));
+        Assert.Equal(["ArrowUp", "ArrowDown"], ends.Select(end => end.GetAttribute("data-key")));
+        Assert.Equal(["Home", "Back", "Confirm"], view.FindAll(".action-button[data-input]").Select(button => button.GetAttribute("aria-label")));
+        Assert.Equal(6, KeyboardMap.InputFor("ArrowUp", controls));
+        Assert.Equal(-1, KeyboardMap.InputFor("ArrowLeft", controls));
+    }
+
     [Fact]
     public void CoverSwitchOffersPersistentPositionsAlongsideFourButtons()
     {

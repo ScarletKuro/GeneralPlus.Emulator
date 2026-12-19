@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "name": "d-ark-terriermon-controls",
+  "profile": "d-ark-terriermon",
+  "frames": 1005,
+  "events": [
+    { "frame": 60, "action": "button.A", "value": 1 },
+    { "frame": 90, "action": "button.A", "value": 0 },
+    { "frame": 690, "action": "button.B", "value": 1 },
+    { "frame": 695, "action": "button.B", "value": 0 },
+    { "frame": 725, "action": "button.A", "value": 1 },
+    { "frame": 730, "action": "button.A", "value": 0 },
+    { "frame": 760, "action": "button.C", "value": 1 },
+    { "frame": 765, "action": "button.C", "value": 0 },
+    { "frame": 795, "action": "button.A", "value": 1 },
+    { "frame": 800, "action": "button.A", "value": 0 },
+    { "frame": 830, "action": "direction.down", "value": 1 },
+    { "frame": 835, "action": "direction.down", "value": 0 },
+    { "frame": 865, "action": "direction.down", "value": 1 },
+    { "frame": 870, "action": "direction.down", "value": 0 },
+    { "frame": 900, "action": "direction.up", "value": 1 },
+    { "frame": 905, "action": "direction.up", "value": 0 },
+    { "frame": 935, "action": "button.C", "value": 1 },
+    { "frame": 940, "action": "button.C", "value": 0 },
+    { "frame": 970, "action": "button.B", "value": 1 },
+    { "frame": 975, "action": "button.B", "value": 0 }
+  ],
+  "screenshots": [60, 90, 690, 695, 725, 730, 760, 765, 795, 800, 830, 835, 865, 870, 900, 905, 935, 940, 970, 975, 1005],
+  "assertions": [
+    { "frame": 60, "kind": "sleeping", "expected": "true" },
+    { "frame": 690, "kind": "nonblack", "operator": "ge", "expected": "1000" },
+    { "frame": 695, "kind": "ram", "address": "0x147b", "expected": "16" },
+    { "frame": 730, "kind": "ram", "address": "0x147b", "expected": "1" },
+    { "frame": 765, "kind": "ram", "address": "0x147b", "expected": "8" },
+    { "frame": 800, "kind": "ram", "address": "0x147b", "expected": "1" },
+    { "frame": 835, "kind": "ram", "address": "0x147b", "expected": "2" },
+    { "frame": 870, "kind": "ram", "address": "0x147b", "expected": "2" },
+    { "frame": 905, "kind": "ram", "address": "0x147b", "expected": "4" },
+    { "frame": 940, "kind": "ram", "address": "0x147b", "expected": "8" },
+    { "frame": 975, "kind": "ram", "address": "0x147b", "expected": "16" }
+  ]
+}

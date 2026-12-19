@@ -33,7 +33,10 @@ public sealed partial class DeviceProfile
     /// replay slots.
     /// </remarks>
     public Dictionary<string, InputSignal[]> Buttons { get; init; } = new();
-    /// <summary>Optional captions keyed by button ID; an unlabelled button shows its ID.</summary>
+    /// <summary>
+    /// Optional captions keyed by button ID, or by a wired joystick direction (left, right,
+    /// up, down); an unlabelled button shows its ID and a direction its name.
+    /// </summary>
     public Dictionary<string, string> Labels { get; init; } = new();
     /// <summary>Optional physical button markings, keyed by button ID; absent markings show the ID.</summary>
     public Dictionary<string, string> Symbols { get; init; } = new();

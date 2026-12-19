@@ -36,6 +36,7 @@ internal sealed partial class EmulatorWindow
         _fingerPanel.Controls.Add(_rotaryDial);
         _fingerPanel.Controls.Add(_leverDial);
         _fingerPanel.Controls.Add(_fingerHelp);
+        InitializeRocker(_fingerPanel);
         _rotaryDial.Turned += TurnRotary;
         _display.TouchRegionChanged += region =>
         {
@@ -205,6 +206,7 @@ internal sealed partial class EmulatorWindow
                 _gameButtons[3].Visible = true;
                 _gameButtons[3].Text = $"Finger · {_bindings.Describe("finger.contact")}";
             }
+            UniformButtonWidths();
             _microphoneButton.Visible = _controls.Microphone is not null;
             _microphoneButton.Text = $"Tap · {_bindings.Describe("microphone")}";
             _microphoneButton.Width = 80;
@@ -237,6 +239,7 @@ internal sealed partial class EmulatorWindow
                     + "Your movement sets the speed.\n"
                     + "Left / Right keys turn slowly.";
             }
+            ConfigureRocker();
             if (_fingerPanel is not null && _bottomPanel is not null)
             {
                 bool show = _controls.HasDirections || _controls.Kind is ControlKind.Sword or ControlKind.Selector;

@@ -63,7 +63,18 @@ public sealed class HandheldControls
         or ControlKind.Motion or ControlKind.Rotary || Selector?.Encoder is not null;
 
     /// <summary>Whether only left and right act: a lever or a rotating handle.</summary>
-    public bool HorizontalOnly => Kind is ControlKind.Lever or ControlKind.Rotary;
+    public bool HorizontalOnly => Kind is ControlKind.Lever or ControlKind.Rotary
+        || (Kind == ControlKind.Joystick && !Definition.Directions.ContainsKey("up"));
+
+    /// <summary>Whether only up and down drive anything: a joystick wired as an up/down rocker.</summary>
+    public bool VerticalOnly => Kind == ControlKind.Joystick && !Definition.Directions.ContainsKey("left");
+
+    /// <summary>Whether a direction (0 left, 1 right, 2 up, 3 down) drives anything on this board.</summary>
+    public bool HasDirection(int direction)
+    {
+        return HasDirections && direction is >= 0 and < 4
+            && !(HorizontalOnly && direction >= 2) && !(VerticalOnly && direction < 2);
+    }
 
     /// <summary>Wraps a profile, ordering its buttons by ordinal ID to fix their numeric slots.</summary>
     /// <param name="definition">The profile describing the board's wiring.</param>
@@ -98,7 +109,7 @@ public sealed class HandheldControls
             3 when Kind == ControlKind.Sword => InputActions.SwordHold,
             3 when Kind == ControlKind.Finger => InputActions.FingerContact,
             >= 0 and < 4 when slot < ButtonCount => InputActions.Button(ButtonId(slot)),
-            >= 4 and <= 7 when HasDirections => InputActions.Direction(slot - 4),
+            >= 4 and <= 7 when HasDirection(slot - 4) => InputActions.Direction(slot - 4),
             8 when Microphone is not null => InputActions.Microphone,
             9 when MotionContact is not null => InputActions.MotionHold,
             _ => null
@@ -128,6 +139,17 @@ public sealed class HandheldControls
     {
         string id = _buttonIds[index];
         return Definition.Labels.GetValueOrDefault(id, id);
+    }
+
+    /// <summary>The index of the first button that drives the dedicated power input, or -1 when none does.</summary>
+    public int PowerButton => Array.FindIndex(_buttonIds,
+        id => Definition.Buttons[id].Any(signal => signal.Type == "powerKey"));
+
+    /// <summary>The caption of a direction (0 left, 1 right, 2 up, 3 down), such as Previous on a rocker; defaults to its name.</summary>
+    public string DirectionLabel(int direction)
+    {
+        string name = DirectionNames[direction];
+        return Definition.Labels.GetValueOrDefault(name, char.ToUpperInvariant(name[0]) + name[1..]);
     }
 
     /// <summary>The physical marking to show on a button, or its logical ID.</summary>
@@ -189,8 +211,8 @@ public sealed class HandheldControls
             case ControlKind.Finger when Finger is { } finger:
                 Apply(machine, finger.Directions[DirectionNames[direction]], down);
                 break;
-            case ControlKind.Joystick:
-                Apply(machine, Definition.Directions[DirectionNames[direction]], down);
+            case ControlKind.Joystick when Definition.Directions.TryGetValue(DirectionNames[direction], out InputSignal[]? signals):
+                Apply(machine, signals, down);
                 break;
         }
     }
