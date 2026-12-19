@@ -204,35 +204,33 @@ public sealed class VideoTests
         }
     }
 
-    // A 64x64 sprite at 8.75 times is 560 lines, more than the 512-line
-    // coordinate space. Placed at 248 it starts on line 0, as it grows by
-    // 248 lines each way (rotation on keeps the exact centre): line 10
-    // carries rows 10 and 522, and the later wins.
-    [Fact]
-    public void SpritesZoomedTallerThanTheCoordinateSpaceDrawEveryWrappedRow()
+    // Zoomed sprites have 10-bit coordinates and wrap at 1024 lines. A 32x32
+    // sprite at 2x in top-left mode grows 16 lines each way: placed at Y 550 it
+    // covers 534-597 and stays off a 240-line screen; at 1000 it covers 984-1047
+    // and wraps onto lines 0-23.
+    [Theory]
+    [InlineData(550, -1)]
+    [InlineData(1000, 23)]
+    public void ZoomedSpritesWrapInATenBitCoordinateSpace(int y, int lastLine)
     {
-        // Tile 1 of 64x64 at 2 bits per pixel: eight words per row from word 512.
-        var video = new VideoRenderer(address => address >= 512 + 8 * 32 ? (ushort)0xaaaa : (ushort)0x5555);
+        var video = new VideoRenderer(_ => 0x5555);
         var memory = new ushort[0x9000];
         var palette = new ushort[4096];
         var sprites = new ushort[4096];
-        var pixels = new uint[128 * 128];
-        memory[0x7042] = 0xc3;
+        var pixels = new uint[320 * 240];
+        memory[0x7042] = 0x83;
         palette[1] = 0x7c00;
-        palette[2] = 0x03e0;
         sprites[0] = 1;
-        sprites[1] = 248;
-        sprites[2] = (63 << 10) | 248;
-        sprites[3] = 0x10f0;
+        sprites[1] = 100;
+        sprites[2] = (ushort)((36 << 10) | y);
+        sprites[3] = 0xa0;
 
-        video.Render(memory, palette, sprites, pixels);
+        video.Render(memory, palette, sprites, pixels, 320, 240);
 
-        uint first = pixels[100 * 128 + 5];
-        uint second = pixels[10 * 128 + 5];
-        Assert.NotEqual(0xff000000u, first);
-        Assert.NotEqual(0xff000000u, second);
-        // Line 100 shows source row 11 (colour 1); line 10 ends on source row 59 (colour 2).
-        Assert.NotEqual(first, second);
+        for (int line = 0; line < 240; line++)
+        {
+            Assert.Equal(line <= lastLine, pixels[line * 320 + 110] != 0xff000000u);
+        }
     }
 
     // A 64x64 sprite at (100, 100), zoomed to 2x: with rotation off it scales
@@ -267,5 +265,40 @@ public sealed class VideoTests
                 Assert.Equal(inside, pixels[y * 320 + x] != 0xff000000u);
             }
         }
+    }
+
+    // A double-height page (attribute bit 14) has 512 map lines. Compressed to two
+    // map lines per screen line, screen line 200 shows map line 400, in the lower
+    // half: map lines 0-255 hold tile 1 (colour 1) and 256-511 tile 2 (colour 2).
+    [Fact]
+    public void VerticalCompressionReachesTheLowerHalfOfADoubleHeightPage()
+    {
+        const uint TileMap = 0x1000;
+        const uint Graphics = 0x4000;
+        var video = new VideoRenderer(address => address switch
+        {
+            >= TileMap and < TileMap + 64 * 64 => (ushort)((address - TileMap) / 64 < 32 ? 1 : 2),
+            >= Graphics + 8 and < Graphics + 16 => 0x5555,
+            >= Graphics + 16 and < Graphics + 24 => 0xaaaa,
+            _ => 0,
+        });
+        var memory = new ushort[0x9000];
+        var palette = new ushort[4096];
+        var sprites = new ushort[4096];
+        var pixels = new uint[320 * 240];
+        memory[0x7012] = 0x4000;
+        memory[0x7013] = 0x4a;
+        memory[0x7014] = (ushort)TileMap;
+        memory[0x7020] = (ushort)(Graphics / 64);
+        memory[0x701c] = 0x40;
+        palette[1] = 0x7c00;
+        palette[2] = 0x03e0;
+        uint[] colours = new uint[3];
+        video.ConvertColors(palette.AsSpan(0, 3), colours);
+
+        video.Render(memory, palette, sprites, pixels, 320, 240);
+
+        Assert.Equal(colours[1] | 0xff000000u, pixels[50 * 320 + 10]);
+        Assert.Equal(colours[2] | 0xff000000u, pixels[200 * 320 + 10]);
     }
 }

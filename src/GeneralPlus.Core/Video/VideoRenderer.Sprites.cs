@@ -133,7 +133,11 @@ public sealed partial class VideoRenderer
 
         int screenWidth = highResolution ? 640 : 320;
         int screenHeight = highResolution ? 512 : 256;
-        int mask = highResolution ? 0x3ff : 0x1ff;
+        // Positions wrap in a 512-line space at low resolution, but a sprite whose
+        // coordinate words carry zoom or rotation has 10-bit coordinates and wraps
+        // at 1024: a game parks zoomed furniture of other floors at Y 550 and up,
+        // which the device does not show on its 240-line screen.
+        int mask = highResolution || zooms || rotates ? 0x3ff : 0x1ff;
         int tileHeight = 8 << ((attributes & 0xc0) >> 6);
         int tileWidth = 8 << ((attributes & 0x30) >> 4);
         int drawWidth = Math.Max(1, tileWidth * zoom / 32);
@@ -209,7 +213,6 @@ public sealed partial class VideoRenderer
             FirstLine = y,
             LastLine = (y + drawHeight - 1) & mask,
             ScreenWidth = screenWidth,
-            ScreenHeight = screenHeight,
             Mask = mask,
             TileWidth = tileWidth,
             TileHeight = tileHeight,
@@ -270,7 +273,7 @@ public sealed partial class VideoRenderer
         }
         else
         {
-            int wrap = sprite.ScreenHeight << 1;
+            int wrap = sprite.Mask + 1;
             DrawSpriteStrip(in sprite, sprite.FirstLine - wrap, sprite.LastLine, readFromChipSelect, scanline, graphics, palette);
             DrawSpriteStrip(in sprite, sprite.FirstLine, sprite.LastLine + wrap, readFromChipSelect, scanline, graphics, palette);
         }

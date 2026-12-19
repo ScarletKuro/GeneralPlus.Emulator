@@ -336,12 +336,10 @@ public sealed partial class VideoRenderer
                 _verticalLines[i] = uint.MaxValue;
                 continue;
             }
-            if (currentLine >= 0 && currentLine < 256)
-            {
-                _verticalLines[i] = (uint)currentLine;
-            }
-
-            // The reference retains the previous entry when currentLine exceeds 255.
+            // Every screen line maps to a map line; pages wrap it to their own map
+            // height, which is 512 lines on a double-height page. (Stopping at 255
+            // left later lines with entries from an earlier setting.)
+            _verticalLines[i] = (uint)currentLine;
             counter += increment;
             while (counter >= 0x200)
             {

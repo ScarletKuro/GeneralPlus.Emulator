@@ -15,7 +15,6 @@ public sealed partial class VideoRenderer
         public int FirstLine;
         public int LastLine;
         public int ScreenWidth;
-        public int ScreenHeight;
         public int Mask;
         public int TileWidth;
         public int TileHeight;
