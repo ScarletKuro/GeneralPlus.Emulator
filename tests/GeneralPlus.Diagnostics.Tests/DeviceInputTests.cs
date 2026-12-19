@@ -60,6 +60,26 @@ public sealed class DeviceInputTests
         Assert.Equal(0, machine.CapacitiveTouchMask);
     }
 
+    // A jewel closes its contacts on B5, B6, B7 and F8 (active low, bit n of its value on
+    // contact n); the board shows its sideways panel turned upright.
+    [Fact]
+    public void JewelsCloseTheirContactPattern()
+    {
+        var machine = TestMachine.Create("design-palette");
+        var inputs = new DeviceInputs(machine, TestMachine.Controls("design-palette"));
+        Assert.Equal(270, machine.DisplayRotation);
+
+        inputs.Apply(new InputCommand("selector.select", 6));
+        Assert.Equal(0x80, machine.Bus.Read(0x7868) & 0xe0);
+        Assert.Equal(0x100, machine.Bus.Read(0x7888) & 0x100);
+        inputs.Apply(new InputCommand("selector.select", 1));
+        Assert.Equal(0, machine.Bus.Read(0x7868) & 0xe0);
+        Assert.Equal(0, machine.Bus.Read(0x7888) & 0x100);
+        inputs.Apply(new InputCommand("selector.select", 0));
+        Assert.Equal(0xe0, machine.Bus.Read(0x7868) & 0xe0);
+        Assert.Equal(0x100, machine.Bus.Read(0x7888) & 0x100);
+    }
+
     [Fact]
     public void MicrophoneCanBeHeldOrDrivenWithSignedLevels()
     {

@@ -38,6 +38,44 @@ public sealed class TouchControlsTests
         Assert.Empty(view.FindAll("[data-joystick]"));
     }
 
+    // An accessory with many identities gets a slot showing what is set and a panel of
+    // tiles, each with its colour, name and detail; a tile or Remove changes it.
+    [Fact]
+    public void JewelSlotShowsTheSetJewelAndOffersEveryJewelAsATile()
+    {
+        using var context = new BunitContext();
+        HandheldControls controls = Profiles.Catalog().Resolve([], "design-palette");
+        int selected = -1;
+        var view = context.Render<TouchControls>(parameters => parameters
+            .Add(component => component.Controls, controls)
+            .Add(component => component.SelectedAccessory, 0)
+            .Add(component => component.SelectAccessory, index => selected = index));
+
+        Assert.Empty(view.FindAll("select"));
+        var slot = view.Find("summary.accessory-slot");
+        Assert.Contains("is-empty", slot.ClassList);
+        Assert.Contains("None set", slot.TextContent);
+        var tiles = view.FindAll(".accessory-tile");
+        Assert.Equal(15, tiles.Count);
+        Assert.Equal("Mirai, Rosette Venus tops", tiles[0].GetAttribute("aria-label"));
+        Assert.Contains("--gem: #FF78B4", tiles[0].QuerySelector(".accessory-gem")?.GetAttribute("style"));
+        Assert.Equal("Suzu", tiles[1].GetAttribute("aria-label"));
+        Assert.True(view.Find(".accessory-remove").HasAttribute("disabled"));
+
+        tiles[5].Click();
+        Assert.Equal(6, selected);
+        view.Render(parameters => parameters.Add(component => component.SelectedAccessory, 6));
+        slot = view.Find("summary.accessory-slot");
+        Assert.DoesNotContain("is-empty", slot.ClassList);
+        Assert.Contains("Anna", slot.TextContent);
+        Assert.Contains("Red colours +15", slot.TextContent);
+        Assert.Equal("true", view.FindAll(".accessory-tile")[5].GetAttribute("aria-checked"));
+        view.Find(".accessory-remove").Click();
+        Assert.Equal(0, selected);
+        Assert.Equal(["OK", "Back", "Left", "Right"], view.FindAll(".action-button[data-input]")
+            .Select(button => button.GetAttribute("aria-label")));
+    }
+
     [Fact]
     public void MicrophoneHasItsOwnHeldInputAlongsideTheLever()
     {

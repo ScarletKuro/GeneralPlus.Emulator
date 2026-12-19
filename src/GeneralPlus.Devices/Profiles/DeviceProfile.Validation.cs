@@ -31,7 +31,8 @@ public sealed partial class DeviceProfile
         }
         bool panelSize = Display is { ExternalLcd: true, Width: >= 1 and <= 512, Height: >= 1 and <= 256 }
             || Display is { ExternalLcd: false, Width: null, Height: null };
-        if (Display is null || !panelSize || Display.LcdBusWidth is not (8 or 16) || Flash is null)
+        if (Display is null || !panelSize || Display.LcdBusWidth is not (8 or 16)
+            || Display.Rotation is not (0 or 90 or 180 or 270) || Flash is null)
         {
             throw new InvalidDataException("Invalid display or flash chip configuration.");
         }
@@ -159,9 +160,11 @@ public sealed partial class DeviceProfile
             ValidateSignals(Selector.Pins);
             if (string.IsNullOrWhiteSpace(Selector.Name) || Selector.Pins.Length > 4
                 || Selector.Pins.Any(pin => pin.Type != "gpio") || Selector.Choices is null
-                || Selector.Choices.Length is < 1 or > 4 || Selector.Choices[0]?.Value != 0
+                || Selector.Choices.Length < 1 || Selector.Choices[0]?.Value != 0
                 || Selector.Choices.Any(choice => string.IsNullOrWhiteSpace(choice.Name)
-                                                        || choice.Value < 0 || choice.Value >= 1 << Selector.Pins.Length)
+                                                        || choice.Value < 0 || choice.Value >= 1 << Selector.Pins.Length
+                                                        || (choice.Detail is not null && string.IsNullOrWhiteSpace(choice.Detail))
+                                                        || (choice.Color is not null && !IsColor(choice.Color)))
                 || Selector.Choices.Select(choice => choice.Value).Distinct().Count() != Selector.Choices.Length)
             {
                 throw new InvalidDataException("Invalid accessory identity contacts or choices.");
@@ -266,6 +269,12 @@ public sealed partial class DeviceProfile
                 throw new InvalidDataException($"More than one input drives '{pin}'.");
             }
         }
+    }
+
+    // A #RRGGBB colour.
+    private static bool IsColor(string text)
+    {
+        return text.Length == 7 && text[0] == '#' && !text.AsSpan(1).ContainsAnyExcept("0123456789abcdefABCDEF");
     }
 
     private static void ValidateEncoder(RotaryProfile encoder)

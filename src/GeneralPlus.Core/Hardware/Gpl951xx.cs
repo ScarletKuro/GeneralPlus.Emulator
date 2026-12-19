@@ -321,12 +321,16 @@ public sealed partial class Gpl951xx
     {
         if (_lcd is not null)
         {
-            _lcd.Render(Pixels, PixelWidth, PixelHeight);
+            _lcd.Render(PanelPixels, PanelWidth, PanelHeight);
         }
         else
         {
             FollowDisplayController();
-            Video.Render(Bus.Memory, Bus.Palette, Bus.Sprites, Pixels, PixelWidth, PixelHeight);
+            Video.Render(Bus.Memory, Bus.Palette, Bus.Sprites, PanelPixels, PanelWidth, PanelHeight);
+        }
+        if (_displayRotation != 0)
+        {
+            RotatePanel();
         }
     }
 

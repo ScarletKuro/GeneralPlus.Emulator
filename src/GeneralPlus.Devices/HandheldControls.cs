@@ -208,6 +208,7 @@ public sealed class HandheldControls
         // The internal display starts at 128 by 128 until the game programs its controller.
         machine.ConfigureDisplay(Definition.Display.Width ?? 128, Definition.Display.Height ?? 128,
             Definition.Display.ExternalLcd, Definition.Display.LcdBusWidth);
+        machine.DisplayRotation = Definition.Display.Rotation;
         InputSignal? sync = Definition.Display.SyncPin;
         machine.ConfigureDisplaySync(sync is null ? -1 : sync.Port![0] - 'A', sync?.Bit ?? 0, sync?.ActiveLow ?? false);
         machine.Bus.Flash.ManufacturerId = Definition.Flash.ManufacturerId;

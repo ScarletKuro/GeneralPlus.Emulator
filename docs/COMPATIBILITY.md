@@ -12,6 +12,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | --- | --- | --- | --- | --- |
 | Chiikawa to Issho | `chiikawa` | ✅ | ✅ | ✅ |
 | Pixel Stars Dreamhouse | `pixel-stars-dreamhouse` | ✅ | ✅ | ✅ |
+| Kiratto Pri☆Chan Design Palette | `design-palette` | ✅ | ✅ | ✅ |
 | Punirunes | `punirunes` | ✅: finger pad | ✅: Touch + directions¹ | ✅: Touch + directions¹ |
 | Pokémon to Issho! Monster Ball | `monster-ball` | ✅ | ✅ | ✅ |
 | Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` | ✅ | ✅ | ✅ |
@@ -103,6 +104,16 @@ Use the **arrow keys** or drag the **on-screen joystick** to move. Press **X** a
 - **Tetris:** choose **New Game** and confirm with **X**. Left/Right moves the piece, Down soft drops and Up hard drops.
 - **Fix-It Felix Jr.:** **Up** jumps to the next floor. **Z** repairs the window in front of Felix.
 - **Carmen Sandiego:** press a button to skip the typing intro. Use the arrows and **X** to enter your name and select choices; **Z** goes back and **C** opens the menu.
+
+## Kiratto Pri☆Chan Design Palette
+
+| Control | Action |
+| --- | --- |
+| Z / X | ○ OK / ✕ Back |
+| C / V | ◀ Left / ▶ Right |
+| Kiratto Jewel | Set or remove a jewel |
+
+The portrait screen is shown upright (the panel is mounted on its side). Set a **Kiratto Jewel**, then choose **Jewel Get** (ジュエルでゲット) from the menu; the character on the jewel hands over its design parts. All 15 jewels the firmware knows are offered, named by their character and, where the game shows it, the part they unlock. Suzu, Rinka, Maria and Emo show no part on the checked dump because its save had already collected them. The firmware's key scan reads B1-B4 as the four buttons and B5-B7 with F8 as the jewel contacts; B0 is an output, so the six B0-B5 buttons MAME lists are four buttons and a jewel contact. MAME's ADC5 is the battery monitor, which the emulator reads as fresh batteries.
 
 ## Sumikko Water DX
 

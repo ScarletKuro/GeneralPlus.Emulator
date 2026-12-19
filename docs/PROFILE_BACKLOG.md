@@ -43,7 +43,6 @@ None of these exact dumps was available locally during this audit. Parent/clone 
 | Punirunes Punistarz | `punistar` | Device instructions and firmware input handlers; MAME has only a debug map. |
 | Terriermon | `teriermn` | Establish the exact retail device, physical controls and firmware handlers. The database title alone is insufficient. |
 | Pocket Room: Sanrio Characters | `pockrmsr` | Physical controls and accessory requirements; debug map only. |
-| Kiratto Pri-Chan Design Palette | `dsgnpal` | Verify MAME's six B0–B5 buttons, ADC5 and `ROT270` presentation. The current profile schema permits only four primary buttons. |
 | Mocchifuwa Pet, set 2 | `segapet3a` | Compare with tested set 1 before sharing its profile; complete ear-input verification. |
 | Mazemaze Mix! Puni Tapi-chan | `bubltea` | Three surface buttons plus the straw noted by MAME; identify straw signals and verify button roles. |
 | Sumikko Friend | `smkfrnd` | Check original instructions and all interactive accessories against firmware. The shared `segapet2` map does not verify the device's controls. |

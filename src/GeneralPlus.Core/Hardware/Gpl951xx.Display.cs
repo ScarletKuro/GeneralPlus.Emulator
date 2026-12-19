@@ -8,12 +8,44 @@ namespace GeneralPlus.Core.Hardware;
 public sealed partial class Gpl951xx
 {
     private I80LcdController? _lcd;
+    private int _displayRotation;
 
-    /// <summary>Width of the board's display and of <see cref="Pixels"/>, in pixels.</summary>
+    // The panel's own picture when it is mounted turned, before it is turned into Pixels.
+    private uint[] _panel = [];
+
+    /// <summary>Width of the picture in <see cref="Pixels"/>, as the player sees it.</summary>
     public int PixelWidth { get; private set; } = 128;
 
-    /// <summary>Height of the board's display and of <see cref="Pixels"/>, in pixels.</summary>
+    /// <summary>Height of the picture in <see cref="Pixels"/>, as the player sees it.</summary>
     public int PixelHeight { get; private set; } = 128;
+
+    /// <summary>Width the display controller scans, before <see cref="DisplayRotation"/>.</summary>
+    public int PanelWidth { get; private set; } = 128;
+
+    /// <summary>Height the display controller scans, before <see cref="DisplayRotation"/>.</summary>
+    public int PanelHeight { get; private set; } = 128;
+
+    /// <summary>
+    /// How far the board turns the panel's picture clockwise, in degrees (0, 90, 180 or
+    /// 270): a device whose panel is mounted on its side scans landscape lines that the
+    /// player sees upright. <see cref="Pixels"/> holds the turned picture.
+    /// </summary>
+    public int DisplayRotation
+    {
+        get => _displayRotation;
+        set
+        {
+            if (value is not (0 or 90 or 180 or 270))
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), "The display turns by 0, 90, 180 or 270 degrees.");
+            }
+            if (_displayRotation != value)
+            {
+                _displayRotation = value;
+                Allocate(PanelWidth, PanelHeight);
+            }
+        }
+    }
 
     /// <summary>Whether frames come from an external LCD driven over the I80 interface instead of the internal PPU.</summary>
     public bool UsesExternalLcd => _lcd is not null;
@@ -58,12 +90,47 @@ public sealed partial class Gpl951xx
 
     private void Resize(int width, int height)
     {
-        if (PixelWidth != width || PixelHeight != height)
+        if (PanelWidth != width || PanelHeight != height)
         {
-            PixelWidth = width;
-            PixelHeight = height;
-            Pixels = new uint[width * height];
-            Array.Fill(Pixels, 0xff000000u);
+            Allocate(width, height);
+        }
+    }
+
+    private void Allocate(int width, int height)
+    {
+        PanelWidth = width;
+        PanelHeight = height;
+        bool sideways = _displayRotation is 90 or 270;
+        PixelWidth = sideways ? height : width;
+        PixelHeight = sideways ? width : height;
+        Pixels = new uint[width * height];
+        Array.Fill(Pixels, 0xff000000u);
+        _panel = _displayRotation == 0 ? [] : new uint[width * height];
+    }
+
+    // The buffer the display controller fills: Pixels itself unless the picture turns.
+    private uint[] PanelPixels => _displayRotation == 0 ? Pixels : _panel;
+
+    // Turn the panel's picture clockwise into Pixels.
+    private void RotatePanel()
+    {
+        int width = PanelWidth;
+        int height = PanelHeight;
+        uint[] source = _panel;
+        uint[] target = Pixels;
+        for (int y = 0; y < height; y++)
+        {
+            int row = y * width;
+            for (int x = 0; x < width; x++)
+            {
+                int destination = _displayRotation switch
+                {
+                    90 => x * height + (height - 1 - y),
+                    180 => (height - 1 - y) * width + (width - 1 - x),
+                    _ => (width - 1 - x) * height + y,
+                };
+                target[destination] = source[row + x];
+            }
         }
     }
 

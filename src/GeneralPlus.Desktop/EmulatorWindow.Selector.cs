@@ -22,7 +22,10 @@ internal sealed partial class EmulatorWindow
     {
         DropDownStyle = ComboBoxStyle.DropDownList,
         AccessibleName = "Accessory selection",
-        Width = 180
+        Width = 180,
+        DrawMode = DrawMode.OwnerDrawFixed,
+        ItemHeight = 34,
+        MaxDropDownItems = 10
     };
 
     private void InitializeSelectorControls(Panel bottom, Panel buttons)
@@ -63,6 +66,7 @@ internal sealed partial class EmulatorWindow
         };
         _selectorPanel.Controls.Add(row);
         _selector.SelectedIndexChanged += (_, _) => SelectAccessory(_selector.SelectedIndex);
+        _selector.DrawItem += DrawAccessory;
         _selectorToggle.CheckedChanged += (_, _) => SelectAccessory(_selectorToggle.Checked ? 1 : 0);
         _selector.DropDown += (_, _) =>
         {
@@ -101,7 +105,8 @@ internal sealed partial class EmulatorWindow
                 else
                 {
                     _selectorLabel.Text = $"{profile.Name}:";
-                    _selector.Items.AddRange(profile.Choices.Select(choice => (object)choice.Name).ToArray());
+                    _selector.Items.AddRange(profile.Choices.Select(choice => (object)Describe(choice)).ToArray());
+                    _selector.Width = profile.Choices.Any(choice => choice.Detail is not null) ? 260 : 180;
                     _selector.SelectedIndex = 0;
                 }
                 foreach (Button button in _selectorMovement)
@@ -160,6 +165,64 @@ internal sealed partial class EmulatorWindow
             }
             _deviceInputs?.SelectAccessory(index);
         }
+    }
+
+    private static string Describe(SelectorChoice choice)
+    {
+        return choice.Detail is { } detail ? $"{choice.Name} · {detail}" : choice.Name;
+    }
+
+    // Each accessory with its colour as a small gem, its name, and its detail in grey.
+    private void DrawAccessory(object? sender, DrawItemEventArgs e)
+    {
+        e.DrawBackground();
+        if (e.Index < 0 || _controls.Selector is not SelectorProfile profile || e.Index >= profile.Choices.Length)
+        {
+            return;
+        }
+        SelectorChoice choice = profile.Choices[e.Index];
+        Graphics graphics = e.Graphics;
+        graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        Rectangle bounds = e.Bounds;
+        int size = Math.Min(20, bounds.Height - 8);
+        var gem = new Rectangle(bounds.X + 6, bounds.Y + (bounds.Height - size) / 2, size, size);
+        Point[] outline =
+        [
+            new(gem.X + size * 9 / 32, gem.Y + size * 5 / 32),
+            new(gem.X + size * 23 / 32, gem.Y + size * 5 / 32),
+            new(gem.X + size * 29 / 32, gem.Y + size * 12 / 32),
+            new(gem.X + size / 2, gem.Y + size * 28 / 32),
+            new(gem.X + size * 3 / 32, gem.Y + size * 12 / 32)
+        ];
+        if (choice.Value != 0)
+        {
+            Color color = choice.Color is { } hex ? ColorTranslator.FromHtml(hex) : SystemColors.Highlight;
+            using var fill = new SolidBrush(color);
+            using var edge = new Pen(ControlPaint.Dark(color), 1);
+            graphics.FillPolygon(fill, outline);
+            graphics.DrawPolygon(edge, outline);
+        }
+        else
+        {
+            using var empty = new Pen(SystemColors.GrayText, 1) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash };
+            graphics.DrawPolygon(empty, outline);
+        }
+        Color text = (e.State & DrawItemState.Selected) != 0 ? SystemColors.HighlightText : e.ForeColor;
+        Font font = e.Font ?? _selector.Font;
+        int left = gem.Right + 8;
+        if (choice.Detail is { } detail)
+        {
+            using var small = new Font(font.FontFamily, font.Size * 0.85f);
+            TextRenderer.DrawText(graphics, choice.Name, font, new Point(left, bounds.Y + 2), text);
+            TextRenderer.DrawText(graphics, detail, small, new Point(left, bounds.Y + bounds.Height / 2),
+                (e.State & DrawItemState.Selected) != 0 ? text : SystemColors.GrayText);
+        }
+        else
+        {
+            TextRenderer.DrawText(graphics, choice.Name, font, new Rectangle(left, bounds.Y, bounds.Right - left, bounds.Height),
+                text, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+        }
+        e.DrawFocusRectangle();
     }
 
     private void UpdateSelectorToggle(SelectorProfile profile, int index)

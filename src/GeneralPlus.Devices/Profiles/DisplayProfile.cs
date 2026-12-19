@@ -15,6 +15,11 @@ public sealed record DisplayProfile
     /// <summary>Whether the board drives an external I80 RGB565 LCD controller that the CPU feeds with pixel data.</summary>
     public bool ExternalLcd { get; init; }
     /// <summary>
+    /// Degrees the board turns the panel's picture clockwise (0, 90, 180 or 270), for a
+    /// panel mounted on its side; defaults to 0.
+    /// </summary>
+    public int Rotation { get; init; }
+    /// <summary>
     /// Data lines the external LCD is wired to: 16 (one transfer per pixel) or 8
     /// (two transfers, high byte first); defaults to 16.
     /// </summary>

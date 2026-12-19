@@ -228,8 +228,8 @@ public sealed partial class Gpl951xx
     {
         bool released = version == ReleasedCheckpointVersion;
         ArchiveMotion(archive);
-        int width = archive.I32(PixelWidth);
-        int height = archive.I32(PixelHeight);
+        int width = archive.I32(PanelWidth);
+        int height = archive.I32(PanelHeight);
         bool externalLcd = archive.Boolean(UsesExternalLcd);
         // Keeps the configured bus width; the current layout restores the saved one below.
         ConfigureDisplay(width, height, externalLcd, LcdBusWidth == 8 ? 8 : 16);

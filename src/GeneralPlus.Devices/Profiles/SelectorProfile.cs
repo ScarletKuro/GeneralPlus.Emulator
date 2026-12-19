@@ -11,7 +11,7 @@ public sealed class SelectorProfile
     public string Name { get; init; } = "Accessory";
     /// <summary>Up to four GPIO identity contacts, least significant bit first.</summary>
     public InputSignal[] Pins { get; init; } = [];
-    /// <summary>One to four choices with distinct values that fit the pins; the first must use value zero.</summary>
+    /// <summary>Choices with distinct values that fit the pins, up to one per contact pattern; the first must use value zero.</summary>
     public SelectorChoice[] Choices { get; init; } = [];
     /// <summary>Optional bounded quadrature encoder moved with Up and Down while an accessory is selected.</summary>
     public RotaryProfile? Encoder { get; init; }

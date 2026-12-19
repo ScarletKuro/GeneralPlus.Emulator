@@ -4,15 +4,7 @@
 <section class="touch-controls @(Controls.HasDirections ? "" : "buttons-only")" aria-label="Game controls">
     @if (Controls.Selector is { Encoder: null } selector && selector.Choices.Length != 2)
     {
-        <label class="device-selector">
-            <span>@selector.Name</span>
-            <select aria-label="@selector.Name" value="@SelectedAccessory" @onchange="AccessoryChanged">
-                @for (int index = 0; index < selector.Choices.Length; index++)
-                {
-                    <option value="@index">@selector.Choices[index].Name</option>
-                }
-            </select>
-        </label>
+        <AccessorySlot Selector="selector" Selected="SelectedAccessory" Select="SelectAccessory" />
     }
     @if (Controls.MotionContact is not null)
     {
@@ -135,12 +127,6 @@
 
     [Parameter] public int SelectedAccessory { get; set; }
     [Parameter] public EventCallback<int> SelectAccessory { get; set; }
-
-    private Task AccessoryChanged(ChangeEventArgs change)
-    {
-        return int.TryParse(change.Value?.ToString(), out int index)
-            ? SelectAccessory.InvokeAsync(index) : Task.CompletedTask;
-    }
 
     [Parameter] public DeviceMotionStatus MotionStatus { get; set; }
     [Parameter] public EventCallback ToggleDeviceMotion { get; set; }

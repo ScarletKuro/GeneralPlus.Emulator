@@ -160,6 +160,47 @@ public sealed class VideoTests
         Assert.True(Red(pixels, 319, 239));
     }
 
+    // A panel mounted on its side: the controller scans 4x2 landscape pixels, n in
+    // reading order, and the board turns them clockwise into the picture the player sees.
+    [Theory]
+    [InlineData(90, 2, 4, new[] { 4, 0, 5, 1, 6, 2, 7, 3 })]
+    [InlineData(180, 4, 2, new[] { 7, 6, 5, 4, 3, 2, 1, 0 })]
+    [InlineData(270, 2, 4, new[] { 3, 7, 2, 6, 1, 5, 0, 4 })]
+    public void TheBoardTurnsASidewaysPanelUpright(int rotation, int width, int height, int[] expected)
+    {
+        uint[] Draw(int turn)
+        {
+            var machine = SyntheticMachine.Create();
+            machine.DisplayRotation = turn;
+            ushort[] memory = machine.Bus.Memory;
+            memory[0x7051] = 1;
+            memory[0x7055] = 3;
+            memory[0x707f] = 0x40;
+            memory[0x7013] = 0x89;
+            memory[0x7014] = 0x1000;
+            memory[0x7015] = 0x1100;
+            memory[0x1000] = 0x2000;
+            memory[0x1001] = 0x2004;
+            for (int n = 0; n < 8; n++)
+            {
+                memory[0x2000 + n] = (ushort)((n + 1) << 10);
+            }
+            machine.Render();
+            Assert.Equal((4, 2), (machine.PanelWidth, machine.PanelHeight));
+            if (turn == rotation)
+            {
+                Assert.Equal((width, height), (machine.PixelWidth, machine.PixelHeight));
+            }
+            return machine.Pixels;
+        }
+
+        uint[] panel = Draw(0);
+        uint[] turned = Draw(rotation);
+
+        Assert.Equal(expected.Select(n => panel[n]), turned);
+        Assert.Equal(8, panel.Distinct().Count());
+    }
+
     [Fact]
     public void AnExternalLcdKeepsItsPanelSize()
     {

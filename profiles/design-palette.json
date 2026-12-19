@@ -1,0 +1,42 @@
+{
+  "id": "design-palette",
+  "name": "Kiratto Pri☆Chan Design Palette",
+  "romSha1": ["BD4B553FF71E763CD3FD726C49F5408EAC3B7984"],
+  "display": { "rotation": 270 },
+  "buttons": {
+    "A": [{ "port": "B", "bit": 1, "activeLow": true }],
+    "B": [{ "port": "B", "bit": 2, "activeLow": true }],
+    "C": [{ "port": "B", "bit": 4, "activeLow": true }],
+    "D": [{ "port": "B", "bit": 3, "activeLow": true }]
+  },
+  "labels": { "A": "OK", "B": "Back", "C": "Left", "D": "Right" },
+  "symbols": { "A": "○", "B": "✕", "C": "◀", "D": "▶" },
+  "help": "Use ◀ and ▶ to move, ○ to choose and ✕ to go back. Set a Kiratto Jewel, then open Jewel Get from the menu to collect its design parts.",
+  "selector": {
+    "name": "Kiratto Jewel",
+    "pins": [
+      { "port": "B", "bit": 5, "activeLow": true },
+      { "port": "B", "bit": 6, "activeLow": true },
+      { "port": "B", "bit": 7, "activeLow": true },
+      { "port": "F", "bit": 8, "activeLow": true }
+    ],
+    "choices": [
+      { "name": "No jewel", "value": 0 },
+      { "name": "Mirai", "value": 15, "detail": "Rosette Venus tops", "color": "#FF78B4" },
+      { "name": "Suzu", "value": 1, "color": "#56669A" },
+      { "name": "Rinka", "value": 2, "color": "#4F9BFF" },
+      { "name": "Maria", "value": 4, "color": "#F2B8E0" },
+      { "name": "Emo", "value": 8, "color": "#FFD23C" },
+      { "name": "Anna", "value": 3, "detail": "Red colours +15", "color": "#E8354F" },
+      { "name": "Sara", "value": 5, "detail": "Green colours +15", "color": "#3CBF6E" },
+      { "name": "Meru", "value": 6, "detail": "Rosette Venus bottoms", "color": "#A55AD8" },
+      { "name": "Anju", "value": 7, "detail": "White colours +15", "color": "#E6ECF5" },
+      { "name": "Mirai", "value": 9, "detail": "Dot patterns +15", "color": "#FF78B4" },
+      { "name": "Meru", "value": 10, "detail": "Houndstooth patterns +15", "color": "#A55AD8" },
+      { "name": "Dia", "value": 11, "detail": "Purple colours +15", "color": "#7FD8FF" },
+      { "name": "Dia", "value": 12, "detail": "Rosette Venus shoes", "color": "#7FD8FF" },
+      { "name": "Mirai", "value": 13, "detail": "Check patterns +15", "color": "#FF78B4" },
+      { "name": "Meru", "value": 14, "detail": "Stripe patterns +15", "color": "#A55AD8" }
+    ]
+  }
+}

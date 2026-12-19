@@ -59,7 +59,7 @@ public sealed partial class DeviceProfile
         }
         return machine.UsesExternalLcd == Display.ExternalLcd
             && (!Display.ExternalLcd || (machine.LcdBusWidth == Display.LcdBusWidth
-                && machine.PixelWidth == Display.Width && machine.PixelHeight == Display.Height))
+                && machine.PanelWidth == Display.Width && machine.PanelHeight == Display.Height))
             && (machine.MotionSensor is not null) == (Motion is not null);
     }
 }
