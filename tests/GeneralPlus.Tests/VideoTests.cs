@@ -166,11 +166,15 @@ static partial class VideoTests
         machine.Render();
         Expect(machine.Pixels[0] == 0xffff0000 && machine.Pixels[126 * 128] == 0xffff0000,
             "Indexed linemap mode renders its rows from the line-address table.");
-        Expect(machine.Pixels[127 * 128] == 0xff000000,
-            "Linemap retains the reference's exclusive final clipping line.");
+        Expect(machine.Pixels[127 * 128] == 0xffff0000,
+            "Linemap draws the screen's last line.");
         machine.Bus.Write(0x7013, 0x89);
+        machine.Bus.Write(0x7012, 0);
         machine.Render();
         Expect(machine.Pixels[0] == 0xff21428c, "Hi-color linemap uses direct RGB555 words instead of a palette index.");
+        machine.Bus.Write(0x7012, 1);
+        machine.Render();
+        Expect(machine.Pixels[0] == 0xff10218c, "Colour field 1 reads hi-color linemap words as RGB565.");
 
         machine = TileMachine();
         bool frameReady = false;

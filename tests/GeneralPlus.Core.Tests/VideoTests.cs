@@ -42,6 +42,124 @@ public sealed class VideoTests
         Assert.Equal(width * height, machine.Pixels.Length);
     }
 
+    // A bitmap page (text control bit 0) on page 1, 2 bits per pixel, line tables at
+    // 0x1000 (low words) and 0x1200 (high bytes), graphics read from a 128K-word RAM.
+    private static uint[] RenderBitmap(ushort[] ram, ushort attributes, ushort control, ushort horizontal = 0,
+        ushort vertical = 0)
+    {
+        var video = new VideoRenderer(address => ram[address & 0x1ffff]);
+        var memory = new ushort[0x9000];
+        var palette = new ushort[4096];
+        var pixels = new uint[320 * 240];
+        memory[0x7010] = horizontal;
+        memory[0x7011] = vertical;
+        memory[0x7012] = attributes;
+        memory[0x7013] = control;
+        memory[0x7014] = 0x1000;
+        memory[0x7015] = 0x1200;
+        memory[0x707f] = 0x40;
+        palette[0] = 0x8000;
+        palette[1] = 0x7c00;
+        video.Render(memory, palette, new ushort[4096], pixels, 320, 240);
+        return pixels;
+    }
+
+    private static bool Red(uint[] pixels, int x, int y) => pixels[y * 320 + x] == 0xffff0000u;
+
+    // Every line of the screen is drawn, the last included.
+    [Fact]
+    public void BitmapPagesDrawEveryScreenLine()
+    {
+        var ram = new ushort[0x20000];
+        Array.Fill(ram, (ushort)0x2000, 0x1000, 256);
+        Array.Fill(ram, (ushort)0x5555, 0x2000, 32);
+
+        uint[] pixels = RenderBitmap(ram, 0, 0x09);
+
+        Assert.All(Enumerable.Range(0, 240), y => Assert.True(Red(pixels, 0, y), $"line {y}"));
+    }
+
+    // The high address byte comes from the attribute array by map line: scrolled by one
+    // line, screen line 0 shows odd map line 1, whose high byte is the word's upper half.
+    [Fact]
+    public void BitmapLineHighBytesFollowTheMapLine()
+    {
+        var ram = new ushort[0x20000];
+        Array.Fill(ram, (ushort)0x0100, 0x1200, 128);
+        Array.Fill(ram, (ushort)0x5555, 0x10000, 32);
+
+        uint[] pixels = RenderBitmap(ram, 0, 0x09, vertical: 1);
+
+        Assert.True(Red(pixels, 0, 0));
+        Assert.False(Red(pixels, 0, 1));
+    }
+
+    // A 512x512 page has 512 line-table entries: scrolled by 300 lines, screen line 0
+    // shows map line 300 rather than wrapping to line 44.
+    [Fact]
+    public void DoubleHeightBitmapPagesHave512Lines()
+    {
+        var ram = new ushort[0x20000];
+        ram[0x1000 + 300] = 0x2000;
+        Array.Fill(ram, (ushort)0x5555, 0x2000, 32);
+
+        uint[] pixels = RenderBitmap(ram, 0x4000, 0x09, vertical: 300);
+
+        Assert.True(Red(pixels, 0, 0));
+    }
+
+    // With both horizontal size bits set the PPU computes line n's address as n lines of
+    // 320 pixels (vertical size bits 0) past the segment, without tables.
+    [Fact]
+    public void SpecialBitmapModeComputesLineAddresses()
+    {
+        var ram = new ushort[0x20000];
+        Array.Fill(ram, (ushort)0x5555, 5 * 40, 40);
+
+        uint[] pixels = RenderBitmap(ram, 0x30, 0x09);
+
+        Assert.False(Red(pixels, 0, 4));
+        Assert.True(Red(pixels, 0, 5));
+        Assert.True(Red(pixels, 319, 5));
+        Assert.False(Red(pixels, 0, 6));
+    }
+
+    // Horizontal scroll moves the line: pixels 0-7 are set, so scrolled by 8 the first
+    // column shows pixel 8, and the 512-pixel line wraps back to them at column 504.
+    [Fact]
+    public void BitmapPagesScrollHorizontally()
+    {
+        var ram = new ushort[0x20000];
+        Array.Fill(ram, (ushort)0x2000, 0x1000, 256);
+        ram[0x2000] = 0x5555;
+        ram[0x2000 + 63] = 0x5555;
+
+        uint[] unscrolled = RenderBitmap(ram, 0, 0x09);
+        uint[] scrolled = RenderBitmap(ram, 0, 0x09, horizontal: 8);
+        uint[] wrapped = RenderBitmap(ram, 0, 0x09, horizontal: 504);
+
+        Assert.True(Red(unscrolled, 0, 0));
+        Assert.False(Red(scrolled, 0, 0));
+        Assert.True(Red(wrapped, 0, 0));
+        Assert.True(Red(wrapped, 8, 0));
+    }
+
+    // 16-bit bitmap pixels (control bit 7) are RGB555, or RGB565 when the colour field is 1.
+    [Theory]
+    [InlineData(0, 0x7c00)]
+    [InlineData(1, 0xf800)]
+    public void HighColourBitmapPagesReadRgbPixels(int colorField, int red)
+    {
+        var ram = new ushort[0x20000];
+        Array.Fill(ram, (ushort)0x2000, 0x1000, 256);
+        Array.Fill(ram, (ushort)red, 0x2000, 320);
+
+        uint[] pixels = RenderBitmap(ram, (ushort)colorField, 0x89);
+
+        Assert.True(Red(pixels, 0, 0));
+        Assert.True(Red(pixels, 319, 239));
+    }
+
     [Fact]
     public void AnExternalLcdKeepsItsPanelSize()
     {

@@ -49,7 +49,7 @@ public sealed partial class VideoRenderer
             : (uint)graphicsLow * 64;
         if ((control & 1) != 0)
         {
-            DrawLineMap(readFromChipSelect, clip, scanline, graphics, scroll, map, palette);
+            DrawBitmapLine(readFromChipSelect, clip, scanline, graphics, scroll, map, palette, rowScroll);
             return;
         }
 
@@ -269,77 +269,134 @@ public sealed partial class VideoRenderer
         }
     }
 
-    private void DrawLineMap(
+    /// <summary>
+    /// One scanline of a bitmap page (text control bit 0), following the GPL951xx PPU driver.
+    /// Each map line has its own start address: number array entry n holds its low word and
+    /// byte n of the attribute array its high byte (even lines in the low byte), offsets from
+    /// the page's segment. A page whose attribute sets both horizontal size bits (4-5) instead
+    /// has the PPU compute line n at n times a line of 320, 640, 512 or 1024 pixels, chosen
+    /// by the vertical size bits (6-7); the driver uses that "special" mode for those widths.
+    /// The page size (attribute bits 14-15) gives 256, 512, 512 or 1024 map lines and 512 or
+    /// 1024 columns, which the vertical and horizontal scroll and line movement wrap within.
+    /// Pixels use the palette depth (2, 4, 6 or 8 bits, bytes swapped as in tiles) or, with
+    /// control bit 7, 16 bits: RGB555 with bit 15 transparent, or RGB565 when the attribute's
+    /// colour field is 1, reduced to RGB555 for the line buffer. Blending follows the page
+    /// control as for tiles.
+    /// </summary>
+    private void DrawBitmapLine(
         bool readFromChipSelect,
         ClipRectangle clip,
         uint scanline,
         uint graphics,
         ReadOnlySpan<ushort> scroll,
         ReadOnlySpan<ushort> map,
-        ReadOnlySpan<ushort> palette)
+        ReadOnlySpan<ushort> palette,
+        ReadOnlySpan<ushort> rowScroll)
     {
-        // Keep the reference's exclusive final line in this mode.
-        if (scanline < clip.MinY || scanline >= clip.MaxY)
+        uint attributes = map[0];
+        uint control = map[1];
+        uint lines = (attributes & 0xc000) switch
         {
-            return;
-        }
-
-        uint realLine = (scanline + scroll[1]) & 255;
-        uint tile = ReadMemory(map[2] + realLine);
-        ushort upper = ReadMemory(map[3] + realLine / 2);
-        upper = (scanline & 1) != 0 ? (ushort)(upper >> 8) : (ushort)(upper & 255);
-        uint address = unchecked((tile | ((uint)upper << 16)) + graphics);
-        if ((map[1] & 0x80) != 0)
+            0 => 256u,
+            0x4000 => 512u,
+            0x8000 => 512u,
+            _ => 1024u,
+        };
+        int columns = (attributes & 0x8000) != 0 ? 1024 : 512;
+        uint mapLine = (scanline + scroll[1]) & (lines - 1);
+        bool color16 = (control & 0x80) != 0;
+        int bitsPerPixel = color16 ? 16 : ((int)(attributes & 3) + 1) << 1;
+        uint address;
+        if ((attributes & 0x30) == 0x30)
         {
-            for (uint i = 0; i < 320; i++)
+            columns = ((attributes >> 6) & 3) switch
             {
-                ushort value = ReadMemory(address + i);
-                if ((value & 0x8000) == 0)
-                {
-                    _line[i] = (ushort)(value & 0x7fff);
-                }
-            }
-
-            return;
+                0 => 320,
+                1 => 640,
+                2 => 512,
+                _ => 1024,
+            };
+            address = unchecked(graphics + mapLine * (uint)columns * (uint)bitsPerPixel / 16);
+        }
+        else
+        {
+            uint low = ReadMemory(map[2] + mapLine);
+            ushort high = ReadMemory(map[3] + mapLine / 2);
+            high = (mapLine & 1) != 0 ? (ushort)(high >> 8) : (ushort)(high & 255);
+            address = unchecked((low | ((uint)high << 16)) + graphics);
         }
 
-        int bitsPerPixel = ((map[0] & 3) + 1) << 1;
-        uint paletteOffset = (uint)((map[0] & 0x0f00) >> 4);
+        int horizontal = scroll[0];
+        if ((control & 0x10) != 0)
+        {
+            horizontal += (short)rowScroll[(int)(scanline & 255)];
+        }
+        bool blend = (control & 0x100) != 0;
+        byte blendLevel = (control & 0x200) != 0
+            ? (byte)((control >> 10) >> 1)
+            : BlendLevels[_blendControl & 3];
+        uint paletteOffset = (attributes & 0x0f00) >> 4;
         paletteOffset = (paletteOffset >> bitsPerPixel) << bitsPerPixel;
+        bool rgb565 = color16 && (attributes & 3) == 1;
+        uint mask = bitsPerPixel == 16 ? 0xffffu : (1u << bitsPerPixel) - 1;
+
+        // Read the line as a bit stream from the first visible column, restarting at
+        // column 0 when the scroll wraps past the line's end.
+        int column = ((clip.MinX + horizontal) % columns + columns) % columns;
+        uint bitPosition = (uint)column * (uint)bitsPerPixel;
+        uint word = address + bitPosition / 16;
         uint bits = 0;
-        int availableBits = 0;
+        int available = 0;
+        int skip = (int)(bitPosition & 15);
         for (int x = clip.MinX; x <= clip.MaxX; x++)
         {
-            bits <<= bitsPerPixel;
-            if (availableBits < bitsPerPixel)
+            while (available < bitsPerPixel)
             {
-                ushort value;
-                if (!readFromChipSelect)
+                ushort value = ReadGraphics(readFromChipSelect, word++);
+                if (!color16)
                 {
-                    value = ReadMemory(address++ & MemoryAddressMask);
+                    value = (ushort)((value << 8) | (value >> 8));
                 }
-                else
-                {
-                    uint masked = address & 0x7ffffff;
-                    value = address < ChipSelectBase
-                        ? ReadCpu(masked & 0x3fffff)
-                        : ReadChipSelect(masked - ChipSelectBase);
-                    // Chip-select linemap reads do not advance the address in the reference.
-                }
-
-                value = (ushort)((value << 8) | (value >> 8));
-                bits |= (uint)value << (bitsPerPixel - availableBits);
-                availableBits += 16;
+                bits = (bits << 16) | value;
+                available += 16 - skip;
+                bits &= available >= 32 ? uint.MaxValue : (1u << available) - 1;
+                skip = 0;
             }
-
-            availableBits -= bitsPerPixel;
-            uint index = paletteOffset + (bits >> 16);
-            bits &= 0xffff;
-            ushort color = palette[(int)index];
-            if ((color & 0x8000) == 0)
+            available -= bitsPerPixel;
+            uint pixel = (bits >> available) & mask;
+            bits &= available == 0 ? 0 : (1u << available) - 1;
+            ushort color;
+            if (!color16)
             {
-                _line[x] = color;
+                color = palette[(int)(paletteOffset + pixel)];
+            }
+            else if (rgb565)
+            {
+                color = (ushort)(((pixel >> 1) & 0x7fe0) | (pixel & 31));
+            }
+            else
+            {
+                color = (ushort)pixel;
+            }
+            Plot(x, color, blend, blendLevel);
+
+            if (++column == columns)
+            {
+                column = 0;
+                word = address;
+                bits = 0;
+                available = 0;
             }
         }
+    }
+
+    private ushort ReadGraphics(bool readFromChipSelect, uint address)
+    {
+        if (!readFromChipSelect)
+        {
+            return ReadMemory(address & MemoryAddressMask);
+        }
+        uint masked = address & 0x7ffffff;
+        return masked < ChipSelectBase ? ReadCpu(masked) : ReadChipSelect(masked - ChipSelectBase);
     }
 }
