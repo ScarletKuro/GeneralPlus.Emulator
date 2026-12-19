@@ -18,4 +18,12 @@ public interface IEmulatorEvents
     void OnLinkStatus(LinkStatus status)
     {
     }
+
+    /// <summary>
+    /// The display's size changed: the game sets it when it programs the display
+    /// controller, so it is known only once frames arrive.
+    /// </summary>
+    /// <param name="width">Width in pixels.</param>
+    /// <param name="height">Height in pixels.</param>
+    void OnScreenSize(int width, int height);
 }

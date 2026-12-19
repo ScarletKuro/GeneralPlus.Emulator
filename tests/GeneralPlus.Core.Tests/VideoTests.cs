@@ -18,6 +18,43 @@ public sealed class VideoTests
         Assert.Equal(320 * 240, machine.Pixels.Length);
         Assert.True(machine.Pixels.All(pixel => pixel == 0xff000000u));
     }
+    // The internal display shows what the TFT controller scans: lines and columns less
+    // one in 0x7051 and 0x7055, narrowed to the PPU's free size (0x70db, 0x70dc) when set.
+    // Until the game programs the controller, the configured size stays.
+    [Theory]
+    [InlineData(0, 0, 0, 0, 128, 128)]
+    [InlineData(0xef, 0x13f, 0, 0, 320, 240)]
+    [InlineData(0x117, 0xef, 0x118, 0xf0, 240, 280)]
+    [InlineData(0x80, 0x80, 0x80, 0x80, 128, 128)]
+    public void TheInternalDisplayTakesItsSizeFromTheTftController(int lines, int columns, int freeHeight,
+        int freeWidth, int width, int height)
+    {
+        var machine = SyntheticMachine.Create();
+        machine.ConfigureDisplay(128, 128);
+        machine.Bus.Memory[0x7051] = (ushort)lines;
+        machine.Bus.Memory[0x7055] = (ushort)columns;
+        machine.Bus.Memory[0x70db] = (ushort)freeHeight;
+        machine.Bus.Memory[0x70dc] = (ushort)freeWidth;
+
+        machine.Render();
+
+        Assert.Equal((width, height), (machine.PixelWidth, machine.PixelHeight));
+        Assert.Equal(width * height, machine.Pixels.Length);
+    }
+
+    [Fact]
+    public void AnExternalLcdKeepsItsPanelSize()
+    {
+        var machine = SyntheticMachine.Create();
+        machine.ConfigureDisplay(320, 240, externalLcd: true);
+        machine.Bus.Memory[0x7051] = 0x7f;
+        machine.Bus.Memory[0x7055] = 0x7f;
+
+        machine.Render();
+
+        Assert.Equal((320, 240), (machine.PixelWidth, machine.PixelHeight));
+    }
+
     [Theory]
     [InlineData(0x7c00, 0xff0000u)]
     [InlineData(0x03e0, 0x00ff00u)]

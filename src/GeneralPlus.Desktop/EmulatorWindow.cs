@@ -195,6 +195,10 @@ internal sealed partial class EmulatorWindow : Form
             }
             _presentedFrame = _framesRun;
             _display.Present(Machine.Pixels, Machine.PixelWidth, Machine.PixelHeight);
+            if (_screenSize.Width != Machine.PixelWidth || _screenSize.Height != Machine.PixelHeight)
+            {
+                FitScreen();
+            }
             UpdateSwordControls();
             if (_framesRun - _statusFrame >= 15)
             {

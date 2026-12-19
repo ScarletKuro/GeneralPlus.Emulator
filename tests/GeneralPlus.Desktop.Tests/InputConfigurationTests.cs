@@ -32,7 +32,7 @@ internal static partial class InputConfigurationTests
         File.WriteAllText(Path.Combine(profiles, "custom.json"), """
             {
               "id": "custom", "name": "Custom board", "isDefault": true,
-              "display": { "width": 320, "height": 240,
+              "display": {
                 "syncPin": { "port": "A", "bit": 0, "activeLow": false } },
               "flash": { "manufacturerId": 200, "memoryType": 64 },
               "portDefaults": { "F": 4096 },
@@ -91,8 +91,8 @@ internal static partial class InputConfigurationTests
         var session = (PersistentSession)window.GetType().GetField("_session", BindingFlags.NonPublic | BindingFlags.Instance)!
             .GetValue(window)!;
         var machine = session.Machine;
-        Expect(machine is { PixelWidth: 320, PixelHeight: 240, Bus.Flash: { ManufacturerId: 0xc8, MemoryType: 0x40 } },
-            "The selected board configures its screen and flash chip before execution.");
+        Expect(machine is { UsesExternalLcd: false, Bus.Flash: { ManufacturerId: 0xc8, MemoryType: 0x40 } },
+            "The selected board configures its display controller and flash chip before execution.");
         Expect(machine.Buttons[5] == 4096, "Board defaults must preserve the configured inactive strap levels.");
         Expect((machine.Bus.Read(0x7860) & 1) == 0, "The selected display connects its synchronization pin.");
         object[] command = [Message.Create(window.Handle, 0x100, (IntPtr)Keys.Left, IntPtr.Zero), Keys.Left];

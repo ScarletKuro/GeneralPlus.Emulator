@@ -128,6 +128,7 @@ function drawFrame(view, width, height) {
         canvas.width = width;
         canvas.height = height;
         image = null;
+        self.postMessage({ type: 'screen', width, height });
     }
     if (image === null) {
         image = context.createImageData(width, height);

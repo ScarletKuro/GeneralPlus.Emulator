@@ -24,13 +24,12 @@ public sealed class AndroidSessionProfileTests
             DeviceProfileCatalog catalog = DeviceProfileCatalog.Load([
                 ("default.json", """
                 {"id":"square","name":"Square board","isDefault":true,
-                 "buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]},
-                 "display":{"width":128,"height":128}}
+                 "buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
                 """),
                 ("wide.json", """
                 {"id":"wide","name":"Wide board",
                  "buttons":{"A":[{"port":"B","bit":1,"activeLow":true}]},
-                 "display":{"width":160,"height":128}}
+                 "display":{"width":160,"height":128,"externalLcd":true}}
                 """)]);
             AndroidSession session = AndroidSession.Open(directory, rom, catalog, "auto");
             session.Machine.RunFrame();

@@ -94,6 +94,9 @@ function onWorkerMessage(event) {
         case 'stopped':
             callbacks.Stopped(message.reason);
             break;
+        case 'screen':
+            callbacks.ScreenSize(message.width, message.height);
+            break;
         case 'stats':
             callbacks.Stats(message.framesPerSecond, message.averageFrameTime, message.worstFrameTime, message.worstGap,
                 message.collections, message.allocatedKilobytes);

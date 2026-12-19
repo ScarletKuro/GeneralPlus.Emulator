@@ -23,6 +23,12 @@ internal static partial class PageCallbacks
     }
 
     [JSExport]
+    public static void ScreenSize(int width, int height)
+    {
+        Events?.OnScreenSize(width, height);
+    }
+
+    [JSExport]
     public static void Stats(double framesPerSecond, double averageFrameTime, double worstFrameTime, double worstGap, int collections,
         double allocatedKilobytes)
     {

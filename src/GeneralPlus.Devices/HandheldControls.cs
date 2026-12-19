@@ -205,7 +205,8 @@ public sealed class HandheldControls
         machine.BoardIdentity = Definition.HardwareIdentity;
         InputSignal? select = Definition.CardSlot?.ChipSelect;
         machine.ConfigureRemovableFlash(select is null ? -1 : select.Port![0] - 'A', select?.Bit ?? 0, select?.ActiveLow ?? true);
-        machine.ConfigureDisplay(Definition.Display.Width, Definition.Display.Height,
+        // The internal display starts at 128 by 128 until the game programs its controller.
+        machine.ConfigureDisplay(Definition.Display.Width ?? 128, Definition.Display.Height ?? 128,
             Definition.Display.ExternalLcd, Definition.Display.LcdBusWidth);
         InputSignal? sync = Definition.Display.SyncPin;
         machine.ConfigureDisplaySync(sync is null ? -1 : sync.Port![0] - 'A', sync?.Bit ?? 0, sync?.ActiveLow ?? false);

@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 namespace GeneralPlus.Devices.Profiles;
 
-/// <summary>The board's LCD geometry, controller and optional vertical-blank output.</summary>
+/// <summary>
+/// The board's LCD controller and optional vertical-blank output. The internal display
+/// takes its size from the TFT controller the game programs; only an external LCD,
+/// whose panel the CPU fills directly, declares one.
+/// </summary>
 public sealed record DisplayProfile
 {
-    /// <summary>Panel width in pixels, 1–640 (at most 512 with an external LCD); defaults to 128.</summary>
-    public int Width { get; init; } = 128;
-    /// <summary>Panel height in pixels, 1–480 (at most 256 with an external LCD); defaults to 128.</summary>
-    public int Height { get; init; } = 128;
+    /// <summary>External LCD panel width in pixels, 1–512; required with an external LCD and not allowed without one.</summary>
+    public int? Width { get; init; }
+    /// <summary>External LCD panel height in pixels, 1–256; required with an external LCD and not allowed without one.</summary>
+    public int? Height { get; init; }
     /// <summary>Whether the board drives an external I80 RGB565 LCD controller that the CPU feeds with pixel data.</summary>
     public bool ExternalLcd { get; init; }
     /// <summary>

@@ -57,9 +57,9 @@ public sealed partial class DeviceProfile
         {
             return machine.BoardIdentity == HardwareIdentity;
         }
-        return machine.PixelWidth == Display.Width && machine.PixelHeight == Display.Height
-            && machine.UsesExternalLcd == Display.ExternalLcd
-            && (!Display.ExternalLcd || machine.LcdBusWidth == Display.LcdBusWidth)
+        return machine.UsesExternalLcd == Display.ExternalLcd
+            && (!Display.ExternalLcd || (machine.LcdBusWidth == Display.LcdBusWidth
+                && machine.PixelWidth == Display.Width && machine.PixelHeight == Display.Height))
             && (machine.MotionSensor is not null) == (Motion is not null);
     }
 }

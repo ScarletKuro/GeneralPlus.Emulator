@@ -80,6 +80,10 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             // The interface was created again (the activity was recreated): the
             // emulation thread keeps running and reports to the new interface.
             SetCompiledCode(compiledCode);
+            if (_frame is { } frame)
+            {
+                events.OnScreenSize(frame.Width, frame.Height);
+            }
             return Task.FromResult(new HostStart(Catalog(), _compiler is not null, TakeLaunch()));
         }
         try
@@ -551,6 +555,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             _frame?.Dispose();
             _frame = Bitmap.CreateBitmap(width, height, Bitmap.Config.Argb8888!)!;
             _pixels = new int[width * height];
+            _events?.OnScreenSize(width, height);
         }
         Buffer.BlockCopy(machine.Pixels, 0, _pixels, 0, width * height * sizeof(int));
         _frame.SetPixels(_pixels, 0, width, 0, 0, width, height);

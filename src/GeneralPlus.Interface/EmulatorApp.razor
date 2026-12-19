@@ -149,7 +149,7 @@
         <div class="screen" @onpointerdown="HideFullscreenToolbar">
             <canvas id="@IEmulatorHost.ScreenElementId" width="320" height="240" aria-label="Game display"
                     data-touchscreen="@(Client.Controls?.TouchScreen is not null ? "" : null)"
-                    data-touch-aspect="@((double)(Client.Controls?.Definition.Display.Width ?? 128) / (Client.Controls?.Definition.Display.Height ?? 128))"></canvas>
+                    data-touch-aspect="@Client.ScreenAspect.ToString(System.Globalization.CultureInfo.InvariantCulture)"></canvas>
             @if (Client.Controls is null)
             {
                 <div class="empty-state">

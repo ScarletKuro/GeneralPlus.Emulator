@@ -214,6 +214,23 @@ public sealed class EmulatorAppTests : IDisposable
         app.WaitForAssertion(() => Assert.Contains(29.5.ToString("F1"), app.Find(".performance").TextContent));
     }
 
+    // Touches map over the picture's own shape, which the host reports once the game
+    // has set its display size.
+    [Fact]
+    public void TouchMappingFollowsTheReportedScreenSize()
+    {
+        IRenderedComponent<EmulatorApp> app = Started();
+        Open(app, [1, 2, 3, 4]);
+        app.WaitForAssertion(() => Assert.Contains("touch-controls", app.Markup));
+        IEmulatorEvents? events = _host.Events;
+        Assert.NotNull(events);
+
+        events.OnScreenSize(320, 240);
+
+        app.WaitForAssertion(() => Assert.Equal("1.3333333333333333",
+            app.Find("canvas").GetAttribute("data-touch-aspect")));
+    }
+
     [Fact]
     public void AFailedExportShowsWhy()
     {

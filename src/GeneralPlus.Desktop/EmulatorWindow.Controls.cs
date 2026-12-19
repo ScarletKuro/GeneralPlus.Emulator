@@ -20,6 +20,7 @@ internal sealed partial class EmulatorWindow
     private Panel? _bottomPanel;
     private FlowLayoutPanel? _fingerPanel;
     private bool _fingerVisible;
+    private Size _screenSize;
 
     private void InitializeFingerControls(Panel bottom)
     {
@@ -253,14 +254,26 @@ internal sealed partial class EmulatorWindow
                     ClientSize = new Size(ClientSize.Width, ClientSize.Height + delta);
                     _fingerVisible = show;
                 }
-                if (_controls.Definition.Display.Width > 128 || _controls.Definition.Display.Height > 128)
-                {
-                    ClientSize = new Size(
-                        Math.Max(ClientSize.Width, _controls.Definition.Display.Width * 2 + 24),
-                        Math.Max(ClientSize.Height, _controls.Definition.Display.Height * 2 + _bottomPanel.Height + 80));
-                }
             }
+            FitScreen();
             _controlHelp?.Text = $"{_controls.Name} · {_controls.Definition.Help}";
+        }
+    }
+
+    // Grow the window to show a display larger than 128 by 128 at twice its size; the
+    // game sets the size when it programs the display, so this runs again on a change.
+    private void FitScreen()
+    {
+        if (_session is null)
+        {
+            return;
+        }
+        _screenSize = new Size(Machine.PixelWidth, Machine.PixelHeight);
+        if (_bottomPanel is not null && (_screenSize.Width > 128 || _screenSize.Height > 128))
+        {
+            ClientSize = new Size(
+                Math.Max(ClientSize.Width, _screenSize.Width * 2 + 24),
+                Math.Max(ClientSize.Height, _screenSize.Height * 2 + _bottomPanel.Height + 80));
         }
     }
 }

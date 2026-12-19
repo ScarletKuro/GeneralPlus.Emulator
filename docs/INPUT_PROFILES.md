@@ -82,7 +82,7 @@ Accessory actions apply only when the selected profile supports them. Button cap
 
 ## Board configuration
 
-Profiles can also declare `display` (`width`, `height`, `externalLcd`, `lcdBusWidth`), `flash` (`manufacturerId`, `memoryType`), `portDefaults` (GPIO port names mapped to 16-bit idle values), and `directions` (left/right/up/down signal arrays). Omitted settings preserve the original 128×128 display, default flash identity and high idle inputs. Flash density follows the ROM size.
+Profiles can also declare `display` (`externalLcd`, `lcdBusWidth`, and for an external LCD its panel `width` and `height`), `flash` (`manufacturerId`, `memoryType`), `portDefaults` (GPIO port names mapped to 16-bit idle values), and `directions` (left/right/up/down signal arrays). The internal display takes its size from the TFT controller the game programs, starting at 128×128 until it does; omitted settings keep the default flash identity and high idle inputs. Flash density follows the ROM size.
 
 Standalone joystick directions need no finger-contact action. The frontend displays a mouse joystick and accepts the configured direction keys. `portDefaults` supplies board straps and unused-input levels; releasing buttons preserves those defaults. `externalLcd` selects the I80 RGB565 controller for CPU-fed display boards. `lcdBusWidth` is the number of data lines the panel is wired to: 16 (the default; one transfer per pixel) or 8 (two transfers per pixel, high byte first, the panel reading the low byte of each). The firmware's pixel loop shows which: an 8-bit board latches `colour >> 8` and then the colour. The shipped arcade profiles demonstrate these settings.
 

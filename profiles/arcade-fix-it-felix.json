@@ -4,11 +4,6 @@
   "romSha1": [
     "4F6CC2E8388E20EB90C6B05265273650EEEA56EB"
   ],
-  "display": {
-    "width": 320,
-    "height": 240,
-    "externalLcd": false
-  },
   "flash": {
     "manufacturerId": 200,
     "memoryType": 64

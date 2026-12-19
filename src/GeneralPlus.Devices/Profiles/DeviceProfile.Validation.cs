@@ -29,9 +29,9 @@ public sealed partial class DeviceProfile
                 throw new InvalidDataException("A card slot requires a GPIO chip select.");
             }
         }
-        if (Display is null || Display.Width is < 1 or > 640 || Display.Height is < 1 or > 480
-            || (Display.ExternalLcd && (Display.Width > 512 || Display.Height > 256))
-            || Display.LcdBusWidth is not (8 or 16) || Flash is null)
+        bool panelSize = Display is { ExternalLcd: true, Width: >= 1 and <= 512, Height: >= 1 and <= 256 }
+            || Display is { ExternalLcd: false, Width: null, Height: null };
+        if (Display is null || !panelSize || Display.LcdBusWidth is not (8 or 16) || Flash is null)
         {
             throw new InvalidDataException("Invalid display or flash chip configuration.");
         }

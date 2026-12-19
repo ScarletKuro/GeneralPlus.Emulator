@@ -83,8 +83,8 @@ internal static class HandheldControlsTests
         {
             controls = DeviceProfileCatalog.Default.Resolve([], profile);
             controls.ConfigureHardware(machine);
-            Expect(machine.Buttons[2] == 0x1000 && machine.PixelWidth == 320 && machine.PixelHeight == 240,
-                "Arcade boards configure a full-size display and inactive demonstration strap.");
+            Expect(machine.Buttons[2] == 0x1000 && machine.UsesExternalLcd == (profile == "arcade-tetris"),
+                "Arcade boards configure their display controller and inactive demonstration strap.");
             Expect(machine.Bus.Flash.ManufacturerId == 0xc8 && machine.Bus.Flash.MemoryType == 0x40,
                 "Arcade profiles configure the attached serial flash chip.");
             controls.SetButton(machine, controls.ButtonIndex("B"), true);

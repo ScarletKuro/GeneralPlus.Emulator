@@ -23,7 +23,9 @@ public sealed partial class Gpl951xx
 
     /// <summary>
     /// Set the board's display size and whether it is an external I80 LCD;
-    /// a size change reallocates <see cref="Pixels"/> as black.
+    /// a size change reallocates <see cref="Pixels"/> as black. An external LCD keeps
+    /// this size; the internal display keeps it only until the game programs its TFT
+    /// controller, which then sets the size.
     /// </summary>
     /// <param name="width">Display width: 1-640, or at most 512 for an external LCD.</param>
     /// <param name="height">Display height: 1-480, or at most 256 for an external LCD.</param>
@@ -40,13 +42,7 @@ public sealed partial class Gpl951xx
         {
             throw new ArgumentOutOfRangeException(nameof(lcdBusWidth), "The LCD bus is 8 or 16 bits wide.");
         }
-        if (PixelWidth != width || PixelHeight != height)
-        {
-            PixelWidth = width;
-            PixelHeight = height;
-            Pixels = new uint[width * height];
-            Array.Fill(Pixels, 0xff000000u);
-        }
+        Resize(width, height);
         if (externalLcd)
         {
             if (_lcd is null || _lcd.BusWidth != lcdBusWidth)
@@ -58,6 +54,47 @@ public sealed partial class Gpl951xx
         {
             _lcd = null;
         }
+    }
+
+    private void Resize(int width, int height)
+    {
+        if (PixelWidth != width || PixelHeight != height)
+        {
+            PixelWidth = width;
+            PixelHeight = height;
+            Pixels = new uint[width * height];
+            Array.Fill(Pixels, 0xff000000u);
+        }
+    }
+
+    /// <summary>
+    /// Take the internal display's size from the TFT controller, as the panel shows what
+    /// the controller scans: P_TFT_V_Width (0x7051) and P_TFT_H_Width (0x7055) hold the
+    /// lines and columns less one (the vendor driver writes 128 - 1 for a 128-pixel
+    /// panel), narrowed to the PPU's free-size output (P_PPU_Free_Height and _Width,
+    /// 0x70db and 0x70dc) when the game sets it: one game scans 129 columns of a
+    /// 128-pixel picture. Until the game programs the controller, the configured size stays.
+    /// </summary>
+    private void FollowDisplayController()
+    {
+        ushort[] memory = Bus.Memory;
+        int lines = memory[0x7051];
+        int columns = memory[0x7055];
+        if (lines == 0 || columns == 0)
+        {
+            return;
+        }
+        int height = Math.Min(lines + 1, 480);
+        int width = Math.Min(columns + 1, 640);
+        if (memory[0x70db] != 0)
+        {
+            height = Math.Min(height, memory[0x70db]);
+        }
+        if (memory[0x70dc] != 0)
+        {
+            width = Math.Min(width, memory[0x70dc]);
+        }
+        Resize(width, height);
     }
 
     private void WriteDisplayControl(ushort control, ushort latch)

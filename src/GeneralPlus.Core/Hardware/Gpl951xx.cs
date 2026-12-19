@@ -325,6 +325,7 @@ public sealed partial class Gpl951xx
         }
         else
         {
+            FollowDisplayController();
             Video.Render(Bus.Memory, Bus.Palette, Bus.Sprites, Pixels, PixelWidth, PixelHeight);
         }
     }

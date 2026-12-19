@@ -113,6 +113,9 @@ public sealed class EmulatorClient : IEmulatorEvents
     /// <summary>The last second's statistics from the host.</summary>
     public EmulatorStats Stats { get; private set; }
 
+    /// <summary>The display's width over its height, as the host last reported it.</summary>
+    public double ScreenAspect { get; private set; } = 1;
+
     /// <summary>Emulated speed relative to the hardware, which runs 30 frames per second.</summary>
     public double Speed => Stats.FramesPerSecond / 30;
 
@@ -348,6 +351,12 @@ public sealed class EmulatorClient : IEmulatorEvents
     void IEmulatorEvents.OnStats(EmulatorStats stats)
     {
         Stats = stats;
+        Changed?.Invoke();
+    }
+
+    void IEmulatorEvents.OnScreenSize(int width, int height)
+    {
+        ScreenAspect = (double)width / height;
         Changed?.Invoke();
     }
 
