@@ -47,6 +47,24 @@ public sealed class MicrophoneSignalTests
         Assert.Equal(1234 ^ 0x8000, machine.Bus.Read(0x79b4));
     }
 
+    // The microphone hears a linked device's tones and the player's voice together: a
+    // held voice input still sounds while a link supplies a signal, and the sum clips.
+    [Theory]
+    [InlineData(1000, 2000, 3000)]
+    [InlineData(0, 30000, 30000)]
+    [InlineData(20000, 30000, short.MaxValue)]
+    public void TheMicrophoneHearsALinkSignalAndTheHeldSampleTogether(int signal, int held, int expected)
+    {
+        Gpl951xx machine = SyntheticMachine.Create();
+        machine.MicrophoneSignal = _ => (short)signal;
+        machine.MicrophoneSample = (short)held;
+        StartConversions(machine);
+
+        machine.RunFrame();
+
+        Assert.Equal((short)expected, (short)(machine.Bus.Read(0x79b4) ^ 0x8000));
+    }
+
     [Theory]
     [InlineData(0x64ed, 0x8000)]
     [InlineData(0x74ed, 0x0000)]

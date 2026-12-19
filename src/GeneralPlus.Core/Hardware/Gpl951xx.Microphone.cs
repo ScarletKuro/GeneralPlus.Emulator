@@ -15,11 +15,12 @@ public sealed partial class Gpl951xx
     public short MicrophoneSample { get; set; }
 
     /// <summary>
-    /// Optional time-varying microphone signal, given the master tick of each
-    /// conversion: another emulated device's speaker heard through a link, for
-    /// example. While set, every conversion stores the signal at its own time
-    /// and data reads return the stored conversions in order; while null, reads
-    /// return <see cref="MicrophoneSample"/> as before.
+    /// Optional time-varying sound reaching the microphone, given the master tick of
+    /// each conversion: another emulated device's speaker heard through a link, for
+    /// example. The microphone hears it together with <see cref="MicrophoneSample"/>,
+    /// so a held voice input still sounds while a link is connected. While set, every
+    /// conversion stores the sum at its own time and data reads return the stored
+    /// conversions in order; while null, reads return <see cref="MicrophoneSample"/>.
     /// </summary>
     /// <remarks>
     /// Like <see cref="MicrophoneSample"/>, it is host input: stored
@@ -77,7 +78,8 @@ public sealed partial class Gpl951xx
                 _firstConversion = (_firstConversion + 1) % _microphoneConversions.Length;
                 _storedConversions--;
             }
-            _microphoneConversions[(_firstConversion + _storedConversions) % _microphoneConversions.Length] = signal(time);
+            _microphoneConversions[(_firstConversion + _storedConversions) % _microphoneConversions.Length] =
+                Heard(signal(time));
             _storedConversions++;
         }
 
@@ -114,9 +116,15 @@ public sealed partial class Gpl951xx
         }
         else
         {
-            sample = MicrophoneSignal is { } signal ? signal(Cycles) : MicrophoneSample;
+            sample = MicrophoneSignal is { } signal ? Heard(signal(Cycles)) : MicrophoneSample;
         }
         return MicrophoneData(sample);
+    }
+
+    // Both sounds reach the microphone; the ADC clips their sum.
+    private short Heard(short signal)
+    {
+        return (short)Math.Clamp(signal + MicrophoneSample, short.MinValue, short.MaxValue);
     }
 
     /// <summary>
