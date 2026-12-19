@@ -88,6 +88,16 @@ public sealed partial class Gpl951xx
         }
     }
 
+    /// <summary>
+    /// Use the internal PPU display, removing any external LCD. Its size is machine state,
+    /// not board wiring: it stays as it is (as a restored checkpoint or the game's TFT
+    /// controller set it) until the game programs the controller.
+    /// </summary>
+    public void UseInternalDisplay()
+    {
+        _lcd = null;
+    }
+
     private void Resize(int width, int height)
     {
         if (PanelWidth != width || PanelHeight != height)

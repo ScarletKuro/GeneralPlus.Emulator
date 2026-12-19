@@ -196,7 +196,7 @@ public sealed class HandheldControls
     }
 
     /// <summary>
-    /// Applies the board configuration to the SoC: display size and LCD type, display
+    /// Applies the board configuration to the SoC: display type (and an external LCD's size), display
     /// sync pin, SPI flash identity, motion sensor wiring and idle GPIO input levels.
     /// </summary>
     /// <param name="machine">The emulated SoC to configure.</param>
@@ -205,9 +205,16 @@ public sealed class HandheldControls
         machine.BoardIdentity = Definition.HardwareIdentity;
         InputSignal? select = Definition.CardSlot?.ChipSelect;
         machine.ConfigureRemovableFlash(select is null ? -1 : select.Port![0] - 'A', select?.Bit ?? 0, select?.ActiveLow ?? true);
-        // The internal display starts at 128 by 128 until the game programs its controller.
-        machine.ConfigureDisplay(Definition.Display.Width ?? 128, Definition.Display.Height ?? 128,
-            Definition.Display.ExternalLcd, Definition.Display.LcdBusWidth);
+        // Only an external LCD has a board-defined size; the internal display's size belongs
+        // to the game and to checkpoints, so configuring the board again keeps it.
+        if (Definition.Display is { ExternalLcd: true, Width: { } width, Height: { } height })
+        {
+            machine.ConfigureDisplay(width, height, externalLcd: true, Definition.Display.LcdBusWidth);
+        }
+        else
+        {
+            machine.UseInternalDisplay();
+        }
         machine.DisplayRotation = Definition.Display.Rotation;
         InputSignal? sync = Definition.Display.SyncPin;
         machine.ConfigureDisplaySync(sync is null ? -1 : sync.Port![0] - 'A', sync?.Bit ?? 0, sync?.ActiveLow ?? false);

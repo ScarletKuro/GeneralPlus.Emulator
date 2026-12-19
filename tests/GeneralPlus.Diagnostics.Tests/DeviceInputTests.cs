@@ -80,6 +80,29 @@ public sealed class DeviceInputTests
         Assert.Equal(0x100, machine.Bus.Read(0x7888) & 0x100);
     }
 
+    // The internal display's size comes from the game, so configuring the board again, as
+    // sessions do after restoring a checkpoint, keeps the size and picture.
+    [Fact]
+    public void ConfiguringTheBoardKeepsTheGamesDisplaySizeAndPicture()
+    {
+        HandheldControls controls = TestMachine.Controls("arcade-galaga");
+        var machine = TestMachine.Create("arcade-galaga");
+        machine.Bus.Memory[0x7051] = 239;
+        machine.Bus.Memory[0x7055] = 319;
+        machine.Render();
+        Array.Fill(machine.Pixels, 0xff123456u);
+
+        controls.ConfigureHardware(machine);
+        Assert.Equal((320, 240), (machine.PixelWidth, machine.PixelHeight));
+        Assert.All(machine.Pixels, pixel => Assert.Equal(0xff123456u, pixel));
+
+        byte[] checkpoint = machine.CreateCheckpoint();
+        var restored = TestMachine.Create("arcade-galaga");
+        Assert.True(restored.TryRestoreCheckpoint(checkpoint, out string? error), error);
+        controls.ConfigureHardware(restored);
+        Assert.Equal((320, 240), (restored.PixelWidth, restored.PixelHeight));
+    }
+
     [Fact]
     public void MicrophoneCanBeHeldOrDrivenWithSignedLevels()
     {
