@@ -233,6 +233,51 @@ public sealed class VideoTests
         }
     }
 
+    // A 16x16 sprite whose top row is set, turned by the level in the top six bits of
+    // the X word: clockwise in 5.625 degree steps about its centre, so a quarter turn
+    // moves that row to the right edge.
+    [Theory]
+    [InlineData(0, "top")]
+    [InlineData(16, "right")]
+    [InlineData(32, "bottom")]
+    [InlineData(48, "left")]
+    public void RotatedSpritesTurnClockwiseAboutTheirCentre(int angle, string edge)
+    {
+        var video = new VideoRenderer(address => address is 32 or 33 ? (ushort)0x5555 : (ushort)0);
+        var memory = new ushort[0x9000];
+        var palette = new ushort[4096];
+        var sprites = new ushort[4096];
+        var pixels = new uint[320 * 240];
+        memory[0x7042] = 0x43;
+        palette[1] = 0x7c00;
+        sprites[0] = 1;
+        sprites[1] = (ushort)((angle << 10) | 100);
+        sprites[2] = 100;
+        sprites[3] = 0x1050;
+
+        video.Render(memory, palette, sprites, pixels, 320, 240);
+
+        var lit = new List<(int X, int Y)>();
+        for (int y = 0; y < 240; y++)
+        {
+            for (int x = 0; x < 320; x++)
+            {
+                if (pixels[y * 320 + x] != 0xff000000u)
+                {
+                    lit.Add((x - 100, y - 100));
+                }
+            }
+        }
+        Assert.Equal(16, lit.Count);
+        Assert.All(lit, point => Assert.True(edge switch
+        {
+            "top" => point.Y == 0,
+            "right" => point.X == 15,
+            "bottom" => point.Y == 15,
+            _ => point.X == 0,
+        }, $"pixel {point} is not on the {edge} edge"));
+    }
+
     // A 64x64 sprite at (100, 100), zoomed to 2x: with rotation off it scales
     // about a point 5/8 across (40 pixels up and left), with rotation on about
     // its centre (32); a 32x32 sprite scales about its centre either way.

@@ -22,6 +22,8 @@ public sealed partial class VideoRenderer
         public int Zoom;
         public int DrawWidth;
         public int DrawHeight;
+        // Rotation level 0-63, clockwise in 5.625 degree steps; 0 draws unrotated.
+        public int Angle;
         public uint PaletteOffset;
         public int BitsPerPixel;
         public int WordsPerRow;

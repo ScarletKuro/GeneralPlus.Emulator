@@ -219,6 +219,7 @@ public sealed partial class VideoRenderer
             Zoom = zoom,
             DrawWidth = drawWidth,
             DrawHeight = drawHeight,
+            Angle = rotates ? rawX >> 10 : 0,
             PaletteOffset = (paletteOffset >> bitsPerPixel) << bitsPerPixel,
             BitsPerPixel = bitsPerPixel,
             WordsPerRow = wordsPerRow,
@@ -262,6 +263,11 @@ public sealed partial class VideoRenderer
     private void DrawSpriteLine(in PreparedSprite sprite, bool readFromChipSelect, uint scanline, uint graphics,
         ReadOnlySpan<ushort> palette)
     {
+        if (sprite.Angle != 0)
+        {
+            DrawRotatedSpriteLine(in sprite, readFromChipSelect, scanline, graphics, palette);
+            return;
+        }
         if (sprite.Zoom != 32)
         {
             DrawZoomedSpriteLine(in sprite, readFromChipSelect, scanline, graphics, palette);
