@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.External;
 using GeneralPlus.Core.Storage;
+using GeneralPlus.Testing;
 using Xunit;
 
 namespace GeneralPlus.Core.Tests;

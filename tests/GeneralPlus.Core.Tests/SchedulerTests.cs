@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Testing;
 using Xunit;
 
 namespace GeneralPlus.Core.Tests;

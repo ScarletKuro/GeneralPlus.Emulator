@@ -2,6 +2,7 @@
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Testing;
 using Xunit;
 
 namespace GeneralPlus.Core.Tests;

@@ -23,6 +23,8 @@
 
   <ItemGroup Label="Linked source files">
     <Compile Include="../Shared/LegacySaveFixture.cs" Link="LegacySaveFixture.cs" />
+    <Compile Include="../Shared/PersistenceTestDirectory.cs" Link="PersistenceTestDirectory.cs" />
+    <Compile Include="../Shared/SyntheticMachine.cs" Link="SyntheticMachine.cs" />
   </ItemGroup>
 
 </Project>

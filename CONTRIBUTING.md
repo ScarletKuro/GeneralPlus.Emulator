@@ -47,7 +47,7 @@ The core test project uses `xunit.v3.aot` with Microsoft Testing Platform v2. Ru
 dotnet test --project tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj --configuration Release
 ```
 
-These are individual facts and theories covering CPU instructions, memory, flash, GPIO, interrupts, DMA, timers, RTC, audio, video and checkpoints. Tests use synthetic data and reference only the emulator core.
+These are individual facts and theories covering CPU instructions, memory, flash, GPIO, interrupts, DMA, timers, RTC, audio, video and checkpoints. The default run uses synthetic data. See [optional ROM replays](#optional-rom-replays) for tests that require external fixtures.
 
 Save-container and migration tests cover compact flash differences, resume/time preservation, corrupt input and failed writes. The [migration utility](tool/GeneralPlus.SaveMigration/README.md) is included in the solution; its disk format is documented in [SAVE_FORMAT.md](docs/SAVE_FORMAT.md).
 
@@ -60,7 +60,7 @@ dotnet test --project tests/GeneralPlus.Devices.Tests/GeneralPlus.Devices.Tests.
 To run one test class:
 
 ```powershell
-dotnet test --project tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj --configuration Release --filter-class GeneralPlus.Core.Tests.CpuTests
+dotnet test --project tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj --configuration Release --filter-class GeneralPlus.Core.Tests.Cpu.CpuTests
 ```
 
 To produce a TRX report:
@@ -85,15 +85,31 @@ Report real-time speed from these host times. Emulated-time checks alone cannot 
 
 To compare speed against a revision, `scripts/compare-speed.ps1` runs every game under the desktop JIT, and `scripts/compare-runtimes.ps1` runs one game and save under WebAssembly AOT (Node.js) and Native AOT. WebAssembly is the priority; see [development tools](docs/DEVELOPMENT_TOOLS.md#speed-under-webassembly-and-native-aot) for both and for inspecting the generated code.
 
-## Regression and Desktop Checks
+## Optional ROM replays
 
-The existing console harness provides synthetic regression checks and optional comparisons with externally supplied reference fixtures:
+Both replays are explicit xUnit tests. Use `--explicit only` to run a project's replay and pass absolute fixture paths with `--environment` for that invocation. Ordinary test runs skip both replays even if the shell has fixture variables set.
+
+For independent boot, supply a cartridge image and its gathering activity CSV. Each row gives the frame relative to the end of setup, button index (0–3) and pressed state (0 or 1).
 
 ```powershell
-dotnet run --project tests/GeneralPlus.Tests -c Release
+dotnet test --project tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj -c Release `
+  --explicit only `
+  --environment "GENERALPLUS_INDEPENDENT_ROM=D:\fixtures\game.bin" `
+  --environment "GENERALPLUS_INDEPENDENT_INPUT=D:\fixtures\input.csv"
 ```
 
-With no arguments, it runs synthetic checks and skips comparisons requiring external fixtures.
+For session import, supply a finger-control board image and the base file of a legacy save bundle with adjacent `.rtc`, `.clock` and `.resume` files. If the bundle needs a boot ROM, append `--environment "GENERALPLUS_SESSION_BOOT=D:\fixtures\boot.bin"` to the command.
+
+```powershell
+dotnet test --project tests/GeneralPlus.Devices.Tests/GeneralPlus.Devices.Tests.csproj -c Release `
+  --explicit only `
+  --environment "GENERALPLUS_SESSION_ROM=D:\fixtures\game.bin" `
+  --environment "GENERALPLUS_SESSION_SAVE=D:\fixtures\session.sav"
+```
+
+Both replays use temporary save files and check that their source files stay unchanged.
+
+## Verification and desktop checks
 
 The verification script builds the solution, runs core unit and regression tests, and includes desktop startup, input, audio and emulation-loop checks on Windows:
 

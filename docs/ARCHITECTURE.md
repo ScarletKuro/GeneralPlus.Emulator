@@ -51,7 +51,7 @@ compilation checks use the backends directly (dashed).
 | `GeneralPlus.Mobile` | The Android app (MAUI Blazor Hybrid on CoreCLR): the shared interface in a WebView over a native game surface, with `AndroidEmulatorHost` running the machine in-process. It needs MAUI's Android workload, so the solution lists it but solution builds (`verify.ps1`) skip it; build it in the IDE or directly. | Interface layout. |
 | `GeneralPlus.Desktop` | The Windows app (WinForms): window, input devices, audio output, recording. | Code generation; it interprets. |
 | `tool/*` | Command-line utilities for development: replays, debugging, benchmarks, compilation checks, save migration. | |
-| `tests/*`, `GeneralPlus.Benchmarks` | Tests per project; BenchmarkDotNet micro-benchmarks. | |
+| `tests/*`, `GeneralPlus.Benchmarks` | Core and Devices own their xUnit regression suites and optional ROM replays. Both link fixtures from `tests/Shared`. BenchmarkDotNet runs the micro-benchmarks. | |
 
 Core references nothing in the solution. Everything game- or board-specific
 lives in profiles and is handed to Core as generic hardware signals, so Core
@@ -86,6 +86,8 @@ Known coupling to undo when a second chip arrives: `VideoRenderer` reads
 graphics through the GPL951xx `MemoryBus` directly (a fast path), and hosts,
 Devices and Diagnostics use `Gpl951xx` itself rather than a chip-independent
 machine contract.
+
+In `GeneralPlus.Devices`, `Profiles/` holds the complete board schema. `Inputs/` implements controls and accessory behavior, `Cards/` manages card images and storage, and `Link/` contains the port and its transports.
 
 Every interactive host (desktop, browser and Android) goes through
 `DeviceInputs`, which translates held buttons, directions and accessory gestures

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Peripherals.Sound;
+using GeneralPlus.Testing;
 using Xunit;
 
 namespace GeneralPlus.Core.Tests;
@@ -23,13 +24,14 @@ public sealed class AudioTests
     }
 
     [Fact]
-    public void MonoMixLeavesIncompletePairUntouched()
+    public void MonoMixProcessesSuccessivePairsAndLeavesTheLastOddSampleUntouched()
     {
-        short[] samples = [1, 2, 17];
+        short[] samples = [1234, 0, 0, -2345, 30000, 10000, -30000, -10000, 1000, -1000, 17];
 
         AudioOutput.CenterMono(samples);
 
-        Assert.Equal((short)17, samples[2]);
+        short[] expected = [1234, 1234, -2345, -2345, 32767, 32767, -32768, -32768, 0, 0, 17];
+        Assert.Equal(expected, samples);
     }
 
     [Fact]
