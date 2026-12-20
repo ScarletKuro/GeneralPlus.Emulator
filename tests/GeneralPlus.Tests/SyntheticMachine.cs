@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Core.Hardware;
+using GeneralPlus.Core.Chips.Gpl951xx;
 
 /// <summary>A machine running a tiny boot program, for tests that drive hardware directly.</summary>
 static class SyntheticMachine

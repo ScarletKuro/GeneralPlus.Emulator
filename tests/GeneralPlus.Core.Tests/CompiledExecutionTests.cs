@@ -2,7 +2,7 @@
 using System.Buffers.Binary;
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.Cpu.Compilation;
-using GeneralPlus.Core.Hardware;
+using GeneralPlus.Core.Chips.Gpl951xx;
 using Xunit;
 
 namespace GeneralPlus.Core.Tests;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
-using GeneralPlus.Core.Hardware;
+using GeneralPlus.Core.External;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Mobile.Emulation;
 using Xunit;

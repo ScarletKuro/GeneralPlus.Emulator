@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Core.Audio;
+using GeneralPlus.Core.Peripherals.Sound;
 using System.Runtime.InteropServices;
 using NAudio.Wave;
 

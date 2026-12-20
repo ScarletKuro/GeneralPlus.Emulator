@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics.CodeAnalysis;
-using GeneralPlus.Core.Hardware;
-using GeneralPlus.Core.Audio;
-using GeneralPlus.Core.Video;
+using GeneralPlus.Core.Chips.Gpl951xx;
+using GeneralPlus.Core.Peripherals.Sound;
+using GeneralPlus.Core.Peripherals.Video;
 
 static partial class VideoTests
 {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Managed adaptation of Machine::load/save/save_session/restore_session/offline_seconds.
-using GeneralPlus.Core.Hardware;
+using GeneralPlus.Core.Chips.Gpl951xx;
 
 namespace GeneralPlus.Core.Storage;
 

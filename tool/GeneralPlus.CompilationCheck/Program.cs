@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.CompilationCheck;
 using GeneralPlus.Core.Cpu.Compilation;
-using GeneralPlus.Core.Hardware;
+using GeneralPlus.Core.Chips.Gpl951xx;
 
 // Checks generated code against the interpreter (docs/RECOMPILER.md):
 // the regression programs and random programs from hostile states, or one

@@ -2,7 +2,7 @@
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using GeneralPlus.Core.Hardware;
+using GeneralPlus.Core.Chips.Gpl951xx;
 using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Devices;

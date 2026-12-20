@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Core.Video;
+using GeneralPlus.Core.Peripherals.Video;
 using Xunit;
 
 namespace GeneralPlus.Core.Tests;

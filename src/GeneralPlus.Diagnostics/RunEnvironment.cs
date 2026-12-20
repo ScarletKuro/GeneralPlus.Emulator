@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Reflection;
 using System.Runtime.InteropServices;
-using GeneralPlus.Core.Hardware;
+using GeneralPlus.Core.Chips.Gpl951xx;
 using GeneralPlus.Devices;
 using GeneralPlus.Diagnostics.Traces;
 

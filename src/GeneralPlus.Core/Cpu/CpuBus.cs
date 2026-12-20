@@ -8,7 +8,7 @@ namespace GeneralPlus.Core.Cpu;
 /// directly: hardware registers, video windows and anything unmapped.
 /// </summary>
 /// <remarks>
-/// The machine's <see cref="Hardware.MemoryBus"/> derives from it; CPU tests
+/// The machine's <see cref="Chips.Gpl951xx.MemoryBus"/> derives from it; CPU tests
 /// supply plain word arrays or recording buses. An abstract class rather than
 /// an interface or delegates: under WebAssembly a virtual call is the cheapest
 /// of the three.

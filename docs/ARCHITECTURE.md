@@ -67,6 +67,24 @@ code take instead of fixed addresses. Shipped profiles and
 chip-specific documents live in one folder per family (`profiles/gpl951xx/`,
 `docs/gpl951xx/`); the CPU is documented once, in [CPU](CPU.md).
 
+Core's folders follow who owns the code, each its own namespace:
+
+| Folder | Holds |
+| --- | --- |
+| `Cpu/` | The µ'nSP 2.0 core and the compiler contract; knows no chip. |
+| `Machine/` | Chip-independent machine plumbing: the register map and its timing, register handlers, bus observers. |
+| `Peripherals/Video`, `Peripherals/Sound` | On-chip blocks that several GeneralPlus chips share (MAME uses one video device for GPL951xx and GPL162xx, and the SPG sound engine). |
+| `External/` | Parts a board attaches outside the chip: SPI NOR flash, the SH3001 motion sensor, I²C slaves, the I80 LCD controller. |
+| `Chips/Gpl951xx/` | One chip's integration: `Gpl951xx` and its partial files, its bus and register declarations, memory layout, boot, RTC and SPI flash controller. |
+| `Storage/` | Save container, session archive and persistent sessions. |
+
+A new chip family gets its own `Chips/<family>/` folder and reuses `Cpu`,
+`Machine`, `Peripherals` and `External`; chips never reference each other.
+Known coupling to undo when a second chip arrives: `VideoRenderer` reads
+graphics through the GPL951xx `MemoryBus` directly (a fast path), and hosts,
+Devices and Diagnostics use `Gpl951xx` itself rather than a chip-independent
+machine contract.
+
 Every interactive host (desktop, browser and Android) goes through
 `DeviceInputs`, which translates held buttons, directions and accessory gestures
 into GPIO levels and timed accessory signals; see [input configuration](INPUT_PROFILES.md).

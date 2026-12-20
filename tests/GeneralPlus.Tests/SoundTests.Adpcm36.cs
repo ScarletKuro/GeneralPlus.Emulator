@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Reflection;
-using GeneralPlus.Core.Audio;
+using GeneralPlus.Core.Peripherals.Sound;
 
 static partial class SoundTests
 {

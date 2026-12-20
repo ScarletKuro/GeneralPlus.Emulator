@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Core.Hardware;
+using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Peripherals.Sound;
 
 static partial class TimingTests
 {

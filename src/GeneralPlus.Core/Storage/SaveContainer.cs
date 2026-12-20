@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.IO.Compression;
 using System.Security.Cryptography;
-using GeneralPlus.Core.Hardware;
+using GeneralPlus.Core.Chips.Gpl951xx;
+using GeneralPlus.Core.External;
 
 namespace GeneralPlus.Core.Storage;
 

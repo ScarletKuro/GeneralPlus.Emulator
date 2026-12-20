@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Core.Hardware;
+using GeneralPlus.Core.External;
 using Xunit;
 
 namespace GeneralPlus.Core.Tests;
