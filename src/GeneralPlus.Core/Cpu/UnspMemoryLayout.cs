@@ -15,6 +15,13 @@ namespace GeneralPlus.Core.Cpu;
 /// RAM and boot ROM bounds are multiples of 0x400 words below 0x10000: the
 /// interpreter finds those reads with one bit per page, as cheaply as it did
 /// with fixed addresses.
+/// <para>
+/// The record describes chips laid out as RAM, hardware registers, a
+/// non-empty boot ROM and then the flash window, in that order; that is the
+/// GPL951xx's shape, not a property of every µ'nSP 2.0 chip. A chip without
+/// a boot ROM, or with registers above it, needs this contract and the loop
+/// analysis's data range (everything below the boot ROM) extended first.
+/// </para>
 /// </remarks>
 /// <param name="RamEnd">One past the last RAM word, which has no access side effects.</param>
 /// <param name="BootRomStart">First word of the boot ROM, read directly.</param>

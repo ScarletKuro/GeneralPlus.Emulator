@@ -37,11 +37,11 @@ namespace GeneralPlus.Core.Cpu;
 /// normally after every skip and rewrites it before the next edge.
 /// </para>
 /// <para>
-/// Latched data registers (GPIO ports whose pins drive nothing modelled)
-/// store a write in the data word and in the latch after it, and their reads
-/// return the latch in output bits and edge-stable pins elsewhere: a read
-/// varies at most in the bits the latch varies in. The key-change latch six
-/// words later reads the same port.
+/// Latched ports (I/O ports whose pins drive nothing modelled), laid out by
+/// the chip as <see cref="LatchedPort"/>s, store a write to the data register
+/// in the data word and in the latch, and reads of the data register or the
+/// port's key-change latch return the latch in output bits and edge-stable
+/// pins elsewhere: such a read varies at most in the bits the latch varies in.
 /// </para>
 /// <para>
 /// Only the base ALU forms, conditional jumps, calls, gotos, returns, pushes,
@@ -70,10 +70,10 @@ internal sealed partial class LoopValueFlow
     private readonly LoopAddressMap<bool> _firstAccessWrites;
     // Words from here up are hardware registers, not RAM.
     private readonly uint _ramEnd;
-    // The changed words with the bits each flips per iteration, latched data
-    // registers, and the changed words proven toggles.
+    // The changed words with the bits each flips per iteration, latched
+    // ports, and the changed words proven toggles.
     private readonly List<(uint Address, ushort ToggleMask)> _changed = new();
-    private readonly List<uint> _latched = new();
+    private readonly List<LatchedPort> _ports = new();
     private readonly List<uint> _toggled = new();
     // Changed words whose starting value an exclusive-or narrowed to the bits
     // they toggle: sound only if each ends as its own toggle.
@@ -91,23 +91,26 @@ internal sealed partial class LoopValueFlow
 
     /// <summary>Finds the iteration's first access to each address, for <see cref="WrittenBeforeRead"/>.</summary>
     /// <param name="accesses">The iteration's data accesses, in order.</param>
-    /// <param name="latchedData">Data registers whose accesses also access the latch after them.</param>
-    public void FindFirstAccesses(ReadOnlySpan<LoopAccess> accesses, ReadOnlySpan<uint> latchedData)
+    /// <param name="ports">Ports whose data register accesses also access their latch.</param>
+    public void FindFirstAccesses(ReadOnlySpan<LoopAccess> accesses, ReadOnlySpan<LatchedPort> ports)
     {
-        _latched.Clear();
-        _latched.AddRange(latchedData);
+        _ports.Clear();
+        _ports.AddRange(ports);
         _firstAccessWrites.Clear();
         foreach (LoopAccess access in accesses)
         {
             _firstAccessWrites.TryAdd(access.Address, access.Write);
-            if (IsLatchedData(access.Address))
+            if (TryFindPort(access.Address, out LatchedPort port))
             {
-                _firstAccessWrites.TryAdd(access.Address + 1, access.Write);
-            }
-            else if (IsKeyLatchOfLatchedData(access.Address))
-            {
-                // Reading the key latch reads the port as its data register does.
-                _firstAccessWrites.TryAdd(access.Address - 5, false);
+                if (access.Address == port.Data)
+                {
+                    _firstAccessWrites.TryAdd(port.Latch, access.Write);
+                }
+                else if (access.Address == port.KeyLatch)
+                {
+                    // Reading the key latch reads the port as its data register does.
+                    _firstAccessWrites.TryAdd(port.Latch, false);
+                }
             }
         }
     }
@@ -125,14 +128,14 @@ internal sealed partial class LoopValueFlow
     /// The changed words the iteration reads before writing, each with the
     /// bits it changed in (its start exclusive-or its end).
     /// </param>
-    /// <param name="latchedData">Data registers that store into the latch after them; see the remarks.</param>
+    /// <param name="ports">Ports whose data registers store into their latch; see the remarks.</param>
     /// <param name="operands">Reads the word after an instruction (its immediate), or null when they are not known.</param>
     public bool Proves(ReadOnlySpan<LoopInstruction> instructions, ReadOnlySpan<LoopAccess> accesses,
-        ReadOnlySpan<(uint Address, ushort ToggleMask)> changed, ReadOnlySpan<uint> latchedData,
+        ReadOnlySpan<(uint Address, ushort ToggleMask)> changed, ReadOnlySpan<LatchedPort> ports,
         Func<uint, ushort>? operands = null)
     {
         _operands = operands;
-        FindFirstAccesses(accesses, latchedData);
+        FindFirstAccesses(accesses, ports);
         Array.Clear(_registers);
         _memory.Clear();
         _changed.Clear();
@@ -176,7 +179,7 @@ internal sealed partial class LoopValueFlow
         {
             _memory.TryGetValue(address, out Flow flow);
             // A latched data word is never read back: reads return the latch.
-            if (!flow.IsClean && !WrittenBeforeRead(address) && !IsLatchedData(address)
+            if (!flow.IsClean && !WrittenBeforeRead(address) && !IsLatchedDataRegister(address)
                 && !(OwnChange(address, flow) && IsChanged(address)))
             {
                 return false;
@@ -492,34 +495,40 @@ internal sealed partial class LoopValueFlow
     /// </summary>
     private bool Store(uint address, Flow value)
     {
-        bool latched = IsLatchedData(address);
-        if (address >= _ramEnd && !value.IsClean && !latched && !IsLatchedData(address - 1))
+        bool inPort = TryFindPort(address, out LatchedPort port);
+        bool data = inPort && address == port.Data;
+        bool latch = inPort && address == port.Latch;
+        if (address >= _ramEnd && !value.IsClean && !data && !latch)
         {
             return false;
         }
         _memory.Set(address, value);
-        if (latched)
+        if (data)
         {
-            _memory.Set(address + 1, value);
+            _memory.Set(port.Latch, value);
         }
         return true;
     }
 
-    private bool IsLatchedData(uint address)
+    private bool IsLatchedDataRegister(uint address)
     {
-        return _latched.Contains(address);
+        return TryFindPort(address, out LatchedPort port) && address == port.Data;
     }
 
-    // The key-change latch six words after a latched data register samples
-    // the same port, output latch included.
-    private bool IsKeyLatchOfLatchedData(uint address)
+    // The latched port the address belongs to as its data register, latch or
+    // key-change latch.
+    private bool TryFindPort(uint address, out LatchedPort port)
     {
-        return address >= 6 && _latched.Contains(address - 6);
-    }
-
-    private static uint PortBase(uint address)
-    {
-        return address & ~7u;
+        foreach (LatchedPort candidate in _ports)
+        {
+            if (address == candidate.Data || address == candidate.Latch || address == candidate.KeyLatch)
+            {
+                port = candidate;
+                return true;
+            }
+        }
+        port = default;
+        return false;
     }
 
     private bool IsChanged(uint address)
@@ -564,9 +573,9 @@ internal sealed partial class LoopValueFlow
     /// </summary>
     private Flow Read(uint address)
     {
-        if (IsLatchedData(address) || IsKeyLatchOfLatchedData(address))
+        if (TryFindPort(address, out LatchedPort port) && address != port.Latch)
         {
-            Flow latch = Read(PortBase(address) + 1);
+            Flow latch = Read(port.Latch);
             return latch.IsClean ? Flow.Clean : Flow.VariesIn(latch.Mask);
         }
         if (_memory.TryGetValue(address, out Flow flow))

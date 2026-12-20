@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
 using System.Security.Cryptography;
-using GeneralPlus.Core.Chips.Gpl951xx;
+using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using Xunit;

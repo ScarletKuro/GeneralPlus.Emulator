@@ -2,7 +2,7 @@
 // Managed adaptation of src/renderer.cpp. Copyright David Haywood, Ryan Holtz.
 // BSD terms are retained in THIRD_PARTY_NOTICES.md at the repository root.
 using System.Runtime.CompilerServices;
-using GeneralPlus.Core.Chips.Gpl951xx;
+using GeneralPlus.Core.Chips.Gpl951;
 
 namespace GeneralPlus.Core.Peripherals.Video;
 

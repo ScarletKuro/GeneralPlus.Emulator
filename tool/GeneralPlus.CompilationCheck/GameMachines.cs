@@ -2,7 +2,7 @@
 using System.Reflection;
 using System.Text;
 using GeneralPlus.Core.Cpu.Compilation;
-using GeneralPlus.Core.Chips.Gpl951xx;
+using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;

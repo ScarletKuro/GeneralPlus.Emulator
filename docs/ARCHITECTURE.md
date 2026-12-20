@@ -63,7 +63,9 @@ GPL951xx: `Gpl951xx` with its bus and peripherals) and the boards that use the
 chip (profiles, whose `soc` names the family). The chip hands its CPU an
 `UnspMemoryLayout`: where RAM, the boot ROM, the flash window and the reset
 vector lie, which the interpreter, block decoder, loop analysis and compiled
-code take instead of fixed addresses. Shipped profiles and
+code take instead of fixed addresses. Loop fast-forward learns the chip's latched I/O ports
+(data register, output latch, key-change latch) as `LatchedPort`s from the chip;
+the CPU's loop analysis knows no port layout. Shipped profiles and
 chip-specific documents live in one folder per family (`profiles/gpl951xx/`,
 `docs/gpl951xx/`); the CPU is documented once, in [CPU](CPU.md).
 
@@ -75,7 +77,7 @@ Core's folders follow who owns the code, each its own namespace:
 | `Machine/` | Chip-independent machine plumbing: the register map and its timing, register handlers, bus observers. |
 | `Peripherals/Video`, `Peripherals/Sound` | On-chip blocks that several GeneralPlus chips share (MAME uses one video device for GPL951xx and GPL162xx, and the SPG sound engine). |
 | `External/` | Parts a board attaches outside the chip: SPI NOR flash, the SH3001 motion sensor, I²C slaves, the I80 LCD controller. |
-| `Chips/Gpl951xx/` | One chip's integration: `Gpl951xx` and its partial files, its bus and register declarations, memory layout, boot, RTC and SPI flash controller. |
+| `Chips/Gpl951/` | One chip's integration (named apart from its `Gpl951xx` class so the namespace and type never collide): `Gpl951xx` and its partial files, its bus and register declarations, memory layout, boot, RTC and SPI flash controller. |
 | `Storage/` | Save container, session archive and persistent sessions. |
 
 A new chip family gets its own `Chips/<family>/` folder and reuses `Cpu`,

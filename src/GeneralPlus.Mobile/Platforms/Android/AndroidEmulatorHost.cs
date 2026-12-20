@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using Android.Graphics;
 using Android.Media;
 using GeneralPlus.Compilation.IL;
-using GeneralPlus.Core.Chips.Gpl951xx;
+using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Interface;

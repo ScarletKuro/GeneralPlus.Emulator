@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
 using GeneralPlus.Core.Cpu.Compilation;
-using GeneralPlus.Core.Chips.Gpl951xx;
+using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Peripherals.Sound;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;

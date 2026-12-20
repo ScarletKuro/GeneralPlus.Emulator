@@ -3,8 +3,8 @@ using System.Security.Cryptography;
 using System.Text;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
-using BootMode = GeneralPlus.Core.Chips.Gpl951xx.BootMode;
-using GeneralPlus.Core.Chips.Gpl951xx;
+using BootMode = GeneralPlus.Core.Chips.Gpl951.BootMode;
+using GeneralPlus.Core.Chips.Gpl951;
 
 namespace GeneralPlus.Desktop;
 

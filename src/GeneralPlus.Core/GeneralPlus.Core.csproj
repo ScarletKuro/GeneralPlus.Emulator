@@ -19,6 +19,7 @@
 
   <ItemGroup Label="Internals visibility">
     <InternalsVisibleTo Include="GeneralPlus.Core.Tests" />
+    <InternalsVisibleTo Include="GeneralPlus.Compilation.Tests" />
   </ItemGroup>
 
 </Project>

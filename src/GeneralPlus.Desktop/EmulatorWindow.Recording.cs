@@ -2,8 +2,8 @@
 using GeneralPlus.Devices;
 using GeneralPlus.Diagnostics.Scenarios;
 using GeneralPlus.Diagnostics.Traces;
-using BootMode = GeneralPlus.Core.Chips.Gpl951xx.BootMode;
-using GeneralPlus.Core.Chips.Gpl951xx;
+using BootMode = GeneralPlus.Core.Chips.Gpl951.BootMode;
+using GeneralPlus.Core.Chips.Gpl951;
 
 namespace GeneralPlus.Desktop;
 

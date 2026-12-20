@@ -2,7 +2,7 @@
 using System.Globalization;
 using System.Text;
 using GeneralPlus.Core.Cpu;
-using GeneralPlus.Core.Chips.Gpl951xx;
+using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Diagnostics.Debugging;
 using GeneralPlus.Diagnostics.Disassembly;
 using GeneralPlus.Diagnostics.Traces;
