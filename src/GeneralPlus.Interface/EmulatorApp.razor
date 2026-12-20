@@ -1,4 +1,5 @@
 @* SPDX-License-Identifier: GPL-2.0-or-later *@
+@using System.Globalization
 @implements IAsyncDisposable
 
 <main class="emulator @(Client.Controls is null ? "is-idle" : "is-playing") controls-@_controlLayout @(FullscreenLayout ? "fullscreen-layout" : "") @(_fullscreenToolbarVisible ? "fullscreen-toolbar-visible" : "")"
@@ -149,7 +150,7 @@
         <div class="screen" @onpointerdown="HideFullscreenToolbar">
             <canvas id="@IEmulatorHost.ScreenElementId" width="320" height="240" aria-label="Game display"
                     data-touchscreen="@(Client.Controls?.TouchScreen is not null ? "" : null)"
-                    data-touch-aspect="@Client.ScreenAspect.ToString(System.Globalization.CultureInfo.InvariantCulture)"></canvas>
+                    data-touch-aspect="@Client.ScreenAspect.ToString(CultureInfo.InvariantCulture)"></canvas>
             @if (Client.Controls is null)
             {
                 <div class="empty-state">
@@ -164,7 +165,7 @@
                     <span class="privacy-note"><AppIcon Name="lock" />No uploads. Just play.</span>
                 </div>
             }
-            else if (Client.Paused && Client.Error is null)
+            else if (Client is { Paused: true, Error: null })
             {
                 <div class="pause-overlay">
                     <button class="resume-button" @onclick="TogglePaused"><AppIcon Name="play" /><span>Resume game</span></button>
@@ -173,9 +174,9 @@
             @if (_showFps && Client.Controls is not null)
             {
                 <div class="performance" title="@($"{Client.Stats.WorstFrameTime:F1} ms worst frame · {Client.Stats.WorstGap:F0} ms gap · GC {Client.Stats.Collections} · {Client.Stats.AllocatedKilobytes:F0} KB/s")">
-                    <span><strong>@Client.Stats.FramesPerSecond.ToString("F1")</strong> fps</span>
-                    <span>@Client.Stats.AverageFrameTime.ToString("F1") ms</span>
-                    <span>@Client.Speed.ToString("P0") speed</span>
+                    <span><strong>@Client.Stats.FramesPerSecond.ToString("F1", CultureInfo.InvariantCulture)</strong> fps</span>
+                    <span>@Client.Stats.AverageFrameTime.ToString("F1", CultureInfo.InvariantCulture) ms</span>
+                    <span>@Client.Speed.ToString("P0", CultureInfo.InvariantCulture) speed</span>
                 </div>
             }
         </div>
@@ -194,7 +195,7 @@
             }
             else
             {
-                <p class="status-message" role="status"><span class="status-dot @(_catalog is null ? "loading" : "")"></span>@(_message ?? Client.Status)</p>
+                <p class="status-message" role="status"><span class="status-dot @(_catalog is null ? "loading" : string.Empty)"></span>@(_message ?? Client.Status)</p>
             }
             <BuildVersion />
         </div>
@@ -214,7 +215,7 @@
                     };
                     <kbd>@directionKeys</kbd><span>@directionLabel ·</span>
                 }
-                <kbd>@keys@(currentControls.Finger is not null ? " V" : "")</kbd> Buttons
+                <kbd>@keys@(currentControls.Finger is not null ? " V" : string.Empty)</kbd> Buttons
                 @if (currentControls.Microphone is not null)
                 {
                     <span>·</span> <kbd>B</kbd><span>Microphone</span>
@@ -269,13 +270,13 @@
     private bool? _compiledCodeAvailable;
 
     [Inject]
-    private IEmulatorHost Host { get; set; } = default!;
+    private IEmulatorHost Host { get; set; } = null!;
 
     [Inject]
-    private EmulatorClient Client { get; set; } = default!;
+    private EmulatorClient Client { get; set; } = null!;
 
     [Inject]
-    private IJSRuntime JS { get; set; } = default!;
+    private IJSRuntime JS { get; set; } = null!;
 
     // File picker filters, where the host's picker can apply them; null leaves the attribute out.
     private string? RomFiles => Host.FiltersFilesByExtension ? ".bin,.rom" : null;
@@ -347,7 +348,7 @@
         {
             return;
         }
-        if (launch.Link is { } mode && Client.CanLink && Client.Controls?.Link is not null)
+        if (launch.Link is { } mode && Client is { CanLink: true, Controls.Link: not null })
         {
             try
             {
@@ -404,7 +405,7 @@
             _message = $"Opening {name}…";
             string settingKey = ProfileSettingKey(rom);
             string? selection = await LoadSettingAsync(settingKey);
-            if (selection is null || !_catalog.Profiles.Any(profile => profile.Id == selection))
+            if (selection is null || _catalog.Profiles.All(profile => profile.Id != selection))
             {
                 selection = "auto";
             }

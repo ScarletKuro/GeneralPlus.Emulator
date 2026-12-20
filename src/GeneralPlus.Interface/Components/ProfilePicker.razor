@@ -41,14 +41,33 @@
 </dialog>
 
 @code {
-    [Parameter] public IReadOnlyList<HandheldControls> Profiles { get; set; } = [];
-    [Parameter] public string Selection { get; set; } = "auto";
-    [Parameter] public EventCallback<string> SelectionChanged { get; set; }
-    [Parameter] public string CurrentSelection { get; set; } = "auto";
-    [Parameter] public string? AutomaticName { get; set; }
-    [Parameter] public bool AutomaticMatched { get; set; }
-    [Parameter] public bool RestartsDevice { get; set; }
-    [Parameter] public bool Busy { get; set; }
-    [Parameter] public string? Error { get; set; }
-    [Parameter] public EventCallback Apply { get; set; }
+    [Parameter]
+    public IReadOnlyList<HandheldControls> Profiles { get; set; } = [];
+
+    [Parameter]
+    public string Selection { get; set; } = "auto";
+
+    [Parameter]
+    public EventCallback<string> SelectionChanged { get; set; }
+
+    [Parameter]
+    public string CurrentSelection { get; set; } = "auto";
+
+    [Parameter]
+    public string? AutomaticName { get; set; }
+
+    [Parameter]
+    public bool AutomaticMatched { get; set; }
+
+    [Parameter]
+    public bool RestartsDevice { get; set; }
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public EventCallback Apply { get; set; }
 }

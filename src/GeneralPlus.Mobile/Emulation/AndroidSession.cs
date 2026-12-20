@@ -18,15 +18,6 @@ internal sealed class AndroidSession
 {
     private readonly string _savePath;
 
-    private AndroidSession(string savePath, PersistentSession session, HandheldControls controls, byte[] rom)
-    {
-        _savePath = savePath;
-        Session = session;
-        Controls = controls;
-        Rom = rom;
-        Restore();
-    }
-
     public PersistentSession Session { get; }
 
     public Gpl951xx Machine => Session.Machine;
@@ -42,6 +33,15 @@ internal sealed class AndroidSession
     public ulong AdvancedSeconds { get; private set; }
 
     public double LastSaveMilliseconds { get; private set; }
+
+    private AndroidSession(string savePath, PersistentSession session, HandheldControls controls, byte[] rom)
+    {
+        _savePath = savePath;
+        Session = session;
+        Controls = controls;
+        Rom = rom;
+        Restore();
+    }
 
     /// <summary>Opens a game, continuing its stored save or <paramref name="importedSave"/>, which then replaces it.</summary>
     public static AndroidSession Open(string saveDirectory, byte[] rom, DeviceProfileCatalog catalog, string profile, byte[]? importedSave = null)

@@ -2,14 +2,13 @@
 using System.Diagnostics;
 using System.Numerics;
 using GeneralPlus.Devices;
-using Microsoft.Maui.Devices.Sensors;
 
 namespace GeneralPlus.Mobile;
 
 /// <summary>Phone gyroscope and accelerometer readings, independent of WebView sensor support.</summary>
 internal sealed class NativeDeviceMotion(Action<int> send)
 {
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private Timer? _timer;
     private Vector3? _gravity;
     private double _rotation;

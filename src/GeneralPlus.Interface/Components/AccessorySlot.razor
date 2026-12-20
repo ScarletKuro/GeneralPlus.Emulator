@@ -1,5 +1,4 @@
 @* SPDX-License-Identifier: GPL-2.0-or-later *@
-@using GeneralPlus.Devices.Profiles
 
 @* An accessory slot with more than two identities, such as a jewel set into the device:
    the slot shows what is set, and its panel offers every accessory as a tile. *@
@@ -47,9 +46,14 @@
 </details>
 
 @code {
-    [Parameter, EditorRequired] public SelectorProfile Selector { get; set; } = null!;
-    [Parameter] public int Selected { get; set; }
-    [Parameter] public EventCallback<int> Select { get; set; }
+    [Parameter, EditorRequired]
+    public SelectorProfile Selector { get; set; } = null!;
+
+    [Parameter]
+    public int Selected { get; set; }
+
+    [Parameter]
+    public EventCallback<int> Select { get; set; }
 
     private SelectorChoice Current => Selector.Choices[Selected];
 
@@ -61,7 +65,7 @@
     // Accessories without a colour of their own use the interface's accent.
     private static string GemStyle(SelectorChoice choice)
     {
-        return choice.Color is { } color ? $"--gem: {color}" : "";
+        return choice.Color is { } color ? $"--gem: {color}" : string.Empty;
     }
 
     private Task Choose(int index)

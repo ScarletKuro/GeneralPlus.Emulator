@@ -35,9 +35,11 @@
 </details>
 
 @code {
-    [Parameter, EditorRequired] public EmulatorClient Client { get; set; } = null!;
     private bool _busy;
     private string? _error;
+
+    [Parameter, EditorRequired]
+    public EmulatorClient Client { get; set; } = null!;
 
     private async Task RunAsync(LinkMode mode)
     {

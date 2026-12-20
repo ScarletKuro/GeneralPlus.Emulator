@@ -1,5 +1,4 @@
 @* SPDX-License-Identifier: GPL-2.0-or-later *@
-@using GeneralPlus.Devices
 
 <details class="options-menu card-menu">
     <summary class="action icon-action @(Client.Cards.InsertedHash is null ? "" : "has-card")"
@@ -45,11 +44,17 @@
 </details>
 
 @code {
-    [Parameter, EditorRequired] public EmulatorClient Client { get; set; } = null!;
-    [Parameter] public string Name { get; set; } = "Expansion card";
-    [Parameter] public string? Accept { get; set; }
     private bool _busy;
     private string? _error;
+
+    [Parameter, EditorRequired]
+    public EmulatorClient Client { get; set; } = null!;
+
+    [Parameter]
+    public string Name { get; set; } = "Expansion card";
+
+    [Parameter]
+    public string? Accept { get; set; }
 
     private async Task ImportAsync(InputFileChangeEventArgs change)
     {
@@ -63,7 +68,7 @@
 
     private Task SelectAsync(ChangeEventArgs change)
     {
-        string hash = change.Value?.ToString() ?? "";
+        string hash = change.Value?.ToString() ?? string.Empty;
         return hash.Length == 0 ? Task.CompletedTask
             : RunAsync(() => Client.CardAsync(new CardCommand(CardOperation.Insert, Hash: hash)));
     }

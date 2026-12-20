@@ -1,5 +1,4 @@
 @* SPDX-License-Identifier: GPL-2.0-or-later *@
-@using GeneralPlus.Devices
 
 @* A board with a control beside its buttons (directions, an accessory slot or the movement
    controls) lays it out on the left and the buttons as a grid on the right; only boards with
@@ -148,13 +147,19 @@
     [Parameter, EditorRequired]
     public HandheldControls Controls { get; set; } = null!;
 
+    [Parameter]
+    public int SelectedAccessory { get; set; }
+
+    [Parameter]
+    public EventCallback<int> SelectAccessory { get; set; }
+
+    [Parameter]
+    public DeviceMotionStatus MotionStatus { get; set; }
+
+    [Parameter]
+    public EventCallback ToggleDeviceMotion { get; set; }
+
     // An accessory slot with more than two identities, or the movement controls, sit beside the buttons.
     private bool HasSideControl => Controls.Selector is { Encoder: null } selector && selector.Choices.Length != 2
-        || Controls.MotionContact is not null;
-
-    [Parameter] public int SelectedAccessory { get; set; }
-    [Parameter] public EventCallback<int> SelectAccessory { get; set; }
-
-    [Parameter] public DeviceMotionStatus MotionStatus { get; set; }
-    [Parameter] public EventCallback ToggleDeviceMotion { get; set; }
+                                   || Controls.MotionContact is not null;
 }

@@ -569,16 +569,16 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             .SetAudioAttributes(new AudioAttributes.Builder()
                 .SetUsage(AudioUsageKind.Game)!
                 .SetContentType(AudioContentType.Music)!
-                .Build()!)!
+                .Build()!)
             .SetAudioFormat(new AudioFormat.Builder()
                 .SetEncoding(AudioEncoding.Pcm16bit)!
                 .SetSampleRate(Gpl951xx.SampleRate)!
-                .SetChannelMask(ChannelOut.Stereo)!
-                .Build()!)!
+                .SetChannelMask(ChannelOut.Stereo)
+                .Build()!)
             // Room for a few frames: a frame that runs late must not silence the sound.
-            .SetBufferSizeInBytes(minimum * 4)!
-            .SetTransferMode(AudioTrackMode.Stream)!
-            .Build()!;
+            .SetBufferSizeInBytes(minimum * 4)
+            .SetTransferMode(AudioTrackMode.Stream)
+            .Build();
     }
 
     private static IEnumerable<(string Name, string Json)> LoadProfiles()

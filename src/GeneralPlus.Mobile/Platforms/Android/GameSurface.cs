@@ -18,7 +18,7 @@ internal sealed class GameSurface
     // The interface's background, painted around the game screen.
     private static readonly Color Background = Color.ParseColor("#10131A");
     private readonly Paint _paint = new() { FilterBitmap = false };
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private SurfaceView? _view;
     private ScreenBounds _bounds;
 

@@ -2,6 +2,4 @@
 namespace GeneralPlus.Mobile;
 
 /// <summary>The native surface the emulator draws the game on, behind the interface.</summary>
-public sealed class GameView : View
-{
-}
+public sealed class GameView : View;

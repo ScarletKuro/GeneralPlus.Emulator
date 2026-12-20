@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.JSInterop;
 
 namespace GeneralPlus.Interface;
@@ -9,6 +10,12 @@ public sealed class InterfaceCallbacks
     private readonly EmulatorClient _client;
 
     /// <summary>Callbacks forwarding to <paramref name="client"/>.</summary>
+    [DynamicDependency(nameof(Key))]
+    [DynamicDependency(nameof(Input))]
+    [DynamicDependency(nameof(Touch))]
+    [DynamicDependency(nameof(Rotary))]
+    [DynamicDependency(nameof(ScreenMoved))]
+    [DynamicDependency(nameof(FullscreenChanged))]
     public InterfaceCallbacks(EmulatorClient client)
     {
         _client = client;

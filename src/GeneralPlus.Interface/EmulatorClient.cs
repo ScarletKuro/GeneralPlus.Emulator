@@ -13,14 +13,8 @@ public sealed class EmulatorClient : IEmulatorEvents
 {
     private const int InputCount = 10;
     private readonly IEmulatorHost _host;
-    private readonly int[] _inputSources = new int[InputCount];
     private DeviceProfileCatalog? _catalog;
-
-    /// <summary>A client sending commands to <paramref name="host"/>.</summary>
-    public EmulatorClient(IEmulatorHost host)
-    {
-        _host = host;
-    }
+    private readonly int[] _inputSources = new int[InputCount];
 
     /// <summary>Raised when state shown in the interface changes, possibly on another thread.</summary>
     public event Action? Changed;
@@ -30,18 +24,6 @@ public sealed class EmulatorClient : IEmulatorEvents
 
     /// <summary>Selected accessory or physical switch position.</summary>
     public int SelectedAccessory { get; private set; }
-
-    /// <summary>Choose a device's persistent switch position.</summary>
-    public void SelectAccessory(int index)
-    {
-        if (Controls?.Selector is not { } selector || index < 0 || index >= selector.Choices.Length)
-        {
-            return;
-        }
-        _host.SelectAccessory(index);
-        SelectedAccessory = index;
-        Changed?.Invoke();
-    }
 
     /// <summary>The selected profile ID, or auto for fingerprint detection.</summary>
     public string ProfileSelection { get; private set; } = "auto";
@@ -55,51 +37,14 @@ public sealed class EmulatorClient : IEmulatorEvents
     /// <summary>Locally imported cards and the inserted image, for devices with a slot.</summary>
     public CardSlotState Cards { get; private set; } = new([], null, null);
 
-    /// <summary>Import, insert or eject a card, then refresh the library shown in the UI.</summary>
-    public async Task CardAsync(CardCommand command)
-    {
-        if (Controls?.CardSlot is null)
-        {
-            throw new EmulatorHostException("This device has no card slot.");
-        }
-        HandheldControls controls = Controls;
-        CardSlotState result = await _host.CardAsync(command);
-        if (ReferenceEquals(Controls, controls))
-        {
-            Cards = result;
-        }
-        Changed?.Invoke();
-    }
-
     /// <summary>Whether this host can link devices, for profiles that have a link.</summary>
     public bool CanLink => _host.CanLink;
 
     /// <summary>The device link's current state.</summary>
     public LinkStatus Link { get; private set; } = LinkStatus.Off;
 
-    /// <summary>Host a link, join one or disconnect.</summary>
-    public async Task LinkAsync(LinkMode mode)
-    {
-        if (Controls?.Link is null)
-        {
-            throw new EmulatorHostException("This device cannot link.");
-        }
-        Link = await _host.LinkAsync(mode);
-        Changed?.Invoke();
-    }
-
     /// <summary>Whether physical movement readings are available and enabled.</summary>
     public DeviceMotionStatus DeviceMotion { get; private set; }
-
-    /// <summary>Switch between physical movement and the always available manual control.</summary>
-    public async Task ToggleDeviceMotionAsync()
-    {
-        if (Controls?.MotionContact is not null)
-        {
-            DeviceMotion = await _host.SetDeviceMotionEnabledAsync(DeviceMotion != DeviceMotionStatus.Enabled, true);
-            Changed?.Invoke();
-        }
-    }
 
     /// <summary>Whether emulation is paused.</summary>
     public bool Paused { get; private set; }
@@ -124,6 +69,61 @@ public sealed class EmulatorClient : IEmulatorEvents
 
     /// <summary>The host's last status line.</summary>
     public string? Status { get; private set; }
+
+    /// <summary>A client sending commands to <paramref name="host"/>.</summary>
+    public EmulatorClient(IEmulatorHost host)
+    {
+        _host = host;
+    }
+
+    /// <summary>Choose a device's persistent switch position.</summary>
+    public void SelectAccessory(int index)
+    {
+        if (Controls?.Selector is not { } selector || index < 0 || index >= selector.Choices.Length)
+        {
+            return;
+        }
+        _host.SelectAccessory(index);
+        SelectedAccessory = index;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Import, insert or eject a card, then refresh the library shown in the UI.</summary>
+    public async Task CardAsync(CardCommand command)
+    {
+        if (Controls?.CardSlot is null)
+        {
+            throw new EmulatorHostException("This device has no card slot.");
+        }
+        HandheldControls controls = Controls;
+        CardSlotState result = await _host.CardAsync(command);
+        if (ReferenceEquals(Controls, controls))
+        {
+            Cards = result;
+        }
+        Changed?.Invoke();
+    }
+
+    /// <summary>Host a link, join one or disconnect.</summary>
+    public async Task LinkAsync(LinkMode mode)
+    {
+        if (Controls?.Link is null)
+        {
+            throw new EmulatorHostException("This device cannot link.");
+        }
+        Link = await _host.LinkAsync(mode);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Switch between physical movement and the always available manual control.</summary>
+    public async Task ToggleDeviceMotionAsync()
+    {
+        if (Controls?.MotionContact is not null)
+        {
+            DeviceMotion = await _host.SetDeviceMotionEnabledAsync(DeviceMotion != DeviceMotionStatus.Enabled, true);
+            Changed?.Invoke();
+        }
+    }
 
     /// <summary>Opens a game; its controls come from <paramref name="catalog"/>, as the host resolves them.</summary>
     public async Task OpenAsync(byte[] rom, DeviceProfileCatalog catalog, string profile = "auto")
@@ -204,10 +204,7 @@ public sealed class EmulatorClient : IEmulatorEvents
     }
 
     /// <summary>Saves the open game now.</summary>
-    public void Save()
-    {
-        _host.Save();
-    }
+    public void Save() => _host.Save();
 
     /// <summary>
     /// Continue the open game from a save container, such as one exported
@@ -228,10 +225,7 @@ public sealed class EmulatorClient : IEmulatorEvents
     }
 
     /// <summary>Save and hand over the save container, in the desktop's .sav format.</summary>
-    public Task ExportSaveAsync()
-    {
-        return _host.ExportSaveAsync();
-    }
+    public Task ExportSaveAsync() => _host.ExportSaveAsync();
 
     /// <summary>Restarts the open device without restoring its running checkpoint.</summary>
     public async Task ColdBootAsync()
