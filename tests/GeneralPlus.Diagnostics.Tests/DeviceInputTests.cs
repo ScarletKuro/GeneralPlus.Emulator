@@ -13,8 +13,8 @@ public sealed class DeviceInputTests
     [Fact]
     public void AnUpDownRockerWiresOnlyItsAxis()
     {
-        HandheldControls controls = TestMachine.Controls("d-ark-terriermon");
-        var machine = TestMachine.Create("d-ark-terriermon");
+        HandheldControls controls = TestMachine.Controls("scsa-d-ark");
+        var machine = TestMachine.Create("scsa-d-ark");
         var inputs = new DeviceInputs(machine, controls);
 
         Assert.True(controls.VerticalOnly);

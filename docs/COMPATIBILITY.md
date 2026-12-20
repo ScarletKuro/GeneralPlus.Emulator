@@ -33,7 +33,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Fuwatcho Uncho (lavender) | `fuwatcho-uncho` | ✅ | ✅ | ✅ |
 | 218-in-1 handheld (pink) | `multi-game-218` | ✅ | ✅ | ✅ |
 | Tamagotchi Smart (two Japanese dumps; English translation 1.4) | `tamagotchi-smart` | ⚠️ linking missing | ⚠️ linking missing | ✅ |
-| SCSA D-Ark ver. Li Jianliang (Terriermon) | `d-ark-terriermon` | ⚠️ card slash missing | ⚠️ card slash missing | ⚠️ card slash missing |
+| SCSA D-Ark | `scsa-d-ark` | ⚠️ card slash missing | ⚠️ card slash missing | ⚠️ card slash missing |
 
 ¹ Browser/Android have a **Touch** button and directional controls for Punirunes. Hold Touch while using the direction pad/joystick; with a keyboard, hold **V** and use the arrows. They do not have the desktop's dedicated finger pad.
 
@@ -50,9 +50,9 @@ All keys below are the defaults. You can also click the on-screen buttons. See [
 
 Sword, stick and motion controls currently require the desktop application. Simulated microphone input, the rotating handle and flush lever are also available in the browser and Android. Finger contact is available there through **Touch + directions**.
 
-## SCSA D-Ark ver. Li Jianliang (Terriermon)
+## SCSA D-Ark
 
-The `spi_terriermon.bin` dump is the SCSA D-Ark character device. Its home screen, music player, voice function and menus match [Bandai's manual](https://toy.bandai.co.jp/manuals/files/2598151.pdf?ver=sf7ihx), pages 11–18.
+See [Bandai's manual](https://toy.bandai.co.jp/manuals/files/2598151.pdf?ver=sf7ihx), pages 11–18, for the home screen, music player, voice function and menus.
 
 Wait at least one emulated second after a fresh cold boot, then hold **Z for one second** to power on. The first initialization writes a battery-backed startup marker and sleeps; pressing Home after that sleep restarts it with the marker intact. Allow the egg/hatching introduction to finish.
 
@@ -66,7 +66,7 @@ The manual's diagrams (pages 2–3) show the layout: A is the small button on th
 | D | Rocker up: Previous | ↑ | Menu / Previous | C6 |
 | E | Rocker down: Next | ↓ | Menu / Next | C5 |
 
-The firmware sampler at `0x02ec4e` reads C4–C8 into bits 0–4 of RAM `0x147b`; B2 supplies a separate sixth input and is not a face button. Replays confirm both selection directions, music, voice, confirm, back and Home. `scenarios/d-ark-terriermon-controls.json` reproduces startup and checks each button's sampled mask. Card slashing remains unsupported; some graphics have visible rendering artifacts. Android shares the controls but has not been tested on a device with this ROM.
+The firmware sampler at `0x02ec4e` reads C4–C8 into bits 0–4 of RAM `0x147b`; B2 supplies a separate sixth input and is not a face button. Replays confirm both selection directions, music, voice, confirm, back and Home. `scenarios/scsa-d-ark-controls.json` reproduces startup and checks each button's sampled mask. Card slashing remains unsupported; some graphics have visible rendering artifacts. Android shares the controls but has not been tested on a device with this ROM.
 
 ## Pixel Stars Dreamhouse
 

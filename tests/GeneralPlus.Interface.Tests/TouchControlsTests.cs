@@ -14,7 +14,7 @@ public sealed class TouchControlsTests
     public void AnUpDownRockerShowsItsLabelledEndsInsteadOfAJoystick()
     {
         using var context = new BunitContext();
-        HandheldControls controls = Profiles.Catalog().Resolve([], "d-ark-terriermon");
+        HandheldControls controls = Profiles.Catalog().Resolve([], "scsa-d-ark");
         var view = context.Render<TouchControls>(parameters => parameters.Add(component => component.Controls, controls));
 
         Assert.Empty(view.FindAll("[data-joystick], .direction-pad"));

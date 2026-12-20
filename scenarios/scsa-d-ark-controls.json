@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "name": "d-ark-terriermon-controls",
-  "profile": "d-ark-terriermon",
+  "name": "scsa-d-ark-controls",
+  "profile": "scsa-d-ark",
   "frames": 1005,
   "events": [
     { "frame": 60, "action": "button.A", "value": 1 },

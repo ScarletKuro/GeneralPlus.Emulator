@@ -1,7 +1,11 @@
 {
-  "id": "d-ark-terriermon",
-  "name": "SCSA D-Ark ver. Li Jianliang (Terriermon)",
-  "romSha1": ["8D4A947CF60463E9896F941D7647359A7EAC1C1E"],
+  "id": "scsa-d-ark",
+  "name": "SCSA D-Ark",
+  "romSha1": [
+    "8D4A947CF60463E9896F941D7647359A7EAC1C1E",
+    "3135FAF7449DF5AE48B8511525ECE37F6D013B15",
+    "F85C2E2068AE3D8F7229B7E689D4A4CB089BECFD"
+  ],
   "buttons": {
     "A": [{ "type": "powerKey" }, { "port": "C", "bit": 4, "activeLow": true }],
     "B": [{ "port": "C", "bit": 8, "activeLow": true }],

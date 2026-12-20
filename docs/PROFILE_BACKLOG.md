@@ -58,7 +58,7 @@ These entries have specific missing or experimental controls. Platform limitatio
 | `sumikko-catch` | `smkcatch` | Desktop stick identity/movement remains experimental; other frontends lack it. |
 | `mocchifuwa-pet` | `segapet3` | New partial profile: three face inputs; ear controls missing. Boot/setup checked, gameplay remains unverified. |
 | `tamagotchi-smart` | `tamasmrt`, `tamasmrta` | Device linking is missing. Touch, Home, simulated microphone, movement and removable TamaSma Cards are available. |
-| `d-ark-terriermon` | `teriermn` | Identified as SCSA D-Ark ver. Li Jianliang. Boot and all five physical buttons verified against firmware, replays and the official manual; card slashing is missing. |
+| `scsa-d-ark` | `teriermn` | SCSA D-Ark. Boot and controls verified against firmware, replays and the official manual; card slashing is missing. |
 
 ## Local firmware checks
 
