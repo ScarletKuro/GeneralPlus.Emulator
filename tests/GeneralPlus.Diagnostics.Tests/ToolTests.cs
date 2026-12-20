@@ -21,6 +21,17 @@ public sealed class ToolTests
     }
 
     [Fact]
+    public void ReplayRejectsWatchesOutsideRamBeforeWritingOutput()
+    {
+        using var directory = new TemporaryDirectory();
+        string output = directory.File("output");
+        var result = ToolProcess.Run("GeneralPlus.Replay", ["--rom", Game(directory), "--watch", "7000", "--output", output]);
+        Assert.NotEqual(0, result.ExitCode);
+        Assert.Contains("plain RAM", result.Error);
+        Assert.False(Directory.Exists(output));
+    }
+
+    [Fact]
     public void ReplayRepeatsChecksStateAndWritesMachineReadableResults()
     {
         using var directory = new TemporaryDirectory();
@@ -28,7 +39,7 @@ public sealed class ToolTests
         string script = directory.File("play.txt");
         File.WriteAllText(script, "2 B\n2 -\n");
         string output = directory.File("output");
-        var result = ToolProcess.Run("GeneralPlus.Replay", ["--rom", game, "--script", script, "--output", output, "--repeat", "2"]);
+        var result = ToolProcess.Run("GeneralPlus.Replay", ["--rom", game, "--script", script, "--output", output, "--repeat", "2", "--watch", "6fff"]);
         Assert.True(result.ExitCode == 0, result.Error);
         using JsonDocument report = JsonDocument.Parse(File.ReadAllText(Path.Combine(output, "report.json")));
         Assert.True(report.RootElement.GetProperty("passed").GetBoolean());

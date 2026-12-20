@@ -178,7 +178,6 @@ internal sealed class ReplayOptions
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(address => uint.Parse(address.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? address[2..] : address,
                 NumberStyles.HexNumber, CultureInfo.InvariantCulture))
-            .Select(address => address < 0x7000 ? address : throw new ArgumentException("Watches must be plain RAM below word address 0x7000."))
             .ToArray();
     }
 }

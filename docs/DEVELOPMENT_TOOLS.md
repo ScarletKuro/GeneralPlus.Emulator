@@ -93,8 +93,8 @@ Recordings populate them; handwritten scenarios may omit them. An explicitly sup
 Assertions support `ram`, `pc`, `sleeping`, `resumed`, `rtcTicks`, `nonblack`, `video`,
 `machine`, `audio` and `flash`. Operators are `eq`/`ne`, plus `ge`/`le` for numeric
 observations. `expected` is a string; numeric values and RAM `address` accept `0x`
-hexadecimal or decimal. RAM assertions and `--watch` only inspect plain RAM below
-word address `0x7000`. An assertion failure exits 2 and writes diagnostics.
+hexadecimal or decimal. RAM assertions and `--watch` only inspect the selected chip’s plain RAM
+(below word address `0x7000` on GPL951xx). An assertion failure exits 2 and writes diagnostics.
 
 Legacy `FRAMES INPUTS` scripts and desktop `frame,button,down` CSV files are imported
 through the same parser. Use JSON for device actions beyond button/direction holds.

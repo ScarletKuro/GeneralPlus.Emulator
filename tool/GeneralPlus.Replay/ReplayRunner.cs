@@ -27,6 +27,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
 
     public ReplayResult Run()
     {
+        DiagnosticSession first = OpenSession();
         string? output = options.Output;
         if (output is not null)
         {
@@ -46,19 +47,29 @@ internal sealed class ReplayRunner(ReplayOptions options)
         {
             throw new ArgumentException("Output must be separate from the baseline directory.");
         }
-        ReplayResult best = RunOnce(0, archive);
+        ReplayResult best = RunOnce(first, 0, archive);
         for (int run = 1; run < options.Repeat; run++)
         {
-            ReplayResult result = RunOnce(run, archive);
+            ReplayResult result = RunOnce(OpenSession(), run, archive);
             best = best with { Frames = Fastest(best.Frames, result.Frames) };
         }
         return best with { Seconds = HostTimes(best.Seconds, best.Frames) };
     }
 
-    private ReplayResult RunOnce(int run, string? archive)
+    private DiagnosticSession OpenSession()
+    {
+        var loaded = new DiagnosticSession(options.Rom, options.Boot, options.Save, options.Profile, options.Profiles);
+        uint ramEnd = loaded.Session.Machine.Cpu.Layout.RamEnd;
+        if (options.Watches.Any(address => address >= ramEnd))
+        {
+            throw new ArgumentException($"Watches must be plain RAM below word address 0x{ramEnd:x}.");
+        }
+        return loaded;
+    }
+
+    private ReplayResult RunOnce(DiagnosticSession loaded, int run, string? archive)
     {
         string? output = options.Output;
-        var loaded = new DiagnosticSession(options.Rom, options.Boot, options.Save, options.Profile, options.Profiles);
         PersistentSession session = loaded.Session;
         Gpl951xx machine = session.Machine;
         HandheldControls controls = loaded.Controls;

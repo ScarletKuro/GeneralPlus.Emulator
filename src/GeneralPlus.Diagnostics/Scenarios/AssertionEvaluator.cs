@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Globalization;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Cpu;
 using GeneralPlus.Diagnostics.Traces;
 
 namespace GeneralPlus.Diagnostics.Scenarios;
@@ -22,7 +23,7 @@ public static class AssertionEvaluator
     {
         string actual = check.Kind switch
         {
-            "ram" => machine.Bus.Memory[ParseRamAddress(check.Address)].ToString(CultureInfo.InvariantCulture),
+            "ram" => machine.Bus.Memory[ParseRamAddress(check.Address, machine.Cpu.Layout)].ToString(CultureInfo.InvariantCulture),
             "pc" => machine.Cpu.ProgramCounter.ToString(CultureInfo.InvariantCulture),
             "sleeping" => machine.Sleeping.ToString().ToLowerInvariant(),
             "resumed" => resumed.ToString().ToLowerInvariant(),
@@ -48,18 +49,18 @@ public static class AssertionEvaluator
         return passed ? null : $"Frame {check.Frame}: {check.Kind} {check.Address} expected {check.Operator} {check.Expected}, actual {actual}.";
     }
 
-    /// <summary>Parses a plain RAM word address below 0x7000; <c>0x</c> marks hexadecimal.</summary>
+    /// <summary>Parses a plain RAM word address in the supplied layout; <c>0x</c> marks hexadecimal.</summary>
     /// <exception cref="FormatException">The address is missing, malformed or outside plain RAM.</exception>
-    public static uint ParseRamAddress(string? text)
+    public static uint ParseRamAddress(string? text, UnspMemoryLayout layout)
     {
         if (text is null)
         {
             throw new FormatException("RAM assertions need an address (0x prefix for hexadecimal).");
         }
         ulong address = ParseNumber(text);
-        if (address >= 0x7000)
+        if (address >= layout.RamEnd)
         {
-            throw new FormatException("RAM assertions require plain RAM below word address 0x7000.");
+            throw new FormatException($"RAM assertions require plain RAM below word address 0x{layout.RamEnd:x}.");
         }
         return (uint)address;
     }

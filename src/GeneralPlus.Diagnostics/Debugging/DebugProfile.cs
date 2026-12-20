@@ -7,6 +7,6 @@ namespace GeneralPlus.Diagnostics.Debugging;
 /// <param name="Instructions">Instructions the CPU executed; stepping runs each literally, without loop fast-forward.</param>
 /// <param name="Regions">The busiest 64-word code regions by instructions executed, busiest first.</param>
 /// <param name="Addresses">The most executed instruction addresses, busiest first.</param>
-/// <param name="Registers">The most accessed hardware registers (0x7000-0x7fff), busiest first.</param>
+/// <param name="Registers">The most accessed hardware registers, busiest first.</param>
 public sealed record DebugProfile(DebugStop Stop, ulong Frames, long Instructions, DebugCount[] Regions,
     DebugCount[] Addresses, DebugAccessCount[] Registers);

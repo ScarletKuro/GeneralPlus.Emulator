@@ -137,5 +137,5 @@ not alter emulation.
 0 success; 1 invalid arguments, input or I/O failure; 2 assertion, baseline,
 determinism or trace mismatch; 3 slower than `--max-host-ms`; 4 the game cannot run
 in the requested mode (for example an image without an SPI boot header in
-independent mode, or hardware the emulator does not implement). Watches accept plain RAM below word address `0x7000`. Supplied
+independent mode, or hardware the emulator does not implement). Watches accept plain RAM for the selected chip (below word address `0x7000` on GPL951xx). Supplied
 initial saves must exist; rejected checkpoints fail instead of silently cold booting.

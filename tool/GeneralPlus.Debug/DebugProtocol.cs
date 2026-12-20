@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Globalization;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.External;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
@@ -67,7 +68,8 @@ internal sealed class DebugProtocol(PersistentSession session, HandheldControls 
                 return _text.Memory(Address(), Debugger.ReadMemory(Address(), request.Count));
             case "peripherals":
                 SpiFlashState flash = machine.Bus.Flash.CaptureState();
-                return _text.Memory(0x7000, Debugger.ReadMemory(0x7000, 0x1000), skipZeroRows: true) + "\n"
+                const int count = (int)(RegisterMap.Last - RegisterMap.First + 1);
+                return _text.Memory(RegisterMap.First, Debugger.ReadMemory(RegisterMap.First, count), skipZeroRows: true) + "\n"
                     + string.Create(CultureInfo.InvariantCulture,
                         $"flash command {flash.Command:x2} position {flash.Position} address {DebugText.Address(flash.Address)} status {flash.Status:x2} configuration {flash.Configuration:x2} write {(flash.WriteEnabled ? "enabled" : "disabled")}{(flash.Dirty ? " dirty" : "")}\n")
                     + string.Create(CultureInfo.InvariantCulture, $"rtc {machine.Rtc.Ticks}");

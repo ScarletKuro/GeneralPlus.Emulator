@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices;
 using GeneralPlus.Diagnostics.Disassembly;
 using GeneralPlus.Diagnostics.Scenarios;
@@ -160,7 +161,7 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
             beforeInstruction: pc => instructions[pc] = instructions.GetValueOrDefault(pc) + 1,
             onAccess: (address, _, write) =>
             {
-                if (address - 0x7000 < 0x1000)
+                if (address is >= RegisterMap.First and <= RegisterMap.Last)
                 {
                     registers[(address, write)] = registers.GetValueOrDefault((address, write)) + 1;
                 }

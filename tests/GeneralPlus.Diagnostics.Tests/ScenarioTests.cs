@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Cpu;
 using GeneralPlus.Devices;
 using GeneralPlus.Diagnostics.Scenarios;
 using GeneralPlus.Diagnostics.Traces;
@@ -8,6 +9,14 @@ namespace GeneralPlus.Diagnostics.Tests;
 
 public sealed class ScenarioTests
 {
+    [Fact]
+    public void RamAssertionsRespectTheSelectedLayout()
+    {
+        var layout = new UnspMemoryLayout(0x4000, 0x8000, 0xa000, 0x10000, 0x200000, 0x9fff);
+        Assert.Equal(0x3fffu, AssertionEvaluator.ParseRamAddress("0x3fff", layout));
+        Assert.Throws<FormatException>(() => AssertionEvaluator.ParseRamAddress("16384", layout));
+    }
+
     [Fact]
     public void TextStepsBecomeOrderedPressAndReleaseEvents()
     {
