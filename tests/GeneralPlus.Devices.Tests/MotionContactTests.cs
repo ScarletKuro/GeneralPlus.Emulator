@@ -3,7 +3,7 @@ using GeneralPlus.Core.Hardware;
 using GeneralPlus.Devices;
 using Xunit;
 
-namespace GeneralPlus.Diagnostics.Tests;
+namespace GeneralPlus.Devices.Tests;
 
 public sealed class MotionContactTests
 {

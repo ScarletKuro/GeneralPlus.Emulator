@@ -29,6 +29,8 @@ try {
         Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' } | ForEach-Object FullName)
     & node --test @scriptTests
     if ($LASTEXITCODE -ne 0) { throw 'Script tests failed.' }
+    & dotnet test --project tests/GeneralPlus.Devices.Tests/GeneralPlus.Devices.Tests.csproj --configuration Release --no-build --artifacts-path $artifacts --report-trx --results-directory (Join-Path $artifacts 'devices-tests')
+    if ($LASTEXITCODE -ne 0) { throw 'Device tests failed.' }
     & dotnet test --project tests/GeneralPlus.Diagnostics.Tests/GeneralPlus.Diagnostics.Tests.csproj --configuration Release --no-build --artifacts-path $artifacts --report-trx --results-directory (Join-Path $artifacts 'diagnostics-tests')
     if ($LASTEXITCODE -ne 0) { throw 'Diagnostics and tool tests failed.' }
     & dotnet (Join-Path $artifacts 'bin/GeneralPlus.Tests/release/GeneralPlus.Tests.dll')

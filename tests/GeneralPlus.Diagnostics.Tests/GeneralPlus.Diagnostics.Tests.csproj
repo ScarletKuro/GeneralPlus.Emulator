@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
+
+  <PropertyGroup Label="Build">
     <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -7,12 +8,21 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
-  <ItemGroup>
+
+  <ItemGroup Label="Package references">
     <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
     <PackageReference Include="xunit.v3.aot" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup Label="Project references">
     <ProjectReference Include="../../src/GeneralPlus.Diagnostics/GeneralPlus.Diagnostics.csproj" />
+    <!-- Command-line tests run the tools. -->
     <ProjectReference Include="../../tool/GeneralPlus.Debug/GeneralPlus.Debug.csproj" />
     <ProjectReference Include="../../tool/GeneralPlus.Replay/GeneralPlus.Replay.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Content files">
     <Content Include="../../profiles/*.json" Link="profiles/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
 </Project>

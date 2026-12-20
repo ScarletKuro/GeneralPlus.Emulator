@@ -21,6 +21,7 @@
     <Project Path="tests/GeneralPlus.Interface.Tests/GeneralPlus.Interface.Tests.csproj" />
     <Project Path="tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj" />
     <Project Path="tests/GeneralPlus.Desktop.Tests/GeneralPlus.Desktop.Tests.csproj" />
+    <Project Path="tests/GeneralPlus.Devices.Tests/GeneralPlus.Devices.Tests.csproj" />
     <Project Path="tests/GeneralPlus.Diagnostics.Tests/GeneralPlus.Diagnostics.Tests.csproj" />
     <Project Path="tests/GeneralPlus.Tests/GeneralPlus.Tests.csproj" />
   </Folder>

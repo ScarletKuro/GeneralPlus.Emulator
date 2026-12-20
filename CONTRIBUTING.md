@@ -51,6 +51,12 @@ These are individual facts and theories covering CPU instructions, memory, flash
 
 Save-container and migration tests cover compact flash differences, resume/time preservation, corrupt input and failed writes. The [migration utility](tool/GeneralPlus.SaveMigration/README.md) is included in the solution; its disk format is documented in [SAVE_FORMAT.md](docs/SAVE_FORMAT.md).
 
+The device test project covers device profiles, board identities, input wiring, link ports, motion contacts and the card library:
+
+```powershell
+dotnet test --project tests/GeneralPlus.Devices.Tests/GeneralPlus.Devices.Tests.csproj --configuration Release
+```
+
 To run one test class:
 
 ```powershell
@@ -108,11 +114,11 @@ pwsh -File scripts/verify.ps1 -RomDirectory D:\Games -Boot D:\Firmware\gpl951.bi
 ```
 
 The script writes generated output under `artifacts/`. It also runs the synthetic
-diagnostics/CLI tests and, on Windows, desktop recording/replay checks.
+device and diagnostics/CLI tests and, on Windows, desktop recording/replay checks.
 
 ## Continuous Integration
 
-[Core unit tests](.github/workflows/core-tests.yml) run on GitHub Actions for pushes and pull requests, using .NET 11 on Windows and Linux. Each run uploads its TRX results. The workflow can also be started manually.
+[CI](.github/workflows/ci.yml) runs `scripts/verify.ps1` on GitHub Actions for pushes and pull requests, using .NET 11 on Windows and Linux, and uploads the TRX results of every test project. It also checks generated code against the interpreter and builds the Android app. The workflow can also be started manually.
 
 ## Making Changes
 
