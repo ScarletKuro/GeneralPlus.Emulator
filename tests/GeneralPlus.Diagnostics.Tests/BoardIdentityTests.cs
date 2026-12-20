@@ -26,6 +26,17 @@ public sealed class BoardIdentityTests
         Assert.False(Board(0xffff).HasSameHardware(Board(0xfffe)));
     }
 
+    // Saves record the board identity, so identities must not change between releases:
+    // these are the values release 3.4.0 computed, an internal-display board and an
+    // external-LCD board. A change here makes every earlier save cold-boot.
+    [Theory]
+    [InlineData("arcade-galaga", 0xdabe6111f1edf94dUL)]
+    [InlineData("arcade-tetris", 0xb58b5bda1beb1279UL)]
+    public void HardwareIdentitiesMatchTheReleasedOnes(string profile, ulong identity)
+    {
+        Assert.Equal(identity, TestMachine.Controls(profile).Definition.HardwareIdentity);
+    }
+
     // Only hardware the firmware observes identifies a board: turning the picture for a
     // sideways panel is presentation, while the display controller is not.
     [Fact]

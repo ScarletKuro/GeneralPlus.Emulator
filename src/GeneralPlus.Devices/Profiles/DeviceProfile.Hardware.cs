@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Globalization;
 using System.Text;
 using GeneralPlus.Core.Hardware;
 using GeneralPlus.Core.Storage;
@@ -34,15 +35,12 @@ public sealed partial class DeviceProfile
     private ulong ComputeHardwareIdentity()
     {
         // Records print every property, nested records included, in a fixed format. The
-        // display lists only what firmware sees, so presentation settings never change it.
+        // display is written out as release 3.4.0 printed its record, so saves from that
+        // release keep resuming, with rotation (presentation, not hardware) always 0;
+        // later display settings must not join this text.
         var text = new StringBuilder();
-        text.Append('(').Append(Display.ExternalLcd);
-        if (Display.ExternalLcd)
-        {
-            text.Append(',').Append(Display.LcdBusWidth).Append(',').Append(Display.Width)
-                .Append(',').Append(Display.Height);
-        }
-        text.Append(',').Append(Display.SyncPin).Append(')');
+        text.Append(CultureInfo.InvariantCulture,
+            $"DisplayProfile {{ Width = {Display.Width}, Height = {Display.Height}, ExternalLcd = {Display.ExternalLcd}, Rotation = 0, LcdBusWidth = {Display.LcdBusWidth}, SyncPin = {Display.SyncPin} }}");
         text.Append('|').Append(Flash).Append('|').Append(Motion).Append('|')
             .Append(CardSlot?.ChipSelect);
         foreach ((string port, ushort value) in PortDefaults.OrderBy(pair => pair.Key, StringComparer.Ordinal))
