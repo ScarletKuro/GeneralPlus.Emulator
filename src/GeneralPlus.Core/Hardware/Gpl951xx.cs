@@ -204,6 +204,7 @@ public sealed partial class Gpl951xx
         _debugFrameCompleted = false;
         Bus.Reset();
         _memory[0x7817] = PllSelectionResetValue;
+        _memory[BankSwitchRegister] = BankSwitchResetValue;
         ResetMotionBus();
         _spi0Receive.Clear();
         _spi0Command = false;

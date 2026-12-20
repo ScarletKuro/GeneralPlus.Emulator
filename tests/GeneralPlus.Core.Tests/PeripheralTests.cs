@@ -6,6 +6,20 @@ namespace GeneralPlus.Core.Tests;
 
 public sealed class PeripheralTests
 {
+    // P_BankSwitch comes out of reset at bank 1, the flash window's base bank: firmware
+    // restores the value it finds after each bank switch, and gates audio decoding on 1.
+    // Bank 1 maps window addresses straight through; bank 2 adds 2M words.
+    [Fact]
+    public void BankSwitchResetsToTheWindowsBaseBank()
+    {
+        var machine = SyntheticMachine.Create();
+        machine.Bus.Write(0x7810, 5);
+
+        machine.Reset();
+
+        Assert.Equal(1, machine.Bus.Read(0x7810));
+    }
+
     [Fact]
     public void PowerKeyResetPreservesBoardStrapsAndInactiveInputLevels()
     {

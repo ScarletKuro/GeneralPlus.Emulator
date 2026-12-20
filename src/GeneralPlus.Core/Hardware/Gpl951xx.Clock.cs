@@ -15,6 +15,14 @@ public sealed partial class Gpl951xx
     // firmware writes the selection before enabling the fast PLL.
     private const ushort PllSelectionResetValue = 0x0018;
 
+    // P_BankSwitch reset value: bank 1, the flash window's base bank. Not documented;
+    // firmware establishes it. Bank-switching helpers select bank = segment >> 5 (1 for
+    // segments 0x20-0x3f, the window's first 2M words) and restore the value they found,
+    // never writing it themselves, and one game's DAC interrupt decodes its next audio
+    // block only while the register reads 1, so with any other reset value its music
+    // would never play.
+    private const ushort BankSwitchResetValue = 1;
+
     /// <summary>
     /// Fast PLL output selected by P_PLL_Sel (0x7817): the datasheet's
     /// 8-96 MHz range in 4 MHz steps, over the 5-bit C_PLL_Sel_Mask field.
