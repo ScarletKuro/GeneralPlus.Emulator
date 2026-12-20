@@ -43,6 +43,25 @@ public sealed class UnspMemoryLayoutTests
         Assert.Equal(0x9123u, cpu.ProgramCounter);
     }
 
+    [Fact]
+    public void MissingFlashUsesTheBusEvenWithDirectBootRomReads()
+    {
+        var layout = new UnspMemoryLayout(0x4000, 0x6000, 0x6800, 0xa000, 0xc000, 0x67ff);
+        var memory = new ushort[0x10000];
+        memory[layout.ResetVector] = 0x6000;
+        memory[0x6000] = 0x9311; // r1 = [0xa000]
+        memory[0x6001] = 0xa000;
+        memory[0xa000] = 0x1234;
+        var cpu = new UnspCpu(new ArrayBus(memory), layout);
+        cpu.MapDirectMemory(memory, []);
+        cpu.Reset();
+
+        cpu.Step();
+
+        Assert.Equal(0x1234u, cpu.State.Registers[1]);
+        Assert.Equal(0x6002u, cpu.ProgramCounter);
+    }
+
     [Theory]
     [InlineData(0x7000u, false)]
     [InlineData(0x2800u, true)]
