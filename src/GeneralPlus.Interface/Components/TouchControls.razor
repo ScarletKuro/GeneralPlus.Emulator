@@ -1,7 +1,10 @@
 @* SPDX-License-Identifier: GPL-2.0-or-later *@
 @using GeneralPlus.Devices
 
-<section class="touch-controls @(Controls.HasDirections ? "" : "buttons-only")" aria-label="Game controls">
+@* A board with a control beside its buttons (directions, an accessory slot or the movement
+   controls) lays it out on the left and the buttons as a grid on the right; only boards with
+   nothing but buttons centre them. *@
+<section class="touch-controls @(Controls.HasDirections || HasSideControl ? "" : "buttons-only")" aria-label="Game controls">
     @if (Controls.Selector is { Encoder: null } selector && selector.Choices.Length != 2)
     {
         <AccessorySlot Selector="selector" Selected="SelectedAccessory" Select="SelectAccessory" />
@@ -144,6 +147,10 @@
 @code {
     [Parameter, EditorRequired]
     public HandheldControls Controls { get; set; } = null!;
+
+    // An accessory slot with more than two identities, or the movement controls, sit beside the buttons.
+    private bool HasSideControl => Controls.Selector is { Encoder: null } selector && selector.Choices.Length != 2
+        || Controls.MotionContact is not null;
 
     [Parameter] public int SelectedAccessory { get; set; }
     [Parameter] public EventCallback<int> SelectAccessory { get; set; }

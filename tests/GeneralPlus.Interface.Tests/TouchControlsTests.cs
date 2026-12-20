@@ -70,6 +70,9 @@ public sealed class TouchControlsTests
             .Add(component => component.SelectedAccessory, 0)
             .Add(component => component.SelectAccessory, index => selected = index));
 
+        // The slot sits on the left like a direction pad, with the buttons as a grid on the
+        // right: a centred buttons-only row is too wide for a portrait phone.
+        Assert.DoesNotContain("buttons-only", view.Find(".touch-controls").ClassList);
         Assert.Empty(view.FindAll("select"));
         var slot = view.Find("summary.accessory-slot");
         Assert.Contains("is-empty", slot.ClassList);
