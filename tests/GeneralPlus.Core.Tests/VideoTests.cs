@@ -201,6 +201,27 @@ public sealed class VideoTests
         Assert.Equal(8, panel.Distinct().Count());
     }
 
+    // Sessions restore a checkpoint before configuring the board: turning the display
+    // afterwards must keep the restored picture, which the board already turned.
+    [Fact]
+    public void TurningTheDisplayKeepsARestoredPicture()
+    {
+        var source = SyntheticMachine.Create();
+        source.ConfigureDisplay(320, 240);
+        source.DisplayRotation = 270;
+        for (int i = 0; i < source.Pixels.Length; i++)
+        {
+            source.Pixels[i] = 0xff000000u | (uint)i;
+        }
+        var restored = SyntheticMachine.Create();
+
+        Assert.True(restored.TryRestoreCheckpoint(source.CreateCheckpoint(), out _));
+        restored.DisplayRotation = 270;
+
+        Assert.Equal((240, 320), (restored.PixelWidth, restored.PixelHeight));
+        Assert.Equal(source.Pixels, restored.Pixels);
+    }
+
     [Fact]
     public void AnExternalLcdKeepsItsPanelSize()
     {

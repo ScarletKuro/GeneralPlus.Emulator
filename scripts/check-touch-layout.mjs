@@ -93,6 +93,10 @@ const check = async name => {
             return r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5;
         })
         .map(element => element.getAttribute('aria-label') || element.className || element.textContent.trim())`);
+    const visible = await evaluate(`[...document.querySelectorAll('.touch-controls button')].filter(element => element.checkVisibility()).length`);
+    if (visible === 0) {
+        problems.push(`${name}: no touch controls are visible`);
+    }
     for (const control of outside) {
         problems.push(`${name}: "${control}" is off screen`);
     }
@@ -126,21 +130,26 @@ try {
     await send('Emulation.setDeviceMetricsOverride', portrait);
     await send('Emulation.setTouchEmulationEnabled', { enabled: true });
     await send('Page.navigate', { url });
-    for (let attempt = 0; attempt < 120; attempt++) {
+    let pageReady = false;
+    for (let attempt = 0; attempt < 120 && !pageReady; attempt++) {
         await sleep(1000);
-        if (await evaluate('!!document.querySelector("input[type=file]")')) {
-            break;
-        }
+        pageReady = await evaluate('!!document.querySelector("input[type=file]")');
+    }
+    if (!pageReady) {
+        throw new Error('The web app never showed its ROM picker.');
     }
     await sleep(2000);
     const { result: { root } } = await send('DOM.getDocument', { depth: -1, pierce: true });
     const { result: { nodeId } } = await send('DOM.querySelector', { nodeId: root.nodeId, selector: 'input[type=file]' });
     await send('DOM.setFileInputFiles', { nodeId, files: [rom] });
-    for (let attempt = 0; attempt < 60; attempt++) {
+    // Without controls every bounds check would pass: a ROM that never loads fails.
+    let loaded = false;
+    for (let attempt = 0; attempt < 60 && !loaded; attempt++) {
         await sleep(1000);
-        if (await evaluate('!!document.querySelector(".touch-controls")')) {
-            break;
-        }
+        loaded = await evaluate('!!document.querySelector(".touch-controls button")');
+    }
+    if (!loaded) {
+        throw new Error('The ROM did not load: no touch controls appeared.');
     }
     await sleep(3000);
 

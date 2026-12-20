@@ -30,6 +30,9 @@ public sealed partial class Gpl951xx
     /// How far the board turns the panel's picture clockwise, in degrees (0, 90, 180 or
     /// 270): a device whose panel is mounted on its side scans landscape lines that the
     /// player sees upright. <see cref="Pixels"/> holds the turned picture.
+    /// Turning keeps the picture's words: a checkpoint restored before the board is
+    /// configured already holds the picture as that board presents it (checkpoints
+    /// belong to one board, its turn included), and reset clears the picture.
     /// </summary>
     public int DisplayRotation
     {
@@ -43,7 +46,10 @@ public sealed partial class Gpl951xx
             if (_displayRotation != value)
             {
                 _displayRotation = value;
-                Allocate(PanelWidth, PanelHeight);
+                bool sideways = value is 90 or 270;
+                PixelWidth = sideways ? PanelHeight : PanelWidth;
+                PixelHeight = sideways ? PanelWidth : PanelHeight;
+                _panel = value == 0 ? [] : new uint[PanelWidth * PanelHeight];
             }
         }
     }

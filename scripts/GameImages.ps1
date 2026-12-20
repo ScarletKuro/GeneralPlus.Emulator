@@ -45,7 +45,8 @@ function Get-GameImage {
         [string]$BootPath,
         [Parameter(Mandatory)][string]$Repository
     )
-    $cardSignatures = Get-CardSignature $Repository
+    # @() keeps a single profile's signature group a group: function output unrolls it.
+    $cardSignatures = @(Get-CardSignature $Repository)
     Get-ChildItem $Root -Filter '*.bin' -Recurse -File |
         Sort-Object FullName |
         Where-Object { $_.FullName -ne $BootPath -and -not (Test-CardImage $_.FullName $cardSignatures) }

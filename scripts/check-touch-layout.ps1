@@ -82,5 +82,5 @@ try {
 
 Write-Host "Screenshots: $Output"
 if ($failed.Count -ne 0) {
-    throw "Controls or panels do not fit for: $($failed -join ', ')"
+    throw "Touch layout check failed (a control or panel does not fit, or the ROM did not load) for: $($failed -join ', ')"
 }

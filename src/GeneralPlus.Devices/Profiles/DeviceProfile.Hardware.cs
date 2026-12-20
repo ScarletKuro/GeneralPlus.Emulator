@@ -21,11 +21,12 @@ public sealed partial class DeviceProfile
     }
 
     /// <summary>
-    /// A stable, non-zero hash of the hardware the firmware can observe: the display
+    /// A stable, non-zero hash of the board configuration: the display
     /// controller (an external LCD with its bus width and panel size, and the sync pin),
-    /// flash chip, motion sensor, card chip select and port defaults. Equal exactly when
-    /// no firmware restart is needed between two profiles; how the picture is presented
-    /// (its rotation) is left out. Recorded in checkpoints as the machine's
+    /// flash chip, motion sensor, card chip select and port defaults. Hosts compare it
+    /// to decide whether switching profiles requires a firmware restart. Display rotation is also
+    /// included to preserve the identities recorded by release 3.4.0, although it only
+    /// affects presentation. Recorded in checkpoints as the machine's
     /// <see cref="Gpl951xx.BoardIdentity"/>.
     /// </summary>
     public ulong HardwareIdentity => _hardwareIdentity ??= ComputeHardwareIdentity();
@@ -36,13 +37,12 @@ public sealed partial class DeviceProfile
     {
         // Records print every property, nested records included, in a fixed format. The
         // display is written out as release 3.4.0 printed its record, so saves from that
-        // release keep resuming, with rotation (presentation, not hardware) always 0;
-        // later display settings must not join this text. The chip family is left out
-        // while GPL951xx is the only one; another family must join the text so that
-        // GPL951xx identities, and the saves recording them, stay unchanged.
+        // release keep resuming; later display settings must not join this text. The
+        // chip family is left out while GPL951xx is the only one; another family must
+        // join the text so that GPL951xx identities, and the saves recording them, stay unchanged.
         var text = new StringBuilder();
         text.Append(CultureInfo.InvariantCulture,
-            $"DisplayProfile {{ Width = {Display.Width}, Height = {Display.Height}, ExternalLcd = {Display.ExternalLcd}, Rotation = 0, LcdBusWidth = {Display.LcdBusWidth}, SyncPin = {Display.SyncPin} }}");
+            $"DisplayProfile {{ Width = {Display.Width}, Height = {Display.Height}, ExternalLcd = {Display.ExternalLcd}, Rotation = {Display.Rotation}, LcdBusWidth = {Display.LcdBusWidth}, SyncPin = {Display.SyncPin} }}");
         text.Append('|').Append(Flash).Append('|').Append(Motion).Append('|')
             .Append(CardSlot?.ChipSelect);
         foreach ((string port, ushort value) in PortDefaults.OrderBy(pair => pair.Key, StringComparer.Ordinal))

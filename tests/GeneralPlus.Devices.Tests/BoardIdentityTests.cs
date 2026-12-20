@@ -27,26 +27,27 @@ public sealed class BoardIdentityTests
     }
 
     // Saves record the board identity, so identities must not change between releases:
-    // these are the values release 3.4.0 computed, an internal-display board and an
-    // external-LCD board. A change here makes every earlier save cold-boot.
+    // these are the values release 3.4.0 computed: an internal-display board, an
+    // external-LCD board and a sideways board. A change here makes every earlier save cold-boot.
     [Theory]
     [InlineData("arcade-galaga", 0xdabe6111f1edf94dUL)]
     [InlineData("arcade-tetris", 0xb58b5bda1beb1279UL)]
+    [InlineData("design-palette", 0x6cddca4762cdeefeUL)]
     public void HardwareIdentitiesMatchTheReleasedOnes(string profile, ulong identity)
     {
         Assert.Equal(identity, TestMachine.Controls(profile).Definition.HardwareIdentity);
     }
 
-    // Only hardware the firmware observes identifies a board: turning the picture for a
-    // sideways panel is presentation, while the display controller is not.
+    // Release 3.4.0 identified boards by the display's turn as well as its controller,
+    // and its saves of sideways boards must keep resuming, so both stay in the identity.
     [Fact]
-    public void HardwareIdentityIgnoresHowThePictureIsTurned()
+    public void HardwareIdentityIncludesTheDisplayAsReleased()
     {
         DeviceProfile upright = Board(0xffff);
         DeviceProfile turned = Board(0xffff, new DisplayProfile { Rotation = 270 });
         DeviceProfile external = Board(0xffff, new DisplayProfile { ExternalLcd = true, Width = 320, Height = 240 });
 
-        Assert.True(upright.HasSameHardware(turned));
+        Assert.False(upright.HasSameHardware(turned));
         Assert.False(upright.HasSameHardware(external));
     }
 
