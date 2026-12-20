@@ -2,6 +2,7 @@
 using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.Audio;
+using GeneralPlus.Core.Hardware;
 
 static class RegressionTests
 {
@@ -18,7 +19,7 @@ static class RegressionTests
     private static (UnspCpu Cpu, ushort[] Memory) Program(params ushort[] code)
     {
         var memory = new ushort[0x400000];
-        var cpu = new UnspCpu(new ArrayBus(memory));
+        var cpu = new UnspCpu(new ArrayBus(memory), Gpl951xx.MemoryLayout);
         memory[0x8fff] = 0x8000;
         code.CopyTo(memory, 0x8000);
         cpu.Reset();

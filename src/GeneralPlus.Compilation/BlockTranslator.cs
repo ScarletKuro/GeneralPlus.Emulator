@@ -63,6 +63,8 @@ public sealed partial class BlockTranslator
     private readonly int _shiftBuffer;
     private readonly int _queueEntry;
     private readonly CpuBus _bus;
+    // Where the chip places directly accessed memory: emitted as constants.
+    private readonly UnspMemoryLayout _layout;
     // Registers the block stores at fixed addresses: their reads are not cached.
     private readonly HashSet<uint> _storedRegisters;
     private readonly List<uint> _cached = [];
@@ -71,10 +73,11 @@ public sealed partial class BlockTranslator
     // to the block's start is always just inside it.
     private int _depth;
 
-    private BlockTranslator(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, CodeEmitter code)
+    private BlockTranslator(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, UnspMemoryLayout layout, CodeEmitter code)
     {
         _bus = bus;
-        _storedRegisters = StoredRegisters(instructions);
+        _layout = layout;
+        _storedRegisters = StoredRegisters(instructions, layout);
         _instructions = instructions;
         _addresses = addresses;
         _code = code;
@@ -138,14 +141,15 @@ public sealed partial class BlockTranslator
     /// fall-through address. Returns the stable registers whose values C#
     /// supplies per call, by cache slot.
     /// </summary>
-    public static uint[] Translate(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, CodeEmitter code)
+    public static uint[] Translate(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, UnspMemoryLayout layout,
+        CodeEmitter code)
     {
-        var translator = new BlockTranslator(instructions, addresses, bus, code);
+        var translator = new BlockTranslator(instructions, addresses, bus, layout, code);
         translator.Emit();
         return [.. translator._cached];
     }
 
-    private static HashSet<uint> StoredRegisters(BlockInstruction[] instructions)
+    private static HashSet<uint> StoredRegisters(BlockInstruction[] instructions, UnspMemoryLayout layout)
     {
         var stored = new HashSet<uint>();
         foreach (ref readonly BlockInstruction instruction in instructions.AsSpan())
@@ -153,7 +157,7 @@ public sealed partial class BlockTranslator
             ushort operation = (ushort)(instruction.Opcode >> 12);
             bool store = instruction.Kind == BlockInstructionKind.AluStoreDirect16
                 || (instruction.Kind == BlockInstructionKind.AluDirect16 && operation == 0xd);
-            if (store && instruction.Operand >= DirectRamLimit)
+            if (store && instruction.Operand >= layout.RamEnd)
             {
                 stored.Add(instruction.Operand);
             }
@@ -725,8 +729,8 @@ public sealed partial class BlockTranslator
     /// </summary>
     private void EmitConstantRead(int index, uint address, int destination)
     {
-        if (address < DirectRamLimit || address - BootRomStart < BootRomEnd - BootRomStart
-            || address - FlashWindowStart < FlashWindowEnd - FlashWindowStart)
+        if (address < _layout.RamEnd || address - _layout.BootRomStart < _layout.BootRomEnd - _layout.BootRomStart
+            || address - _layout.FlashStart < _layout.FlashEnd - _layout.FlashStart)
         {
             _code.I32Const((int)address).LocalSet(_address);
             EmitDirectRead(index, destination);
@@ -756,7 +760,7 @@ public sealed partial class BlockTranslator
     private bool EmitConstantWriteCheck(int index, uint address, out CompiledRegisterAccess kind)
     {
         kind = CompiledRegisterAccess.PlainStore;
-        if (address < DirectRamLimit)
+        if (address < _layout.RamEnd)
         {
             return true;
         }
@@ -933,7 +937,7 @@ public sealed partial class BlockTranslator
         {
             GetRegister(stack);
             _code.I32Const(offset).Op(StackOp.I32Add).I32Const(0xffff).Op(StackOp.I32And)
-                .I32Const((int)DirectRamLimit).Op(StackOp.I32GeU).Op(StackOp.I32Or);
+                .I32Const((int)_layout.RamEnd).Op(StackOp.I32GeU).Op(StackOp.I32Or);
         }
         _code.If();
         _depth++;
@@ -1216,12 +1220,12 @@ public sealed partial class BlockTranslator
     /// <summary>Exits for C# to run the instruction when <c>_address</c> is not direct RAM, boot ROM or flash.</summary>
     private void EmitReadCheck(int index)
     {
-        // if (!(address < 0x7000 || address - 0x8000 < 0x1000 || (flash && address - 0x9000 < 0x1f7000))) exit
-        _code.LocalGet(_address).I32Const((int)DirectRamLimit).Op(StackOp.I32LtU);
-        _code.LocalGet(_address).I32Const((int)BootRomStart).Op(StackOp.I32Sub).I32Const((int)(BootRomEnd - BootRomStart)).Op(StackOp.I32LtU)
+        // if (!(address < RAM end || address in boot ROM || (flash && address in flash window))) exit
+        _code.LocalGet(_address).I32Const((int)_layout.RamEnd).Op(StackOp.I32LtU);
+        _code.LocalGet(_address).I32Const((int)_layout.BootRomStart).Op(StackOp.I32Sub).I32Const((int)(_layout.BootRomEnd - _layout.BootRomStart)).Op(StackOp.I32LtU)
             .Op(StackOp.I32Or);
-        _code.LocalGet(_address).I32Const((int)FlashWindowStart).Op(StackOp.I32Sub)
-            .I32Const((int)(FlashWindowEnd - FlashWindowStart)).Op(StackOp.I32LtU)
+        _code.LocalGet(_address).I32Const((int)_layout.FlashStart).Op(StackOp.I32Sub)
+            .I32Const((int)(_layout.FlashEnd - _layout.FlashStart)).Op(StackOp.I32LtU)
             .LocalGet(_flash).I32Const(0).Op(StackOp.I32Ne).Op(StackOp.I32And).Op(StackOp.I32Or);
         _code.Op(StackOp.I32Eqz).If();
         _depth++;
@@ -1232,7 +1236,7 @@ public sealed partial class BlockTranslator
 
     private void EmitWriteCheck(int index)
     {
-        _code.LocalGet(_address).I32Const((int)DirectRamLimit).Op(StackOp.I32GeU).If();
+        _code.LocalGet(_address).I32Const((int)_layout.RamEnd).Op(StackOp.I32GeU).If();
         _depth++;
         ExitInterpret(index);
         _code.Op(StackOp.End);
@@ -1242,10 +1246,10 @@ public sealed partial class BlockTranslator
     /// <summary>Reads the checked _address into <paramref name="destination"/>: RAM and boot ROM as words, flash as two bytes.</summary>
     private void ReadChecked(int destination)
     {
-        _code.LocalGet(_address).I32Const((int)FlashWindowStart).Op(StackOp.I32GeU).If();
+        _code.LocalGet(_address).I32Const((int)_layout.FlashStart).Op(StackOp.I32GeU).If();
         _depth++;
         _code.LocalGet(_flash);
-        _code.LocalGet(_address).I32Const((int)FlashWindowStart).Op(StackOp.I32Sub).I32Const(1).Op(StackOp.I32Shl)
+        _code.LocalGet(_address).I32Const((int)_layout.FlashStart).Op(StackOp.I32Sub).I32Const(1).Op(StackOp.I32Shl)
             .LocalGet(_flashMask).Op(StackOp.I32And).Op(StackOp.I32Add).I32Load16U().LocalSet(destination);
         _code.Op(StackOp.Else);
         _code.LocalGet(_ram).LocalGet(_address).I32Const(1).Op(StackOp.I32Shl).Op(StackOp.I32Add).I32Load16U().LocalSet(destination);

@@ -33,11 +33,12 @@ public abstract class WasmBlockCompiler : BlockCompiler
     }
 
     /// <inheritdoc/>
-    public sealed override int Compile(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, out uint[] cachedRegisters)
+    public sealed override int Compile(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, UnspMemoryLayout layout,
+        out uint[] cachedRegisters)
     {
         var module = new WasmModuleBuilder();
         int type = module.AddType([WasmValueType.I32], [WasmValueType.I32]);
-        cachedRegisters = BlockTranslator.Translate(instructions, addresses, bus, module.AddFunction(type, ExportName));
+        cachedRegisters = BlockTranslator.Translate(instructions, addresses, bus, layout, module.AddFunction(type, ExportName));
         return Install(module.ToArray());
     }
 

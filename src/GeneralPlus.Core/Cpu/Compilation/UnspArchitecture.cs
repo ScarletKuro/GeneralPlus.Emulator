@@ -5,7 +5,8 @@ namespace GeneralPlus.Core.Cpu.Compilation;
 /// What generated code relies on about the µ'nSP and this CPU: register
 /// numbers in <see cref="CpuRegisters"/> (which starts <see cref="CpuState"/>,
 /// 4 bytes a register), flag positions in SR, the program counter's width and
-/// the memory the CPU accesses directly.
+/// the memory the CPU accesses directly, which each chip places as its
+/// <see cref="UnspMemoryLayout"/> describes.
 /// </summary>
 public static class UnspArchitecture
 {
@@ -32,19 +33,6 @@ public static class UnspArchitecture
 
     /// <summary><see cref="BlockInstruction.Target"/> of an instruction with no predicted target.</summary>
     public const uint NoTarget = UnspCpu.NoTarget;
-
-    /// <summary>RAM accessed directly: word addresses below this.</summary>
-    public const uint DirectRamLimit = UnspCpu.DirectRamLimit;
-
-    /// <summary>First word address of the boot ROM, read directly.</summary>
-    public const uint BootRomStart = UnspCpu.BootRomStart;
-    /// <summary>Word address after the boot ROM.</summary>
-    public const uint BootRomEnd = UnspCpu.BootRomEnd;
-
-    /// <summary>First word address of the flash window, read directly when flash is mapped.</summary>
-    public const uint FlashWindowStart = UnspCpu.FlashWindowStart;
-    /// <summary>Word address after the flash window.</summary>
-    public const uint FlashWindowEnd = UnspCpu.FlashWindowEnd;
 
     /// <summary>Whether a conditional jump is taken, by condition (opcode bits 15..12) and flag state (SR bits 9..6: N Z S C).</summary>
     public static bool JumpTaken(int condition, int flags)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Cpu;
+using GeneralPlus.Core.Hardware;
 using Xunit;
 
 namespace GeneralPlus.Core.Tests;
@@ -215,7 +216,7 @@ public sealed class BlockDifferentialTests
         {
             Memory = (ushort[])code.Clone();
             _random = new Random(seed * 7919);
-            Cpu = new UnspCpu(this);
+            Cpu = new UnspCpu(this, Gpl951xx.MemoryLayout);
             Cpu.MapDirectMemory(Memory, []);
             Cpu.Reset();
             // Hostile states: registers at 0xffff, where a pre-increment steps

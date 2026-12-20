@@ -110,7 +110,7 @@ public sealed partial class UnspCpu
     /// <summary>Marks the flash sector holding an instruction word decoded into a block.</summary>
     private void MarkDecodedFlashWord(uint address)
     {
-        _decodedFlashSectors[(int)((((address - FlashWindowStart) * 2) & _directFlashMask) >> FlashSectorShift)] = true;
+        _decodedFlashSectors[(int)((((address - _flashStart) * 2) & _directFlashMask) >> FlashSectorShift)] = true;
     }
 
     /// <summary>Whether a pending interrupt would be accepted after the next instruction.</summary>
@@ -171,15 +171,15 @@ public sealed partial class UnspCpu
         uint regionStart;
         uint regionEnd;
         // An empty boot region (independent boot) traps instead.
-        if (start - BootRomStart < BootRomEnd - BootRomStart && _directRam is not null && !TrapEmptyBootRegion)
+        if (start - _bootRomStart < _bootRomSize && _directRam is not null && !TrapEmptyBootRegion)
         {
-            regionStart = BootRomStart;
-            regionEnd = BootRomEnd;
+            regionStart = _bootRomStart;
+            regionEnd = _bootRomStart + _bootRomSize;
         }
-        else if (start - FlashWindowStart < FlashWindowEnd - FlashWindowStart && _directFlash is not null)
+        else if (start - _flashStart < _flashSize && _directFlash is not null)
         {
-            regionStart = FlashWindowStart;
-            regionEnd = FlashWindowEnd;
+            regionStart = _flashStart;
+            regionEnd = _flashStart + _flashSize;
         }
         else
         {
@@ -195,7 +195,7 @@ public sealed partial class UnspCpu
         uint pc = start;
         // Every word inspected decides the cached result, an empty block or
         // where a block ends included, so a change to its sector discards it.
-        bool fromFlash = regionStart == FlashWindowStart;
+        bool fromFlash = regionStart == _flashStart;
         while (instructions.Count < MaximumBlockLength && pc - regionStart < regionEnd - regionStart)
         {
             ushort op = ReadMemory(pc);
@@ -312,7 +312,7 @@ public sealed partial class UnspCpu
             remaining[index] = remaining[index + 1] + decoded[index].Cycles + (index < 2 ? 2 : 0)
                 + (decoded[index].Kind == BlockInstructionKind.InterruptReturn ? 1 : 0);
         }
-        return new DecodedBlock(start, decoded, remaining, start >= FlashWindowStart ? 1UL : 0UL);
+        return new DecodedBlock(start, decoded, remaining, start >= _flashStart ? 1UL : 0UL);
     }
 
     /// <summary>

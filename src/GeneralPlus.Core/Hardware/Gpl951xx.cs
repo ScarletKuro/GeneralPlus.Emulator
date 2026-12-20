@@ -24,6 +24,14 @@ public sealed partial class Gpl951xx
     /// <summary>Output rate of <see cref="Audio"/> and of the sound engine's sample clock, in hertz.</summary>
     public const int SampleRate = 48000;
 
+    /// <summary>
+    /// Where the GPL951xx places the memory its CPU maps directly: internal RAM
+    /// below 0x7000 (the hardware registers follow, up to 0x7fff), the boot ROM
+    /// at 0x8000-0x8fff and the XIP flash window from 0x9000 to 0x1fffff. The
+    /// reset vector is the boot ROM's last word (MAME: boot vector base 0x8ff8).
+    /// </summary>
+    public static UnspMemoryLayout MemoryLayout { get; } = new(0x7000, 0x8000, 0x9000, 0x9000, 0x200000, 0x8fff);
+
     private readonly ushort[] _memory;
     private readonly ISoundProcessor _sound;
     private readonly ulong[] _timerPhases = new ulong[8];
@@ -165,7 +173,7 @@ public sealed partial class Gpl951xx
         _romIdentity = PersistenceHash.Compute(flashImage, bootHash);
         _memory = Bus.Memory;
         _sound = sound ?? new SpgSoundProcessor(Bus.ReadDevice);
-        Cpu = new UnspCpu(Bus);
+        Cpu = new UnspCpu(Bus, MemoryLayout);
         // RAM and the XIP flash image have no access side effects; the CPU reads
         // them directly. Flash is mapped as the exact array the bus reads.
         if (!MemoryMarshal.TryGetArray(Bus.Flash.Data, out ArraySegment<byte> flash)

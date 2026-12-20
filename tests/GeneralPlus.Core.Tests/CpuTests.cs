@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Cpu;
+using GeneralPlus.Core.Hardware;
 using Xunit;
 
 namespace GeneralPlus.Core.Tests;
@@ -120,7 +121,7 @@ public sealed class CpuTests
         var memory = new ushort[0x400000];
         memory[0x8fff] = 0x8000;
         program.CopyTo(memory, 0x8000);
-        var cpu = new UnspCpu(new ArrayBus(memory));
+        var cpu = new UnspCpu(new ArrayBus(memory), Gpl951xx.MemoryLayout);
         cpu.Reset();
         return (cpu, memory);
     }

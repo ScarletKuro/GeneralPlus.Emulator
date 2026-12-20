@@ -46,7 +46,7 @@ public sealed partial class UnspCpu
 
     internal ulong InstructionCount;
 
-    /// <summary>Instructions fetched at or above 0x9000 (game code rather than BIOS).</summary>
+    /// <summary>Instructions fetched from the flash window up (game code rather than BIOS).</summary>
     internal ulong RomInstructionCount;
 
     /// <summary>Execute and sample one instruction on a CPU without a machine.</summary>
@@ -126,7 +126,7 @@ public sealed partial class UnspCpu
             }
             else
             {
-                if (TrapEmptyBootRegion && pc - 0x8000 < 0x1000)
+                if (TrapEmptyBootRegion && pc - _bootRomStart < _bootRomSize)
                 {
                     ReportEmptyBootRegion(host, pc);
                 }
@@ -137,8 +137,8 @@ public sealed partial class UnspCpu
                 InstructionCount++;
                 // Branch-free: execution alternating between BIOS and game code
                 // would otherwise mispredict. Addresses are 22-bit, so the
-                // subtraction sets bit 31 exactly above 0x8fff.
-                romInstruction = (0x8fffu - address) >> 31;
+                // subtraction sets bit 31 exactly from the flash window up.
+                romInstruction = (_lastBiosAddress - address) >> 31;
                 RomInstructionCount += romInstruction;
             }
 

@@ -65,9 +65,11 @@ internal sealed partial class LoopValueFlow
     // Reused for every iteration analysed: loop fast-forward runs the proof
     // at every edge it skips to, many times per frame.
     private readonly Flow[] _registers = new Flow[8];
-    private readonly LoopAddressMap<Flow> _memory = new();
+    private readonly LoopAddressMap<Flow> _memory;
     // Whether the first access of each address in the iteration is a write.
-    private readonly LoopAddressMap<bool> _firstAccessWrites = new();
+    private readonly LoopAddressMap<bool> _firstAccessWrites;
+    // Words from here up are hardware registers, not RAM.
+    private readonly uint _ramEnd;
     // The changed words with the bits each flips per iteration, latched data
     // registers, and the changed words proven toggles.
     private readonly List<(uint Address, ushort ToggleMask)> _changed = new();
@@ -77,6 +79,15 @@ internal sealed partial class LoopValueFlow
     // they toggle: sound only if each ends as its own toggle.
     private readonly List<uint> _assumedToggles = new();
     private Func<uint, ushort>? _operands;
+
+    /// <summary>Creates the analysis for a chip's memory layout.</summary>
+    /// <param name="layout">Where RAM ends and the hardware registers below the boot ROM lie.</param>
+    public LoopValueFlow(UnspMemoryLayout layout)
+    {
+        _ramEnd = layout.RamEnd;
+        _memory = new(layout.BootRomStart);
+        _firstAccessWrites = new(layout.BootRomStart);
+    }
 
     /// <summary>Finds the iteration's first access to each address, for <see cref="WrittenBeforeRead"/>.</summary>
     /// <param name="accesses">The iteration's data accesses, in order.</param>
@@ -109,7 +120,7 @@ internal sealed partial class LoopValueFlow
 
     /// <summary>Whether the iteration changes the changed words only as counters or toggles.</summary>
     /// <param name="instructions">The executed instructions, in order.</param>
-    /// <param name="accesses">Their data accesses: RAM reads, register reads and writes below 0x8000.</param>
+    /// <param name="accesses">Their data accesses: RAM reads, register reads and writes below the boot ROM.</param>
     /// <param name="changed">
     /// The changed words the iteration reads before writing, each with the
     /// bits it changed in (its start exclusive-or its end).
@@ -131,7 +142,7 @@ internal sealed partial class LoopValueFlow
         foreach (LoopInstruction instruction in instructions)
         {
             // Fetches from RAM would be indistinguishable from data reads.
-            if (instruction.Address < 0x7000)
+            if (instruction.Address < _ramEnd)
             {
                 return false;
             }
@@ -482,7 +493,7 @@ internal sealed partial class LoopValueFlow
     private bool Store(uint address, Flow value)
     {
         bool latched = IsLatchedData(address);
-        if (address >= 0x7000 && !value.IsClean && !latched && !IsLatchedData(address - 1))
+        if (address >= _ramEnd && !value.IsClean && !latched && !IsLatchedData(address - 1))
         {
             return false;
         }

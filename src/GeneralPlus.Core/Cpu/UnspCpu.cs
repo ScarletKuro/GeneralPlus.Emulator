@@ -80,10 +80,29 @@ public sealed partial class UnspCpu
 
     /// <summary>Creates a CPU with zeroed state; call <see cref="Reset"/> to load the reset vector.</summary>
     /// <param name="bus">Memory for accesses the CPU does not map directly.</param>
-    public UnspCpu(CpuBus bus)
+    /// <param name="layout">Where the chip places the memory the CPU maps directly.</param>
+    public UnspCpu(CpuBus bus, UnspMemoryLayout layout)
     {
         ArgumentNullException.ThrowIfNull(bus);
+        ArgumentNullException.ThrowIfNull(layout);
+        layout.Validate();
         _bus = bus;
+        Layout = layout;
+        _ramEnd = layout.RamEnd;
+        _bootRomStart = layout.BootRomStart;
+        _bootRomSize = layout.BootRomEnd - layout.BootRomStart;
+        _flashStart = layout.FlashStart;
+        _flashSize = layout.FlashEnd - layout.FlashStart;
+        _lastBiosAddress = layout.FlashStart - 1;
+        _flashWindow = layout.FlashStart | ((ulong)_flashSize << 32);
+        for (uint page = 0; page < 64; page++)
+        {
+            uint address = page * DirectPageSize;
+            if (address < layout.RamEnd || address - layout.BootRomStart < _bootRomSize)
+            {
+                _directReadPages |= 1UL << (int)page;
+            }
+        }
     }
 
     /// <summary>The program counter held in the PC register and the SR code-segment bits.</summary>
@@ -176,8 +195,8 @@ public sealed partial class UnspCpu
     }
 
     /// <summary>
-    /// Replaces the CPU state with its reset values: PC loaded from the reset
-    /// vector at 0x8fff, FIR_MOV on, IRQ priority 8, no division in progress
+    /// Replaces the CPU state with its reset values: PC loaded from the
+    /// layout's reset vector, FIR_MOV on, IRQ priority 8, no division in progress
     /// and every other register and flag cleared.
     /// </summary>
     public void Reset()
@@ -190,7 +209,7 @@ public sealed partial class UnspCpu
             Priority = 8,
             DivisionBit = uint.MaxValue
         };
-        _state.Registers[PcIndex] = Read16(0x8fff);
+        _state.Registers[PcIndex] = Read16(Layout.ResetVector);
         if (_executing)
         {
             ReadProgramCounterRegisters();

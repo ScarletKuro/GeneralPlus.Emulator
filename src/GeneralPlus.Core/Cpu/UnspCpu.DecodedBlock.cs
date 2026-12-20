@@ -38,7 +38,7 @@ public sealed partial class UnspCpu
 
         public int MaximumCycles => RemainingMaximumCycles[0];
 
-        /// <summary>1 when the block is game code (0x9000 and above), 0 in the boot ROM.</summary>
+        /// <summary>1 when the block is game code (in the flash window), 0 in the boot ROM.</summary>
         public ulong RomInstruction { get; }
 
         /// <summary>Runs counted towards compiling the block (only with a compiled-code host).</summary>

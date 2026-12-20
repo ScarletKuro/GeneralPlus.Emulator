@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Cpu;
+using GeneralPlus.Core.Hardware;
 using Xunit;
 
 namespace GeneralPlus.Core.Tests;
@@ -17,7 +18,7 @@ public sealed class DivqTests
         var memory = new ushort[0x400000];
         memory[0x8fff] = 0x8000;
         Array.Fill(memory, (ushort)0xf163, 0x8000, 16);
-        var cpu = new UnspCpu(new ArrayBus(memory));
+        var cpu = new UnspCpu(new ArrayBus(memory), Gpl951xx.MemoryLayout);
         cpu.Reset();
         cpu.State.Registers[4] = (uint)high;
         cpu.State.Registers[3] = (uint)low;

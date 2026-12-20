@@ -7,18 +7,37 @@ using System.Runtime.InteropServices;
 namespace GeneralPlus.Core.Cpu;
 
 /// <summary>
-/// Direct access to memory that has no access side effects: internal RAM
-/// below 0x7000, the boot ROM at 0x8000-0x8fff (reads only) and the unbanked
-/// XIP flash window from 0x9000 to 0x1fffff.
+/// Direct access to memory that has no access side effects, where the chip's
+/// <see cref="UnspMemoryLayout"/> places it: internal RAM, the boot ROM (reads
+/// only) and the unbanked XIP flash window.
 /// Everything else goes through the bus callbacks.
 /// </summary>
 public sealed partial class UnspCpu
 {
-    internal const uint DirectRamLimit = 0x7000;
-    internal const uint BootRomStart = 0x8000;
-    internal const uint BootRomEnd = 0x9000;
-    internal const uint FlashWindowStart = 0x9000;
-    internal const uint FlashWindowEnd = 0x200000;
+    // The layout's bounds as plain fields: the hot paths compare against them
+    // without loading the layout object (Mono WebAssembly would reload and
+    // null-check a field-held reference at every access).
+    private readonly uint _ramEnd;
+    private readonly uint _bootRomStart;
+    private readonly uint _bootRomSize;
+    private readonly uint _flashStart;
+    private readonly uint _flashSize;
+    // Code above this address is game code; below it, BIOS.
+    private readonly uint _lastBiosAddress;
+    // One bit per DirectPageSize-word page below DirectPageLimit, set where
+    // RAM or the boot ROM lies: a read checks one field instead of three.
+    private readonly ulong _directReadPages;
+    // The flash window's start in the low half and its size in the high half.
+    private readonly ulong _flashWindow;
+
+    /// <summary>Words per page of <see cref="_directReadPages"/>; RAM and boot ROM bounds are multiples of it.</summary>
+    internal const uint DirectPageSize = 0x400;
+    /// <summary>RAM and the boot ROM lie below this address: 64 pages, one bit each.</summary>
+    internal const uint DirectPageLimit = 64 * DirectPageSize;
+    private const int DirectPageShift = 10;
+
+    /// <summary>Where the chip places the memory this CPU maps directly.</summary>
+    public UnspMemoryLayout Layout { get; }
 
     private ushort[]? _directRam;
     private ushort[]? _suspendedRam;
@@ -41,10 +60,10 @@ public sealed partial class UnspCpu
         {
             throw new ArgumentException("Directly mapped flash must be a power-of-two size of at least two bytes.", nameof(flash));
         }
-        if (ram.Length < BootRomEnd)
+        if ((uint)ram.Length < Layout.BootRomEnd)
         {
-            // Direct reads skip bounds checks: every address they take is below BootRomEnd.
-            throw new ArgumentException("Directly mapped RAM must cover the boot ROM, up to 0x9000.", nameof(ram));
+            // Direct reads skip bounds checks: every address they take is below the boot ROM's end.
+            throw new ArgumentException($"Directly mapped RAM must cover the boot ROM, up to 0x{Layout.BootRomEnd:x}.", nameof(ram));
         }
         _suspendedRam = null;
         _directRam = ram;
@@ -80,16 +99,20 @@ public sealed partial class UnspCpu
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private ushort ReadMemory(uint address)
     {
-        // RAM below 0x7000 and the boot ROM at 0x8000-0x8fff are plain words.
-        if ((address < DirectRamLimit || address - BootRomStart < BootRomEnd - BootRomStart) && _directRam is ushort[] ram)
+        // RAM and the boot ROM are plain words.
+        if (address < DirectPageLimit && ((_directReadPages >> (int)(address >> DirectPageShift)) & 1) != 0
+            && _directRam is ushort[] ram)
         {
             return Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(ram), (nint)address);
         }
-        if (address - FlashWindowStart < FlashWindowEnd - FlashWindowStart && _directFlash is byte[] flash)
+        // One load for both bounds of the flash window: start low, size high.
+        ulong window = _flashWindow;
+        uint flashWord = address - (uint)window;
+        if (flashWord < (uint)(window >> 32) && _directFlash is byte[] flash)
         {
             // The offset is even and the size a power of two, so both bytes
             // lie inside the image.
-            int offset = (int)(((address - FlashWindowStart) * 2) & _directFlashMask);
+            int offset = (int)((flashWord * 2) & _directFlashMask);
             return BinaryPrimitives.ReadUInt16LittleEndian(
                 MemoryMarshal.CreateReadOnlySpan(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(flash), offset), 2));
         }
@@ -101,7 +124,7 @@ public sealed partial class UnspCpu
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void WriteMemory(uint address, ushort value)
     {
-        if (address < DirectRamLimit && DirectRamWrites && _directRam is { } ram)
+        if (address < _ramEnd && DirectRamWrites && _directRam is { } ram)
         {
             Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(ram), (nint)address) = value;
             return;

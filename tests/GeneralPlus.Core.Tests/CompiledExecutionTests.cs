@@ -119,7 +119,8 @@ public sealed class CompiledExecutionTests
             return true;
         }
 
-        public override int Compile(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, out uint[] cachedRegisters)
+        public override int Compile(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, UnspMemoryLayout layout,
+            out uint[] cachedRegisters)
         {
             Assert.Equal(instructions.Length + 1, addresses.Length);
             cachedRegisters = [];

@@ -75,7 +75,7 @@ public sealed partial class Gpl951xx
     private const uint BankSwitchRegister = 0x7810;
     private const ulong SampleTicks = 1000;
 
-    private readonly LoopIterationObserver _loopObserver = new();
+    private readonly LoopIterationObserver _loopObserver = new(MemoryLayout.BootRomStart);
     private CpuState _loopStartState;
     private uint _loopTarget = uint.MaxValue;
     private int _loopRepeats;
@@ -99,7 +99,7 @@ public sealed partial class Gpl951xx
     // them while no motion sensor uses the pins, none otherwise.
     private static readonly uint[] GpioDataRegisters = [0x7860, 0x7868, 0x7870, 0x7878, 0x7880, 0x7888];
     private ReadOnlySpan<uint> LatchedGpioData => _motionBus is null ? GpioDataRegisters : [];
-    private readonly LoopValueFlow _loopValueFlow = new();
+    private readonly LoopValueFlow _loopValueFlow = new(MemoryLayout);
     private uint _loopNextAddress;
     private ushort _loopNextOpcode;
     // Reads an instruction's second word for the analysis, allocated once.
@@ -478,7 +478,7 @@ public sealed partial class Gpl951xx
     private sealed class LoopIterationObserver : IBusAccessObserver
     {
         // Value of each written address before the iteration's first write.
-        private readonly LoopAddressMap<ushort> _originalValues = new();
+        private readonly LoopAddressMap<ushort> _originalValues;
         private ushort[] _memory = [];
         // Whether GPIO data writes only set the latch (no motion sensor).
         private bool _gpioLatchesOnly;
@@ -493,6 +493,12 @@ public sealed partial class Gpl951xx
 
         /// <summary>The data accesses of the iteration, in order.</summary>
         public List<LoopAccess> Accesses { get; } = new();
+
+        /// <param name="dataEnd">One past the highest data address an iteration can write: the boot ROM's start.</param>
+        public LoopIterationObserver(uint dataEnd)
+        {
+            _originalValues = new(dataEnd);
+        }
 
         public void Start(ushort[] memory, bool gpioLatchesOnly)
         {

@@ -52,7 +52,7 @@ from Node.js unless noted.
 
 | Component | Location | Role |
 | --- | --- | --- |
-| Compiler contract | `src/GeneralPlus.Core/Cpu/Compilation/` (`BlockCompiler`, `BlockInstruction`, `UnspArchitecture`, `CompiledContext`, `CompiledExit`, `ChainTable`) | What Core gives a block compiler and expects from generated code; no code format. |
+| Compiler contract | `src/GeneralPlus.Core/Cpu/Compilation/` (`BlockCompiler`, `BlockInstruction`, `UnspArchitecture`, `CompiledContext`, `CompiledExit`, `ChainTable`), with the chip's `UnspMemoryLayout` passed to each compile | What Core gives a block compiler and expects from generated code; no code format. |
 | Compiled execution | `UnspCpu.Compilation.cs`, `UnspCpu.Chaining.cs` | Compiles blocks, runs them with the block executor's semantics, handles exits, queued writes, chaining and the review. |
 | Register classification | `CpuBus` virtual members, `MemoryBus.Compilation.cs`, `RegisterMap.MapQueuedWrite` | What compiled code may do with each register. |
 | Translator | `src/GeneralPlus.Compilation/` (`BlockTranslator`, `CodeEmitter`, `StackOp`, `CodeType`) | Turns a decoded block into one function, written through a backend's emitter. |
@@ -109,7 +109,8 @@ bytes, of which WebAssembly reads the low half.
   the function after handling an exit.
 - Each instruction adds its cycles after it completes, as the block executor
   does, so machine time is exact at every exit.
-- Memory accesses to RAM, the boot ROM and the flash window are direct. Any other
+- Memory accesses to RAM, the boot ROM and the flash window are direct, with the
+  bounds of the chip's `UnspMemoryLayout` emitted as constants. Any other
   access exits before the instruction changes anything; pre-incremented pointers
   are computed into temporaries and committed only once the access is known to
   be direct.

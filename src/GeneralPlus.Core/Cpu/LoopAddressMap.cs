@@ -6,7 +6,7 @@ namespace GeneralPlus.Core.Cpu;
 
 /// <summary>
 /// A map from the data addresses a loop iteration can access (RAM and
-/// hardware registers, below 0x8000) to values, cleared in constant time.
+/// hardware registers, below the boot ROM) to values, cleared in constant time.
 /// </summary>
 /// <remarks>
 /// Loop fast-forward records and analyses an iteration at every edge it
@@ -17,12 +17,16 @@ namespace GeneralPlus.Core.Cpu;
 /// <typeparam name="T">The value stored per address.</typeparam>
 internal sealed partial class LoopAddressMap<T>
 {
-    /// <summary>One past the highest address the map holds.</summary>
-    public const int Size = 0x8000;
-
-    private readonly Entry[] _entries = new Entry[Size];
+    private readonly Entry[] _entries;
     private readonly List<uint> _addresses = new();
     private uint _generation = 1;
+
+    /// <summary>Creates an empty map.</summary>
+    /// <param name="size">One past the highest address the map holds.</param>
+    public LoopAddressMap(uint size)
+    {
+        _entries = new Entry[size];
+    }
 
     /// <summary>The addresses holding a value, in the order they were added.</summary>
     public ReadOnlySpan<uint> Addresses => CollectionsMarshal.AsSpan(_addresses);

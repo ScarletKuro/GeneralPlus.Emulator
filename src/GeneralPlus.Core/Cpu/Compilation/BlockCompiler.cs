@@ -32,9 +32,11 @@ public abstract class BlockCompiler
     /// <param name="instructions">The block's instructions, as the decoder resolved them.</param>
     /// <param name="addresses">Each instruction's address, then the fall-through address.</param>
     /// <param name="bus">The bus the block runs on, for how compiled code may access its registers.</param>
+    /// <param name="layout">Where the chip places the memory compiled code accesses directly.</param>
     /// <param name="cachedRegisters">The stable registers whose values the CPU supplies per call, by cache slot.</param>
     /// <exception cref="Exception">Any failure: the CPU then interprets the block.</exception>
-    public abstract int Compile(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, out uint[] cachedRegisters);
+    public abstract int Compile(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, UnspMemoryLayout layout,
+        out uint[] cachedRegisters);
 
     /// <summary>Releases a compiled function: its handle may be reused by a later <see cref="Compile"/>.</summary>
     public abstract void Release(int function);

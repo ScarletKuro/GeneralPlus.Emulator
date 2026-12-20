@@ -60,7 +60,10 @@ code never names a game.
 The model has three layers: the µ'nSP 2.0 CPU (`Core/Cpu`, the only
 instruction-set level implemented), a chip family built around it (today only
 GPL951xx: `Gpl951xx` with its bus and peripherals) and the boards that use the
-chip (profiles, whose `soc` names the family). Shipped profiles and
+chip (profiles, whose `soc` names the family). The chip hands its CPU an
+`UnspMemoryLayout`: where RAM, the boot ROM, the flash window and the reset
+vector lie, which the interpreter, block decoder, loop analysis and compiled
+code take instead of fixed addresses. Shipped profiles and
 chip-specific documents live in one folder per family (`profiles/gpl951xx/`,
 `docs/gpl951xx/`); the CPU is documented once, in [CPU](CPU.md).
 

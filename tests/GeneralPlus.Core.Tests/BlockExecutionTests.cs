@@ -17,7 +17,7 @@ public sealed class BlockExecutionTests
     public void BlockOpcodesMakeTheDataAccessesTheirTimingAssumes()
     {
         var memory = new ushort[0x400000];
-        var cpu = new UnspCpu(new ArrayBus(memory));
+        var cpu = new UnspCpu(new ArrayBus(memory), Gpl951xx.MemoryLayout);
         int checkedOpcodes = 0;
         for (int opcode = 0; opcode < 0x10000; opcode++)
         {
@@ -80,7 +80,7 @@ public sealed class BlockExecutionTests
     {
         var memory = new ushort[0x400000];
         var flash = new byte[0x100000];
-        var cpu = new UnspCpu(new CodePatchingBus(memory));
+        var cpu = new UnspCpu(new CodePatchingBus(memory), Gpl951xx.MemoryLayout);
         cpu.MapDirectMemory(memory, flash);
         memory[0x8fff] = 0x9000;
         // 0x9000 (flash offset 0): r2 += 1, then r3 += 1 to fill the block.
@@ -120,7 +120,7 @@ public sealed class BlockExecutionTests
     {
         var memory = new ushort[0x400000];
         var flash = new byte[0x100000];
-        var cpu = new UnspCpu(new CodePatchingBus(memory));
+        var cpu = new UnspCpu(new CodePatchingBus(memory), Gpl951xx.MemoryLayout);
         cpu.MapDirectMemory(memory, flash);
         memory[0x8fff] = 0x9000;
         // The whole first sector: int off, which no block holds, so no
@@ -169,7 +169,7 @@ public sealed class BlockExecutionTests
     {
         var memory = new ushort[0x400000];
         var bus = new CodePatchingBus(memory);
-        var cpu = new UnspCpu(bus);
+        var cpu = new UnspCpu(bus, Gpl951xx.MemoryLayout);
         bus.Cpu = cpu;
         cpu.MapDirectMemory(memory, []);
         memory[0x8fff] = 0x8000;
@@ -255,7 +255,7 @@ public sealed class BlockExecutionTests
     public void AnEmptyBootRegionTrapsWithBlocksEnabled()
     {
         var memory = new ushort[0x400000];
-        var cpu = new UnspCpu(new ArrayBus(memory));
+        var cpu = new UnspCpu(new ArrayBus(memory), Gpl951xx.MemoryLayout);
         cpu.MapDirectMemory(memory, []);
         memory[0x8fff] = 0x8000;
         cpu.Reset();

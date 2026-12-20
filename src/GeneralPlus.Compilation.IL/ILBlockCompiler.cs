@@ -76,7 +76,8 @@ public sealed unsafe class ILBlockCompiler : BlockCompiler
 
     /// <inheritdoc/>
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Instances exist only through Create, which requires dynamic code.")]
-    public override int Compile(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, out uint[] cachedRegisters)
+    public override int Compile(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, UnspMemoryLayout layout,
+        out uint[] cachedRegisters)
     {
         if (_module is null || _blocksInModule == BlocksPerAssembly)
         {
@@ -88,7 +89,7 @@ public sealed unsafe class ILBlockCompiler : BlockCompiler
         TypeBuilder type = _module.DefineType("Block" + _types++, TypeAttributes.Public | TypeAttributes.Abstract | TypeAttributes.Sealed);
         MethodBuilder builder = type.DefineMethod("Run", MethodAttributes.Public | MethodAttributes.Static, typeof(int), [typeof(nint)]);
         var code = new ILCode(builder.GetILGenerator());
-        cachedRegisters = BlockTranslator.Translate(instructions, addresses, bus, code);
+        cachedRegisters = BlockTranslator.Translate(instructions, addresses, bus, layout, code);
         code.Finish();
         MethodInfo method = type.CreateType().GetMethod("Run")!;
         _blocksInModule++;

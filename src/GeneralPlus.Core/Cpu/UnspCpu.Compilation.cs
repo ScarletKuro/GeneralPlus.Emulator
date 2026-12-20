@@ -88,7 +88,7 @@ public sealed partial class UnspCpu
         try
         {
             uint[] addresses = InstructionAddresses(block);
-            int function = _compiler.Compile(instructions, addresses, _bus, out uint[] cachedRegisters);
+            int function = _compiler.Compile(instructions, addresses, _bus, Layout, out uint[] cachedRegisters);
             block.Addresses = addresses;
             block.CachedRegisters = cachedRegisters;
             block.Compiled = function;
