@@ -38,7 +38,7 @@ public sealed partial class PersistentSession
     public static PersistentSession Load(string bootPath, string gamePath, string? savePath = null)
     {
         ArgumentNullException.ThrowIfNull(bootPath);
-        return LoadCore(bootPath, gamePath, savePath, BootMode.ReferenceRom);
+        return LoadFile(new CartridgeFile(gamePath), bootPath, savePath);
     }
 
     /// <summary>Writes flash changes and RTC state without a running checkpoint, discarding any stored one; does nothing without a save path.</summary>
@@ -177,7 +177,7 @@ public sealed partial class PersistentSession
         }
     }
 
-    private static byte[] ReadExact(string path, int length)
+    internal static byte[] ReadExact(string path, int length)
     {
         var file = new FileInfo(path);
         if (file.Length != length)

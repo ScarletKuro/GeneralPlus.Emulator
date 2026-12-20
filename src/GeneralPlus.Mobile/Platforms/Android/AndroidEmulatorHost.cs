@@ -112,7 +112,6 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         return RunAsync(() =>
         {
             SaveSession();
-            Catalog().Resolve(rom, profile);
             Attach(OpenSession(rom, null, profile));
             _profile = profile;
             return WithCard(_session.StartStatus(), ReconnectCard());

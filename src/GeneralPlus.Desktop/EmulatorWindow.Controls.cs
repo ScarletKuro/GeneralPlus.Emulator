@@ -122,7 +122,7 @@ internal sealed partial class EmulatorWindow
             _controlsItems.Add(key, item);
         }
         menu.Items.Add(controls);
-        ConfigureControls();
+        ConfigureControls(_profiles.Resolve([], _options.Controls));
     }
 
     private void SelectControls(string selection)
@@ -148,7 +148,7 @@ internal sealed partial class EmulatorWindow
                 _initialFrame = 0;
                 _statusFrame = 0;
             }
-            ConfigureControls();
+            ConfigureControls(next);
             if (_session is not null)
             {
                 _presentedFrame = -1;
@@ -158,18 +158,22 @@ internal sealed partial class EmulatorWindow
         });
     }
 
-    private void ConfigureControls()
+    private void ConfigureControls(HandheldControls? selection = null)
     {
         lock (_emulation.Gate)
         {
-            byte[] game = _session is not null && File.Exists(_options.GamePath)
-                ? File.ReadAllBytes(_options.GamePath) : [];
-            _controls = _profiles.Resolve(game, _options.Controls);
+            if (selection is not null)
+            {
+                _controls = selection;
+                if (_session is not null)
+                {
+                    _controls.ConfigureHardware(Machine);
+                }
+            }
             UpdateCardMenuAvailability();
             _display.TouchEnabled = _controls.TouchScreen is not null;
             if (_session is not null)
             {
-                _controls.ConfigureHardware(Machine);
                 _deviceInputs = new DeviceInputs(Machine, _controls);
             }
             ConfigureSwordControls();

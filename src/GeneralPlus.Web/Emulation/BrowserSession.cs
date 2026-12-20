@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices.JavaScript;
 using System.Security.Cryptography;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
-using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Web.Interop;
 
 namespace GeneralPlus.Web.Emulation;
@@ -23,12 +21,18 @@ internal sealed class BrowserSession
 {
     private readonly string _key;
 
-    private BrowserSession(string key, PersistentSession session, HandheldControls controls)
+    private BrowserSession(string key, DeviceSession opened)
     {
         _key = key;
-        Session = session;
-        Controls = controls;
-        Restore();
+        Session = opened.Session;
+        Controls = opened.Controls;
+        Resumed = opened.Resumed;
+        Inputs = new DeviceInputs(Machine, Controls);
+        if (Resumed && Session.OfflineSeconds(HostSeconds()) is { } away and > 0)
+        {
+            Machine.AdvanceRtcSeconds(away);
+            AdvancedSeconds = away;
+        }
     }
 
     public PersistentSession Session { get; }
@@ -40,10 +44,10 @@ internal sealed class BrowserSession
     public DeviceInputs Inputs { get; private set; }
 
     /// <summary>Whether a running checkpoint was restored, rather than booting.</summary>
-    public bool Resumed { get; private set; }
+    public bool Resumed { get; }
 
     /// <summary>Seconds the game clock advanced for time away, when resumed.</summary>
-    public ulong AdvancedSeconds { get; private set; }
+    public ulong AdvancedSeconds { get; }
 
     /// <summary>Milliseconds the last save held up emulation, before IndexedDB took the container.</summary>
     public double LastSaveMilliseconds { get; private set; }
@@ -53,17 +57,16 @@ internal sealed class BrowserSession
     /// imported save container, which replaces the stored save once the
     /// session has loaded it: a container for another game is refused.
     /// </summary>
-    public static async Task<BrowserSession> OpenAsync(byte[] rom, DeviceProfileCatalog catalog, string profile, byte[]? importedSave = null)
+    public static async Task<BrowserSession> OpenAsync(byte[] rom, HandheldControls controls, byte[]? importedSave = null)
     {
         string key = "save:" + Convert.ToHexString(SHA256.HashData(rom));
         byte[]? save = importedSave ?? await LoadStoredSaveAsync(key);
-        PersistentSession session = PersistentSession.LoadIndependent(rom, save);
+        DeviceSession opened = DeviceSession.Open(rom, controls, save);
         if (importedSave is not null)
         {
             await WorkerBridge.StoreSave(key, importedSave);
         }
-        HandheldControls controls = catalog.Resolve(rom, profile);
-        return new BrowserSession(key, session, controls);
+        return new BrowserSession(key, opened);
     }
 
     /// <summary>Restart with new wiring, retaining the current flash and RTC.</summary>
@@ -106,28 +109,6 @@ internal sealed class BrowserSession
     {
         using JSObject? stored = await WorkerBridge.LoadSave(key);
         return stored is null ? null : WorkerBridge.BytesOf(stored);
-    }
-
-    [MemberNotNull(nameof(Inputs))]
-    private void Restore()
-    {
-        if (Session.RestoreSession())
-        {
-            // A checkpoint captured with a different board cannot supply LCD
-            // initialization that never ran; keep flash and RTC and boot again.
-            Resumed = Controls.Definition.MatchesCheckpointHardware(Machine);
-            if (!Resumed)
-            {
-                Machine.Reset();
-            }
-        }
-        Controls.ConfigureHardware(Machine);
-        Inputs = new DeviceInputs(Machine, Controls);
-        if (Resumed && Session.OfflineSeconds(HostSeconds()) is { } away and > 0)
-        {
-            Machine.AdvanceRtcSeconds(away);
-            AdvancedSeconds = away;
-        }
     }
 
     private static long HostSeconds()

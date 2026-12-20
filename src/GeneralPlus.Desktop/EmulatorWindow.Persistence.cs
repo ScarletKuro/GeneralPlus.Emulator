@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 
@@ -12,17 +13,16 @@ internal sealed partial class EmulatorWindow
         string? cardMessage;
         try
         {
-            PersistentSession session = LoadSelection(_options);
-            bool restored = !_options.ColdBoot && RestoreSelection(session, _options);
+            DeviceSession opened = LoadSelection(_options);
+            PersistentSession session = opened.Session;
             // A restored session names its card; the contents come from the library.
             cardMessage = _cards.ReconnectAsync(session.Machine).GetAwaiter().GetResult();
-            if (restored && !ChooseOfflineTime(session, _options))
+            if (opened.Resumed && !ChooseOfflineTime(session, _options))
             {
                 Close();
                 return;
             }
-            _session = session;
-            _restored = restored;
+            AttachSession(opened);
             _saveLock = nextLock;
             nextLock = null;
         }
@@ -38,24 +38,6 @@ internal sealed partial class EmulatorWindow
         }
         BeginSession();
         _timer.Start();
-    }
-
-    private bool RestoreSelection(PersistentSession session, DesktopOptions selection)
-    {
-        if (!session.RestoreSession())
-        {
-            return false;
-        }
-        HandheldControls controls = _profiles.Resolve(File.ReadAllBytes(selection.GamePath), selection.Controls);
-        bool matches = controls.Definition.MatchesCheckpointHardware(session.Machine);
-        if (!matches)
-        {
-            // A checkpoint captured with a different board cannot supply LCD
-            // initialization that never ran. Preserve flash/RTC and boot again.
-            session.Machine.Reset();
-        }
-        controls.ConfigureHardware(session.Machine);
-        return matches;
     }
 
     private void EnsureAudio()
@@ -84,9 +66,17 @@ internal sealed partial class EmulatorWindow
         }
     }
 
+    [MemberNotNull(nameof(_session))]
+    private void AttachSession(DeviceSession opened)
+    {
+        _session = opened.Session;
+        _restored = opened.Resumed;
+        _controls = opened.Controls;
+        ConfigureControls();
+    }
+
     private void BeginSession()
     {
-        ConfigureControls();
         if (!_commandRecordingStarted && _options.RecordPath is string recording)
         {
             _commandRecordingStarted = true;

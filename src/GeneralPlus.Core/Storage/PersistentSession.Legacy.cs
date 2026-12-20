@@ -60,8 +60,7 @@ public sealed partial class PersistentSession
             throw new InvalidDataException("The input is a save container, not a legacy save.");
         }
 
-        BootMode mode = bootPath is null ? BootMode.Independent : BootMode.ReferenceRom;
-        PersistentSession imported = LoadCore(bootPath, gamePath, source, mode, legacyFiles: true);
+        PersistentSession imported = LoadCore(new CartridgeFile(gamePath), bootPath, source, legacyFiles: true);
         if (imported.ClockWarning is not null || imported._checkpointLoadError is not null)
         {
             throw new InvalidDataException(imported.ClockWarning ?? imported._checkpointLoadError);

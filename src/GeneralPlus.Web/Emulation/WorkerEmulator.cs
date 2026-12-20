@@ -88,13 +88,13 @@ internal sealed partial class WorkerEmulator
     /// <summary>Open a game, saving the previous one first; returns the status line.</summary>
     public async Task<string> OpenAsync(byte[] rom, string profile)
     {
-        _catalog.Resolve(rom, profile);
+        HandheldControls controls = _catalog.Resolve(rom, profile);
         await _saveGate.WaitAsync();
         try
         {
             await SaveCoreAsync();
             RetireSession();
-            BrowserSession session = await BrowserSession.OpenAsync(rom, _catalog, profile);
+            BrowserSession session = await BrowserSession.OpenAsync(rom, controls);
             string? card = await _cards.ReconnectAsync(session.Machine);
             Start(session, rom);
             _profile = profile;
@@ -126,7 +126,7 @@ internal sealed partial class WorkerEmulator
             {
                 await _cards.SaveAsync(_session.Machine);
             }
-            BrowserSession session = await BrowserSession.OpenAsync(_rom, _catalog, _profile, container);
+            BrowserSession session = await BrowserSession.OpenAsync(_rom, _catalog.Resolve(_rom, _profile), container);
             string? card = await _cards.ReconnectAsync(session.Machine);
             Start(session, _rom);
             return WithCard($"Imported the save. {StartStatus(session)}", card);

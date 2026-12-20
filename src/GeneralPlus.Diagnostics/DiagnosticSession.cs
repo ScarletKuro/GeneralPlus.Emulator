@@ -32,17 +32,9 @@ public sealed class DiagnosticSession
             throw new FileNotFoundException("Initial save does not exist.", save);
         }
         var catalog = DeviceProfileCatalog.LoadDirectory(profilesDirectory ?? Path.Combine(AppContext.BaseDirectory, "profiles"));
-        Controls = catalog.Resolve(File.ReadAllBytes(rom), profile);
-        Session = boot is null ? PersistentSession.LoadIndependent(rom, save) : PersistentSession.Load(boot, rom, save);
-        Resumed = Session.RestoreSession();
-        if (Session.LastRestoreError is not null)
-        {
-            throw new InvalidDataException($"Initial checkpoint cannot be restored: {Session.LastRestoreError}");
-        }
-        if (Resumed && !Controls.Definition.MatchesCheckpointHardware(Session.Machine))
-        {
-            throw new InvalidDataException("Initial checkpoint uses different device hardware.");
-        }
-        Controls.ConfigureHardware(Session.Machine);
+        DeviceSession opened = DeviceSession.OpenFile(catalog, profile, rom, boot, save, CheckpointPolicy.Strict);
+        Session = opened.Session;
+        Controls = opened.Controls;
+        Resumed = opened.Resumed;
     }
 }

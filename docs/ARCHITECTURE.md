@@ -89,6 +89,15 @@ machine contract.
 
 In `GeneralPlus.Devices`, `Profiles/` holds the complete board schema. `Inputs/` implements controls and accessory behavior, `Cards/` manages card images and storage, and `Link/` contains the port and its transports.
 
+`DeviceSession` in `GeneralPlus.Devices/Sessions/` opens the machine for a board.
+The catalog identifies the original dump before decoding. File-backed sessions
+use one `CartridgeFile` for identification and boot. In-memory hosts can resolve
+the controls before retiring a running session. The board's `soc` selects the
+loader, and Core applies saved flash and RTC state. The session checks the
+restored hardware identity before configuring the selected wiring. Interactive
+hosts can restart firmware on a mismatch. Diagnostics reject incompatible
+checkpoints. Each host controls offline time and save storage.
+
 Every interactive host (desktop, browser and Android) goes through
 `DeviceInputs`, which translates held buttons, directions and accessory gestures
 into GPIO levels and timed accessory signals; see [input configuration](INPUT_PROFILES.md).

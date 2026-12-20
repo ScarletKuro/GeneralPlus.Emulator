@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
 using System.Reflection;
-using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Diagnostics;
 using GeneralPlus.Diagnostics.Scenarios;
@@ -43,9 +42,14 @@ internal static class RecordingTests
         Type windowType = desktop.GetType("GeneralPlus.Desktop.EmulatorWindow", true)!;
         using var window = (Form)Activator.CreateInstance(windowType, options)!;
         const BindingFlags members = BindingFlags.Instance | BindingFlags.NonPublic;
-        windowType.GetField("_session", members)!.SetValue(window, PersistentSession.LoadIndependent(rom));
+        DeviceSession Open(Form target, object selection)
+        {
+            var opened = (DeviceSession)windowType.GetMethod("LoadSelection", members)!.Invoke(target, [selection])!;
+            windowType.GetMethod("AttachSession", members)!.Invoke(target, [opened]);
+            return opened;
+        }
+        Open(window, options);
         void Call(string name, params object[] values) => windowType.GetMethod(name, members)!.Invoke(window, values);
-        Call("ConfigureControls");
         string recording = Path.Combine(directory, profile + ".json");
         // Accessory setup chosen before recording must survive its start and replay.
         switch (profile)
@@ -125,15 +129,8 @@ internal static class RecordingTests
             throw new Exception("Recorded desktop playback must keep its initial clock without a time-away dialog.");
         }
         using var replayWindow = (Form)Activator.CreateInstance(windowType, replayOptions)!;
-        PersistentSession replaySession = PersistentSession.LoadIndependent(rom, recording + ".sav");
-        if (!replaySession.RestoreSession())
-        {
-            throw new Exception("Recorded initial save could not be restored.");
-        }
-        windowType.GetField("_session", members)!.SetValue(replayWindow, replaySession);
-        windowType.GetField("_restored", members)!.SetValue(replayWindow, true);
+        DeviceSession replaySession = Open(replayWindow, replayOptions);
         void ReplayCall(string name) => windowType.GetMethod(name, members)!.Invoke(replayWindow, null);
-        ReplayCall("ConfigureControls");
         ReplayCall("PrepareReplay");
         for (int frame = 0; frame < scenario.Frames; frame++)
         {
@@ -144,7 +141,7 @@ internal static class RecordingTests
         {
             throw new Exception("Desktop playback changed a recording's initial save.");
         }
-        if (final != FrameFingerprint.Capture(replaySession.Machine, scenario.Frames))
+        if (final != FrameFingerprint.Capture(replaySession.Session.Machine, scenario.Frames))
         {
             throw new Exception($"{profile}: desktop playback diverged from headless playback.");
         }

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Storage;
@@ -28,32 +27,39 @@ internal sealed class AndroidSession
 
     public byte[] Rom { get; }
 
-    public bool Resumed { get; private set; }
+    public bool Resumed { get; }
 
-    public ulong AdvancedSeconds { get; private set; }
+    public ulong AdvancedSeconds { get; }
 
     public double LastSaveMilliseconds { get; private set; }
 
-    private AndroidSession(string savePath, PersistentSession session, HandheldControls controls, byte[] rom)
+    private AndroidSession(string savePath, DeviceSession opened, byte[] rom)
     {
         _savePath = savePath;
-        Session = session;
-        Controls = controls;
+        Session = opened.Session;
+        Controls = opened.Controls;
+        Resumed = opened.Resumed;
         Rom = rom;
-        Restore();
+        Inputs = new DeviceInputs(Machine, Controls);
+        if (Resumed && Session.OfflineSeconds(HostSeconds()) is { } away and > 0)
+        {
+            Machine.AdvanceRtcSeconds(away);
+            AdvancedSeconds = away;
+        }
     }
 
     /// <summary>Opens a game, continuing its stored save or <paramref name="importedSave"/>, which then replaces it.</summary>
     public static AndroidSession Open(string saveDirectory, byte[] rom, DeviceProfileCatalog catalog, string profile, byte[]? importedSave = null)
     {
+        HandheldControls controls = catalog.Resolve(rom, profile);
         string path = Path.Combine(saveDirectory, Convert.ToHexString(SHA256.HashData(rom)) + ".sav");
         byte[]? save = importedSave ?? (File.Exists(path) ? File.ReadAllBytes(path) : null);
-        PersistentSession session = PersistentSession.LoadIndependent(rom, save);
+        DeviceSession opened = DeviceSession.Open(rom, controls, save);
         if (importedSave is not null)
         {
             Store(path, importedSave);
         }
-        return new AndroidSession(path, session, catalog.Resolve(rom, profile), rom);
+        return new AndroidSession(path, opened, rom);
     }
 
     /// <summary>Restart with new wiring, retaining the current flash and RTC.</summary>
@@ -86,28 +92,6 @@ internal sealed class AndroidSession
         return AdvancedSeconds > 0
             ? $"Resumed; the clock advanced {TimeSpan.FromSeconds(AdvancedSeconds):g} for time away."
             : "Resumed.";
-    }
-
-    [MemberNotNull(nameof(Inputs))]
-    private void Restore()
-    {
-        if (Session.RestoreSession())
-        {
-            // A checkpoint captured with a different board cannot supply LCD
-            // initialization that never ran; keep flash and RTC and boot again.
-            Resumed = Controls.Definition.MatchesCheckpointHardware(Machine);
-            if (!Resumed)
-            {
-                Machine.Reset();
-            }
-        }
-        Controls.ConfigureHardware(Machine);
-        Inputs = new DeviceInputs(Machine, Controls);
-        if (Resumed && Session.OfflineSeconds(HostSeconds()) is { } away and > 0)
-        {
-            Machine.AdvanceRtcSeconds(away);
-            AdvancedSeconds = away;
-        }
     }
 
     // Written beside, then moved over the old file, so a crash leaves one or the other.

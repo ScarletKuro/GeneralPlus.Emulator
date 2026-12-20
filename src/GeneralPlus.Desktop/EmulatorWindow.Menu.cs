@@ -151,9 +151,9 @@ internal sealed partial class EmulatorWindow
         DesktopSaveLock? nextLock = new(selection.SavePath);
         try
         {
-            PersistentSession next = LoadSelection(selection);
-            bool restored = RestoreSelection(next, selection);
-            if (restored && !ChooseOfflineTime(next, selection))
+            DeviceSession opened = LoadSelection(selection);
+            PersistentSession next = opened.Session;
+            if (opened.Resumed && !ChooseOfflineTime(next, selection))
             {
                 return;
             }
@@ -169,14 +169,13 @@ internal sealed partial class EmulatorWindow
             DesktopSaveLock? previousLock = _saveLock;
             _saveLock = nextLock;
             nextLock = null;
-            _session = next;
             _options = selection;
-            _restored = restored;
             _framesRun = 0;
             _playback = null;
             ExitCode = 0;
             _selectionSaves[SelectionKey(selection)] = selection.SavePath;
             previousLock?.Dispose();
+            AttachSession(opened);
             EnsureAudio();
             ShowRestoreWarning(next);
             BeginSession();
@@ -255,14 +254,11 @@ internal sealed partial class EmulatorWindow
         UpdateSwordControls();
     }
 
-    private PersistentSession LoadSelection(DesktopOptions selection)
+    private DeviceSession LoadSelection(DesktopOptions selection)
     {
-        PersistentSession session = selection.BootMode == BootMode.Independent
-            ? PersistentSession.LoadIndependent(selection.GamePath, selection.SavePath)
-            : PersistentSession.Load(selection.BootPath, selection.GamePath, selection.SavePath);
-        HandheldControls controls = _profiles.Resolve(File.ReadAllBytes(selection.GamePath), selection.Controls);
-        controls.ConfigureHardware(session.Machine);
-        return session;
+        string? boot = selection.BootMode == BootMode.Independent ? null : selection.BootPath;
+        return DeviceSession.OpenFile(_profiles, selection.Controls, selection.GamePath, boot, selection.SavePath,
+            selection.ColdBoot ? CheckpointPolicy.ColdBoot : CheckpointPolicy.ResumeIfCompatible);
     }
 
     private static string SelectionKey(DesktopOptions selection)

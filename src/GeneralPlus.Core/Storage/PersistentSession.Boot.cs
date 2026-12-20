@@ -13,7 +13,7 @@ public sealed partial class PersistentSession
     /// <returns>A session whose machine has been reset.</returns>
     public static PersistentSession LoadIndependent(string gamePath, string? savePath = null)
     {
-        return LoadCore(null, gamePath, savePath, BootMode.Independent);
+        return LoadFile(new CartridgeFile(gamePath), null, savePath);
     }
 
     /// <summary>
@@ -30,40 +30,29 @@ public sealed partial class PersistentSession
         return Create([], game, null, saveContainer, BootMode.Independent);
     }
 
-    /// <param name="bootPath">Boot ROM image, or <see langword="null"/> for independent boot.</param>
-    /// <param name="gamePath">SPI flash image.</param>
-    /// <param name="savePath">Save to read and later write, or <see langword="null"/> for an unsaved session.</param>
-    /// <param name="bootMode">Whether the machine starts from the boot ROM or the independent bootstrap.</param>
-    /// <param name="legacyFiles">
-    /// Read the save as legacy flash and sidecar files; only migration does.
-    /// </param>
-    private static PersistentSession LoadCore(string? bootPath, string gamePath, string? savePath, BootMode bootMode,
-        bool legacyFiles = false)
+    /// <summary>Opens the identified cartridge with a file-backed save and optional reference boot ROM.</summary>
+    public static PersistentSession LoadFile(CartridgeFile cartridge, string? bootPath, string? savePath)
+    {
+        return LoadCore(cartridge, bootPath, savePath, legacyFiles: false);
+    }
+
+    private static PersistentSession LoadCore(CartridgeFile cartridge, string? bootPath, string? savePath, bool legacyFiles)
     {
         string? boot = bootPath is null ? null : Path.GetFullPath(bootPath);
-        string game = Path.GetFullPath(gamePath);
         string? save = string.IsNullOrEmpty(savePath) ? null : Path.GetFullPath(savePath);
         if (save is not null)
         {
-            ProtectSources(boot, game, save);
+            ProtectSources(boot, cartridge.SourcePath, save);
         }
 
         byte[] bootImage = boot is null ? [] : ReadExact(boot, MemoryBus.BootRomSize);
-        long gameSize = new FileInfo(game).Length;
-        if (!SpiFlash.IsSupportedCapacity(gameSize))
-        {
-            throw new InvalidDataException("SPI flash images must have a power-of-two size from 1 to 32 MiB.");
-        }
-        byte[] sourceImage = ReadExact(game, (int)gameSize);
+        BootMode mode = boot is null ? BootMode.Independent : BootMode.ReferenceRom;
+        PersistentSession session = Create(bootImage, cartridge.Image, save, null, mode, reset: false);
         if (save is not null && legacyFiles)
         {
-            PersistentSession legacy = Create(bootImage, sourceImage, save, null, bootMode, reset: false);
-            legacy.LoadLegacyFiles(save, legacy._originalFlash.Length);
-            legacy.Machine.Reset();
-            return legacy;
+            session.LoadLegacyFiles(save, session._originalFlash.Length);
         }
-        PersistentSession session = Create(bootImage, sourceImage, save, null, bootMode, reset: false);
-        if (save is not null && File.Exists(save))
+        else if (save is not null && File.Exists(save))
         {
             session.Apply(SaveContainer.Read(save, session._originalFlash, session._sourceHash));
         }
