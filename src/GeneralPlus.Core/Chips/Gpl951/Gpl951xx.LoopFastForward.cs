@@ -246,7 +246,7 @@ public sealed partial class Gpl951xx
         _loopStartState = Cpu.State;
         _loopStartDefersInterrupts = Cpu.DefersInterruptSample;
         _loopStartEventTime = _nextVisibleEventTime;
-        _loopStartSoundStatus = _sound.ReadControl(SoundStatusOffset);
+        _loopStartSoundStatus = Sound.ReadControl(SoundStatusOffset);
         _loopCycles = 0;
         _loopInstructions = 0;
         _loopRomInstructions = 0;
@@ -284,7 +284,7 @@ public sealed partial class Gpl951xx
             return;
         }
         bool readsStatus = _loopObserver.ReadsSoundStatus;
-        if (readsStatus && _sound.ReadControl(SoundStatusOffset) != _loopStartSoundStatus)
+        if (readsStatus && Sound.ReadControl(SoundStatusOffset) != _loopStartSoundStatus)
         {
             // A channel stopped during the iteration. Inconclusive.
             Fingerprint(StatusChanged);
@@ -325,7 +325,7 @@ public sealed partial class Gpl951xx
         }
         ulong span = (_nextVisibleEventTime - _nextSample) / SampleTicks + 1;
         _stableSampleReader ??= ReadStableSampleWord;
-        int ticks = _sound.TicksSafeToBatch((int)Math.Min(span, int.MaxValue), readsStatus, _stableSampleReader);
+        int ticks = Sound.TicksSafeToBatch((int)Math.Min(span, int.MaxValue), readsStatus, _stableSampleReader);
         return _nextSample + (ulong)ticks * SampleTicks;
     }
 

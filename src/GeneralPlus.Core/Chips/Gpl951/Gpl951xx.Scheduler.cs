@@ -287,9 +287,9 @@ public sealed partial class Gpl951xx : ICpuHost
             AdvanceTimers(unchecked(_nextSample - time), _nextSample, FirstDacTimer, 7);
             time = _nextSample;
             SampleInputs?.Invoke(_nextSample);
-            _sound.Tick();
-            int left = _dac[0] + _sound.LeftSample;
-            int right = _dac[1] + _sound.RightSample;
+            Sound.Tick();
+            int left = _dac[0] + Sound.LeftSample;
+            int right = _dac[1] + Sound.RightSample;
             Audio.Add((short)Math.Clamp(left, short.MinValue, short.MaxValue));
             Audio.Add((short)Math.Clamp(right, short.MinValue, short.MaxValue));
             _nextSample = unchecked(_nextSample + 1000);

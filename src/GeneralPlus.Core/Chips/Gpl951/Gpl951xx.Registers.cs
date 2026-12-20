@@ -125,16 +125,16 @@ public sealed partial class Gpl951xx : IRegisterClock
     /// <summary>Sound processor registers: control, channel and phase banks.</summary>
     private void MapSoundRegisters(RegisterMap map)
     {
-        map.MapRead(0x7b80, 0x7b9f, address => _sound.ReadControl(address - 0x7b80));
-        map.MapWrite(0x7b80, 0x7b9f, (address, _, value) => _sound.WriteControl(address - 0x7b80, value));
-        map.MapRead(0x7c00, 0x7dff, address => _sound.ReadRegister(address - 0x7c00));
+        map.MapRead(0x7b80, 0x7b9f, address => Sound.ReadControl(address - 0x7b80));
+        map.MapWrite(0x7b80, 0x7b9f, (address, _, value) => Sound.WriteControl(address - 0x7b80, value));
+        map.MapRead(0x7c00, 0x7dff, address => Sound.ReadRegister(address - 0x7c00));
         map.MapWrite(0x7c00, 0x7dff, (address, _, value) =>
         {
-            _sound.WriteRegister(address - 0x7c00, value);
+            Sound.WriteRegister(address - 0x7c00, value);
             AudioWrites++;
         });
-        map.MapRead(0x7e00, 0x7fff, address => _sound.ReadPhaseRegister(address - 0x7e00));
-        map.MapWrite(0x7e00, 0x7fff, (address, _, value) => _sound.WritePhaseRegister(address - 0x7e00, value));
+        map.MapRead(0x7e00, 0x7fff, address => Sound.ReadPhaseRegister(address - 0x7e00));
+        map.MapWrite(0x7e00, 0x7fff, (address, _, value) => Sound.WritePhaseRegister(address - 0x7e00, value));
     }
 
     /// <summary>System control, interrupt status, DAC, ADC, RTC and miscellaneous registers.</summary>

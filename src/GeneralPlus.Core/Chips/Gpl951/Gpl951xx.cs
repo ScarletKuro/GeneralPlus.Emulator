@@ -33,7 +33,6 @@ public sealed partial class Gpl951xx
     public static UnspMemoryLayout MemoryLayout { get; } = new(0x7000, 0x8000, 0x9000, 0x9000, 0x200000, 0x8fff);
 
     private readonly ushort[] _memory;
-    private readonly ISoundProcessor _sound;
     private readonly ulong[] _timerPhases = new ulong[8];
     private readonly ulong[] _timebasePhases = new ulong[3];
     private readonly Queue<ushort>[] _dacFifos = [new(), new()];
@@ -54,13 +53,7 @@ public sealed partial class Gpl951xx
     public VideoRenderer Video { get; }
 
     /// <summary>Sound engine behind the 0x7b80-0x7fff register banks, ticked on the 48 kHz sample clock.</summary>
-    public ISoundProcessor Sound
-    {
-        get
-        {
-            return _sound;
-        }
-    }
+    public ISoundProcessor Sound { get; }
 
     /// <summary>
     /// The last rendered frame as 0xAARRGGBB pixels, <see cref="PixelWidth"/> by
@@ -134,17 +127,15 @@ public sealed partial class Gpl951xx
     /// <remarks>The callback and the external signals it drives are not checkpoint state.</remarks>
     public Action<ulong>? SampleInputs
     {
-        get => _sampleInputs;
+        get;
         set
         {
             // Sample ticks become visible to the CPU while a callback is set.
             SynchronizePeripherals();
-            _sampleInputs = value;
+            field = value;
             ScheduleNextEvent();
         }
     }
-
-    private Action<ulong>? _sampleInputs;
 
     /// <summary>Build the SoC around a boot ROM and SPI flash image and reset it.</summary>
     /// <param name="bootRom">The 8192-byte vendor boot ROM for <see cref="GeneralPlus.Core.Chips.Gpl951.BootMode.ReferenceRom"/>; must be empty for <see cref="GeneralPlus.Core.Chips.Gpl951.BootMode.Independent"/>.</param>
@@ -172,7 +163,7 @@ public sealed partial class Gpl951xx
             : PersistenceHash.Compute(bootRom);
         _romIdentity = PersistenceHash.Compute(flashImage, bootHash);
         _memory = Bus.Memory;
-        _sound = sound ?? new SpgSoundProcessor(Bus.ReadDevice);
+        Sound = sound ?? new SpgSoundProcessor(Bus.ReadDevice);
         Cpu = new UnspCpu(Bus, MemoryLayout);
         // RAM and the XIP flash image have no access side effects; the CPU reads
         // them directly. Flash is mapped as the exact array the bus reads.
@@ -253,7 +244,7 @@ public sealed partial class Gpl951xx
         _nextFrame = FrameCycles;
         _nextSample = 1000;
         Rtc.ResetPhase();
-        _sound.Reset();
+        Sound.Reset();
         Audio.Clear();
         _inputDefaults.CopyTo(Buttons, 0);
         Cpu.Reset();

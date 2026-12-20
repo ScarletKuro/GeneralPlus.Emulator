@@ -234,7 +234,7 @@ public sealed partial class Gpl951xx
         bool externalLcd = archive.Boolean(UsesExternalLcd);
         // Keeps the configured bus width; the current layout restores the saved one below.
         ConfigureDisplay(width, height, externalLcd, LcdBusWidth == 8 ? 8 : 16);
-        if (_sound is not SpgSoundProcessor sound)
+        if (Sound is not SpgSoundProcessor sound)
         {
             throw new NotSupportedException("Checkpoints require the reference SPG sound processor.");
         }
