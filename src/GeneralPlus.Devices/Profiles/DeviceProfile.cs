@@ -3,9 +3,9 @@
 namespace GeneralPlus.Devices.Profiles;
 
 /// <summary>
-/// Board wiring loaded from one <c>profiles/*.json</c> file: which GPIO pins
-/// the buttons and accessories drive, the display and flash hardware, and
-/// the idle levels of the input ports.
+/// Board wiring loaded from one <c>profiles/&lt;family&gt;/*.json</c> file: the
+/// chip family, which GPIO pins the buttons and accessories drive, the display
+/// and flash hardware, and the idle levels of the input ports.
 /// </summary>
 /// <remarks>
 /// Deserialize with <see cref="ConfigurationJson"/> and call
@@ -14,6 +14,11 @@ namespace GeneralPlus.Devices.Profiles;
 /// </remarks>
 public sealed partial class DeviceProfile
 {
+    /// <summary>
+    /// The board's chip family, one of <see cref="SystemOnChip.Supported"/>;
+    /// <see cref="SystemOnChip.Gpl951xx"/> when the file names none.
+    /// </summary>
+    public string Soc { get; init; } = SystemOnChip.Gpl951xx;
     /// <summary>Optional removable serial-flash card slot.</summary>
     public CardSlotProfile? CardSlot { get; init; }
     /// <summary>Case-insensitive identifier of letters, digits and hyphens, selectable with <c>--controls</c>; <c>auto</c> is reserved.</summary>

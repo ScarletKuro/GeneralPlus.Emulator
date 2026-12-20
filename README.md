@@ -32,7 +32,7 @@ dotnet run --project src/GeneralPlus.Desktop -c Release -- --rom "D:\Games\game.
 
 [Open the browser emulator](https://ScarletKuro.github.io/GeneralPlus.Emulator/).
 
-`src/GeneralPlus.Web` is a Blazor WebAssembly frontend that runs entirely in the browser. Open a ROM from your disk; it is not uploaded anywhere. It offers independent boot, the on-screen and keyboard controls below, sound and automatic saves, which stay in the browser's IndexedDB storage and resume when the same ROM is opened again. Finger contact uses the Touch button and direction pad. Reference BIOS mode and microphone, motion, sword, stick and rotary inputs are desktop-only for now. See [game compatibility](docs/COMPATIBILITY.md) for Desktop, WASM and Android support.
+`src/GeneralPlus.Web` is a Blazor WebAssembly frontend that runs entirely in the browser. Open a ROM from your disk; it is not uploaded anywhere. It offers independent boot, the on-screen and keyboard controls below, sound and automatic saves, which stay in the browser's IndexedDB storage and resume when the same ROM is opened again. Finger contact uses the Touch button and direction pad. Reference BIOS mode and microphone, motion, sword, stick and rotary inputs are desktop-only for now. See [game compatibility](docs/gpl951xx/COMPATIBILITY.md) for Desktop, WASM and Android support.
 
 Publish it for real use: ahead-of-time compilation makes the CPU core an order of magnitude faster than the interpreter that `dotnet run` uses. Publishing requires the `wasm-tools` workload (`dotnet workload install wasm-tools`).
 
@@ -56,9 +56,9 @@ Choose a device profile by tapping the profile name beneath **GeneralPlus**, or 
 | F5 | Cold boot |
 | M | Mute/unmute |
 
-Additional controls depend on the selected device. See [device compatibility and controls](docs/COMPATIBILITY.md) for profile-specific instructions.
+Additional controls depend on the selected device. See [device compatibility and controls](docs/gpl951xx/COMPATIBILITY.md) for profile-specific instructions.
 
-Device wiring is defined in `profiles/*.json`; keyboard assignments are in `bindings.json`. You can add profiles and remap keys without changing C# code. See [input configuration](docs/INPUT_PROFILES.md) for examples and custom configuration paths. Restart the emulator after editing configuration.
+Device wiring is defined in `profiles/<chip family>/*.json`; keyboard assignments are in `bindings.json`. You can add profiles and remap keys without changing C# code. See [input configuration](docs/INPUT_PROFILES.md) for examples and custom configuration paths. Restart the emulator after editing configuration.
 
 ## Saves
 
@@ -75,7 +75,7 @@ Saves in older formats do not load; [save migration](tool/GeneralPlus.SaveMigrat
 
 ## Compatibility
 
-Every GPL951xx image tested so far starts. How fully a device works depends mainly on its profile (button wiring) and on its accessory peripherals; see the [compatibility list](docs/COMPATIBILITY.md) for per-device status and [hardware status](docs/HARDWARE_STATUS.md) for what the core models exactly and what it approximates.
+Every GPL951xx image tested so far starts. How fully a device works depends mainly on its profile (button wiring) and on its accessory peripherals; see the [compatibility list](docs/gpl951xx/COMPATIBILITY.md) for per-device status and [hardware status](docs/gpl951xx/HARDWARE_STATUS.md) for what the core models exactly and what it approximates.
 
 Some peripherals and audio decoding remain incomplete or approximate. Startup and working controls do not guarantee that every minigame or the complete game lifecycle works correctly.
 

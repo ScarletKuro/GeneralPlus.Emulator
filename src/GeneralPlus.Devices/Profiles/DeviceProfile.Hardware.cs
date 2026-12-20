@@ -37,7 +37,9 @@ public sealed partial class DeviceProfile
         // Records print every property, nested records included, in a fixed format. The
         // display is written out as release 3.4.0 printed its record, so saves from that
         // release keep resuming, with rotation (presentation, not hardware) always 0;
-        // later display settings must not join this text.
+        // later display settings must not join this text. The chip family is left out
+        // while GPL951xx is the only one; another family must join the text so that
+        // GPL951xx identities, and the saves recording them, stay unchanged.
         var text = new StringBuilder();
         text.Append(CultureInfo.InvariantCulture,
             $"DisplayProfile {{ Width = {Display.Width}, Height = {Display.Height}, ExternalLcd = {Display.ExternalLcd}, Rotation = 0, LcdBusWidth = {Display.LcdBusWidth}, SyncPin = {Display.SyncPin} }}");

@@ -41,7 +41,7 @@ $bootPath = if ($Boot) { (Resolve-Path $Boot).Path } else { $null }
 $root = (Resolve-Path $RomDirectory).Path
 
 # Card slots describe their images by header texts; such files are cards, not games.
-$cardSignatures = @(Get-ChildItem (Join-Path $repository 'profiles') -Filter '*.json' |
+$cardSignatures = @(Get-ChildItem (Join-Path $repository 'profiles/*/*.json') |
     ForEach-Object { (Get-Content $_.FullName -Raw | ConvertFrom-Json).cardSlot } |
     Where-Object { $_ } | ForEach-Object { , @($_.signatures) })
 

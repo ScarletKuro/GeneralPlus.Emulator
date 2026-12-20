@@ -1,4 +1,4 @@
-# Profile verification backlog
+# GPL951xx profile verification backlog
 
 Updated: 2026-12-19. This backlog lists missing profiles, unverified controls and known input gaps. Fully supported games belong in the [compatibility list](COMPATIBILITY.md) and are omitted here.
 
@@ -21,7 +21,7 @@ Database button counts describe MAME's configured inputs. A generic `base` map d
 
 ## Draft profiles: gameplay remains unverified
 
-These are under `profiles/drafts/`, outside the top-level profile glob loaded and packaged by the applications. They have no effect on automatic selection unless explicitly copied into a custom profile directory. All pins below are active-low GPIO B.
+These are under `profiles/gpl951xx/drafts/`, outside the family folder the applications load and package. They have no effect on automatic selection unless explicitly copied into a custom profile directory. All pins below are active-low GPIO B.
 
 | Game | MAME sets | Draft profile | Evidence and remaining work |
 | --- | --- | --- | --- |
@@ -73,6 +73,6 @@ The audit script reads local reference source and compares only the main SPI ROM
 ./scripts/audit-profiles.ps1 -ReferenceSource path/to/generalplus_gpl951xx.cpp -CsvPath artifacts/profile-audit.csv
 ```
 
-To try a draft, copy the top-level shipped profiles into a separate directory, then add the desired draft JSON and pass that directory with `--profiles`. Retain the single default profile. See [profile configuration](INPUT_PROFILES.md). Promote a draft only after checking startup, physical control roles and required accessories with ROM replays and original instructions.
+To try a draft, copy the top-level shipped profiles into a separate directory, then add the desired draft JSON and pass that directory with `--profiles`. Retain the single default profile. See [profile configuration](../INPUT_PROFILES.md). Promote a draft only after checking startup, physical control roles and required accessories with ROM replays and original instructions.
 
 Validation includes device-input regression checks, profile catalog loading, automatic selection and setup replays. Draft profiles are excluded from application packaging.

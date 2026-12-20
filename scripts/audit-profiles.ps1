@@ -1,6 +1,6 @@
 param(
     [string] $ReferenceSource = (Join-Path $PSScriptRoot '..\..\retro_emulator\reference\generalplus_gpl951xx.cpp'),
-    [string] $ProfileDirectory = (Join-Path $PSScriptRoot '..\profiles'),
+    [string] $ProfileDirectory = (Join-Path $PSScriptRoot '..\profiles\gpl951xx'),
     [string] $CsvPath
 )
 

@@ -2,9 +2,9 @@
 
 Device profiles describe board wiring. Keyboard bindings connect PC keys to logical actions independently of that wiring. The emulator core receives GPIO and peripheral signals without knowing game names.
 
-The desktop application loads `profiles/*.json` and `bindings.json` beside its executable at startup. Building or publishing copies the repository's configuration files there. Edit the repository copies when developing, or the files beside the executable when using a published build. Restart to apply changes.
+The desktop application loads `profiles/*.json` and `bindings.json` beside its executable at startup. The repository keeps shipped profiles in one folder per chip family (`profiles/gpl951xx/`); building or publishing copies every family's profiles into that single `profiles` folder, together with the other configuration files. Edit the repository copies when developing, or the files beside the executable when using a published build. Restart to apply changes.
 
-`profiles/drafts/` contains incomplete or untested profiles listed in the [verification backlog](PROFILE_BACKLOG.md). Subdirectories are neither loaded nor packaged. To try one, copy the shipped profiles and the desired draft into a separate directory, then use `--profiles` below. Keep exactly one default profile in that directory.
+`profiles/gpl951xx/drafts/` contains incomplete or untested profiles listed in the [verification backlog](gpl951xx/PROFILE_BACKLOG.md). Drafts are neither loaded nor packaged, and a profile directory given to the applications is read without its subdirectories. To try one, copy the shipped profiles and the desired draft into a separate directory, then use `--profiles` below. Keep exactly one default profile in that directory.
 
 You can keep your own configuration elsewhere:
 
@@ -83,13 +83,15 @@ Accessory actions apply only when the selected profile supports them. Button cap
 
 ## Board configuration
 
+`soc` names the board's chip family. Only `gpl951xx` is supported, and it is the default when a profile omits the field; any other value is rejected. A shipped profile lives in the folder named after its family, and the device tests check that the two agree. File names must be unique across families, since builds copy every family into one folder.
+
 Profiles can also declare `display` (`externalLcd`, `lcdBusWidth`, for an external LCD its panel `width` and `height`, and `rotation`, the degrees 0, 90, 180 or 270 the board turns a panel mounted on its side clockwise), `flash` (`manufacturerId`, `memoryType`), `portDefaults` (GPIO port names mapped to 16-bit idle values), and `directions` (left/right/up/down signal arrays: all four for a joystick, or one axis, up and down or left and right, for a rocker, which the touch interface and desktop show as its two labelled ends). The internal display takes its size from the TFT controller the game programs, starting at 128×128 until it does; omitted settings keep the default flash identity and high idle inputs. Flash density follows the ROM size.
 
 Standalone joystick directions need no finger-contact action. The frontend displays a mouse joystick and accepts the configured direction keys. `portDefaults` supplies board straps and unused-input levels; releasing buttons preserves those defaults. `externalLcd` selects the I80 RGB565 controller for CPU-fed display boards. `lcdBusWidth` is the number of data lines the panel is wired to: 16 (the default; one transfer per pixel) or 8 (two transfers per pixel, high byte first, the panel reading the low byte of each). The firmware's pixel loop shows which: an 8-bit board latches `colour >> 8` and then the colour. The shipped arcade profiles demonstrate these settings.
 
 `display.syncPin` optionally connects vertical blank to a GPIO signal, for example `{ "port": "A", "bit": 0, "activeLow": false }`. The pin follows the emulated display clock rather than host UI timing. It must not also be assigned to a button or accessory. Board straps and inactive input levels survive a processor reset, including a dedicated power-key restart.
 
-CPU timing is core hardware behavior and cannot be selected by a device profile. Firmware selects clock sources/dividers through the chip registers. All profiles use the shared documented µ'nSP 2.0 timing model; see [implementation provenance and timing limits](REFERENCE_AUDIT.md).
+CPU timing is core hardware behavior and cannot be selected by a device profile. Firmware selects clock sources/dividers through the chip registers. All profiles use the shared documented µ'nSP 2.0 timing model; see [CPU](CPU.md) for its provenance and limits.
 
 ## Accessories
 

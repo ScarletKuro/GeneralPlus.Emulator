@@ -19,8 +19,13 @@
     <ProjectReference Include="../../src/GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
   </ItemGroup>
 
+  <ItemGroup Label="Assembly metadata">
+    <!-- The profile layout tests check the source tree, which builds flatten. -->
+    <AssemblyMetadata Include="ProfileSource" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../profiles'))" />
+  </ItemGroup>
+
   <ItemGroup Label="Content files">
-    <Content Include="../../profiles/*.json" Link="profiles/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../profiles/*/*.json" Link="profiles/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

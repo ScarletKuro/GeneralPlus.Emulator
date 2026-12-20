@@ -43,7 +43,7 @@ compilation checks use the backends directly (dashed).
 | Project | Owns | Does not know |
 | --- | --- | --- |
 | `GeneralPlus.Core` | The GPL951xx machine: CPU, memory bus, registers and peripherals, video rendering, sound, SPI flash, RTC, checkpoints and the save container. The compiler contract (`Cpu/Compilation/`). | Games, device boards, frontends, code formats. |
-| `GeneralPlus.Devices` | Device profiles (`profiles/*.json`): display, flash, board straps, which GPIO pins, ADC channels and sensors buttons and controls drive. Turns logical inputs into hardware signals. Validates expansion-card images and manages their local library through host-provided storage. | How a host reads its keyboard or touch screen. |
+| `GeneralPlus.Devices` | Device profiles (`profiles/<chip family>/*.json`): display, flash, board straps, which GPIO pins, ADC channels and sensors buttons and controls drive. Turns logical inputs into hardware signals. Validates expansion-card images and manages their local library through host-provided storage. | How a host reads its keyboard or touch screen. |
 | `GeneralPlus.Diagnostics` | Read-only sessions for tools, per-second traces, input scenarios, the debugger and disassembler. | Any frontend. |
 | `GeneralPlus.Compilation`, `.Wasm`, `.IL` | Compiling hot guest code: one translator, two backends ([Recompiler](RECOMPILER.md)). | Core internals: they use the public contract only. |
 | `GeneralPlus.Interface` | The player-facing interface as a Razor class library: `EmulatorApp`, touch controls, options, styles and the page script for input (`interface.js`). It sends commands through `IEmulatorHost` and shows what `IEmulatorEvents` reports. | The machine and where it runs. |
@@ -56,6 +56,13 @@ compilation checks use the backends directly (dashed).
 Core references nothing in the solution. Everything game- or board-specific
 lives in profiles and is handed to Core as generic hardware signals, so Core
 code never names a game.
+
+The model has three layers: the µ'nSP 2.0 CPU (`Core/Cpu`, the only
+instruction-set level implemented), a chip family built around it (today only
+GPL951xx: `Gpl951xx` with its bus and peripherals) and the boards that use the
+chip (profiles, whose `soc` names the family). Shipped profiles and
+chip-specific documents live in one folder per family (`profiles/gpl951xx/`,
+`docs/gpl951xx/`); the CPU is documented once, in [CPU](CPU.md).
 
 Every interactive host (desktop, browser and Android) goes through
 `DeviceInputs`, which translates held buttons, directions and accessory gestures
@@ -155,11 +162,12 @@ describes the scripts and tools that check this, and the performance workflow.
 | Topic | Document |
 | --- | --- |
 | Device profiles and input bindings | [INPUT_PROFILES.md](INPUT_PROFILES.md) |
-| What the hardware model rests on, and what is not established | [HARDWARE_STATUS.md](HARDWARE_STATUS.md) |
-| Provenance of reference-derived code, and deliberate differences | [REFERENCE_AUDIT.md](REFERENCE_AUDIT.md) |
+| The µ'nSP 2.0 CPU core: status, provenance and disassembler | [CPU.md](CPU.md) |
+| What the GPL951xx model rests on, and what is not established | [gpl951xx/HARDWARE_STATUS.md](gpl951xx/HARDWARE_STATUS.md) |
+| Provenance of GPL951xx reference-derived code, and deliberate differences | [gpl951xx/REFERENCE_AUDIT.md](gpl951xx/REFERENCE_AUDIT.md) |
 | Compiling guest code (WebAssembly and IL) | [RECOMPILER.md](RECOMPILER.md) |
 | Save container | [SAVE_FORMAT.md](SAVE_FORMAT.md) |
-| Which games run, and how well | [COMPATIBILITY.md](COMPATIBILITY.md) |
+| Which GPL951xx games run, and how well | [gpl951xx/COMPATIBILITY.md](gpl951xx/COMPATIBILITY.md) |
 | Tools, verification and performance work | [DEVELOPMENT_TOOLS.md](DEVELOPMENT_TOOLS.md) |
 
 Removable cards cross the same host boundary as other UI commands: the shared interface requests import/insert/eject; each host performs the change at a machine boundary. Core owns the external SPI bus, chip-select framing, NOR contents and the slot's checkpoint state, which names the inserted card but leaves its contents to the library. Devices owns card-image validation against the profile's signatures and the content-hash library, which reinserts a restored session's card. Hosts provide IndexedDB or native file storage; card payloads are never embedded in profile JSON.

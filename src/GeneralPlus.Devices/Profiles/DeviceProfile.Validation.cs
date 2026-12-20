@@ -11,6 +11,11 @@ public sealed partial class DeviceProfile
     /// <exception cref="InvalidDataException">The profile is invalid.</exception>
     public void Validate()
     {
+        if (!SystemOnChip.Supported.Contains(Soc, StringComparer.Ordinal))
+        {
+            throw new InvalidDataException(
+                $"Unsupported chip family '{Soc}'. Supported: {string.Join(", ", SystemOnChip.Supported)}.");
+        }
         if (CardSlot is { } slot)
         {
             if (string.IsNullOrWhiteSpace(slot.Name) || slot.ChipSelect is null)

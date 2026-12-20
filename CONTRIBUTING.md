@@ -124,7 +124,7 @@ device and diagnostics/CLI tests and, on Windows, desktop recording/replay check
 
 Keep each type in its own matching file and subsystem partials in files such as `Gpl951xx.Dma.cs`. Use readable multiline methods and control flow. Declare project settings explicitly in each `.csproj`; follow [AGENTS.md](AGENTS.md) for repository conventions.
 
-For hardware changes, describe the expected behavior and the reference or observation supporting it. Before removing reference-derived members or arguments that appear unused, check their use in the C++ reference and record relevant findings in [the reference audit](docs/REFERENCE_AUDIT.md). Record anything inferred or unverified in [hardware model status](docs/HARDWARE_STATUS.md).
+For hardware changes, describe the expected behavior and the reference or observation supporting it. Before removing reference-derived members or arguments that appear unused, check their use in the C++ reference and record relevant findings in the reference audit ([CPU core](docs/CPU.md) or [GPL951xx](docs/gpl951xx/REFERENCE_AUDIT.md)). Record anything inferred or unverified in the hardware model status ([CPU core](docs/CPU.md) or [GPL951xx](docs/gpl951xx/HARDWARE_STATUS.md)).
 
 Add focused tests for behavior changes and run the checks relevant to the affected subsystem. Keep test inputs synthetic. Do not commit commercial ROMs, proprietary firmware, extracted game assets or private save files.
 

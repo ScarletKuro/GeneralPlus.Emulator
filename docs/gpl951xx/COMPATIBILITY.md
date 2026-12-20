@@ -1,4 +1,4 @@
-# Game compatibility and controls
+# GPL951xx game compatibility and controls
 
 These games have built-in profiles. On desktop, select your game in **Controls** if it is not detected automatically. The browser and Android apps select profiles automatically. Check the notes below for controls and startup help.
 
@@ -39,7 +39,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 
 ## Common controls
 
-All keys below are the defaults. You can also click the on-screen buttons. See [input configuration](INPUT_PROFILES.md) to change keyboard bindings.
+All keys below are the defaults. You can also click the on-screen buttons. See [input configuration](../INPUT_PROFILES.md) to change keyboard bindings.
 
 | Key | Action |
 | --- | --- |
@@ -200,7 +200,7 @@ The screen has four touch regions: upper left, upper right, lower left and lower
 <details>
 <summary>Developer notes and references</summary>
 
-Support can vary by ROM revision; the profile list is not a complete-game certification. See [hardware model status](HARDWARE_STATUS.md) for implementation limits, [input configuration](INPUT_PROFILES.md) for wiring and [development tools](DEVELOPMENT_TOOLS.md) for reproducing scenarios. Basic Fun and additional handheld ROM fingerprints come from [MAME's GPL951xx driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp).
+Support can vary by ROM revision; the profile list is not a complete-game certification. See [hardware model status](HARDWARE_STATUS.md) for implementation limits, [input configuration](../INPUT_PROFILES.md) for wiring and [development tools](../DEVELOPMENT_TOOLS.md) for reproducing scenarios. Basic Fun and additional handheld ROM fingerprints come from [MAME's GPL951xx driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp).
 
 Frontend columns describe the current input implementations, not completed playthroughs on every platform. Browser and Android use the shared touch interface and `DeviceInputs`: primary buttons, finger contact, direct GPIO directions, simulated microphone input, the rotating handle and flush lever reach the machine. Sword, selector and motion gesture controls remain available through the desktop frontend only.
 
