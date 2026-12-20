@@ -23,7 +23,7 @@
 ## Web frontend
 
 - The interface is shared (`GeneralPlus.Interface`: `EmulatorApp`, `EmulatorClient`, `interface.js`) and talks to the emulator only through `IEmulatorHost` and `IEmulatorEvents`; keep host specifics out of it. In the browser, emulation runs in a Web Worker with its own .NET runtime (`WorkerEmulator`, `wwwroot/js/worker.js`), connected by `WebEmulatorHost` and `page.js`. Keep machine access out of page code.
-- Before committing a change that affects the touch interface (controls, profiles that add controls, layout, styles), check it on a phone-sized viewport in all four states the browser and Android reach: portrait and landscape, each with and without fullscreen (Android always uses the fullscreen layout). Every control must be on screen, reachable and arranged like the profile's other boards, and panels the change opens must fit too. Use the real interface (`dotnet run --project src/GeneralPlus.Web` driven by a headless browser at sizes such as 390×844 and 844×390), not tests alone.
+- Before committing a change that affects the touch interface (controls, profiles that add controls, layout, styles), check it on a phone-sized viewport in all four states the browser and Android reach: portrait and landscape, each with and without fullscreen (Android always uses the fullscreen layout). Every control must be on screen, reachable and arranged like the profile's other boards, and panels the change opens must fit too. Use the real interface through `scripts/check-touch-layout.ps1` (see `docs/DEVELOPMENT_TOOLS.md`) and look at its screenshots, not tests alone.
 
 ## Repository layout
 

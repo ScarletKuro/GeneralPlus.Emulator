@@ -50,6 +50,9 @@ internal sealed class ReplayOptions
 
     public string? ExportSave { get; private set; }
 
+    /// <summary>A new WAV file receiving the last run's audio, as the frontends receive it.</summary>
+    public string? Audio { get; private set; }
+
     /// <summary>Compares every frame with a second machine executing instruction by instruction.</summary>
     public bool StepCheck { get; private set; }
 
@@ -126,6 +129,9 @@ internal sealed class ReplayOptions
                     break;
                 case "--export-save":
                     options.ExportSave = Value();
+                    break;
+                case "--audio":
+                    options.Audio = Value();
                     break;
                 case "--step-check":
                     options.StepCheck = true;

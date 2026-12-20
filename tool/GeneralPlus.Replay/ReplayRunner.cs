@@ -90,6 +90,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
         // Stepping is slow: check the first run only.
         StepChecker? stepChecker = options.StepCheck && run == 0 ? new StepChecker(options) : null;
         int step = 0;
+        using WaveWriter? wave = options.Audio is string audioPath && run == options.Repeat - 1 ? new WaveWriter(audioPath) : null;
         for (int frame = 0; frame < count; frame++)
         {
             int completed = frame + 1;
@@ -108,6 +109,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
             machine.RunFrame();
             long allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
             audio.AppendData(MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(machine.Audio)));
+            wave?.Append(CollectionsMarshal.AsSpan(machine.Audio));
             double milliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             stepChecker?.Check(frame, machine);
 

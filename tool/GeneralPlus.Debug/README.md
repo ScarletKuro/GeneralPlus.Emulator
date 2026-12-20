@@ -49,6 +49,8 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   full speed when nothing is set to stop at. A breakpoint or watchpoint stops it
   part-way, reporting the frames played; playing again starts from the script's
   first frame. The scenario's initial save, profile and assertions are not used.
+- Numbers (addresses, counts, steps) are decimal or `0x` hexadecimal, so
+  `watch 0x40000 0x3c0000 r` watches every flash word above the code area.
 - `step N` and `run N` accept 1–10,000,000 scheduler steps; the default is 1. Sleeping
   steps advance peripheral time without executing a CPU instruction. `step` ignores
   breakpoints.
@@ -58,7 +60,10 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   steps and stops at the first breakpoint or watchpoint.
 - `hits N [STEPS]` steps until the watchpoints have been hit N times (1–10,000),
   printing each hit's frame, access, writer and call stack. It ends early at a
-  breakpoint or after STEPS scheduler steps (default 10,000,000).
+  breakpoint or after STEPS scheduler steps (default 10,000,000). N is a count, not an
+  address. To count how often code runs, or find who calls it, watch the code address
+  with reads (`watch ADDR 1 r`, since reads include instruction fetches) and use
+  `hits`; `break ADDR` stops only once per command.
 - `profile [FRAMES]` (1–600, default 60) steps that many frames and lists the busiest
   64-word code regions and instruction addresses, by share of instructions executed,
   and the most accessed hardware registers per frame. Stepping executes every

@@ -363,6 +363,28 @@ What to look for:
   are neutral without PGO and under Native AOT and WebAssembly. Which JIT
   decision causes them is not known.
 
+## Check the touch interface on phones
+
+`scripts/check-touch-layout.ps1` checks the shared touch interface for each ROM on a
+phone-sized viewport in the four states the browser and Android reach: portrait and
+landscape, each with and without fullscreen (Android always uses the fullscreen layout).
+It starts the web app with `dotnet run` (no AOT; layout does not need speed), loads each ROM
+through the real file input in headless Chromium, presses the real fullscreen button, opens
+any accessory panel, saves a screenshot of every state and fails when a visible control
+leaves the screen or a panel does not fit. Controls inside a scrolling list count as
+reachable when the list itself is on screen.
+
+```powershell
+./scripts/check-touch-layout.ps1 -Rom D:\Roms\game.bin, D:\Roms\other.bin -Output artifacts/touch-check
+```
+
+`-Width`/`-Height` set the portrait size (default 390×844); `-Browser` selects a
+Chromium-based browser (default: Playwright's Chromium, then Chrome); the output directory
+must be new. Run it from a PowerShell session: `pwsh -File` does not split comma lists.
+The check cannot judge arrangement, such as a control on the wrong side or a panel covering
+the wrong things, so look at the screenshots as well. Check every board the change touches,
+plus one buttons-only board and one with a side control, for regressions.
+
 ## Test the Android link
 
 Two Android emulators on one PC link over the emulator's virtual Bluetooth. Install

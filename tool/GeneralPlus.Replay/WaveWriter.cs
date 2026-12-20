@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using GeneralPlus.Core.Hardware;
+
+namespace GeneralPlus.Replay;
+
+/// <summary>
+/// Writes the machine's interleaved stereo samples, 16-bit at <see cref="Gpl951xx.SampleRate"/>,
+/// to a new WAV file, completing the header when disposed.
+/// </summary>
+internal sealed class WaveWriter : IDisposable
+{
+    private const int HeaderBytes = 44;
+    private readonly FileStream _file;
+    private long _dataBytes;
+
+    /// <summary>Creates the file; an existing file is refused rather than overwritten.</summary>
+    public WaveWriter(string path)
+    {
+        _file = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+        _file.Write(new byte[HeaderBytes]);
+    }
+
+    /// <summary>Appends one frame's interleaved left/right samples.</summary>
+    public void Append(ReadOnlySpan<short> samples)
+    {
+        Span<byte> bytes = stackalloc byte[2];
+        foreach (short sample in samples)
+        {
+            BinaryPrimitives.WriteInt16LittleEndian(bytes, sample);
+            _file.Write(bytes);
+        }
+        _dataBytes += samples.Length * 2L;
+    }
+
+    public void Dispose()
+    {
+        Span<byte> header = stackalloc byte[HeaderBytes];
+        "RIFF"u8.CopyTo(header);
+        BinaryPrimitives.WriteUInt32LittleEndian(header[4..], checked((uint)(HeaderBytes - 8 + _dataBytes)));
+        "WAVEfmt "u8.CopyTo(header[8..]);
+        BinaryPrimitives.WriteUInt32LittleEndian(header[16..], 16);
+        BinaryPrimitives.WriteUInt16LittleEndian(header[20..], 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(header[22..], 2);
+        BinaryPrimitives.WriteUInt32LittleEndian(header[24..], Gpl951xx.SampleRate);
+        BinaryPrimitives.WriteUInt32LittleEndian(header[28..], Gpl951xx.SampleRate * 4);
+        BinaryPrimitives.WriteUInt16LittleEndian(header[32..], 4);
+        BinaryPrimitives.WriteUInt16LittleEndian(header[34..], 16);
+        "data"u8.CopyTo(header[36..]);
+        BinaryPrimitives.WriteUInt32LittleEndian(header[40..], checked((uint)_dataBytes));
+        _file.Position = 0;
+        _file.Write(header);
+        _file.Dispose();
+    }
+}

@@ -36,6 +36,10 @@ dotnet run --project tool/GeneralPlus.Replay -c Release -- --rom "D:\Games\game.
   `--expect BASELINE_DIRECTORY` compares every frame with them and writes a
   first-frame divergence report.
 - `--export-save NEW_PATH` exports the session at the end for continuation.
+- `--audio NEW_PATH.wav` writes the run's audio as a 48 kHz 16-bit stereo WAV, as the
+  frontends receive it (left: DAC A plus the sound processor, right: DAC B plus the
+  sound processor), to listen to or analyse a sound report. With `--repeat`, the last run
+  is written. An existing file is refused.
 - `--step-check` runs a second machine beside the replay one instruction at a
   time and compares machine time, the frame's audio and the complete checkpoint
   after every frame. Loop fast-forward and block execution must leave exactly the

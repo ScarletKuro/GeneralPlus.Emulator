@@ -14,7 +14,8 @@ internal sealed class DebugProtocol(PersistentSession session, HandheldControls 
     public const string Help =
         "state, step [N], run [N], frames [N], play SCRIPT, hits N [steps], profile [FRAMES], trace [N], memory ADDR [N]\n"
         + "peripherals, disasm [ADDR] [N], backtrace, break ADDR, unbreak ADDR, watch ADDR [N] [r|w|rw] [=VALUE], unwatch ADDR, clear, input ACTION [VALUE]\n"
-        + "label ADDR NAME [note], unlabel ADDR, labels, capture PATH, save PATH, card PATH, card-info, eject, quit; ADDR may be a label name";
+        + "label ADDR NAME [note], unlabel ADDR, labels, capture PATH, save PATH, card PATH, card-info, eject, quit; ADDR may be a label name\n"
+        + "Numbers are decimal or 0x hexadecimal. hits N counts watchpoint hits: to count how often code runs, watch ADDR 1 r (reads include fetches), then hits N.";
 
     private readonly DebugText _text = new(labels);
 
@@ -151,9 +152,14 @@ internal sealed class DebugProtocol(PersistentSession session, HandheldControls 
                 break;
             case "hits":
                 request.Count = fields.Length > 1 ? Integer(fields[1]) : throw new ArgumentException("hits needs a count.");
+                if (request.Count is < 1 or > 10000)
+                {
+                    throw new ArgumentException("hits takes a count of watchpoint hits (1-10000), not an address: set watch ADDR first; "
+                        + "to count how often code runs, watch ADDR 1 r.");
+                }
                 if (fields.Length > 2)
                 {
-                    request.Limit = long.Parse(fields[2], CultureInfo.InvariantCulture);
+                    request.Limit = checked((long)AssertionEvaluator.ParseNumber(fields[2]));
                 }
                 break;
             case "memory":
@@ -210,9 +216,17 @@ internal sealed class DebugProtocol(PersistentSession session, HandheldControls 
         return labels.TryFind(text, out uint address) ? address : checked((uint)AssertionEvaluator.ParseNumber(text));
     }
 
+    // Counts, like addresses, are decimal or 0x hexadecimal.
     private static int Integer(string text)
     {
-        return int.Parse(text, CultureInfo.InvariantCulture);
+        try
+        {
+            return checked((int)AssertionEvaluator.ParseNumber(text));
+        }
+        catch (Exception exception) when (exception is FormatException or OverflowException)
+        {
+            throw new ArgumentException($"'{text}' is not a number: use decimal or 0x hexadecimal.", exception);
+        }
     }
 
     private static string NewPath(string? path)
