@@ -26,6 +26,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path $PSScriptRoot -Parent
+. (Join-Path $PSScriptRoot 'GameImages.ps1')
 $artifacts = Join-Path $repository 'artifacts'
 if (-not $Output) {
     $Output = Join-Path $artifacts 'traces'
@@ -40,42 +41,7 @@ New-Item -ItemType Directory -Force $Output | Out-Null
 $bootPath = if ($Boot) { (Resolve-Path $Boot).Path } else { $null }
 $root = (Resolve-Path $RomDirectory).Path
 
-# Card slots describe their images by header texts; such files are cards, not games.
-$cardSignatures = @(Get-ChildItem (Join-Path $repository 'profiles/*/*.json') |
-    ForEach-Object { (Get-Content $_.FullName -Raw | ConvertFrom-Json).cardSlot } |
-    Where-Object { $_ } | ForEach-Object { , @($_.signatures) })
-
-function Test-CardImage([string]$path) {
-    if ($cardSignatures.Count -eq 0) {
-        return $false
-    }
-    $stream = [IO.File]::OpenRead($path)
-    try {
-        $header = [byte[]]::new([Math]::Min(4096, $stream.Length))
-        $read = $stream.Read($header, 0, $header.Length)
-    }
-    finally {
-        $stream.Dispose()
-    }
-    foreach ($signatures in $cardSignatures) {
-        $matches = $signatures | Where-Object {
-            $_.offset + $_.text.Length -le $read -and
-            [Text.Encoding]::ASCII.GetString($header, $_.offset, $_.text.Length) -eq $_.text
-        }
-        if (@($matches).Count -eq $signatures.Count) {
-            return $true
-        }
-    }
-    return $false
-}
-
-$jobs = foreach ($rom in Get-ChildItem $root -Filter '*.bin' -Recurse -File) {
-    if ($bootPath -and $rom.FullName -eq $bootPath) {
-        continue
-    }
-    if (Test-CardImage $rom.FullName) {
-        continue
-    }
+$jobs = foreach ($rom in Get-GameImage -Root $root -BootPath $bootPath -Repository $repository) {
     # Name traces by relative path: different folders may hold equally named images.
     $relative = [IO.Path]::GetRelativePath($root, $rom.FullName)
     $name = [IO.Path]::ChangeExtension($relative, $null).TrimEnd('.') -replace '[\\/]', '__'

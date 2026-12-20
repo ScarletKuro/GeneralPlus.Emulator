@@ -7,10 +7,11 @@ game image in a directory, and checks that both emulate identically.
 .DESCRIPTION
 Builds tool/GeneralPlus.Replay from the working tree and from -Baseline (a
 git revision, checked out in a temporary worktree), then runs both on each
-*.bin below -RomDirectory (except the boot ROM): in independent mode, and in
-reference-BIOS mode when -Boot is given. Runs are sequential and alternate
-between the builds; each build's time is its fastest of -Rounds runs, over
-emulated seconds 1 to N-1 (the first second includes start-up and JIT).
+game image below -RomDirectory (every *.bin except the boot ROM and card
+images), in independent mode and, when -Boot is given, in reference-BIOS
+mode. Runs are sequential and alternate between the builds; each build's
+time is its fastest of -Rounds runs, over emulated seconds 1 to N-1 (the
+first second includes start-up and JIT).
 
 Prints host milliseconds per game and mode, the relative change and whether
 the trace fingerprints match. Exits 2 if any trace differs: a performance
@@ -26,6 +27,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path $PSScriptRoot -Parent
+. (Join-Path $PSScriptRoot 'GameImages.ps1')
 $output = Join-Path $repository 'artifacts/speed'
 $worktree = Join-Path $output 'baseline-source'
 
@@ -83,10 +85,7 @@ finally {
 
 $bootPath = if ($Boot) { (Resolve-Path $Boot).Path } else { $null }
 $root = (Resolve-Path $RomDirectory).Path
-$jobs = foreach ($rom in Get-ChildItem $root -Filter '*.bin' -Recurse -File | Sort-Object FullName) {
-    if ($bootPath -and $rom.FullName -eq $bootPath) {
-        continue
-    }
+$jobs = foreach ($rom in Get-GameImage -Root $root -BootPath $bootPath -Repository $repository) {
     $name = [IO.Path]::GetRelativePath($root, $rom.FullName)
     [pscustomobject]@{ Rom = $rom.FullName; Name = $name; Mode = 'independent' }
     if ($bootPath) {

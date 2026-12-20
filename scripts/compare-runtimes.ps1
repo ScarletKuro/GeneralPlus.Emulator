@@ -25,9 +25,10 @@ reclaim the space; the next comparison publishes the baseline again.
 browser runs it), Wasm (interpreted) and Native; all three by default.
 
 The games are -Rom (with -Save, one save or empty string per ROM, to resume
-gameplay) and every *.bin below -RomDirectory except -Boot, from independent
-boot. Each run emulates a number of seconds from a fresh machine: -Seconds,
-raised per game until a calibration run of the baseline takes at least
+gameplay) and every game image below -RomDirectory (every *.bin except -Boot
+and card images), from independent boot. Each run emulates a number of
+seconds from a fresh machine: -Seconds, raised per game until a calibration
+run of the baseline takes at least
 -MinimumMs of host time, so light games are timed long enough for host
 hiccups not to dominate. Each build runs -Runs times per round, and builds
 alternate over -Rounds rounds, swapping which goes first, so drift in host
@@ -73,6 +74,7 @@ if ($Quick) {
     if (-not $PSBoundParameters.ContainsKey('MinimumMs')) { $MinimumMs = 750 }
 }
 $repository = Split-Path $PSScriptRoot -Parent
+. (Join-Path $PSScriptRoot 'GameImages.ps1')
 $output = Join-Path $repository 'artifacts/runtimes'
 $baselines = Join-Path $output 'baselines'
 $worktree = Join-Path $output 'baseline-source'
@@ -98,7 +100,7 @@ $workloads = @(for ($index = 0; $index -lt $Rom.Count; $index++) {
 if ($RomDirectory) {
     $root = (Resolve-Path $RomDirectory).Path
     $bootPath = $Boot ? (Resolve-Path $Boot).Path : $null
-    $workloads += @(Get-ChildItem $root -Filter '*.bin' -Recurse -File | Where-Object { $_.FullName -ne $bootPath } | ForEach-Object {
+    $workloads += @(Get-GameImage -Root $root -BootPath $bootPath -Repository $repository | ForEach-Object {
         [pscustomobject]@{ Name = [IO.Path]::GetRelativePath($root, $_.FullName); Rom = $_.FullName; Save = $null }
     })
 }

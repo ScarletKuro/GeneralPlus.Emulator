@@ -19,6 +19,7 @@
 - Compare performance variants as separate builds (worktrees, as the scripts do), never by switching files in one tree between runs.
 - Reproduce game-screen reports with `tool/GeneralPlus.Replay`: a save plus an input script gives screenshots, per-frame cost and watched RAM. Its per-second traces back `scripts/trace-roms.ps1`.
 - Use `tool/GeneralPlus.Debug` for guest instruction stepping, disassembly, breakpoints and CPU watchpoints. See `docs/DEVELOPMENT_TOOLS.md` for shared input scenarios, recording and first-frame divergence reports; keep ROMs, saves and generated diagnostic captures outside tracked source.
+- Device images for local verification and debugging, when present, are in the git-ignored `roms/` folder, sorted by chip family; read its local README before using them, and never reference its contents from tracked files.
 
 ## Web frontend
 

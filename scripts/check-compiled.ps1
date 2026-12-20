@@ -9,9 +9,9 @@ For each backend in -Backend, builds its compilation check once (the
 WebAssembly one is published as WebAssembly AOT, a few minutes, and needs
 Node.js on the path; the IL one is tool/GeneralPlus.CompilationCheck.IL) and
 runs the regression and random programs. With -RomDirectory, it also runs
-every *.bin below it (except -Boot) compiled and interpreted side by side for
--Frames frames from independent boot, comparing machine time, audio and the
-full checkpoint after every frame.
+every game image below it (every *.bin except -Boot and card images) compiled
+and interpreted side by side for -Frames frames from independent boot,
+comparing machine time, audio and the full checkpoint after every frame.
 #>
 param(
     [string]$RomDirectory,
@@ -24,6 +24,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path $PSScriptRoot -Parent
+. (Join-Path $PSScriptRoot 'GameImages.ps1')
 $artifacts = Join-Path $repository 'artifacts/compilation-check'
 
 # Each backend's check as a program and its leading arguments.
@@ -64,7 +65,7 @@ if (-not $RomDirectory) {
 }
 $bootPath = if ($Boot) { (Resolve-Path $Boot).Path } else { $null }
 $root = (Resolve-Path $RomDirectory).Path
-$roms = Get-ChildItem $root -Filter '*.bin' -Recurse -File | Where-Object { $_.FullName -ne $bootPath }
+$roms = @(Get-GameImage -Root $root -BootPath $bootPath -Repository $repository)
 $runs = foreach ($check in $checks) {
     foreach ($rom in $roms) {
         [pscustomobject]@{ Check = $check; Rom = $rom }
