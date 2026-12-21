@@ -1,0 +1,74 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+
+@* The cards of a device with a barcode reader: a button among the others opens a panel
+   that picks a card by its properties and swipes it. Swiping closes the panel, so the
+   game's answer is in view, and the choice stays for the next swipe. *@
+<details class="options-menu barcode-menu" data-keep-open>
+    <summary class="game-button action-button" aria-label="@($"{Reader.Name}: {Describe}. Choose and swipe")"
+             title="@($"Choose and swipe a {Reader.Name.ToLowerInvariant()}")">
+        <span class="button-id button-icon"><AppIcon Name="card" /></span>
+        <span class="button-caption">@Reader.Name</span>
+    </summary>
+    <section class="options-panel accessory-panel barcode-panel" aria-label="@($"Choose a {Reader.Name.ToLowerInvariant()}")">
+        <div class="accessory-heading">
+            <strong>@Describe</strong>
+            <button type="button" class="action icon-action" data-close-menu aria-label="Close" title="Close">
+                <AppIcon Name="close" />
+            </button>
+        </div>
+        <div class="barcode-fields">
+            @for (int index = 0; index < Reader.Fields.Length; index++)
+            {
+                int field = index;
+                BarcodeField property = Reader.Fields[field];
+                <div class="barcode-field @(property.Options.Length <= 2 ? "is-short" : "")" role="radiogroup" aria-label="@property.Name">
+                    <span class="barcode-field-name" aria-hidden="true">@property.Name</span>
+                    <div class="barcode-options">
+                        @for (int option = 0; option < property.Options.Length; option++)
+                        {
+                            int choice = option;
+                            <button type="button" role="radio" class="barcode-option"
+                                    aria-checked="@(_options[field] == choice ? "true" : "false")"
+                                    @onclick="() => _options[field] = choice">@property.Options[choice]</button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+        <button type="button" class="action primary barcode-swipe" data-close-menu @onclick="SwipeAsync">
+            <AppIcon Name="card" /><span>Swipe @Reader.Name.ToLowerInvariant() @Number</span>
+        </button>
+    </section>
+</details>
+
+@code {
+    private BarcodeReaderProfile? _shown;
+    private int[] _options = [];
+
+    [Parameter, EditorRequired]
+    public BarcodeReaderProfile Reader { get; set; } = null!;
+
+    /// <summary>Raised with the number of the card to swipe.</summary>
+    [Parameter]
+    public EventCallback<int> Swipe { get; set; }
+
+    private int Number => Reader.CardNumber(_options);
+
+    // Named properties identify a card at a glance; numbered ones need their label.
+    private string Describe => string.Join(" · ", Reader.Fields.Zip(_options, (property, option) =>
+        char.IsDigit(property.Options[option][0]) ? $"{property.Name} {property.Options[option]}" : property.Options[option]));
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_shown, Reader))
+        {
+            _shown = Reader;
+            _options = new int[Reader.Fields.Length];
+        }
+    }
+
+    private Task SwipeAsync()
+    {
+        return Swipe.InvokeAsync(Number);
+    }
+}

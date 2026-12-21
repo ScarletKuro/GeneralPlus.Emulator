@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: GPL-2.0-or-later *@
 
-<details class="options-menu card-menu">
+<details class="options-menu card-menu" data-keep-open>
     <summary class="action icon-action @(Client.Cards.InsertedHash is null ? "" : "has-card")"
              aria-label="@Name" title="@(Client.Cards.InsertedName is { } inserted ? $"{Name}: {inserted}" : Name)">
         <AppIcon Name="smartcard" />

@@ -46,6 +46,9 @@ internal static partial class PageBridge
     [JSImport("selectAccessory", Module)]
     public static partial void SelectAccessory(int index);
 
+    [JSImport("swipeBarcode", Module)]
+    public static partial void SwipeBarcode(int number);
+
     [JSImport("setDeviceMotionEnabled", Module)]
     public static partial Task<int> SetDeviceMotionEnabled(bool enabled, bool requestPermission);
 

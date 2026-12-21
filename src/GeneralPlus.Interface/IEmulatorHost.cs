@@ -62,6 +62,10 @@ public interface IEmulatorHost
     /// <summary>Select a persistent accessory or switch position from the device profile.</summary>
     void SelectAccessory(int index);
 
+    /// <summary>Swipes a card through the device's barcode reader; ignored while another card is passing.</summary>
+    /// <param name="number">The card's number in the reader profile, from 1.</param>
+    void SwipeBarcode(int number);
+
     /// <summary>Enable physical movement sensors, optionally requesting browser permission after a user gesture.</summary>
     Task<DeviceMotionStatus> SetDeviceMotionEnabledAsync(bool enabled, bool requestPermission = false)
     {

@@ -131,6 +131,10 @@
                 <kbd class="button-key">B</kbd>
             </button>
         }
+        @if (Controls.BarcodeReader is { } reader)
+        {
+            <BarcodeCards Reader="reader" Swipe="SwipeBarcode" />
+        }
         @if (Controls.Finger is not null)
         {
             <button type="button" class="game-button action-button" data-input="@KeyboardMap.FingerContact"
@@ -152,6 +156,9 @@
 
     [Parameter]
     public EventCallback<int> SelectAccessory { get; set; }
+
+    [Parameter]
+    public EventCallback<int> SwipeBarcode { get; set; }
 
     [Parameter]
     public DeviceMotionStatus MotionStatus { get; set; }

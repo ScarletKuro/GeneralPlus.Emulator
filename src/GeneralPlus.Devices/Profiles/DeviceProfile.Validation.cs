@@ -206,6 +206,7 @@ public sealed partial class DeviceProfile
                 throw new InvalidDataException("Invalid movement contacts or pulse rate.");
             }
         }
+        BarcodeReader?.Validate();
         if (TouchScreen is { } touch && (touch.Channels is null || touch.Channels.Length != 4
             || touch.Channels.Any(channel => channel is < 0 or > 15) || touch.Channels.Distinct().Count() != 4))
         {
@@ -234,6 +235,10 @@ public sealed partial class DeviceProfile
         if (Lever is not null)
         {
             allSignals = allSignals.Concat(Lever.Left).Concat(Lever.Right);
+        }
+        if (BarcodeReader is { } reader)
+        {
+            allSignals = allSignals.Append(reader.Signal);
         }
         if (Display.SyncPin is { } syncPin)
         {
@@ -306,7 +311,11 @@ public sealed partial class DeviceProfile
                     || Lever is not null || Sword is not null || TouchScreen is not null
                     || Display is not { ExternalLcd: false, Rotation: 0, SyncPin: null })
                 {
-                    throw new InvalidDataException("The GPL162xx model supports GPIO buttons, directions and the internal display only.");
+                    throw new InvalidDataException("The GPL162xx model supports GPIO buttons, directions, a barcode reader and the internal display only.");
+                }
+                if (BarcodeReader is { Signal: not ({ Port: "B", Bit: 8 } or null) })
+                {
+                    throw new InvalidDataException("A GPL162xx barcode reader uses the external interrupt pin, port B bit 8.");
                 }
                 break;
             default:

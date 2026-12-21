@@ -13,6 +13,9 @@ public static class InputActions
     /// <summary>Prefix of a direction action, followed by left, right, up or down; held, 0 or 1.</summary>
     public const string DirectionPrefix = "direction.";
 
+    /// <summary>Swipes the card with the number given as the value through the barcode reader.</summary>
+    public const string BarcodeSwipe = "barcode.swipe";
+
     /// <summary>The finger pad's contact; held, 0 or 1.</summary>
     public const string FingerContact = "finger.contact";
     /// <summary>Capacitive region 1–4, or zero to release.</summary>
@@ -86,6 +89,6 @@ public static class InputActions
     /// <summary>Whether the action is a one-off event rather than a state, so repeating it is meaningful.</summary>
     public static bool IsImpulse(string action)
     {
-        return action is MotionShake or MotionThrow or RotaryTurn or Release;
+        return action is BarcodeSwipe or MotionShake or MotionThrow or RotaryTurn or Release;
     }
 }

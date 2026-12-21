@@ -135,6 +135,7 @@ internal sealed partial class EmulatorWindow : Form
         InitializeFingerControls(bottom);
         InitializeSwordControls(bottom);
         InitializeSelectorControls(bottom, buttons);
+        InitializeBarcodeControls(bottom);
         _status.Dock = DockStyle.Bottom;
         bottom.Controls.Add(buttons);
         bottom.Controls.Add(_status);

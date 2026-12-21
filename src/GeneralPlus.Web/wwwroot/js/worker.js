@@ -34,6 +34,9 @@ self.addEventListener('message', event => {
         case 'accessory':
             callbacks.SelectAccessory(message.index);
             break;
+        case 'barcode':
+            callbacks.SwipeBarcode(message.number);
+            break;
         case 'motionActivity':
             callbacks.SetMotionActivity(message.activity);
             break;

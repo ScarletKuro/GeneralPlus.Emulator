@@ -64,7 +64,7 @@ export function start(dotnet) {
         for (const menu of document.querySelectorAll('.options-menu[open]')) {
             const closeButton = event.target.closest('[data-close-menu]');
             if (!menu.contains(event.target) || closeButton
-                || (!menu.classList.contains('card-menu') && event.target.closest('button, .file-action'))) {
+                || (!menu.hasAttribute('data-keep-open') && event.target.closest('button, .file-action'))) {
                 menu.open = false;
                 if (closeButton && menu.contains(closeButton)) menu.querySelector('summary')?.focus();
             }

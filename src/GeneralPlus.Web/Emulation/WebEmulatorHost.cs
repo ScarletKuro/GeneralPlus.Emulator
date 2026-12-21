@@ -94,6 +94,11 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         PageBridge.SelectAccessory(index);
     }
 
+    public void SwipeBarcode(int number)
+    {
+        PageBridge.SwipeBarcode(number);
+    }
+
     public async Task<DeviceMotionStatus> SetDeviceMotionEnabledAsync(bool enabled, bool requestPermission = false)
     {
         return (DeviceMotionStatus)await PageBridge.SetDeviceMotionEnabled(enabled, requestPermission);

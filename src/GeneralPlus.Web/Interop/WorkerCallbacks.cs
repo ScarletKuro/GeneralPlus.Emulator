@@ -99,6 +99,12 @@ internal static partial class WorkerCallbacks
     }
 
     [JSExport]
+    public static void SwipeBarcode(int number)
+    {
+        _emulator?.SwipeBarcode(number);
+    }
+
+    [JSExport]
     public static void SetMotionActivity(int activity)
     {
         _emulator?.SetMotionActivity(activity);

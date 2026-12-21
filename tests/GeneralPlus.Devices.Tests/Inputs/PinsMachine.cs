@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Cpu;
+using GeneralPlus.Core.Machine;
+
+namespace GeneralPlus.Devices.Tests.Inputs;
+
+/// <summary>A machine of input pins alone, whose sample ticks the test drives.</summary>
+internal sealed class PinsMachine : ITimedInputMachine
+{
+    public ushort[] Buttons { get; } = new ushort[6];
+
+    public ulong CyclesPerSecond => 96_000_000;
+
+    public Action<ulong>? SampleInputs { get; set; }
+
+    public ulong Frames => 0;
+
+    public UnspCpu Cpu => throw new NotSupportedException();
+
+    public ulong Cycles => 0;
+
+    public ulong Instructions => 0;
+
+    public bool Sleeping => false;
+
+    public int PixelWidth => 0;
+
+    public int PixelHeight => 0;
+
+    public uint[] Pixels => [];
+
+    public List<short> Audio { get; } = [];
+
+    public void SetButton(int button, bool down, int port, int firstBit)
+    {
+        ushort mask = (ushort)(1 << (firstBit + button));
+        Buttons[port] = (ushort)(down ? Buttons[port] & ~mask : Buttons[port] | mask);
+    }
+
+    public void RunFrame() => throw new NotSupportedException();
+
+    public void Reset() => throw new NotSupportedException();
+}

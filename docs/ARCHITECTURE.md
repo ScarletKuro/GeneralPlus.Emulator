@@ -63,9 +63,10 @@ that use the chip. The profile folder identifies the family (`ChipFamily`) the w
 states which cartridge type (`CartridgeFormat`) the board takes.
 Desktop, browser and Android call `IMachine.RunFrame` at 30 Hz. `IMachine` also
 gives them the picture, sound, GPIO inputs, CPU and counters of any chip. A chip
-that offers what timed accessories need (an input sampling clock, microphone,
-touch channels, motion sensor, power key) implements `IAccessoryMachine`, which the
-accessory models use; only `Gpl951xx` does so far. Each chip owns its
+that samples its pins during a frame implements `ITimedInputMachine`, which is all a
+barcode swipe needs; both chips do. One that also has a microphone, touch channels,
+motion sensor and power key implements `IAccessoryMachine`, which the other accessory
+models use; only `Gpl951xx` does so far. Each chip owns its
 execution loop, memory accesses and interrupt scheduling. The GPL951xx hands its CPU an
 `UnspMemoryLayout`: where RAM, the boot ROM, the flash window and the reset
 vector lie, which the interpreter, block decoder, loop analysis and compiled
@@ -80,7 +81,7 @@ Core's folders follow who owns the code, each its own namespace:
 | Folder | Holds |
 | --- | --- |
 | `Cpu/` | The µ'nSP 2.0 core and the compiler contract; knows no chip. |
-| `Machine/` | Chip-independent machine plumbing: the contracts hosts and accessories use (`IMachine`, `IInputPins`, `IAccessoryMachine`), the register map and its timing, register handlers, bus observers. |
+| `Machine/` | Chip-independent machine plumbing: the contracts hosts and accessories use (`IMachine`, `IInputPins`, `IAccessoryMachine`, and `ITimedInputMachine` for inputs that change within a frame), the register map and its timing, register handlers, bus observers. |
 | `Peripherals/Video`, `Peripherals/Sound`, `Peripherals/Dma`, `Peripherals/Timers` | On-chip blocks that several GeneralPlus chips share: the video renderer, the SPG sound engine, the system DMA controller, and the timer and timebase clock selection. |
 | `External/` | Parts a board attaches outside the chip: SPI NOR flash, small-page NAND, serial EEPROM, the SH3001 motion sensor, I²C slaves, the I80 LCD controller. |
 | `Chips/Gpl951/` | One chip's integration (named apart from its `Gpl951xx` class so the namespace and type never collide): `Gpl951xx` and its partial files, its bus and register declarations, memory layout, boot, RTC and SPI flash controller. |
@@ -210,7 +211,7 @@ describes the scripts and tools that check this, and the performance workflow.
 | --- | --- |
 | Device profiles and input bindings | [INPUT_PROFILES.md](INPUT_PROFILES.md) |
 | The µ'nSP 2.0 CPU core: status, provenance and disassembler | [CPU.md](CPU.md) |
-| Experimental NAND startup, evidence and limits | [gpl162xx/HARDWARE_STATUS.md](gpl162xx/HARDWARE_STATUS.md) |
+| GPL162xx devices, evidence and limits | [gpl162xx/COMPATIBILITY.md](gpl162xx/COMPATIBILITY.md), [gpl162xx/HARDWARE_STATUS.md](gpl162xx/HARDWARE_STATUS.md), [gpl162xx/REFERENCE_AUDIT.md](gpl162xx/REFERENCE_AUDIT.md) |
 | What the GPL951xx model rests on, and what is not established | [gpl951xx/HARDWARE_STATUS.md](gpl951xx/HARDWARE_STATUS.md) |
 | Provenance of GPL951xx reference-derived code, and deliberate differences | [gpl951xx/REFERENCE_AUDIT.md](gpl951xx/REFERENCE_AUDIT.md) |
 | Compiling guest code (WebAssembly and IL) | [RECOMPILER.md](RECOMPILER.md) |

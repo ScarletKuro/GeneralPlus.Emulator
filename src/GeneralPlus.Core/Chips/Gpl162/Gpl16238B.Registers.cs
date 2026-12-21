@@ -25,6 +25,7 @@ public sealed partial class Gpl16238B
         MapGpioRegisters(_registers);
         MapTimerRegisters(_registers);
         MapInterruptRegisters(_registers);
+        MapExternalInterrupt(_registers);
         MapSoundRegisters(_registers);
         const RegisterTiming dmaTiming = RegisterTiming.WriteCompletesElapsedTime | RegisterTiming.WriteMovesEdges;
         _registers.Declare(0x7a80, 0x7a9f, dmaTiming);

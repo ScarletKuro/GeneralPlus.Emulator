@@ -122,7 +122,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
     /// <summary>Called at the end of each <see cref="RunFrame"/>, after <see cref="Pixels"/> is rendered.</summary>
     public Action? RenderFrame { get; set; }
 
-    ulong IAccessoryMachine.CyclesPerSecond => TimebaseHz;
+    ulong ITimedInputMachine.CyclesPerSecond => TimebaseHz;
 
     /// <summary>
     /// Host peripheral callback run on each 48 kHz sample tick with the tick's

@@ -118,6 +118,21 @@ The Fuwatcho Uncho sound detector drives active-high F15, sampled by firmware at
 
 ## Removable cards
 
+`barcodeReader` declares a reader for printed cards and how they are numbered (`gpl162xx/behero.json`):
+
+```json
+"barcodeReader": {
+  "name": "Card",
+  "signal": { "port": "B", "bit": 8, "activeLow": true },
+  "fields": [
+    { "name": "Item", "options": ["Helmet", "Weapon"], "step": 2 },
+    { "name": "Age", "options": ["Lost", "Golden"], "step": 1, "rotatedBy": "Item" }
+  ]
+}
+```
+
+`signal` is active over a dark bar. A card's number is 1 plus each field's option index times its `step`; `rotatedBy` shifts a field's options by one place for each option of another field. Loading fails unless the fields give every number from 1 to the card count exactly once. The `barcode.swipe` action takes the card number, and is recorded like other inputs. The interfaces ignore a swipe while the previous card is still passing; in a scenario it is an error. It needs a machine that samples its inputs during a frame (`ITimedInputMachine`).
+
 `cardSlot` declares external SPI flash wiring and a UI label, for example:
 
 ```json

@@ -1,20 +1,35 @@
 {
   "id": "behero",
   "name": "BeHero",
-  "help": "Use the direction pad to choose and A to confirm. First boot may take a while.",
+  "help": "A confirms, B goes back, C gives a hint, X opens the book. Swipe cards on its equipment page; wait a few seconds between them.",
   "isDefault": true,
   "romSha1": ["F536289F968474032F910C4E42598F2CFFF2070D"],
-  "portDefaults": { "A": 65280, "B": 0, "C": 1056, "D": 0 },
+  "portDefaults": { "A": 65280, "B": 256, "C": 1056, "D": 0 },
   "cartridge": "nand",
   "eeprom": { "clock": 3, "data": 4 },
   "buttons": {
     "A": [{ "port": "A", "bit": 12, "activeLow": true }],
-    "B": [{ "port": "A", "bit": 13, "activeLow": true }]
+    "B": [{ "port": "A", "bit": 13, "activeLow": true }],
+    "C": [{ "port": "A", "bit": 14, "activeLow": true }],
+    "D": [{ "port": "A", "bit": 15, "activeLow": true }]
   },
+  "labels": { "D": "Book" },
+  "symbols": { "D": "X" },
   "directions": {
     "up": [{ "port": "A", "bit": 8, "activeLow": true }],
     "down": [{ "port": "A", "bit": 9, "activeLow": true }],
     "left": [{ "port": "A", "bit": 10, "activeLow": true }],
     "right": [{ "port": "A", "bit": 11, "activeLow": true }]
+  },
+  "barcodeReader": {
+    "name": "Card",
+    "signal": { "port": "B", "bit": 8, "activeLow": true },
+    "fields": [
+      { "name": "Item", "options": ["Helmet", "Weapon", "Shield", "Armor", "Shoes", "Sidekick"], "step": 12 },
+      { "name": "Age", "options": ["Lost", "Golden", "Enchanted", "Frozen", "New", "Nightmare"], "rotatedBy": "Item" },
+      { "name": "Guild", "options": ["1", "2", "3", "4", "5", "6"], "step": 72 },
+      { "name": "Series", "options": ["1", "2"], "step": 432 },
+      { "name": "Design", "options": ["1", "2"], "step": 6 }
+    ]
   }
 }

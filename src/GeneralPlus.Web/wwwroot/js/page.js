@@ -168,6 +168,10 @@ export function selectAccessory(index) {
     worker.postMessage({ type: 'accessory', index });
 }
 
+export function swipeBarcode(number) {
+    worker.postMessage({ type: 'barcode', number });
+}
+
 export function turnRotary(steps, transitionsPerSecond) {
     worker.postMessage({ type: 'rotary', steps, transitionsPerSecond });
 }

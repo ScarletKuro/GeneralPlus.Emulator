@@ -4,21 +4,12 @@ using GeneralPlus.Core.External;
 namespace GeneralPlus.Core.Machine;
 
 /// <summary>
-/// A machine whose chip offers the inputs timed accessories need besides GPIO
-/// levels: a sampling clock, a microphone, touch channels, a motion sensor and
-/// a power key.
+/// A machine whose chip offers the inputs handheld accessories need besides
+/// GPIO levels and timed samples: a microphone, touch channels, a motion sensor
+/// and a power key.
 /// </summary>
-public interface IAccessoryMachine : IMachine
+public interface IAccessoryMachine : ITimedInputMachine
 {
-    /// <summary>Rate of <see cref="IMachine.Cycles"/>.</summary>
-    ulong CyclesPerSecond { get; }
-
-    /// <summary>
-    /// Callback run on each input sample tick with the tick's machine time, so
-    /// accessories can change pins between frames; null when none needs it.
-    /// </summary>
-    Action<ulong>? SampleInputs { get; set; }
-
     /// <summary>The signed level the microphone converts.</summary>
     short MicrophoneSample { get; set; }
 

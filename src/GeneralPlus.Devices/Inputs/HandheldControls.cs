@@ -72,6 +72,9 @@ public sealed class HandheldControls
     /// <summary>The removable card slot, or null.</summary>
     public CardSlotProfile? CardSlot => Definition.CardSlot;
 
+    /// <summary>The barcode reader for swiped cards, or null.</summary>
+    public BarcodeReaderProfile? BarcodeReader => Definition.BarcodeReader;
+
     /// <summary>Whether the directional inputs drive anything: a joystick, finger, lever, motion, a handle or an encoder.</summary>
     public bool HasDirections => Kind is ControlKind.Joystick or ControlKind.Finger or ControlKind.Lever
         or ControlKind.Motion or ControlKind.Rotary || Selector?.Encoder is not null;

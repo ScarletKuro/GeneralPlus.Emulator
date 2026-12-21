@@ -249,6 +249,17 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         });
     }
 
+    public void SwipeBarcode(int number)
+    {
+        Post(() =>
+        {
+            if (_session?.Controls.BarcodeReader is { } reader && number >= 1 && number <= reader.CardCount)
+            {
+                _session.Inputs.TrySwipeBarcode(number);
+            }
+        });
+    }
+
     public void TurnRotary(int steps, int transitionsPerSecond)
     {
         Post(() =>

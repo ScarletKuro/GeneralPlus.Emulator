@@ -103,7 +103,7 @@ const check = async name => {
     console.log(`${name}: ${outside.length === 0 ? 'all controls on screen' : outside.length + ' off screen'}`);
 };
 const panel = async name => {
-    if (!(await click('.accessory-slot'))) {
+    if (!(await click('.accessory-slot, .barcode-menu > summary'))) {
         return;
     }
     await check(`${name}-panel`);

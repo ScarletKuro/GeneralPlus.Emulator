@@ -9,6 +9,26 @@ public sealed class EmulatorClientTests
     private readonly FakeEmulatorHost _host = new();
 
     [Fact]
+    public async Task OnlyCardsOfTheDevicesReaderAreSwiped()
+    {
+        var client = new EmulatorClient(_host);
+        await client.OpenAsync([1, 2, 3], Profiles.Catalog(), "pixel-stars-dreamhouse");
+        client.SwipeBarcode(1);
+        Assert.Empty(_host.SwipedCards);
+
+        DeviceProfileCatalog reader = DeviceProfileCatalog.Load([("gpl951xx/reader.json", """
+            {"id":"reader","name":"Reader","isDefault":true,
+             "buttons":{"A":[{"port":"B","bit":2,"activeLow":true}]},
+             "barcodeReader":{"signal":{"port":"B","bit":8,"activeLow":true},"fields":[{"name":"Card","options":["1","2"]}]}}
+            """)]);
+        await client.OpenAsync([1, 2, 3], reader);
+        client.SwipeBarcode(0);
+        client.SwipeBarcode(2);
+        client.SwipeBarcode(3);
+        Assert.Equal([2], _host.SwipedCards);
+    }
+
+    [Fact]
     public async Task SwitchSelectionSurvivesInputReleaseAndResetsOnRestart()
     {
         var client = new EmulatorClient(_host);

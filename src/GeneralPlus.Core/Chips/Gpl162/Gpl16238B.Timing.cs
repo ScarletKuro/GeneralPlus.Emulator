@@ -46,6 +46,7 @@ public sealed partial class Gpl16238B : ICpuHost
     {
         AdvanceTimers();
         AdvanceSound();
+        SampleExternalInterrupt();
     }
 
     private void ProcessEdges()

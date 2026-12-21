@@ -57,6 +57,35 @@ public sealed class TouchControlsTests
         Assert.Empty(view.FindAll("[data-joystick]"));
     }
 
+    // A barcode reader adds one button beside the four of the board; its panel names a
+    // card by its properties and keeps the choice after a swipe.
+    [Fact]
+    public void CardPanelSwipesTheCardItsChoicesName()
+    {
+        using var context = new BunitContext();
+        HandheldControls controls = Profiles.Catalog().Resolve([], "behero");
+        var swiped = new List<int>();
+        var view = context.Render<TouchControls>(parameters => parameters
+            .Add(component => component.Controls, controls)
+            .Add(component => component.SwipeBarcode, swiped.Add));
+
+        Assert.Equal(["A", "B", "C", "Book"], view.FindAll(".action-button[data-input]").Select(button => button.GetAttribute("aria-label")));
+        Assert.Equal(["Item", "Age", "Guild", "Series", "Design"],
+            view.FindAll(".barcode-field").Select(field => field.GetAttribute("aria-label")));
+        void Choose(string field, string option) => view.FindAll($".barcode-field[aria-label='{field}'] .barcode-option")
+            .Single(button => button.TextContent == option).Click();
+
+        view.Find(".barcode-swipe").Click();
+        Choose("Item", "Sidekick");
+        Choose("Age", "Nightmare");
+        Choose("Series", "2");
+        view.Find(".barcode-swipe").Click();
+        view.Find(".barcode-swipe").Click();
+        // Sidekicks are the sixth block of twelve, whose first card is of the last age.
+        Assert.Equal([1, 1 + 5 * 12 + 432, 1 + 5 * 12 + 432], swiped);
+        Assert.Contains("Sidekick · Nightmare · Guild 1 · Series 2 · Design 1", view.Find(".accessory-heading").TextContent);
+    }
+
     // An accessory with many identities gets a slot showing what is set and a panel of
     // tiles, each with its colour, name and detail; a tile or Remove changes it.
     [Fact]

@@ -307,6 +307,14 @@ internal sealed partial class WorkerEmulator
         }
     }
 
+    public void SwipeBarcode(int number)
+    {
+        if (_session?.Controls.BarcodeReader is { } reader && number >= 1 && number <= reader.CardCount)
+        {
+            _session.Inputs.TrySwipeBarcode(number);
+        }
+    }
+
     public void TurnRotary(int steps, int transitionsPerSecond)
     {
         if (_session?.Controls.Rotary is not null)

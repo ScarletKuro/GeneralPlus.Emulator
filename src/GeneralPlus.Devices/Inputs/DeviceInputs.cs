@@ -22,6 +22,7 @@ public sealed class DeviceInputs
 {
     private readonly IInputPins _pins;
     private readonly IAccessoryMachine? _accessories;
+    private readonly ITimedInputMachine? _timed;
     private IAccessoryMachine Accessories => _accessories
         ?? throw new NotSupportedException("This chip does not support timed accessories.");
     private readonly HandheldControls _controls;
@@ -34,11 +35,13 @@ public sealed class DeviceInputs
     {
         _pins = machine;
         _accessories = machine as IAccessoryMachine;
+        _timed = machine as ITimedInputMachine;
         _controls = controls;
         Sword = controls.Sword is { } sword ? new SwordInput(sword) : null;
         Motion = controls.Motion is not null ? new MotionInput() : null;
         Movement = controls.MotionContact is { } contact ? new MotionContactInput(contact) : null;
         Touch = controls.TouchScreen is { } touch ? new TouchInput(touch) : null;
+        Barcode = controls.BarcodeReader is { } reader ? new BarcodeInput(reader) : null;
         RotaryProfile? rotary = controls.Rotary ?? controls.Selector?.Encoder;
         Rotary = rotary is not null ? new RotaryInput(rotary) : null;
         if (controls.Selector?.Encoder is not null)
@@ -51,9 +54,47 @@ public sealed class DeviceInputs
         {
             SelectAccessory(0);
         }
-        if (_accessories is { } accessories)
+        UpdateSampling();
+    }
+
+    // Input ticks interrupt compiled execution, so the callback stays only while a model uses it.
+    private void UpdateSampling()
+    {
+        if (_timed is null)
         {
-            accessories.SampleInputs = Sword is not null || Motion is not null || Rotary is not null || Touch is not null || Movement is not null ? Sample : null;
+            return;
+        }
+        bool needed = Sword is not null || Motion is not null || Rotary is not null || Touch is not null
+            || Movement is not null || Barcode is { Moving: true };
+        _timed.SampleInputs = needed ? Sample : null;
+    }
+
+    /// <summary>The barcode reader's card slot, or null.</summary>
+    public BarcodeInput? Barcode { get; }
+
+    /// <summary>
+    /// Swipes a numbered card through the barcode reader. Returns false, without
+    /// an effect, while the previous card is still passing.
+    /// </summary>
+    public bool TrySwipeBarcode(int number)
+    {
+        Require(Barcode is not null && number >= 1 && number <= _controls.BarcodeReader?.CardCount, InputActions.BarcodeSwipe);
+        if (Barcode.Moving)
+        {
+            return false;
+        }
+        Barcode.Swipe(number);
+        UpdateSampling();
+        Applied?.Invoke(new InputCommand(InputActions.BarcodeSwipe, number));
+        return true;
+    }
+
+    private void StopBarcode()
+    {
+        if (Barcode is { Moving: true })
+        {
+            Barcode.Stop(_pins);
+            UpdateSampling();
         }
     }
 
@@ -290,6 +331,7 @@ public sealed class DeviceInputs
             accessories.MicrophoneSample = 0;
         }
         Touch?.Release(Accessories);
+        StopBarcode();
         StopMovement();
         Motion?.Stop();
         Sword?.Stop();
@@ -306,6 +348,7 @@ public sealed class DeviceInputs
     {
         Sword?.Reset(Accessories);
         Touch?.Release(Accessories);
+        StopBarcode();
         StopMovement();
         Motion?.Stop();
         Rotary?.Reset(Accessories);
@@ -404,6 +447,9 @@ public sealed class DeviceInputs
             case InputActions.TouchRegion:
                 SetTouchRegion(value);
                 break;
+            case InputActions.BarcodeSwipe:
+                Require(TrySwipeBarcode(value), action);
+                break;
             case InputActions.Release:
                 Require(value == 1, action);
                 Release();
@@ -415,7 +461,18 @@ public sealed class DeviceInputs
 
     private void Sample(ulong cycles)
     {
-        IAccessoryMachine machine = Accessories;
+        if (Barcode is not null && _timed is not null)
+        {
+            Barcode.Sample(_pins, _timed.CyclesPerSecond, cycles);
+            if (!Barcode.Moving)
+            {
+                UpdateSampling();
+            }
+        }
+        if (_accessories is not { } machine)
+        {
+            return;
+        }
         Sword?.Sample(machine, cycles);
         Motion?.Sample(machine, cycles);
         Rotary?.Sample(machine, cycles);

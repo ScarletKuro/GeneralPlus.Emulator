@@ -67,6 +67,7 @@ public sealed partial class Gpl16238B : CpuBus
         Cpu.InstructionCount = 0;
         Cpu.RomInstructionCount = 0;
         UpdatePort(0x7860 + SerialPort * 8);
+        ResetExternalInterrupt();
 
         ReadOnlySpan<byte> header = _nand.Data(0);
         // Word-swapped GPnandnand signature on the 8-bit bus.

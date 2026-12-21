@@ -89,4 +89,7 @@ public sealed partial class DeviceProfile
 
     /// <summary>Optional sound link to another device of the same kind.</summary>
     public LinkProfile? Link { get; init; }
+
+    /// <summary>Optional reader for cards with a printed barcode; it can accompany any controls.</summary>
+    public BarcodeReaderProfile? BarcodeReader { get; init; }
 }

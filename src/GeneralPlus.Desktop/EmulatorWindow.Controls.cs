@@ -180,6 +180,7 @@ internal sealed partial class EmulatorWindow
             ConfigureSwordControls();
             ConfigureMotionControls();
             ConfigureSelectorControls();
+            ConfigureBarcodeControls();
             _fingerPad.Visible = !_controls.HorizontalOnly;
             _rotaryDial.Visible = _controls.Kind == ControlKind.Rotary;
             _leverDial.Visible = _controls.Kind == ControlKind.Lever;
@@ -252,7 +253,7 @@ internal sealed partial class EmulatorWindow
             {
                 bool show = _controls.HasDirections || _controls.Kind is ControlKind.Sword or ControlKind.Selector;
                 _fingerPanel.Visible = _controls.HasDirections && _controls.Selector?.Encoder is null;
-                _bottomPanel.Height = show ? 206 : 112;
+                _bottomPanel.Height = (show ? 206 : 112) + (_controls.BarcodeReader is null ? 0 : BarcodePanelHeight);
                 if (_controls.Motion is not null)
                 {
                     MinimumSize = new Size(Math.Max(MinimumSize.Width, 600), MinimumSize.Height);

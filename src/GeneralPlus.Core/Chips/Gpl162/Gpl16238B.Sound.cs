@@ -71,6 +71,7 @@ public sealed partial class Gpl16238B
         while (_soundTime + CyclesPerSample <= Cpu.PendingCycles)
         {
             _soundTime += CyclesPerSample;
+            SampleInputs?.Invoke((ulong)_soundTime);
             _sound.Tick();
             AdvanceDacs();
             // Channel A plays on both sides while B is off.
@@ -134,7 +135,7 @@ public sealed partial class Gpl16238B
     /// <summary>Time of the first output sample that can raise a sound or DAC interrupt; never later than the real one.</summary>
     private long NextSoundEdge()
     {
-        long samples = _sound.TicksUntilInterrupt();
+        long samples = SampleInputs is null ? _sound.TicksUntilInterrupt() : 1;
         (long rate, long period) = DacClock();
         long clocks = Math.Min(ClocksUntilDacEdge(_dacA, DacControlA + DacData),
             ClocksUntilDacEdge(_dacB, DacControlB + DacData));

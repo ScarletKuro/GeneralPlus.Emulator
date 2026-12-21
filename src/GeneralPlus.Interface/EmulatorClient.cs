@@ -87,6 +87,15 @@ public sealed class EmulatorClient : IEmulatorEvents
         Changed?.Invoke();
     }
 
+    /// <summary>Swipes a numbered card through the device's barcode reader.</summary>
+    public void SwipeBarcode(int number)
+    {
+        if (Controls?.BarcodeReader is { } reader && number >= 1 && number <= reader.CardCount)
+        {
+            _host.SwipeBarcode(number);
+        }
+    }
+
     /// <summary>Import, insert or eject a card, then refresh the library shown in the UI.</summary>
     public async Task CardAsync(CardCommand command)
     {
