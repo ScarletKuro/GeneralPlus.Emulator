@@ -4,6 +4,7 @@
 using System.Runtime.InteropServices;
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Peripherals.Dma;
 using GeneralPlus.Core.Peripherals.Sound;
 using GeneralPlus.Core.Peripherals.Video;
 using GeneralPlus.Core.Storage;
@@ -11,7 +12,7 @@ using GeneralPlus.Core.Storage;
 namespace GeneralPlus.Core.Chips.Gpl951;
 
 /// <summary>Cycle-driven SoC integration with video, DAC and the reference SPG sound engine.</summary>
-public sealed partial class Gpl951xx : IMachine
+public sealed partial class Gpl951xx : IAccessoryMachine
 {
     /// <summary>
     /// Rate of the fixed master tick that machine time is counted in,
@@ -38,7 +39,7 @@ public sealed partial class Gpl951xx : IMachine
     private readonly ulong[] _timebasePhases = new ulong[3];
     private readonly Queue<ushort>[] _dacFifos = [new(), new()];
     private readonly short[] _dac = new short[2];
-    private readonly bool[] _dmaLatched = new bool[2];
+    private readonly DmaController _dma;
     private ulong _nextFrame;
     private ulong _nextSample;
     private uint _rng = 0x951;
@@ -121,6 +122,8 @@ public sealed partial class Gpl951xx : IMachine
     /// <summary>Called at the end of each <see cref="RunFrame"/>, after <see cref="Pixels"/> is rendered.</summary>
     public Action? RenderFrame { get; set; }
 
+    ulong IAccessoryMachine.CyclesPerSecond => TimebaseHz;
+
     /// <summary>
     /// Host peripheral callback run on each 48 kHz sample tick with the tick's
     /// machine time, so it can supply timed pin changes.
@@ -189,6 +192,7 @@ public sealed partial class Gpl951xx : IMachine
             }
         };
         Bus.Clock = this;
+        _dma = new DmaController(_memory, channels: 2, Bus.ReadDevice, Bus.WriteDevice);
         DeclareRegisters();
         Array.Fill(Adc, ushort.MaxValue);
         Reset();
@@ -216,7 +220,7 @@ public sealed partial class Gpl951xx : IMachine
         Array.Clear(_timerPhases);
         Array.Clear(_timebasePhases);
         Array.Clear(_dac);
-        Array.Clear(_dmaLatched);
+        _dma.Reset();
         foreach (Queue<ushort> fifo in _dacFifos)
         {
             fifo.Clear();

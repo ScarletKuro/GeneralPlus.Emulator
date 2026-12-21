@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Chip layout and NAND boot derived from MAME generalplus_gpl162xx_b_soc.cpp and
+// generalplus_gpl16250_nand.cpp, BSD-3-Clause, copyright David Haywood.
 using System.Buffers.Binary;
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.External;
+using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Peripherals.Dma;
 using GeneralPlus.Core.Peripherals.Video;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
-/// <summary>Experimental GPL16238B NAND boot and word bus, for interpreter bring-up.</summary>
+/// <summary>Experimental GPL16238B: NAND boot, word bus and the peripherals firmware needs to start.</summary>
 public sealed partial class Gpl16238B : CpuBus
 {
     // The loader fits in 12K words. Later code uses stack and vector storage up to 0x6fff.
@@ -15,6 +19,8 @@ public sealed partial class Gpl16238B : CpuBus
     private static readonly UnspMemoryLayout Layout = new(0x7000, 0xf000, 0x10000, ExternalStart, 0x200000, 0xfff7);
     private readonly ushort[] _memory = new ushort[UnspCpu.ProgramCounterMask + 1];
     private readonly SmallPageNand _nand;
+    private readonly DmaController _dma;
+    private readonly List<string> _unmodelled = [];
 
     /// <summary>Simulates the internal loader from a raw NAND image including spare bytes.</summary>
     public Gpl16238B(ReadOnlyMemory<byte> image)
@@ -23,6 +29,13 @@ public sealed partial class Gpl16238B : CpuBus
         // External code shares writable memory with DMA. Never cache instruction blocks.
         Cpu = new UnspCpu(this, Layout) { DirectRamWrites = false };
         _renderer = new VideoRenderer(address => _memory[address & UnspCpu.ProgramCounterMask]);
+        _dma = new DmaController(_memory, channels: 4,
+            address => Read(address & UnspCpu.ProgramCounterMask),
+            (address, value) => Write(address & UnspCpu.ProgramCounterMask, value))
+        {
+            Completed = OnDmaCompleted
+        };
+        DeclareRegisters();
         Reset();
     }
 
@@ -35,8 +48,12 @@ public sealed partial class Gpl16238B : CpuBus
         Array.Fill(Pixels, 0xff000000u);
         _renderer.Reset();
         _nand.Command(0xff);
-        _lastTimerCycle = 0;
-        _timerBPhase = 0;
+        _dma.Reset();
+        _random = RandomSeed;
+        _unmodelled.Clear();
+        Array.Clear(_timerPhases);
+        Array.Clear(_timebasePhases);
+        _timerTime = 0;
         VerticalBlanks = 0;
         DmaTransfers = 0;
         NandReads = 0;
@@ -44,7 +61,7 @@ public sealed partial class Gpl16238B : CpuBus
         Cpu.PendingCycles = 0;
         Cpu.InstructionCount = 0;
         Cpu.RomInstructionCount = 0;
-        PortD?.Invoke(0, 0);
+        UpdatePort(0x7860 + SerialPort * 8);
 
         ReadOnlySpan<byte> header = _nand.Data(0);
         // Word-swapped GPnandnand signature on the 8-bit bus.
@@ -76,125 +93,74 @@ public sealed partial class Gpl16238B : CpuBus
             _memory[0xfff8 + line] = (ushort)(0x6ff0 + line * 2);
         }
         Cpu.Reset();
-        ScheduleNextEdge();
+        ReevaluateEdges();
         Cpu.SetProgramCounter(destination + 0x20);
     }
 
     /// <summary>The shared µ'nSP 2.0 interpreter, positioned after the simulated loader.</summary>
     public UnspCpu Cpu { get; }
 
-    /// <summary>Board callback receiving port D latch and direction on changes and returning pin levels.</summary>
-    public Func<ushort, ushort, ushort>? PortD { get; set; }
-
     /// <summary>Number of bytes read through the NAND data register.</summary>
     public long NandReads { get; private set; }
+
+    /// <summary>Completed DMA transfers across all four channels.</summary>
+    public long DmaTransfers { get; private set; }
 
     /// <summary>Most recent register read by CPU or DMA.</summary>
     public uint LastRegisterRead { get; private set; }
 
+    /// <summary>
+    /// Hardware features firmware switched on that the model does not implement,
+    /// in the order first used; cleared by a reset.
+    /// </summary>
+    public IReadOnlyList<string> UnmodelledFeatures => _unmodelled;
+
     /// <inheritdoc/>
     public override ushort Read(uint address)
     {
-        if (address is < 0x7000 or >= 0x8000)
+        return address switch
         {
-            return _memory[address];
-        }
-        LastRegisterRead = address;
-        ushort value = _memory[address];
-        switch (address)
-        {
-            case >= 0x7300 and < 0x7400:
-                return _palette[PaletteIndex(address)];
-            case >= 0x7400 and < 0x7800:
-                return _sprites[SpriteIndex(address)];
-            case 0x707c:
-                return 0x8000; // Frame buffer engine idle.
-            case 0x780f:
-                return 2;
-            case 0x7819:
-                return (ushort)(value & ~2); // Cache flush completes synchronously.
-            case 0x7850:
-                return (ushort)(value | 0x8000);
-            case 0x7854:
-                NandReads++;
-                return _nand.Read();
-            case 0x7860 or 0x7868 or 0x7870:
-                int port = (int)(address - 0x7860) / 8;
-                ushort direction = _memory[address + 2];
-                return (ushort)((value & direction) | (Buttons[port] & ~direction));
-            case 0x7af0:
-                return BinaryPrimitives.ReverseEndianness(value);
-            default:
-                return value;
-        }
+            < RegisterMap.First or > RegisterMap.Last => _memory[address],
+            >= 0x7300 and < 0x7400 => _palette[PaletteIndex(address)],
+            >= 0x7400 and < 0x7800 => _sprites[SpriteIndex(address)],
+            _ => ReadRegister(address)
+        };
     }
 
     /// <inheritdoc/>
     public override void Write(uint address, ushort value)
     {
-        if (address is 0x7abf or 0x7063)
-        {
-            _memory[address] &= (ushort)~value;
-            if (address == 0x7063)
-            {
-                UpdateVideoInterrupt();
-            }
-            return;
-        }
-        if (address == 0x78ca)
-        {
-            AdvanceTimer();
-            _memory[address] = value;
-            _timerBPhase = 0;
-            ScheduleNextEdge();
-            return;
-        }
-        if (address == 0x78c8)
-        {
-            AdvanceTimer();
-            ushort old = _memory[address];
-            if (((old ^ value) & 0x2000) != 0)
-            {
-                _timerBPhase = 0;
-            }
-            _memory[address] = (ushort)((old & ~value & 0x8000) | (value & 0x7fff));
-            UpdateTimerInterrupt();
-            ScheduleNextEdge();
-            return;
-        }
-        _memory[address] = value;
         switch (address)
         {
+            case < RegisterMap.First or > RegisterMap.Last:
+                _memory[address] = value;
+                break;
             case >= 0x7300 and < 0x7400:
                 _palette[PaletteIndex(address)] = value;
                 break;
             case >= 0x7400 and < 0x7800:
                 _sprites[SpriteIndex(address)] = value;
                 break;
-            case 0x7072:
-                CopySprites(value);
+            default:
+                WriteRegister(address, value);
                 break;
-            case 0x7062:
-                UpdateVideoInterrupt();
-                break;
-            case 0x7851:
-                _nand.Command((byte)value);
-                break;
-            case 0x7853:
-                _nand.Address((uint)value << 16 | _memory[0x7852]);
-                break;
-            case 0x7878 or 0x7879 or 0x787a:
-                if (address == 0x7878)
-                {
-                    _memory[0x7879] = value;
-                }
-                ushort latch = _memory[0x7879];
-                ushort direction = _memory[0x787a];
-                _memory[0x7878] = PortD?.Invoke(latch, direction) ?? (ushort)(latch & direction);
-                break;
-            case >= 0x7a80 and < 0x7aa0 when (address & 7) == 0 && (value & 1) != 0:
-                Transfer(address, value);
-                break;
+        }
+    }
+
+    private void NoteUnmodelled(string feature)
+    {
+        if (!_unmodelled.Contains(feature))
+        {
+            _unmodelled.Add(feature);
+        }
+    }
+
+    private void OnDmaCompleted(int channel, ushort mode)
+    {
+        DmaTransfers++;
+        if ((mode & 0x100) != 0)
+        {
+            NoteUnmodelled($"DMA channel {channel} interrupt");
         }
     }
 }

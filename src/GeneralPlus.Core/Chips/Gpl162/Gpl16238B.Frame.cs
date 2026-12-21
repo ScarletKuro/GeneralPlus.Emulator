@@ -8,11 +8,14 @@ public sealed partial class Gpl16238B : IMachine
 {
     private readonly VideoRenderer _renderer;
 
-    /// <summary>Elapsed guest cycles since reset.</summary>
+    /// <inheritdoc/>
     public ulong Cycles => (ulong)Cpu.PendingCycles;
 
-    /// <summary>Guest instructions executed since reset.</summary>
+    /// <inheritdoc/>
     public ulong Instructions => Cpu.InstructionCount;
+
+    /// <summary>Always false: power-down is not modelled.</summary>
+    public bool Sleeping => false;
 
     /// <inheritdoc/>
     public int PixelWidth => 320;
@@ -25,20 +28,6 @@ public sealed partial class Gpl16238B : IMachine
 
     /// <inheritdoc/>
     public List<short> Audio { get; } = [];
-
-    /// <inheritdoc/>
-    public ushort[] Buttons { get; } = new ushort[4];
-
-    /// <inheritdoc/>
-    public void SetButton(int button, bool down, int port, int firstBit)
-    {
-        if ((uint)port >= Buttons.Length || (uint)button >= 16 || (uint)firstBit >= 16 || button + firstBit >= 16)
-        {
-            return;
-        }
-        int mask = 1 << (button + firstBit);
-        Buttons[port] = (ushort)(down ? Buttons[port] & ~mask : Buttons[port] | mask);
-    }
 
     /// <inheritdoc/>
     public ulong Frames => (ulong)VerticalBlanks / 2;

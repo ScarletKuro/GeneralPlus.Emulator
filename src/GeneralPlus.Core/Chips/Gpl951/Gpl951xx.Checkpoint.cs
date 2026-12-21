@@ -290,7 +290,7 @@ public sealed partial class Gpl951xx
         }
         Bus.Spi.ArchiveReceiveFifo(archive);
         Bus.Flash.ArchiveCommand(archive);
-        archive.Values(_dmaLatched);
+        archive.Values(_dma.Latched);
         _rng = archive.U32(_rng);
         Bus.ArchiveVideoStorage(archive);
         sound.Archive(archive);

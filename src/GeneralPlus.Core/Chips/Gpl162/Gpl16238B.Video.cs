@@ -1,14 +1,47 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Sprite transfer and video interrupts derived from MAME generalplus_gpl162xx_soc_video.cpp,
+// BSD-3-Clause, copyright David Haywood and Ryan Holtz.
+using GeneralPlus.Core.Machine;
+
 namespace GeneralPlus.Core.Chips.Gpl162;
 
 public sealed partial class Gpl16238B
 {
+    private const uint VideoInterruptEnable = 0x7062;
+    private const uint VideoInterruptStatus = 0x7063;
+    private const ushort VerticalBlankFlags = 0x0801;
+    private const ushort SpriteTransferFlag = 0x0004;
+    private const uint RandomSeed = 0x12345678;
     private readonly ushort[] _palette = new ushort[4096];
     private readonly ushort[] _sprites = new ushort[4096];
+
+    private uint _random = RandomSeed;
 
     private uint PaletteIndex(uint address) => ((_memory[0x703a] & 12u) << 6) + address - 0x7300;
 
     private uint SpriteIndex(uint address) => ((_memory[0x707e] & 3u) << 10) + address - 0x7400;
+
+    private void MapVideoRegisters(RegisterMap map)
+    {
+        map.MapWrite(VideoInterruptEnable, (_, _, _) => UpdateInterrupts());
+        map.MapWrite(VideoInterruptStatus, (address, old, value) =>
+        {
+            _memory[address] = (ushort)(old & ~value);
+            UpdateInterrupts();
+        });
+        map.MapWrite(0x7072, (_, _, value) => CopySprites(value));
+        map.MapRead(0x707c, static _ => 0x8000); // Frame buffer engine idle.
+        map.MapRead(0x70e0, ReadRandom);
+    }
+
+    /// <summary>A pseudo-random word on each read; bit 15 is always clear.</summary>
+    private ushort ReadRandom(uint address)
+    {
+        _random ^= _random << 13;
+        _random ^= _random >> 17;
+        _random ^= _random << 5;
+        return (ushort)(_random & 0x7fff);
+    }
 
     private void CopySprites(ushort count)
     {
@@ -19,6 +52,11 @@ public sealed partial class Gpl16238B
             _sprites[SpriteIndex(0x7400 + destination + i)] = Read(source + i);
         }
         _memory[0x7072] = 0;
+        if ((_memory[VideoInterruptEnable] & SpriteTransferFlag) != 0)
+        {
+            _memory[VideoInterruptStatus] |= SpriteTransferFlag;
+            UpdateInterrupts();
+        }
     }
 
     /// <summary>Renders the current PPU state to an ARGB buffer for inspection.</summary>

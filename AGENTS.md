@@ -1,7 +1,7 @@
 # Managed source organization
 
 - Put each class, struct, record and interface in its own matching file.
-- Put partial implementations in `Type.Subsystem.cs`, following `Gpl951xx.Dma.cs`.
+- Put partial implementations in `Type.Subsystem.cs`, following `Gpl951xx.Gpio.cs`.
 - Keep private nested helper types in an owning partial file such as `SpgSoundProcessor.AudioTimer.cs`; preserve their visibility.
 - Keep methods and control flow readable and multiline.
 - Do not name specific games in code comments, project files or other tracked source; describe the behaviour or workload instead. Commit messages may name games.

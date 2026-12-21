@@ -30,7 +30,7 @@ public sealed partial class Gpl951xx : IRegisterClock
         MapDisplayRegisters(map);
         MapGpioRegisters(map);
         MapTimerRegisters(map);
-        MapDmaRegisters(map);
+        _dma.MapRegisters(map);
         MapSoundRegisters(map);
         MapSystemRegisters(map);
         MapSpi0Registers(map);
@@ -173,7 +173,6 @@ public sealed partial class Gpl951xx : IRegisterClock
         });
         map.MapWrite(0x78a6, (_, _, _) => UpdateInterrupts());
         map.MapWrite(0x78ab, 0x78ae, ClearWrittenBits);
-        map.MapWrite(0x7abf, ClearWrittenBits);
         map.MapWrite(0x7063, (address, old, value) =>
         {
             ClearWrittenBits(address, old, value);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Peripherals.Timers;
 
 namespace GeneralPlus.Core.Chips.Gpl951;
 
@@ -25,7 +26,7 @@ public sealed partial class Gpl951xx
         int address = TimerBase(timer);
         ushort control = _memory[address];
         bool enabled = (control & 0x2000) != 0 && (_memory[address + 1] & PwmMode) == PwmMode;
-        ulong countHz = TimerSourceHz(control, SystemClockHz) / TimerDivider(timer, control);
+        ulong countHz = TimerClock.SourceHz(control, SystemClockHz) / TimerDivider(timer, control);
         return new PwmOutput(timer, Cycles, enabled, countHz,
             (uint)(65536 - _memory[TimerPreload(timer)]), _memory[address + 3]);
     }

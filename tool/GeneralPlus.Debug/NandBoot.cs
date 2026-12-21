@@ -62,6 +62,10 @@ internal static class NandBoot
             Report();
         }
         Console.WriteLine(UnspDisassembler.Decode(cpu.ProgramCounter, chip.Read).Text);
+        if (chip.UnmodelledFeatures.Count != 0)
+        {
+            Console.WriteLine($"Not modelled: {string.Join(", ", chip.UnmodelledFeatures)}");
+        }
         if (options.TryGetValue("--png", out string? output))
         {
             const int width = 320;

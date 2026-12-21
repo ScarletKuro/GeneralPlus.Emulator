@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Cpu;
+
 namespace GeneralPlus.Core.Machine;
 
 /// <summary>One host update at 30 Hz. Execution and bus dispatch remain chip-local.</summary>
@@ -12,6 +14,18 @@ public interface IMachine : IInputPins
 
     /// <summary>Completed host updates since reset.</summary>
     ulong Frames { get; }
+
+    /// <summary>The CPU, for diagnostics and for installing a compiler.</summary>
+    UnspCpu Cpu { get; }
+
+    /// <summary>Machine time since reset, in ticks of the chip's fixed clock.</summary>
+    ulong Cycles { get; }
+
+    /// <summary>Guest instructions executed since reset.</summary>
+    ulong Instructions { get; }
+
+    /// <summary>Whether firmware has powered the chip down until a key or clock wakes it.</summary>
+    bool Sleeping { get; }
 
     /// <summary>Width of the visible frame.</summary>
     int PixelWidth { get; }

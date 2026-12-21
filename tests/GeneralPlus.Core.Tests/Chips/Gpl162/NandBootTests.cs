@@ -123,6 +123,7 @@ public sealed class NandBootTests
         Assert.Equal(0x2000, chip.Read(0x78a1));
         chip.Write(0x78c8, 0xe062);
         Assert.Equal(irq5, chip.Cpu.State.PendingInterrupts);
+        Assert.Equal(0x0801, chip.Read(0x7063));
         chip.Write(0x7063, 1);
         Assert.Equal(0u, chip.Cpu.State.PendingInterrupts);
     }
@@ -142,6 +143,106 @@ public sealed class NandBootTests
         Assert.Equal(2, chip.Read(0x7402));
         chip.Write(0x707e, 0);
         Assert.Equal(0, chip.Read(0x7401));
+    }
+
+    [Fact]
+    public void SpriteTransferInterruptsOnlyWhenEnabled()
+    {
+        var chip = new Gpl16238B(Image());
+        chip.Write(0x7072, 1);
+        Assert.Equal(0, chip.Read(0x7063));
+        chip.Write(0x7062, 4);
+        chip.Write(0x7072, 1);
+        Assert.Equal(4, chip.Read(0x7063));
+        Assert.Equal(1u << (UnspCpu.Irq0Line + 5), chip.Cpu.State.PendingInterrupts);
+        chip.Write(0x7063, 4);
+        Assert.Equal(0u, chip.Cpu.State.PendingInterrupts);
+    }
+
+    [Theory]
+    [InlineData(0x7860, 0)]
+    [InlineData(0x7868, 1)]
+    [InlineData(0x7870, 2)]
+    public void OutputPinsFollowTheLatchThatDataAndBufferWritesShare(uint data, int port)
+    {
+        var chip = new Gpl16238B(Image());
+        chip.Buttons[port] = 0x00f0;
+        chip.Write(data + 2, 0xff00);
+        chip.Write(data + 1, 0xa50f);
+        Assert.Equal(0xa5f0, chip.Read(data));
+        Assert.Equal(0xa50f, chip.Read(data + 1));
+        chip.Write(data, 0x3c00);
+        Assert.Equal(0x3c00, chip.Read(data + 1));
+        Assert.Equal(0x3cf0, chip.Read(data));
+    }
+
+    [Fact]
+    public void DmaStartsOnceBothItsLengthAndEnableAreWritten()
+    {
+        var chip = new Gpl16238B(Image());
+        chip.Write(0x100, 0x1234);
+        chip.Write(0x7a80, 1);
+        chip.Write(0x7a81, 0x100);
+        chip.Write(0x7a82, 0x200);
+        Assert.Equal(0, chip.Read(0x7abf));
+        chip.Write(0x7a83, 1);
+        Assert.Equal(0x1234, chip.Read(0x200));
+        Assert.Equal(1, chip.Read(0x7abf));
+        Assert.Equal(0, chip.Read(0x7a83));
+        // Without a new length, enabling again moves nothing.
+        chip.Write(0x7abf, 1);
+        chip.Write(0x7a80, 1);
+        Assert.Equal(0, chip.Read(0x7abf));
+    }
+
+    [Theory]
+    [InlineData(0x78c0, 0x1000, 4, 0x6064)]
+    [InlineData(0x78d0, 0x4000, 4, 0x6063)]
+    [InlineData(0x78d8, 0x8000, 4, 0x6061)]
+    [InlineData(0x78b0, 0x0100, 7, 0x6003)]
+    [InlineData(0x78b2, 0x0400, 6, 0x6003)]
+    public void TimersAndTimebasesRaiseTheirInterruptLine(uint control, int status, int line, int value)
+    {
+        var chip = new Gpl16238B(Image());
+        chip.Write(0x320, 0xee41);
+        if (control >= 0x78c0)
+        {
+            chip.Write(control + 2, 0xffff);
+        }
+        chip.Write(control, (ushort)value);
+        for (int frame = 0; frame < 9 && chip.Read(0x78a1) == 0; frame++)
+        {
+            chip.RunFrame();
+        }
+        Assert.Equal(status, chip.Read(0x78a1));
+        Assert.Equal(1u << (UnspCpu.Irq0Line + line), chip.Cpu.State.PendingInterrupts);
+        chip.Write(control, (ushort)(value | 0x8000));
+        Assert.Equal(0u, chip.Cpu.State.PendingInterrupts);
+        Assert.Empty(chip.UnmodelledFeatures);
+    }
+
+    [Fact]
+    public void RandomWordsChangeOnEachReadAndRepeatAfterReset()
+    {
+        var chip = new Gpl16238B(Image());
+        ushort[] Words() => Enumerable.Range(0, 8).Select(_ => chip.Read(0x70e0)).ToArray();
+        ushort[] words = Words();
+        Assert.All(words, word => Assert.True(word < 0x8000));
+        Assert.True(words.Distinct().Count() > 1);
+        chip.Reset();
+        Assert.Equal(words, Words());
+    }
+
+    [Fact]
+    public void FeaturesTheModelLacksAreReportedOnceAndClearedByReset()
+    {
+        var chip = new Gpl16238B(Image());
+        chip.Write(0x78e0, 0x2067);
+        chip.Write(0x78e0, 0x2067);
+        chip.Write(0x78f0, 0x2000);
+        Assert.Equal(["timer E clock source 7", "DAC channel A output"], chip.UnmodelledFeatures);
+        chip.Reset();
+        Assert.Empty(chip.UnmodelledFeatures);
     }
 
     [Theory]

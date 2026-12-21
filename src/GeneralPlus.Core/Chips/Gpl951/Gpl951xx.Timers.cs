@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Managed adaptation of src/machine.cpp. GPL951xx reference copyright David Haywood.
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Peripherals.Timers;
 
 namespace GeneralPlus.Core.Chips.Gpl951;
 
@@ -77,27 +78,10 @@ public sealed partial class Gpl951xx
         }
         if (((old ^ value) & 0x2000) != 0)
         {
-            _timerPhases[timer] = ClockEdgePhase(value);
+            _timerPhases[timer] = TimerClock.EdgePhase(value, Cycles, TimebaseHz);
         }
         UpdateInterrupts();
         ReportPwmOutput(timer);
-    }
-
-    /// <summary>
-    /// The phase a timer starts at: aligned to the edges of a crystal source
-    /// (32768, 8192 or 4096 Hz), which is one divided clock shared by every
-    /// timer, and 0 for system-clock sources.
-    /// </summary>
-    /// <remarks>
-    /// Timers that count the same crystal source tick on the same edges
-    /// however far apart they were enabled: firmware runs two 4096 Hz timers
-    /// with one-count periods into one interrupt handler, which on hardware
-    /// overflow together and take one interrupt per edge.
-    /// </remarks>
-    private ulong ClockEdgePhase(ushort control)
-    {
-        ulong frequency = (control & 15) is 2 or 3 or 4 ? TimerSourceHz(control, 0) : 0;
-        return frequency == 0 ? 0 : (ulong)((UInt128)Cycles * frequency % TimebaseHz);
     }
 
     private void WriteTimebaseControl(uint address, ushort old, ushort value)
@@ -117,38 +101,20 @@ public sealed partial class Gpl951xx
         };
     }
 
-    /// <summary>The rate a timer's source selection (control bits 3-0) counts at; 0 for external sources.</summary>
-    private static ulong TimerSourceHz(ushort control, ulong systemClockHz)
-    {
-        return (control & 15) switch
-        {
-            0 or 1 => systemClockHz,
-            2 => 32768,
-            3 => 8192,
-            4 => 4096,
-            // External/chained clock sources are not synthesized here.
-            _ => 0
-        };
-    }
-
-    /// <summary>As <see cref="TimerSourceHz(ushort, ulong)"/>, reading SYSCLK into <paramref name="systemClockHz"/> when it is still 0 and needed.</summary>
+    /// <summary><see cref="TimerClock.SourceHz"/>, reading SYSCLK into <paramref name="systemClockHz"/> when it is still 0 and needed.</summary>
     private ulong TimerSourceHz(ushort control, ref ulong systemClockHz)
     {
         if ((control & 15) <= 1 && systemClockHz == 0)
         {
             systemClockHz = SystemClockHz;
         }
-        return TimerSourceHz(control, systemClockHz);
+        return TimerClock.SourceHz(control, systemClockHz);
     }
 
     private static ulong TimerDivider(int timer, ushort control)
     {
-        return (control & 15) switch
-        {
-            0 => timer == 5 ? 1UL : 2UL,
-            1 => 256,
-            _ => 1
-        };
+        // Timer F counts the system clock itself.
+        return timer == 5 && (control & 15) == 0 ? 1 : TimerClock.Divider(control);
     }
 
     /// <summary>Master ticks times the source rate between overflows of a timer.</summary>
@@ -295,10 +261,10 @@ public sealed partial class Gpl951xx
         for (int timer = 0; timer < 3; timer++)
         {
             ushort control = _memory[0x78b0 + timer];
-            int which = timer * 4 + (control & 3);
-            if ((control & 0x2000) != 0 && which != 0)
+            ulong frequency = TimerClock.TimebaseHz(timer, control);
+            if ((control & 0x2000) != 0 && frequency != 0)
             {
-                next = Math.Min(next, DivideUp(TimebaseHz - _timebasePhases[timer], 1UL << (which - 1)));
+                next = Math.Min(next, DivideUp(TimebaseHz - _timebasePhases[timer], frequency));
             }
         }
         return next;
@@ -341,13 +307,12 @@ public sealed partial class Gpl951xx
                 continue;
             }
 
-            int which = timer * 4 + (_memory[0x78b0 + timer] & 3);
-            if (which == 0)
+            ulong frequency = TimerClock.TimebaseHz(timer, _memory[0x78b0 + timer]);
+            if (frequency == 0)
             {
                 continue;
             }
 
-            ulong frequency = 1UL << (which - 1);
             UInt128 phase = (UInt128)_timebasePhases[timer] + (UInt128)count * frequency;
             while (phase >= TimebaseHz)
             {
