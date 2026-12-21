@@ -17,7 +17,7 @@ public sealed class LegacySaveMigrationTests
     public void MigrationPreservesResumeFlashRtcAndOriginalTimestamp(bool reference)
     {
         using var files = new SaveTestFiles();
-        PersistentSession original = files.Load(reference);
+        SpiSession original = files.Load(reference);
         SaveTestFiles.ProgramFlash(original.Machine, 0x1234, 0x42);
         original.Machine.RunFrame();
         original.Machine.Bus.Write(0x123, 0x5678);
@@ -30,7 +30,7 @@ public sealed class LegacySaveMigrationTests
 
         Assert.Single(Directory.GetFiles(outputDirectory));
         Assert.True(new FileInfo(output).Length < 65536);
-        PersistentSession migrated = files.Load(reference, output);
+        SpiSession migrated = files.Load(reference, output);
         Assert.Equal(25ul, migrated.OfflineSeconds(1025));
         Assert.True(migrated.RestoreSession(), migrated.LastRestoreError);
         Assert.True(original.Machine.CreateCheckpoint().AsSpan().SequenceEqual(migrated.Machine.CreateCheckpoint()));
@@ -44,14 +44,14 @@ public sealed class LegacySaveMigrationTests
     public void MissingOptionalSidecarsProduceAFlashOnlySaveWithoutInventingTime()
     {
         using var files = new SaveTestFiles();
-        PersistentSession original = files.Load();
+        SpiSession original = files.Load();
         SaveTestFiles.ProgramFlash(original.Machine, 0x1234, 0x42);
         File.WriteAllBytes(files.SavePath, original.Machine.Bus.Flash.Data.ToArray());
         string output = Path.Combine(files.DirectoryPath, "migrated.sav");
 
         LegacySaveMigration.Migrate(files.RomPath, files.SavePath, output);
 
-        PersistentSession migrated = files.Load(savePath: output);
+        SpiSession migrated = files.Load(savePath: output);
         Assert.Equal((byte)0x42, migrated.Machine.Bus.Flash.Data.Span[0x1234]);
         Assert.False(migrated.RestoreSession());
         Assert.Null(migrated.OfflineSeconds(1025));
@@ -61,7 +61,7 @@ public sealed class LegacySaveMigrationTests
     public void RtcAndResumeOnlyLegacySaveCanBeMigrated()
     {
         using var files = new SaveTestFiles();
-        PersistentSession original = files.Load();
+        SpiSession original = files.Load();
         original.Machine.RunFrame();
         LegacySaveFixture.Write(original.Machine, files.SavePath, 1000);
         File.Delete(files.SavePath);
@@ -69,7 +69,7 @@ public sealed class LegacySaveMigrationTests
 
         LegacySaveMigration.Migrate(files.RomPath, files.SavePath, output);
 
-        PersistentSession migrated = files.Load(savePath: output);
+        SpiSession migrated = files.Load(savePath: output);
         Assert.True(migrated.RestoreSession());
         Assert.Equal(1ul, migrated.Machine.Frames);
         Assert.Equal(25ul, migrated.OfflineSeconds(1025));
@@ -134,7 +134,7 @@ public sealed class LegacySaveMigrationTests
     public void ConflictingRtcAndCheckpointCannotSilentlyDiscardClockState()
     {
         using var files = new SaveTestFiles();
-        PersistentSession session = files.Load();
+        SpiSession session = files.Load();
         session.Machine.RunFrame();
         LegacySaveFixture.Write(session.Machine, files.SavePath, null);
         session.Machine.AdvanceRtcSeconds(60);
@@ -149,7 +149,7 @@ public sealed class LegacySaveMigrationTests
     public void TheEmulatorRefusesOlderFormatsInsteadOfStartingFresh()
     {
         using var files = new SaveTestFiles();
-        PersistentSession original = files.Load();
+        SpiSession original = files.Load();
         original.Machine.RunFrame();
         LegacySaveFixture.Write(original.Machine, files.SavePath, 1000);
         var legacy = Directory.GetFiles(files.DirectoryPath).ToDictionary(path => path, File.ReadAllBytes);
@@ -171,7 +171,7 @@ public sealed class LegacySaveMigrationTests
     public void Version1ContainerMigratesToTheCurrentFormat()
     {
         using var files = new SaveTestFiles();
-        PersistentSession original = files.Load();
+        SpiSession original = files.Load();
         SaveTestFiles.ProgramFlash(original.Machine, 0x1234, 0x42);
         original.Machine.RunFrame();
         original.SaveSession(1000);
@@ -182,7 +182,7 @@ public sealed class LegacySaveMigrationTests
         Version1Container.Convert(files.RomPath, files.SavePath, output);
 
         Assert.True(version1.AsSpan().SequenceEqual(File.ReadAllBytes(files.SavePath)));
-        PersistentSession migrated = files.Load(savePath: output);
+        SpiSession migrated = files.Load(savePath: output);
         Assert.Equal((byte)0x42, migrated.Machine.Bus.Flash.Data.Span[0x1234]);
         Assert.Equal(25ul, migrated.OfflineSeconds(1025));
         Assert.True(migrated.RestoreSession(), migrated.LastRestoreError);

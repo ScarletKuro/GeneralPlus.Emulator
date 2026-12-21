@@ -34,7 +34,7 @@ public sealed class ImportedSessionTests
         string container = LegacySaveFixture.Import(boot, game, save);
         HandheldControls controls = DeviceProfileCatalog.Default.Resolve(originals[game], "auto");
         Assert.True(controls == DeviceProfileCatalog.Default.Resolve([], "punirunes"), "The game fingerprint selects the expected controls.");
-        PersistentSession session = Load();
+        SpiSession session = Load();
         Assert.True(session.RestoreSession(), $"The desktop checkpoint restores: {session.LastRestoreError}");
         controls.Release(session.Machine);
         byte[] imported = session.Machine.CreateCheckpoint();
@@ -96,9 +96,9 @@ public sealed class ImportedSessionTests
             Assert.True(File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes), "The test preserves its source files.");
         }
 
-        PersistentSession Load()
+        SpiSession Load()
         {
-            return boot is null ? PersistentSession.LoadIndependent(game, container) : PersistentSession.Load(boot, game, container);
+            return boot is null ? SpiSession.LoadIndependent(game, container) : SpiSession.Load(boot, game, container);
         }
     }
 }

@@ -9,14 +9,14 @@ namespace GeneralPlus.Devices;
 /// <summary>A newly opened session with the selected board configured and no host time applied.</summary>
 public sealed class DeviceSession
 {
-    private readonly PersistentSession? _spi;
+    private readonly SpiSession? _spi;
     private readonly NandSession? _nand;
 
     /// <summary>Selected once at open. Hosts dispatch once per frame.</summary>
     public IMachine Machine { get; }
 
     /// <summary>Access to SPI-specific diagnostics and checkpoints.</summary>
-    public PersistentSession SpiSession => _spi
+    public SpiSession SpiSession => _spi
         ?? throw new NotSupportedException("This operation requires a GPL951xx SPI cartridge.");
 
     /// <summary>Whether this board supports recording from a running checkpoint.</summary>
@@ -83,9 +83,11 @@ public sealed class DeviceSession
         CartridgeFormat format = Detect(cartridge.Contents, bootPath);
         HandheldControls controls = catalog.Resolve(cartridge.Contents, profile);
         RequireCompatible(controls, format);
-        return format == CartridgeFormat.Nand
-            ? new DeviceSession(controls, policy, NandSession.OpenFile(cartridge, savePath))
-            : new DeviceSession(controls, policy, PersistentSession.LoadFile(cartridge, bootPath, savePath));
+        return controls.Family switch
+        {
+            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, NandSession.OpenFile(cartridge, savePath)),
+            _ => new DeviceSession(controls, policy, SpiSession.LoadFile(cartridge, bootPath, savePath))
+        };
     }
 
     /// <summary>Open a previously identified in-memory cartridge in independent boot mode.</summary>
@@ -94,9 +96,11 @@ public sealed class DeviceSession
     {
         CartridgeFormat format = Detect(game, null);
         RequireCompatible(controls, format);
-        return format == CartridgeFormat.Nand
-            ? new DeviceSession(controls, policy, new NandSession(game, save))
-            : new DeviceSession(controls, policy, PersistentSession.LoadIndependent(game, save));
+        return controls.Family switch
+        {
+            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, new NandSession(game, save)),
+            _ => new DeviceSession(controls, policy, SpiSession.LoadIndependent(game, save))
+        };
     }
 
     private static CartridgeFormat Detect(ReadOnlySpan<byte> game, string? bootPath)
@@ -116,7 +120,7 @@ public sealed class DeviceSession
 
     private static void RequireCompatible(HandheldControls controls, CartridgeFormat format)
     {
-        if (controls.Format != format)
+        if (controls.Cartridge != format)
         {
             throw new InvalidDataException($"Profile '{controls.Id}' does not match the cartridge format.");
         }
@@ -136,7 +140,7 @@ public sealed class DeviceSession
         controls.ConfigureHardware(Machine);
     }
 
-    private DeviceSession(HandheldControls controls, CheckpointPolicy policy, PersistentSession spi)
+    private DeviceSession(HandheldControls controls, CheckpointPolicy policy, SpiSession spi)
     {
         Controls = controls;
         _spi = spi;

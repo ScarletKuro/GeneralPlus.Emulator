@@ -11,22 +11,28 @@ namespace GeneralPlus.Devices.Profiles;
 /// </summary>
 public sealed class DeviceProfileCatalog
 {
+    private static readonly SortedDictionary<string, ChipFamily> Families = new(StringComparer.Ordinal)
+    {
+        ["gpl951xx"] = ChipFamily.Gpl951xx,
+        ["gpl162xx"] = ChipFamily.Gpl162xx
+    };
+
     private static readonly Lazy<DeviceProfileCatalog> DefaultCatalog = new(() =>
         LoadDirectory(Path.Combine(AppContext.BaseDirectory, "profiles")));
 
     /// <summary>The profiles directory beside the application.</summary>
     public static DeviceProfileCatalog Default => DefaultCatalog.Value;
+
     /// <summary>The loaded profiles, ordered by file or source name.</summary>
     public IReadOnlyList<HandheldControls> Profiles { get; }
-    private readonly Dictionary<CartridgeFormat, HandheldControls> _defaults;
 
-    /// <summary>Initial selection before a cartridge is loaded.</summary>
-    public HandheldControls Fallback => _defaults.GetValueOrDefault(CartridgeFormat.Spi) ?? _defaults.Values.First();
+    /// <summary>Initial selection before a cartridge is loaded: the GPL951xx default, or the only family's.</summary>
+    public HandheldControls Fallback { get; }
 
     private DeviceProfileCatalog(List<HandheldControls> profiles)
     {
         Profiles = profiles.AsReadOnly();
-        _defaults = profiles.Where(profile => profile.Definition.IsDefault).ToDictionary(profile => profile.Format);
+        Fallback = profiles.Where(profile => profile.Definition.IsDefault).MinBy(profile => profile.Family)!;
     }
 
     /// <summary>
@@ -42,18 +48,26 @@ public sealed class DeviceProfileCatalog
         return Load(sources, "the profile set");
     }
 
-    /// <summary>Profiles from the JSON files of a directory, such as a user's own set.</summary>
+    /// <summary>
+    /// Profiles from a directory, such as a user's own set: the JSON files in
+    /// its family folders, or GPL951xx profiles directly in a directory without
+    /// family folders. Other folders are ignored.
+    /// </summary>
     public static DeviceProfileCatalog LoadDirectory(string directory)
     {
         if (!Directory.Exists(directory))
         {
             throw new InvalidDataException($"Device profile directory does not exist: {directory}");
         }
-        var sources = Directory.EnumerateDirectories(directory)
-            .SelectMany(folder => Directory.EnumerateFiles(folder, "*.json"))
-            .Order(StringComparer.Ordinal)
-            .Select(path => (Path.GetRelativePath(directory, path), (Func<DeviceProfile>)(() =>
-                ConfigurationJson.Read(path, DeviceProfileJsonContext.Default.DeviceProfile))));
+        string[] families = Families.Keys.Where(family => Directory.Exists(Path.Combine(directory, family))).ToArray();
+        IEnumerable<(string Name, string Path)> files = families.Length == 0
+            ? Directory.EnumerateFiles(directory, "*.json").Select(path => ($"gpl951xx/{Path.GetFileName(path)}", path))
+            : families.SelectMany(family => Directory.EnumerateFiles(Path.Combine(directory, family), "*.json")
+                .Select(path => ($"{family}/{Path.GetFileName(path)}", path)));
+        var sources = files
+            .OrderBy(file => file.Name, StringComparer.Ordinal)
+            .Select(file => (file.Name, (Func<DeviceProfile>)(() =>
+                ConfigurationJson.Read(file.Path, DeviceProfileJsonContext.Default.DeviceProfile))));
         return Load(sources, $"'{directory}'");
     }
 
@@ -67,33 +81,37 @@ public sealed class DeviceProfileCatalog
             try
             {
                 DeviceProfile profile = read();
-                CartridgeFormat format = name.Replace('\\', '/').Split('/') switch
+                if (name.Replace('\\', '/').Split('/') is not [string folder, _] || !Families.TryGetValue(folder, out ChipFamily family))
                 {
-                    ["gpl951xx", _] => CartridgeFormat.Spi,
-                    ["gpl162xx", _] => CartridgeFormat.Nand,
-                    _ => throw new InvalidDataException("Expected a profile in gpl951xx/ or gpl162xx/.")
-                };
-                profile.Validate(format);
+                    throw new InvalidDataException($"Expected a profile in one of the family folders {string.Join(", ", Families.Keys)}.");
+                }
+                profile.Validate(family);
                 if (!ids.Add(profile.Id) || profile.RomSha1.Any(hash => !hashes.Add(hash)))
                 {
                     throw new InvalidDataException("Duplicate profile id or ROM fingerprint.");
                 }
-                profiles.Add(new HandheldControls(profile, format));
+                profiles.Add(new HandheldControls(profile, family));
             }
             catch (Exception exception) when (exception is JsonException or InvalidDataException)
             {
                 throw new InvalidDataException($"Invalid profile '{name}': {exception.Message}", exception);
             }
         }
-        if (profiles.Count == 0 || profiles.GroupBy(profile => profile.Format)
-            .Any(group => group.Count(profile => profile.Definition.IsDefault) != 1))
+        if (profiles.Count == 0)
         {
-            throw new InvalidDataException($"Exactly one profile per family in {set} must set isDefault to true.");
+            throw new InvalidDataException($"No device profiles in {set}. Expected JSON files in {string.Join(" or ", Families.Keys)}.");
+        }
+        foreach (IGrouping<ChipFamily, HandheldControls> family in profiles.GroupBy(profile => profile.Family))
+        {
+            if (family.Count(profile => profile.Definition.IsDefault) != 1)
+            {
+                throw new InvalidDataException($"Exactly one {family.Key} profile in {set} must set isDefault to true.");
+            }
         }
         return new DeviceProfileCatalog(profiles);
     }
 
-    /// <summary>Resolve controls within the family identified by the boot header.</summary>
+    /// <summary>Resolve controls for the cartridge type identified by the boot header.</summary>
     public HandheldControls Resolve(ReadOnlySpan<byte> game, string selection)
     {
         if (selection.Equals("auto", StringComparison.OrdinalIgnoreCase))
@@ -102,23 +120,24 @@ public sealed class DeviceProfileCatalog
         }
         HandheldControls controls = Profiles.FirstOrDefault(profile => profile.Id.Equals(selection, StringComparison.OrdinalIgnoreCase))
             ?? throw new ArgumentException($"Unknown device profile '{selection}'. Available: {string.Join(", ", Profiles.Select(profile => profile.Id))}");
-        if (CartridgeFile.DetectFormat(game) is { } format && controls.Format != format)
+        if (CartridgeFile.DetectFormat(game) is { } format && controls.Cartridge != format)
         {
             throw new InvalidDataException($"Profile '{selection}' does not match the cartridge header.");
         }
         return controls;
     }
 
-    /// <summary>Choose matching wiring or the family's default. A fingerprint never selects a loader.</summary>
+    /// <summary>
+    /// Choose the board matching the dump, or a default board for its cartridge
+    /// type. A fingerprint never overrides the type the boot header shows.
+    /// </summary>
     public HandheldControls Identify(ReadOnlySpan<byte> game, out bool matched)
     {
-        CartridgeFormat format = CartridgeFile.DetectFormat(game) ?? Fallback.Format;
-        if (!_defaults.TryGetValue(format, out HandheldControls? fallback))
-        {
-            throw new InvalidDataException($"No profiles are installed for {format} cartridges.");
-        }
+        CartridgeFormat format = CartridgeFile.DetectFormat(game) ?? Fallback.Cartridge;
+        HandheldControls fallback = Profiles.FirstOrDefault(profile => profile.Cartridge == format && profile.Definition.IsDefault)
+            ?? throw new InvalidDataException($"No profiles are installed for {format} cartridges.");
         string hash = Convert.ToHexString(SHA1.HashData(game));
-        HandheldControls? match = Profiles.FirstOrDefault(profile => profile.Format == format
+        HandheldControls? match = Profiles.FirstOrDefault(profile => profile.Cartridge == format
             && profile.Definition.RomSha1.Contains(hash, StringComparer.OrdinalIgnoreCase));
         matched = match is not null;
         return match ?? fallback;

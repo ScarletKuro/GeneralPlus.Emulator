@@ -1,6 +1,6 @@
 # GeneralPlus.Emulator
 
-A C#/.NET 11 emulator for GeneralPlus GPL951xx handheld devices, with a Windows desktop frontend, a browser frontend and an Android app.
+A C#/.NET 11 emulator for GeneralPlus GPL951xx handheld devices, with experimental support for GPL162xx. It has a Windows desktop frontend, a browser frontend and an Android app.
 
 **This emulator does not include or distribute commercial game ROMs, proprietary BIOS/firmware, or game assets. You must provide your own lawfully obtained dumps. ROM downloads are not provided.**
 
@@ -12,7 +12,7 @@ A C#/.NET 11 emulator for GeneralPlus GPL951xx handheld devices, with a Windows 
 - Save/resume, pause, volume controls and optional elapsed-time advancement.
 - Board-specific controls for finger input, microphone gestures and sword insertion.
 
-Desktop, browser and Android also support [experimental GPL16238B NAND startup](docs/gpl162xx/HARDWARE_STATUS.md). First boot with an empty EEPROM can leave the display dark during initialization.
+GPL162xx support is experimental: one device (BeHero) starts and shows its menu, without sound or resumable saves, and the browser runs it below full speed. See its [hardware model status](docs/gpl162xx/HARDWARE_STATUS.md).
 
 ## Running
 

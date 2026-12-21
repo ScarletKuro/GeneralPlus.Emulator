@@ -8,7 +8,7 @@ namespace GeneralPlus.Core.Tests.Chips.Gpl951;
 
 public sealed partial class IndependentBootRomTests
 {
-    private static PersistentSession Activity(PersistentSession session, string game, string save, string script)
+    private static SpiSession Activity(SpiSession session, string game, string save, string script)
     {
         var events = new Queue<(int Frame, int Button, bool Down)>(File.ReadLines(script)
             .Select(line => line.Split('#')[0].Trim())

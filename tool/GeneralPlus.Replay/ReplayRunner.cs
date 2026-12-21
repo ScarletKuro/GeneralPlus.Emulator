@@ -70,7 +70,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
     private ReplayResult RunOnce(DiagnosticSession loaded, int run, string? archive)
     {
         string? output = options.Output;
-        PersistentSession session = loaded.Session;
+        SpiSession session = loaded.Session;
         Gpl951xx machine = session.Machine;
         HandheldControls controls = loaded.Controls;
         ReplayScenario? scenario = options.Script is null ? null : ScenarioFile.Read(options.Script, controls);

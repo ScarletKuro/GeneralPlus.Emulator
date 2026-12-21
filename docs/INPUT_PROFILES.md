@@ -83,7 +83,7 @@ Accessory actions apply only when the selected profile supports them. Button cap
 
 ## Board configuration
 
-Place SPI boards in `gpl951xx/` and raw NAND boards in `gpl162xx/` under the profiles root. The folder supplies the family. For GPL16238B the `eeprom` object gives port D bit numbers for `clock` and `data`. Live profile changes must preserve the EEPROM wiring.
+The folder under the profiles root names the board's chip family: `gpl951xx/` or `gpl162xx/`, each with exactly one default profile. Other folders are ignored. A custom directory without family folders may hold GPL951xx profiles directly. `cartridge` is the storage the board boots from, `spi` (the default) or `nand`; the GPL951xx model boots SPI cartridges and the GPL162xx model NAND ones. For GPL162xx boards the `eeprom` object gives port D bit numbers for `clock` and `data`, and controls are limited to GPIO buttons and directions on ports A-C. Live profile changes must preserve the EEPROM wiring.
 
 Profiles can also declare `display` (`externalLcd`, `lcdBusWidth`, for an external LCD its panel `width` and `height`, and `rotation`, the degrees 0, 90, 180 or 270 the board turns a panel mounted on its side clockwise), `flash` (`manufacturerId`, `memoryType`), `portDefaults` (GPIO port names mapped to 16-bit idle values), and `directions` (left/right/up/down signal arrays: all four for a joystick, or one axis, up and down or left and right, for a rocker, which the touch interface and desktop show as its two labelled ends). The internal display takes its size from the TFT controller the game programs, starting at 128×128 until it does; omitted settings keep the default flash identity and high idle inputs. Flash density follows the ROM size.
 

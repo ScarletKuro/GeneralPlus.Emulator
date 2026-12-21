@@ -11,23 +11,9 @@ public sealed partial class DeviceProfile
     /// than one input.
     /// </summary>
     /// <exception cref="InvalidDataException">The profile is invalid.</exception>
-    public void Validate(CartridgeFormat format)
+    public void Validate(ChipFamily family)
     {
-        if (format == CartridgeFormat.Nand)
-        {
-            if (Eeprom is not { Clock: >= 0 and < 16, Data: >= 0 and < 16 } || Eeprom.Clock == Eeprom.Data
-                || CardSlot is not null || Link is not null || Finger is not null || Motion is not null
-                || MotionContact is not null || Microphone is not null || Selector is not null || Rotary is not null
-                || Lever is not null || Sword is not null || TouchScreen is not null
-                || Display is not { ExternalLcd: false, Rotation: 0, SyncPin: null })
-            {
-                throw new InvalidDataException("A NAND board needs distinct port D EEPROM pins and supports direct GPIO controls only.");
-            }
-        }
-        else if (Eeprom is not null)
-        {
-            throw new InvalidDataException("This chip does not support a serial EEPROM.");
-        }
+        ValidateFamily(family);
         if (CardSlot is { } slot)
         {
             if (string.IsNullOrWhiteSpace(slot.Name) || slot.ChipSelect is null)
@@ -61,7 +47,7 @@ public sealed partial class DeviceProfile
                 throw new InvalidDataException("Display synchronization requires a GPIO pin.");
             }
         }
-        char lastPort = format == CartridgeFormat.Nand ? 'D' : 'F';
+        char lastPort = family == ChipFamily.Gpl162xx ? 'D' : 'F';
         if (PortDefaults is null || PortDefaults.Keys.Any(port => port.Length != 1 || port[0] < 'A' || port[0] > lastPort))
         {
             throw new InvalidDataException($"Port defaults must use uppercase GPIO ports A through {lastPort}.");
@@ -283,15 +269,48 @@ public sealed partial class DeviceProfile
         }
         foreach (InputSignal signal in allSignals)
         {
-            if (format == CartridgeFormat.Nand && (signal.Type != "gpio" || signal.Port![0] > 'C'))
+            if (family == ChipFamily.Gpl162xx && (signal.Type != "gpio" || signal.Port![0] > 'C'))
             {
-                throw new InvalidDataException("NAND board controls use GPIO ports A through C.");
+                throw new InvalidDataException("GPL162xx controls use GPIO ports A through C.");
             }
             string pin = signal.Type == "powerKey" ? signal.Type : $"{signal.Port}:{signal.Bit}";
             if (!pins.Add(pin))
             {
                 throw new InvalidDataException($"More than one input drives '{pin}'.");
             }
+        }
+    }
+
+    /// <summary>Checks that the family's machine can run the board: its cartridge type, storage and accessories.</summary>
+    private void ValidateFamily(ChipFamily family)
+    {
+        switch (family)
+        {
+            case ChipFamily.Gpl951xx:
+                if (Cartridge != CartridgeFormat.Spi || Eeprom is not null)
+                {
+                    throw new InvalidDataException("The GPL951xx model boots SPI cartridges and has no serial EEPROM.");
+                }
+                break;
+            case ChipFamily.Gpl162xx:
+                if (Cartridge != CartridgeFormat.Nand)
+                {
+                    throw new InvalidDataException("The GPL162xx model boots NAND cartridges only.");
+                }
+                if (Eeprom is not { Clock: >= 0 and < 16, Data: >= 0 and < 16 } || Eeprom.Clock == Eeprom.Data)
+                {
+                    throw new InvalidDataException("A GPL162xx board needs distinct port D pins for its EEPROM.");
+                }
+                if (CardSlot is not null || Link is not null || Finger is not null || Motion is not null
+                    || MotionContact is not null || Microphone is not null || Selector is not null || Rotary is not null
+                    || Lever is not null || Sword is not null || TouchScreen is not null
+                    || Display is not { ExternalLcd: false, Rotation: 0, SyncPin: null })
+                {
+                    throw new InvalidDataException("The GPL162xx model supports GPIO buttons, directions and the internal display only.");
+                }
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(family));
         }
     }
 

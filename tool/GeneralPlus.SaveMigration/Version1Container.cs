@@ -89,7 +89,7 @@ public static class Version1Container
         try
         {
             // Checks the ROM fingerprint, metadata and contents as the emulator will.
-            PersistentSession.LoadIndependent(gamePath, temporary);
+            SpiSession.LoadIndependent(gamePath, temporary);
             File.Move(temporary, destination, overwrite: false);
         }
         catch

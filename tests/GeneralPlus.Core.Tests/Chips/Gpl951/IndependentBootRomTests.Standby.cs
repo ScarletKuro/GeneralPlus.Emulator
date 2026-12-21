@@ -6,7 +6,7 @@ namespace GeneralPlus.Core.Tests.Chips.Gpl951;
 
 public sealed partial class IndependentBootRomTests
 {
-    private static void Standby(PersistentSession session, string game, string save)
+    private static void Standby(SpiSession session, string game, string save)
     {
         for (int idle = 0; idle < 3600 && !session.Machine.Sleeping; idle++)
         {

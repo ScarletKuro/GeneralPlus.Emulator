@@ -28,11 +28,11 @@ internal sealed class SaveTestFiles : IDisposable
         File.WriteAllBytes(BootPath, boot);
     }
 
-    public PersistentSession Load(bool reference = false, string? savePath = null)
+    public SpiSession Load(bool reference = false, string? savePath = null)
     {
         return reference
-            ? PersistentSession.Load(BootPath, RomPath, savePath ?? SavePath)
-            : PersistentSession.LoadIndependent(RomPath, savePath ?? SavePath);
+            ? SpiSession.Load(BootPath, RomPath, savePath ?? SavePath)
+            : SpiSession.LoadIndependent(RomPath, savePath ?? SavePath);
     }
 
     public static void ProgramFlash(Gpl951xx machine, uint address, params byte[] bytes)

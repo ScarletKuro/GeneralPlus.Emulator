@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Devices;
@@ -13,7 +13,7 @@ public sealed class MotionContactInput(MotionContactProfile profile)
     private ulong _lastCycles;
 
     /// <summary>Set intensity from zero (still) to 1000 (vigorous movement).</summary>
-    public void SetActivity(Gpl951xx machine, int activity)
+    public void SetActivity(IAccessoryMachine machine, int activity)
     {
         if (activity == 0)
         {
@@ -29,7 +29,7 @@ public sealed class MotionContactInput(MotionContactProfile profile)
     }
 
     /// <summary>Clock the contacts without changing game RAM or peripheral registers.</summary>
-    public void Sample(Gpl951xx machine, ulong cycles)
+    public void Sample(IAccessoryMachine machine, ulong cycles)
     {
         if (cycles < _lastCycles)
         {
@@ -42,11 +42,11 @@ public sealed class MotionContactInput(MotionContactProfile profile)
         }
         _closed = !_closed;
         Apply(machine);
-        _next = cycles + Gpl951xx.TimebaseHz * 1000 / (ulong)(2 * profile.PulsesPerSecond * _activity);
+        _next = cycles + machine.CyclesPerSecond * 1000 / (ulong)(2 * profile.PulsesPerSecond * _activity);
     }
 
     /// <summary>Stop movement and restore the detector's resting contact levels.</summary>
-    public void Stop(Gpl951xx machine)
+    public void Stop(IAccessoryMachine machine)
     {
         _activity = 0;
         _closed = false;
@@ -54,7 +54,7 @@ public sealed class MotionContactInput(MotionContactProfile profile)
         Apply(machine);
     }
 
-    private void Apply(Gpl951xx machine)
+    private void Apply(IAccessoryMachine machine)
     {
         foreach (InputSignal signal in profile.Signals)
         {

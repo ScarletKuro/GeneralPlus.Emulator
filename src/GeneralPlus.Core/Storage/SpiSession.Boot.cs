@@ -5,13 +5,13 @@ using System.Security.Cryptography;
 
 namespace GeneralPlus.Core.Storage;
 
-public sealed partial class PersistentSession
+public sealed partial class SpiSession
 {
     /// <summary>Loads a SPI/XIP cartridge without opening or requiring a vendor boot ROM.</summary>
     /// <param name="gamePath">SPI flash image.</param>
     /// <param name="savePath">Save container to read and later write, or <see langword="null"/> for an unsaved session.</param>
     /// <returns>A session whose machine has been reset.</returns>
-    public static PersistentSession LoadIndependent(string gamePath, string? savePath = null)
+    public static SpiSession LoadIndependent(string gamePath, string? savePath = null)
     {
         return LoadFile(new CartridgeFile(gamePath), null, savePath);
     }
@@ -24,19 +24,19 @@ public sealed partial class PersistentSession
     /// <param name="game">SPI flash image, as the ROM file holds it.</param>
     /// <param name="saveContainer">Save container to apply, or <see langword="null"/> to start without one.</param>
     /// <returns>A session whose machine has been reset.</returns>
-    public static PersistentSession LoadIndependent(byte[] game, byte[]? saveContainer)
+    public static SpiSession LoadIndependent(byte[] game, byte[]? saveContainer)
     {
         ArgumentNullException.ThrowIfNull(game);
         return Create([], game, null, saveContainer, BootMode.Independent);
     }
 
     /// <summary>Opens the identified cartridge with a file-backed save and optional reference boot ROM.</summary>
-    public static PersistentSession LoadFile(CartridgeFile cartridge, string? bootPath, string? savePath)
+    public static SpiSession LoadFile(CartridgeFile cartridge, string? bootPath, string? savePath)
     {
         return LoadCore(cartridge, bootPath, savePath, legacyFiles: false);
     }
 
-    private static PersistentSession LoadCore(CartridgeFile cartridge, string? bootPath, string? savePath, bool legacyFiles)
+    private static SpiSession LoadCore(CartridgeFile cartridge, string? bootPath, string? savePath, bool legacyFiles)
     {
         string? boot = bootPath is null ? null : Path.GetFullPath(bootPath);
         string? save = string.IsNullOrEmpty(savePath) ? null : Path.GetFullPath(savePath);
@@ -47,7 +47,7 @@ public sealed partial class PersistentSession
 
         byte[] bootImage = boot is null ? [] : ReadExact(boot, MemoryBus.BootRomSize);
         BootMode mode = boot is null ? BootMode.Independent : BootMode.ReferenceRom;
-        PersistentSession session = Create(bootImage, cartridge.Image, save, null, mode, reset: false);
+        SpiSession session = Create(bootImage, cartridge.Image, save, null, mode, reset: false);
         if (save is not null && legacyFiles)
         {
             session.LoadLegacyFiles(save, session._originalFlash.Length);
@@ -67,7 +67,7 @@ public sealed partial class PersistentSession
     /// <param name="saveContainer">Save container bytes to apply, or <see langword="null"/>.</param>
     /// <param name="bootMode">Whether the machine starts from the boot ROM or the independent bootstrap.</param>
     /// <param name="reset">Reset the machine afterwards; file loading resets once its save is applied.</param>
-    private static PersistentSession Create(byte[] bootImage, byte[] sourceImage, string? savePath, byte[]? saveContainer,
+    private static SpiSession Create(byte[] bootImage, byte[] sourceImage, string? savePath, byte[]? saveContainer,
         BootMode bootMode, bool reset = true)
     {
         if (!SpiFlash.IsSupportedCapacity(sourceImage.Length))
@@ -77,7 +77,7 @@ public sealed partial class PersistentSession
         byte[] sourceHash = SHA256.HashData(sourceImage);
         byte[] gameImage = SpiImageEncoding.Normalize(sourceImage);
         var machine = new Gpl951xx(bootImage, gameImage, bootMode: bootMode);
-        var session = new PersistentSession(machine, savePath, gameImage, sourceHash);
+        var session = new SpiSession(machine, savePath, gameImage, sourceHash);
         if (saveContainer is not null)
         {
             session.Apply(SaveContainer.Read(saveContainer, gameImage, sourceHash));

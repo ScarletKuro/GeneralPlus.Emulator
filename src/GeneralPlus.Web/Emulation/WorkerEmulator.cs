@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Machine;
@@ -247,7 +248,7 @@ internal sealed partial class WorkerEmulator
 
     private static string StartStatus(BrowserSession session)
     {
-        if (session.Controls.Definition.Eeprom is not null)
+        if (session.Controls.Cartridge == CartridgeFormat.Nand)
         {
             return "Starting from NAND. The screen stays dark during EEPROM initialization.";
         }

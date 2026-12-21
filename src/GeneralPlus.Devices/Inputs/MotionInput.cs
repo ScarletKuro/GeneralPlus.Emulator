@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.External;
 
 namespace GeneralPlus.Devices;
@@ -45,7 +45,7 @@ public sealed class MotionInput
     /// </summary>
     /// <param name="machine">The emulated SoC; nothing happens when it has no motion sensor.</param>
     /// <param name="cycles">Current machine cycle count.</param>
-    public void Sample(Gpl951xx machine, ulong cycles)
+    public void Sample(IAccessoryMachine machine, ulong cycles)
     {
         if (cycles < _lastCycles)
         {
@@ -61,21 +61,22 @@ public sealed class MotionInput
         int y = (_directions[2] ? 1000 : 0) - (_directions[3] ? 1000 : 0);
         int z = x == 0 && y == 0 ? 1000 : 0;
         int rotation = 0;
+        ulong second = machine.CyclesPerSecond;
         ulong elapsed = cycles >= _start ? cycles - _start : 0;
-        if (_gesture != 0 && elapsed >= Gpl951xx.TimebaseHz * 3 / 5)
+        if (_gesture != 0 && elapsed >= second * 3 / 5)
         {
             _gesture = 0;
         }
         if (_gesture == 1)
         {
-            x = elapsed / (Gpl951xx.TimebaseHz / 12) % 2 == 0 ? 6000 : -6000;
+            x = elapsed / (second / 12) % 2 == 0 ? 6000 : -6000;
             rotation = x > 0 ? 360 : -360;
         }
         else if (_gesture == 2)
         {
-            bool impulse = elapsed >= Gpl951xx.TimebaseHz / 5 && elapsed < Gpl951xx.TimebaseHz * 2 / 5;
+            bool impulse = elapsed >= second / 5 && elapsed < second * 2 / 5;
             y = impulse ? 8000 : 0;
-            z = elapsed < Gpl951xx.TimebaseHz / 5 ? 0 : 1000;
+            z = elapsed < second / 5 ? 0 : 1000;
             rotation = impulse ? 720 : 0;
         }
         sensor.SetAcceleration(x, y, z);

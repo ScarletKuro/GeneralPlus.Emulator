@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Devices;
@@ -8,6 +8,7 @@ namespace GeneralPlus.Devices;
 /// <param name="profile">The encoder's GPIO contacts and transition rate.</param>
 public sealed class RotaryInput(RotaryProfile profile)
 {
+    private const ulong FramesPerSecond = 30;
     private int _phase;
     private ulong _nextEdge;
     private ulong _lastCycles;
@@ -25,7 +26,7 @@ public sealed class RotaryInput(RotaryProfile profile)
     public int TransitionsPerSecond { get; private set; } = profile.TransitionsPerSecond;
 
     /// <summary>Changes turning speed without moving the contacts or resetting position.</summary>
-    public void SetSpeed(int transitionsPerSecond, ulong cycles)
+    public void SetSpeed(int transitionsPerSecond, IAccessoryMachine machine)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(transitionsPerSecond, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(transitionsPerSecond, 48000);
@@ -36,7 +37,7 @@ public sealed class RotaryInput(RotaryProfile profile)
         TransitionsPerSecond = transitionsPerSecond;
         if (_pendingSteps == 0 && _movements.Count == 0)
         {
-            _nextEdge = Math.Min(_nextEdge, cycles + Gpl951xx.TimebaseHz / (ulong)transitionsPerSecond);
+            _nextEdge = Math.Min(_nextEdge, machine.Cycles + machine.CyclesPerSecond / (ulong)transitionsPerSecond);
         }
     }
 
@@ -63,11 +64,11 @@ public sealed class RotaryInput(RotaryProfile profile)
     /// </summary>
     /// <param name="machine">The emulated SoC whose input ports are driven.</param>
     /// <param name="cycles">Current machine cycle count.</param>
-    public void Sample(Gpl951xx machine, ulong cycles)
+    public void Sample(IAccessoryMachine machine, ulong cycles)
     {
         if (cycles < _lastCycles)
         {
-            _nextEdge = cycles + Gpl951xx.FrameCycles * (ulong)profile.EntryFrames;
+            _nextEdge = cycles + machine.CyclesPerSecond / FramesPerSecond * (ulong)profile.EntryFrames;
         }
         _lastCycles = cycles;
         if (_pendingSteps == 0 && _movements.Count != 0)
@@ -87,7 +88,7 @@ public sealed class RotaryInput(RotaryProfile profile)
                     _pendingSteps -= step;
                 }
                 _phase = (_phase + (step > 0 ? 1 : 3)) & 3;
-                _nextEdge = cycles + Gpl951xx.TimebaseHz / (ulong)rate;
+                _nextEdge = cycles + machine.CyclesPerSecond / (ulong)rate;
             }
             else
             {
@@ -105,17 +106,17 @@ public sealed class RotaryInput(RotaryProfile profile)
     /// the phase or edge timing.
     /// </summary>
     /// <param name="machine">The emulated SoC whose input ports are driven.</param>
-    public void Reset(Gpl951xx machine)
+    public void Reset(IAccessoryMachine machine)
     {
         Stop();
         Position = 0;
         _phase = 0;
-        _nextEdge = machine.Cycles + Gpl951xx.FrameCycles * (ulong)profile.EntryFrames;
+        _nextEdge = machine.Cycles + machine.CyclesPerSecond / FramesPerSecond * (ulong)profile.EntryFrames;
         _lastCycles = machine.Cycles;
         ApplyPins(machine);
     }
 
-    private void ApplyPins(Gpl951xx machine)
+    private void ApplyPins(IAccessoryMachine machine)
     {
         for (int bit = 0; bit < 2; bit++)
         {

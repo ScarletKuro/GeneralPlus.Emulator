@@ -9,6 +9,8 @@ public sealed class CartridgeFile
     /// <summary>Supported raw NAND capacity including each page’s spare bytes.</summary>
     public const int RawNandSize = 131072 * SmallPageNand.PageSize;
 
+    private const int HeaderSize = 32;
+
     /// <summary>Identify the boot header without consulting the profile catalog.</summary>
     public static CartridgeFormat? DetectFormat(ReadOnlySpan<byte> image)
     {
@@ -17,6 +19,14 @@ public sealed class CartridgeFile
             return CartridgeFormat.Nand;
         }
         return SpiImageEncoding.HeaderKey(image) is not null ? CartridgeFormat.Spi : null;
+    }
+
+    /// <summary>Identify a file's boot header without reading the whole image.</summary>
+    public static CartridgeFormat? DetectFormat(string path)
+    {
+        using FileStream stream = File.OpenRead(path);
+        Span<byte> header = stackalloc byte[HeaderSize];
+        return DetectFormat(header[..stream.ReadAtLeast(header, HeaderSize, throwOnEndOfStream: false)]);
     }
 
     internal string SourcePath { get; }
@@ -34,6 +44,6 @@ public sealed class CartridgeFile
         {
             throw new InvalidDataException("Expected a power-of-two SPI image from 1 to 32 MiB or a 66 MiB raw NAND image.");
         }
-        Image = PersistentSession.ReadExact(SourcePath, (int)size);
+        Image = SpiSession.ReadExact(SourcePath, (int)size);
     }
 }

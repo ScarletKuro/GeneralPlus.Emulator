@@ -73,6 +73,6 @@ The audit script reads local reference source and compares only the main SPI ROM
 ./scripts/audit-profiles.ps1 -ReferenceSource path/to/generalplus_gpl951xx.cpp -CsvPath artifacts/profile-audit.csv
 ```
 
-To try a draft, copy the top-level shipped profiles into a separate directory, then add the desired draft JSON and pass that directory with `--profiles`. Retain the single default profile. See [profile configuration](../INPUT_PROFILES.md). Promote a draft only after checking startup, physical control roles and required accessories with ROM replays and original instructions.
+To try a draft, copy `profiles/gpl951xx/*.json` into a separate directory, add the desired draft JSON and pass that directory with `--profiles`; it needs no family folder. Retain the single default profile. See [profile configuration](../INPUT_PROFILES.md). Promote a draft only after checking startup, physical control roles and required accessories with ROM replays and original instructions.
 
 Validation includes device-input regression checks, profile catalog loading, automatic selection and setup replays. Draft profiles are excluded from application packaging.

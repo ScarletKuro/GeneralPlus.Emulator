@@ -28,9 +28,9 @@ public sealed class LeverInputTests
                 Right = [new InputSignal { Port = "B", Bit = 3, ActiveLow = true }]
             }
         };
-        profile.Validate(CartridgeFormat.Spi);
+        profile.Validate(ChipFamily.Gpl951xx);
         var machine = SyntheticMachine.Create(timerInterrupt: true);
-        var controls = new HandheldControls(profile, CartridgeFormat.Spi);
+        var controls = new HandheldControls(profile, ChipFamily.Gpl951xx);
         controls.ConfigureHardware(machine);
         var inputs = new DeviceInputs(machine, controls);
         // Signed microphone data (C_MICADC_SignData): reads return the host sample.

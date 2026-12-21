@@ -11,7 +11,7 @@ using GeneralPlus.Diagnostics.Scenarios;
 
 namespace GeneralPlus.Debug;
 
-internal sealed class DebugProtocol(PersistentSession session, HandheldControls controls, DebugLabels labels)
+internal sealed class DebugProtocol(SpiSession session, HandheldControls controls, DebugLabels labels)
 {
     public const string Help =
         "state, step [N], run [N], frames [N], play SCRIPT, hits N [steps], profile [FRAMES], trace [N], memory ADDR [N]\n"

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Devices;
@@ -7,6 +7,7 @@ namespace GeneralPlus.Devices;
 /// <summary>The board's sword identity contacts and two-phase insertion encoder.</summary>
 public sealed class SwordInput
 {
+    private const ulong FramesPerSecond = 30;
     private readonly SwordProfile _profile;
 
     /// <summary>Number of encoder steps between withdrawn and fully inserted.</summary>
@@ -62,7 +63,7 @@ public sealed class SwordInput
 
     /// <summary>Withdraws the sword immediately and drives the idle identity and encoder levels.</summary>
     /// <param name="machine">The emulated SoC whose input ports are driven.</param>
-    public void Reset(Gpl951xx machine)
+    public void Reset(IAccessoryMachine machine)
     {
         Depth = 0;
         TargetDepth = 0;
@@ -78,11 +79,11 @@ public sealed class SwordInput
     /// </summary>
     /// <param name="machine">The emulated SoC whose input ports are driven.</param>
     /// <param name="cycles">Current machine cycle count.</param>
-    public void Sample(Gpl951xx machine, ulong cycles)
+    public void Sample(IAccessoryMachine machine, ulong cycles)
     {
         if (cycles < _lastCycles)
         {
-            _nextEdge = cycles + Gpl951xx.FrameCycles * (ulong)_profile.EntryFrames;
+            _nextEdge = cycles + machine.CyclesPerSecond / FramesPerSecond * (ulong)_profile.EntryFrames;
             ApplyPins(machine);
         }
         _lastCycles = cycles;
@@ -98,7 +99,7 @@ public sealed class SwordInput
             ApplyPins(machine);
             // Identity contacts engage before the encoder. Allow the firmware's
             // normal frame scanner to enable both external interrupt inputs.
-            _nextEdge = cycles + Gpl951xx.FrameCycles * (ulong)_profile.EntryFrames;
+            _nextEdge = cycles + machine.CyclesPerSecond / FramesPerSecond * (ulong)_profile.EntryFrames;
             return;
         }
         if (Depth == TargetDepth || cycles < _nextEdge)
@@ -113,10 +114,10 @@ public sealed class SwordInput
         }
         ApplyPins(machine);
         // Timed sensor edges let the actual ROM count depth and direction.
-        _nextEdge = cycles + Gpl951xx.TimebaseHz / (ulong)_profile.TransitionsPerSecond;
+        _nextEdge = cycles + machine.CyclesPerSecond / (ulong)_profile.TransitionsPerSecond;
     }
 
-    private void ApplyPins(Gpl951xx machine)
+    private void ApplyPins(IAccessoryMachine machine)
     {
         int identity = _present ? _profile.Identities[Sword - 1].Value : 0;
         int phase = _profile.Phases[Depth % _profile.Phases.Length];

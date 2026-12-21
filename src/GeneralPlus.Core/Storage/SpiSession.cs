@@ -5,7 +5,7 @@ using GeneralPlus.Core.Chips.Gpl951;
 namespace GeneralPlus.Core.Storage;
 
 /// <summary>Compact single-file storage. Host timestamps are explicitly supplied by the caller.</summary>
-public sealed partial class PersistentSession
+public sealed partial class SpiSession
 {
     private readonly string? _savePath;
     private readonly byte[] _originalFlash;
@@ -22,7 +22,7 @@ public sealed partial class PersistentSession
     /// <summary>Why the last <see cref="RestoreSession"/> call failed, or <see langword="null"/> if it succeeded or had no checkpoint.</summary>
     public string? LastRestoreError { get; private set; }
 
-    private PersistentSession(Gpl951xx machine, string? savePath, byte[] originalFlash, byte[] sourceHash)
+    private SpiSession(Gpl951xx machine, string? savePath, byte[] originalFlash, byte[] sourceHash)
     {
         Machine = machine;
         _savePath = savePath;
@@ -35,7 +35,7 @@ public sealed partial class PersistentSession
     /// <param name="gamePath">SPI flash image.</param>
     /// <param name="savePath">Save container to read and later write, or <see langword="null"/> for an unsaved session.</param>
     /// <returns>A session whose machine has been reset.</returns>
-    public static PersistentSession Load(string bootPath, string gamePath, string? savePath = null)
+    public static SpiSession Load(string bootPath, string gamePath, string? savePath = null)
     {
         ArgumentNullException.ThrowIfNull(bootPath);
         return LoadFile(new CartridgeFile(gamePath), bootPath, savePath);

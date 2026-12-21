@@ -44,6 +44,7 @@ internal static partial class InputConfigurationTests
         File.WriteAllText(Path.Combine(profiles, "nand.json"), $$"""
             {
               "id": "nand", "name": "NAND board", "isDefault": true, "romSha1": ["{{hash}}"],
+              "cartridge": "nand",
               "eeprom": { "clock": 3, "data": 4 },
               "buttons": { "A": [{ "port": "A", "bit": 12, "activeLow": true }] }
             }
@@ -79,7 +80,7 @@ internal static partial class InputConfigurationTests
 
         // Reproduce an old save made while the same ROM had a wrong board selected.
         string save = Path.Combine(directory, "wrong-board.sav");
-        PersistentSession wrong = PersistentSession.LoadIndependent(lcdGame, save);
+        SpiSession wrong = SpiSession.LoadIndependent(lcdGame, save);
         wrong.Machine.RunFrame();
         wrong.SaveSession(0);
         object savedSelection = selection.GetType().GetMethod("WithSelection")!

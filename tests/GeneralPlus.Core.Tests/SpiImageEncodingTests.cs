@@ -20,7 +20,7 @@ public sealed class SpiImageEncodingTests
         byte[] encoded = Encode(plain, (ushort)key);
         File.WriteAllBytes(files.RomPath, encoded);
 
-        PersistentSession session = files.Load(reference);
+        SpiSession session = files.Load(reference);
 
         Assert.True(plain.AsSpan().SequenceEqual(session.Machine.Bus.Flash.Data.Span));
         Assert.True(encoded.AsSpan().SequenceEqual(File.ReadAllBytes(files.RomPath)));
@@ -39,7 +39,7 @@ public sealed class SpiImageEncodingTests
         image[0] ^= 1;
         File.WriteAllBytes(files.RomPath, image);
 
-        PersistentSession session = files.Load(reference: true);
+        SpiSession session = files.Load(reference: true);
 
         Assert.True(image.AsSpan().SequenceEqual(session.Machine.Bus.Flash.Data.Span));
     }

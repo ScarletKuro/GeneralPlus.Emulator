@@ -61,7 +61,7 @@ public sealed class AccessoryInputTests
         Assert.True(rotary.TransitionsPerSecond == 12, "The handle starts at a gentle menu selection speed.");
         Assert.True(controls.Rotary.Phases.SequenceEqual([0, 2, 3, 1]),
             "Clockwise turning leads on the second contact; counterclockwise turning leads on the first.");
-        rotary.SetSpeed(120, 0);
+        rotary.SetSpeed(120, machine);
         rotary.Sample(machine, 0);
         int previous = Pins();
         var phases = new HashSet<int> { previous };
@@ -94,7 +94,7 @@ public sealed class AccessoryInputTests
             Phases = controls.Rotary.Phases,
             MaximumPosition = 3,
         });
-        limited.SetSpeed(120, 0);
+        limited.SetSpeed(120, machine);
         ulong limitedCycles = 2 * Gpl951xx.TimebaseHz;
         void TurnLimited(int samples)
         {

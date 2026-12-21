@@ -85,7 +85,7 @@ public sealed class BoardIdentityTests
     private static Gpl951xx Machine(DeviceProfile profile)
     {
         var machine = new Gpl951xx(new byte[8192], new byte[0x100000]);
-        new HandheldControls(profile, CartridgeFormat.Spi).ConfigureHardware(machine);
+        new HandheldControls(profile, ChipFamily.Gpl951xx).ConfigureHardware(machine);
         machine.Bus.Memory[0] = 0xee40; // jump to itself
         machine.Cpu.SetProgramCounter(0);
         return machine;

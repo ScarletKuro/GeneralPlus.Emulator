@@ -22,7 +22,7 @@ public sealed class NandSessionTests
 
     private const string Definition = """
         {
-          "id":"nand","name":"NAND","isDefault":true,
+          "id":"nand","name":"NAND","isDefault":true,"cartridge":"nand",
           "portDefaults":{"A":0},
           "eeprom":{"clock":3,"data":4},
           "buttons":{"A":[{"port":"A","bit":12,"activeLow":true}]}
@@ -107,13 +107,19 @@ public sealed class NandSessionTests
         initial[702] = 0;
         session.Machine.Reset();
         byte[] save = session.CreateSaveContainer(42);
-        Assert.Equal(9, save.AsSpan(^1024)[702]);
+        Assert.Equal(9, save[48 + 702]);
         var reopened = DeviceSession.Open(image, controls, save);
         Assert.False(reopened.Resumed);
         Assert.False(reopened.SupportsCheckpoints);
         Assert.Equal(save, reopened.CreateSaveContainer(99));
         Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, save, CheckpointPolicy.RequireResume));
         Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, save[..^1]));
+        foreach (int offset in new[] { 0, 8, 20, 48 + 702, save.Length - 1 })
+        {
+            byte[] damaged = save.ToArray();
+            damaged[offset] ^= 1;
+            Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, damaged));
+        }
         image[88] ^= 1;
         Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, save));
     }
@@ -139,7 +145,7 @@ public sealed class NandSessionTests
         session.SaveSession(0);
         Assert.Equal(initial, File.ReadAllBytes(seed));
         File.WriteAllBytes(seed, new byte[1024]);
-        Assert.Equal(17, Open(save).CreateSaveContainer(0)[^1024]);
+        Assert.Equal(17, Open(save).CreateSaveContainer(0)[48]);
         Assert.Throws<ArgumentException>(() => Open(rom));
         Assert.Throws<ArgumentException>(() => Open(seed));
     }
@@ -152,10 +158,10 @@ public sealed class NandSessionTests
     {
         var profile = new DeviceProfile
         {
-            Id = "nand", Name = "NAND",
+            Id = "nand", Name = "NAND", Cartridge = CartridgeFormat.Nand,
             Eeprom = new EepromProfile { Clock = clock, Data = data },
             Buttons = new() { ["A"] = [new InputSignal { Port = port, Bit = 0, ActiveLow = true }] }
         };
-        Assert.Throws<InvalidDataException>(() => profile.Validate(CartridgeFormat.Nand));
+        Assert.Throws<InvalidDataException>(() => profile.Validate(ChipFamily.Gpl162xx));
     }
 }

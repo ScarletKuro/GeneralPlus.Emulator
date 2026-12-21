@@ -89,13 +89,8 @@ internal sealed partial class EmulatorWindow
             {
                 return;
             }
-            if (new FileInfo(dialog.FileName).Length == CartridgeFile.RawNandSize)
-            {
-                ApplySelection(CreateSelection(dialog.FileName, BootMode.Independent, _options.BootPath));
-                return;
-            }
             string bootPath = _options.BootPath;
-            if (_options.BootMode == BootMode.ReferenceRom && !File.Exists(bootPath))
+            if (LoaderFor(dialog.FileName, _options.BootMode) == BootMode.ReferenceRom && !File.Exists(bootPath))
             {
                 string? selectedBios = PickBiosFile();
                 if (selectedBios is null)
@@ -226,7 +221,7 @@ internal sealed partial class EmulatorWindow
                 name = name[..60];
             }
             string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..12].ToLowerInvariant();
-            string bios = mode == BootMode.Independent ? "independent" : "rom";
+            string bios = LoaderFor(gamePath, mode) == BootMode.Independent ? "independent" : "rom";
             savePath = Path.Combine(_menuSaveDirectory, $"{name}.{bios}.{hash}.sav");
         }
         DesktopOptions result = _options.WithSelection(gamePath, mode, bootPath, savePath);
@@ -246,7 +241,7 @@ internal sealed partial class EmulatorWindow
             control.Enabled = _started;
         }
         _recordMenu.Enabled = _session?.SupportsCheckpoints == true;
-        bool nand = _session?.Controls.Definition.Eeprom is not null;
+        bool nand = _session?.Controls.Cartridge == CartridgeFormat.Nand;
         _bootMenu.Enabled = !nand;
         _menuSave.Enabled = _started && _options.SavePath is not null;
         _saveButton?.Enabled = _menuSave.Enabled;
@@ -263,17 +258,28 @@ internal sealed partial class EmulatorWindow
 
     private DeviceSession LoadSelection(DesktopOptions selection)
     {
-        string? boot = selection.BootMode == BootMode.Independent ? null : selection.BootPath;
+        string? boot = LoaderFor(selection.GamePath, selection.BootMode) == BootMode.Independent ? null : selection.BootPath;
         return DeviceSession.OpenFile(_profiles, selection.Controls, selection.GamePath, boot, selection.SavePath,
             selection.ColdBoot ? CheckpointPolicy.ColdBoot : CheckpointPolicy.ResumeIfCompatible);
     }
 
+    /// <summary>
+    /// How a game boots under the chosen mode. A NAND cartridge always brings its
+    /// own loader; the chosen mode stays for the next SPI game.
+    /// </summary>
+    private static BootMode LoaderFor(string gamePath, BootMode chosen)
+    {
+        return File.Exists(gamePath) && CartridgeFile.DetectFormat(gamePath) == CartridgeFormat.Nand
+            ? BootMode.Independent : chosen;
+    }
+
     private static string SelectionKey(DesktopOptions selection)
     {
-        string boot = selection.BootMode == BootMode.ReferenceRom && !string.IsNullOrWhiteSpace(selection.BootPath)
+        BootMode mode = LoaderFor(selection.GamePath, selection.BootMode);
+        string boot = mode == BootMode.ReferenceRom && !string.IsNullOrWhiteSpace(selection.BootPath)
             ? Path.GetFullPath(selection.BootPath) : "";
         string game = string.IsNullOrWhiteSpace(selection.GamePath) ? "" : Path.GetFullPath(selection.GamePath);
-        return $"{game}\n{selection.BootMode}\n{boot}".ToUpperInvariant();
+        return $"{game}\n{mode}\n{boot}".ToUpperInvariant();
     }
 
     private static string ExistingDirectory(string path)

@@ -425,7 +425,7 @@ public sealed class DeviceInputTests
         Assert.NotNull(inputs.Touch);
         for (ulong step = 1; step <= 3; step++)
         {
-            inputs.Touch.Sample(machine, start + TouchInput.Dwell * step);
+            inputs.Touch.Sample(machine, start + TouchInput.Dwell(machine) * step);
             seen.Add(machine.CapacitiveTouchMask);
         }
 

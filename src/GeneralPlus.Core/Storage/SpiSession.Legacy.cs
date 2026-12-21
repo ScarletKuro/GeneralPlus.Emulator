@@ -3,7 +3,7 @@ using GeneralPlus.Core.Chips.Gpl951;
 
 namespace GeneralPlus.Core.Storage;
 
-public sealed partial class PersistentSession
+public sealed partial class SpiSession
 {
     private void LoadLegacyFiles(string save, int flashLength)
     {
@@ -60,7 +60,7 @@ public sealed partial class PersistentSession
             throw new InvalidDataException("The input is a save container, not a legacy save.");
         }
 
-        PersistentSession imported = LoadCore(new CartridgeFile(gamePath), bootPath, source, legacyFiles: true);
+        SpiSession imported = LoadCore(new CartridgeFile(gamePath), bootPath, source, legacyFiles: true);
         if (imported.ClockWarning is not null || imported._checkpointLoadError is not null)
         {
             throw new InvalidDataException(imported.ClockWarning ?? imported._checkpointLoadError);

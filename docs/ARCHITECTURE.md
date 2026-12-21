@@ -59,46 +59,53 @@ code never names a game.
 
 The model has three layers: the µ'nSP 2.0 CPU (`Core/Cpu`, the only
 instruction-set level implemented), a chip family built around it and the boards
-that use the chip. The profile folder identifies the family the wiring fits.
-Desktop, browser and Android call `IMachine.RunFrame` at 30 Hz. Each chip owns its
+that use the chip. The profile folder identifies the family (`ChipFamily`) the wiring fits; the profile
+states which cartridge type (`CartridgeFormat`) the board takes.
+Desktop, browser and Android call `IMachine.RunFrame` at 30 Hz. `IMachine` also
+gives them the picture, sound, GPIO inputs, CPU and counters of any chip. A chip
+that offers what timed accessories need (an input sampling clock, microphone,
+touch channels, motion sensor, power key) implements `IAccessoryMachine`, which the
+accessory models use; only `Gpl951xx` does so far. Each chip owns its
 execution loop, memory accesses and interrupt scheduling. The GPL951xx hands its CPU an
 `UnspMemoryLayout`: where RAM, the boot ROM, the flash window and the reset
 vector lie, which the interpreter, block decoder, loop analysis and compiled
 code take instead of fixed addresses. Loop fast-forward learns the chip's latched I/O ports
 (data register, output latch, key-change latch) as `LatchedPort`s from the chip;
 the CPU's loop analysis knows no port layout. Shipped profiles and
-chip-specific documents live in one folder per family (`profiles/gpl951xx/`,
-`docs/gpl951xx/`); the CPU is documented once, in [CPU](CPU.md).
+chip-specific documents live in one folder per family (`gpl951xx/` and `gpl162xx/`
+under `profiles/` and `docs/`); the CPU is documented once, in [CPU](CPU.md).
 
 Core's folders follow who owns the code, each its own namespace:
 
 | Folder | Holds |
 | --- | --- |
 | `Cpu/` | The µ'nSP 2.0 core and the compiler contract; knows no chip. |
-| `Machine/` | Chip-independent machine plumbing: the register map and its timing, register handlers, bus observers. |
-| `Peripherals/Video`, `Peripherals/Sound` | On-chip blocks that several GeneralPlus chips share (MAME uses one video device for GPL951xx and GPL162xx, and the SPG sound engine). |
+| `Machine/` | Chip-independent machine plumbing: the contracts hosts and accessories use (`IMachine`, `IInputPins`, `IAccessoryMachine`), the register map and its timing, register handlers, bus observers. |
+| `Peripherals/Video`, `Peripherals/Sound`, `Peripherals/Dma`, `Peripherals/Timers` | On-chip blocks that several GeneralPlus chips share: the video renderer, the SPG sound engine, the system DMA controller, and the timer and timebase clock selection. |
 | `External/` | Parts a board attaches outside the chip: SPI NOR flash, small-page NAND, serial EEPROM, the SH3001 motion sensor, I²C slaves, the I80 LCD controller. |
 | `Chips/Gpl951/` | One chip's integration (named apart from its `Gpl951xx` class so the namespace and type never collide): `Gpl951xx` and its partial files, its bus and register declarations, memory layout, boot, RTC and SPI flash controller. |
-| `Chips/Gpl162/` | Experimental GPL16238B NAND loader, word bus, DMA, interrupt timing and video integration. |
+| `Chips/Gpl162/` | The experimental GPL16238B: NAND loader, word bus, register declarations, GPIO, timers, interrupts and video integration. |
 | `Storage/` | Save container, session archive and persistent sessions. |
 
 A new chip family gets its own `Chips/<family>/` folder and reuses `Cpu`,
 `Machine`, `Peripherals` and `External`; chips never reference each other.
-The GPL951xx renderer uses its `MemoryBus` fast path. The GPL16238B renderer
-uses the shared delegate path with extended map pointers and four tile pages.
-Frontend sessions still depend on `Gpl951xx`.
+The shared renderer has one deliberate exception to that direction: it can read
+graphics straight from the GPL951xx `MemoryBus`, because a delegate call per
+graphics word is costly under WebAssembly. The GPL16238B uses the delegate path,
+with extended map pointers and four tile pages.
 
 In `GeneralPlus.Devices`, `Profiles/` holds the complete board schema. `Inputs/` implements controls and accessory behavior, `Cards/` manages card images and storage, and `Link/` contains the port and its transports.
 
 `DeviceSession` in `GeneralPlus.Devices/Sessions/` opens the machine for a board.
 The catalog identifies the original dump before decoding. File-backed sessions
 use one `CartridgeFile` for identification and boot. In-memory hosts can resolve
-the controls before retiring a running session. The boot header selects the loader.
-Plain and scrambled SPI headers select GPL951xx. The word-swapped small-page
-NAND signature selects GPL16238B. The reference BIOS can also accept headerless
-SPI images. SHA-1 matches board wiring within the detected family.
-GPL16238B uses `NandSession` with read-only NAND and a separate EEPROM.
-GPL951xx uses `PersistentSession` for saved flash and RTC state. The session checks the
+the controls before retiring a running session. The boot header tells the cartridge type:
+a plain or scrambled SPI header, or the word-swapped small-page NAND signature. The
+board profile then selects the chip. The reference BIOS can also accept headerless
+SPI images. SHA-1 matches board wiring among the profiles for that cartridge type.
+GPL16238B uses `NandSession` with read-only NAND and a separate EEPROM; its saves
+hold the EEPROM and always restart the firmware.
+GPL951xx uses `SpiSession` for saved flash and RTC state. The session checks the
 restored hardware identity before configuring the selected wiring. Interactive
 hosts can restart firmware on a mismatch. Diagnostics reject incompatible
 checkpoints. Each host controls offline time and save storage.
@@ -151,7 +158,7 @@ exactly the state stepping does.
 A machine boots either through a supplied vendor boot ROM
 (`BootMode.ReferenceRom`) or by entering the flash image's startup code
 directly (`BootMode.Independent`), so no vendor code is required. A session
-(`PersistentSession`) keeps the game's flash changes, the RTC and optionally a
+(`SpiSession`) keeps the game's flash changes, the RTC and optionally a
 resume checkpoint in the save container ([Save format](SAVE_FORMAT.md)). A
 checkpoint (`CreateCheckpoint`, `TryRestoreCheckpoint`) is the complete machine
 state; restoring one continues exactly where it was taken.

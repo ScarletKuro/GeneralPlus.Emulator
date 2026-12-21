@@ -12,6 +12,6 @@ public static class LegacySaveMigration
     /// <exception cref="InvalidDataException">The sidecars are invalid or the RTC and resume checkpoint disagree.</exception>
     public static void Migrate(string gamePath, string legacySavePath, string outputPath, string? bootPath = null)
     {
-        PersistentSession.MigrateLegacy(bootPath, gamePath, legacySavePath, outputPath);
+        SpiSession.MigrateLegacy(bootPath, gamePath, legacySavePath, outputPath);
     }
 }

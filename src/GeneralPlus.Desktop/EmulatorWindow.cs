@@ -165,7 +165,7 @@ internal sealed partial class EmulatorWindow : Form
         try
         {
             if (File.Exists(_options.GamePath)
-                && (_options.BootMode == BootMode.Independent || File.Exists(_options.BootPath)))
+                && (LoaderFor(_options.GamePath, _options.BootMode) == BootMode.Independent || File.Exists(_options.BootPath)))
             {
                 StartSession();
             }
@@ -239,7 +239,7 @@ internal sealed partial class EmulatorWindow : Form
         {
             state = "Paused";
         }
-        else if (Machine is Gpl951xx { Sleeping: true })
+        else if (Machine.Sleeping)
         {
             int power = _controls.PowerButton;
             state = power < 0

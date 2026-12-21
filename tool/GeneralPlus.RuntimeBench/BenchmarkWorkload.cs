@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text;
 using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
@@ -25,19 +26,18 @@ internal sealed class BenchmarkWorkload
     private readonly byte[]? _save;
     private readonly ReplayScenario? _scenario;
     private readonly HandheldControls _controls;
-    private readonly string _directory;
 
     private BenchmarkWorkload(byte[] game, byte[]? save, byte[]? script, HandheldControls controls)
     {
         _game = game;
         _save = save;
         _controls = controls;
-        // WebAssembly has an in-memory file system; saves and scenarios load from files.
-        _directory = Path.Combine(Path.GetTempPath(), $"generalplus-runtimebench-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(_directory);
         if (script is not null)
         {
-            string path = Path.Combine(_directory, "scenario.json");
+            // Scenarios load from files; WebAssembly has an in-memory file system.
+            string directory = Path.Combine(Path.GetTempPath(), $"generalplus-runtimebench-{Guid.NewGuid():N}");
+            Directory.CreateDirectory(directory);
+            string path = Path.Combine(directory, "scenario.json");
             File.WriteAllBytes(path, script);
             _scenario = ScenarioFile.Read(path, controls);
         }
@@ -74,7 +74,7 @@ internal sealed class BenchmarkWorkload
     /// </summary>
     public BenchmarkResult Run(int frames, int timedFrames)
     {
-        Gpl951xx machine = CreateMachine(BlockCompiler);
+        IMachine machine = OpenSession().Machine;
         ScenarioPlayback? playback = _scenario is null ? null : new ScenarioPlayback(_scenario, new DeviceInputs(machine, _controls));
         int timedFrom = frames - timedFrames;
         long started = Stopwatch.GetTimestamp();
@@ -91,9 +91,12 @@ internal sealed class BenchmarkWorkload
         // Releases the generated code the machine installed.
         machine.Cpu.BlockCompiler = null;
         ulong hash = 14695981039346656037UL;
-        foreach (ushort word in machine.Bus.Memory)
+        if (machine is Gpl951xx gpl951)
         {
-            hash = (hash ^ word) * 1099511628211UL;
+            foreach (ushort word in gpl951.Bus.Memory)
+            {
+                hash = (hash ^ word) * 1099511628211UL;
+            }
         }
         foreach (uint pixel in machine.Pixels)
         {
@@ -102,34 +105,15 @@ internal sealed class BenchmarkWorkload
         return new BenchmarkResult($"{hash:x16}/{machine.Instructions}", milliseconds, machine.Cpu.CompiledBlocks, machine.Cpu.UncompilableBlocks, machine.Cpu.InterpretedAgainBlocks);
     }
 
-    /// <summary>A fresh machine as the benchmark uses, with or without generated code.</summary>
-    private Gpl951xx CreateMachine(BlockCompiler? compiler)
+    private DeviceSession OpenSession()
     {
-        Gpl951xx machine = CreateMachine();
-        machine.Cpu.BlockCompiler = compiler;
-        return machine;
-    }
-
-    private Gpl951xx CreateMachine()
-    {
-        if (_save is null)
-        {
-            var machine = new Gpl951xx([], SpiImageEncoding.Normalize(_game), bootMode: BootMode.Independent);
-            _controls.ConfigureHardware(machine);
-            return machine;
-        }
-        string rom = Path.Combine(_directory, "game.bin");
-        string save = Path.Combine(_directory, "game.sav");
-        File.WriteAllBytes(rom, _game);
-        File.WriteAllBytes(save, _save);
-        PersistentSession session = PersistentSession.LoadIndependent(rom, save);
-        _controls.ConfigureHardware(session.Machine);
-        if (!session.RestoreSession())
-        {
-            throw new InvalidDataException("The save has no resumable session.");
-        }
-        _controls.ConfigureHardware(session.Machine);
-        return session.Machine;
+        // A NAND save holds storage only; an SPI save must resume.
+        CheckpointPolicy policy = _save is not null && _controls.Cartridge == CartridgeFormat.Spi
+            ? CheckpointPolicy.RequireResume
+            : CheckpointPolicy.ColdBoot;
+        DeviceSession session = DeviceSession.Open(_game, _controls, _save, policy);
+        session.SetCompiler(BlockCompiler);
+        return session;
     }
 
     private static byte[] Resource(Assembly assembly, string name)

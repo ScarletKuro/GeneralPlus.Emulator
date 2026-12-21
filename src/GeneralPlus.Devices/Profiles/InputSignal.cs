@@ -44,11 +44,11 @@ public sealed record InputSignal
     {
         if (Type == "powerKey")
         {
-            if (machine is not Gpl951xx handheld)
+            if (machine is not IAccessoryMachine accessories)
             {
                 throw new NotSupportedException("This board has no dedicated power key.");
             }
-            handheld.SetPowerKey(active);
+            accessories.SetPowerKey(active);
             return;
         }
         machine.SetButton(0, ActiveLow!.Value ? active : !active, Port![0] - 'A', Bit!.Value);

@@ -9,7 +9,7 @@ namespace GeneralPlus.Diagnostics;
 public sealed class DiagnosticSession
 {
     /// <summary>The loaded session; its save files are never written.</summary>
-    public PersistentSession Session { get; }
+    public SpiSession Session { get; }
 
     /// <summary>The board wiring resolved for the ROM, already configured on the machine.</summary>
     public HandheldControls Controls { get; }

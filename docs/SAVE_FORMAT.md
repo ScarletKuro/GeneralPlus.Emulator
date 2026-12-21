@@ -37,3 +37,18 @@ Version 1 compressed the same payload with Brotli, which is unavailable under We
 A card slot holding a card records chip-select wiring and transaction state, the card size, original image SHA-256, UTF-8 filename, NOR command state and pending SPI0 receive bytes. It does not hold the card's contents, which belong to the card rather than the device: a restored machine waits with the card pending, and the host inserts it again from its card library, continuing an interrupted transfer, or ejects it with a message when the library does not have it. A checkpoint taken while a card is pending records it the same way.
 
 Hosts also keep imported cards in a local library keyed by the original image SHA-256: each card is a contents entry and its own listing entry, with no shared index, so libraries sharing storage (browser tabs, desktop windows) cannot drop each other's cards. Hosts capture the card together with the session checkpoint and store the card first: if that fails, the previous save stays in place. A card snapshot older than one already stored is not written. Pairing writes change the private stored image, not its library identity or the imported source file. Native hosts use their application data directory; the browser uses IndexedDB. The library is the only home of a card's contents, so loading an older session save never rewinds a card. Hosts store a card only when its contents changed since they last stored or loaded it. Exported session saves name the inserted card but do not carry it: on another device the card must be imported there, and pairing writes made elsewhere stay with the original library.
+
+## NAND cartridge saves
+
+Boards with a read-only NAND cartridge keep their progress in a serial EEPROM, so their `.sav` holds that instead of flash differences and a checkpoint. Opening one always restarts the firmware. The file is 1104 bytes, little-endian and uncompressed:
+
+| Offset | Size | Field |
+| --- | --- | --- |
+| 0 | 8 | Magic: `GPLNAND` followed by a zero byte |
+| 8 | 4 | Format version: 1 |
+| 12 | 4 | EEPROM size: 1024 |
+| 16 | 32 | SHA-256 of the original NAND image |
+| 48 | 1024 | EEPROM contents |
+| 1072 | 32 | SHA-256 of everything before it |
+
+Loading rejects a save whose size, magic, digest, version or NAND image does not match. A raw 1 KiB EEPROM dump is also accepted, as an import; the next save writes the format above.

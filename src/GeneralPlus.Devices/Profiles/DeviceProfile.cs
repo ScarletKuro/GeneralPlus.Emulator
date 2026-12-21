@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Devices.Profiles;
 
@@ -14,6 +15,9 @@ namespace GeneralPlus.Devices.Profiles;
 /// </remarks>
 public sealed partial class DeviceProfile
 {
+    /// <summary>The storage the board's cartridge uses: <c>spi</c> (the default) or <c>nand</c>.</summary>
+    public CartridgeFormat Cartridge { get; init; } = CartridgeFormat.Spi;
+
     /// <summary>Serial storage on the NAND board.</summary>
     public EepromProfile? Eeprom { get; init; }
 

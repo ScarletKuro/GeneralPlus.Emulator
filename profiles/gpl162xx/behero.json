@@ -5,6 +5,7 @@
   "isDefault": true,
   "romSha1": ["F536289F968474032F910C4E42598F2CFFF2070D"],
   "portDefaults": { "A": 65280, "B": 0, "C": 1056, "D": 0 },
+  "cartridge": "nand",
   "eeprom": { "clock": 3, "data": 4 },
   "buttons": {
     "A": [{ "port": "A", "bit": 12, "activeLow": true }],

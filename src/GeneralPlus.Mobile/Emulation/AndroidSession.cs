@@ -86,7 +86,7 @@ internal sealed class AndroidSession
     /// <summary>The status line after opening, as the browser host words it.</summary>
     public string StartStatus()
     {
-        if (Controls.Definition.Eeprom is not null)
+        if (Controls.Cartridge == CartridgeFormat.Nand)
         {
             return "Starting from NAND. The screen stays dark during EEPROM initialization.";
         }

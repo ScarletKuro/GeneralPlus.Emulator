@@ -12,7 +12,7 @@ Add `--boot BIOS`, `--save SAVE`, `--profile ID`, `--profiles DIR` or
 `--labels FILE` as needed. `--commands FILE` reads a batch instead of standard
 input. No vendor images are required for the debugger's synthetic tests.
 
-For the experimental GPL16238B, use the separate [NAND boot and PNG capture mode](../../docs/gpl162xx/HARDWARE_STATUS.md) with `--nand`. It runs a bounded instruction trace.
+For the experimental GPL16238B, use the separate [NAND boot and PNG capture mode](../../docs/gpl162xx/HARDWARE_STATUS.md) with `--nand`. It runs a bounded number of instructions and lists the hardware the firmware used that the model lacks.
 
 Commands are text, one per line; `#` starts a comment. Each command is echoed as
 `> command`, followed by its result as compact text. A failed command prints

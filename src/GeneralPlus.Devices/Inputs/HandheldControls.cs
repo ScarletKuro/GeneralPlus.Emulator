@@ -12,11 +12,17 @@ public sealed class HandheldControls
     private static readonly string[] DirectionNames = ["left", "right", "up", "down"];
     private readonly string[] _buttonIds;
 
-    /// <summary>The boot media supported by this board's profile folder.</summary>
-    public CartridgeFormat Format { get; }
+    /// <summary>The chip the board is built around.</summary>
+    public ChipFamily Family { get; }
 
-    /// <summary>Live input changes must preserve the machine and its storage wiring.</summary>
-    public bool CanSwitchTo(HandheldControls other) => Format == other.Format && Definition.Eeprom == other.Definition.Eeprom;
+    /// <summary>The storage the board's cartridge uses.</summary>
+    public CartridgeFormat Cartridge => Definition.Cartridge;
+
+    /// <summary>Whether a running machine can take the other board's controls: same chip, cartridge type and storage wiring.</summary>
+    public bool CanSwitchTo(HandheldControls other)
+    {
+        return Family == other.Family && Cartridge == other.Cartridge && Definition.Eeprom == other.Definition.Eeprom;
+    }
 
     /// <summary>The validated profile describing the board's wiring.</summary>
     public DeviceProfile Definition { get; }
@@ -86,10 +92,10 @@ public sealed class HandheldControls
 
     /// <summary>Wraps a profile, ordering its buttons by ordinal ID to fix their numeric slots.</summary>
     /// <param name="definition">The profile describing the board's wiring.</param>
-    /// <param name="format">Boot media for this board.</param>
-    public HandheldControls(DeviceProfile definition, CartridgeFormat format)
+    /// <param name="family">The chip the board is built around.</param>
+    public HandheldControls(DeviceProfile definition, ChipFamily family)
     {
-        Format = format;
+        Family = family;
         Definition = definition;
         _buttonIds = definition.Buttons.Keys.Order(StringComparer.Ordinal).ToArray();
         Kind = definition switch
@@ -234,9 +240,10 @@ public sealed class HandheldControls
     /// <param name="machine">The emulated SoC to configure.</param>
     public void ConfigureHardware(IInputPins machine)
     {
-        if (machine is Gpl951xx handheld)
+        var gpl951 = machine as Gpl951xx;
+        if (gpl951 is not null)
         {
-            ConfigureHandheld(handheld);
+            ConfigureGpl951(gpl951);
         }
         Array.Fill(machine.Buttons, ushort.MaxValue);
         foreach ((string port, ushort value) in Definition.PortDefaults)
@@ -244,13 +251,10 @@ public sealed class HandheldControls
             machine.Buttons[port[0] - 'A'] = value;
         }
         Release(machine);
-        if (machine is Gpl951xx configured)
-        {
-            configured.SetInputDefaults(machine.Buttons);
-        }
+        gpl951?.SetInputDefaults(machine.Buttons);
     }
 
-    private void ConfigureHandheld(Gpl951xx machine)
+    private void ConfigureGpl951(Gpl951xx machine)
     {
         machine.BoardIdentity = Definition.HardwareIdentity;
         InputSignal? select = Definition.CardSlot?.ChipSelect;
@@ -289,9 +293,9 @@ public sealed class HandheldControls
         {
             Apply(machine, contact.Signals, false);
         }
-        if (machine is Gpl951xx handheld)
+        if (machine is IAccessoryMachine accessories)
         {
-            handheld.CapacitiveTouchMask = 0;
+            accessories.CapacitiveTouchMask = 0;
         }
         if (Definition.Microphone is { } microphone)
         {

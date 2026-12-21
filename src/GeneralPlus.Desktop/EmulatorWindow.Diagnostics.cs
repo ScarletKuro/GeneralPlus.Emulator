@@ -3,7 +3,6 @@ using System.Drawing.Imaging;
 using System.Text.Json;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Core.Chips.Gpl951;
-using GeneralPlus.Core.Chips.Gpl162;
 
 namespace GeneralPlus.Desktop;
 
@@ -20,7 +19,6 @@ internal sealed partial class EmulatorWindow
         if (_options.ReportPath is not null)
         {
             var spi = Machine as Gpl951xx;
-            var nand = Machine as Gpl16238B;
             var report = new DesktopReport(
                 BootMode: spi?.BootMode.ToString() ?? "NAND",
                 Controls: _controls.Name,
@@ -30,10 +28,10 @@ internal sealed partial class EmulatorWindow
                 InitialFrame: _initialFrame,
                 FramesRun: _framesRun,
                 Frames: Machine.Frames,
-                Cycles: spi?.Cycles ?? nand!.Cycles,
-                Instructions: spi?.Instructions ?? nand!.Instructions,
-                Sleeping: spi?.Sleeping ?? false,
-                ProgramCounter: (spi?.Cpu ?? nand!.Cpu).ProgramCounter,
+                Cycles: Machine.Cycles,
+                Instructions: Machine.Instructions,
+                Sleeping: Machine.Sleeping,
+                ProgramCounter: Machine.Cpu.ProgramCounter,
                 RtcTicks: spi?.Rtc.Ticks ?? 0,
                 NonblackPixels: Machine.Pixels.Count(pixel => pixel != 0xff000000),
                 Saved: _savedOnClose,
