@@ -13,11 +13,10 @@ namespace GeneralPlus.Mobile;
 /// service and advertises it, the other scans for it and connects.
 /// </summary>
 /// <remarks>
-/// Packets travel as one byte stream per direction, each packet prefixed with
-/// its 16-bit length, cut into writes of the negotiated MTU. One GATT
-/// operation is in flight at a time and the next starts when it completes, so
-/// nothing is dropped; small packets share a write. The joiner writes to the
-/// characteristic and the host notifies through it. Callbacks arrive on
+/// Packets travel as chunks of at most the negotiated MTU (<see cref="LinkPacketWriter"/>),
+/// so a chunk that a phone loses costs only the packets in it. One GATT
+/// operation is in flight at a time and the next starts when it completes. The
+/// joiner writes to the characteristic and the host notifies through it. Callbacks arrive on
 /// Bluetooth threads; <see cref="Received"/> is raised on them.
 /// </remarks>
 internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
@@ -39,21 +38,8 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
     private readonly BluetoothAdapter _adapter;
     private readonly Action<LinkStatus> _status;
     private readonly Lock _gate = new();
-    private readonly List<byte> _outgoing = [];
-    private readonly List<byte> _incoming = [];
-
-    // Every chunk starts with its sequence number and the offset of the first packet
-    // that begins in it (NoPacketStart if none). Phones occasionally lose a chunk; the
-    // receiver then drops the packet it was assembling and resumes at the next packet
-    // start, instead of reading the rest of the stream out of step.
-    private const int ChunkHeader = 2;
-    private const byte NoPacketStart = 0xff;
-    private readonly Queue<long> _packetStarts = new();
-    private long _outgoingPosition;
-    private byte _sendSequence;
-    private byte _receiveSequence;
-    private bool _receiving;
-    private int _lostChunks;
+    private readonly LinkPacketWriter _outgoing = new();
+    private readonly LinkPacketReader _incoming = new();
     private int _payload = 23 - AttributeHeader;
     private bool _ready;
     private bool _writing;
@@ -120,10 +106,7 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
             {
                 return;
             }
-            _packetStarts.Enqueue(_outgoingPosition + _outgoing.Count);
-            _outgoing.Add((byte)packet.Length);
-            _outgoing.Add((byte)(packet.Length >> 8));
-            _outgoing.AddRange(packet);
+            _outgoing.Enqueue(packet);
             SendNext();
         }
     }
@@ -138,7 +121,7 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
             }
             _disposed = true;
             _ready = false;
-            _outgoing.Clear();
+            _outgoing.Reset();
         }
         StopHosting();
         StopJoining();
@@ -152,33 +135,20 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
             _writing = false;
             _lostCompletions++;
         }
-        if (!_ready || _writing || _outgoing.Count == 0)
+        if (!_ready || _writing || _outgoing.NextChunk(_payload) is not { } chunk)
         {
             return;
         }
-        int length = Math.Min(_payload - ChunkHeader, _outgoing.Count);
-        while (_packetStarts.TryPeek(out long passed) && passed < _outgoingPosition)
-        {
-            _packetStarts.Dequeue();
-        }
-        var chunk = new byte[ChunkHeader + length];
-        chunk[0] = _sendSequence;
-        chunk[1] = _packetStarts.TryPeek(out long start) && start < _outgoingPosition + length
-            ? (byte)(start - _outgoingPosition)
-            : NoPacketStart;
-        _outgoing.CopyTo(0, chunk, ChunkHeader, length);
         if (Write(chunk))
         {
-            _outgoing.RemoveRange(0, length);
-            _outgoingPosition += length;
-            _sendSequence++;
+            _outgoing.Advance(chunk);
             _writing = true;
             _writeStarted = Stopwatch.GetTimestamp();
-            _bytesSent += length;
+            _bytesSent += chunk.Length;
         }
         else if (_failedWrites++ % 100 == 0)
         {
-            Log($"write refused ({_failedWrites} so far, {_outgoing.Count} bytes queued)");
+            Log($"write refused ({_failedWrites} so far, {_outgoing.PendingBytes} bytes queued)");
         }
     }
 
@@ -195,42 +165,11 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
     // Bytes from the other device: emit every complete packet.
     private void Arrived(byte[] chunk)
     {
-        var packets = new List<byte[]>();
+        IReadOnlyList<byte[]> packets;
         lock (_gate)
         {
             _bytesReceived += chunk.Length;
-            if (chunk.Length < ChunkHeader)
-            {
-                return;
-            }
-            if (_receiving && chunk[0] != _receiveSequence)
-            {
-                _lostChunks++;
-                _incoming.Clear();
-                _receiving = false;
-            }
-            _receiveSequence = (byte)(chunk[0] + 1);
-            int from = ChunkHeader;
-            if (!_receiving)
-            {
-                if (chunk[1] == NoPacketStart || ChunkHeader + chunk[1] > chunk.Length)
-                {
-                    return;
-                }
-                from += chunk[1];
-                _receiving = true;
-            }
-            _incoming.AddRange(chunk.AsSpan(from));
-            while (_incoming.Count >= 2)
-            {
-                int length = _incoming[0] | _incoming[1] << 8;
-                if (_incoming.Count < 2 + length)
-                {
-                    break;
-                }
-                packets.Add(_incoming.GetRange(2, length).ToArray());
-                _incoming.RemoveRange(0, 2 + length);
-            }
+            packets = _incoming.Read(chunk);
         }
         foreach (byte[] packet in packets)
         {
@@ -243,7 +182,7 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
     {
         lock (_gate)
         {
-            string text = $"{_bytesSent} bytes sent, {_bytesReceived} received, {_outgoing.Count} queued, {_failedWrites} writes refused, {_lostCompletions} completions late, {_lostChunks} chunks lost";
+            string text = $"{_bytesSent} bytes sent, {_bytesReceived} received, {_outgoing.PendingBytes} queued, {_failedWrites} writes refused, {_lostCompletions} completions late, {_incoming.Losses} chunk losses";
             _bytesSent = 0;
             _bytesReceived = 0;
             return text;
@@ -273,12 +212,8 @@ internal sealed partial class BleLinkTransport : ILinkTransport, IDisposable
             _payload = PayloadFor(mtu);
             _ready = true;
             _writing = false;
-            _outgoing.Clear();
-            _incoming.Clear();
-            _packetStarts.Clear();
-            _outgoingPosition = 0;
-            _sendSequence = 0;
-            _receiving = false;
+            _outgoing.Reset();
+            _incoming.Reset();
             _status(new LinkStatus(LinkState.Connected, "Linked. Start the game's link on both devices."));
         }
     }
