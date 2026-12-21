@@ -25,6 +25,10 @@ public sealed partial class VideoRenderer
     private ushort _saturation;
     private ushort _spriteControl;
     private ushort _videoControl;
+    // Palette control bit 4: every text layer and sprite selects one of the four
+    // palettes with two bits of its own, instead of palettes 0/2 for text and
+    // 0/2 or 1/3 for sprites.
+    private bool _paletteSelection;
     private bool _colorsDirty;
 
     /// <summary>Reads graphics words below <see cref="ChipSelectBase"/> when drawing from chip-select space.</summary>
@@ -230,6 +234,7 @@ public sealed partial class VideoRenderer
         SetFade(memory[0x7030]);
         SetSpriteControl(memory[0x7042]);
         SetVideoControl(memory[0x707f]);
+        _paletteSelection = (memory[0x703a] & 0x10) != 0;
         bool freeSize = (memory[0x707f] & 0x40) != 0
             && memory[0x70dc] is > 0 and <= 640 && memory[0x70db] is > 0 and <= 512;
         SpriteCoordinateWidth = freeSize ? memory[0x70dc] : 0;

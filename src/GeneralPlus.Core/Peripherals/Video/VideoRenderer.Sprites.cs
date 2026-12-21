@@ -197,7 +197,8 @@ public sealed partial class VideoRenderer
         }
 
         uint paletteOffset = (uint)((attributes & 0x0f00) >> 4);
-        if ((paletteBank & 1) != 0 && extendedMode != 2)
+        bool upperPalette = _paletteSelection ? (extra & 0x80) != 0 : (paletteBank & 1) != 0 && extendedMode != 2;
+        if (upperPalette)
         {
             paletteOffset |= 0x100;
         }

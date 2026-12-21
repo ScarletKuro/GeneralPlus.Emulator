@@ -56,9 +56,10 @@ public sealed partial class VideoRenderer
         uint graphics = (_videoControl & 0x40) != 0
             ? ((uint)(graphicsHigh & 0x7ff) << 16) | graphicsLow
             : (uint)graphicsLow * 64;
+        ReadOnlySpan<ushort> pagePalette = palette[TextPalette(graphicsHigh)..];
         if ((control & 1) != 0)
         {
-            DrawBitmapLine(readFromChipSelect, clip, scanline, graphics, scroll, map, palette, rowScroll, tileMap, extraMap);
+            DrawBitmapLine(readFromChipSelect, clip, scanline, graphics, scroll, map, pagePalette, rowScroll, tileMap, extraMap);
             return;
         }
 
@@ -146,18 +147,20 @@ public sealed partial class VideoRenderer
             }
 
             uint paletteOffset = (tileAttributes & 0x0f00) >> 4;
-            if ((graphicsHigh & 0x8000) != 0)
-            {
-                paletteOffset |= 0x200;
-            }
-
             paletteOffset = (paletteOffset >> bitsPerPixel) << bitsPerPixel;
             int drawX = x * tileWidth - (realScroll & (tileWidth - 1));
             DrawTileStrip(readFromChipSelect, screenWidth, totalWidth - 1,
                 (tileControl & 0x100) != 0, (tileAttributes & 4) != 0,
                 tileHeight, tileWidth, graphics, tile, tileLine, drawX, (tileAttributes & 8) != 0,
-                paletteOffset, bitsPerPixel, wordsPerRow, wordsPerTile, palette, blendLevel);
+                paletteOffset, bitsPerPixel, wordsPerRow, wordsPerTile, pagePalette, blendLevel);
         }
+    }
+
+    // First entry of the 256-color palette selected by a layer's segment register.
+    private int TextPalette(ushort graphicsHigh)
+    {
+        int palette = (graphicsHigh & 0x8000) != 0 ? 0x200 : 0;
+        return _paletteSelection && (graphicsHigh & 0x4000) != 0 ? palette | 0x100 : palette;
     }
 
     private void DrawTileStrip(
