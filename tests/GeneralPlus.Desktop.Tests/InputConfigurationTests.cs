@@ -80,6 +80,7 @@ internal static partial class InputConfigurationTests
         }
         File.WriteAllBytes(game, image);
         string secondGame = CreateLcdSelection(directory, profiles, image);
+        string nandGame = CreateNandSelection(directory, profiles);
 
         Assembly desktop = Assembly.Load("GeneralPlus.Desktop");
         Type optionsType = desktop.GetType("GeneralPlus.Desktop.DesktopOptions", true)!;
@@ -210,7 +211,7 @@ internal static partial class InputConfigurationTests
             .Invoke(shake, [new MouseEventArgs(MouseButtons.Left, 1, 10, 10, 0)]);
         Expect((machine.Buttons[0] & 1) != 0, "Releasing every movement source opens the contact.");
 
-        CheckRomSelection(window, secondGame, game, directory);
+        CheckRomSelection(window, controls, secondGame, nandGame, game, directory);
         window.Close();
 
         Type bindingsType = desktop.GetType("GeneralPlus.Desktop.KeyboardBindings", true)!;

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
 using System.Reflection;
 using System.Security.Cryptography;
 using GeneralPlus.Core.Chips.Gpl951;
@@ -26,7 +27,32 @@ internal static partial class InputConfigurationTests
         return game;
     }
 
-    private static void CheckRomSelection(Form window, string lcdGame, string firstGame, string directory)
+    private static string CreateNandSelection(string directory, string profiles)
+    {
+        string game = Path.Combine(directory, "nand.rom");
+        using var stream = File.Create(game);
+        stream.SetLength(CartridgeFile.RawNandSize);
+        Span<byte> header = stackalloc byte[66];
+        header.Clear();
+        "PGandnandn"u8.CopyTo(header);
+        BinaryPrimitives.WriteUInt32LittleEndian(header[20..], 0x400);
+        BinaryPrimitives.WriteUInt16LittleEndian(header[24..], 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(header[64..], 0xee41);
+        stream.Write(header);
+        stream.Position = 0;
+        string hash = Convert.ToHexString(SHA1.HashData(stream));
+        File.WriteAllText(Path.Combine(profiles, "nand.json"), $$"""
+            {
+              "id": "nand", "name": "NAND board", "soc": "gpl162xx", "romSha1": ["{{hash}}"],
+              "eeprom": { "clock": 3, "data": 4 },
+              "buttons": { "A": [{ "port": "A", "bit": 12, "activeLow": true }] }
+            }
+            """);
+        return game;
+    }
+
+    private static void CheckRomSelection(Form window, ToolStripMenuItem controls, string lcdGame, string nandGame,
+        string firstGame, string directory)
     {
         const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
         Type type = window.GetType();
@@ -71,6 +97,18 @@ internal static partial class InputConfigurationTests
         object sameRom = Call("CreateSelection", lcdGame, BootMode.ReferenceRom, "boot.rom");
         Expect((string)sameRom.GetType().GetProperty("Controls")!.GetValue(sameRom)! == "custom",
             "Changing boot mode for the same ROM retains its selected profile.");
+
+        string?[] Available() => controls.DropDownItems.OfType<ToolStripMenuItem>()
+            .Where(item => item.Available).Select(item => item.Text).ToArray();
+
+        string?[] original = Available();
+        Expect(original.Contains("Custom board") && !original.Contains("NAND board"),
+            "The SPI controls menu hides profiles for other chips.");
+        Call("ApplySelection", Call("CreateSelection", nandGame, BootMode.Independent, ""));
+        Expect(Available().SequenceEqual(["Automatic", "NAND board"]),
+            "Opening NAND leaves only Automatic and the matching board.");
+        Call("ApplySelection", Call("CreateSelection", firstGame, BootMode.Independent, ""));
+        Expect(Available().SequenceEqual(original), "Returning to SPI restores its profiles.");
 
         object Call(string method, params object[] arguments)
         {

@@ -185,11 +185,12 @@ internal sealed partial class EmulatorWindow
             _leverDial.Visible = _controls.Kind == ControlKind.Lever;
             _leverDial.TravelDegrees = _controls.Lever?.TravelDegrees ?? 35;
             _rotaryDial.TransitionsPerRevolution = _controls.Rotary?.TransitionsPerRevolution ?? 48;
-            foreach ((string key, ToolStripMenuItem item) in _controlsItems)
+            _controlsItems["auto"].Checked = _options.Controls.Equals("auto", StringComparison.OrdinalIgnoreCase);
+            foreach (HandheldControls profile in _profiles.Profiles)
             {
-                item.Enabled = _session is null || key == "auto"
-                    || _profiles.Profiles.Any(profile => profile.Id == key && _controls.Definition.CanSwitchTo(profile.Definition));
-                item.Checked = key.Equals(_options.Controls, StringComparison.OrdinalIgnoreCase);
+                ToolStripMenuItem item = _controlsItems[profile.Id];
+                item.Available = _session is null || _controls.Definition.CanSwitchTo(profile.Definition);
+                item.Checked = profile.Id.Equals(_options.Controls, StringComparison.OrdinalIgnoreCase);
             }
             for (int index = 0; index < _gameButtons.Count; index++)
             {
