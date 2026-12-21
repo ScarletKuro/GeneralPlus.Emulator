@@ -42,7 +42,7 @@ compilation checks use the backends directly (dashed).
 
 | Project | Owns | Does not know |
 | --- | --- | --- |
-| `GeneralPlus.Core` | The GPL951xx machine: CPU, memory bus, registers and peripherals, video rendering, sound, SPI flash, RTC, checkpoints and the save container. The compiler contract (`Cpu/Compilation/`). | Games, device boards, frontends, code formats. |
+| `GeneralPlus.Core` | The GPL951xx machine and experimental GPL16238B NAND boot, shared CPU, memory bus, registers and peripherals, video rendering, sound, SPI flash, RTC, checkpoints and the save container. The compiler contract (`Cpu/Compilation/`). | Games, device boards, frontends, code formats. |
 | `GeneralPlus.Devices` | Device profiles (`profiles/<chip family>/*.json`): display, flash, board straps, which GPIO pins, ADC channels and sensors buttons and controls drive. Turns logical inputs into hardware signals. Validates expansion-card images and manages their local library through host-provided storage. | How a host reads its keyboard or touch screen. |
 | `GeneralPlus.Diagnostics` | Read-only sessions for tools, per-second traces, input scenarios, the debugger and disassembler. | Any frontend. |
 | `GeneralPlus.Compilation`, `.Wasm`, `.IL` | Compiling hot guest code: one translator, two backends ([Recompiler](RECOMPILER.md)). | Core internals: they use the public contract only. |
@@ -58,9 +58,9 @@ lives in profiles and is handed to Core as generic hardware signals, so Core
 code never names a game.
 
 The model has three layers: the µ'nSP 2.0 CPU (`Core/Cpu`, the only
-instruction-set level implemented), a chip family built around it (today only
-GPL951xx: `Gpl951xx` with its bus and peripherals) and the boards that use the
-chip (profiles, whose `soc` names the family). The chip hands its CPU an
+instruction-set level implemented), a chip family built around it and the boards
+that use the chip. Shipped profiles name their chip family in `soc`.
+The experimental GPL16238B board runs through the debugger. The chip hands its CPU an
 `UnspMemoryLayout`: where RAM, the boot ROM, the flash window and the reset
 vector lie, which the interpreter, block decoder, loop analysis and compiled
 code take instead of fixed addresses. Loop fast-forward learns the chip's latched I/O ports
@@ -76,16 +76,16 @@ Core's folders follow who owns the code, each its own namespace:
 | `Cpu/` | The µ'nSP 2.0 core and the compiler contract; knows no chip. |
 | `Machine/` | Chip-independent machine plumbing: the register map and its timing, register handlers, bus observers. |
 | `Peripherals/Video`, `Peripherals/Sound` | On-chip blocks that several GeneralPlus chips share (MAME uses one video device for GPL951xx and GPL162xx, and the SPG sound engine). |
-| `External/` | Parts a board attaches outside the chip: SPI NOR flash, the SH3001 motion sensor, I²C slaves, the I80 LCD controller. |
+| `External/` | Parts a board attaches outside the chip: SPI NOR flash, small-page NAND, serial EEPROM, the SH3001 motion sensor, I²C slaves, the I80 LCD controller. |
 | `Chips/Gpl951/` | One chip's integration (named apart from its `Gpl951xx` class so the namespace and type never collide): `Gpl951xx` and its partial files, its bus and register declarations, memory layout, boot, RTC and SPI flash controller. |
+| `Chips/Gpl162/` | Experimental GPL16238B NAND loader, word bus, DMA, interrupt timing and video integration. |
 | `Storage/` | Save container, session archive and persistent sessions. |
 
 A new chip family gets its own `Chips/<family>/` folder and reuses `Cpu`,
 `Machine`, `Peripherals` and `External`; chips never reference each other.
-Known coupling to undo when a second chip arrives: `VideoRenderer` reads
-graphics through the GPL951xx `MemoryBus` directly (a fast path), and hosts,
-Devices and Diagnostics use `Gpl951xx` itself rather than a chip-independent
-machine contract.
+The GPL951xx renderer uses its `MemoryBus` fast path. The GPL16238B renderer
+uses the shared delegate path with extended map pointers and four tile pages.
+Frontend sessions still depend on `Gpl951xx`.
 
 In `GeneralPlus.Devices`, `Profiles/` holds the complete board schema. `Inputs/` implements controls and accessory behavior, `Cards/` manages card images and storage, and `Link/` contains the port and its transports.
 
@@ -197,6 +197,7 @@ describes the scripts and tools that check this, and the performance workflow.
 | --- | --- |
 | Device profiles and input bindings | [INPUT_PROFILES.md](INPUT_PROFILES.md) |
 | The µ'nSP 2.0 CPU core: status, provenance and disassembler | [CPU.md](CPU.md) |
+| Experimental NAND startup, evidence and limits | [gpl162xx/HARDWARE_STATUS.md](gpl162xx/HARDWARE_STATUS.md) |
 | What the GPL951xx model rests on, and what is not established | [gpl951xx/HARDWARE_STATUS.md](gpl951xx/HARDWARE_STATUS.md) |
 | Provenance of GPL951xx reference-derived code, and deliberate differences | [gpl951xx/REFERENCE_AUDIT.md](gpl951xx/REFERENCE_AUDIT.md) |
 | Compiling guest code (WebAssembly and IL) | [RECOMPILER.md](RECOMPILER.md) |

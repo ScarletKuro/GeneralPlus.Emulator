@@ -25,6 +25,7 @@ public sealed partial class VideoRenderer
     /// <param name="map">Page attribute, control, tile map pointer and extra attribute map pointer registers.</param>
     /// <param name="palette">Palette RAM of RGB555 colors.</param>
     /// <param name="rowScroll">Per-line horizontal scroll table used when the page enables row scroll.</param>
+    /// <param name="high">Optional high words for this page’s tile and attribute map pointers.</param>
     public void DrawPage(
         bool readFromChipSelect,
         ClipRectangle clip,
@@ -35,7 +36,8 @@ public sealed partial class VideoRenderer
         ReadOnlySpan<ushort> scroll,
         ReadOnlySpan<ushort> map,
         ReadOnlySpan<ushort> palette,
-        ReadOnlySpan<ushort> rowScroll)
+        ReadOnlySpan<ushort> rowScroll,
+        ReadOnlySpan<ushort> high = default)
     {
         uint attributes = map[0];
         uint control = map[1];
@@ -44,12 +46,19 @@ public sealed partial class VideoRenderer
             return;
         }
 
+        uint tileMap = map[2];
+        uint extraMap = map[3];
+        if (!high.IsEmpty)
+        {
+            tileMap |= (uint)high[0] << 16;
+            extraMap |= (uint)high[1] << 16;
+        }
         uint graphics = (_videoControl & 0x40) != 0
             ? ((uint)(graphicsHigh & 0x7ff) << 16) | graphicsLow
             : (uint)graphicsLow * 64;
         if ((control & 1) != 0)
         {
-            DrawBitmapLine(readFromChipSelect, clip, scanline, graphics, scroll, map, palette, rowScroll);
+            DrawBitmapLine(readFromChipSelect, clip, scanline, graphics, scroll, map, palette, rowScroll, tileMap, extraMap);
             return;
         }
 
@@ -72,8 +81,6 @@ public sealed partial class VideoRenderer
         }
 
         yMask--;
-        uint tileMap = map[2];
-        uint extraMap = map[3];
         int widthShift = (int)((attributes & 0x30) >> 4);
         int tileHeight = 8 << (int)((attributes & 0xc0) >> 6);
         int tileWidth = 8 << widthShift;
@@ -291,7 +298,9 @@ public sealed partial class VideoRenderer
         ReadOnlySpan<ushort> scroll,
         ReadOnlySpan<ushort> map,
         ReadOnlySpan<ushort> palette,
-        ReadOnlySpan<ushort> rowScroll)
+        ReadOnlySpan<ushort> rowScroll,
+        uint tileMap,
+        uint extraMap)
     {
         uint attributes = map[0];
         uint control = map[1];
@@ -320,8 +329,8 @@ public sealed partial class VideoRenderer
         }
         else
         {
-            uint low = ReadMemory(map[2] + mapLine);
-            ushort high = ReadMemory(map[3] + mapLine / 2);
+            uint low = ReadMemory(tileMap + mapLine);
+            ushort high = ReadMemory(extraMap + mapLine / 2);
             high = (mapLine & 1) != 0 ? (ushort)(high >> 8) : (ushort)(high & 255);
             address = unchecked((low | ((uint)high << 16)) + graphics);
         }

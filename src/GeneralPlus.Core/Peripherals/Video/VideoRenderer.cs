@@ -206,7 +206,7 @@ public sealed partial class VideoRenderer
 
     /// <summary>
     /// Renders a complete frame from the current PPU registers, tile pages and
-    /// sprites, drawing the three pages and sprites in four priority passes per line.
+    /// sprites, drawing the enabled pages and sprites in four priority passes per line.
     /// </summary>
     /// <param name="memory">Internal RAM and register words, including the PPU registers at 0x7000.</param>
     /// <param name="palette">Palette RAM of RGB555 colors; bit 15 marks a transparent entry.</param>
@@ -214,7 +214,8 @@ public sealed partial class VideoRenderer
     /// <param name="pixels">Destination of opaque ARGB pixels, row by row.</param>
     /// <param name="width">Visible columns, 1 to 640.</param>
     /// <param name="height">Visible scanlines, 1 to 480.</param>
-    public void Render(ushort[] memory, ushort[] palette, ushort[] sprites, Span<uint> pixels, int width = 128, int height = 128)
+    /// <param name="extendedPages">Enable a fourth tile page and high map pointer registers at 0x70b4–0x70bb.</param>
+    public void Render(ushort[] memory, ushort[] palette, ushort[] sprites, Span<uint> pixels, int width = 128, int height = 128, bool extendedPages = false)
     {
         if (width is < 1 or > 640 || height is < 1 or > 480
             || memory.Length < 0x9000 || palette.Length < 4096 || sprites.Length < 4096 || pixels.Length < width * height)
@@ -240,6 +241,8 @@ public sealed partial class VideoRenderer
             ? ((uint)(memory[0x702d] & 0x7ff) << 16) | memory[0x7022]
             : (uint)memory[0x7022] * 64;
         var clip = new ClipRectangle(0, width - 1, 0, height - 1);
+        ReadOnlySpan<ushort> high = extendedPages ? memory.AsSpan(0x70b4, 8) : default;
+
         PrepareFrameSprites(1, memory[0x703a], false, sprites);
         for (uint y = 0; y < height; y++)
         {
@@ -247,11 +250,16 @@ public sealed partial class VideoRenderer
             for (int priority = 0; priority < 4; priority++)
             {
                 DrawPage(false, clip, y, priority, memory[0x702b], memory[0x7020],
-                    memory.AsSpan(0x7010), memory.AsSpan(0x7012), palette, memory.AsSpan(0x7100));
+                    memory.AsSpan(0x7010), memory.AsSpan(0x7012), palette, memory.AsSpan(0x7100), high);
                 DrawPage(false, clip, y, priority, memory[0x702c], memory[0x7021],
-                    memory.AsSpan(0x7016), memory.AsSpan(0x7018), palette, memory.AsSpan(0x7100));
+                    memory.AsSpan(0x7016), memory.AsSpan(0x7018), palette, memory.AsSpan(0x7100), extendedPages ? high[2..] : default);
                 DrawPage(false, clip, y, priority, memory[0x702e], memory[0x7023],
-                    memory.AsSpan(0x7000), memory.AsSpan(0x7004), palette, memory.AsSpan(0x7100));
+                    memory.AsSpan(0x7000), memory.AsSpan(0x7004), palette, memory.AsSpan(0x7100), extendedPages ? high[4..] : default);
+                if (extendedPages)
+                {
+                    DrawPage(false, clip, y, priority, memory[0x702f], memory[0x7024],
+                        memory.AsSpan(0x7008), memory.AsSpan(0x700c), palette, memory.AsSpan(0x7100), high[6..]);
+                }
                 DrawFrameSprites(priority, false, y, spriteBase, palette);
             }
 

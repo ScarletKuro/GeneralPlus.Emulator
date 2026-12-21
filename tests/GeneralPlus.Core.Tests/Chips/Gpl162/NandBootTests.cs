@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using GeneralPlus.Core.Chips.Gpl162;
+using GeneralPlus.Core.Cpu;
+using Xunit;
+
+namespace GeneralPlus.Core.Tests.Chips.Gpl162;
+
+public sealed class NandBootTests
+{
+    private static byte[] Image(int pages = 2, uint destination = 0x300)
+    {
+        var image = new byte[528 * pages];
+        "PGandnandn"u8.CopyTo(image);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(10), 0x4321);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(20), destination);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(24), (ushort)pages);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(64), 0xf165); // nop
+        return image;
+    }
+
+    [Fact]
+    public void HeaderSelectsLoadAddressAndPageCountAndSkipsSpareBytes()
+    {
+        byte[] image = Image(35);
+        image[512] = 0xab;
+        image[528] = 0xcd;
+        image[^17] = 0x56;
+        var chip = new Gpl16238B(image);
+        Assert.Equal(0x4321, chip.Read(0x7820));
+        Assert.Equal(0xcd, chip.Read(0x400));
+        Assert.Equal(0x5600, chip.Read(0x25ff));
+        Assert.Equal(0x320u, chip.Cpu.ProgramCounter);
+        chip.Step();
+        Assert.Equal(0x321u, chip.Cpu.ProgramCounter);
+    }
+
+    [Fact]
+    public void RejectsMalformedOrOutOfRangeBootBlocks()
+    {
+        Assert.Throws<InvalidDataException>(() => new Gpl16238B(new byte[528]));
+        Assert.Throws<InvalidDataException>(() => new Gpl16238B(Image()[..^1]));
+        Assert.Throws<InvalidDataException>(() => new Gpl16238B(Image()[..528]));
+        Assert.Throws<InvalidDataException>(() => new Gpl16238B(Image(destination: 0x2f00)));
+        Assert.Throws<InvalidDataException>(() => new Gpl16238B(Image(destination: uint.MaxValue)));
+    }
+
+    [Fact]
+    public void NandLatchesRowAndColumnOnHighAddressAndPacksFifoBytes()
+    {
+        byte[] image = Image();
+        Array.Resize(ref image, 257 * 528);
+        int page = 256 * 528;
+        image[page + 257] = 0x78;
+        image[page + 258] = 0x56;
+        image[page + 259] = 0x34;
+        image[page + 260] = 0x12;
+        image[page + 513] = 0xa5;
+        var chip = new Gpl16238B(image);
+        chip.Write(0x7851, 0x90);
+        chip.Write(0x7853, 0);
+        Assert.Equal(0xc2, chip.Read(0x7854));
+        Assert.Equal(0x76, chip.Read(0x7854));
+        chip.Write(0x7851, 0x50);
+        chip.Write(0x7852, 1);
+        chip.Write(0x7853, 1);
+        Assert.Equal(0xa5, chip.Read(0x7854));
+        chip.Write(0x7851, 1);
+        chip.Write(0x7853, 1);
+        chip.Write(0x7a81, 0x7854);
+        chip.Write(0x7a82, 0x0100);
+        chip.Write(0x7a85, 0x12);
+        chip.Write(0x7a83, 4);
+        chip.Write(0x7a86, 0x7000);
+        chip.Write(0x7a80, 0x1089);
+        Assert.Equal(0x5678, chip.Read(0x120100));
+        Assert.Equal(0x1234, chip.Read(0x120101));
+        Assert.Equal(1, chip.Read(0x7abf));
+        chip.Write(0x7abf, 1);
+        Assert.Equal(0, chip.Read(0x7abf));
+        Assert.Equal(7, chip.NandReads);
+    }
+
+    [Fact]
+    public void TimerBAndVideoInterruptsAreLatchedUntilAcknowledged()
+    {
+        var chip = new Gpl16238B(Image());
+        chip.Write(0x320, 0xee41); // jump to self
+        chip.Write(0x78ca, 0xffff);
+        chip.Write(0x78c8, 0x6062);
+        chip.Write(0x7062, 1);
+        for (int i = 0; i < 800000 && chip.Frames == 0; i++)
+        {
+            chip.Step();
+        }
+        const uint irq4 = 1u << (UnspCpu.Irq0Line + 4);
+        const uint irq5 = irq4 << 1;
+        Assert.Equal(irq4 | irq5, chip.Cpu.State.PendingInterrupts);
+        Assert.Equal(0x2000, chip.Read(0x78a1));
+        chip.Write(0x78c8, 0xe062);
+        Assert.Equal(irq5, chip.Cpu.State.PendingInterrupts);
+        chip.Write(0x7063, 1);
+        Assert.Equal(0u, chip.Cpu.State.PendingInterrupts);
+    }
+
+    [Fact]
+    public void SpriteTransferUsesSelectedBankAndInclusiveCount()
+    {
+        var chip = new Gpl16238B(Image());
+        chip.Write(0x20, 1);
+        chip.Write(0x21, 2);
+        chip.Write(0x707e, 1);
+        chip.Write(0x7070, 0x20);
+        chip.Write(0x7071, 0x7401);
+        chip.Write(0x7072, 1);
+        Assert.Equal(0, chip.Read(0x7072));
+        Assert.Equal(1, chip.Read(0x7401));
+        Assert.Equal(2, chip.Read(0x7402));
+        chip.Write(0x707e, 0);
+        Assert.Equal(0, chip.Read(0x7401));
+    }
+
+    [Theory]
+    [InlineData(0x7012, 0x70b4)]
+    [InlineData(0x700c, 0x70ba)]
+    public void TilePagesFetchMapsFromExternalRam(uint attributes, uint high)
+    {
+        var chip = new Gpl16238B(Image());
+        chip.Write(0x707f, 0x42);
+        chip.Write(attributes + 1, 10);
+        chip.Write(attributes + 2, 0x1234);
+        chip.Write(high, 3);
+        chip.Write(0x31234, 1);
+        chip.Write(8, 0xffff);
+        chip.Write(0x7303, 0x7c00);
+        var pixels = new uint[320];
+        chip.Render(pixels, 320, 1);
+        Assert.Equal(0xffff0000u, pixels[0]);
+        Assert.Equal(0xff000000u, pixels[8]);
+    }
+}

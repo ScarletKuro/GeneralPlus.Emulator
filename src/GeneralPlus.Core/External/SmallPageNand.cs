@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+namespace GeneralPlus.Core.External;
+
+/// <summary>Read side of an 8-bit NAND with 512 data bytes and 16 spare bytes per page.</summary>
+internal sealed class SmallPageNand
+{
+    internal const int DataSize = 512;
+    internal const int PageSize = DataSize + 16;
+    private readonly ReadOnlyMemory<byte> _image;
+    private byte _command;
+    private int _column;
+    private int _page;
+
+    internal SmallPageNand(ReadOnlyMemory<byte> image)
+    {
+        if (image.IsEmpty || image.Length % PageSize != 0 || image.Length > 131072 * PageSize)
+        {
+            throw new InvalidDataException("Expected raw NAND pages of 512 + 16 bytes, up to 64 MiB of data.");
+        }
+        _image = image;
+    }
+
+    internal int PageCount => _image.Length / PageSize;
+
+    internal ReadOnlySpan<byte> Data(int page) => _image.Span.Slice(page * PageSize, DataSize);
+
+    internal void Command(byte command)
+    {
+        _command = command;
+        _column = 0;
+    }
+
+    internal void Address(uint address)
+    {
+        _page = (int)(address >> 8);
+        _column = (byte)address + (_command switch
+        {
+            0x01 => 256,
+            0x50 => DataSize,
+            _ => 0
+        });
+    }
+
+    internal byte Read()
+    {
+        if (_command == 0x90)
+        {
+            // GPR27P512A manufacturer and device IDs.
+            return _column++ switch { 0 => 0xc2, 1 => 0x76, _ => 0xff };
+        }
+        if (_command == 0x70)
+        {
+            return 0xc0;
+        }
+        if (_command is not (0 or 1 or 0x50) || _page >= PageCount || _column >= PageSize)
+        {
+            return 0xff;
+        }
+        return _image.Span[_page * PageSize + _column++];
+    }
+}

@@ -11,6 +11,7 @@ internal static class Program
         if (arguments.Length == 0 || arguments.Contains("--help"))
         {
             Console.WriteLine("GeneralPlus.Debug --rom ROM [--boot BIOS] [--save SAVE] [--profile ID] [--labels FILE] [--commands FILE]");
+            Console.WriteLine("GeneralPlus.Debug --nand ROM [--eeprom FILE] [--steps COUNT] [--until HEX_PC] [--png FILE]");
             Console.WriteLine("Persistent guest debugger: one text command per line from stdin or FILE; '#' starts a comment.");
             Console.WriteLine("Each command echoes as '> command', then its result; failures print 'error: ...' and the exit code is 1.");
             Console.WriteLine(DebugProtocol.Help);
@@ -18,6 +19,10 @@ internal static class Program
         }
         try
         {
+            if (arguments.Contains("--nand"))
+            {
+                return NandBoot.Run(arguments);
+            }
             var options = new Dictionary<string, string>(StringComparer.Ordinal);
             for (int index = 0; index < arguments.Length; index += 2)
             {

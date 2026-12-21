@@ -3,21 +3,30 @@ using GeneralPlus.Core.Chips.Gpl951;
 
 namespace GeneralPlus.Core.Tests;
 
-internal sealed class I2cTestMaster(Gpl951xx machine)
+internal sealed class I2cTestMaster(Action<bool, bool> setLines, Func<bool> readData)
 {
+    internal I2cTestMaster(Gpl951xx machine)
+        : this((clock, data) =>
+        {
+            machine.Bus.Write(0x7889, clock ? (ushort)0x2000 : (ushort)0);
+            machine.Bus.Write(0x788a, data ? (ushort)0x2000 : (ushort)0x6000);
+        }, () => (machine.Bus.Read(0x7888) & 0x4000) != 0)
+    {
+    }
+
     public void Start()
     {
-        SetLines(false, true);
-        SetLines(true, true);
-        SetLines(true, false);
-        SetLines(false, false);
+        setLines(false, true);
+        setLines(true, true);
+        setLines(true, false);
+        setLines(false, false);
     }
 
     public void Stop()
     {
-        SetLines(false, false);
-        SetLines(true, false);
-        SetLines(true, true);
+        setLines(false, false);
+        setLines(true, false);
+        setLines(true, true);
     }
 
     public bool Write(byte value)
@@ -25,14 +34,14 @@ internal sealed class I2cTestMaster(Gpl951xx machine)
         for (int bit = 7; bit >= 0; bit--)
         {
             bool data = (value & (1 << bit)) != 0;
-            SetLines(false, data);
-            SetLines(true, data);
-            SetLines(false, data);
+            setLines(false, data);
+            setLines(true, data);
+            setLines(false, data);
         }
-        SetLines(false, true);
-        SetLines(true, true);
-        bool acknowledged = (machine.Bus.Read(0x7888) & 0x4000) == 0;
-        SetLines(false, true);
+        setLines(false, true);
+        setLines(true, true);
+        bool acknowledged = !readData();
+        setLines(false, true);
         return acknowledged;
     }
 
@@ -41,21 +50,15 @@ internal sealed class I2cTestMaster(Gpl951xx machine)
         int value = 0;
         for (int bit = 0; bit < 8; bit++)
         {
-            SetLines(false, true);
-            SetLines(true, true);
-            value = (value << 1) | ((machine.Bus.Read(0x7888) >> 14) & 1);
-            SetLines(false, true);
+            setLines(false, true);
+            setLines(true, true);
+            value = (value << 1) | (readData() ? 1 : 0);
+            setLines(false, true);
         }
-        SetLines(false, !acknowledge);
-        SetLines(true, !acknowledge);
-        SetLines(false, !acknowledge);
-        SetLines(false, true);
+        setLines(false, !acknowledge);
+        setLines(true, !acknowledge);
+        setLines(false, !acknowledge);
+        setLines(false, true);
         return (byte)value;
-    }
-
-    private void SetLines(bool clock, bool data)
-    {
-        machine.Bus.Write(0x7889, clock ? (ushort)0x2000 : (ushort)0);
-        machine.Bus.Write(0x788a, data ? (ushort)0x2000 : (ushort)0x6000);
     }
 }

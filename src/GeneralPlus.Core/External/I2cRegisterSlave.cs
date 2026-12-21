@@ -4,7 +4,8 @@ using GeneralPlus.Core.Storage;
 namespace GeneralPlus.Core.External;
 
 /// <summary>Open-drain I²C slave with an eight-bit register pointer and sequential transfers.</summary>
-internal sealed class I2cRegisterSlave(byte address, Func<byte, byte> read, Action<byte, byte> write)
+internal sealed class I2cRegisterSlave(byte address, Func<byte, byte> read, Action<byte, byte> write,
+    Func<byte, bool>? selectDevice = null, Action<byte>? setPointer = null)
 {
     private bool _clock = true;
     private bool _data = true;
@@ -56,12 +57,13 @@ internal sealed class I2cRegisterSlave(byte address, Func<byte, byte> read, Acti
             {
                 if (_stage == 1)
                 {
-                    _selected = (_value >> 1) == address;
+                    _selected = selectDevice?.Invoke((byte)(_value >> 1)) ?? (_value >> 1) == address;
                     _reading = (_value & 1) != 0;
                 }
                 else if (_selected && _stage == 2)
                 {
                     _register = _value;
+                    setPointer?.Invoke(_register);
                 }
                 else if (_selected)
                 {
