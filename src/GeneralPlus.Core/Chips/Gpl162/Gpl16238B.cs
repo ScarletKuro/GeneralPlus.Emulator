@@ -2,6 +2,7 @@
 using System.Buffers.Binary;
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.External;
+using GeneralPlus.Core.Peripherals.Video;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
@@ -19,6 +20,32 @@ public sealed partial class Gpl16238B : CpuBus
     public Gpl16238B(ReadOnlyMemory<byte> image)
     {
         _nand = new SmallPageNand(image);
+        // External code shares writable memory with DMA. Never cache instruction blocks.
+        Cpu = new UnspCpu(this, Layout) { DirectRamWrites = false };
+        _renderer = new VideoRenderer(address => _memory[address & UnspCpu.ProgramCounterMask]);
+        Reset();
+    }
+
+    /// <inheritdoc/>
+    public void Reset()
+    {
+        Array.Clear(_memory);
+        Array.Clear(_palette);
+        Array.Clear(_sprites);
+        Array.Fill(Pixels, 0xff000000u);
+        _renderer.Reset();
+        _nand.Command(0xff);
+        _lastTimerCycle = 0;
+        _timerBPhase = 0;
+        VerticalBlanks = 0;
+        DmaTransfers = 0;
+        NandReads = 0;
+        LastRegisterRead = 0;
+        Cpu.PendingCycles = 0;
+        Cpu.InstructionCount = 0;
+        Cpu.RomInstructionCount = 0;
+        PortD?.Invoke(0, 0);
+
         ReadOnlySpan<byte> header = _nand.Data(0);
         // Word-swapped GPnandnand signature on the 8-bit bus.
         if (!header.StartsWith("PGandnandn"u8))
@@ -42,7 +69,6 @@ public sealed partial class Gpl16238B : CpuBus
         }
         Array.Copy(_memory, (int)destination + 5, _memory, 0x7820, 5);
         // Code is copied into writable memory. Leave all direct ROM mappings disabled.
-        Cpu = new UnspCpu(this, Layout);
         // Internal ROM dispatches each interrupt through a two-word jump in high RAM.
         _memory[0xfff6] = 0x6fec;
         for (int line = 0; line < 8; line++)
@@ -50,6 +76,7 @@ public sealed partial class Gpl16238B : CpuBus
             _memory[0xfff8 + line] = (ushort)(0x6ff0 + line * 2);
         }
         Cpu.Reset();
+        ScheduleNextEdge();
         Cpu.SetProgramCounter(destination + 0x20);
     }
 
@@ -91,6 +118,10 @@ public sealed partial class Gpl16238B : CpuBus
             case 0x7854:
                 NandReads++;
                 return _nand.Read();
+            case 0x7860 or 0x7868 or 0x7870:
+                int port = (int)(address - 0x7860) / 8;
+                ushort direction = _memory[address + 2];
+                return (ushort)((value & direction) | (Buttons[port] & ~direction));
             case 0x7af0:
                 return BinaryPrimitives.ReverseEndianness(value);
             default:
@@ -110,8 +141,17 @@ public sealed partial class Gpl16238B : CpuBus
             }
             return;
         }
+        if (address == 0x78ca)
+        {
+            AdvanceTimer();
+            _memory[address] = value;
+            _timerBPhase = 0;
+            ScheduleNextEdge();
+            return;
+        }
         if (address == 0x78c8)
         {
+            AdvanceTimer();
             ushort old = _memory[address];
             if (((old ^ value) & 0x2000) != 0)
             {
@@ -119,6 +159,7 @@ public sealed partial class Gpl16238B : CpuBus
             }
             _memory[address] = (ushort)((old & ~value & 0x8000) | (value & 0x7fff));
             UpdateTimerInterrupt();
+            ScheduleNextEdge();
             return;
         }
         _memory[address] = value;

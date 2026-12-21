@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Devices;
@@ -20,16 +21,20 @@ namespace GeneralPlus.Devices;
 /// </remarks>
 public sealed class DeviceInputs
 {
-    private readonly Gpl951xx _machine;
+    private readonly IInputPins _pins;
+    private readonly Gpl951xx? _accessories;
+    private Gpl951xx AccessoryHost => _accessories
+        ?? throw new NotSupportedException("This chip does not support timed accessories.");
     private readonly HandheldControls _controls;
     private readonly bool[] _directions = new bool[4];
     private int _motionActivity;
     private bool _motionHeld;
 
     /// <summary>Connects the profile's timed input models to an already configured machine.</summary>
-    public DeviceInputs(Gpl951xx machine, HandheldControls controls)
+    public DeviceInputs(IInputPins machine, HandheldControls controls)
     {
-        _machine = machine;
+        _pins = machine;
+        _accessories = machine as Gpl951xx;
         _controls = controls;
         Sword = controls.Sword is { } sword ? new SwordInput(sword) : null;
         Motion = controls.Motion is not null ? new MotionInput() : null;
@@ -40,14 +45,17 @@ public sealed class DeviceInputs
         if (controls.Selector?.Encoder is not null)
         {
             Debug.Assert(Rotary is not null);
-            Rotary.Reset(machine);
+            Rotary.Reset(AccessoryHost);
         }
-        Sword?.Reset(machine);
+        Sword?.Reset(AccessoryHost);
         if (controls.Selector is not null)
         {
             SelectAccessory(0);
         }
-        machine.SampleInputs = Sword is not null || Motion is not null || Rotary is not null || Touch is not null || Movement is not null ? Sample : null;
+        if (_accessories is { } handheld)
+        {
+            handheld.SampleInputs = Sword is not null || Motion is not null || Rotary is not null || Touch is not null || Movement is not null ? Sample : null;
+        }
     }
 
     /// <summary>Active movement-contact detector, when present.</summary>
@@ -58,7 +66,7 @@ public sealed class DeviceInputs
     {
         Require(Movement is not null && activity is >= 0 and <= 1000, InputActions.MotionActivity);
         _motionActivity = activity;
-        Movement.SetActivity(_machine, _motionHeld ? 1000 : activity);
+        Movement.SetActivity(AccessoryHost, _motionHeld ? 1000 : activity);
         Applied?.Invoke(new InputCommand(InputActions.MotionActivity, activity));
     }
 
@@ -67,7 +75,7 @@ public sealed class DeviceInputs
     {
         Require(Movement is not null, InputActions.MotionHold);
         _motionHeld = held;
-        Movement.SetActivity(_machine, held ? 1000 : _motionActivity);
+        Movement.SetActivity(AccessoryHost, held ? 1000 : _motionActivity);
         Report(InputActions.MotionHold, held);
     }
 
@@ -75,7 +83,7 @@ public sealed class DeviceInputs
     {
         _motionHeld = false;
         _motionActivity = 0;
-        Movement?.Stop(_machine);
+        Movement?.Stop(AccessoryHost);
     }
 
     /// <summary>Active sword encoder, when present.</summary>
@@ -90,7 +98,7 @@ public sealed class DeviceInputs
     public void SetTouchRegion(int region)
     {
         Require(Touch is not null && region is >= 0 and <= 4, InputActions.TouchRegion);
-        Touch.SetRegion(_machine, region);
+        Touch.SetRegion(AccessoryHost, region);
         Applied?.Invoke(new InputCommand(InputActions.TouchRegion, region));
     }
 
@@ -107,7 +115,7 @@ public sealed class DeviceInputs
     public void SetButton(int button, bool down)
     {
         Require(button >= 0 && button < _controls.ButtonCount, $"button slot {button}");
-        _controls.SetButton(_machine, button, down);
+        _controls.SetButton(_pins, button, down);
         Report(InputActions.Button(_controls.ButtonId(button)), down);
     }
 
@@ -119,19 +127,19 @@ public sealed class DeviceInputs
         _directions[direction] = down;
         if (_controls.Lever is not null)
         {
-            _controls.SetDirection(_machine, 0, _directions[0] && !_directions[1]);
-            _controls.SetDirection(_machine, 1, _directions[1] && !_directions[0]);
+            _controls.SetDirection(_pins, 0, _directions[0] && !_directions[1]);
+            _controls.SetDirection(_pins, 1, _directions[1] && !_directions[0]);
         }
         else
         {
-            _controls.SetDirection(_machine, direction, down);
+            _controls.SetDirection(_pins, direction, down);
         }
         Motion?.SetDirection(direction, down);
         if (Rotary is not null)
         {
             if (_controls.Rotary is { } rotary)
             {
-                Rotary.SetSpeed(rotary.TransitionsPerSecond, _machine.Cycles);
+                Rotary.SetSpeed(rotary.TransitionsPerSecond, AccessoryHost.Cycles);
             }
             Rotary.Direction = _controls.Selector is not null
                 ? (SelectedAccessory > 0 ? (_directions[3] ? 1 : 0) - (_directions[2] ? 1 : 0) : 0)
@@ -144,7 +152,7 @@ public sealed class DeviceInputs
     public void SetFingerContact(bool down)
     {
         Require(_controls.Finger is not null, InputActions.FingerContact);
-        _controls.SetButton(_machine, 3, down);
+        _controls.SetButton(_pins, 3, down);
         Report(InputActions.FingerContact, down);
     }
 
@@ -153,10 +161,10 @@ public sealed class DeviceInputs
     {
         MicrophoneProfile? microphone = _controls.Microphone;
         Require(microphone is not null, InputActions.Microphone);
-        _machine.MicrophoneSample = sounding ? microphone.Level.GetValueOrDefault() : (short)0;
+        AccessoryHost.MicrophoneSample = sounding ? microphone.Level.GetValueOrDefault() : (short)0;
         foreach (InputSignal signal in microphone.Signals)
         {
-            signal.Apply(_machine, sounding);
+            signal.Apply(_pins, sounding);
         }
         Report(InputActions.Microphone, sounding);
     }
@@ -166,10 +174,10 @@ public sealed class DeviceInputs
     {
         MicrophoneProfile? microphone = _controls.Microphone;
         Require(microphone is not null, InputActions.MicrophoneLevel);
-        _machine.MicrophoneSample = level;
+        AccessoryHost.MicrophoneSample = level;
         foreach (InputSignal signal in microphone.Signals)
         {
-            signal.Apply(_machine, level != 0);
+            signal.Apply(_pins, level != 0);
         }
         Applied?.Invoke(new InputCommand(InputActions.MicrophoneLevel, level));
     }
@@ -178,7 +186,7 @@ public sealed class DeviceInputs
     public void Gesture(bool throwing)
     {
         Require(Motion is not null, throwing ? InputActions.MotionThrow : InputActions.MotionShake);
-        Motion.Gesture(throwing, _machine.Cycles);
+        Motion.Gesture(throwing, AccessoryHost.Cycles);
         Applied?.Invoke(new InputCommand(throwing ? InputActions.MotionThrow : InputActions.MotionShake));
     }
 
@@ -196,7 +204,7 @@ public sealed class DeviceInputs
     {
         Require(_controls.Rotary is not null && Rotary is not null
             && transitionsPerSecond is >= 1 and <= 48000, InputActions.RotarySpeed);
-        Rotary.SetSpeed(transitionsPerSecond, _machine.Cycles);
+        Rotary.SetSpeed(transitionsPerSecond, AccessoryHost.Cycles);
         Applied?.Invoke(new InputCommand(InputActions.RotarySpeed, transitionsPerSecond));
     }
 
@@ -248,14 +256,14 @@ public sealed class DeviceInputs
         if (index != SelectedAccessory && profile.Encoder is not null)
         {
             Debug.Assert(Rotary is not null);
-            Rotary.Reset(_machine);
+            Rotary.Reset(AccessoryHost);
         }
         int value = profile.Choices[index].Value;
         for (int bit = 0; bit < profile.Pins.Length; bit++)
         {
             InputSignal pin = profile.Pins[bit];
             bool active = (value & (1 << bit)) != 0;
-            _machine.SetInputDefault(pin.Port![0] - 'A', pin.Bit!.Value, pin.ActiveLow!.Value ? !active : active);
+            AccessoryHost.SetInputDefault(pin.Port![0] - 'A', pin.Bit!.Value, pin.ActiveLow!.Value ? !active : active);
         }
         SelectedAccessory = index;
         Applied?.Invoke(new InputCommand(InputActions.SelectorSelect, index));
@@ -277,9 +285,12 @@ public sealed class DeviceInputs
     public void Release()
     {
         Array.Clear(_directions);
-        _controls.Release(_machine);
-        _machine.MicrophoneSample = 0;
-        Touch?.Release(_machine);
+        _controls.Release(_pins);
+        if (_accessories is { } handheld)
+        {
+            handheld.MicrophoneSample = 0;
+        }
+        Touch?.Release(AccessoryHost);
         StopMovement();
         Motion?.Stop();
         Sword?.Stop();
@@ -294,11 +305,11 @@ public sealed class DeviceInputs
     /// </summary>
     public void ResetHostModels()
     {
-        Sword?.Reset(_machine);
-        Touch?.Release(_machine);
+        Sword?.Reset(AccessoryHost);
+        Touch?.Release(AccessoryHost);
         StopMovement();
         Motion?.Stop();
-        Rotary?.Reset(_machine);
+        Rotary?.Reset(AccessoryHost);
     }
 
     /// <summary>
@@ -405,11 +416,12 @@ public sealed class DeviceInputs
 
     private void Sample(ulong cycles)
     {
-        Sword?.Sample(_machine, cycles);
-        Motion?.Sample(_machine, cycles);
-        Rotary?.Sample(_machine, cycles);
-        Movement?.Sample(_machine, cycles);
-        Touch?.Sample(_machine, cycles);
+        Gpl951xx machine = AccessoryHost;
+        Sword?.Sample(machine, cycles);
+        Motion?.Sample(machine, cycles);
+        Rotary?.Sample(machine, cycles);
+        Movement?.Sample(machine, cycles);
+        Touch?.Sample(machine, cycles);
     }
 
     private void Report(string action, bool down)

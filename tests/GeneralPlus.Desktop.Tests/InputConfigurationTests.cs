@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Buffers.Binary;
 using System.Reflection;
 using GeneralPlus.Core.Storage;
+using GeneralPlus.Devices;
 
 namespace GeneralPlus.Desktop.Tests;
 
@@ -88,9 +89,9 @@ internal static partial class InputConfigurationTests
         window.Show();
         Application.DoEvents();
         Invoke("SetPaused", true);
-        var session = (PersistentSession)window.GetType().GetField("_session", BindingFlags.NonPublic | BindingFlags.Instance)!
+        var session = (DeviceSession)window.GetType().GetField("_session", BindingFlags.NonPublic | BindingFlags.Instance)!
             .GetValue(window)!;
-        var machine = session.Machine;
+        var machine = session.SpiSession.Machine;
         Expect(machine is { UsesExternalLcd: false, Bus.Flash: { ManufacturerId: 0xc8, MemoryType: 0x40 } },
             "The selected board configures its display controller and flash chip before execution.");
         Expect(machine.Buttons[5] == 4096, "Board defaults must preserve the configured inactive strap levels.");

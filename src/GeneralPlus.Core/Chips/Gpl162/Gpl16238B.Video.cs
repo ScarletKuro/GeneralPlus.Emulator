@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Core.Peripherals.Video;
-
 namespace GeneralPlus.Core.Chips.Gpl162;
 
 public sealed partial class Gpl16238B
@@ -9,6 +7,7 @@ public sealed partial class Gpl16238B
     private readonly ushort[] _sprites = new ushort[4096];
 
     private uint PaletteIndex(uint address) => ((_memory[0x703a] & 12u) << 6) + address - 0x7300;
+
     private uint SpriteIndex(uint address) => ((_memory[0x707e] & 3u) << 10) + address - 0x7400;
 
     private void CopySprites(ushort count)
@@ -25,7 +24,6 @@ public sealed partial class Gpl16238B
     /// <summary>Renders the current PPU state to an ARGB buffer for inspection.</summary>
     public void Render(Span<uint> pixels, int width, int height)
     {
-        var video = new VideoRenderer(address => _memory[address & 0x3fffff]);
-        video.Render(_memory, _palette, _sprites, pixels, width, height, extendedPages: true);
+        _renderer.Render(_memory, _palette, _sprites, pixels, width, height, extendedPages: true);
     }
 }

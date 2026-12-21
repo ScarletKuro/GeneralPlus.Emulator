@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Devices;
@@ -40,9 +41,9 @@ public sealed class CardLibrary(
     /// stored; null otherwise. Capture at the same machine boundary as the
     /// session's checkpoint, then <see cref="StoreAsync"/> it, so the two agree.
     /// </summary>
-    public CardSnapshot? Capture(Gpl951xx machine)
+    public CardSnapshot? Capture(IMachine board)
     {
-        return machine.RemovableFlash is { } flash && Unsaved(machine)
+        return board is Gpl951xx machine && machine.RemovableFlash is { } flash && Unsaved(machine)
             ? new CardSnapshot(machine.RemovableFlashHash, machine.RemovableFlashName, flash.Data.ToArray(),
                 Interlocked.Increment(ref _snapshots))
             : null;
@@ -63,7 +64,7 @@ public sealed class CardLibrary(
     }
 
     /// <summary>Store an inserted card's writable contents in its library entry, when they changed.</summary>
-    public async Task SaveAsync(Gpl951xx machine)
+    public async Task SaveAsync(IMachine machine)
     {
         await _gate.WaitAsync();
         try
@@ -85,8 +86,12 @@ public sealed class CardLibrary(
     /// the library, continuing its transfer; when the library no longer has
     /// it, eject it. Returns a message for the player, or null.
     /// </summary>
-    public async Task<string?> ReconnectAsync(Gpl951xx machine)
+    public async Task<string?> ReconnectAsync(IMachine board)
     {
+        if (board is not Gpl951xx machine)
+        {
+            return null;
+        }
         string hash = machine.PendingRemovableFlashHash;
         if (hash.Length == 0)
         {
@@ -130,11 +135,15 @@ public sealed class CardLibrary(
     /// card is stored until no firmware write is left unsaved, and the slot
     /// changes right after that, with no wait in between.
     /// </summary>
-    /// <param name="machine">The machine whose slot to change.</param>
+    /// <param name="board">The machine whose slot to change.</param>
     /// <param name="slot">The device's card slot, whose signatures imported images must carry.</param>
     /// <param name="command">The operation.</param>
-    public async Task<CardSlotState> ExecuteAsync(Gpl951xx machine, CardSlotProfile slot, CardCommand command)
+    public async Task<CardSlotState> ExecuteAsync(IMachine board, CardSlotProfile slot, CardCommand command)
     {
+        if (board is not Gpl951xx machine)
+        {
+            throw new NotSupportedException("This machine has no removable flash slot.");
+        }
         await _gate.WaitAsync();
         try
         {

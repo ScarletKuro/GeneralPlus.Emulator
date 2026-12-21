@@ -19,6 +19,9 @@ public sealed class Ft24c08a
         _bus = new I2cRegisterSlave(0x50, Read, Write, Select, SetPointer);
     }
 
+    /// <summary>Current contents for save export.</summary>
+    public ReadOnlySpan<byte> Contents => _data;
+
     /// <summary>Bytes presented to the host.</summary>
     public long Reads { get; private set; }
 

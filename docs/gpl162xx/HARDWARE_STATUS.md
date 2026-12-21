@@ -2,7 +2,13 @@
 
 The experimental GPL16238B model runs raw small-page NAND firmware through the
 shared µ'nSP 2.0 interpreter. The diagnostic runner can reach a rendered menu.
-Desktop and web sessions still use the GPL951xx board path.
+Desktop, browser and Android open the profiled 66 MiB raw NAND dump, including
+spare bytes. The chip runs two vertical blanks per 30 Hz host update.
+
+The desktop uses a same-name `.eeprom` file as a 1 KiB seed when no save exists.
+Browser and Android can import that file. Without a seed, startup can leave
+the display dark while firmware initializes erased storage. Saves contain the
+EEPROM and NAND identity. Reopening a save restarts the firmware.
 
 ## Reproducing startup
 
@@ -39,14 +45,16 @@ The PNG is a 320 × 240 snapshot of the current PPU state.
 - IRQ5 supplies vertical blank and IRQ4 carries timer B. Software acknowledges
   these through 0x7063 and 0x78c8. The 48 MHz CPU, 60 Hz frame rate and
   32768 Hz timer source are estimates. Other sources and priorities, audio,
-  controller input and checkpoint support remain open.
+  checkpoint support and the second action button remain unverified.
 - Palette and sprite banks, sprite DMA, a fourth tile page and high map
   pointers at 0x70b4–0x70bb feed the shared renderer. Frame-buffer ready is
   immediate. Rendering reconstructs the layers at capture time, without
   modeling scanout, buffer swaps or mid-frame writes.
-- The diagnostic board connects the serial EEPROM to D3 (SCL) and D4 (SDA).
+- The board profile connects the serial EEPROM to D3 (SCL) and D4 (SDA).
   The firmware releases SDA through the direction register. Writes affect a
-  private copy immediately. Write-cycle delay and persistence remain open.
+  private copy immediately. Write-cycle delay remains open.
+- Active-low directions use A8–A11 and confirm uses A12. Menu navigation and
+  confirmation have been exercised. The A13 mapping is provisional.
 
 Other reference points include the MAME
 [NAND driver](https://github.com/mamedev/mame/blob/fae79e2a5c8b99e325f00e515c2610e094773276/src/mame/tvgames/generalplus_gpl16250_nand.cpp),

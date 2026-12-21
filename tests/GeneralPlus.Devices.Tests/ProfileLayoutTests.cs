@@ -48,7 +48,7 @@ public sealed class ProfileLayoutTests
         Assert.Equal(SystemOnChip.Gpl951xx, implicitFamily.Fallback.Definition.Soc);
 
         var exception = Assert.Throws<InvalidDataException>(() =>
-            DeviceProfileCatalog.Load([("board.json", string.Format(Definition, "\"soc\": \"gpl162xx\", "))]));
-        Assert.Contains("gpl162xx", exception.Message);
+            DeviceProfileCatalog.Load([("board.json", string.Format(Definition, "\"soc\": \"unknown-soc\", "))]));
+        Assert.Contains("unknown-soc", exception.Message);
     }
 }

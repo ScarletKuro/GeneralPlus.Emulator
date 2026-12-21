@@ -97,8 +97,13 @@ public sealed class DeviceProfileCatalog
             return Profiles.FirstOrDefault(profile => profile.Id.Equals(selection, StringComparison.OrdinalIgnoreCase))
                 ?? throw new ArgumentException($"Unknown device profile '{selection}'. Available: {string.Join(", ", Profiles.Select(profile => profile.Id))}");
         }
+        return Identify(game) ?? Fallback;
+    }
+
+    /// <summary>Returns the profile matching the complete dump, or null for an unknown cartridge.</summary>
+    public HandheldControls? Identify(ReadOnlySpan<byte> game)
+    {
         string hash = Convert.ToHexString(SHA1.HashData(game));
-        return Profiles.FirstOrDefault(profile => profile.Definition.RomSha1.Contains(hash, StringComparer.OrdinalIgnoreCase))
-            ?? Fallback;
+        return Profiles.FirstOrDefault(profile => profile.Definition.RomSha1.Contains(hash, StringComparer.OrdinalIgnoreCase));
     }
 }

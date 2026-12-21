@@ -90,7 +90,7 @@ internal sealed partial class AndroidEmulatorHost
     private void SyncLinkPort()
     {
         BleLinkTransport? transport = _linkTransport is { Connected: true } connected ? connected : null;
-        Gpl951xx? machine = _session?.Machine;
+        Gpl951xx? machine = _session?.Machine as Gpl951xx;
         LinkProfile? profile = _session?.Controls.Link;
         bool current = _linkPort is not null && transport is not null && profile is not null
             && _linkMachine == machine && _linkPortTransport == transport;

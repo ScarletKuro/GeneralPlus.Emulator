@@ -3,6 +3,7 @@
 // GPL951xx reference copyright David Haywood, Ryan Holtz, Jonathan Gevaryahu.
 using System.Runtime.InteropServices;
 using GeneralPlus.Core.Cpu;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Peripherals.Sound;
 using GeneralPlus.Core.Peripherals.Video;
 using GeneralPlus.Core.Storage;
@@ -10,7 +11,7 @@ using GeneralPlus.Core.Storage;
 namespace GeneralPlus.Core.Chips.Gpl951;
 
 /// <summary>Cycle-driven SoC integration with video, DAC and the reference SPG sound engine.</summary>
-public sealed partial class Gpl951xx
+public sealed partial class Gpl951xx : IMachine
 {
     /// <summary>
     /// Rate of the fixed master tick that machine time is counted in,

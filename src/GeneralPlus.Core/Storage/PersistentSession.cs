@@ -193,7 +193,7 @@ public sealed partial class PersistentSession
         return bytes;
     }
 
-    private static void ProtectSources(string? boot, string game, string save)
+    internal static void ProtectSources(string? boot, string game, string save)
     {
         StringComparison comparison = OperatingSystem.IsWindows()
             ? StringComparison.OrdinalIgnoreCase

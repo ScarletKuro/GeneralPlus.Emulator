@@ -58,15 +58,15 @@ public sealed class DeviceSessionTests
         DeviceSession opened = DeviceSession.OpenFile(catalog, "auto", rom, boot, save);
         Assert.False(opened.Resumed);
         Assert.Equal("wide", opened.Controls.Id);
-        Assert.Equal(reference ? BootMode.ReferenceRom : BootMode.Independent, opened.Session.Machine.BootMode);
-        Assert.Equal(160, opened.Session.Machine.PixelWidth);
-        opened.Session.Machine.RunFrame();
-        opened.Session.SaveSession(1000);
+        Assert.Equal(reference ? BootMode.ReferenceRom : BootMode.Independent, opened.SpiSession.Machine.BootMode);
+        Assert.Equal(160, opened.SpiSession.Machine.PixelWidth);
+        opened.SpiSession.Machine.RunFrame();
+        opened.SpiSession.SaveSession(1000);
 
         DeviceSession resumed = DeviceSession.OpenFile(catalog, "auto", rom, boot, save, CheckpointPolicy.Strict);
         Assert.True(resumed.Resumed);
-        Assert.Equal(1ul, resumed.Session.Machine.Frames);
-        Assert.Equal(25ul, resumed.Session.OfflineSeconds(1025));
+        Assert.Equal(1ul, resumed.SpiSession.Machine.Frames);
+        Assert.Equal(25ul, resumed.SpiSession.OfflineSeconds(1025));
         Assert.Throws<ArgumentException>(() => DeviceSession.OpenFile(catalog, "auto", rom, boot, rom));
         Assert.Equal(image, File.ReadAllBytes(rom));
     }
@@ -78,7 +78,7 @@ public sealed class DeviceSessionTests
         var catalog = Profiles(image);
         var wide = catalog.Resolve(image, "auto");
         var basic = catalog.Resolve(image, "basic");
-        var original = DeviceSession.Open(image, wide, null).Session;
+        var original = DeviceSession.Open(image, wide, null).SpiSession;
         original.Machine.RunFrame();
         original.Machine.AdvanceRtcSeconds(60);
         var flash = original.Machine.Bus.Flash;
@@ -94,17 +94,17 @@ public sealed class DeviceSessionTests
         Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, basic, save, CheckpointPolicy.Strict));
         var restarted = DeviceSession.Open(image, basic, save);
         Assert.False(restarted.Resumed);
-        Assert.Equal(0ul, restarted.Session.Machine.Frames);
-        Assert.False(restarted.Session.Machine.UsesExternalLcd);
-        Assert.Equal(basic.Definition.HardwareIdentity, restarted.Session.Machine.BoardIdentity);
-        Assert.Equal(0x5a, restarted.Session.Machine.Bus.Flash.Data.Span[0x10000]);
-        Assert.Equal(original.Machine.Rtc.Ticks, restarted.Session.Machine.Rtc.Ticks);
+        Assert.Equal(0ul, restarted.SpiSession.Machine.Frames);
+        Assert.False(restarted.SpiSession.Machine.UsesExternalLcd);
+        Assert.Equal(basic.Definition.HardwareIdentity, restarted.SpiSession.Machine.BoardIdentity);
+        Assert.Equal(0x5a, restarted.SpiSession.Machine.Bus.Flash.Data.Span[0x10000]);
+        Assert.Equal(original.Machine.Rtc.Ticks, restarted.SpiSession.Machine.Rtc.Ticks);
 
         Assert.True(DeviceSession.Open(image, wide, save, CheckpointPolicy.RequireResume).Resumed);
         var cold = DeviceSession.Open(image, wide, save, CheckpointPolicy.ColdBoot);
         Assert.False(cold.Resumed);
-        Assert.Equal(0ul, cold.Session.Machine.Frames);
-        Assert.Equal(0x5a, cold.Session.Machine.Bus.Flash.Data.Span[0x10000]);
+        Assert.Equal(0ul, cold.SpiSession.Machine.Frames);
+        Assert.Equal(0x5a, cold.SpiSession.Machine.Bus.Flash.Data.Span[0x10000]);
         Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, wide, null, CheckpointPolicy.RequireResume));
     }
 

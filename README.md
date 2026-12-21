@@ -12,6 +12,8 @@ A C#/.NET 11 emulator for GeneralPlus GPL951xx handheld devices, with a Windows 
 - Save/resume, pause, volume controls and optional elapsed-time advancement.
 - Board-specific controls for finger input, microphone gestures and sword insertion.
 
+Desktop, browser and Android also support [experimental GPL16238B NAND startup](docs/gpl162xx/HARDWARE_STATUS.md). First boot with an empty EEPROM can leave the display dark during initialization.
+
 ## Running
 
 Requires Windows and the .NET 11 SDK.

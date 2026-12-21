@@ -17,7 +17,7 @@ internal sealed partial class EmulatorWindow
             // Inputs between frames change the machine state, so it is kept
             // at each frame boundary; flash, video and audio stay as the frame
             // left them and are only hashed when recording stops.
-            _recordFrameState = Machine.CreateDiagnosticState();
+            _recordFrameState = _session!.SpiSession.Machine.CreateDiagnosticState();
             _recordStateFrame = _framesRun - _recordStart;
         }
         _audio?.Submit(Machine.Audio);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
 using GeneralPlus.Core.External;
+using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Mobile.Emulation;
 using Xunit;
@@ -32,9 +33,10 @@ public sealed class AndroidSessionProfileTests
                  "display":{"width":160,"height":128,"externalLcd":true}}
                 """)]);
             AndroidSession session = AndroidSession.Open(directory, rom, catalog, "auto");
+            var machine = Assert.IsType<Gpl951xx>(session.Machine);
             session.Machine.RunFrame();
-            session.Machine.Bus.Memory[0x50] = 0x1234;
-            SpiFlash flash = session.Machine.Bus.Flash;
+            machine.Bus.Memory[0x50] = 0x1234;
+            SpiFlash flash = machine.Bus.Flash;
             flash.Begin(6);
             flash.Begin(2);
             flash.Transfer(1);
@@ -47,7 +49,7 @@ public sealed class AndroidSessionProfileTests
             session.SelectProfile(catalog.Resolve(rom, "wide"));
 
             Assert.Equal(0ul, session.Machine.Frames);
-            Assert.Equal((ushort)0, session.Machine.Bus.Memory[0x50]);
+            Assert.Equal((ushort)0, machine.Bus.Memory[0x50]);
             Assert.Equal(160, session.Machine.PixelWidth);
             Assert.Equal(0x5a, flash.Data.Span[0x10000]);
             Assert.NotEqual(0, session.Machine.Buttons[1] & 2);
@@ -58,7 +60,7 @@ public sealed class AndroidSessionProfileTests
             Assert.Equal("wide", reopened.Controls.Id);
             Assert.True(reopened.Resumed);
             Assert.Equal(1ul, reopened.Machine.Frames);
-            Assert.Equal(0x5a, reopened.Machine.Bus.Flash.Data.Span[0x10000]);
+            Assert.Equal(0x5a, Assert.IsType<Gpl951xx>(reopened.Machine).Bus.Flash.Data.Span[0x10000]);
             AndroidSession imported = AndroidSession.Open(directory, rom, catalog, "wide", save);
             Assert.Equal("wide", imported.Controls.Id);
             Assert.True(imported.Resumed);

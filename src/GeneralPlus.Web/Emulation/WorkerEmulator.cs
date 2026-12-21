@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
 using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Peripherals.Sound;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
@@ -81,7 +82,7 @@ internal sealed partial class WorkerEmulator
         if (_session is not null)
         {
             // Releases or starts compiling the running game's blocks.
-            _session.Machine.Cpu.BlockCompiler = ActiveCompiler;
+            _session.Session.SetCompiler(ActiveCompiler);
         }
     }
 
@@ -218,7 +219,7 @@ internal sealed partial class WorkerEmulator
     {
         if (_session is not null)
         {
-            _session.Machine.Cpu.BlockCompiler = null;
+            _session.Session.SetCompiler(null);
             _session = null;
         }
     }
@@ -226,7 +227,7 @@ internal sealed partial class WorkerEmulator
     private void Start(BrowserSession session, byte[] rom)
     {
         RetireSession();
-        session.Machine.Cpu.BlockCompiler = ActiveCompiler;
+        session.Session.SetCompiler(ActiveCompiler);
         _session = session;
         _rom = rom;
         _stopped = false;
@@ -246,6 +247,10 @@ internal sealed partial class WorkerEmulator
 
     private static string StartStatus(BrowserSession session)
     {
+        if (session.Controls.Definition.Eeprom is not null)
+        {
+            return "Starting from NAND. The screen stays dark during EEPROM initialization.";
+        }
         if (!session.Resumed)
         {
             return "Started.";
@@ -452,7 +457,7 @@ internal sealed partial class WorkerEmulator
     /// mono (AudioOutput.CenterMono); the browser plays it in both ears.
     /// </summary>
     /// <remarks>Boards often drive one channel only, which would play in one ear.</remarks>
-    private void QueueAudio(Gpl951xx machine)
+    private void QueueAudio(IMachine machine)
     {
         ReadOnlySpan<short> stereo = CollectionsMarshal.AsSpan(machine.Audio);
         int frames = stereo.Length / 2;
@@ -473,7 +478,7 @@ internal sealed partial class WorkerEmulator
     }
 
     /// <summary>Convert the machine's ARGB pixels to the canvas's RGBA bytes and draw them.</summary>
-    private void Present(Gpl951xx machine)
+    private void Present(IMachine machine)
     {
         uint[] pixels = machine.Pixels;
         int count = machine.PixelWidth * machine.PixelHeight;

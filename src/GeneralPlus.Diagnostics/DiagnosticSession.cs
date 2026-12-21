@@ -33,7 +33,7 @@ public sealed class DiagnosticSession
         }
         var catalog = DeviceProfileCatalog.LoadDirectory(profilesDirectory ?? Path.Combine(AppContext.BaseDirectory, "profiles"));
         DeviceSession opened = DeviceSession.OpenFile(catalog, profile, rom, boot, save, CheckpointPolicy.Strict);
-        Session = opened.Session;
+        Session = opened.SpiSession;
         Controls = opened.Controls;
         Resumed = opened.Resumed;
     }

@@ -60,7 +60,8 @@ code never names a game.
 The model has three layers: the µ'nSP 2.0 CPU (`Core/Cpu`, the only
 instruction-set level implemented), a chip family built around it and the boards
 that use the chip. Shipped profiles name their chip family in `soc`.
-The experimental GPL16238B board runs through the debugger. The chip hands its CPU an
+Desktop, browser and Android call `IMachine.RunFrame` at 30 Hz. Each chip owns its
+execution loop, memory accesses and interrupt scheduling. The GPL951xx hands its CPU an
 `UnspMemoryLayout`: where RAM, the boot ROM, the flash window and the reset
 vector lie, which the interpreter, block decoder, loop analysis and compiled
 code take instead of fixed addresses. Loop fast-forward learns the chip's latched I/O ports
@@ -93,7 +94,8 @@ In `GeneralPlus.Devices`, `Profiles/` holds the complete board schema. `Inputs/`
 The catalog identifies the original dump before decoding. File-backed sessions
 use one `CartridgeFile` for identification and boot. In-memory hosts can resolve
 the controls before retiring a running session. The board's `soc` selects the
-loader, and Core applies saved flash and RTC state. The session checks the
+loader. GPL16238B uses `NandSession` with read-only NAND and a separate EEPROM.
+GPL951xx uses `PersistentSession` for saved flash and RTC state. The session checks the
 restored hardware identity before configuring the selected wiring. Interactive
 hosts can restart firmware on a mismatch. Diagnostics reject incompatible
 checkpoints. Each host controls offline time and save storage.

@@ -10,6 +10,9 @@ public static class SystemOnChip
     /// <summary>The GPL951xx family, and the default for profiles that name none.</summary>
     public const string Gpl951xx = "gpl951xx";
 
+    /// <summary>GPL162xx NAND boards.</summary>
+    public const string Gpl162xx = "gpl162xx";
+
     /// <summary>Every family the emulator can build a machine for.</summary>
-    public static IReadOnlyList<string> Supported { get; } = [Gpl951xx];
+    public static IReadOnlyList<string> Supported { get; } = [Gpl951xx, Gpl162xx];
 }

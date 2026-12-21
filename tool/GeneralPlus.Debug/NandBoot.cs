@@ -2,6 +2,7 @@
 using System.Globalization;
 using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Core.External;
+using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Diagnostics;
 using GeneralPlus.Diagnostics.Disassembly;
 
@@ -33,13 +34,9 @@ internal static class NandBoot
         var chip = new Gpl16238B(File.ReadAllBytes(options["--nand"]));
         byte[] initial = options.TryGetValue("--eeprom", out string? path) ? File.ReadAllBytes(path) : Erased();
         var eeprom = new Ft24c08a(initial);
-        // This board drives SCL on D3 and releases SDA on D4 by changing direction.
-        chip.PortD = (latch, direction) =>
-        {
-            int levels = latch | ~direction;
-            bool data = eeprom.Update((levels & 8) != 0, (levels & 16) != 0);
-            return (ushort)((latch & direction & ~16) | (data ? 16 : 0));
-        };
+        chip.Buttons[0] = 0xff00;
+        chip.Buttons[2] = 0x0420;
+        chip.PortD = new EepromProfile { Clock = 3, Data = 4 }.Connect(eeprom);
 
         var cpu = chip.Cpu;
         int steps = 0;
@@ -48,7 +45,7 @@ internal static class NandBoot
         {
             uint pc = cpu.ProgramCounter;
             Console.WriteLine($"steps={steps} cycles={cycles} pc={pc:x6} sp={cpu.State.Registers[0]:x4} "
-                + $"frames={chip.Frames} dma={chip.DmaTransfers} nand={chip.NandReads} eeprom={eeprom.Reads}/{eeprom.Writes} io={chip.LastRegisterRead:x4}");
+                + $"frames={chip.VerticalBlanks} dma={chip.DmaTransfers} nand={chip.NandReads} eeprom={eeprom.Reads}/{eeprom.Writes} io={chip.LastRegisterRead:x4}");
         }
         Report();
         while (steps < limit && cpu.ProgramCounter != until)

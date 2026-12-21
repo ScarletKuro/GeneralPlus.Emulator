@@ -141,7 +141,7 @@ internal static class RecordingTests
         {
             throw new Exception("Desktop playback changed a recording's initial save.");
         }
-        if (final != FrameFingerprint.Capture(replaySession.Session.Machine, scenario.Frames))
+        if (final != FrameFingerprint.Capture(replaySession.SpiSession.Machine, scenario.Frames))
         {
             throw new Exception($"{profile}: desktop playback diverged from headless playback.");
         }

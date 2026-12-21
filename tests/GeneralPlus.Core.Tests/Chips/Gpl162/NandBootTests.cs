@@ -82,6 +82,30 @@ public sealed class NandBootTests
     }
 
     [Fact]
+    public void FrameSchedulerMatchesSingleSteppingWithNonIntegralTimerPeriod()
+    {
+        var stepped = new Gpl16238B(Image());
+        var batched = new Gpl16238B(Image());
+        foreach (var chip in new[] { stepped, batched })
+        {
+            chip.Write(0x320, 0xee41);
+            chip.Write(0x78ca, 0xffcd);
+            chip.Write(0x78c8, 0x6062);
+            chip.Write(0x7062, 1);
+        }
+        batched.RunFrame();
+        for (ulong i = 0; i < batched.Instructions; i++)
+        {
+            stepped.Step();
+        }
+        Assert.Equal(stepped.Cycles, batched.Cycles);
+        Assert.Equal(stepped.Cpu.ProgramCounter, batched.Cpu.ProgramCounter);
+        Assert.Equal(stepped.VerticalBlanks, batched.VerticalBlanks);
+        Assert.Equal(stepped.Cpu.State.PendingInterrupts, batched.Cpu.State.PendingInterrupts);
+        Assert.Equal(stepped.Read(0x78a1), batched.Read(0x78a1));
+    }
+
+    [Fact]
     public void TimerBAndVideoInterruptsAreLatchedUntilAcknowledged()
     {
         var chip = new Gpl16238B(Image());

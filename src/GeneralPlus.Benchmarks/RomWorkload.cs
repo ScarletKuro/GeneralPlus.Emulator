@@ -13,6 +13,6 @@ internal static class RomWorkload
         var catalog = DeviceProfileCatalog.LoadDirectory(Path.Combine(AppContext.BaseDirectory, "profiles"));
         var policy = save is null ? CheckpointPolicy.ColdBoot : CheckpointPolicy.RequireResume;
         // Only the machine escapes. The benchmark cannot write through the session.
-        return DeviceSession.OpenFile(catalog, "auto", rom, boot, save, policy).Session.Machine;
+        return DeviceSession.OpenFile(catalog, "auto", rom, boot, save, policy).SpiSession.Machine;
     }
 }

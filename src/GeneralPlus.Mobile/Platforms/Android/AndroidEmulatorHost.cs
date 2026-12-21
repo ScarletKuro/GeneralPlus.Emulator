@@ -7,6 +7,7 @@ using Android.Graphics;
 using Android.Media;
 using GeneralPlus.Compilation.IL;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Interface;
@@ -284,7 +285,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             if (_session is not null)
             {
                 // Releases or starts compiling the running game's blocks.
-                _session.Machine.Cpu.BlockCompiler = ActiveCompiler;
+                _session.Session.SetCompiler(ActiveCompiler);
             }
         });
     }
@@ -322,7 +323,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             _awayRemainder = away - seconds;
             if (_session is not null && seconds > 0)
             {
-                _session.Machine.AdvanceRtcSeconds(seconds);
+                _session.Session.AdvanceRtcSeconds(seconds);
             }
         });
     }
@@ -353,9 +354,9 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
     {
         if (_session is not null)
         {
-            _session.Machine.Cpu.BlockCompiler = null;
+            _session.Session.SetCompiler(null);
         }
-        session.Machine.Cpu.BlockCompiler = ActiveCompiler;
+        session.Session.SetCompiler(ActiveCompiler);
         _session = session;
         _stopped = false;
         _appliedInputs = 0;
@@ -529,7 +530,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
     }
 
     // The frame's interleaved stereo samples, written without blocking.
-    private void QueueAudio(Gpl951xx machine, AudioTrack audio)
+    private void QueueAudio(IMachine machine, AudioTrack audio)
     {
         ReadOnlySpan<short> samples = CollectionsMarshal.AsSpan(machine.Audio);
         if (_muted || samples.IsEmpty)
@@ -545,7 +546,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
     }
 
     // The machine's ARGB words are Android's bitmap pixels.
-    private void Present(Gpl951xx machine)
+    private void Present(IMachine machine)
     {
         int width = machine.PixelWidth;
         int height = machine.PixelHeight;

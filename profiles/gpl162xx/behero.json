@@ -1,0 +1,19 @@
+{
+  "id": "behero",
+  "name": "BeHero",
+  "help": "Use the direction pad to choose and A to confirm. First boot may take a while.",
+  "soc": "gpl162xx",
+  "romSha1": ["F536289F968474032F910C4E42598F2CFFF2070D"],
+  "portDefaults": { "A": 65280, "B": 0, "C": 1056, "D": 0 },
+  "eeprom": { "clock": 3, "data": 4 },
+  "buttons": {
+    "A": [{ "port": "A", "bit": 12, "activeLow": true }],
+    "B": [{ "port": "A", "bit": 13, "activeLow": true }]
+  },
+  "directions": {
+    "up": [{ "port": "A", "bit": 8, "activeLow": true }],
+    "down": [{ "port": "A", "bit": 9, "activeLow": true }],
+    "left": [{ "port": "A", "bit": 10, "activeLow": true }],
+    "right": [{ "port": "A", "bit": 11, "activeLow": true }]
+  }
+}

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
-using System.Security.Cryptography;
 
 namespace GeneralPlus.Interface;
 
@@ -128,7 +127,10 @@ public sealed class EmulatorClient : IEmulatorEvents
     /// <summary>Opens a game; its controls come from <paramref name="catalog"/>, as the host resolves them.</summary>
     public async Task OpenAsync(byte[] rom, DeviceProfileCatalog catalog, string profile = "auto")
     {
-        HandheldControls controls = catalog.Resolve(rom, profile);
+        HandheldControls? match = catalog.Identify(rom);
+        HandheldControls automatic = match ?? catalog.Fallback;
+        HandheldControls controls = profile.Equals("auto", StringComparison.OrdinalIgnoreCase)
+            ? automatic : catalog.Resolve(rom, profile);
         // Sensors stay off until the player turns them on: carrying or holding the
         // device would otherwise count as movement, and they cost battery.
         DeviceMotion = await _host.SetDeviceMotionEnabledAsync(false);
@@ -137,9 +139,8 @@ public sealed class EmulatorClient : IEmulatorEvents
         string status = await _host.OpenGameAsync(rom, profile);
         _catalog = catalog;
         ProfileSelection = profile.Equals("auto", StringComparison.OrdinalIgnoreCase) ? "auto" : controls.Id;
-        AutomaticControls = catalog.Resolve(rom, "auto");
-        AutomaticProfileMatched = AutomaticControls.Definition.RomSha1.Contains(
-            Convert.ToHexString(SHA1.HashData(rom)), StringComparer.OrdinalIgnoreCase);
+        AutomaticControls = automatic;
+        AutomaticProfileMatched = match is not null;
         Controls = controls;
         SelectedAccessory = 0;
         Cards = Controls.CardSlot is null ? new([], null, null)

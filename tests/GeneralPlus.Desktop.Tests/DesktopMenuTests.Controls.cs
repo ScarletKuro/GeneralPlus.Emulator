@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Reflection;
 using GeneralPlus.Core.Storage;
+using GeneralPlus.Devices;
 
 namespace GeneralPlus.Desktop.Tests;
 
@@ -9,9 +10,9 @@ internal static partial class DesktopMenuTests
     private static void CheckControls(Form window)
     {
         Menu(window, "Controls", "Punirunes").PerformClick();
-        var session = (PersistentSession)window.GetType().GetField("_session", BindingFlags.NonPublic | BindingFlags.Instance)!
+        var session = (DeviceSession)window.GetType().GetField("_session", BindingFlags.NonPublic | BindingFlags.Instance)!
             .GetValue(window)!;
-        var machine = session.Machine;
+        var machine = session.SpiSession.Machine;
         Control finger = Children(window).Single(control => control.AccessibleName == "Finger joystick");
         Expect(finger.Visible && Menu(window, "Controls", "Punirunes").Checked, "Punirunes shows finger controls.");
         Key("OnKeyDown", Keys.Z);

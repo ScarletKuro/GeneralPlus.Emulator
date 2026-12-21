@@ -8,6 +8,9 @@ namespace GeneralPlus.Devices.Profiles;
 
 public sealed partial class DeviceProfile
 {
+    /// <summary>Whether the running chip can be rewired without replacing its storage.</summary>
+    public bool CanSwitchTo(DeviceProfile other) => Soc == other.Soc && Eeprom == other.Eeprom;
+
     /// <summary>
     /// Whether <paramref name="other"/> describes the same display, flash chip,
     /// motion sensor and port defaults, so switching to it needs no firmware
@@ -17,7 +20,7 @@ public sealed partial class DeviceProfile
     /// <returns><see langword="true"/> when only input wiring differs.</returns>
     public bool HasSameHardware(DeviceProfile other)
     {
-        return HardwareIdentity == other.HardwareIdentity;
+        return CanSwitchTo(other) && HardwareIdentity == other.HardwareIdentity;
     }
 
     /// <summary>
@@ -38,8 +41,8 @@ public sealed partial class DeviceProfile
         // Records print every property, nested records included, in a fixed format. The
         // display is written out as release 3.4.0 printed its record, so saves from that
         // release keep resuming; later display settings must not join this text. The
-        // chip family is left out while GPL951xx is the only one; another family must
-        // join the text so that GPL951xx identities, and the saves recording them, stay unchanged.
+        // family and EEPROM wiring are checked separately by CanSwitchTo. Keeping
+        // them out of this hash preserves GPL951xx checkpoint identities.
         var text = new StringBuilder();
         text.Append(CultureInfo.InvariantCulture,
             $"DisplayProfile {{ Width = {Display.Width}, Height = {Display.Height}, ExternalLcd = {Display.ExternalLcd}, Rotation = {Display.Rotation}, LcdBusWidth = {Display.LcdBusWidth}, SyncPin = {Display.SyncPin} }}");

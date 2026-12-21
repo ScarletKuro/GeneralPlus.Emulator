@@ -16,6 +16,21 @@ public sealed partial class DeviceProfile
             throw new InvalidDataException(
                 $"Unsupported chip family '{Soc}'. Supported: {string.Join(", ", SystemOnChip.Supported)}.");
         }
+        if (Soc == SystemOnChip.Gpl162xx)
+        {
+            if (Eeprom is not { Clock: >= 0 and < 16, Data: >= 0 and < 16 } || Eeprom.Clock == Eeprom.Data
+                || CardSlot is not null || Link is not null || Finger is not null || Motion is not null
+                || MotionContact is not null || Microphone is not null || Selector is not null || Rotary is not null
+                || Lever is not null || Sword is not null || TouchScreen is not null
+                || Display is not { ExternalLcd: false, Rotation: 0, SyncPin: null })
+            {
+                throw new InvalidDataException("A NAND board needs distinct port D EEPROM pins and supports direct GPIO controls only.");
+            }
+        }
+        else if (Eeprom is not null)
+        {
+            throw new InvalidDataException("This chip does not support a serial EEPROM.");
+        }
         if (CardSlot is { } slot)
         {
             if (string.IsNullOrWhiteSpace(slot.Name) || slot.ChipSelect is null)
@@ -49,9 +64,10 @@ public sealed partial class DeviceProfile
                 throw new InvalidDataException("Display synchronization requires a GPIO pin.");
             }
         }
-        if (PortDefaults is null || PortDefaults.Keys.Any(port => port.Length != 1 || port[0] is < 'A' or > 'F'))
+        char lastPort = Soc == SystemOnChip.Gpl162xx ? 'D' : 'F';
+        if (PortDefaults is null || PortDefaults.Keys.Any(port => port.Length != 1 || port[0] < 'A' || port[0] > lastPort))
         {
-            throw new InvalidDataException("Port defaults must use uppercase GPIO ports A through F.");
+            throw new InvalidDataException($"Port defaults must use uppercase GPIO ports A through {lastPort}.");
         }
         // A joystick, or a rocker on one axis: up and down, or left and right.
         string[][] directionSets = [["left", "right", "up", "down"], ["up", "down"], ["left", "right"]];
@@ -270,6 +286,10 @@ public sealed partial class DeviceProfile
         }
         foreach (InputSignal signal in allSignals)
         {
+            if (Soc == SystemOnChip.Gpl162xx && (signal.Type != "gpio" || signal.Port![0] > 'C'))
+            {
+                throw new InvalidDataException("NAND board controls use GPIO ports A through C.");
+            }
             string pin = signal.Type == "powerKey" ? signal.Type : $"{signal.Port}:{signal.Bit}";
             if (!pins.Add(pin))
             {

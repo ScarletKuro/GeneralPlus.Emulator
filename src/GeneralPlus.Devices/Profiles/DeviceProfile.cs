@@ -19,6 +19,9 @@ public sealed partial class DeviceProfile
     /// <see cref="SystemOnChip.Gpl951xx"/> when the file names none.
     /// </summary>
     public string Soc { get; init; } = SystemOnChip.Gpl951xx;
+    /// <summary>Serial storage on the NAND board.</summary>
+    public EepromProfile? Eeprom { get; init; }
+
     /// <summary>Optional removable serial-flash card slot.</summary>
     public CardSlotProfile? CardSlot { get; init; }
     /// <summary>Case-insensitive identifier of letters, digits and hyphens, selectable with <c>--controls</c>; <c>auto</c> is reserved.</summary>

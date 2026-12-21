@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Storage;
+using GeneralPlus.Core.Cpu.Compilation;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Devices;
@@ -7,14 +9,67 @@ namespace GeneralPlus.Devices;
 /// <summary>A newly opened session with the selected board configured and no host time applied.</summary>
 public sealed class DeviceSession
 {
-    /// <summary>The machine and its persistent state.</summary>
-    public PersistentSession Session { get; }
+    private readonly PersistentSession? _spi;
+    private readonly NandSession? _nand;
+
+    /// <summary>Selected once at open. Hosts dispatch once per frame.</summary>
+    public IMachine Machine { get; }
+
+    /// <summary>Access to SPI-specific diagnostics and checkpoints.</summary>
+    public PersistentSession SpiSession => _spi
+        ?? throw new NotSupportedException("This operation requires a GPL951xx SPI cartridge.");
+
+    /// <summary>Whether this board supports recording from a running checkpoint.</summary>
+    public bool SupportsCheckpoints => _spi is not null;
+
+    /// <summary>Why an existing checkpoint was rejected.</summary>
+    public string? LastRestoreError => _spi?.LastRestoreError;
+
+    /// <summary>Elapsed host time recorded by a board with an RTC.</summary>
+    public ulong? OfflineSeconds(long now) => _spi?.OfflineSeconds(now);
+
+    /// <summary>Advance the RTC on equipped boards.</summary>
+    public void AdvanceRtcSeconds(ulong seconds) => _spi?.Machine.AdvanceRtcSeconds(seconds);
+
+    /// <summary>Install the host compiler only for immutable executable mappings.</summary>
+    public void SetCompiler(BlockCompiler? compiler)
+    {
+        if (_spi is not null)
+        {
+            _spi.Machine.Cpu.BlockCompiler = compiler;
+        }
+    }
+
+    /// <summary>Capture board-specific persistent storage for the host.</summary>
+    public byte[] CreateSaveContainer(long now) => _nand?.Capture() ?? SpiSession.CreateSaveContainer(now);
+
+    /// <summary>Save file-backed storage, including a checkpoint when supported.</summary>
+    public void SaveSession(long now)
+    {
+        if (_nand is not null)
+        {
+            _nand.Save();
+        }
+        else
+        {
+            SpiSession.SaveSession(now);
+        }
+    }
 
     /// <summary>The wiring selected from the original cartridge image.</summary>
     public HandheldControls Controls { get; }
 
     /// <summary>Whether the machine resumed the saved running state.</summary>
     public bool Resumed { get; }
+
+    /// <summary>Live rewiring can only change controls for the same chip and storage bus.</summary>
+    public void ValidateProfile(HandheldControls next)
+    {
+        if (!Controls.Definition.CanSwitchTo(next.Definition))
+        {
+            throw new InvalidOperationException("This profile is for different hardware. Open a matching cartridge instead.");
+        }
+    }
 
     /// <summary>Identify a file-backed cartridge before opening its optional boot ROM and save.</summary>
     public static DeviceSession OpenFile(DeviceProfileCatalog catalog, string profile, string gamePath,
@@ -26,33 +81,57 @@ public sealed class DeviceSession
         }
         var cartridge = new CartridgeFile(gamePath);
         HandheldControls controls = catalog.Resolve(cartridge.Contents, profile);
-        return new DeviceSession(controls, policy, () => PersistentSession.LoadFile(cartridge, bootPath, savePath));
+        return controls.Definition.Soc switch
+        {
+            SystemOnChip.Gpl951xx => new DeviceSession(controls, policy,
+                PersistentSession.LoadFile(cartridge, bootPath, savePath)),
+            SystemOnChip.Gpl162xx when bootPath is not null =>
+                throw new InvalidDataException("A NAND cartridge uses its own loader. Omit the reference boot ROM."),
+            SystemOnChip.Gpl162xx => new DeviceSession(controls, policy, NandSession.OpenFile(cartridge, savePath)),
+            _ => throw new NotSupportedException($"Unsupported chip family '{controls.Definition.Soc}'.")
+        };
     }
 
     /// <summary>Open a previously identified in-memory cartridge in independent boot mode.</summary>
     public static DeviceSession Open(byte[] game, HandheldControls controls, byte[]? save,
         CheckpointPolicy policy = CheckpointPolicy.ResumeIfCompatible)
     {
-        return new DeviceSession(controls, policy, () => PersistentSession.LoadIndependent(game, save));
-    }
-
-    private DeviceSession(HandheldControls controls, CheckpointPolicy policy, Func<PersistentSession> load)
-    {
-        Controls = controls;
-        Session = controls.Definition.Soc switch
+        return controls.Definition.Soc switch
         {
-            SystemOnChip.Gpl951xx => load(),
+            SystemOnChip.Gpl951xx => new DeviceSession(controls, policy, PersistentSession.LoadIndependent(game, save)),
+            SystemOnChip.Gpl162xx => new DeviceSession(controls, policy, new NandSession(game, save)),
             _ => throw new NotSupportedException($"Unsupported chip family '{controls.Definition.Soc}'.")
         };
+    }
+
+    private DeviceSession(HandheldControls controls, CheckpointPolicy policy, NandSession nand)
+    {
+        if (policy == CheckpointPolicy.RequireResume)
+        {
+            throw new InvalidDataException("NAND saves contain EEPROM data only and cannot resume a running checkpoint.");
+        }
+        Controls = controls;
+        _nand = nand;
+        Machine = nand.Machine;
+        nand.Machine.PortD = (controls.Definition.Eeprom ?? throw new InvalidDataException("Missing EEPROM wiring."))
+            .Connect(nand.Eeprom);
+        controls.ConfigureHardware(Machine);
+    }
+
+    private DeviceSession(HandheldControls controls, CheckpointPolicy policy, PersistentSession spi)
+    {
+        Controls = controls;
+        _spi = spi;
+        Machine = spi.Machine;
         Resumed = policy != CheckpointPolicy.ColdBoot && Restore(policy);
-        controls.ConfigureHardware(Session.Machine);
+        controls.ConfigureHardware(spi.Machine);
     }
 
     private bool Restore(CheckpointPolicy policy)
     {
-        if (!Session.RestoreSession())
+        if (!SpiSession.RestoreSession())
         {
-            if (policy != CheckpointPolicy.ResumeIfCompatible && Session.LastRestoreError is string error)
+            if (policy != CheckpointPolicy.ResumeIfCompatible && SpiSession.LastRestoreError is string error)
             {
                 throw new InvalidDataException($"Initial checkpoint cannot be restored: {error}");
             }
@@ -62,7 +141,7 @@ public sealed class DeviceSession
             }
             return false;
         }
-        if (Controls.Definition.MatchesCheckpointHardware(Session.Machine))
+        if (Controls.Definition.MatchesCheckpointHardware(SpiSession.Machine))
         {
             return true;
         }
@@ -71,7 +150,7 @@ public sealed class DeviceSession
             throw new InvalidDataException("Initial checkpoint uses different device hardware.");
         }
         // A different board needs firmware initialization. Keep its saved flash and RTC.
-        Session.Machine.Reset();
+        SpiSession.Machine.Reset();
         return false;
     }
 }

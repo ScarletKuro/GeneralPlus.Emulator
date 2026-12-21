@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Chips.Gpl951;
-using GeneralPlus.Core.Storage;
+using GeneralPlus.Core.Machine;
+using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using BootMode = GeneralPlus.Core.Chips.Gpl951.BootMode;
 
@@ -9,7 +10,7 @@ namespace GeneralPlus.Desktop;
 internal sealed partial class EmulatorWindow : Form
 {
     private DesktopOptions _options;
-    private PersistentSession? _session;
+    private DeviceSession? _session;
     private DesktopSaveLock? _saveLock;
     private readonly GameDisplay _display = new();
     private readonly System.Windows.Forms.Timer _timer = new()
@@ -54,7 +55,7 @@ internal sealed partial class EmulatorWindow : Form
 
     public int ExitCode { get; private set; }
 
-    private Gpl951xx Machine
+    private IMachine Machine
     {
         get
         {
@@ -238,7 +239,7 @@ internal sealed partial class EmulatorWindow : Form
         {
             state = "Paused";
         }
-        else if (Machine.Sleeping)
+        else if (Machine is Gpl951xx { Sleeping: true })
         {
             int power = _controls.PowerButton;
             state = power < 0

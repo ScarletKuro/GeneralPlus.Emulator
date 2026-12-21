@@ -83,7 +83,7 @@ Accessory actions apply only when the selected profile supports them. Button cap
 
 ## Board configuration
 
-`soc` names the board's chip family. Only `gpl951xx` is supported, and it is the default when a profile omits the field; any other value is rejected. A shipped profile lives in the folder named after its family, and the device tests check that the two agree. File names must be unique across families, since builds copy every family into one folder.
+`soc` names the board's chip family. It defaults to `gpl951xx`. Use `gpl162xx` for the experimental GPL16238B board. Its `eeprom` object gives the port D bit numbers for `clock` and `data`. Input profiles can only switch within the same family and EEPROM wiring. A shipped profile lives in the folder named after its family, and the device tests check that the two agree. File names must be unique across families, since builds copy every family into one folder.
 
 Profiles can also declare `display` (`externalLcd`, `lcdBusWidth`, for an external LCD its panel `width` and `height`, and `rotation`, the degrees 0, 90, 180 or 270 the board turns a panel mounted on its side clockwise), `flash` (`manufacturerId`, `memoryType`), `portDefaults` (GPIO port names mapped to 16-bit idle values), and `directions` (left/right/up/down signal arrays: all four for a joystick, or one axis, up and down or left and right, for a rocker, which the touch interface and desktop show as its two labelled ends). The internal display takes its size from the TFT controller the game programs, starting at 128×128 until it does; omitted settings keep the default flash identity and high idle inputs. Flash density follows the ROM size.
 

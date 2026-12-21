@@ -2,7 +2,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices.JavaScript;
 using System.Security.Cryptography;
-using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Web.Interop;
@@ -24,20 +24,20 @@ internal sealed class BrowserSession
     private BrowserSession(string key, DeviceSession opened)
     {
         _key = key;
-        Session = opened.Session;
+        Session = opened;
         Controls = opened.Controls;
         Resumed = opened.Resumed;
         Inputs = new DeviceInputs(Machine, Controls);
         if (Resumed && Session.OfflineSeconds(HostSeconds()) is { } away and > 0)
         {
-            Machine.AdvanceRtcSeconds(away);
+            Session.AdvanceRtcSeconds(away);
             AdvancedSeconds = away;
         }
     }
 
-    public PersistentSession Session { get; }
+    public DeviceSession Session { get; }
 
-    public Gpl951xx Machine => Session.Machine;
+    public IMachine Machine => Session.Machine;
 
     public HandheldControls Controls { get; private set; }
 
@@ -72,6 +72,7 @@ internal sealed class BrowserSession
     /// <summary>Restart with new wiring, retaining the current flash and RTC.</summary>
     public void SelectProfile(HandheldControls controls)
     {
+        Session.ValidateProfile(controls);
         Inputs.Release();
         Machine.Reset();
         Controls = controls;

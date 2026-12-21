@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Devices;
@@ -169,7 +170,7 @@ public sealed class HandheldControls
     /// <param name="machine">The emulated SoC whose input ports are driven.</param>
     /// <param name="button">Input slot, 0 to 7; slots without wiring are ignored.</param>
     /// <param name="down">True to press, false to release.</param>
-    public void SetButton(Gpl951xx machine, int button, bool down)
+    public void SetButton(IInputPins machine, int button, bool down)
     {
         if (button >= 4 && button < 8)
         {
@@ -194,7 +195,7 @@ public sealed class HandheldControls
     /// <param name="machine">The emulated SoC whose input ports are driven.</param>
     /// <param name="direction">0 left, 1 right, 2 up, 3 down.</param>
     /// <param name="down">True to press, false to release.</param>
-    public void SetDirection(Gpl951xx machine, int direction, bool down)
+    public void SetDirection(IInputPins machine, int direction, bool down)
     {
         if (direction is < 0 or >= 4)
         {
@@ -222,7 +223,25 @@ public sealed class HandheldControls
     /// sync pin, SPI flash identity, motion sensor wiring and idle GPIO input levels.
     /// </summary>
     /// <param name="machine">The emulated SoC to configure.</param>
-    public void ConfigureHardware(Gpl951xx machine)
+    public void ConfigureHardware(IInputPins machine)
+    {
+        if (machine is Gpl951xx handheld)
+        {
+            ConfigureHandheld(handheld);
+        }
+        Array.Fill(machine.Buttons, ushort.MaxValue);
+        foreach ((string port, ushort value) in Definition.PortDefaults)
+        {
+            machine.Buttons[port[0] - 'A'] = value;
+        }
+        Release(machine);
+        if (machine is Gpl951xx configured)
+        {
+            configured.SetInputDefaults(machine.Buttons);
+        }
+    }
+
+    private void ConfigureHandheld(Gpl951xx machine)
     {
         machine.BoardIdentity = Definition.HardwareIdentity;
         InputSignal? select = Definition.CardSlot?.ChipSelect;
@@ -251,24 +270,20 @@ public sealed class HandheldControls
         {
             machine.DisconnectMotionSensor();
         }
-        Array.Fill(machine.Buttons, ushort.MaxValue);
-        foreach ((string port, ushort value) in Definition.PortDefaults)
-        {
-            machine.Buttons[port[0] - 'A'] = value;
-        }
-        Release(machine);
-        machine.SetInputDefaults(machine.Buttons);
     }
 
     /// <summary>Releases every primary button and direction, restoring their idle signal levels.</summary>
     /// <param name="machine">The emulated SoC whose input ports are driven.</param>
-    public void Release(Gpl951xx machine)
+    public void Release(IInputPins machine)
     {
         if (Definition.MotionContact is { } contact)
         {
             Apply(machine, contact.Signals, false);
         }
-        machine.CapacitiveTouchMask = 0;
+        if (machine is Gpl951xx handheld)
+        {
+            handheld.CapacitiveTouchMask = 0;
+        }
         if (Definition.Microphone is { } microphone)
         {
             Apply(machine, microphone.Signals, false);
@@ -280,7 +295,7 @@ public sealed class HandheldControls
         }
     }
 
-    private static void Apply(Gpl951xx machine, InputSignal[] signals, bool down)
+    private static void Apply(IInputPins machine, InputSignal[] signals, bool down)
     {
         foreach (InputSignal signal in signals)
         {

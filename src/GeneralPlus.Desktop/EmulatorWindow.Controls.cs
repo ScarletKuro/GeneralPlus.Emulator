@@ -131,6 +131,7 @@ internal sealed partial class EmulatorWindow
         {
             byte[] game = _session is not null ? File.ReadAllBytes(_options.GamePath) : [];
             HandheldControls next = _profiles.Resolve(game, selection);
+            _session?.ValidateProfile(next);
             bool restart = _session is not null && !_controls.Definition.HasSameHardware(next.Definition);
             if (restart)
             {
@@ -186,6 +187,8 @@ internal sealed partial class EmulatorWindow
             _rotaryDial.TransitionsPerRevolution = _controls.Rotary?.TransitionsPerRevolution ?? 48;
             foreach ((string key, ToolStripMenuItem item) in _controlsItems)
             {
+                item.Enabled = _session is null || key == "auto"
+                    || _profiles.Profiles.Any(profile => profile.Id == key && _controls.Definition.CanSwitchTo(profile.Definition));
                 item.Checked = key.Equals(_options.Controls, StringComparison.OrdinalIgnoreCase);
             }
             for (int index = 0; index < _gameButtons.Count; index++)

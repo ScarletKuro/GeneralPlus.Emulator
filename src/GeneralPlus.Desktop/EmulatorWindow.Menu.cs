@@ -13,9 +13,11 @@ internal sealed partial class EmulatorWindow
     private readonly Dictionary<string, string?> _selectionSaves = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<Control> _sessionControls = [];
     private readonly string? _menuSaveDirectory;
+    private readonly ToolStripMenuItem _bootMenu = new("Boot mode");
     private readonly ToolStripMenuItem _referenceModeItem = new("Reference BIOS");
     private readonly ToolStripMenuItem _independentModeItem = new("Independent (no BIOS)");
     private readonly ToolStripMenuItem _biosFileItem = new();
+    private readonly ToolStripMenuItem _recordMenu = new("Record replay…");
     private readonly ToolStripMenuItem _menuSave = new("Save game");
     private readonly Button? _saveButton;
     private bool _menuActive;
@@ -32,13 +34,11 @@ internal sealed partial class EmulatorWindow
         _menuSave.Click += (_, _) => SaveFromControl();
         var exit = new ToolStripMenuItem("Exit");
         exit.Click += (_, _) => Close();
-        var record = new ToolStripMenuItem("Record replay…");
-        record.Click += (_, _) => ChooseRecording();
+        _recordMenu.Click += (_, _) => ChooseRecording();
         var stopRecord = new ToolStripMenuItem("Stop recording");
         stopRecord.Click += (_, _) => StopRecording();
-        file.DropDownItems.AddRange([open, new ToolStripSeparator(), _menuSave, record, stopRecord, exit]);
+        file.DropDownItems.AddRange([open, new ToolStripSeparator(), _menuSave, _recordMenu, stopRecord, exit]);
 
-        var boot = new ToolStripMenuItem("Boot mode");
         _referenceModeItem.Click += (_, _) => SelectBootMode(BootMode.ReferenceRom);
         _independentModeItem.Click += (_, _) => SelectBootMode(BootMode.Independent);
         var chooseBios = new ToolStripMenuItem("Choose BIOS file…");
@@ -51,14 +51,14 @@ internal sealed partial class EmulatorWindow
             }
         });
         _biosFileItem.Enabled = false;
-        boot.DropDownItems.AddRange([
+        _bootMenu.DropDownItems.AddRange([
             _referenceModeItem,
             _independentModeItem,
             new ToolStripSeparator(),
             chooseBios,
             _biosFileItem
         ]);
-        menu.Items.AddRange([file, boot]);
+        menu.Items.AddRange([file, _bootMenu]);
         InitializeCardMenu(menu);
         InitializeControlsMenu(menu);
         menu.MenuActivate += (_, _) =>
@@ -87,6 +87,11 @@ internal sealed partial class EmulatorWindow
             };
             if (dialog.ShowDialog(this) != DialogResult.OK)
             {
+                return;
+            }
+            if (new FileInfo(dialog.FileName).Length == CartridgeFile.RawNandSize)
+            {
+                ApplySelection(CreateSelection(dialog.FileName, BootMode.Independent, _options.BootPath));
                 return;
             }
             string bootPath = _options.BootPath;
@@ -152,8 +157,7 @@ internal sealed partial class EmulatorWindow
         try
         {
             DeviceSession opened = LoadSelection(selection);
-            PersistentSession next = opened.Session;
-            if (opened.Resumed && !ChooseOfflineTime(next, selection))
+            if (opened.Resumed && !ChooseOfflineTime(opened, selection))
             {
                 return;
             }
@@ -177,7 +181,7 @@ internal sealed partial class EmulatorWindow
             previousLock?.Dispose();
             AttachSession(opened);
             EnsureAudio();
-            ShowRestoreWarning(next);
+            ShowRestoreWarning(opened);
             BeginSession();
         }
         finally
@@ -241,6 +245,9 @@ internal sealed partial class EmulatorWindow
         {
             control.Enabled = _started;
         }
+        _recordMenu.Enabled = _session?.SupportsCheckpoints == true;
+        bool nand = _session?.Controls.Definition.Eeprom is not null;
+        _bootMenu.Enabled = !nand;
         _menuSave.Enabled = _started && _options.SavePath is not null;
         _saveButton?.Enabled = _menuSave.Enabled;
         _referenceModeItem.Checked = _options.BootMode == BootMode.ReferenceRom;
@@ -249,7 +256,7 @@ internal sealed partial class EmulatorWindow
         _biosFileItem.ToolTipText = string.IsNullOrWhiteSpace(_options.BootPath)
             ? "No boot image selected." : Path.GetFullPath(_options.BootPath);
         string game = _started ? Path.GetFileName(_options.GamePath) : "No ROM loaded";
-        string mode = _options.BootMode == BootMode.Independent ? "Independent BIOS" : "Reference BIOS";
+        string mode = nand ? "NAND" : _options.BootMode == BootMode.Independent ? "Independent BIOS" : "Reference BIOS";
         Text = $"GeneralPlus · {game} · {mode}";
         UpdateSwordControls();
     }

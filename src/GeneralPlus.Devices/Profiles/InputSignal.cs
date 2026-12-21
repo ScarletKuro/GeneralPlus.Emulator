@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 
 namespace GeneralPlus.Devices.Profiles;
 
@@ -39,11 +40,15 @@ public sealed record InputSignal
     /// <summary>Drives the signal's pin level, or the power key, for the given logical state.</summary>
     /// <param name="machine">The machine whose input is driven.</param>
     /// <param name="active">Whether the signal is asserted, such as a button being pressed.</param>
-    public void Apply(Gpl951xx machine, bool active)
+    public void Apply(IInputPins machine, bool active)
     {
         if (Type == "powerKey")
         {
-            machine.SetPowerKey(active);
+            if (machine is not Gpl951xx handheld)
+            {
+                throw new NotSupportedException("This board has no dedicated power key.");
+            }
+            handheld.SetPowerKey(active);
             return;
         }
         machine.SetButton(0, ActiveLow!.Value ? active : !active, Port![0] - 'A', Bit!.Value);

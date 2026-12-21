@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using GeneralPlus.Core.Chips.Gpl162;
+using GeneralPlus.Devices.Profiles;
+using GeneralPlus.Testing;
+using Xunit;
+
+namespace GeneralPlus.Devices.Tests.Sessions;
+
+public sealed class NandSessionTests
+{
+    private static byte[] Image()
+    {
+        var image = new byte[528];
+        "PGandnandn"u8.CopyTo(image);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(20), 0x400);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(24), 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(64), 0xee41);
+        return image;
+    }
+
+    private const string Definition = """
+        {
+          "soc":"gpl162xx","id":"nand","name":"NAND","isDefault":true,
+          "portDefaults":{"A":0},
+          "eeprom":{"clock":3,"data":4},
+          "buttons":{"A":[{"port":"A","bit":12,"activeLow":true}]}
+        }
+        """;
+
+    private static HandheldControls Controls() => DeviceProfileCatalog.Load([("nand.json", Definition)]).Fallback;
+
+    [Fact]
+    public void HostFramePresentsTwoVerticalIntervalsAndReusesStorage()
+    {
+        var session = DeviceSession.Open(Image(), Controls(), null);
+        var machine = session.Machine;
+        var chip = Assert.IsType<Gpl16238B>(machine);
+        var pixels = machine.Pixels;
+        Assert.Equal(320 * 240, pixels.Length);
+        machine.RunFrame();
+        Assert.Equal(1UL, machine.Frames);
+        Assert.Equal(2, chip.VerticalBlanks);
+        Assert.Empty(machine.Audio);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        machine.RunFrame();
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal(0, allocated);
+        Assert.Same(pixels, machine.Pixels);
+        machine.Reset();
+        Assert.Equal(0UL, machine.Frames);
+        Assert.Equal(0x420u, chip.Cpu.ProgramCounter);
+        Assert.Equal(0UL, chip.Instructions);
+        machine.RunFrame();
+        Assert.Equal(1UL, machine.Frames);
+    }
+
+    [Fact]
+    public void PinDirectionSelectsExternalContactsOrTheOutputLatch()
+    {
+        var session = DeviceSession.Open(Image(), Controls(), null);
+        var inputs = new DeviceInputs(session.Machine, session.Controls);
+        var chip = Assert.IsType<Gpl16238B>(session.Machine);
+        Assert.Equal(0x1000, chip.Read(0x7860));
+        inputs.SetButton(0, true);
+        Assert.Equal(0, chip.Read(0x7860));
+        chip.Write(0x7862, 0x1000);
+        chip.Write(0x7860, 0x1000);
+        Assert.Equal(0x1000, chip.Read(0x7860));
+        chip.Write(0x7862, 0);
+        Assert.Equal(0, chip.Read(0x7860));
+        inputs.Release();
+        Assert.Equal(0x1000, chip.Read(0x7860));
+    }
+
+    [Fact]
+    public void EepromImportPersistsAcrossResetAndReopenWithoutResumingTheCpu()
+    {
+        var controls = Controls();
+        byte[] image = Image();
+        byte[] initial = new byte[1024];
+        initial[702] = 9;
+        var session = DeviceSession.Open(image, controls, initial);
+        initial[702] = 0;
+        session.Machine.Reset();
+        byte[] save = session.CreateSaveContainer(42);
+        Assert.Equal(9, save.AsSpan(^1024)[702]);
+        var reopened = DeviceSession.Open(image, controls, save);
+        Assert.False(reopened.Resumed);
+        Assert.False(reopened.SupportsCheckpoints);
+        Assert.Equal(save, reopened.CreateSaveContainer(99));
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, save, CheckpointPolicy.RequireResume));
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, save[..^1]));
+        image[88] ^= 1;
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, save));
+    }
+
+    [Fact]
+    public void DesktopUsesTheSidecarOnlyAsASeedAndProtectsBothSourceFiles()
+    {
+        using var directory = new PersistenceTestDirectory();
+        string rom = Path.Combine(directory.Path, "board.bin");
+        string seed = Path.ChangeExtension(rom, ".eeprom");
+        string save = Path.ChangeExtension(rom, ".sav");
+        using (var stream = File.Create(rom))
+        {
+            stream.Write(Image());
+            stream.SetLength(66 * 1024 * 1024);
+        }
+        var initial = new byte[1024];
+        initial[0] = 17;
+        File.WriteAllBytes(seed, initial);
+        var catalog = DeviceProfileCatalog.Load([("nand.json", Definition)]);
+        DeviceSession Open(string path) => DeviceSession.OpenFile(catalog, "auto", rom, null, path);
+        var session = Open(save);
+        session.SaveSession(0);
+        Assert.Equal(initial, File.ReadAllBytes(seed));
+        File.WriteAllBytes(seed, new byte[1024]);
+        Assert.Equal(17, Open(save).CreateSaveContainer(0)[^1024]);
+        Assert.Throws<ArgumentException>(() => Open(rom));
+        Assert.Throws<ArgumentException>(() => Open(seed));
+    }
+
+    [Theory]
+    [InlineData("D", 3, 4)]
+    [InlineData("A", 3, 3)]
+    [InlineData("A", -1, 4)]
+    public void InvalidPinAssignmentsAreRejected(string port, int clock, int data)
+    {
+        var profile = new DeviceProfile
+        {
+            Id = "nand", Name = "NAND", Soc = SystemOnChip.Gpl162xx,
+            Eeprom = new EepromProfile { Clock = clock, Data = data },
+            Buttons = new() { ["A"] = [new InputSignal { Port = port, Bit = 0, ActiveLow = true }] }
+        };
+        Assert.Throws<InvalidDataException>(profile.Validate);
+    }
+}

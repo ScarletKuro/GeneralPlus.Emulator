@@ -241,14 +241,15 @@
             </div>
         </form>
     </dialog>
-    <ProfilePicker Profiles="@(_catalog?.Profiles ?? [])" Selection="@_pendingProfile" SelectionChanged="ProfileSelectionChanged"
+    <ProfilePicker Profiles="@_compatibleProfiles" Selection="@_pendingProfile" SelectionChanged="ProfileSelectionChanged"
                    CurrentSelection="@Client.ProfileSelection" AutomaticName="@Client.AutomaticControls?.Name"
                    AutomaticMatched="Client.AutomaticProfileMatched" RestartsDevice="ProfileRestartsDevice"
                    Busy="_profileApplying" Error="@_profileError" Apply="ApplyProfileAsync" />
 </main>
 
 @code {
-    private const long MaximumRomSize = 32 * 1024 * 1024;
+    private IReadOnlyList<HandheldControls> _compatibleProfiles = [];
+    private const long MaximumRomSize = 66 * 1024 * 1024;
     private const string ShowFpsSetting = "showFps";
     private const string ControlLayoutSetting = "controlLayout";
     private const string ControlOpacitySetting = "controlOpacity";
@@ -281,7 +282,7 @@
     // File picker filters, where the host's picker can apply them; null leaves the attribute out.
     private string? RomFiles => Host.FiltersFilesByExtension ? ".bin,.rom" : null;
 
-    private string? SaveFiles => Host.FiltersFilesByExtension ? ".sav" : null;
+    private string? SaveFiles => Host.FiltersFilesByExtension ? ".sav,.eeprom" : null;
 
     // The fullscreen layout: the toolbar folds into a corner button and the game fills the page.
     private bool FullscreenLayout => Client.Fullscreen || Host.FillsScreen;
@@ -384,9 +385,10 @@
     {
         try
         {
-            using var input = new MemoryStream();
-            await change.File.OpenReadStream(MaximumRomSize).CopyToAsync(input);
-            await OpenRomAsync(change.File.Name, input.ToArray());
+            await using var input = change.File.OpenReadStream(MaximumRomSize);
+            byte[] image = new byte[checked((int)change.File.Size)];
+            await input.ReadExactlyAsync(image);
+            await OpenRomAsync(change.File.Name, image);
         }
         catch (IOException exception)
         {
@@ -413,6 +415,7 @@
             _profileSettingKey = settingKey;
             if (Client.Controls is { } controls && _interface is not null)
             {
+                _compatibleProfiles = _catalog.Profiles.Where(item => controls.Definition.CanSwitchTo(item.Definition)).ToArray();
                 await _interface.SetGameKeysAsync(KeyboardMap.GameKeys(controls));
             }
             _message = null;
@@ -431,7 +434,7 @@
         try
         {
             using var input = new MemoryStream();
-            await change.File.OpenReadStream(MaximumRomSize).CopyToAsync(input);
+            await change.File.OpenReadStream(32 * 1024 * 1024).CopyToAsync(input);
             await ImportSaveAsync(change.File.Name, input.ToArray());
         }
         catch (IOException exception)

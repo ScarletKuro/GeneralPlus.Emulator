@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
 using System.Security.Cryptography;
-using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
@@ -17,9 +17,9 @@ internal sealed class AndroidSession
 {
     private readonly string _savePath;
 
-    public PersistentSession Session { get; }
+    public DeviceSession Session { get; }
 
-    public Gpl951xx Machine => Session.Machine;
+    public IMachine Machine => Session.Machine;
 
     public HandheldControls Controls { get; private set; }
 
@@ -36,14 +36,14 @@ internal sealed class AndroidSession
     private AndroidSession(string savePath, DeviceSession opened, byte[] rom)
     {
         _savePath = savePath;
-        Session = opened.Session;
+        Session = opened;
         Controls = opened.Controls;
         Resumed = opened.Resumed;
         Rom = rom;
         Inputs = new DeviceInputs(Machine, Controls);
         if (Resumed && Session.OfflineSeconds(HostSeconds()) is { } away and > 0)
         {
-            Machine.AdvanceRtcSeconds(away);
+            Session.AdvanceRtcSeconds(away);
             AdvancedSeconds = away;
         }
     }
@@ -65,6 +65,7 @@ internal sealed class AndroidSession
     /// <summary>Restart with new wiring, retaining the current flash and RTC.</summary>
     public void SelectProfile(HandheldControls controls)
     {
+        Session.ValidateProfile(controls);
         Inputs.Release();
         Machine.Reset();
         Controls = controls;
@@ -85,6 +86,10 @@ internal sealed class AndroidSession
     /// <summary>The status line after opening, as the browser host words it.</summary>
     public string StartStatus()
     {
+        if (Controls.Definition.Eeprom is not null)
+        {
+            return "Starting from NAND. The screen stays dark during EEPROM initialization.";
+        }
         if (!Resumed)
         {
             return "Started.";

@@ -32,7 +32,7 @@ internal sealed class GameMachines
     public Gpl951xx Create(BlockCompiler? compiler)
     {
         var policy = _save is null ? CheckpointPolicy.ColdBoot : CheckpointPolicy.RequireResume;
-        Gpl951xx machine = DeviceSession.Open(_game, _controls, _save, policy).Session.Machine;
+        Gpl951xx machine = DeviceSession.Open(_game, _controls, _save, policy).SpiSession.Machine;
         machine.Cpu.BlockCompiler = compiler;
         return machine;
     }

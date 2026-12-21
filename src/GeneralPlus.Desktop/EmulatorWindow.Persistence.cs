@@ -14,10 +14,9 @@ internal sealed partial class EmulatorWindow
         try
         {
             DeviceSession opened = LoadSelection(_options);
-            PersistentSession session = opened.Session;
             // A restored session names its card; the contents come from the library.
-            cardMessage = _cards.ReconnectAsync(session.Machine).GetAwaiter().GetResult();
-            if (opened.Resumed && !ChooseOfflineTime(session, _options))
+            cardMessage = _cards.ReconnectAsync(opened.Machine).GetAwaiter().GetResult();
+            if (opened.Resumed && !ChooseOfflineTime(opened, _options))
             {
                 Close();
                 return;
@@ -57,7 +56,7 @@ internal sealed partial class EmulatorWindow
         }
     }
 
-    private void ShowRestoreWarning(PersistentSession session)
+    private void ShowRestoreWarning(DeviceSession session)
     {
         if (session.LastRestoreError is not null)
         {
@@ -69,7 +68,7 @@ internal sealed partial class EmulatorWindow
     [MemberNotNull(nameof(_session))]
     private void AttachSession(DeviceSession opened)
     {
-        _session = opened.Session;
+        _session = opened;
         _restored = opened.Resumed;
         _controls = opened.Controls;
         ConfigureControls();
@@ -95,7 +94,7 @@ internal sealed partial class EmulatorWindow
         _emulation.Start(_paused);
     }
 
-    private bool ChooseOfflineTime(PersistentSession session, DesktopOptions options)
+    private bool ChooseOfflineTime(DeviceSession session, DesktopOptions options)
     {
         ulong? gap = session.OfflineSeconds(HostSeconds());
         bool advance = options.OfflineTime == "advance";
@@ -115,7 +114,7 @@ internal sealed partial class EmulatorWindow
         }
         if (advance && gap.HasValue)
         {
-            session.Machine.AdvanceRtcSeconds(gap.Value);
+            session.AdvanceRtcSeconds(gap.Value);
         }
         return true;
     }

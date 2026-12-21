@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Storage;
+using GeneralPlus.Devices;
 using BootMode = GeneralPlus.Core.Chips.Gpl951.BootMode;
 
 namespace GeneralPlus.Desktop.Tests;
@@ -78,7 +79,7 @@ internal static partial class InputConfigurationTests
 
         Gpl951xx Machine()
         {
-            return ((PersistentSession)type.GetField("_session", flags)!.GetValue(window)!).Machine;
+            return ((DeviceSession)type.GetField("_session", flags)!.GetValue(window)!).SpiSession.Machine;
         }
     }
 }
