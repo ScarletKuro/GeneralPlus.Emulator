@@ -4,6 +4,7 @@ namespace GeneralPlus.Core.External;
 /// <summary>Read side of an 8-bit NAND with 512 data bytes and 16 spare bytes per page.</summary>
 internal sealed class SmallPageNand
 {
+    internal static ReadOnlySpan<byte> Signature => "PGandnandn"u8;
     internal const int DataSize = 512;
     internal const int PageSize = DataSize + 16;
     private readonly ReadOnlyMemory<byte> _image;

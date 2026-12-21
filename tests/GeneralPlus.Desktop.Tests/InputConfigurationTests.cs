@@ -28,7 +28,8 @@ internal static partial class InputConfigurationTests
 
     private static void CheckWindow(string directory)
     {
-        string profiles = Path.Combine(directory, "profiles");
+        string root = Path.Combine(directory, "profiles");
+        string profiles = Path.Combine(root, "gpl951xx");
         Directory.CreateDirectory(profiles);
         File.WriteAllText(Path.Combine(profiles, "custom.json"), """
             {
@@ -51,7 +52,7 @@ internal static partial class InputConfigurationTests
             """);
         foreach (string profile in new[] { "monster-ball-mecha-nage", "sumikko-gacha", "sumikko-catch", "tamagotchi-smart", "pixel-stars-dreamhouse" })
         {
-            File.Copy(Path.Combine(AppContext.BaseDirectory, "profiles", profile + ".json"),
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "profiles", "gpl951xx", profile + ".json"),
                 Path.Combine(profiles, profile + ".json"));
         }
         string bindings = Path.Combine(directory, "bindings.json");
@@ -80,11 +81,11 @@ internal static partial class InputConfigurationTests
         }
         File.WriteAllBytes(game, image);
         string secondGame = CreateLcdSelection(directory, profiles, image);
-        string nandGame = CreateNandSelection(directory, profiles);
+        string nandGame = CreateNandSelection(directory, Directory.CreateDirectory(Path.Combine(root, "gpl162xx")).FullName);
 
         Assembly desktop = Assembly.Load("GeneralPlus.Desktop");
         Type optionsType = desktop.GetType("GeneralPlus.Desktop.DesktopOptions", true)!;
-        string[] arguments = ["--rom", game, "--controls", "custom", "--profiles", profiles, "--bindings", bindings, "--no-save"];
+        string[] arguments = ["--rom", game, "--controls", "custom", "--profiles", root, "--bindings", bindings, "--no-save"];
         object options = optionsType.GetMethod("Parse")!.Invoke(null, [arguments])!;
         using var window = (Form)Activator.CreateInstance(desktop.GetType("GeneralPlus.Desktop.EmulatorWindow", true)!, options)!;
         window.Show();

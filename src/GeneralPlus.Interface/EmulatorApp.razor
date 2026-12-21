@@ -415,7 +415,7 @@
             _profileSettingKey = settingKey;
             if (Client.Controls is { } controls && _interface is not null)
             {
-                _compatibleProfiles = _catalog.Profiles.Where(item => controls.Definition.CanSwitchTo(item.Definition)).ToArray();
+                _compatibleProfiles = _catalog.Profiles.Where(item => controls.CanSwitchTo(item)).ToArray();
                 await _interface.SetGameKeysAsync(KeyboardMap.GameKeys(controls));
             }
             _message = null;

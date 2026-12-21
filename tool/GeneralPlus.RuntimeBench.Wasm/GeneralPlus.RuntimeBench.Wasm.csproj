@@ -50,7 +50,7 @@
   </ItemGroup>
 
   <ItemGroup Label="Embedded resources">
-    <EmbeddedResource Include="$(GeneralPlusRoot)profiles/*/*.json" LogicalName="profile:%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(GeneralPlusRoot)profiles/*/*.json" LogicalName="profile:%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

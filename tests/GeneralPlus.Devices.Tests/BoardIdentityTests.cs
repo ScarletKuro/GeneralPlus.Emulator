@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
@@ -84,7 +85,7 @@ public sealed class BoardIdentityTests
     private static Gpl951xx Machine(DeviceProfile profile)
     {
         var machine = new Gpl951xx(new byte[8192], new byte[0x100000]);
-        new HandheldControls(profile).ConfigureHardware(machine);
+        new HandheldControls(profile, CartridgeFormat.Spi).ConfigureHardware(machine);
         machine.Bus.Memory[0] = 0xee40; // jump to itself
         machine.Cpu.SetProgramCounter(0);
         return machine;

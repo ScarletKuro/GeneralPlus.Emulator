@@ -4,7 +4,7 @@ namespace GeneralPlus.Devices.Profiles;
 
 /// <summary>
 /// Board wiring loaded from one <c>profiles/&lt;family&gt;/*.json</c> file: the
-/// chip family, which GPIO pins the buttons and accessories drive, the display
+/// GPIO pins the buttons and accessories drive, the display
 /// and flash hardware, and the idle levels of the input ports.
 /// </summary>
 /// <remarks>
@@ -14,11 +14,6 @@ namespace GeneralPlus.Devices.Profiles;
 /// </remarks>
 public sealed partial class DeviceProfile
 {
-    /// <summary>
-    /// The board's chip family, one of <see cref="SystemOnChip.Supported"/>;
-    /// <see cref="SystemOnChip.Gpl951xx"/> when the file names none.
-    /// </summary>
-    public string Soc { get; init; } = SystemOnChip.Gpl951xx;
     /// <summary>Serial storage on the NAND board.</summary>
     public EepromProfile? Eeprom { get; init; }
 
@@ -28,7 +23,7 @@ public sealed partial class DeviceProfile
     public string Id { get; init; } = "";
     /// <summary>Display name shown in the Controls menu.</summary>
     public string Name { get; init; } = "";
-    /// <summary>Whether automatic selection falls back to this profile when no ROM fingerprint matches; exactly one loaded profile must set it.</summary>
+    /// <summary>Whether this is the family default when no ROM fingerprint matches.</summary>
     public bool IsDefault { get; init; }
     /// <summary>Case-insensitive 40-digit hexadecimal SHA1 hashes of complete ROM images that select this profile automatically.</summary>
     public string[] RomSha1 { get; init; } = [];

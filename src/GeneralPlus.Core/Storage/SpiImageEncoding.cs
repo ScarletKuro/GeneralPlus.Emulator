@@ -15,25 +15,36 @@ public static class SpiImageEncoding
     // that turns the first words into the flash header decodes the image.
     private static readonly ushort[] Keys = [0xdd0d, 0xc8a9];
 
+    internal static ReadOnlySpan<byte> Signature => "GP-SPIF-HEADER--0123456789abcdef"u8;
+
     /// <summary>The image with scrambled SPI words decoded; images already in SoC order are returned as is.</summary>
     public static byte[] Normalize(byte[] image)
     {
-        ReadOnlySpan<byte> signature = "GP-SPIF-HEADER--0123456789abcdef"u8;
-        if (image.Length < signature.Length || image.AsSpan(0, signature.Length).SequenceEqual(signature))
+        return HeaderKey(image) is > 0 and ushort key ? Decode(image, key) : image;
+    }
+
+    // Zero denotes a plain header. Detection never copies or decodes the full image.
+    internal static ushort? HeaderKey(ReadOnlySpan<byte> image)
+    {
+        if (image.Length < Signature.Length)
         {
-            return image;
+            return null;
+        }
+        if (image.StartsWith(Signature))
+        {
+            return 0;
         }
         foreach (ushort key in Keys)
         {
-            if (DecodesHeader(image, signature, key))
+            if (DecodesHeader(image, Signature, key))
             {
-                return Decode(image, key);
+                return key;
             }
         }
-        return image;
+        return null;
     }
 
-    private static bool DecodesHeader(byte[] image, ReadOnlySpan<byte> signature, ushort key)
+    private static bool DecodesHeader(ReadOnlySpan<byte> image, ReadOnlySpan<byte> signature, ushort key)
     {
         for (int offset = 0; offset < signature.Length; offset += 2)
         {

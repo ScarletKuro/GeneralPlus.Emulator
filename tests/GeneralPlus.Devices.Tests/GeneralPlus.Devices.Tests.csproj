@@ -25,7 +25,7 @@
   </ItemGroup>
 
   <ItemGroup Label="Content files">
-    <Content Include="../../profiles/*/*.json" Link="profiles/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../profiles/*/*.json" Link="profiles/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup Label="Linked source files">

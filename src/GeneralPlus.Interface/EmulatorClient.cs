@@ -127,8 +127,7 @@ public sealed class EmulatorClient : IEmulatorEvents
     /// <summary>Opens a game; its controls come from <paramref name="catalog"/>, as the host resolves them.</summary>
     public async Task OpenAsync(byte[] rom, DeviceProfileCatalog catalog, string profile = "auto")
     {
-        HandheldControls? match = catalog.Identify(rom);
-        HandheldControls automatic = match ?? catalog.Fallback;
+        HandheldControls automatic = catalog.Identify(rom, out bool matched);
         HandheldControls controls = profile.Equals("auto", StringComparison.OrdinalIgnoreCase)
             ? automatic : catalog.Resolve(rom, profile);
         // Sensors stay off until the player turns them on: carrying or holding the
@@ -140,7 +139,7 @@ public sealed class EmulatorClient : IEmulatorEvents
         _catalog = catalog;
         ProfileSelection = profile.Equals("auto", StringComparison.OrdinalIgnoreCase) ? "auto" : controls.Id;
         AutomaticControls = automatic;
-        AutomaticProfileMatched = match is not null;
+        AutomaticProfileMatched = matched;
         Controls = controls;
         SelectedAccessory = 0;
         Cards = Controls.CardSlot is null ? new([], null, null)

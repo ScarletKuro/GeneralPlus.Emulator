@@ -113,7 +113,7 @@ public sealed class TouchControlsTests
               }
             }
             """;
-        var catalog = Devices.Profiles.DeviceProfileCatalog.Load([("board.json", definition)]);
+        var catalog = Devices.Profiles.DeviceProfileCatalog.Load([("gpl951xx/board.json", definition)]);
         HandheldControls controls = catalog.Resolve([], "auto");
         var view = context.Render<TouchControls>(parameters => parameters.Add(component => component.Controls, controls));
         var microphone = view.Find("button[aria-label='Microphone']");

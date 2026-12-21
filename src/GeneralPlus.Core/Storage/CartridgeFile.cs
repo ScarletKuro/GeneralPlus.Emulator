@@ -9,6 +9,16 @@ public sealed class CartridgeFile
     /// <summary>Supported raw NAND capacity including each page’s spare bytes.</summary>
     public const int RawNandSize = 131072 * SmallPageNand.PageSize;
 
+    /// <summary>Identify the boot header without consulting the profile catalog.</summary>
+    public static CartridgeFormat? DetectFormat(ReadOnlySpan<byte> image)
+    {
+        if (image.StartsWith(SmallPageNand.Signature))
+        {
+            return CartridgeFormat.Nand;
+        }
+        return SpiImageEncoding.HeaderKey(image) is not null ? CartridgeFormat.Spi : null;
+    }
+
     internal string SourcePath { get; }
     internal byte[] Image { get; }
 

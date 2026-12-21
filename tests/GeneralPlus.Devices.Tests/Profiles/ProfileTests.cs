@@ -13,7 +13,24 @@ public sealed class ProfileTests
     public void CustomProfilesWireButtonsAndResolveFingerprints()
     {
         using var directory = new PersistenceTestDirectory();
-        string path = Path.Combine(directory.Path, "custom.json");
+        string family = Directory.CreateDirectory(Path.Combine(directory.Path, "gpl951xx")).FullName;
+        try
+        {
+            CheckProfiles(directory.Path, family);
+        }
+        finally
+        {
+            foreach (string file in Directory.EnumerateFiles(family))
+            {
+                File.Delete(file);
+            }
+            Directory.Delete(family);
+        }
+    }
+
+    private static void CheckProfiles(string root, string family)
+    {
+        string path = Path.Combine(family, "custom.json");
         const string definition = """
             {
               "id": "custom-board",
@@ -26,7 +43,7 @@ public sealed class ProfileTests
             }
             """;
         File.WriteAllText(path, definition);
-        DeviceProfileCatalog catalog = DeviceProfileCatalog.LoadDirectory(directory.Path);
+        DeviceProfileCatalog catalog = DeviceProfileCatalog.LoadDirectory(root);
         HandheldControls controls = catalog.Resolve([], "custom-board");
         var machine = SyntheticMachine.Create(timerInterrupt: true);
         controls.Release(machine);
@@ -43,11 +60,11 @@ public sealed class ProfileTests
         string hash = Convert.ToHexString(SHA1.HashData(image));
         string second = definition.Replace("custom-board", "second-board")
             .Replace("\"isDefault\": true", $"\"romSha1\": [\"{hash}\"]");
-        File.WriteAllText(Path.Combine(directory.Path, "second.json"), second);
-        catalog = DeviceProfileCatalog.LoadDirectory(directory.Path);
+        File.WriteAllText(Path.Combine(family, "second.json"), second);
+        catalog = DeviceProfileCatalog.LoadDirectory(root);
         Assert.True(catalog.Resolve(image, "auto").Id == "second-board" && catalog.Resolve([], "auto").Id == "custom-board",
             "ROM identification and fallback selection are supplied by profile data.");
-        File.Delete(Path.Combine(directory.Path, "second.json"));
+        File.Delete(Path.Combine(family, "second.json"));
 
         foreach (string invalid in new[]
         {
@@ -65,9 +82,9 @@ public sealed class ProfileTests
         })
         {
             File.WriteAllText(path, invalid);
-            Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.LoadDirectory(directory.Path));
+            Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.LoadDirectory(root));
         }
-        string sliding = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "profiles", "sumikko-catch.json"))
+        string sliding = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "profiles", "gpl951xx", "sumikko-catch.json"))
             .Replace("\"id\": \"sumikko-catch\"", "\"id\": \"custom-board\", \"isDefault\": true");
         foreach (string invalid in new[]
         {
@@ -79,10 +96,10 @@ public sealed class ProfileTests
         })
         {
             File.WriteAllText(path, invalid);
-            Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.LoadDirectory(directory.Path));
+            Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.LoadDirectory(root));
         }
         File.WriteAllText(path, definition);
-        File.WriteAllText(Path.Combine(directory.Path, "duplicate.json"), definition);
-        Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.LoadDirectory(directory.Path));
+        File.WriteAllText(Path.Combine(family, "duplicate.json"), definition);
+        Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.LoadDirectory(root));
     }
 }

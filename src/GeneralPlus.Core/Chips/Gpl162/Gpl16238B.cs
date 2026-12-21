@@ -48,7 +48,7 @@ public sealed partial class Gpl16238B : CpuBus
 
         ReadOnlySpan<byte> header = _nand.Data(0);
         // Word-swapped GPnandnand signature on the 8-bit bus.
-        if (!header.StartsWith("PGandnandn"u8))
+        if (!header.StartsWith(SmallPageNand.Signature))
         {
             throw new InvalidDataException("Missing GPnandnand boot header.");
         }

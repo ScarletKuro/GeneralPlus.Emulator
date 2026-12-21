@@ -14,6 +14,7 @@ internal static class ProfileLoader
         string index = await http.GetStringAsync("profiles/index.txt");
         IEnumerable<Task<(string, string)>> downloads = index
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(name => name.Replace('\\', '/'))
             .Select(async name => (name, await http.GetStringAsync("profiles/" + name)));
         return await Task.WhenAll(downloads);
     }

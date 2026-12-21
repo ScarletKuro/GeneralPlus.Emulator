@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Storage;
 using System.Buffers.Binary;
 using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Devices.Profiles;
@@ -21,14 +22,36 @@ public sealed class NandSessionTests
 
     private const string Definition = """
         {
-          "soc":"gpl162xx","id":"nand","name":"NAND","isDefault":true,
+          "id":"nand","name":"NAND","isDefault":true,
           "portDefaults":{"A":0},
           "eeprom":{"clock":3,"data":4},
           "buttons":{"A":[{"port":"A","bit":12,"activeLow":true}]}
         }
         """;
 
-    private static HandheldControls Controls() => DeviceProfileCatalog.Load([("nand.json", Definition)]).Fallback;
+    private static HandheldControls Controls() => DeviceProfileCatalog.Load([("gpl162xx/nand.json", Definition)]).Fallback;
+
+    [Fact]
+    public void HeaderSelectsNandEvenWhenTheFingerprintMatchesAnSpiProfile()
+    {
+        byte[] image = Image();
+        string hash = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(image));
+        var catalog = DeviceProfileCatalog.Load([
+            ("gpl162xx/nand.json", Definition),
+            ("gpl951xx/spi.json", $$$"""
+            {"id":"spi","name":"SPI","isDefault":true,"romSha1":["{{{hash}}}"],
+             "buttons":{"A":[{"port":"A","bit":0,"activeLow":true}]}}
+            """)]);
+        HandheldControls automatic = catalog.Identify(image, out bool matched);
+        Assert.False(matched);
+        Assert.Equal("nand", automatic.Id);
+        Assert.IsType<Gpl16238B>(DeviceSession.Open(image, automatic, null).Machine);
+        Assert.Throws<InvalidDataException>(() => catalog.Resolve(image, "spi"));
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, catalog.Fallback, null));
+
+        image[^1] ^= 1;
+        Assert.IsType<Gpl16238B>(DeviceSession.Open(image, catalog.Resolve(image, "auto"), null).Machine);
+    }
 
     [Fact]
     public void HostFramePresentsTwoVerticalIntervalsAndReusesStorage()
@@ -110,7 +133,7 @@ public sealed class NandSessionTests
         var initial = new byte[1024];
         initial[0] = 17;
         File.WriteAllBytes(seed, initial);
-        var catalog = DeviceProfileCatalog.Load([("nand.json", Definition)]);
+        var catalog = DeviceProfileCatalog.Load([("gpl162xx/nand.json", Definition)]);
         DeviceSession Open(string path) => DeviceSession.OpenFile(catalog, "auto", rom, null, path);
         var session = Open(save);
         session.SaveSession(0);
@@ -129,10 +152,10 @@ public sealed class NandSessionTests
     {
         var profile = new DeviceProfile
         {
-            Id = "nand", Name = "NAND", Soc = SystemOnChip.Gpl162xx,
+            Id = "nand", Name = "NAND",
             Eeprom = new EepromProfile { Clock = clock, Data = data },
             Buttons = new() { ["A"] = [new InputSignal { Port = port, Bit = 0, ActiveLow = true }] }
         };
-        Assert.Throws<InvalidDataException>(profile.Validate);
+        Assert.Throws<InvalidDataException>(() => profile.Validate(CartridgeFormat.Nand));
     }
 }

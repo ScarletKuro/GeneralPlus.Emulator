@@ -50,7 +50,7 @@
   </ItemGroup>
 
   <ItemGroup Label="Device profiles">
-    <EmbeddedResource Include="../../profiles/*/*.json" LogicalName="profile:%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../profiles/*/*.json" LogicalName="profile:%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

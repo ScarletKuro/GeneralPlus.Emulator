@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Testing;
@@ -27,9 +28,9 @@ public sealed class LeverInputTests
                 Right = [new InputSignal { Port = "B", Bit = 3, ActiveLow = true }]
             }
         };
-        profile.Validate();
+        profile.Validate(CartridgeFormat.Spi);
         var machine = SyntheticMachine.Create(timerInterrupt: true);
-        var controls = new HandheldControls(profile);
+        var controls = new HandheldControls(profile, CartridgeFormat.Spi);
         controls.ConfigureHardware(machine);
         var inputs = new DeviceInputs(machine, controls);
         // Signed microphone data (C_MICADC_SignData): reads return the host sample.

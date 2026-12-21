@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Devices;
@@ -10,6 +11,12 @@ public sealed class HandheldControls
 {
     private static readonly string[] DirectionNames = ["left", "right", "up", "down"];
     private readonly string[] _buttonIds;
+
+    /// <summary>The boot media supported by this board's profile folder.</summary>
+    public CartridgeFormat Format { get; }
+
+    /// <summary>Live input changes must preserve the machine and its storage wiring.</summary>
+    public bool CanSwitchTo(HandheldControls other) => Format == other.Format && Definition.Eeprom == other.Definition.Eeprom;
 
     /// <summary>The validated profile describing the board's wiring.</summary>
     public DeviceProfile Definition { get; }
@@ -79,8 +86,10 @@ public sealed class HandheldControls
 
     /// <summary>Wraps a profile, ordering its buttons by ordinal ID to fix their numeric slots.</summary>
     /// <param name="definition">The profile describing the board's wiring.</param>
-    public HandheldControls(DeviceProfile definition)
+    /// <param name="format">Boot media for this board.</param>
+    public HandheldControls(DeviceProfile definition, CartridgeFormat format)
     {
+        Format = format;
         Definition = definition;
         _buttonIds = definition.Buttons.Keys.Order(StringComparer.Ordinal).ToArray();
         Kind = definition switch

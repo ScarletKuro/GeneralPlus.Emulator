@@ -337,7 +337,7 @@ public sealed class EmulatorAppTests : IDisposable
         Open(app, rom);
         app.WaitForAssertion(() => Assert.Single(app.FindAll(".profile-trigger")));
         app.Find(".profile-trigger").Click();
-        var profile = Profiles.Catalog().Profiles.First(item => item.Id != Profiles.Catalog().Fallback.Id && item.CardSlot is null);
+        var profile = Profiles.Alternate();
 
         app.Find($".profile-list input[value='{profile.Id}']").Change(true);
 
@@ -360,7 +360,7 @@ public sealed class EmulatorAppTests : IDisposable
         Open(app, [1, 2, 3, 4]);
         app.WaitForAssertion(() => Assert.Single(app.FindAll(".profile-trigger")));
         app.Find(".profile-trigger").Click();
-        var profile = Profiles.Catalog().Profiles.First(item => item.Id != Profiles.Catalog().Fallback.Id);
+        var profile = Profiles.Alternate();
         app.Find($".profile-list input[value='{profile.Id}']").Change(true);
 
         app.Find("#profile-dialog button[type=button]").Click();
@@ -376,7 +376,7 @@ public sealed class EmulatorAppTests : IDisposable
     {
         byte[] rom = [1, 2, 3, 4];
         string setting = "profile:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(rom));
-        var profile = Profiles.Catalog().Profiles.First(item => item.Id != Profiles.Catalog().Fallback.Id);
+        var profile = Profiles.Alternate();
         _script.Setup<string?>("loadSetting", setting).SetResult(profile.Id);
         IRenderedComponent<EmulatorApp> app = Started();
 

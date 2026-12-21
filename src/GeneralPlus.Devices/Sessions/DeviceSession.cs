@@ -65,7 +65,7 @@ public sealed class DeviceSession
     /// <summary>Live rewiring can only change controls for the same chip and storage bus.</summary>
     public void ValidateProfile(HandheldControls next)
     {
-        if (!Controls.Definition.CanSwitchTo(next.Definition))
+        if (!Controls.CanSwitchTo(next))
         {
             throw new InvalidOperationException("This profile is for different hardware. Open a matching cartridge instead.");
         }
@@ -80,28 +80,46 @@ public sealed class DeviceSession
             throw new FileNotFoundException("Initial save does not exist.", savePath);
         }
         var cartridge = new CartridgeFile(gamePath);
+        CartridgeFormat format = Detect(cartridge.Contents, bootPath);
         HandheldControls controls = catalog.Resolve(cartridge.Contents, profile);
-        return controls.Definition.Soc switch
-        {
-            SystemOnChip.Gpl951xx => new DeviceSession(controls, policy,
-                PersistentSession.LoadFile(cartridge, bootPath, savePath)),
-            SystemOnChip.Gpl162xx when bootPath is not null =>
-                throw new InvalidDataException("A NAND cartridge uses its own loader. Omit the reference boot ROM."),
-            SystemOnChip.Gpl162xx => new DeviceSession(controls, policy, NandSession.OpenFile(cartridge, savePath)),
-            _ => throw new NotSupportedException($"Unsupported chip family '{controls.Definition.Soc}'.")
-        };
+        RequireCompatible(controls, format);
+        return format == CartridgeFormat.Nand
+            ? new DeviceSession(controls, policy, NandSession.OpenFile(cartridge, savePath))
+            : new DeviceSession(controls, policy, PersistentSession.LoadFile(cartridge, bootPath, savePath));
     }
 
     /// <summary>Open a previously identified in-memory cartridge in independent boot mode.</summary>
     public static DeviceSession Open(byte[] game, HandheldControls controls, byte[]? save,
         CheckpointPolicy policy = CheckpointPolicy.ResumeIfCompatible)
     {
-        return controls.Definition.Soc switch
+        CartridgeFormat format = Detect(game, null);
+        RequireCompatible(controls, format);
+        return format == CartridgeFormat.Nand
+            ? new DeviceSession(controls, policy, new NandSession(game, save))
+            : new DeviceSession(controls, policy, PersistentSession.LoadIndependent(game, save));
+    }
+
+    private static CartridgeFormat Detect(ReadOnlySpan<byte> game, string? bootPath)
+    {
+        CartridgeFormat? format = CartridgeFile.DetectFormat(game);
+        if (bootPath is not null)
         {
-            SystemOnChip.Gpl951xx => new DeviceSession(controls, policy, PersistentSession.LoadIndependent(game, save)),
-            SystemOnChip.Gpl162xx => new DeviceSession(controls, policy, new NandSession(game, save)),
-            _ => throw new NotSupportedException($"Unsupported chip family '{controls.Definition.Soc}'.")
-        };
+            if (format == CartridgeFormat.Nand)
+            {
+                throw new InvalidDataException("A NAND cartridge uses its own loader. Omit the reference boot ROM.");
+            }
+            // The reference BIOS can boot SPI images without an independent boot header.
+            return CartridgeFormat.Spi;
+        }
+        return format ?? throw new NotSupportedException("Expected GP-SPIF-HEADER or a raw NAND boot header. Headerless SPI images require a reference BIOS.");
+    }
+
+    private static void RequireCompatible(HandheldControls controls, CartridgeFormat format)
+    {
+        if (controls.Format != format)
+        {
+            throw new InvalidDataException($"Profile '{controls.Id}' does not match the cartridge format.");
+        }
     }
 
     private DeviceSession(HandheldControls controls, CheckpointPolicy policy, NandSession nand)

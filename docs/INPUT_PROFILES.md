@@ -2,9 +2,9 @@
 
 Device profiles describe board wiring. Keyboard bindings connect PC keys to logical actions independently of that wiring. The emulator core receives GPIO and peripheral signals without knowing game names.
 
-The desktop application loads `profiles/*.json` and `bindings.json` beside its executable at startup. The repository keeps shipped profiles in one folder per chip family (`profiles/gpl951xx/`); building or publishing copies every family's profiles into that single `profiles` folder, together with the other configuration files. Edit the repository copies when developing, or the files beside the executable when using a published build. Restart to apply changes.
+The desktop application loads `profiles/<family>/*.json` and `bindings.json` beside its executable at startup. All builds preserve the family directories. Edit the repository copies when developing, or the files beside the executable when using a published build. Restart to apply changes.
 
-`profiles/gpl951xx/drafts/` contains incomplete or untested profiles listed in the [verification backlog](gpl951xx/PROFILE_BACKLOG.md). Drafts are neither loaded nor packaged, and a profile directory given to the applications is read without its subdirectories. To try one, copy the shipped profiles and the desired draft into a separate directory, then use `--profiles` below. Keep exactly one default profile in that directory.
+`profiles/gpl951xx/drafts/` contains incomplete or untested profiles listed in the [verification backlog](gpl951xx/PROFILE_BACKLOG.md). Drafts are neither loaded nor packaged. To try one, copy the desired draft alongside the other JSON files in the matching family directory under your custom profiles root.
 
 You can keep your own configuration elsewhere:
 
@@ -12,7 +12,7 @@ You can keep your own configuration elsewhere:
 dotnet run --project src/GeneralPlus.Desktop -c Release -- --profiles "D:\Emulator\profiles" --bindings "D:\Emulator\bindings.json" --controls custom-board
 ```
 
-`--controls` accepts a profile's `id`, or `auto`. The Controls menu lists every loaded profile. Automatic selection matches the complete ROM's SHA1 against `romSha1`; otherwise it selects the single profile marked `isDefault`. The shipped fallback is Chiikawa, preserving the previous behavior. Select another profile manually for an unrecognized image revision.
+`--controls` accepts a profile ID or `auto`. The loader identifies the cartridge from its boot header. Automatic selection then matches the original dump's SHA-1 against `romSha1` in that family. Unknown revisions use the family default. The Controls menu offers compatible profiles for the running machine.
 
 Opening a different ROM returns selection to Automatic, so a manual override for the previous device cannot carry its hardware into the new game. Changing the boot mode for the same ROM preserves its selection. Selecting a profile with different display, flash, motion hardware or board straps restarts firmware initialization while preserving flash and RTC state. Input-only changes apply immediately. A restored checkpoint with incompatible display dimensions/controller or motion hardware also starts firmware again instead of attaching an uninitialized screen to a running CPU.
 
@@ -43,7 +43,7 @@ Each button has an array of signals, so a physical button can drive both a GPIO 
 
 Profiles support one to four primary buttons. Button IDs are case-sensitive alphanumeric strings. Buttons appear in ordinal ID order, which also defines their numeric replay slots. Keep existing IDs and ordering to preserve old replay scripts. Labels are optional and default to the button ID; a label may also name a wired joystick direction (`up`, `down`, `left`, `right`), such as Previous on a rocker. Optional `symbols`, keyed by button ID, provide physical markings such as `◀`, `✕` or `○` while labels retain readable action names. Profile IDs are case-insensitive, contain letters, digits or hyphens, and cannot be `auto`.
 
-Exactly one loaded profile must set `isDefault` to true. IDs and ROM fingerprints must be unique. `romSha1` is optional and contains only 40-character hexadecimal hashes; profiles contain no ROM bytes. Unknown properties, duplicate JSON properties, invalid signals and conflicting pin assignments are rejected with configuration errors.
+Exactly one profile per installed family must set `isDefault` to true. IDs and ROM fingerprints must be unique. `romSha1` is optional and contains only 40-character hexadecimal hashes; profiles contain no ROM bytes. Unknown properties, duplicate JSON properties, invalid signals and conflicting pin assignments are rejected with configuration errors.
 
 ## Keyboard bindings
 
@@ -83,7 +83,7 @@ Accessory actions apply only when the selected profile supports them. Button cap
 
 ## Board configuration
 
-`soc` names the board's chip family. It defaults to `gpl951xx`. Use `gpl162xx` for the experimental GPL16238B board. Its `eeprom` object gives the port D bit numbers for `clock` and `data`. Input profiles can only switch within the same family and EEPROM wiring. A shipped profile lives in the folder named after its family, and the device tests check that the two agree. File names must be unique across families, since builds copy every family into one folder.
+Place SPI boards in `gpl951xx/` and raw NAND boards in `gpl162xx/` under the profiles root. The folder supplies the family. For GPL16238B the `eeprom` object gives port D bit numbers for `clock` and `data`. Live profile changes must preserve the EEPROM wiring.
 
 Profiles can also declare `display` (`externalLcd`, `lcdBusWidth`, for an external LCD its panel `width` and `height`, and `rotation`, the degrees 0, 90, 180 or 270 the board turns a panel mounted on its side clockwise), `flash` (`manufacturerId`, `memoryType`), `portDefaults` (GPIO port names mapped to 16-bit idle values), and `directions` (left/right/up/down signal arrays: all four for a joystick, or one axis, up and down or left and right, for a rocker, which the touch interface and desktop show as its two labelled ends). The internal display takes its size from the TFT controller the game programs, starting at 128×128 until it does; omitted settings keep the default flash identity and high idle inputs. Flash density follows the ROM size.
 

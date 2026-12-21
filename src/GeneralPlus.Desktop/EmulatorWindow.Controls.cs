@@ -189,7 +189,7 @@ internal sealed partial class EmulatorWindow
             foreach (HandheldControls profile in _profiles.Profiles)
             {
                 ToolStripMenuItem item = _controlsItems[profile.Id];
-                item.Available = _session is null || _controls.Definition.CanSwitchTo(profile.Definition);
+                item.Available = _session is null || _controls.CanSwitchTo(profile);
                 item.Checked = profile.Id.Equals(_options.Controls, StringComparison.OrdinalIgnoreCase);
             }
             for (int index = 0; index < _gameButtons.Count; index++)

@@ -24,11 +24,11 @@ public sealed class DeviceSessionTests
     {
         string fingerprint = Convert.ToHexString(SHA1.HashData(image));
         return DeviceProfileCatalog.Load([
-            ("basic.json", """
+            ("gpl951xx/basic.json", """
             {"id":"basic","name":"Basic","isDefault":true,
              "buttons":{"A":[{"port":"A","bit":0,"activeLow":true}]}}
             """),
-            ("wide.json", $$$"""
+            ("gpl951xx/wide.json", $$$"""
             {"id":"wide","name":"Wide","romSha1":["{{{fingerprint}}}"],
              "buttons":{"A":[{"port":"A","bit":1,"activeLow":true}]},
              "display":{"externalLcd":true,"width":160,"height":128}}
@@ -109,9 +109,9 @@ public sealed class DeviceSessionTests
     }
 
     [Fact]
-    public void UnsupportedChipIsRejectedBeforeAttemptingBoot()
+    public void UnknownHeaderCannotBeBootedByProvidingAProfile()
     {
-        var controls = new HandheldControls(new DeviceProfile { Soc = "unknown" });
+        var controls = Profiles(Cartridge()).Fallback;
         Assert.Throws<NotSupportedException>(() => DeviceSession.Open([], controls, null));
     }
 }

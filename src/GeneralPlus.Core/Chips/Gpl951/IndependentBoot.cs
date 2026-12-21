@@ -16,7 +16,7 @@ internal static class IndependentBoot
     public static void Start(Gpl951xx machine)
     {
         ReadOnlySpan<byte> flash = machine.Bus.Flash.Data.Span;
-        ReadOnlySpan<byte> signature = "GP-SPIF-HEADER--0123456789abcdef"u8;
+        ReadOnlySpan<byte> signature = Storage.SpiImageEncoding.Signature;
         if (!SpiFlash.IsSupportedCapacity(flash.Length))
         {
             throw new InvalidDataException("Independent BIOS requires an SPI flash game image of a supported size.");

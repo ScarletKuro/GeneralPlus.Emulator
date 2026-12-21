@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Storage;
+
 namespace GeneralPlus.Devices.Profiles;
 
 public sealed partial class DeviceProfile
@@ -9,14 +11,9 @@ public sealed partial class DeviceProfile
     /// than one input.
     /// </summary>
     /// <exception cref="InvalidDataException">The profile is invalid.</exception>
-    public void Validate()
+    public void Validate(CartridgeFormat format)
     {
-        if (!SystemOnChip.Supported.Contains(Soc, StringComparer.Ordinal))
-        {
-            throw new InvalidDataException(
-                $"Unsupported chip family '{Soc}'. Supported: {string.Join(", ", SystemOnChip.Supported)}.");
-        }
-        if (Soc == SystemOnChip.Gpl162xx)
+        if (format == CartridgeFormat.Nand)
         {
             if (Eeprom is not { Clock: >= 0 and < 16, Data: >= 0 and < 16 } || Eeprom.Clock == Eeprom.Data
                 || CardSlot is not null || Link is not null || Finger is not null || Motion is not null
@@ -64,7 +61,7 @@ public sealed partial class DeviceProfile
                 throw new InvalidDataException("Display synchronization requires a GPIO pin.");
             }
         }
-        char lastPort = Soc == SystemOnChip.Gpl162xx ? 'D' : 'F';
+        char lastPort = format == CartridgeFormat.Nand ? 'D' : 'F';
         if (PortDefaults is null || PortDefaults.Keys.Any(port => port.Length != 1 || port[0] < 'A' || port[0] > lastPort))
         {
             throw new InvalidDataException($"Port defaults must use uppercase GPIO ports A through {lastPort}.");
@@ -286,7 +283,7 @@ public sealed partial class DeviceProfile
         }
         foreach (InputSignal signal in allSignals)
         {
-            if (Soc == SystemOnChip.Gpl162xx && (signal.Type != "gpio" || signal.Port![0] > 'C'))
+            if (format == CartridgeFormat.Nand && (signal.Type != "gpio" || signal.Port![0] > 'C'))
             {
                 throw new InvalidDataException("NAND board controls use GPIO ports A through C.");
             }

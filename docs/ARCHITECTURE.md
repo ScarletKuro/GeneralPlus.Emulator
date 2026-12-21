@@ -59,7 +59,7 @@ code never names a game.
 
 The model has three layers: the µ'nSP 2.0 CPU (`Core/Cpu`, the only
 instruction-set level implemented), a chip family built around it and the boards
-that use the chip. Shipped profiles name their chip family in `soc`.
+that use the chip. The profile folder identifies the family the wiring fits.
 Desktop, browser and Android call `IMachine.RunFrame` at 30 Hz. Each chip owns its
 execution loop, memory accesses and interrupt scheduling. The GPL951xx hands its CPU an
 `UnspMemoryLayout`: where RAM, the boot ROM, the flash window and the reset
@@ -93,8 +93,11 @@ In `GeneralPlus.Devices`, `Profiles/` holds the complete board schema. `Inputs/`
 `DeviceSession` in `GeneralPlus.Devices/Sessions/` opens the machine for a board.
 The catalog identifies the original dump before decoding. File-backed sessions
 use one `CartridgeFile` for identification and boot. In-memory hosts can resolve
-the controls before retiring a running session. The board's `soc` selects the
-loader. GPL16238B uses `NandSession` with read-only NAND and a separate EEPROM.
+the controls before retiring a running session. The boot header selects the loader.
+Plain and scrambled SPI headers select GPL951xx. The word-swapped small-page
+NAND signature selects GPL16238B. The reference BIOS can also accept headerless
+SPI images. SHA-1 matches board wiring within the detected family.
+GPL16238B uses `NandSession` with read-only NAND and a separate EEPROM.
 GPL951xx uses `PersistentSession` for saved flash and RTC state. The session checks the
 restored hardware identity before configuring the selected wiring. Interactive
 hosts can restart firmware on a mismatch. Diagnostics reject incompatible

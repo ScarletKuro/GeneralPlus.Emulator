@@ -32,7 +32,7 @@ public sealed class EmulatorClientTests
     public async Task AnExplicitProfileOpensAnUnknownRomAndCanReturnToAutomatic()
     {
         var catalog = Profiles.Catalog();
-        var explicitProfile = catalog.Profiles.First(profile => profile.Id != catalog.Fallback.Id && profile.CardSlot is null);
+        var explicitProfile = catalog.Profiles.First(profile => profile != catalog.Fallback && catalog.Fallback.CanSwitchTo(profile) && profile.CardSlot is null);
         var client = new EmulatorClient(_host);
         await client.OpenAsync([1, 2, 3], catalog, explicitProfile.Id);
 
@@ -215,7 +215,7 @@ public sealed class EmulatorClientTests
               }
             }
             """;
-        var catalog = DeviceProfileCatalog.Load([("board.json", definition)]);
+        var catalog = DeviceProfileCatalog.Load([("gpl951xx/board.json", definition)]);
         var client = new EmulatorClient(_host);
         await client.OpenAsync([1, 2, 3], catalog);
         Assert.NotNull(client.Controls);
@@ -235,7 +235,7 @@ public sealed class EmulatorClientTests
     [Fact]
     public async Task ScreenContactIsValidatedAndReleasedBeforeOpeningAnotherGame()
     {
-        var catalog = DeviceProfileCatalog.Load([("screen.json", """
+        var catalog = DeviceProfileCatalog.Load([("gpl951xx/screen.json", """
             {"id":"screen-board","name":"Screen board","isDefault":true,
              "buttons":{"B":[{"port":"B","bit":2,"activeLow":true}]},
              "touchScreen":{"channels":[8,9,11,10]}}
@@ -255,7 +255,7 @@ public sealed class EmulatorClientTests
     [Fact]
     public async Task MovementSensorsStartOnlyWhenTurnedOnAndManualHoldSurvivesSensorToggling()
     {
-        var catalog = DeviceProfileCatalog.Load([("movement.json", """
+        var catalog = DeviceProfileCatalog.Load([("gpl951xx/movement.json", """
             {"id":"movement-board","name":"Movement board","isDefault":true,
              "buttons":{"B":[{"port":"B","bit":2,"activeLow":true}]},
              "motionContact":{"signals":[{"port":"A","bit":0,"activeLow":true}]}}
@@ -285,7 +285,7 @@ public sealed class EmulatorClientTests
     [Fact]
     public async Task CardStateRefreshesOnOpenImportAndCardOperationsAndClearsOnGameChange()
     {
-        var catalog = DeviceProfileCatalog.Load([("card.json", """
+        var catalog = DeviceProfileCatalog.Load([("gpl951xx/card.json", """
             {"id":"card-board","name":"Card board","isDefault":true,
              "buttons":{"B":[{"port":"B","bit":2,"activeLow":true}]},
              "cardSlot":{"chipSelect":{"port":"C","bit":12,"activeLow":true},"signatures":[{"offset":16,"text":"CARD"}]}}

@@ -23,11 +23,11 @@ public sealed class AndroidSessionProfileTests
             BinaryPrimitives.WriteUInt32LittleEndian(rom.AsSpan(0x7c), 0x9040);
             BinaryPrimitives.WriteUInt16LittleEndian(rom.AsSpan(0x80), 0xee41);
             DeviceProfileCatalog catalog = DeviceProfileCatalog.Load([
-                ("default.json", """
+                ("gpl951xx/default.json", """
                 {"id":"square","name":"Square board","isDefault":true,
                  "buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
                 """),
-                ("wide.json", """
+                ("gpl951xx/wide.json", """
                 {"id":"wide","name":"Wide board",
                  "buttons":{"A":[{"port":"B","bit":1,"activeLow":true}]},
                  "display":{"width":160,"height":128,"externalLcd":true}}

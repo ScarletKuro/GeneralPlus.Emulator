@@ -8,9 +8,6 @@ namespace GeneralPlus.Devices.Profiles;
 
 public sealed partial class DeviceProfile
 {
-    /// <summary>Whether the running chip can be rewired without replacing its storage.</summary>
-    public bool CanSwitchTo(DeviceProfile other) => Soc == other.Soc && Eeprom == other.Eeprom;
-
     /// <summary>
     /// Whether <paramref name="other"/> describes the same display, flash chip,
     /// motion sensor and port defaults, so switching to it needs no firmware
@@ -20,7 +17,7 @@ public sealed partial class DeviceProfile
     /// <returns><see langword="true"/> when only input wiring differs.</returns>
     public bool HasSameHardware(DeviceProfile other)
     {
-        return CanSwitchTo(other) && HardwareIdentity == other.HardwareIdentity;
+        return Eeprom == other.Eeprom && HardwareIdentity == other.HardwareIdentity;
     }
 
     /// <summary>

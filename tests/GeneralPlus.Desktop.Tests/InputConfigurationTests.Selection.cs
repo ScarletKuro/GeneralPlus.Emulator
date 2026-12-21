@@ -43,7 +43,7 @@ internal static partial class InputConfigurationTests
         string hash = Convert.ToHexString(SHA1.HashData(stream));
         File.WriteAllText(Path.Combine(profiles, "nand.json"), $$"""
             {
-              "id": "nand", "name": "NAND board", "soc": "gpl162xx", "romSha1": ["{{hash}}"],
+              "id": "nand", "name": "NAND board", "isDefault": true, "romSha1": ["{{hash}}"],
               "eeprom": { "clock": 3, "data": 4 },
               "buttons": { "A": [{ "port": "A", "bit": 12, "activeLow": true }] }
             }
