@@ -15,4 +15,10 @@ public sealed partial class ImaAdpcm
         LoopStep = archive.I32(LoopStep);
         Saved = archive.Boolean(Saved);
     }
+
+    /// <summary>Whether the restored step indices lie within the step table.</summary>
+    internal bool ValidState()
+    {
+        return Step is >= 0 and <= 88 && LoopStep is >= 0 and <= 88;
+    }
 }

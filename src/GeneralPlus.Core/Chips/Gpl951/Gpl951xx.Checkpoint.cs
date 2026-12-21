@@ -166,7 +166,8 @@ public sealed partial class Gpl951xx
             if (!input.Finished || _nextFrame <= Cycles || _nextFrame - Cycles > FrameCycles
                 || _nextSample <= Cycles || _nextSample - Cycles > 1000
                 || Rtc.CycleRemainder >= TimebaseHz || !Bus.ValidSessionBanks()
-                || !ValidClockState() || (Waiting && Sleeping)
+                || !ValidClockState() || Sound is SpgSoundProcessor { } sound && !sound.ValidState()
+                || (Waiting && Sleeping)
                 || (Cpu.State.PipelineHazards | Cpu.State.PipelineOlderHazards) > PipelineHazards.All)
             {
                 throw new InvalidDataException("Invalid session hardware state.");

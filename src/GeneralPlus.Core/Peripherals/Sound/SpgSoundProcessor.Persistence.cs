@@ -7,6 +7,9 @@ namespace GeneralPlus.Core.Peripherals.Sound;
 
 public sealed partial class SpgSoundProcessor
 {
+    // A channel's rate is its 19-bit phase increment times this over 2^19.
+    private const double MaximumChannelRate = 281250;
+
     internal void Archive(SessionArchive archive)
     {
         OutputPhase = archive.Real(OutputPhase);
@@ -40,6 +43,26 @@ public sealed partial class SpgSoundProcessor
             state.Previous0 = archive.I16(state.Previous0);
             state.Previous1 = archive.I16(state.Previous1);
         }
+    }
+
+    /// <summary>
+    /// Whether restored timing is within what the registers can produce. Playback
+    /// catches up with its timers and phases in loops, which values outside these
+    /// bounds would keep running practically forever.
+    /// </summary>
+    internal bool ValidState()
+    {
+        return OutputPhase is >= 0 and < 1
+            && m_channel_rate.All(rate => rate is >= 0 and < MaximumChannelRate)
+            && m_channel_rate_accum.All(phase => phase is >= 0 and < 70312.5)
+            && ValidTimer(_beat)
+            && _channelTimers.All(ValidTimer)
+            && m_adpcm.All(decoder => decoder.ValidState());
+    }
+
+    private static bool ValidTimer(AudioTimer timer)
+    {
+        return timer.Remaining > 0 && timer.Period > 1 / MaximumChannelRate;
     }
 
     private static void ArchiveTimer(SessionArchive archive, AudioTimer timer)
