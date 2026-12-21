@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using GeneralPlus.Core.Cpu.Compilation;
 
 namespace GeneralPlus.Core.Cpu;

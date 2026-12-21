@@ -16,17 +16,17 @@ public sealed partial class Gpl951xx
 
     // A card a restored checkpoint had inserted, waiting for its contents:
     // its identity, size and the command it was in.
-    private string _pendingCardHash = "";
-    private string _pendingCardName = "";
     private int _pendingCardSize;
     private SpiFlash? _pendingCardBus;
 
     /// <summary>The removable serial flash, or null when the slot is empty.</summary>
     public SpiFlash? RemovableFlash { get; private set; }
+
     /// <summary>Original image SHA-256, independent of subsequent card writes.</summary>
-    public string RemovableFlashHash { get; private set; } = "";
+    public string RemovableFlashHash { get; private set; } = string.Empty;
+
     /// <summary>Player-facing filename of the inserted image.</summary>
-    public string RemovableFlashName { get; private set; } = "";
+    public string RemovableFlashName { get; private set; } = string.Empty;
 
     /// <summary>
     /// The original image hash of a card a restored checkpoint had inserted,
@@ -35,9 +35,10 @@ public sealed partial class Gpl951xx
     /// them again (<see cref="InsertRemovableFlash"/> with this hash continues
     /// the interrupted transfer) or ejects the card.
     /// </summary>
-    public string PendingRemovableFlashHash => _pendingCardHash;
+    public string PendingRemovableFlashHash { get; private set; } = string.Empty;
+
     /// <summary>Player-facing filename of the card a restored checkpoint had inserted, or empty.</summary>
-    public string PendingRemovableFlashName => _pendingCardName;
+    public string PendingRemovableFlashName { get; private set; } = string.Empty;
 
     /// <summary>Connect the external SPI chip-select pin, or disconnect the slot with -1.</summary>
     public void ConfigureRemovableFlash(int port = -1, int bit = 0, bool activeLow = true)
@@ -76,7 +77,7 @@ public sealed partial class Gpl951xx
             throw new InvalidDataException("Card images must be between 128 KiB and 4 MiB.");
         }
         var flash = new SpiFlash(image, removable: true) { MemoryType = 0x23 };
-        if (_pendingCardBus is { } bus && string.Equals(hash, _pendingCardHash, StringComparison.OrdinalIgnoreCase)
+        if (_pendingCardBus is { } bus && string.Equals(hash, PendingRemovableFlashHash, StringComparison.OrdinalIgnoreCase)
             && image.Length == _pendingCardSize)
         {
             flash.CopyCommandState(bus);
@@ -95,8 +96,8 @@ public sealed partial class Gpl951xx
     public void EjectRemovableFlash()
     {
         RemovableFlash = null;
-        RemovableFlashHash = "";
-        RemovableFlashName = "";
+        RemovableFlashHash = string.Empty;
+        RemovableFlashName = string.Empty;
         ClearPendingCard();
         _spi0Receive.Clear();
         _spi0Command = false;
@@ -106,8 +107,8 @@ public sealed partial class Gpl951xx
 
     private void ClearPendingCard()
     {
-        _pendingCardHash = "";
-        _pendingCardName = "";
+        PendingRemovableFlashHash = string.Empty;
+        PendingRemovableFlashName = string.Empty;
         _pendingCardSize = 0;
         _pendingCardBus = null;
     }
@@ -174,8 +175,8 @@ public sealed partial class Gpl951xx
         {
             throw new InvalidDataException("Invalid removable flash state.");
         }
-        string currentHash = RemovableFlash is null ? _pendingCardHash : RemovableFlashHash;
-        string currentName = RemovableFlash is null ? _pendingCardName : RemovableFlashName;
+        string currentHash = RemovableFlash is null ? PendingRemovableFlashHash : RemovableFlashHash;
+        string currentName = RemovableFlash is null ? PendingRemovableFlashName : RemovableFlashName;
         byte[] hash = archive.Reading ? new byte[32] : Convert.FromHexString(currentHash);
         archive.Values(hash);
         int nameLength = archive.I32(Encoding.UTF8.GetByteCount(currentName));
@@ -204,8 +205,8 @@ public sealed partial class Gpl951xx
             {
                 _spi0Receive.Enqueue(value);
             }
-            _pendingCardHash = Convert.ToHexString(hash);
-            _pendingCardName = Encoding.UTF8.GetString(name);
+            PendingRemovableFlashHash = Convert.ToHexString(hash);
+            PendingRemovableFlashName = Encoding.UTF8.GetString(name);
             _pendingCardSize = size;
             _pendingCardBus = bus;
         }

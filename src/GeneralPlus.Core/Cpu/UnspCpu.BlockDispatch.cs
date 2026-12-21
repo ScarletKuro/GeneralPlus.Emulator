@@ -100,11 +100,11 @@ public sealed partial class UnspCpu
         {
             cycles += _interruptReturnCycles;
             PendingCycles += _interruptReturnCycles;
-            _deferInterruptSample = true;
+            DefersInterruptSample = true;
         }
         else
         {
-            _deferInterruptSample = false;
+            DefersInterruptSample = false;
         }
     }
 

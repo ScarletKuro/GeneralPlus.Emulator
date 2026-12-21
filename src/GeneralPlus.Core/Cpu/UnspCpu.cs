@@ -37,16 +37,13 @@ public sealed partial class UnspCpu
     internal const int ZeroShift = 8;
     internal const int SignShift = 7;
     internal const int CarryShift = 6;
+    private CpuState _state;
     private CpuBus _bus;
     /// <summary>Base word address of the interrupt vector table: the FIQ vector is at +6 and IRQn's at +8+n.</summary>
     public ushort VectorBase { get; set; } = 0xfff0;
 
     /// <summary>Invoked with the input line number (<see cref="FiqLine"/> or <see cref="Irq0Line"/> + n) when the CPU enters that interrupt.</summary>
-    public Action<int>? InterruptAcknowledged
-    {
-        get;
-        set;
-    }
+    public Action<int>? InterruptAcknowledged { get; set; }
 
     /// <summary>Complete CPU state, including flags, interrupt contexts, banked registers and DIVQ progress.</summary>
     /// <remarks>
@@ -57,26 +54,14 @@ public sealed partial class UnspCpu
     /// </remarks>
     public ref CpuState State => ref _state;
 
-    private CpuState _state;
+    /// <summary>The program counter held in the PC register and the SR code-segment bits.</summary>
+    private uint RegisterProgramCounter => ((RegisterAt(SrIndex) & 63) << 16) | RegisterAt(PcIndex);
 
-    /// <summary>A register of the register file, without a bounds check.</summary>
-    /// <remarks>
-    /// Indexes are the register index constants and 3- or 4-bit opcode fields, all below the
-    /// 16 entries. The desktop JIT drops most array bounds checks by itself;
-    /// the browser's AOT compiler keeps one at every register access.
-    /// </remarks>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private ref uint RegisterAt(int index)
-    {
-        return ref Unsafe.Add(ref Unsafe.As<CpuRegisters, uint>(ref _state.Registers), index);
-    }
+    /// <summary>Whether instructions are running; bus accesses made now belong to an instruction.</summary>
+    internal bool ExecutingInstruction { get; private set; }
 
-    /// <inheritdoc cref="RegisterAt(int)"/>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private ref uint RegisterAt(uint index)
-    {
-        return ref Unsafe.Add(ref Unsafe.As<CpuRegisters, uint>(ref _state.Registers), (nint)index);
-    }
+    /// <summary>Whether interrupt sampling is deferred after a return from interrupt.</summary>
+    internal bool DefersInterruptSample { get; private set; }
 
     /// <summary>Creates a CPU with zeroed state; call <see cref="Reset"/> to load the reset vector.</summary>
     /// <param name="bus">Memory for accesses the CPU does not map directly.</param>
@@ -105,14 +90,24 @@ public sealed partial class UnspCpu
         }
     }
 
-    /// <summary>The program counter held in the PC register and the SR code-segment bits.</summary>
-    private uint RegisterProgramCounter => ((RegisterAt(SrIndex) & 63) << 16) | RegisterAt(PcIndex);
+    /// <summary>A register of the register file, without a bounds check.</summary>
+    /// <remarks>
+    /// Indexes are the register index constants and 3- or 4-bit opcode fields, all below the
+    /// 16 entries. The desktop JIT drops most array bounds checks by itself;
+    /// the browser's AOT compiler keeps one at every register access.
+    /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private ref uint RegisterAt(int index)
+    {
+        return ref Unsafe.Add(ref Unsafe.As<CpuRegisters, uint>(ref _state.Registers), index);
+    }
 
-    /// <summary>Whether instructions are running; bus accesses made now belong to an instruction.</summary>
-    internal bool ExecutingInstruction => _executingInstructions;
-
-    /// <summary>Whether interrupt sampling is deferred after a return from interrupt.</summary>
-    internal bool DefersInterruptSample => _deferInterruptSample;
+    /// <inheritdoc cref="RegisterAt(int)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private ref uint RegisterAt(uint index)
+    {
+        return ref Unsafe.Add(ref Unsafe.As<CpuRegisters, uint>(ref _state.Registers), (nint)index);
+    }
 
     private void SetRegisterProgramCounter(uint value)
     {
@@ -201,7 +196,7 @@ public sealed partial class UnspCpu
     /// </summary>
     public void Reset()
     {
-        _executingInstructions = false;
+        ExecutingInstruction = false;
         _interruptTimingActive = false;
         _state = new()
         {
@@ -310,7 +305,7 @@ public sealed partial class UnspCpu
 
     private void TriggerFiq()
     {
-        if ((State.EnableFiq == 0) || State.Fiq != 0)
+        if (State.EnableFiq == 0 || State.Fiq != 0)
         {
             return;
         }

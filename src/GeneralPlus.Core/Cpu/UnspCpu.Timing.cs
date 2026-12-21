@@ -20,11 +20,9 @@ public sealed partial class UnspCpu
 
     private InstructionTiming _instructionTiming;
     private uint _instructionAccess;
-    private bool _executingInstructions;
     private bool _interruptTimingActive;
     private int _memoryWaits;
     private int _interruptCycles;
-    private bool _deferInterruptSample;
 
     /// <summary>The executed instruction took a backward branch.</summary>
     internal bool BackwardBranchTaken => (_instructionAccess & AccessBackwardBranch) != 0;
@@ -41,7 +39,7 @@ public sealed partial class UnspCpu
         }
         _interruptCycles = 0;
         _interruptTimingActive = true;
-        if (ignoreReturnDelay || !_deferInterruptSample)
+        if (ignoreReturnDelay || !DefersInterruptSample)
         {
             // Interrupt entry pushes PC and SR and loads the vector.
             WriteProgramCounterRegisters();
@@ -111,7 +109,7 @@ public sealed partial class UnspCpu
     private void ChargeMemoryWait(uint address, CpuMemoryAccess access)
     {
         Func<uint, CpuMemoryAccess, int>? memoryWaitCycles = MemoryWaitCycles;
-        if (memoryWaitCycles is null || (!_executingInstructions && !_interruptTimingActive))
+        if (memoryWaitCycles is null || (!ExecutingInstruction && !_interruptTimingActive))
         {
             return;
         }

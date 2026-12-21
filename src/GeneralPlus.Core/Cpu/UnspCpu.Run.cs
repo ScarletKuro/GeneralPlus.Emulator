@@ -82,7 +82,7 @@ public sealed partial class UnspCpu
         StopRequested = false;
         // Bus accesses during the run belong to its instructions. An exception
         // leaves this set; Reset clears it.
-        _executingInstructions = true;
+        ExecutingInstruction = true;
         uint pc = _pc;
         // Blocks skip per-instruction checks, so they never run when a caller
         // limits the instruction count (single stepping).
@@ -165,7 +165,7 @@ public sealed partial class UnspCpu
             }
         }
         _pc = pc;
-        _executingInstructions = false;
+        ExecutingInstruction = false;
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -240,7 +240,7 @@ public sealed partial class UnspCpu
             pc = InstructionHandlers[op](this, op, (pc + 1) & ProgramCounterMask);
         }
         int cycles = FinishInstructionTiming(bankBefore, pc);
-        _deferInterruptSample = op == 0x9a98;
+        DefersInterruptSample = op == 0x9a98;
         return cycles;
     }
 
