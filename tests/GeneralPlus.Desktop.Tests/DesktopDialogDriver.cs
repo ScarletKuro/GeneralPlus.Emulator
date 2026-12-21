@@ -11,6 +11,8 @@ internal static partial class DesktopDialogDriver
         return Task.Run(() =>
         {
             IntPtr dialog = WaitForDialog(title);
+            // The shell can clear the file name when its initial folder loads.
+            Thread.Sleep(300);
             if (path is not null)
             {
                 IntPtr edit = IntPtr.Zero;
@@ -46,7 +48,9 @@ internal static partial class DesktopDialogDriver
         return Task.Run(() =>
         {
             IntPtr dialog = WaitForDialog(title);
-            PostMessage(GetDlgItem(dialog, 1), 0xf5, IntPtr.Zero, IntPtr.Zero);
+            // Windows can assign IDCANCEL to the sole button in an OK-only box.
+            IntPtr ok = GetDlgItem(dialog, 1);
+            PostMessage(ok != IntPtr.Zero ? ok : GetDlgItem(dialog, 2), 0xf5, IntPtr.Zero, IntPtr.Zero);
         });
     }
 
@@ -63,7 +67,8 @@ internal static partial class DesktopDialogDriver
                 {
                     var name = new StringBuilder(512);
                     GetWindowText(window, name, name.Capacity);
-                    if (name.ToString() == title)
+                    // The title is set before the dialog has created its buttons.
+                    if (name.ToString() == title && IsWindowVisible(window))
                     {
                         found = window;
                     }

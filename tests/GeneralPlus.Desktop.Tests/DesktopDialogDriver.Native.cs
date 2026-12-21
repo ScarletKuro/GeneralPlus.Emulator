@@ -24,6 +24,9 @@ internal static partial class DesktopDialogDriver
     private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
 
     [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(IntPtr window);
+
+    [DllImport("user32.dll")]
     private static extern int GetDlgCtrlID(IntPtr window);
 
     [DllImport("user32.dll")]

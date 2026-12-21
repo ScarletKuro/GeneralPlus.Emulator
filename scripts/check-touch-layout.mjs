@@ -144,7 +144,8 @@ try {
     await send('DOM.setFileInputFiles', { nodeId, files: [rom] });
     // Without controls every bounds check would pass: a ROM that never loads fails.
     let loaded = false;
-    for (let attempt = 0; attempt < 60 && !loaded; attempt++) {
+    // The development server runs ROM identification without WebAssembly AOT.
+    for (let attempt = 0; attempt < 180 && !loaded; attempt++) {
         await sleep(1000);
         loaded = await evaluate('!!document.querySelector(".touch-controls button")');
     }
