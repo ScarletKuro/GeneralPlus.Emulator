@@ -26,6 +26,7 @@ public sealed partial class VideoRenderer
     /// <param name="palette">Palette RAM of RGB555 colors.</param>
     /// <param name="rowScroll">Per-line horizontal scroll table used when the page enables row scroll.</param>
     /// <param name="high">Optional high words for this page’s tile and attribute map pointers.</param>
+    /// <param name="attributeHigh">High attribute register; bit 0 selects the page sizes of 2048 pixels and wider.</param>
     public void DrawPage(
         bool readFromChipSelect,
         ClipRectangle clip,
@@ -37,7 +38,8 @@ public sealed partial class VideoRenderer
         ReadOnlySpan<ushort> map,
         ReadOnlySpan<ushort> palette,
         ReadOnlySpan<ushort> rowScroll,
-        ReadOnlySpan<ushort> high = default)
+        ReadOnlySpan<ushort> high = default,
+        ushort attributeHigh = 0)
     {
         uint attributes = map[0];
         uint control = map[1];
@@ -59,7 +61,8 @@ public sealed partial class VideoRenderer
         ReadOnlySpan<ushort> pagePalette = palette[TextPalette(graphicsHigh)..];
         if ((control & 1) != 0)
         {
-            DrawBitmapLine(readFromChipSelect, clip, scanline, graphics, scroll, map, pagePalette, rowScroll, tileMap, extraMap);
+            DrawBitmapLine(readFromChipSelect, clip, scanline, graphics, scroll, map, pagePalette, rowScroll, tileMap, extraMap,
+                attributeHigh);
             return;
         }
 
@@ -73,17 +76,15 @@ public sealed partial class VideoRenderer
             }
         }
 
-        int totalWidth = (attributes & 0x8000) != 0 ? 1024 : 512;
-        uint yMask = (attributes & 0x8000) != 0 ? 512u : 256u;
-        int screenWidth = (attributes & 0x8000) != 0 ? 640 : 320;
-        if ((attributes & 0x4000) != 0)
-        {
-            yMask <<= 1;
-        }
-
-        yMask--;
-        int widthShift = (int)((attributes & 0x30) >> 4);
-        int tileHeight = 8 << (int)((attributes & 0xc0) >> 6);
+        int pageSize = PageSize(attributes, attributeHigh);
+        int totalWidth = PageWidth(pageSize);
+        uint yMask = (uint)PageHeight(pageSize) - 1;
+        // Columns beyond the frame are never shown.
+        int screenWidth = Math.Min(pageSize < 2 ? 320 : 640, clip.MaxX + 1);
+        // Pages of 2048 pixels and wider count their tile sizes from 32 instead of 8.
+        int smallestTile = pageSize < 4 ? 0 : 2;
+        int widthShift = smallestTile + (int)((attributes & 0x30) >> 4);
+        int tileHeight = 8 << (smallestTile + (int)((attributes & 0xc0) >> 6));
         int tileWidth = 8 << widthShift;
         int tilesPerRow = totalWidth / tileWidth;
         uint bitmapY = (logicalLine + scroll[1]) & yMask;
@@ -104,7 +105,8 @@ public sealed partial class VideoRenderer
         }
 
         int upperScroll = realScroll >> (widthShift + 3);
-        int end = (screenWidth + tileWidth) / tileWidth;
+        int fineScroll = realScroll & (tileWidth - 1);
+        int end = (screenWidth + fineScroll + tileWidth - 1) / tileWidth;
         for (int x = 0; x < end; x++)
         {
             int mapX = (x + upperScroll) & (tilesPerRow - 1);
@@ -148,13 +150,26 @@ public sealed partial class VideoRenderer
 
             uint paletteOffset = (tileAttributes & 0x0f00) >> 4;
             paletteOffset = (paletteOffset >> bitsPerPixel) << bitsPerPixel;
-            int drawX = x * tileWidth - (realScroll & (tileWidth - 1));
+            int drawX = x * tileWidth - fineScroll;
             DrawTileStrip(readFromChipSelect, screenWidth, totalWidth - 1,
                 (tileControl & 0x100) != 0, (tileAttributes & 4) != 0,
                 tileHeight, tileWidth, graphics, tile, tileLine, drawX, (tileAttributes & 8) != 0,
                 paletteOffset, bitsPerPixel, wordsPerRow, wordsPerTile, pagePalette, blendLevel);
         }
     }
+
+    // Page size code 0-7: attribute bits 14-15 and, on chips that have the
+    // register, bit 0 of the high attribute word.
+    private static int PageSize(uint attributes, ushort attributeHigh)
+    {
+        return (int)((attributes >> 14) & 3) | ((attributeHigh & 1) << 2);
+    }
+
+    // 512, 512, 1024, 1024, 2048, 2048, 4096, 4096 pixels.
+    private static int PageWidth(int pageSize) => 512 << (pageSize >> 1);
+
+    // 256, 512, 512, 1024, 1024, 2048, 2048, 4096 pixels.
+    private static int PageHeight(int pageSize) => 256 << ((pageSize + 1) >> 1);
 
     // First entry of the 256-color palette selected by a layer's segment register.
     private int TextPalette(ushort graphicsHigh)
@@ -303,18 +318,14 @@ public sealed partial class VideoRenderer
         ReadOnlySpan<ushort> palette,
         ReadOnlySpan<ushort> rowScroll,
         uint tileMap,
-        uint extraMap)
+        uint extraMap,
+        ushort attributeHigh)
     {
         uint attributes = map[0];
         uint control = map[1];
-        uint lines = (attributes & 0xc000) switch
-        {
-            0 => 256u,
-            0x4000 => 512u,
-            0x8000 => 512u,
-            _ => 1024u,
-        };
-        int columns = (attributes & 0x8000) != 0 ? 1024 : 512;
+        int pageSize = PageSize(attributes, attributeHigh);
+        uint lines = (uint)PageHeight(pageSize);
+        int columns = PageWidth(pageSize);
         uint mapLine = (scanline + scroll[1]) & (lines - 1);
         bool color16 = (control & 0x80) != 0;
         int bitsPerPixel = color16 ? 16 : ((int)(attributes & 3) + 1) << 1;
