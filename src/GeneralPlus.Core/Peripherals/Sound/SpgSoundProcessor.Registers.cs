@@ -333,7 +333,10 @@ public sealed partial class SpgSoundProcessor
 
                     if (IsSet(m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS] & mask))
                     {
-
+                        // Drivers silence a voice here, then enable all channels again and
+                        // start notes by clearing stop flags alone: without the flag, the
+                        // silenced voice would restart and never become idle.
+                        m_audio_ctrl_regs[AUDIO_CHANNEL_STOP] |= mask;
                         stop_channel(channel_bit);
                     }
                 }

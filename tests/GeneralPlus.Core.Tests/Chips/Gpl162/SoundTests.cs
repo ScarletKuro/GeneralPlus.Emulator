@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using GeneralPlus.Core.Chips.Gpl162;
+using GeneralPlus.Core.Cpu;
+using Xunit;
+
+namespace GeneralPlus.Core.Tests.Chips.Gpl162;
+
+public sealed class SoundTests
+{
+    private const uint Fiq = 1u << UnspCpu.FiqLine;
+
+    private static uint Irq(int line) => 1u << (UnspCpu.Irq0Line + line);
+
+    /// <summary>A chip whose program jumps to itself, with interrupts masked.</summary>
+    private static Gpl16238B IdleChip()
+    {
+        var image = new byte[528];
+        "PGandnandn"u8.CopyTo(image);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(20), 0x300);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(24), 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(64), 0xee41);
+        return new Gpl16238B(image);
+    }
+
+    /// <summary>Clock the DACs at 8 kHz: 3000 counts of the halved system clock, and a sample every second overflow.</summary>
+    private static void StartDacClock(Gpl16238B chip)
+    {
+        chip.Write(0x78e2, 0xf448);
+        chip.Write(0x78e0, 0x2060);
+    }
+
+    /// <summary>Runs until an interrupt line is raised, and returns the elapsed cycles.</summary>
+    private static ulong RunUntilInterrupt(Gpl16238B chip, ulong limit)
+    {
+        ulong start = chip.Cycles;
+        while (chip.Cpu.State.PendingInterrupts == 0)
+        {
+            Assert.True(chip.Cycles - start < limit, "No interrupt was raised in time.");
+            chip.Step();
+        }
+        return chip.Cycles - start;
+    }
+
+    private static void ProgramBlock(Gpl16238B chip, ushort source, ushort length)
+    {
+        chip.Write(0x7a89, source);
+        chip.Write(0x7a8c, 0);
+        chip.Write(0x7a8d, 0);
+        chip.Write(0x7a8e, 0);
+        chip.Write(0x7a8a, 0x78f1);
+        chip.Write(0x7a8b, length);
+    }
+
+    [Fact]
+    public void EveryFrameProducesItsShareOfSamples()
+    {
+        var chip = IdleChip();
+        for (int frame = 0; frame < 3; frame++)
+        {
+            chip.RunFrame();
+            Assert.InRange(chip.Audio.Count, 2 * 1599, 2 * 1601);
+        }
+    }
+
+    [Fact]
+    public void DmaStreamPlaysBothQueuedBlocksAtTheTimerRateAndInterruptsAfterEach()
+    {
+        const int words = 100;
+        var chip = IdleChip();
+        for (uint i = 0; i < 2 * words; i++)
+        {
+            chip.Write(0x1000 + i, (ushort)(1 + i));
+        }
+        StartDacClock(chip);
+        chip.Write(0x78f0, 0x3800);
+        chip.Write(0x7abe, 0x10);
+        ProgramBlock(chip, 0x1000, words);
+        ProgramBlock(chip, 0x1000 + words, words);
+        Assert.Equal(8, chip.Read(0x7a88) & 8);
+        chip.Write(0x7a88, 0x0200);
+        chip.Write(0x7a88, 0xc54d);
+
+        // A block ends when its last word enters the 16-word FIFO; 12000 cycles a sample.
+        ulong first = RunUntilInterrupt(chip, 2_000_000);
+        Assert.InRange(first, (words - 17) * 12000u, words * 12000u);
+        Assert.Equal(Irq(3), chip.Cpu.State.PendingInterrupts);
+        Assert.Equal(4, chip.Read(0x78a0));
+        Assert.Equal(2, chip.Read(0x7abf));
+        Assert.Equal(0, chip.Read(0x7a88) & 8);
+        chip.Write(0x7abf, 2);
+        Assert.Equal(0u, chip.Cpu.State.PendingInterrupts);
+
+        ulong second = RunUntilInterrupt(chip, 2_000_000);
+        Assert.InRange(second, (words - 1) * 12000u, (words + 1) * 12000u);
+        Assert.Equal(0, chip.Read(0x7a88) & 1);
+
+        chip.RunFrame();
+        short[] heard = chip.Audio.Where((_, index) => index % 2 == 0).ToArray();
+        Assert.Equal(2 * words, heard.Max());
+        Assert.Equal(heard, chip.Audio.Where((_, index) => index % 2 == 1));
+        int[] steps = heard.Zip(heard.Skip(1), (before, after) => after - before).ToArray();
+        Assert.All(steps, step => Assert.InRange(step, 0, 1));
+        // The FIFO has run dry: the last word is held and the underrun flagged.
+        Assert.Equal(2 * words, heard[^1]);
+        Assert.Equal(0x4000, chip.Read(0x78f2));
+    }
+
+    [Fact]
+    public void ABlockQueuedWhileAnotherPlaysFollowsIt()
+    {
+        var chip = IdleChip();
+        for (uint i = 0; i < 40; i++)
+        {
+            chip.Write(0x1000 + i, 1000);
+            chip.Write(0x2000 + i, 2000);
+        }
+        StartDacClock(chip);
+        chip.Write(0x78f0, 0x3800);
+        ProgramBlock(chip, 0x1000, 40);
+        chip.Write(0x7a88, 0xc54d);
+        ProgramBlock(chip, 0x2000, 40);
+        chip.RunFrame();
+        Assert.Equal(2000, chip.Audio[^1]);
+        Assert.Contains((short)1000, chip.Audio);
+    }
+
+    [Theory]
+    [InlineData(0x3800, 0x1234, 0x1234)]
+    [InlineData(0x3000, 0x1234, 0x1234 - 0x8000)]
+    public void SoftwareSamplesFollowTheSelectedFormat(int control, int word, int expected)
+    {
+        var chip = IdleChip();
+        StartDacClock(chip);
+        chip.Write(0x78f0, (ushort)control);
+        chip.Write(0x78f1, (ushort)word);
+        chip.RunFrame();
+        Assert.Equal(expected, chip.Audio[^2]);
+        Assert.Equal(expected, chip.Audio[^1]);
+    }
+
+    [Fact]
+    public void EachEnabledDacDrivesItsOwnSide()
+    {
+        var chip = IdleChip();
+        StartDacClock(chip);
+        chip.Write(0x78f0, 0x2800);
+        chip.Write(0x78f8, 0x2000);
+        chip.Write(0x78f1, 100);
+        chip.Write(0x78f9, 200);
+        chip.RunFrame();
+        Assert.Equal([100, 200], chip.Audio[^2..]);
+    }
+
+    [Fact]
+    public void FifoInterruptsBelowItsThresholdUntilTheFlagIsWritten()
+    {
+        var chip = IdleChip();
+        StartDacClock(chip);
+        chip.Write(0x78f2, 0x0040);
+        for (ushort i = 0; i < 8; i++)
+        {
+            chip.Write(0x78f1, i);
+        }
+        Assert.Equal(0x0048, chip.Read(0x78f2));
+        chip.Write(0x78f0, 0x6800);
+        ulong elapsed = RunUntilInterrupt(chip, 200_000);
+        Assert.InRange(elapsed, 4 * 12000u, 6 * 12000u);
+        Assert.Equal(Irq(0), chip.Cpu.State.PendingInterrupts);
+        Assert.Equal(0x10, chip.Read(0x78a0));
+        chip.Write(0x78f0, 0xe800);
+        Assert.Equal(0u, chip.Cpu.State.PendingInterrupts);
+        chip.Write(0x78f2, 0x0100);
+        Assert.Equal(0, chip.Read(0x78f2));
+    }
+
+    [Theory]
+    [InlineData(0, 4)]
+    [InlineData(4, -1)]
+    public void BeatInterruptGoesToTheLineItsPrioritySelects(int priority, int line)
+    {
+        var chip = IdleChip();
+        chip.Write(0x78a6, (ushort)priority);
+        chip.Write(0x7b84, 0x0160);
+        chip.Write(0x7b85, 0xc001);
+        // 0x160 beat units of four 281.25 kHz clocks.
+        ulong elapsed = RunUntilInterrupt(chip, 1_000_000);
+        Assert.InRange(elapsed, 470_000u, 490_000u);
+        Assert.Equal(line < 0 ? Fiq : Irq(line), chip.Cpu.State.PendingInterrupts);
+        Assert.Equal(4, chip.Read(0x78a3));
+        chip.Write(0x7b85, 0);
+        chip.Write(0x7b85, 0xc001);
+        Assert.Equal(0u, chip.Cpu.State.PendingInterrupts);
+    }
+
+    [Fact]
+    public void AVoiceStoppedByItsEnableBitRestartsOnlyOnceItsStopFlagIsCleared()
+    {
+        var chip = IdleChip();
+        chip.Write(0x7c03, 0x407f);
+        chip.Write(0x7b80, 1);
+        Assert.Equal(1, chip.Read(0x7b8f));
+        chip.Write(0x7b80, 0);
+        Assert.Equal(1, chip.Read(0x7b8b));
+        chip.Write(0x7b80, 0xffff);
+        Assert.Equal(0, chip.Read(0x7b8f) & 1);
+        chip.Write(0x7b8b, 1);
+        Assert.Equal(1, chip.Read(0x7b8f) & 1);
+    }
+}

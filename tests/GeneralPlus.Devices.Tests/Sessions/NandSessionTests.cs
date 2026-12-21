@@ -64,7 +64,7 @@ public sealed class NandSessionTests
         machine.RunFrame();
         Assert.Equal(1UL, machine.Frames);
         Assert.Equal(2, chip.VerticalBlanks);
-        Assert.Empty(machine.Audio);
+        Assert.InRange(machine.Audio.Count, 2 * 1599, 2 * 1601);
         long before = GC.GetAllocatedBytesForCurrentThread();
         machine.RunFrame();
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;

@@ -7,13 +7,13 @@ namespace GeneralPlus.Core.Peripherals.Dma;
 /// <summary>
 /// The system DMA controller GPL951xx (two channels) and GPL162xx (four)
 /// share: eight registers per channel from 0x7a80 and the completion flags at
-/// 0x7abf. Transfers complete at once.
+/// 0x7abf. Transfers complete at once, except those a device paces.
 /// </summary>
 /// <param name="registers">The machine's register words, indexed by word address.</param>
 /// <param name="channels">Channels the chip has.</param>
 /// <param name="read">Reads a word as the DMA does, including FIFO side effects.</param>
 /// <param name="write">Writes a word as the DMA does.</param>
-internal sealed class DmaController(ushort[] registers, int channels, Func<uint, ushort> read, Action<uint, ushort> write)
+internal sealed partial class DmaController(ushort[] registers, int channels, Func<uint, ushort> read, Action<uint, ushort> write)
 {
     private const uint First = 0x7a80;
     private const uint Status = 0x7abf;
@@ -37,6 +37,7 @@ internal sealed class DmaController(ushort[] registers, int channels, Func<uint,
     public void Reset()
     {
         Array.Clear(Latched);
+        Array.Clear(_blockCounts);
     }
 
     /// <summary>Writing the length latches a transfer, which starts once the channel is enabled.</summary>
@@ -44,11 +45,19 @@ internal sealed class DmaController(ushort[] registers, int channels, Func<uint,
     {
         int channel = (int)((address - First) / 8);
         int register = (int)((address - First) % 8);
+        if (PacedDestination is not null)
+        {
+            TrackBlocks(channel, register, old, value);
+        }
         if (register == 3)
         {
             Latched[channel] = true;
         }
-        if (register is 0 or 3 && (registers[First + channel * 8] & 1) != 0 && Latched[channel])
+        if (IsPaced(channel))
+        {
+            return;
+        }
+        if (register is 0 or 3 && (registers[ControlRegister(channel)] & EnableBit) != 0 && Latched[channel])
         {
             Transfer(channel);
         }
@@ -60,12 +69,13 @@ internal sealed class DmaController(ushort[] registers, int channels, Func<uint,
         {
             throw new NotSupportedException("A DMA transfer that starts another is not supported.");
         }
-        uint control = First + (uint)channel * 8;
+        if (_blockCounts[channel] != 0)
+        {
+            SetBlockCount(channel, 0);
+        }
+        uint control = ControlRegister(channel);
         ushort mode = registers[control];
-        uint source = Pair(control + 1);
-        uint destination = Pair(control + 2);
-        // The upper nibble of the length carries flags.
-        uint length = Pair(control + 3) & 0x0fffffff;
+        (uint source, uint destination, uint length) = ProgrammedBlock(channel);
         if (length > MaximumLength)
         {
             throw new InvalidOperationException("DMA length exceeds address space.");
@@ -90,7 +100,7 @@ internal sealed class DmaController(ushort[] registers, int channels, Func<uint,
 
     private void Copy(ushort mode, uint source, uint destination, uint length)
     {
-        int sourceStep = (mode & 0x80) != 0 ? 0 : (mode & 0x20) != 0 ? -1 : 1;
+        int sourceStep = SourceStep(mode);
         int destinationStep = (mode & 0x40) != 0 ? 0 : (mode & 0x10) != 0 ? -1 : 1;
         bool byteSource = (mode & 0x1000) != 0;
         bool byteDestination = (mode & 0x2000) != 0;
@@ -118,6 +128,20 @@ internal sealed class DmaController(ushort[] registers, int channels, Func<uint,
 
             destination = unchecked(destination + (uint)destinationStep);
         }
+    }
+
+    private static uint ControlRegister(int channel) => First + (uint)channel * 8;
+
+    private static int SourceStep(ushort mode)
+    {
+        return (mode & 0x80) != 0 ? 0 : (mode & 0x20) != 0 ? -1 : 1;
+    }
+
+    private DmaBlock ProgrammedBlock(int channel)
+    {
+        uint control = ControlRegister(channel);
+        // The upper nibble of the length carries flags.
+        return new DmaBlock(Pair(control + 1), Pair(control + 2), Pair(control + 3) & 0x0fffffff);
     }
 
     private uint Pair(uint low)

@@ -37,6 +37,7 @@ public sealed partial class Gpl16238B : IMachine
     {
         // Hosts consume 30 frames/s. Both fields raise their own vertical interrupt.
         ulong start = Frames;
+        Audio.Clear();
         Cpu.BeginExecution();
         try
         {

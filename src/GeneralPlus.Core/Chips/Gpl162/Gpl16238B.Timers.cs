@@ -7,10 +7,9 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 public sealed partial class Gpl16238B
 {
     private const int TimerCount = 6;
-    // Timers A-D interrupt; E and F clock the DACs, which are not modelled.
+    // Timers A-D interrupt; E clocks the DACs.
     private const int InterruptTimers = 4;
     private const uint TimebaseControl = 0x78b0;
-    private const uint TimerInterruptStatus = 0x78a1;
     private readonly long[] _timerPhases = new long[TimerCount];
     private readonly long[] _timebasePhases = new long[3];
     private long _timerTime;
@@ -32,8 +31,6 @@ public sealed partial class Gpl16238B
         }
         map.Declare(TimebaseControl, TimebaseControl + 2, RegisterTiming.ReadsCurrentTime | write);
         map.MapWrite(TimebaseControl, TimebaseControl + 2, WriteTimebaseControl);
-        map.Declare(TimerInterruptStatus, TimerInterruptStatus, RegisterTiming.ReadsCurrentTime);
-        map.MapRead(TimerInterruptStatus, ReadTimerInterruptStatus);
     }
 
     /// <summary>Bit 15 reads as the overflow flag and is cleared by writing one; toggling bit 13 restarts the count.</summary>
@@ -68,21 +65,6 @@ public sealed partial class Gpl16238B
     {
         _memory[address] = (ushort)(value & 0x7fff);
         _timebasePhases[address - TimebaseControl] = 0;
-    }
-
-    /// <summary>P_INT_Status2: timer A-D flags in bits 12-15, timebase A-C flags in bits 8-10.</summary>
-    private ushort ReadTimerInterruptStatus(uint address)
-    {
-        int status = 0;
-        for (int timer = 0; timer < InterruptTimers; timer++)
-        {
-            status |= (_memory[TimerControl(timer)] >> 15) << (12 + timer);
-        }
-        for (int timebase = 0; timebase < _timebasePhases.Length; timebase++)
-        {
-            status |= (_memory[TimebaseControl + timebase] >> 15) << (8 + timebase);
-        }
-        return (ushort)status;
     }
 
     private ushort ReadTimerCount(int timer)

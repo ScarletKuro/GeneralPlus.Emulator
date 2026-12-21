@@ -239,8 +239,8 @@ public sealed class NandBootTests
         var chip = new Gpl16238B(Image());
         chip.Write(0x78e0, 0x2067);
         chip.Write(0x78e0, 0x2067);
-        chip.Write(0x78f0, 0x2000);
-        Assert.Equal(["timer E clock source 7", "DAC channel A output"], chip.UnmodelledFeatures);
+        chip.Write(0x780d, 0x5005);
+        Assert.Equal(["timer E clock source 7", "CPU HALT"], chip.UnmodelledFeatures);
         chip.Reset();
         Assert.Empty(chip.UnmodelledFeatures);
     }

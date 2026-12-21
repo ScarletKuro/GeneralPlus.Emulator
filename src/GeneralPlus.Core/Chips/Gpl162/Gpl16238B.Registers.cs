@@ -12,6 +12,7 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 /// </summary>
 public sealed partial class Gpl16238B
 {
+    private const uint DmaInterruptStatus = 0x7abf;
     private readonly RegisterMap _registers = new();
 
     private void DeclareRegisters()
@@ -23,6 +24,11 @@ public sealed partial class Gpl16238B
         MapNandRegisters(_registers);
         MapGpioRegisters(_registers);
         MapTimerRegisters(_registers);
+        MapInterruptRegisters(_registers);
+        MapSoundRegisters(_registers);
+        const RegisterTiming dmaTiming = RegisterTiming.WriteCompletesElapsedTime | RegisterTiming.WriteMovesEdges;
+        _registers.Declare(0x7a80, 0x7a9f, dmaTiming);
+        _registers.Declare(DmaInterruptStatus, DmaInterruptStatus, dmaTiming | RegisterTiming.ReadsCurrentTime);
         _dma.MapRegisters(_registers);
     }
 
@@ -32,7 +38,7 @@ public sealed partial class Gpl16238B
         ref readonly RegisterMap.Entry register = ref _registers[address];
         if ((register.Timing & RegisterTiming.ReadsCurrentTime) != 0)
         {
-            AdvanceTimers();
+            AdvancePeripherals();
         }
         return register.Reader is { } reader ? reader(address) : _memory[address];
     }
@@ -42,7 +48,7 @@ public sealed partial class Gpl16238B
         ref readonly RegisterMap.Entry register = ref _registers[address];
         if ((register.Timing & RegisterTiming.WriteCompletesElapsedTime) != 0)
         {
-            AdvanceTimers();
+            AdvancePeripherals();
         }
         ushort old = _memory[address];
         _memory[address] = value;
@@ -61,17 +67,6 @@ public sealed partial class Gpl16238B
         map.MapWrite(0x780c, (_, _, _) => NoteUnmodelled("CPU WAIT"));
         map.MapWrite(0x780d, (_, _, _) => NoteUnmodelled("CPU HALT"));
         map.MapWrite(0x780e, (_, _, _) => NoteUnmodelled("CPU SLEEP"));
-        // DAC channels A and B: their control words are kept, but nothing plays.
-        map.MapWrite(0x78f0, NoteDacOutput);
-        map.MapWrite(0x78f8, NoteDacOutput);
-    }
-
-    private void NoteDacOutput(uint address, ushort old, ushort value)
-    {
-        if ((value & 0x2000) != 0)
-        {
-            NoteUnmodelled($"DAC channel {(address == 0x78f0 ? 'A' : 'B')} output");
-        }
     }
 
     private void MapNandRegisters(RegisterMap map)

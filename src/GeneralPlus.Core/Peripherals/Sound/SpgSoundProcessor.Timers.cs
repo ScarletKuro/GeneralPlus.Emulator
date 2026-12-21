@@ -61,6 +61,45 @@ public sealed partial class SpgSoundProcessor
         }
     }
 
+    /// <summary>Whether the beat counter's flag and interrupt enable are both set.</summary>
+    public bool BeatInterruptPending =>
+        (m_audio_ctrl_regs[AUDIO_BEAT_COUNT] & (AUDIO_BIS_MASK | AUDIO_BIE_MASK)) == (AUDIO_BIS_MASK | AUDIO_BIE_MASK);
+
+    /// <summary>Whether any channel's interrupt flag is set while enabled.</summary>
+    public bool ChannelInterruptPending =>
+        (m_audio_ctrl_regs[AUDIO_CHANNEL_FIQ_STATUS] & m_audio_ctrl_regs[AUDIO_CHANNEL_FIQ_ENABLE]) != 0;
+
+    /// <summary>
+    /// Calls to <see cref="Tick"/> before an enabled interrupt can next set its
+    /// flag, rounded down but at least one; <see cref="int.MaxValue"/> when none can.
+    /// </summary>
+    public int TicksUntilInterrupt()
+    {
+        double seconds = SecondsUntilBeatFlag();
+        int waiting = m_audio_ctrl_regs[AUDIO_CHANNEL_FIQ_ENABLE] & ~m_audio_ctrl_regs[AUDIO_CHANNEL_FIQ_STATUS];
+        for (int channel = 0; waiting != 0; channel++, waiting >>= 1)
+        {
+            if ((waiting & 1) != 0)
+            {
+                seconds = Math.Min(seconds, _channelTimers[channel].Remaining);
+            }
+        }
+        return (int)Math.Clamp(seconds * 48000, 1, int.MaxValue);
+    }
+
+    private double SecondsUntilBeatFlag()
+    {
+        ushort control = m_audio_ctrl_regs[AUDIO_BEAT_COUNT];
+        if ((control & (AUDIO_BIE_MASK | AUDIO_BIS_MASK)) != AUDIO_BIE_MASK)
+        {
+            return Never;
+        }
+        int beats = Math.Max(control & AUDIO_BEAT_COUNT_MASK, 1);
+        int baseCount = Math.Max((int)m_audio_ctrl_regs[AUDIO_BEAT_BASE_COUNT], 1);
+        double steps = Math.Max((int)m_audio_curr_beat_base_count, 1) + (beats - 1.0) * baseCount;
+        return _beat.Remaining + (steps - 1) * _beat.Period;
+    }
+
     private void audio_beat_tick()
     {
         if (m_audio_curr_beat_base_count > 0)

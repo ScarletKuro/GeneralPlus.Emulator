@@ -6,6 +6,7 @@ using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.External;
 using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Peripherals.Dma;
+using GeneralPlus.Core.Peripherals.Sound;
 using GeneralPlus.Core.Peripherals.Video;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
@@ -29,11 +30,13 @@ public sealed partial class Gpl16238B : CpuBus
         // External code shares writable memory with DMA. Never cache instruction blocks.
         Cpu = new UnspCpu(this, Layout) { DirectRamWrites = false };
         _renderer = new VideoRenderer(address => _memory[address & UnspCpu.ProgramCounterMask]);
+        _sound = new SpgSoundProcessor(address => _memory[address & UnspCpu.ProgramCounterMask]);
         _dma = new DmaController(_memory, channels: 4,
             address => Read(address & UnspCpu.ProgramCounterMask),
             (address, value) => Write(address & UnspCpu.ProgramCounterMask, value))
         {
-            Completed = OnDmaCompleted
+            Completed = OnDmaCompleted,
+            PacedDestination = IsDacData
         };
         DeclareRegisters();
         Reset();
@@ -49,6 +52,8 @@ public sealed partial class Gpl16238B : CpuBus
         _renderer.Reset();
         _nand.Command(0xff);
         _dma.Reset();
+        _dmaInterrupts = 0;
+        ResetSound();
         _random = RandomSeed;
         _unmodelled.Clear();
         Array.Clear(_timerPhases);
@@ -160,7 +165,7 @@ public sealed partial class Gpl16238B : CpuBus
         DmaTransfers++;
         if ((mode & 0x100) != 0)
         {
-            NoteUnmodelled($"DMA channel {channel} interrupt");
+            _dmaInterrupts |= 1 << channel;
         }
     }
 }

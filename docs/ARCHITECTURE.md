@@ -84,7 +84,7 @@ Core's folders follow who owns the code, each its own namespace:
 | `Peripherals/Video`, `Peripherals/Sound`, `Peripherals/Dma`, `Peripherals/Timers` | On-chip blocks that several GeneralPlus chips share: the video renderer, the SPG sound engine, the system DMA controller, and the timer and timebase clock selection. |
 | `External/` | Parts a board attaches outside the chip: SPI NOR flash, small-page NAND, serial EEPROM, the SH3001 motion sensor, I²C slaves, the I80 LCD controller. |
 | `Chips/Gpl951/` | One chip's integration (named apart from its `Gpl951xx` class so the namespace and type never collide): `Gpl951xx` and its partial files, its bus and register declarations, memory layout, boot, RTC and SPI flash controller. |
-| `Chips/Gpl162/` | The experimental GPL16238B: NAND loader, word bus, register declarations, GPIO, timers, interrupts and video integration. |
+| `Chips/Gpl162/` | The experimental GPL16238B: NAND loader, word bus, register declarations, GPIO, timers, interrupts, sound output and video integration. |
 | `Storage/` | Save container, session archive and persistent sessions. |
 
 A new chip family gets its own `Chips/<family>/` folder and reuses `Cpu`,
