@@ -21,6 +21,7 @@ save-backups/
 *.pcm
 *.ppm
 *.png
+!src/*/Assets/*.png
 *.jpg
 *.jpeg
 *.gif

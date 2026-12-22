@@ -52,6 +52,19 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## Avalonia, SDL and their components (desktop player)
+
+These are confined to `GeneralPlus.Player`; the managed emulator core references none of them.
+
+- Avalonia 12.2.2, https://github.com/AvaloniaUI/Avalonia, MIT license, Copyright 2013-2026 © The AvaloniaUI Project.
+- SkiaSharp and HarfBuzzSharp, https://github.com/mono/SkiaSharp, MIT license, © Microsoft Corporation. They contain Skia (BSD-3-Clause, Copyright Google Inc.) and HarfBuzz (MIT-style license).
+- ANGLE, on Windows, through Avalonia.Angle.Windows.Natives, BSD-3-Clause, Copyright The ANGLE Project Authors.
+- The Inter typeface, through Avalonia.Fonts.Inter, https://github.com/rsms/inter, SIL Open Font License 1.1, Copyright The Inter Project Authors.
+- SDL3-CS 2026.1217.0, https://github.com/ppy/SDL3-CS, MIT license, Copyright (c) 2024 ppy Pty Ltd.
+- SDL 3, https://github.com/libsdl-org/SDL, zlib license, Copyright (C) Sam Lantinga and the SDL contributors.
+
+The MIT license text is given under NAudio above.
+
 ## ADPCM36 predictor research (mobigoemu)
 
 The ADPCM36 predictor table in `src/audio.cpp` and `src/GeneralPlus.Core/Peripherals/Sound/SpgSoundProcessor.Adpcm36.cs` is adapted from Samuele Voltan's MIT-licensed mobigoemu research:

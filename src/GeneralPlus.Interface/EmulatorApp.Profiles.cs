@@ -12,14 +12,6 @@ public partial class EmulatorApp
     private bool _profilePickerOpen;
     private bool _profileApplying;
 
-    private string ProfileName => Client.ProfileSelection == "auto" && !Client.AutomaticProfileMatched
-        ? "No matching profile" : Client.Controls?.Name ?? "Device profile";
-
-    private string ProfileSummary => Client.ProfileSelection == "auto" ? $"Automatic · {ProfileName}" : ProfileName;
-
-    private bool ProfileRestartsDevice => (_pendingProfile == "auto" ? Client.AutomaticControls
-        : _catalog?.Profiles.FirstOrDefault(profile => profile.Id == _pendingProfile))?.Id != Client.Controls?.Id;
-
     private static string ProfileSettingKey(byte[] rom)
     {
         return "profile:" + Convert.ToHexString(SHA256.HashData(rom));

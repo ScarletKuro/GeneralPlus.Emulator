@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using System.Reflection;
 using GeneralPlus.Compilation.IL;
 using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Devices.Profiles;
@@ -53,21 +52,5 @@ internal sealed partial class AndroidEmulatorHost : LocalEmulatorHost
         await Share.Default.RequestAsync(new ShareFileRequest("Export save", new ShareFile(path)));
     }
 
-    protected override DeviceProfileCatalog LoadProfiles() => DeviceProfileCatalog.Load(EmbeddedProfiles());
-
-    private static IEnumerable<(string Name, string Json)> EmbeddedProfiles()
-    {
-        Assembly assembly = typeof(AndroidEmulatorHost).Assembly;
-        foreach (string resource in assembly.GetManifestResourceNames())
-        {
-            if (!resource.StartsWith("profile:", StringComparison.Ordinal))
-            {
-                continue;
-            }
-            using System.IO.Stream stream = assembly.GetManifestResourceStream(resource)
-                ?? throw new InvalidDataException($"Embedded profile '{resource}' is missing.");
-            using var reader = new StreamReader(stream);
-            yield return (resource["profile:".Length..], reader.ReadToEnd());
-        }
-    }
+    protected override DeviceProfileCatalog LoadProfiles() => EmbeddedProfiles.Load(typeof(AndroidEmulatorHost).Assembly);
 }

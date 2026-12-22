@@ -29,33 +29,39 @@ internal sealed class FrameStatistics
     /// <summary>Records a frame by its start and end timestamps; returns the statistics once a second has passed.</summary>
     public EmulatorStats? Record(long started, long finished)
     {
-        if (_secondStarted < 0)
-        {
-            _secondStarted = started;
-            _frames = 0;
-            _total = 0;
-            _worst = 0;
-            _worstGap = 0;
-            _collectionsAtStart = GC.CollectionCount(0);
-            _allocatedAtStart = GC.GetTotalAllocatedBytes();
-        }
         if (_lastStarted >= 0)
         {
             _worstGap = Math.Max(_worstGap, Stopwatch.GetElapsedTime(_lastStarted, started).TotalMilliseconds);
         }
         _lastStarted = started;
+        EmulatorStats? stats = null;
+        if (_secondStarted < 0)
+        {
+            Begin(started);
+        }
+        else if (Stopwatch.GetElapsedTime(_secondStarted, started) is { TotalSeconds: >= 1 } elapsed)
+        {
+            // From one frame's start to another's, so the rate counts whole frame periods.
+            double seconds = elapsed.TotalSeconds;
+            stats = new EmulatorStats(_frames / seconds, _total / _frames, _worst, _worstGap,
+                GC.CollectionCount(0) - _collectionsAtStart, (GC.GetTotalAllocatedBytes() - _allocatedAtStart) / 1024.0 / seconds);
+            Begin(started);
+        }
         double milliseconds = Stopwatch.GetElapsedTime(started, finished).TotalMilliseconds;
         _frames++;
         _total += milliseconds;
         _worst = Math.Max(_worst, milliseconds);
-        double seconds = Stopwatch.GetElapsedTime(_secondStarted, finished).TotalSeconds;
-        if (seconds < 1)
-        {
-            return null;
-        }
-        var stats = new EmulatorStats(_frames / seconds, _total / _frames, _worst, _worstGap,
-            GC.CollectionCount(0) - _collectionsAtStart, (GC.GetTotalAllocatedBytes() - _allocatedAtStart) / 1024.0 / seconds);
-        _secondStarted = -1;
         return stats;
+    }
+
+    private void Begin(long started)
+    {
+        _secondStarted = started;
+        _frames = 0;
+        _total = 0;
+        _worst = 0;
+        _worstGap = 0;
+        _collectionsAtStart = GC.CollectionCount(0);
+        _allocatedAtStart = GC.GetTotalAllocatedBytes();
     }
 }

@@ -30,6 +30,16 @@ You can also launch a ROM from the command line:
 dotnet run --project src/GeneralPlus.Desktop -c Release -- --rom "D:\Games\game.rom"
 ```
 
+### New desktop player
+
+`src/GeneralPlus.Player` is a new desktop app for Windows, Linux and macOS, with the browser version's design. It is still in development: it plays with the keyboard and saves automatically, but has no on-screen controls or accessories (cards, link, motion, dials and so on) yet. Only Windows has been tried.
+
+```powershell
+dotnet run --project src/GeneralPlus.Player -c Release -- "D:\Games\game.rom"
+```
+
+Settings and saves are in `%LOCALAPPDATA%\GeneralPlus` (`~/.local/share/GeneralPlus` on Linux, `~/Library/Application Support/GeneralPlus` on macOS); `--data DIRECTORY` chooses another folder. To continue a save from the app above, open the ROM and use **Options → Import save…**.
+
 ## Browser
 
 [Open the browser emulator](https://ScarletKuro.github.io/GeneralPlus.Emulator/).
@@ -89,6 +99,7 @@ For development setup, building, testing and contribution guidelines, see [CONTR
 - [GMMan's punitapichan-notes](https://github.com/GMMan/punitapichan-notes) for GPL951xx hardware and software research.
 - [Samuele Voltan's mobigoemu](https://github.com/vs-sr-dev/mobigoemu) for ADPCM36 predictor research.
 - [NAudio](https://github.com/naudio/NAudio) for Windows audio output.
+- [Avalonia](https://github.com/AvaloniaUI/Avalonia), [SDL](https://github.com/libsdl-org/SDL) and [SDL3-CS](https://github.com/ppy/SDL3-CS) for the new desktop player's interface and sound.
 
 ## License
 

@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Reflection;
 
-namespace GeneralPlus.Interface;
+namespace GeneralPlus.Hosting;
 
-internal static class BuildInfo
+/// <summary>The source revision this build was made from.</summary>
+public static class BuildInfo
 {
     private const string SourceRepositoryUrl = "https://github.com/ScarletKuro/GeneralPlus.Emulator";
 
+    /// <summary>The full commit hash, or null for a build without one.</summary>
     public static string? FullCommitSha { get; } = ResolveCommitSha();
 
+    /// <summary>The hash's first seven digits, or "local".</summary>
     public static string ShortCommitSha => FullCommitSha is { } sha ? sha[..7] : "local";
 
+    /// <summary>Where the revision's source can be read.</summary>
     public static string CommitUrl => FullCommitSha is { } sha
         ? $"{SourceRepositoryUrl}/commit/{sha}"
         : SourceRepositoryUrl;

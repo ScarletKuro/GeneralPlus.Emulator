@@ -1,0 +1,230 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- The web interface's look (GeneralPlus.Interface/Styles/app.css): keep the two alike. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:GeneralPlus.Player">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <SolidColorBrush x:Key="TextBrush" Color="#E8EDF7" />
+      <SolidColorBrush x:Key="MutedBrush" Color="#8D99AD" />
+      <SolidColorBrush x:Key="SoftTextBrush" Color="#A9B5CA" />
+      <SolidColorBrush x:Key="AccentBrush" Color="#A7C3FF" />
+      <SolidColorBrush x:Key="EdgeBrush" Color="#17FFFFFF" />
+      <SolidColorBrush x:Key="PanelBrush" Color="#1B212D" />
+      <SolidColorBrush x:Key="PanelEdgeBrush" Color="#1FFFFFFF" />
+      <SolidColorBrush x:Key="HoverBrush" Color="#0FFFFFFF" />
+      <SolidColorBrush x:Key="ErrorBrush" Color="#F6A0A9" />
+      <RadialGradientBrush x:Key="PageBrush" Center="50%,0%" GradientOrigin="50%,0%" RadiusX="70%" RadiusY="100%">
+        <GradientStop Offset="0" Color="#1B2539" />
+        <GradientStop Offset="0.6" Color="#10131A" />
+      </RadialGradientBrush>
+      <RadialGradientBrush x:Key="EmptyBrush" Center="50%,40%" GradientOrigin="50%,40%" RadiusX="70%" RadiusY="85%">
+        <GradientStop Offset="0" Color="#182133" />
+        <GradientStop Offset="0.65" Color="#0C1018" />
+      </RadialGradientBrush>
+      <LinearGradientBrush x:Key="EmblemBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Offset="0" Color="#253552" />
+        <GradientStop Offset="1" Color="#192237" />
+      </LinearGradientBrush>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <Style Selector="local|AppIcon">
+    <Setter Property="Width" Value="20" />
+    <Setter Property="Height" Value="20" />
+  </Style>
+  <Style Selector="local|AppIcon.small">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+  </Style>
+
+  <!-- Toolbar and dialog buttons. -->
+  <Style Selector="Button.action">
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource EdgeBrush}" />
+    <Setter Property="Background" Value="#0AFFFFFF" />
+    <Setter Property="Foreground" Value="#D6DFEF" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.action:pointerover /template/ ContentPresenter, Button.action:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#17FFFFFF" />
+    <Setter Property="BorderBrush" Value="#2EFFFFFF" />
+    <Setter Property="Foreground" Value="#D6DFEF" />
+  </Style>
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="#14213D" />
+  </Style>
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter, Button.primary:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#BFD3FF" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="#14213D" />
+  </Style>
+  <Style Selector="Button.icon">
+    <Setter Property="Width" Value="44" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <!-- Over the picture, which may be bright. -->
+  <Style Selector="Button.floating">
+    <Setter Property="Background" Value="#D9141A26" />
+  </Style>
+  <Style Selector="Button.floating:pointerover /template/ ContentPresenter, Button.floating:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#F2253047" />
+  </Style>
+  <Style Selector="Button.action:disabled">
+    <Setter Property="Opacity" Value="0.5" />
+  </Style>
+
+  <!-- A line of the options menu, and the device name under the title. -->
+  <Style Selector="Button.line">
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.line:pointerover /template/ ContentPresenter, Button.line:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+  <Style Selector="Button.subtitle">
+    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+  <Style Selector="Button.subtitle:pointerover /template/ ContentPresenter, Button.subtitle:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.heading">
+    <Setter Property="FontSize" Value="10.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="1.7" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+    <Setter Property="Margin" Value="8,0,8,8" />
+  </Style>
+  <Style Selector="TextBlock.hint">
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="LineHeight" Value="18" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+  </Style>
+  <Style Selector="Border.divider">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Margin" Value="8,14" />
+    <Setter Property="Background" Value="{DynamicResource EdgeBrush}" />
+  </Style>
+  <Style Selector="CheckBox.toggle">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Margin" Value="8,0" />
+  </Style>
+
+  <Style Selector="FlyoutPresenter.options">
+    <Setter Property="Width" Value="300" />
+    <Setter Property="MaxWidth" Value="300" />
+    <Setter Property="MaxHeight" Value="640" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    <Setter Property="Padding" Value="8,16" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
+    <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+  </Style>
+
+  <!-- Dialogs over the game. -->
+  <Style Selector="Border.dialog">
+    <Setter Property="MaxWidth" Value="448" />
+    <Setter Property="Margin" Value="16" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
+    <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+    <Setter Property="BoxShadow" Value="0 20 70 0 #73000000" />
+  </Style>
+  <Style Selector="Border.dialog TextBlock.title">
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="ListBox.profiles">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="8" />
+  </Style>
+  <Style Selector="ListBox.profiles ListBoxItem">
+    <Setter Property="Padding" Value="16,12" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="ListBox.profiles ListBoxItem:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+  </Style>
+  <Style Selector="ListBox.profiles ListBoxItem:selected /template/ ContentPresenter">
+    <Setter Property="Background" Value="#1FA7C3FF" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+  <Style Selector="ListBox.profiles ListBoxItem Ellipse.mark">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="ListBox.profiles ListBoxItem:selected Ellipse.mark">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+
+  <!-- The page, and how fullscreen rearranges it. -->
+  <Style Selector="Border#Toolbar">
+    <Setter Property="Grid.Row" Value="0" />
+    <Setter Property="Margin" Value="0,0,0,16" />
+  </Style>
+  <Style Selector="Border#PlayArea">
+    <Setter Property="CornerRadius" Value="24" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Grid#Page">
+    <Setter Property="Margin" Value="24,20,24,14" />
+  </Style>
+  <Style Selector="Border#Status">
+    <Setter Property="Grid.Row" Value="2" />
+    <Setter Property="Margin" Value="4,14,4,0" />
+  </Style>
+  <Style Selector="Window.fullscreen Grid#Page">
+    <Setter Property="Margin" Value="0" />
+  </Style>
+  <Style Selector="Window.fullscreen Border#PlayArea">
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="Window.fullscreen Border#Toolbar">
+    <Setter Property="Grid.Row" Value="1" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Margin" Value="12,72,12,0" />
+    <Setter Property="Padding" Value="12" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource EdgeBrush}" />
+    <Setter Property="Background" Value="#F7141A26" />
+  </Style>
+  <Style Selector="Window.fullscreen Border#Status">
+    <Setter Property="Grid.Row" Value="1" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+    <Setter Property="Margin" Value="12" />
+    <Setter Property="Padding" Value="12" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Background" Value="#F2461924" />
+  </Style>
+</Styles>

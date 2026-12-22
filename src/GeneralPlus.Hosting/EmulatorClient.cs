@@ -33,6 +33,16 @@ public sealed class EmulatorClient : IEmulatorEvents
     /// <summary>Whether automatic selection found a matching ROM fingerprint.</summary>
     public bool AutomaticProfileMatched { get; private set; }
 
+    /// <summary>The device's name for the interface; an unrecognized ROM says so.</summary>
+    public string ProfileName => ProfileSelection == "auto" && !AutomaticProfileMatched
+        ? "No matching profile" : Controls?.Name ?? "Device profile";
+
+    /// <summary>The device's name and whether it was chosen automatically.</summary>
+    public string ProfileSummary => ProfileSelection == "auto" ? $"Automatic · {ProfileName}" : ProfileName;
+
+    /// <summary>The profiles the open game can switch to.</summary>
+    public IReadOnlyList<HandheldControls> CompatibleProfiles { get; private set; } = [];
+
     /// <summary>Locally imported cards and the inserted image, for devices with a slot.</summary>
     public CardSlotState Cards { get; private set; } = new([], null, null);
 
@@ -150,12 +160,21 @@ public sealed class EmulatorClient : IEmulatorEvents
         AutomaticControls = automatic;
         AutomaticProfileMatched = matched;
         Controls = controls;
+        CompatibleProfiles = [.. catalog.Profiles.Where(controls.CanSwitchTo)];
         SelectedAccessory = 0;
         Cards = Controls.CardSlot is null ? new([], null, null)
             : await _host.CardAsync(new CardCommand(CardOperation.List));
         Stats = default;
         Status = status;
         Changed?.Invoke();
+    }
+
+    /// <summary>Whether choosing <paramref name="profile"/> would restart the device.</summary>
+    public bool RestartsDevice(string profile)
+    {
+        HandheldControls? controls = profile == "auto" ? AutomaticControls
+            : _catalog?.Profiles.FirstOrDefault(item => item.Id == profile);
+        return controls?.Id != Controls?.Id;
     }
 
     /// <summary>Changes the open device; the host retains flash progress and restarts it.</summary>

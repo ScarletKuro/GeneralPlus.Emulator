@@ -3,6 +3,7 @@
     <Project Path="src/GeneralPlus.Desktop/GeneralPlus.Desktop.csproj" />
     <Project Path="src/GeneralPlus.Hosting/GeneralPlus.Hosting.csproj" />
     <Project Path="src/GeneralPlus.Interface/GeneralPlus.Interface.csproj" />
+    <Project Path="src/GeneralPlus.Player/GeneralPlus.Player.csproj" />
     <Project Path="src/GeneralPlus.Web/GeneralPlus.Web.csproj" />
     <Project Path="src/GeneralPlus.Mobile/GeneralPlus.Mobile.csproj">
       <Build Project="false" />
@@ -20,6 +21,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/GeneralPlus.Compilation.Tests/GeneralPlus.Compilation.Tests.csproj" />
     <Project Path="tests/GeneralPlus.Hosting.Tests/GeneralPlus.Hosting.Tests.csproj" />
+    <Project Path="tests/GeneralPlus.Player.Tests/GeneralPlus.Player.Tests.csproj" />
     <Project Path="tests/GeneralPlus.Interface.Tests/GeneralPlus.Interface.Tests.csproj" />
     <Project Path="tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj" />
     <Project Path="tests/GeneralPlus.Desktop.Tests/GeneralPlus.Desktop.Tests.csproj" />

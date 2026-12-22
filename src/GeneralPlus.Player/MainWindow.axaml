@@ -1,0 +1,255 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:GeneralPlus.Player"
+        x:Class="GeneralPlus.Player.MainWindow"
+        x:ClassModifier="internal"
+        x:DataType="local:PlayerViewModel"
+        Title="GeneralPlus" Icon="/Assets/icon.png"
+        Width="960" Height="760" MinWidth="640" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource PageBrush}" Foreground="{StaticResource TextBrush}"
+        Classes.fullscreen="{Binding Fullscreen}"
+        DragDrop.AllowDrop="True">
+  <Panel>
+    <Grid Name="Page" RowDefinitions="Auto,*,Auto">
+
+      <Border Name="PlayArea" Grid.Row="1" ClipToBounds="True" Background="#0A0D12" BorderBrush="{StaticResource EdgeBrush}">
+        <Panel>
+          <local:GameScreen x:Name="Screen" PointerPressed="OnScreenPressed" />
+
+          <Border IsVisible="{Binding Idle}" Background="{StaticResource EmptyBrush}">
+            <ScrollViewer>
+              <StackPanel Spacing="14" Margin="24,20" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border Width="80" Height="80" CornerRadius="24" BorderThickness="1" BorderBrush="#26A7C3FF"
+                        Background="{StaticResource EmblemBrush}" Margin="0,8,0,4">
+                  <Border.RenderTransform>
+                    <RotateTransform Angle="-7" />
+                  </Border.RenderTransform>
+                  <local:AppIcon Lines="{StaticResource IconHandheld}" Width="44" Height="44"
+                                 TextElement.Foreground="{StaticResource AccentBrush}" />
+                </Border>
+                <TextBlock Text="A LITTLE NOSTALGIA, ANYWHERE" FontSize="10" FontWeight="SemiBold" LetterSpacing="1.8"
+                           Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="Small screen.&#10;Big memories." FontSize="40" FontWeight="SemiBold" LetterSpacing="-2"
+                           LineHeight="50" TextAlignment="Center" Foreground="#F0F4FC" />
+                <TextBlock Text="Open a ROM, or drop one here." FontSize="14" Foreground="{StaticResource MutedBrush}"
+                           HorizontalAlignment="Center" />
+                <Button Name="ChooseRom" Classes="action primary" MinHeight="48" Padding="24,0" Margin="0,6,0,0"
+                        HorizontalAlignment="Center" Click="OnOpenRom" IsEnabled="{Binding Ready}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <local:AppIcon Lines="{StaticResource IconFolder}" />
+                    <TextBlock Text="Choose a ROM" FontSize="14" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+
+          <Border IsVisible="{Binding ShowResume}" Background="#8005080F">
+            <Button Name="Resume" Classes="action" Command="{Binding TogglePaused}" Padding="20,16" CornerRadius="16"
+                    Background="#1B2539" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <local:AppIcon Lines="{StaticResource IconPlay}" />
+                <TextBlock Text="Resume game" FontSize="14" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </Border>
+
+          <Border IsVisible="{Binding PerformanceVisible}" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Margin="12" Padding="12,8" CornerRadius="8" Background="#D90A1018">
+            <TextBlock Name="Figures" Text="{Binding Performance}" FontSize="11" Foreground="#A1E2B9"
+                       FontFamily="Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace" />
+          </Border>
+        </Panel>
+      </Border>
+
+      <StackPanel Grid.Row="1" IsVisible="{Binding Fullscreen}" Orientation="Horizontal" Spacing="8" Margin="12"
+                  HorizontalAlignment="Right" VerticalAlignment="Top">
+        <Button Classes="action icon floating" Command="{Binding ToggleToolbar}" ToolTip.Tip="Toolbar" AutomationProperties.Name="Toolbar">
+          <Panel>
+            <local:AppIcon Lines="{StaticResource IconMenu}" IsVisible="{Binding !ToolbarVisible}" />
+            <local:AppIcon Lines="{StaticResource IconClose}" IsVisible="{Binding ToolbarVisible}" />
+          </Panel>
+        </Button>
+        <Button Classes="action icon floating" Click="OnToggleFullscreen" ToolTip.Tip="Exit fullscreen (Esc)"
+                AutomationProperties.Name="Exit fullscreen">
+          <local:AppIcon Lines="{StaticResource IconCollapse}" />
+        </Button>
+      </StackPanel>
+
+      <Border Name="Toolbar" IsVisible="{Binding ToolbarVisible}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <Image Source="/Assets/icon.png" Width="38" Height="38" VerticalAlignment="Center"
+                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+              <TextBlock Text="GeneralPlus" FontSize="17" FontWeight="SemiBold" LetterSpacing="-0.6" />
+              <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{StaticResource MutedBrush}" IsVisible="{Binding Idle}" />
+              <Button Name="Profile" Classes="line subtitle" Command="{Binding ShowProfiles}" IsVisible="{Binding Playing}"
+                      ToolTip.Tip="Choose device profile" AutomationProperties.Name="{Binding ProfileSummary}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                  <TextBlock Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                  <local:AppIcon Grid.Column="1" Classes="small" Lines="{StaticResource IconDown}" />
+                </Grid>
+              </Button>
+            </StackPanel>
+          </Grid>
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button Classes="action primary" Click="OnOpenRom" IsEnabled="{Binding Ready}" ToolTip.Tip="Open a ROM (Ctrl+O)">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <local:AppIcon Lines="{StaticResource IconFolder}" />
+                <TextBlock Text="Open ROM" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="action icon" Command="{Binding TogglePaused}" IsVisible="{Binding Playing}"
+                    ToolTip.Tip="Pause / resume (Space)" AutomationProperties.Name="Pause or resume">
+              <Panel>
+                <local:AppIcon Lines="{StaticResource IconPause}" LineWidth="3" IsVisible="{Binding !Paused}" />
+                <local:AppIcon Lines="{StaticResource IconPlay}" IsVisible="{Binding Paused}" />
+              </Panel>
+            </Button>
+            <Button Classes="action icon" Command="{Binding ToggleMuted}" IsVisible="{Binding Playing}"
+                    ToolTip.Tip="Sound (M)" AutomationProperties.Name="Sound">
+              <Panel>
+                <local:AppIcon Lines="{StaticResource IconVolume}" IsVisible="{Binding !Muted}" />
+                <local:AppIcon Lines="{StaticResource IconMuted}" IsVisible="{Binding Muted}" />
+              </Panel>
+            </Button>
+            <Button Classes="action icon" Click="OnToggleFullscreen" IsVisible="{Binding !Fullscreen}"
+                    ToolTip.Tip="Fullscreen (F11)" AutomationProperties.Name="Fullscreen">
+              <local:AppIcon Lines="{StaticResource IconExpand}" />
+            </Button>
+            <Button Name="Options" Classes="action icon" ToolTip.Tip="Options" AutomationProperties.Name="Options">
+              <local:AppIcon Lines="{StaticResource IconSettings}" Fill="{StaticResource IconSettingsKnobs}" />
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="options">
+                  <StackPanel>
+                    <TextBlock Classes="heading" Text="DISPLAY" />
+                    <CheckBox Classes="toggle" Content="Show performance" IsChecked="{Binding ShowPerformance}" />
+                    <StackPanel IsVisible="{Binding CompiledCodeAvailable}">
+                      <Border Classes="divider" />
+                      <TextBlock Classes="heading" Text="EMULATION" />
+                      <CheckBox Classes="toggle" Content="Compile game code" IsChecked="{Binding CompiledCode}" />
+                      <TextBlock Classes="hint" Margin="8,4,8,0"
+                                 Text="Runs games faster. Turn it off if a game behaves differently than expected." />
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding Playing}">
+                      <Border Classes="divider" />
+                      <TextBlock Classes="heading" Text="YOUR GAME" />
+                      <TextBlock Classes="hint" Margin="8,0,8,8" Text="{Binding Help}" />
+                      <Button Classes="line" Padding="8,8" Click="OnMenuProfiles">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <StackPanel Spacing="3">
+                            <TextBlock Text="Device profile" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding ProfileSummary}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+                          </StackPanel>
+                          <local:AppIcon Grid.Column="1" Classes="small" Lines="{StaticResource IconRight}" />
+                        </Grid>
+                      </Button>
+                      <Button Classes="line" Click="OnMenuSave">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                          <local:AppIcon Lines="{StaticResource IconSave}" />
+                          <TextBlock Text="Save now" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                      <Button Classes="line" Click="OnMenuExport">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                          <local:AppIcon Lines="{StaticResource IconDownload}" />
+                          <TextBlock Text="Export save…" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                      <Button Classes="line" Click="OnMenuImport">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                          <local:AppIcon Lines="{StaticResource IconUpload}" />
+                          <TextBlock Text="Import save…" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                      <Button Classes="line" Click="OnMenuRestart">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                          <local:AppIcon Lines="{StaticResource IconRestart}" />
+                          <TextBlock Text="Restart device…" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                    </StackPanel>
+                    <Border Classes="divider" />
+                    <TextBlock Classes="hint" Margin="8,0" Text="{Binding Build}" />
+                  </StackPanel>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Border Name="Status" IsVisible="{Binding StatusVisible}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+            <Panel VerticalAlignment="Center">
+              <Ellipse Width="6" Height="6" Fill="#7AB594" IsVisible="{Binding !Failed}" />
+              <Ellipse Width="6" Height="6" Fill="{StaticResource ErrorBrush}" IsVisible="{Binding Failed}" />
+            </Panel>
+            <TextBlock Name="StatusLine" Grid.Column="1" Text="{Binding StatusText}" FontSize="11" TextTrimming="CharacterEllipsis"
+                       Foreground="{StaticResource SoftTextBrush}" />
+          </Grid>
+          <TextBlock Grid.Column="1" Text="{Binding KeyboardHints}" FontSize="11" Foreground="{StaticResource MutedBrush}"
+                     IsVisible="{Binding !Fullscreen}" />
+        </Grid>
+      </Border>
+    </Grid>
+
+    <Panel IsVisible="{Binding DialogOpen}" Background="#A6000000">
+      <Border Name="RestartDialog" Classes="dialog" IsVisible="{Binding RestartOpen}" Padding="24">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="title" Text="Restart device?" />
+          <TextBlock TextWrapping="Wrap" FontSize="14" LineHeight="22" Foreground="{StaticResource SoftTextBrush}"
+                     Text="This cold boots the firmware instead of resuming the current screen. Flash progress is kept, but changes the game hasn’t written to flash may be lost. You may need to set the date and time again." />
+          <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Name="CancelRestart" Classes="action" Content="Cancel" Command="{Binding CloseDialog}" />
+            <Button Classes="action primary" Content="Restart device" Command="{Binding RestartAsync}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Name="ProfileDialog" Classes="dialog" IsVisible="{Binding ProfilesOpen}" MaxHeight="640">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <StackPanel Margin="24,20,24,16" Spacing="8">
+            <TextBlock Classes="title" Text="Device profile" />
+            <TextBlock Classes="hint" Text="Choose the device your ROM was made for. This choice is remembered for this ROM." />
+          </StackPanel>
+          <Border Grid.Row="1" BorderThickness="0,1" BorderBrush="{StaticResource EdgeBrush}">
+            <ListBox Name="Profiles" Classes="profiles" ItemsSource="{Binding ProfileChoices}"
+                     SelectedItem="{Binding PendingProfile}" AutoScrollToSelectedItem="True">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="local:ProfileChoice">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <Panel Width="16" Height="16" VerticalAlignment="Center">
+                      <Ellipse Stroke="{StaticResource MutedBrush}" StrokeThickness="1.5" />
+                      <Ellipse Classes="mark" Width="8" Height="8" Fill="{StaticResource AccentBrush}" />
+                    </Panel>
+                    <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Name}" FontSize="14" TextWrapping="Wrap" />
+                      <TextBlock Classes="hint" Text="{Binding Detail}"
+                                 IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Border>
+          <StackPanel Grid.Row="2" Margin="24,12,24,20" Spacing="8">
+            <TextBlock Classes="hint" Text="{Binding ProfileHint}" />
+            <TextBlock Classes="hint" Foreground="{StaticResource ErrorBrush}" Text="{Binding ProfileError}"
+                       IsVisible="{Binding ProfileError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,8,0,0">
+              <Button Classes="action" Content="Cancel" Command="{Binding CloseDialog}" />
+              <Button Name="ApplyProfile" Classes="action primary" Content="Apply" Command="{Binding ApplyProfileAsync}"
+                      IsEnabled="{Binding CanApplyProfile}" />
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Panel>
+  </Panel>
+</Window>

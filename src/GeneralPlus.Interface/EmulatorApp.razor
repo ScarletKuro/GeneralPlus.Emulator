@@ -34,9 +34,9 @@
                 @if (Client.Controls is not null)
                 {
                     <p class="game-name"><button class="profile-trigger" @onclick="() => ShowProfilesAsync(true)"
-                            aria-label="@($"Device profile: {ProfileSummary}")" aria-haspopup="dialog" aria-controls="profile-dialog"
+                            aria-label="@($"Device profile: {Client.ProfileSummary}")" aria-haspopup="dialog" aria-controls="profile-dialog"
                             title="Choose device profile">
-                        <span>@ProfileName</span><AppIcon Name="down" />
+                        <span>@Client.ProfileName</span><AppIcon Name="down" />
                     </button></p>
                 }
                 else
@@ -109,7 +109,7 @@
                     {
                         <button class="profile-setting" @onclick="() => ShowProfilesAsync(false)"
                                 aria-haspopup="dialog" aria-controls="profile-dialog">
-                            <span><strong>Device profile</strong><small>@ProfileSummary</small></span><AppIcon Name="right" />
+                            <span><strong>Device profile</strong><small>@Client.ProfileSummary</small></span><AppIcon Name="right" />
                         </button>
                     }
                     <label class="toggle-setting">
@@ -242,9 +242,9 @@
             </div>
         </form>
     </dialog>
-    <ProfilePicker Profiles="@_compatibleProfiles" Selection="@_pendingProfile" SelectionChanged="ProfileSelectionChanged"
+    <ProfilePicker Profiles="@Client.CompatibleProfiles" Selection="@_pendingProfile" SelectionChanged="ProfileSelectionChanged"
                    CurrentSelection="@Client.ProfileSelection" AutomaticName="@Client.AutomaticControls?.Name"
-                   AutomaticMatched="Client.AutomaticProfileMatched" RestartsDevice="ProfileRestartsDevice"
+                   AutomaticMatched="Client.AutomaticProfileMatched" RestartsDevice="Client.RestartsDevice(_pendingProfile)"
                    Busy="_profileApplying" Error="@_profileError" Apply="ApplyProfileAsync" />
 </main>
 
@@ -262,7 +262,6 @@
     private string? _message = "Starting the emulator…";
     private string _controlLayout = "auto";
     private int _controlOpacity = 65;
-    private IReadOnlyList<HandheldControls> _compatibleProfiles = [];
     private bool _fullscreenAvailable;
     private bool _fullscreenToolbarVisible;
     private bool _showFps;
@@ -417,7 +416,6 @@
             _profileSettingKey = settingKey;
             if (Client.Controls is { } controls && _interface is not null)
             {
-                _compatibleProfiles = _catalog.Profiles.Where(item => controls.CanSwitchTo(item)).ToArray();
                 await _interface.SetGameKeysAsync(KeyboardMap.GameKeys(controls));
             }
             _message = null;

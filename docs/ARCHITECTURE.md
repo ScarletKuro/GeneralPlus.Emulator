@@ -19,7 +19,8 @@ flowchart BT
     ui["GeneralPlus.Interface<br/>shared Razor interface"]
     web["GeneralPlus.Web<br/>browser host"]
     mobile["GeneralPlus.Mobile<br/>Android app"]
-    desktop["GeneralPlus.Desktop<br/>Windows app"]
+    player["GeneralPlus.Player<br/>desktop app"]
+    desktop["GeneralPlus.Desktop<br/>earlier Windows app"]
     tools["tool/*<br/>Replay, Debug, RuntimeBench, CompilationCheck, ..."]
     devices --> core
     diagnostics --> devices
@@ -31,6 +32,7 @@ flowchart BT
     web --> ui
     mobile --> ui
     mobile --> il
+    player --> hosting
     web --> wasm
     web --> devices
     desktop --> diagnostics
@@ -52,6 +54,7 @@ compilation checks use the backends directly (dashed).
 | `GeneralPlus.Interface` | The player-facing interface as a Razor class library: `EmulatorApp`, touch controls, options, styles and the page script for input (`interface.js`). It sends commands through `EmulatorClient` and shows the state it holds. | The machine and where it runs. |
 | `GeneralPlus.Web` | The browser host: the emulation worker and its audio, behind `IEmulatorHost` (`WebEmulatorHost`, `page.js`). | Interface layout; it uses the shared one. |
 | `GeneralPlus.Mobile` | The Android app (MAUI Blazor Hybrid on CoreCLR): the shared interface in a WebView over a native game surface, with `AndroidEmulatorHost` (a `LocalEmulatorHost`) running the machine in-process. It needs MAUI's Android workload, so the solution lists it but solution builds (`verify.ps1`) skip it; build it in the IDE or directly. | Interface layout. |
+| `GeneralPlus.Player` | The desktop app for Windows, Linux and macOS (Avalonia): the shared interface's design as native controls, bound to `EmulatorClient`, with `PlayerHost` (a `LocalEmulatorHost`) running the machine in-process and SDL playing the sound. It is to replace `GeneralPlus.Desktop`, and does not have on-screen controls and accessories yet. | Razor and WinForms. |
 | `GeneralPlus.Desktop` | The Windows app (WinForms): window, input devices, audio output, recording. | Code generation; it interprets. |
 | `tool/*` | Command-line utilities for development: replays, debugging, benchmarks, compilation checks, save migration. | |
 | `tests/*`, `GeneralPlus.Benchmarks` | Core and Devices own their xUnit regression suites and optional ROM replays. Both link fixtures from `tests/Shared`. BenchmarkDotNet runs the micro-benchmarks. | |
@@ -200,6 +203,12 @@ changes the session. Exports, card changes and leaving the app encode at once.
   (`BleLinkTransport`, with packets cut into chunks and reassembled by
   `LinkPacketWriter` and `LinkPacketReader` in Devices) and holds frames while `LinkPort.AheadOfPeer` says
   the other device is behind.
+- **Desktop player** (`GeneralPlus.Player`): an Avalonia window. `PlayerHost`
+  derives from `LocalEmulatorHost`; `GameScreen` shows its frames and
+  `SdlAudioOutput` plays its sound, which SDL pulls from `AudioStreamBuffer` on
+  its own thread. Emulator events arrive on the emulation thread and
+  `InterfaceEvents` passes them to the interface thread. Settings and saves are
+  in the user's data folder, held by one running window at a time.
 - **Desktop** (`GeneralPlus.Desktop`): a WinForms window with an emulation and
   audio thread (`EmulationLoop`), keyboard bindings, and input devices for the
   profiles' controls (finger pad, motion, sword, rotary, microphone), plus input

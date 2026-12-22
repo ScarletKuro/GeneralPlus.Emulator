@@ -21,4 +21,8 @@
     <ProjectReference Include="../GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
   </ItemGroup>
 
+  <ItemGroup Label="Test access">
+    <InternalsVisibleTo Include="GeneralPlus.Hosting.Tests" />
+  </ItemGroup>
+
 </Project>

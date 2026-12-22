@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using Avalonia.Headless;
+using Avalonia.Threading;
+using Xunit;
+
+namespace GeneralPlus.Player.Tests;
+
+/// <summary>A test of the real window and emulator, with files of its own.</summary>
+[Collection("Window")]
+public abstract class WindowTest : IDisposable
+{
+    // Lives as long as the process: ending it from a test would wait for its own thread.
+    private static readonly HeadlessUnitTestSession Session = HeadlessUnitTestSession.StartNew(typeof(HeadlessApplication));
+
+    protected string DataDirectory { get; } = Path.Combine(Path.GetTempPath(), "player-test-" + Guid.NewGuid().ToString("N"));
+
+    private protected TestAudio Audio { get; } = new();
+
+    public void Dispose()
+    {
+        if (Directory.Exists(DataDirectory))
+        {
+            Directory.Delete(DataDirectory, recursive: true);
+        }
+    }
+
+    private protected async Task<MainWindow> OpenWindowAsync()
+    {
+        var window = new MainWindow(DataDirectory, () => Audio);
+        window.Show();
+        await Until(() => window.Player.Ready);
+        return window;
+    }
+
+    protected static async Task Until(Func<bool> condition)
+    {
+        for (int attempt = 0; attempt < 500 && !condition(); attempt++)
+        {
+            await Task.Delay(10);
+        }
+        Assert.True(condition());
+    }
+
+    protected static async Task OnInterfaceThread(Func<Task> test)
+    {
+        await Session.Dispatch(async () =>
+        {
+            await test();
+            Dispatcher.UIThread.RunJobs();
+            return true;
+        }, TestContext.Current.CancellationToken);
+    }
+
+    protected static byte[] Rom()
+    {
+        var rom = new byte[0x100000];
+        Array.Fill(rom, byte.MaxValue);
+        "GP-SPIF-HEADER--0123456789abcdef"u8.CopyTo(rom);
+        BinaryPrimitives.WriteUInt32LittleEndian(rom.AsSpan(0x7c), 0x9040);
+        BinaryPrimitives.WriteUInt16LittleEndian(rom.AsSpan(0x80), 0xee41);
+        return rom;
+    }
+}

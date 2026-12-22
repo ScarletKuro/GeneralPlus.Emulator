@@ -1,0 +1,345 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.ComponentModel;
+using System.Globalization;
+using System.Security.Cryptography;
+using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
+using GeneralPlus.Hosting;
+
+namespace GeneralPlus.Player;
+
+/// <summary>What the window shows and the commands it offers, on top of the shared emulator client.</summary>
+internal sealed partial class PlayerViewModel : INotifyPropertyChanged
+{
+    /// <summary>The largest ROM image that is read.</summary>
+    public const long MaximumRomSize = 66 * 1024 * 1024;
+
+    /// <summary>The largest save that is read.</summary>
+    public const long MaximumSaveSize = 32 * 1024 * 1024;
+
+    private readonly IEmulatorHost _host;
+    private readonly PlayerData? _data;
+    private PlayerSettings _settings;
+    private DeviceProfileCatalog? _catalog;
+    private string? _message;
+    private string? _romHash;
+    private bool _compiledCodeAvailable;
+    private bool _toolbarVisible;
+    private bool _restartOpen;
+
+    /// <inheritdoc/>
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>A view model for <paramref name="host"/>; without <paramref name="data"/> nothing is remembered.</summary>
+    public PlayerViewModel(IEmulatorHost host, PlayerData? data)
+    {
+        _host = host;
+        _data = data;
+        _settings = data?.LoadSettings() ?? new PlayerSettings();
+        Client = new EmulatorClient(host);
+        Client.Changed += Refresh;
+    }
+
+    /// <summary>The emulator behind the window.</summary>
+    public EmulatorClient Client { get; }
+
+    /// <summary>Whether the emulator has started and can open a game.</summary>
+    public bool Ready => _catalog is not null;
+
+    /// <summary>Whether a game is open.</summary>
+    public bool Playing => Client.Controls is not null;
+
+    /// <summary>Whether no game is open.</summary>
+    public bool Idle => !Playing;
+
+    /// <summary>The line under the title: the device, or an invitation.</summary>
+    public string Subtitle => Playing ? Client.ProfileName : "Your pocket arcade";
+
+    /// <summary>The device and how it was chosen.</summary>
+    public string ProfileSummary => Client.ProfileSummary;
+
+    /// <summary>Whether the player paused the game.</summary>
+    public bool Paused => Client.Paused;
+
+    /// <summary>Whether the resume button is shown; a stopped game cannot resume.</summary>
+    public bool ShowResume => Playing && !DialogOpen && Client is { Paused: true, Error: null };
+
+    /// <summary>Whether sound is off.</summary>
+    public bool Muted => Client.Muted;
+
+    /// <summary>Whether the window fills the screen.</summary>
+    public bool Fullscreen => Client.Fullscreen;
+
+    /// <summary>Whether the toolbar shows: always in a window, on request in fullscreen.</summary>
+    public bool ToolbarVisible => !Fullscreen || _toolbarVisible;
+
+    /// <summary>Whether emulation stopped on a fault.</summary>
+    public bool Failed => Client.Error is not null;
+
+    /// <summary>Whether the status bar shows: in fullscreen only to report a fault.</summary>
+    public bool StatusVisible => !Fullscreen || Failed;
+
+    /// <summary>What happened last.</summary>
+    public string? StatusText => Client.Error is { } error ? $"Emulation stopped: {error}" : _message ?? Client.Status;
+
+    /// <summary>The build's source revision.</summary>
+    public string Build => $"Build {BuildInfo.ShortCommitSha}";
+
+    /// <summary>What the open device's controls do.</summary>
+    public string? Help => Client.Controls?.Definition.Help;
+
+    /// <summary>The keys the open device uses.</summary>
+    public string KeyboardHints => Client.Controls is { } controls ? HintsFor(controls) : "Made for your favorite little handhelds";
+
+    /// <summary>Whether this build can compile game code.</summary>
+    public bool CompiledCodeAvailable => _compiledCodeAvailable;
+
+    /// <summary>Whether games run as compiled code.</summary>
+    public bool CompiledCode
+    {
+        get => _settings.CompiledCode;
+        set
+        {
+            _host.SetCompiledCode(value);
+            Remember(_settings with { CompiledCode = value });
+        }
+    }
+
+    /// <summary>Whether speed figures are shown.</summary>
+    public bool ShowPerformance
+    {
+        get => _settings.ShowPerformance;
+        set => Remember(_settings with { ShowPerformance = value });
+    }
+
+    /// <summary>Whether there are speed figures to show.</summary>
+    public bool PerformanceVisible => ShowPerformance && Playing;
+
+    /// <summary>Frame rate, time per frame and speed.</summary>
+    public string Performance => string.Create(CultureInfo.InvariantCulture,
+        $"{Client.Stats.FramesPerSecond:F1} fps   {Client.Stats.AverageFrameTime:F1} ms   {Client.Speed * 100:F0}% speed");
+
+    /// <summary>Whether the restart question is open.</summary>
+    public bool RestartOpen => _restartOpen;
+
+    /// <summary>Whether a dialog covers the game.</summary>
+    public bool DialogOpen => _restartOpen || _profilesOpen;
+
+    /// <summary>Start the emulator.</summary>
+    public async Task StartAsync()
+    {
+        try
+        {
+            HostStart start = await _host.StartAsync(new InterfaceEvents(Client), _settings.CompiledCode);
+            _catalog = start.Profiles;
+            _compiledCodeAvailable = start.CompiledCodeAvailable;
+            _message = "Ready when you are. Open a ROM to begin.";
+        }
+        catch (EmulatorHostException exception)
+        {
+            _message = exception.Message;
+        }
+        Refresh();
+    }
+
+    /// <summary>Show a message in the status bar.</summary>
+    public void Report(string message)
+    {
+        _message = message;
+        Refresh();
+    }
+
+    /// <summary>Open a game, resuming its save.</summary>
+    public async Task OpenRomAsync(string name, byte[] rom)
+    {
+        if (_catalog is null)
+        {
+            return;
+        }
+        Report($"Opening {name}…");
+        try
+        {
+            string hash = Convert.ToHexString(SHA256.HashData(rom));
+            string selection = _settings.Profiles.GetValueOrDefault(hash, "auto");
+            if (_catalog.Profiles.All(profile => profile.Id != selection))
+            {
+                selection = "auto";
+            }
+            await Client.OpenAsync(rom, _catalog, selection);
+            _romHash = hash;
+            _message = null;
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException
+            or ArgumentException or EmulatorHostException)
+        {
+            _message = $"{name} could not be opened: {exception.Message}";
+        }
+        Refresh();
+    }
+
+    /// <summary>Replace the open game's progress with a save.</summary>
+    public async Task ImportSaveAsync(string name, byte[] save)
+    {
+        try
+        {
+            await Client.ImportSaveAsync(save);
+            _message = null;
+        }
+        catch (EmulatorHostException exception)
+        {
+            _message = $"{name} could not be imported: {exception.Message}";
+        }
+        Refresh();
+    }
+
+    /// <summary>Write the open game's progress to a file the player chooses.</summary>
+    public async Task ExportSaveAsync()
+    {
+        try
+        {
+            await Client.ExportSaveAsync();
+        }
+        catch (Exception exception) when (exception is EmulatorHostException or IOException or UnauthorizedAccessException)
+        {
+            Report($"The save could not be exported: {exception.Message}");
+        }
+    }
+
+    /// <summary>Save now.</summary>
+    public void Save()
+    {
+        _message = null;
+        Client.Save();
+    }
+
+    /// <summary>Pause or resume.</summary>
+    public void TogglePaused()
+    {
+        if (Playing)
+        {
+            Client.SetPaused(!Client.Paused);
+        }
+    }
+
+    /// <summary>Turn sound off or on.</summary>
+    public void ToggleMuted() => Client.SetMuted(!Client.Muted);
+
+    /// <summary>Show or hide the toolbar in fullscreen.</summary>
+    public void ToggleToolbar()
+    {
+        _toolbarVisible = !_toolbarVisible;
+        Refresh();
+    }
+
+    /// <summary>Hide the toolbar in fullscreen.</summary>
+    public void HideToolbar()
+    {
+        if (_toolbarVisible)
+        {
+            ToggleToolbar();
+        }
+    }
+
+    /// <summary>The window entered or left fullscreen.</summary>
+    public void OnFullscreenChanged(bool fullscreen)
+    {
+        _toolbarVisible = false;
+        Client.OnFullscreenChanged(fullscreen);
+    }
+
+    /// <summary>Ask whether to restart the device.</summary>
+    public void ShowRestart()
+    {
+        if (Playing && !DialogOpen)
+        {
+            _restartOpen = true;
+            HoldGame();
+        }
+    }
+
+    /// <summary>Restart the device.</summary>
+    public async Task RestartAsync()
+    {
+        if (!_restartOpen)
+        {
+            return;
+        }
+        try
+        {
+            await Client.ColdBootAsync();
+            _message = null;
+        }
+        catch (EmulatorHostException exception)
+        {
+            _message = $"The device could not be restarted: {exception.Message}";
+        }
+        CloseDialog();
+    }
+
+    /// <summary>Close the open dialog without doing anything.</summary>
+    public void CloseDialog()
+    {
+        if (!DialogOpen || _applyingProfile)
+        {
+            return;
+        }
+        _restartOpen = false;
+        _profilesOpen = false;
+        Client.SetPaused(_pausedBefore);
+    }
+
+    private bool _pausedBefore;
+
+    // A dialog holds the game and gives back the state it found.
+    private void HoldGame()
+    {
+        _pausedBefore = Client.Paused;
+        Client.SetPaused(true);
+    }
+
+    private void Remember(PlayerSettings settings)
+    {
+        _settings = settings;
+        try
+        {
+            _data?.StoreSettings(settings);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _message = $"Settings could not be saved: {exception.Message}";
+        }
+        Refresh();
+    }
+
+    // Everything shown derives from the client, which reports changes as a whole.
+    private void Refresh() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+
+    private static string HintsFor(HandheldControls controls)
+    {
+        var hints = new List<string>();
+        if (controls.HasDirections)
+        {
+            string keys = controls.HorizontalOnly ? "←→" : controls.VerticalOnly ? "↑↓" : "↑↓←→";
+            hints.Add(controls.Kind switch
+            {
+                ControlKind.Lever => $"{keys} Lever",
+                ControlKind.Rotary => $"{keys} Turn",
+                _ => $"{keys} Move"
+            });
+        }
+        IEnumerable<string?> buttons = Enumerable.Range(0, controls.ButtonCount)
+            .Select(input => KeyboardMap.KeyFor(controls.ButtonId(input))).Where(key => key is not null);
+        hints.Add(string.Join(" ", controls.Finger is null ? buttons : buttons.Append("V")) + " Buttons");
+        if (controls.Microphone is not null)
+        {
+            hints.Add("B Microphone");
+        }
+        if (controls.MotionContact is not null)
+        {
+            hints.Add("R Shake");
+        }
+        hints.Add("Space Pause");
+        hints.Add("F11 Fullscreen");
+        return string.Join("  ·  ", hints);
+    }
+}
