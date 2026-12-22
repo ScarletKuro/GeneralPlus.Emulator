@@ -69,12 +69,12 @@ public sealed partial class SoundTests
     {
         var sound = Voice(_ => 0xffff, 0x5000);
         sound.Tick();
-        Assert.True(sound.ReadControl(15) == 0 && sound.ReadControl(11) == 0,
-            "One-shot 16-bit PCM terminates on FFFF without inventing an ADPCM stop flag.");
+        Assert.True(sound.ReadControl(15) == 0 && sound.ReadControl(11) == 1,
+            "One-shot 16-bit PCM terminates on FFFF and sets the stop flag.");
         sound = Voice(_ => 0xffff, 0x9000);
         sound.Tick();
         Assert.True(sound.ReadControl(15) == 0 && sound.ReadControl(11) == 1,
-            "One-shot ADPCM terminates on FFFF and sets the reference stop flag.");
+            "One-shot ADPCM terminates on FFFF and sets the stop flag.");
         sound = Voice(_ => 0, 0x8000);
         sound.WriteRegister(11, 0x1234);
         for (int i = 0; i < 16; i++)
@@ -126,5 +126,51 @@ public sealed partial class SoundTests
         sound.WriteControl(0x15, 0xffff);
         sound.WriteControl(0, 1);
         return sound;
+    }
+
+    [Theory]
+    [InlineData(0x5000)] // 16-bit samples
+    [InlineData(0x1000)] // 8-bit samples
+    [InlineData(0x9000)] // ADPCM
+    public void AnEndedOneShotPlaysAgainOnceItsStopFlagIsCleared(int mode)
+    {
+        const uint start = 0x1000;
+        var memory = new ushort[0x4000];
+        Array.Fill(memory, (ushort)0x1234);
+        memory[start + 20] = 0xffff;
+        var sound = new SpgSoundProcessor(memory);
+        StartNote();
+        sound.WriteControl(0x00, 1);
+        Assert.Equal(1, sound.ReadControl(0x0f));
+
+        RunToEnd();
+        Assert.Equal(1, sound.ReadControl(0x0b));
+
+        // The channel stays enabled; clearing the flag is what starts the next note.
+        StartNote();
+        Assert.Equal(0, sound.ReadControl(0x0f));
+        sound.WriteControl(0x0b, 1);
+        Assert.Equal(1, sound.ReadControl(0x0f));
+        RunToEnd();
+
+        void StartNote()
+        {
+            sound.WriteRegister(0x00, (ushort)start);
+            sound.WriteRegister(0x01, (ushort)mode);
+            sound.WriteRegister(0x03, 0x407f);
+            sound.WriteRegister(0x05, 0x007f);
+            sound.WritePhaseRegister(0x00, 2);
+            sound.WritePhaseRegister(0x04, 0);
+            sound.WriteControl(0x15, 0xffff);
+        }
+
+        void RunToEnd()
+        {
+            for (int tick = 0; tick < 200 && sound.ReadControl(0x0f) != 0; tick++)
+            {
+                sound.Tick();
+            }
+            Assert.Equal(0, sound.ReadControl(0x0f));
+        }
     }
 }

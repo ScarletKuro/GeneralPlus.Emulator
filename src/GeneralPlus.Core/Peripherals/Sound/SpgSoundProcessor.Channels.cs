@@ -42,6 +42,15 @@ public sealed partial class SpgSoundProcessor
         _channelTimers[channel].Adjust(Never);
     }
 
+    /// <summary>A one-shot sample reached its end marker, whatever its format: the channel stops and says so.</summary>
+    /// <remarks>Drivers start the channel's next note by clearing that flag alone.</remarks>
+    private void end_one_shot(int channel)
+    {
+        m_sample_count[channel] = 0;
+        m_audio_ctrl_regs[AUDIO_CHANNEL_STOP] |= (ushort)(1 << channel);
+        stop_channel(channel);
+    }
+
     private bool advance_channel(int channel)
     {
         m_channel_rate_accum[channel] += m_channel_rate[channel];

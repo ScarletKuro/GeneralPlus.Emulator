@@ -39,8 +39,8 @@ public sealed partial class SoundTests
         sound = Voice(_ => 0xffff, 0x5000);
         sound.WriteRegister(13, 0xbe00);
         sound.Tick();
-        Assert.True(sound.ReadControl(15) == 0 && sound.ReadControl(11) == 0,
-            "The ADPCM36 selector alone does not decode PCM data after an ADPCM attack.");
+        Assert.True(sound.ReadControl(15) == 0 && sound.ReadControl(11) == 1,
+            "The ADPCM36 selector alone leaves an end marker in PCM data an end marker.");
 
         void Step()
         {

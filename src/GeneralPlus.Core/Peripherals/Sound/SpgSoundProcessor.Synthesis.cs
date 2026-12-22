@@ -153,11 +153,7 @@ public sealed partial class SpgSoundProcessor
             {
                 if (tone_mode == AUDIO_TONE_MODE_HW_ONESHOT)
                 {
-
-                    m_sample_count[channel] = 0;
-                    m_audio_ctrl_regs[AUDIO_CHANNEL_STOP] =
-                        (ushort)(m_audio_ctrl_regs[AUDIO_CHANNEL_STOP] | ((1 << channel)));
-                    stop_channel(channel);
+                    end_one_shot(channel);
                     return false;
                 }
 
@@ -189,9 +185,7 @@ public sealed partial class SpgSoundProcessor
             {
                 if (tone_mode == AUDIO_TONE_MODE_HW_ONESHOT)
                 {
-
-                    m_sample_count[channel] = 0;
-                    stop_channel(channel);
+                    end_one_shot(channel);
                     return false;
                 }
 
@@ -225,11 +219,7 @@ public sealed partial class SpgSoundProcessor
                 {
                     if (tone_mode == AUDIO_TONE_MODE_HW_ONESHOT)
                     {
-
-                        m_sample_count[channel] = 0;
-                        m_audio_ctrl_regs[AUDIO_CHANNEL_STOP] =
-                            (ushort)(m_audio_ctrl_regs[AUDIO_CHANNEL_STOP] | ((1 << channel)));
-                        stop_channel(channel);
+                        end_one_shot(channel);
                         return false;
                     }
 
