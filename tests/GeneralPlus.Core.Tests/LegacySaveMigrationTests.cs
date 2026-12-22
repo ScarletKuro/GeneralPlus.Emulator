@@ -76,6 +76,23 @@ public sealed class LegacySaveMigrationTests
     }
 
     [Fact]
+    public void ACheckpointSuppliesTheClockStateWhenItsFileIsMissing()
+    {
+        using var files = new SaveTestFiles();
+        SpiSession original = files.Load();
+        original.Machine.RunFrame();
+        LegacySaveFixture.Write(original.Machine, files.SavePath, 1000);
+        File.Delete(files.SavePath + ".rtc");
+        string output = Path.Combine(files.DirectoryPath, "migrated.sav");
+
+        LegacySaveMigration.Migrate(files.RomPath, files.SavePath, output);
+
+        SpiSession migrated = files.Load(savePath: output);
+        Assert.Equal(25ul, migrated.OfflineSeconds(1025));
+        Assert.True(migrated.RestoreSession(), migrated.LastRestoreError);
+    }
+
+    [Fact]
     public void ExistingDestinationIsNotOverwritten()
     {
         using var files = new SaveTestFiles();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Managed adaptation of src/audio.cpp and src/audio.hpp.
 // Copyright Ryan Holtz, Jonathan Gevaryahu. BSD terms: THIRD_PARTY_NOTICES.md.
+using GeneralPlus.Core.Machine;
 
 namespace GeneralPlus.Core.Peripherals.Sound;
 
@@ -8,7 +9,7 @@ public sealed partial class SpgSoundProcessor
 {
     private void AdvanceTimer(AudioTimer timer, int channel)
     {
-        timer.Remaining -= 1.0 / 48000;
+        timer.Remaining -= 1.0 / PcmFormat.SampleRate;
         while (timer.Remaining <= 0)
         {
             timer.Remaining += timer.Period;
@@ -84,7 +85,7 @@ public sealed partial class SpgSoundProcessor
                 seconds = Math.Min(seconds, _channelTimers[channel].Remaining);
             }
         }
-        return (int)Math.Clamp(seconds * 48000, 1, int.MaxValue);
+        return (int)Math.Clamp(seconds * PcmFormat.SampleRate, 1, int.MaxValue);
     }
 
     private double SecondsUntilBeatFlag()

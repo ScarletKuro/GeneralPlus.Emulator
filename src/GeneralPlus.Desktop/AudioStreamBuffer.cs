@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
+using GeneralPlus.Core.Machine;
 using NAudio.Wave;
 
 namespace GeneralPlus.Desktop;
@@ -7,7 +8,7 @@ namespace GeneralPlus.Desktop;
 internal sealed class AudioStreamBuffer : IWaveProvider
 {
     private const int TransitionFrames = 128;
-    private const int PrebufferBytes = 48000 * 4 * 120 / 1000;
+    private const int PrebufferBytes = PcmFormat.SampleRate * PcmFormat.BytesPerFrame * 120 / 1000;
     private readonly Lock _gate = new();
     private readonly BufferedWaveProvider _buffer;
     private bool _primed;
@@ -23,7 +24,7 @@ internal sealed class AudioStreamBuffer : IWaveProvider
 
     public AudioStreamBuffer()
     {
-        _buffer = new BufferedWaveProvider(new WaveFormat(48000, 16, 2))
+        _buffer = new BufferedWaveProvider(new WaveFormat(PcmFormat.SampleRate, 16, PcmFormat.Channels))
         {
             BufferDuration = TimeSpan.FromMilliseconds(250),
             ReadFully = false

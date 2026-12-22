@@ -20,14 +20,6 @@ internal static class SaveContainer
     private const int RtcSize = 264;
     private static ReadOnlySpan<byte> Magic => "GPLSAVE\0"u8;
 
-    /// <summary>Whether a file starts like a container of any version.</summary>
-    public static bool IsContainer(string path)
-    {
-        using var input = File.OpenRead(path);
-        Span<byte> header = stackalloc byte[8];
-        return input.Read(header) == header.Length && header.SequenceEqual(Magic);
-    }
-
     public static byte[] Encode(ReadOnlySpan<byte> original, ReadOnlySpan<byte> flash,
         ReadOnlySpan<byte> rtc, ReadOnlySpan<byte> checkpoint, long? hostSeconds, ReadOnlySpan<byte> sourceHash = default)
     {

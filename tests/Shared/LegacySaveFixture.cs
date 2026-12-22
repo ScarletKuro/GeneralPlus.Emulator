@@ -2,6 +2,7 @@
 using System.Buffers.Binary;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Storage;
+using GeneralPlus.SaveMigration;
 
 namespace GeneralPlus.Testing;
 

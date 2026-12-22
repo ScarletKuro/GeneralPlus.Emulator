@@ -28,7 +28,7 @@ public sealed class EepromDumpTests
         Assert.Equal(contents, File.ReadAllBytes(dump));
         Assert.Equal(image, File.ReadAllBytes(game));
         Assert.Throws<IOException>(() => EepromDump.Convert(game, dump, output));
-        Assert.Throws<IOException>(() => EepromDump.Convert(game, dump, dump));
+        Assert.Throws<ArgumentException>(() => EepromDump.Convert(game, dump, dump));
     }
 
     [Fact]

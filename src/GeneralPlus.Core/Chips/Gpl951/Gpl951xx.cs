@@ -23,9 +23,6 @@ public sealed partial class Gpl951xx : IAccessoryMachine
     /// <summary>Master ticks in one host frame: <see cref="RunFrame"/> advances 1/30 second.</summary>
     public const ulong FrameCycles = TimebaseHz / 30;
 
-    /// <summary>Output rate of <see cref="Audio"/> and of the sound engine's sample clock, in hertz.</summary>
-    public const int SampleRate = 48000;
-
     /// <summary>
     /// Where the GPL951xx places the memory its CPU maps directly: internal RAM
     /// below 0x7000 (the hardware registers follow, up to 0x7fff), the boot ROM
@@ -75,7 +72,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
     /// <summary>Host-supplied conversion results for ADC channels 0-5; all bits set by default.</summary>
     public ushort[] Adc { get; } = new ushort[6];
 
-    /// <summary>Interleaved left/right samples at <see cref="SampleRate"/> produced during the last frame.</summary>
+    /// <summary>Interleaved left/right samples at <see cref="PcmFormat.SampleRate"/> produced during the last frame.</summary>
     public List<short> Audio { get; } = new();
 
     /// <summary>Elapsed machine time since reset, in master ticks at <see cref="TimebaseHz"/>.</summary>

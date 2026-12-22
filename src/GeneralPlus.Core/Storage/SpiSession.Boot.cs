@@ -30,13 +30,37 @@ public sealed partial class SpiSession
         return Create([], game, null, saveContainer, BootMode.Independent);
     }
 
-    /// <summary>Opens the identified cartridge with a file-backed save and optional reference boot ROM.</summary>
-    public static SpiSession LoadFile(CartridgeFile cartridge, string? bootPath, string? savePath)
+    /// <summary>Loads a cartridge held in memory that boots through the reference boot ROM; otherwise as <see cref="LoadIndependent(byte[], byte[])"/>.</summary>
+    /// <param name="bootRom">Boot ROM image.</param>
+    /// <param name="game">SPI flash image, as the ROM file holds it.</param>
+    /// <param name="saveContainer">Save container to apply, or <see langword="null"/> to start without one.</param>
+    /// <exception cref="InvalidDataException">The boot ROM has the wrong size, or the save does not fit the game.</exception>
+    public static SpiSession Load(byte[] bootRom, byte[] game, byte[]? saveContainer)
     {
-        return LoadCore(cartridge, bootPath, savePath, legacyFiles: false);
+        ArgumentNullException.ThrowIfNull(game);
+        if (bootRom.Length != MemoryBus.BootRomSize)
+        {
+            throw new InvalidDataException($"The boot ROM must have {MemoryBus.BootRomSize} bytes.");
+        }
+        return Create(bootRom, game, null, saveContainer, BootMode.ReferenceRom);
     }
 
-    private static SpiSession LoadCore(CartridgeFile cartridge, string? bootPath, string? savePath, bool legacyFiles)
+    /// <summary>Builds a save container from its parts, for importing saves from other formats.</summary>
+    /// <param name="game">SPI flash image, as the ROM file holds it.</param>
+    /// <param name="flash">Current flash contents.</param>
+    /// <param name="rtc">Persistent state of the real-time clock.</param>
+    /// <param name="checkpoint">Checkpoint of the running machine, or empty.</param>
+    /// <param name="hostSeconds">Host time of the save in Unix seconds, or <see langword="null"/> when unknown.</param>
+    /// <remarks>Only sizes are checked here; loading the container validates its contents.</remarks>
+    /// <exception cref="InvalidDataException">A part has the wrong size.</exception>
+    public static byte[] CreateSave(byte[] game, ReadOnlySpan<byte> flash, ReadOnlySpan<byte> rtc,
+        ReadOnlySpan<byte> checkpoint, long? hostSeconds)
+    {
+        return SaveContainer.Encode(SpiImageEncoding.Normalize(game), flash, rtc, checkpoint, hostSeconds, SHA256.HashData(game));
+    }
+
+    /// <summary>Opens the identified cartridge with a file-backed save and optional reference boot ROM.</summary>
+    public static SpiSession LoadFile(CartridgeFile cartridge, string? bootPath, string? savePath)
     {
         string? boot = bootPath is null ? null : Path.GetFullPath(bootPath);
         string? save = string.IsNullOrEmpty(savePath) ? null : Path.GetFullPath(savePath);
@@ -48,11 +72,7 @@ public sealed partial class SpiSession
         byte[] bootImage = boot is null ? [] : ReadExact(boot, MemoryBus.BootRomSize);
         BootMode mode = boot is null ? BootMode.Independent : BootMode.ReferenceRom;
         SpiSession session = Create(bootImage, cartridge.Image, save, null, mode, reset: false);
-        if (save is not null && legacyFiles)
-        {
-            session.LoadLegacyFiles(save, session._originalFlash.Length);
-        }
-        else if (save is not null && File.Exists(save))
+        if (save is not null && File.Exists(save))
         {
             session.Apply(SaveContainer.Read(save, session._originalFlash, session._sourceHash));
         }

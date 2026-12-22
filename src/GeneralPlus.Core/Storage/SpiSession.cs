@@ -12,7 +12,6 @@ public sealed partial class SpiSession : ICartridgeSession
     private readonly byte[] _originalFlash;
     private readonly byte[] _sourceHash;
     private byte[] _checkpoint = [];
-    private string? _checkpointLoadError;
     private long? _savedHostSeconds;
     private ulong _savedRtcHash;
 
@@ -21,8 +20,6 @@ public sealed partial class SpiSession : ICartridgeSession
 
     IMachine ICartridgeSession.Machine => Machine;
 
-    /// <summary>Why a legacy <c>.clock</c> timestamp sidecar was rejected, or <see langword="null"/> if none was rejected.</summary>
-    public string? ClockWarning { get; private set; }
     /// <summary>Why the last <see cref="RestoreSession"/> call failed, or <see langword="null"/> if it succeeded or had no checkpoint.</summary>
     public string? LastRestoreError { get; private set; }
 
@@ -80,11 +77,7 @@ public sealed partial class SpiSession : ICartridgeSession
     /// <returns><see langword="true"/> if the checkpoint was restored; on failure <see cref="LastRestoreError"/> says why.</returns>
     public bool RestoreSession()
     {
-        LastRestoreError = _checkpointLoadError;
-        if (LastRestoreError is not null)
-        {
-            return false;
-        }
+        LastRestoreError = null;
         if (_checkpoint.Length == 0)
         {
             return false;
@@ -129,7 +122,6 @@ public sealed partial class SpiSession : ICartridgeSession
     {
         Machine.Bus.Flash.MarkSaved();
         _checkpoint = checkpoint;
-        _checkpointLoadError = null;
         _savedHostSeconds = hostSeconds;
         _savedRtcHash = PersistenceHash.Compute(rtc);
     }
@@ -154,33 +146,6 @@ public sealed partial class SpiSession : ICartridgeSession
         return (ulong)hostSeconds - (ulong)_savedHostSeconds.Value;
     }
 
-    private void LoadClock(string path)
-    {
-        try
-        {
-            byte[] clock = ReadExact(path, 32);
-            using var input = new SessionArchive(clock);
-            var magic = new byte[8];
-            input.Values(magic);
-            long stamp = input.I64(0);
-            ulong rtcHash = input.U64(0);
-            ulong checksum = input.U64(0);
-            if (!magic.AsSpan().SequenceEqual("CHIIHOST"u8) || stamp < 0
-                || checksum != PersistenceHash.Compute(clock.AsSpan(0, 24))
-                || rtcHash != PersistenceHash.Compute(Machine.Rtc.ExportPersistentState()))
-            {
-                throw new InvalidDataException("Clock timestamp does not match saved RTC.");
-            }
-
-            _savedHostSeconds = stamp;
-            _savedRtcHash = rtcHash;
-        }
-        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
-        {
-            ClockWarning = exception.Message;
-        }
-    }
-
     internal static byte[] ReadExact(string path, int length)
     {
         var file = new FileInfo(path);
@@ -202,13 +167,9 @@ public sealed partial class SpiSession : ICartridgeSession
         StringComparison comparison = OperatingSystem.IsWindows()
             ? StringComparison.OrdinalIgnoreCase
             : StringComparison.Ordinal;
-        string[] outputs = [save, save + ".rtc", save + ".clock", save + ".resume"];
-        foreach (string output in outputs)
+        if (string.Equals(save, boot, comparison) || string.Equals(save, game, comparison))
         {
-            if (string.Equals(output, boot, comparison) || string.Equals(output, game, comparison))
-            {
-                throw new ArgumentException("A save destination must not replace a source ROM.", nameof(save));
-            }
+            throw new ArgumentException("A save destination must not replace a source ROM.", nameof(save));
         }
     }
 }

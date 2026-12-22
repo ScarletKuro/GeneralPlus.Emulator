@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Managed adaptation of src/audio.cpp and src/audio.hpp.
 // Copyright Ryan Holtz, Jonathan Gevaryahu. BSD terms: THIRD_PARTY_NOTICES.md.
+using GeneralPlus.Core.Machine;
 namespace GeneralPlus.Core.Peripherals.Sound;
 
 public sealed partial class SpgSoundProcessor : ISoundProcessor
@@ -65,7 +66,7 @@ public sealed partial class SpgSoundProcessor : ISoundProcessor
         {
             AdvanceTimer(_channelTimers[channel], channel);
         }
-        OutputPhase += 70312.5 / 48000;
+        OutputPhase += 70312.5 / PcmFormat.SampleRate;
         while (OutputPhase >= 1)
         {
             sound_stream_update();

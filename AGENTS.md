@@ -21,6 +21,26 @@
 - Use `tool/GeneralPlus.Debug` for guest instruction stepping, disassembly, breakpoints and CPU watchpoints. See `docs/DEVELOPMENT_TOOLS.md` for shared input scenarios, recording and first-frame divergence reports; keep ROMs, saves and generated diagnostic captures outside tracked source.
 - Device images for local verification and debugging, when present, are in the git-ignored `roms/` folder, sorted by chip family; read its local README before using them, and never reference its contents from tracked files.
 
+### Long-running checks in OpenAI Codex
+
+- Start each benchmark, AOT publish, trace sweep or verification run once. Let the shell wait for completion. Keep timed comparisons separate from other builds and CPU-heavy checks.
+- With Codex tools, use `exec_command` and keep its session ID. While it returns a session ID, await `write_stdin` with empty input and a long wait (120000 ms or more). Put this loop inside one `functions.exec` call when available. If the call yields a cell ID, resume that cell with `functions.wait` using a long wait. A yield is not a failure or a reason to restart.
+- Keep full output in a separate log per run under ignored `artifacts/`. Run PowerShell scripts through a child `pwsh -File` so redirection captures `Out-Host` tables too. Save the exit code before filtering output and propagate it to the caller.
+- Return only totals, state or trace mismatches, and the log path on success. On failure, read the first relevant error and a short excerpt. Avoid repeated log tails, process listings and unchanged progress updates. Investigate if the run exceeds its expected duration or needs input.
+
+Run this example in a dedicated shell at the repository root after setting `$baseline` and `$romDirectory`.
+
+```powershell
+New-Item -ItemType Directory -Force artifacts | Out-Null
+$log = "artifacts/runtimes-$(Get-Date -Format yyyyMMdd-HHmmss).log"
+pwsh -NoProfile -File ./scripts/compare-runtimes.ps1 -Baseline $baseline -RomDirectory $romDirectory *> $log
+$code = $LASTEXITCODE
+Write-Output $log
+Select-String -Path $log -Pattern 'Total|DIFFERENT|Fastest of'
+if ($code -ne 0) { Get-Content -LiteralPath $log -Tail 12 }
+exit $code
+```
+
 ## Web frontend
 
 - The interface is shared (`GeneralPlus.Interface`: `EmulatorApp`, `EmulatorClient`, `interface.js`) and talks to the emulator only through `IEmulatorHost` and `IEmulatorEvents`; keep host specifics out of it. In the browser, emulation runs in a Web Worker with its own .NET runtime (`WorkerEmulator`, `wwwroot/js/worker.js`), connected by `WebEmulatorHost` and `page.js`. Keep machine access out of page code.

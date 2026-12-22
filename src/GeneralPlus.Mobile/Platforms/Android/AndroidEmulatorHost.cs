@@ -1,18 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
-using System.Runtime.InteropServices;
-using Android.Graphics;
-using Android.Media;
 using GeneralPlus.Compilation.IL;
-using GeneralPlus.Core.Chips.Gpl951;
-using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Interface;
 using GeneralPlus.Mobile.Emulation;
-using AudioEncoding = Android.Media.Encoding;
 using Path = System.IO.Path;
 
 namespace GeneralPlus.Mobile;
@@ -56,10 +49,6 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
     private Thread? _thread;
     private int _appliedInputs;
     private int _framesSinceSave;
-    private AudioTrack? _audio;
-    private short[] _samples = [];
-    private Bitmap? _frame;
-    private int[] _pixels = [];
 
     public AndroidEmulatorHost(GameSurface surface)
     {
@@ -116,22 +105,6 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             Attach(OpenSession(rom, null, profile));
             _profile = profile;
             return WithCard(_session.StartStatus(), ReconnectCard());
-        });
-    }
-
-    public Task<string> ImportSaveAsync(byte[] container)
-    {
-        return RunAsync(() =>
-        {
-            byte[] rom = _session?.Rom ?? throw new EmulatorHostException("Open the game the save belongs to first.");
-            // The session is not saved first, as the import replaces it; the
-            // card is, since it belongs to the library rather than the session.
-            if (!SaveCard())
-            {
-                throw new EmulatorHostException("The inserted card could not be saved, so the save was not imported.");
-            }
-            Attach(OpenSession(rom, container));
-            return WithCard($"Imported the save. {_session.StartStatus()}", ReconnectCard());
         });
     }
 
@@ -194,25 +167,6 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             return restart ? $"Device restarted with {controls.Name}. Flash progress kept."
                 : $"Device profile: {(profile == "auto" ? "Automatic · " : "")}{controls.Name}.";
         });
-    }
-
-    public async Task ExportSaveAsync()
-    {
-        (byte[] container, string name) = await RunAsync(() =>
-        {
-            AndroidSession session = _session ?? throw new EmulatorHostException("No game is open.");
-            // The card first, as for every save: the export must not resume against older card data.
-            if (!SaveCard())
-            {
-                throw new EmulatorHostException("The inserted card could not be saved, so the save was not exported.");
-            }
-            return (session.Save(), session.Controls.Name);
-        });
-        string fileName = string.Concat(name.Select(
-            character => Path.GetInvalidFileNameChars().Contains(character) ? '_' : character)) + ".sav";
-        string path = Path.Combine(FileSystem.CacheDirectory, fileName);
-        await File.WriteAllBytesAsync(path, container);
-        await Share.Default.RequestAsync(new ShareFileRequest("Export save", new ShareFile(path)));
     }
 
     public void SetInput(int input, bool down)
@@ -281,11 +235,6 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
     public void SetMuted(bool muted)
     {
         Post(() => _muted = muted);
-    }
-
-    public void Save()
-    {
-        Post(SaveSession);
     }
 
     public void SetCompiledCode(bool enabled)
@@ -377,219 +326,6 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
             _inputs = 0;
         }
         Present(session.Machine);
-    }
-
-    private void SaveSession()
-    {
-        if (_session is null)
-        {
-            return;
-        }
-        if (!SaveCard())
-        {
-            return;
-        }
-        try
-        {
-            _session.Save();
-            _framesSinceSave = 0;
-            _events?.OnStatus($"Saved at {DateTime.Now:T} ({_session.LastSaveMilliseconds:F0} ms).");
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
-        {
-            _events?.OnStatus($"Saving failed: {exception.Message}");
-        }
-    }
-
-    private void Post(Action command)
-    {
-        lock (_commands)
-        {
-            _commands.Enqueue(command);
-        }
-        _wake.Set();
-    }
-
-    private Task<T> RunAsync<T>(Func<T> command)
-    {
-        var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Post(() =>
-        {
-            try
-            {
-                completion.SetResult(command());
-            }
-            catch (Exception exception)
-            {
-                completion.SetException(exception);
-            }
-        });
-        return completion.Task;
-    }
-
-    private void RunCommands()
-    {
-        while (true)
-        {
-            Action? command;
-            lock (_commands)
-            {
-                if (!_commands.TryDequeue(out command))
-                {
-                    return;
-                }
-            }
-            command();
-        }
-    }
-
-    private void Run()
-    {
-        _audio = CreateAudio();
-        var statistics = new FrameStatistics();
-        double frameTicks = Stopwatch.Frequency / (double)FramesPerSecond;
-        double deadline = Stopwatch.GetTimestamp();
-        while (true)
-        {
-            RunCommands();
-            if (_session is null || _paused || _stopped || _background)
-            {
-                if (_audio.PlayState == PlayState.Playing)
-                {
-                    _audio.Pause();
-                }
-                statistics.Restart();
-                _wake.WaitOne(100);
-                deadline = Stopwatch.GetTimestamp();
-                continue;
-            }
-            if (_audio.PlayState != PlayState.Playing)
-            {
-                _audio.Play();
-            }
-            SyncLinkPort();
-            ReportLinkStatistics();
-            if (_linkPort is { AheadOfPeer: true } heldPort)
-            {
-                // Linked and ahead of the other device: hold this frame so both
-                // run at the slower one's pace (see LinkPort.AheadOfPeer).
-                heldPort.Poll();
-                deadline += frameTicks;
-                WaitForDeadline(ref deadline);
-                continue;
-            }
-            long started = Stopwatch.GetTimestamp();
-            try
-            {
-                ApplyInputs(_session.Inputs);
-                _session.Machine.RunFrame();
-                _linkPort?.Poll();
-            }
-            catch (Exception exception)
-            {
-                // An emulation fault stops the session; the interface shows the reason.
-                _stopped = true;
-                _events?.OnStopped(exception.Message);
-                continue;
-            }
-            QueueAudio(_session.Machine, _audio);
-            Present(_session.Machine);
-            if (statistics.Record(started, Stopwatch.GetTimestamp()) is { } second)
-            {
-                _events?.OnStats(second);
-            }
-            if (++_framesSinceSave >= FramesPerSave)
-            {
-                SaveSession();
-            }
-
-            deadline += frameTicks;
-            WaitForDeadline(ref deadline);
-        }
-    }
-
-    private void WaitForDeadline(ref double deadline)
-    {
-        double wait = (deadline - Stopwatch.GetTimestamp()) * 1000 / Stopwatch.Frequency;
-        if (wait >= 1)
-        {
-            _wake.WaitOne((int)wait);
-        }
-        else if (wait < -2000.0 / FramesPerSecond)
-        {
-            // Fell well behind (a long frame or a pause): start over rather than race to catch up.
-            deadline = Stopwatch.GetTimestamp();
-        }
-    }
-
-    private void ApplyInputs(DeviceInputs deviceInputs)
-    {
-        int inputs;
-        lock (_gate)
-        {
-            inputs = _inputs;
-        }
-        int changed = inputs ^ _appliedInputs;
-        for (int input = 0; changed != 0; input++, changed >>= 1)
-        {
-            if ((changed & 1) != 0)
-            {
-                deviceInputs.SetSlot(input, (inputs & (1 << input)) != 0);
-            }
-        }
-        _appliedInputs = inputs;
-    }
-
-    // The frame's interleaved stereo samples, written without blocking.
-    private void QueueAudio(IMachine machine, AudioTrack audio)
-    {
-        ReadOnlySpan<short> samples = CollectionsMarshal.AsSpan(machine.Audio);
-        if (_muted || samples.IsEmpty)
-        {
-            return;
-        }
-        if (_samples.Length < samples.Length)
-        {
-            _samples = new short[samples.Length];
-        }
-        samples.CopyTo(_samples);
-        audio.Write(_samples, 0, samples.Length, WriteMode.NonBlocking);
-    }
-
-    // The machine's ARGB words are Android's bitmap pixels.
-    private void Present(IMachine machine)
-    {
-        int width = machine.PixelWidth;
-        int height = machine.PixelHeight;
-        if (_frame is null || _frame.Width != width || _frame.Height != height)
-        {
-            _frame?.Dispose();
-            _frame = Bitmap.CreateBitmap(width, height, Bitmap.Config.Argb8888!)!;
-            _pixels = new int[width * height];
-            _events?.OnScreenSize(width, height);
-        }
-        Buffer.BlockCopy(machine.Pixels, 0, _pixels, 0, width * height * sizeof(int));
-        _frame.SetPixels(_pixels, 0, width, 0, 0, width, height);
-        _surface.Present(_frame);
-    }
-
-    private static AudioTrack CreateAudio()
-    {
-        int minimum = AudioTrack.GetMinBufferSize(Gpl951xx.SampleRate, ChannelOut.Stereo, AudioEncoding.Pcm16bit);
-        return new AudioTrack.Builder()
-            .SetAudioAttributes(new AudioAttributes.Builder()
-                .SetUsage(AudioUsageKind.Game)!
-                .SetContentType(AudioContentType.Music)!
-                .Build()!)
-            .SetAudioFormat(new AudioFormat.Builder()
-                .SetEncoding(AudioEncoding.Pcm16bit)!
-                .SetSampleRate(Gpl951xx.SampleRate)!
-                .SetChannelMask(ChannelOut.Stereo)
-                .Build()!)
-            // Room for a few frames: a frame that runs late must not silence the sound.
-            .SetBufferSizeInBytes(minimum * 4)
-            .SetTransferMode(AudioTrackMode.Stream)
-            .Build();
     }
 
     private static IEnumerable<(string Name, string Json)> LoadProfiles()

@@ -17,24 +17,8 @@ public static class EepromDump
     /// <exception cref="InvalidDataException">The dump is not 1 KiB.</exception>
     public static void Convert(string gamePath, string sourcePath, string outputPath)
     {
-        string destination = Path.GetFullPath(outputPath);
-        if (File.Exists(destination) || Directory.Exists(destination))
-        {
-            throw new IOException("Migration output already exists. Choose a new destination.");
-        }
+        string destination = MigrationOutput.Validate(outputPath, Path.GetFullPath(sourcePath));
         byte[] container = NandSession.CreateSave(File.ReadAllBytes(gamePath), File.ReadAllBytes(sourcePath));
-
-        Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-        string temporary = $"{destination}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            File.WriteAllBytes(temporary, container);
-            File.Move(temporary, destination, overwrite: false);
-        }
-        catch
-        {
-            File.Delete(temporary);
-            throw;
-        }
+        MigrationOutput.Write(destination, container);
     }
 }

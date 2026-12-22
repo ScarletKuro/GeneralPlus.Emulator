@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
-using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 
 namespace GeneralPlus.Replay;
 
 /// <summary>
-/// Writes the machine's interleaved stereo samples, 16-bit at <see cref="Gpl951xx.SampleRate"/>,
+/// Writes the machine's interleaved stereo samples, 16-bit at <see cref="PcmFormat.SampleRate"/>,
 /// to a new WAV file, completing the header when disposed.
 /// </summary>
 internal sealed class WaveWriter : IDisposable
@@ -42,8 +42,8 @@ internal sealed class WaveWriter : IDisposable
         BinaryPrimitives.WriteUInt32LittleEndian(header[16..], 16);
         BinaryPrimitives.WriteUInt16LittleEndian(header[20..], 1);
         BinaryPrimitives.WriteUInt16LittleEndian(header[22..], 2);
-        BinaryPrimitives.WriteUInt32LittleEndian(header[24..], Gpl951xx.SampleRate);
-        BinaryPrimitives.WriteUInt32LittleEndian(header[28..], Gpl951xx.SampleRate * 4);
+        BinaryPrimitives.WriteUInt32LittleEndian(header[24..], PcmFormat.SampleRate);
+        BinaryPrimitives.WriteUInt32LittleEndian(header[28..], PcmFormat.SampleRate * PcmFormat.BytesPerFrame);
         BinaryPrimitives.WriteUInt16LittleEndian(header[32..], 4);
         BinaryPrimitives.WriteUInt16LittleEndian(header[34..], 16);
         "data"u8.CopyTo(header[36..]);

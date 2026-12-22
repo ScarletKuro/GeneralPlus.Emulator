@@ -11,8 +11,7 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 /// </summary>
 public sealed partial class Gpl16238B
 {
-    private const int SampleRate = 48_000;
-    private const int CyclesPerSample = ClockHz / SampleRate;
+    private const int CyclesPerSample = ClockHz / PcmFormat.SampleRate;
     private const uint DacControlA = 0x78f0;
     private const uint DacControlB = 0x78f8;
     private const int DacData = 1;

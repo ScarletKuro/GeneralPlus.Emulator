@@ -17,6 +17,7 @@
   <ItemGroup Label="Project references">
     <ProjectReference Include="../../src/GeneralPlus.Core/GeneralPlus.Core.csproj" />
     <ProjectReference Include="../../src/GeneralPlus.Devices/GeneralPlus.Devices.csproj" />
+    <ProjectReference Include="../../tool/GeneralPlus.SaveMigration/GeneralPlus.SaveMigration.csproj" />
   </ItemGroup>
 
   <ItemGroup Label="Assembly metadata">

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Testing;
 using Xunit;
 
@@ -167,7 +168,7 @@ public sealed class ClockTests
         machine.Bus.Write(0x7807, (ushort)control);
         machine.Advance(Gpl951xx.TimebaseHz);
         Assert.Equal(32768ul, machine.Rtc.Ticks);
-        Assert.Equal(Gpl951xx.SampleRate * 2, machine.Audio.Count);
+        Assert.Equal(PcmFormat.SampleRate * PcmFormat.Channels, machine.Audio.Count);
     }
 
     [Fact]

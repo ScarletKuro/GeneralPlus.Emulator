@@ -49,7 +49,7 @@ public interface IMachine : IInputPins
     /// <summary>Draws the current display contents into <see cref="Pixels"/>, as at the end of a frame.</summary>
     void Render();
 
-    /// <summary>Interleaved stereo PCM, empty for silent machines.</summary>
+    /// <summary>Interleaved stereo PCM (<see cref="PcmFormat"/>), empty for silent machines.</summary>
     List<short> Audio { get; }
 
     /// <summary>

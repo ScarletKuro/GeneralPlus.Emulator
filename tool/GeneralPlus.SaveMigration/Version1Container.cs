@@ -24,12 +24,18 @@ public static class Version1Container
     private static ReadOnlySpan<byte> Magic => "GPLSAVE\0"u8;
 
     /// <summary>Whether a file is a version 1 container.</summary>
-    public static bool Matches(string path)
+    public static bool Matches(string path) => ReadVersion(path) == 1;
+
+    /// <summary>Whether a file is a save container of any version.</summary>
+    internal static bool IsContainer(string path) => ReadVersion(path) is not null;
+
+    private static int? ReadVersion(string path)
     {
         using FileStream input = File.OpenRead(path);
         Span<byte> header = stackalloc byte[VersionOffset + sizeof(int)];
         return input.Read(header) == header.Length && header[..VersionOffset].SequenceEqual(Magic)
-            && BinaryPrimitives.ReadInt32LittleEndian(header[VersionOffset..]) == 1;
+            ? BinaryPrimitives.ReadInt32LittleEndian(header[VersionOffset..])
+            : null;
     }
 
     /// <summary>
@@ -40,16 +46,7 @@ public static class Version1Container
     public static void Convert(string gamePath, string sourcePath, string outputPath)
     {
         string source = Path.GetFullPath(sourcePath);
-        string destination = Path.GetFullPath(outputPath);
-        if (string.Equals(source, destination, OperatingSystem.IsWindows()
-            ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
-        {
-            throw new ArgumentException("Migration output must be separate from the source save.");
-        }
-        if (File.Exists(destination) || Directory.Exists(destination))
-        {
-            throw new IOException("Migration output already exists. Choose a new destination.");
-        }
+        string destination = MigrationOutput.Validate(outputPath, source);
 
         byte[] file = File.ReadAllBytes(source);
         if (file.Length < HeaderSize + DigestSize || !CryptographicOperations.FixedTimeEquals(
@@ -83,19 +80,8 @@ public static class Version1Container
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(VersionOffset), CurrentVersion);
         byte[] container = [.. bytes, .. SHA256.HashData(bytes)];
 
-        Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-        string temporary = $"{destination}.{Guid.NewGuid():N}.tmp";
-        File.WriteAllBytes(temporary, container);
-        try
-        {
-            // Checks the ROM fingerprint, metadata and contents as the emulator will.
-            SpiSession.LoadIndependent(gamePath, temporary);
-            File.Move(temporary, destination, overwrite: false);
-        }
-        catch
-        {
-            File.Delete(temporary);
-            throw;
-        }
+        // Checks the ROM fingerprint, metadata and contents as the emulator will.
+        SpiSession.LoadIndependent(File.ReadAllBytes(gamePath), container);
+        MigrationOutput.Write(destination, container);
     }
 }
