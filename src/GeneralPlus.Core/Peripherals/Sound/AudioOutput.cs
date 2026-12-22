@@ -5,14 +5,18 @@ namespace GeneralPlus.Core.Peripherals.Sound;
 /// <summary>Host-side post-processing of the SPU's interleaved stereo output.</summary>
 public static class AudioOutput
 {
-    /// <summary>Replaces each left/right pair with their saturated sum so both speakers play the same mono signal.</summary>
-    /// <param name="samples">Interleaved stereo samples, modified in place; a trailing unpaired sample is left untouched.</param>
-    public static void CenterMono(Span<short> samples)
+    /// <summary>
+    /// Mixes both channels into one, their saturated sum, for the host to play on every speaker.
+    /// The devices have a single speaker, and boards often drive only one of the chip's two
+    /// channels, which stereo playback would put in one ear.
+    /// </summary>
+    /// <param name="stereo">Interleaved left and right samples.</param>
+    /// <param name="mono">Receives one sample for each pair.</param>
+    public static void MixMono(ReadOnlySpan<short> stereo, Span<short> mono)
     {
-        for (int i = 0; i + 1 < samples.Length; i += 2)
+        for (int frame = 0; frame < mono.Length; frame++)
         {
-            short mono = (short)Math.Clamp(samples[i] + samples[i + 1], -32768, 32767);
-            samples[i] = samples[i + 1] = mono;
+            mono[frame] = (short)Math.Clamp(stereo[2 * frame] + stereo[2 * frame + 1], short.MinValue, short.MaxValue);
         }
     }
 }

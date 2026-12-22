@@ -15,23 +15,22 @@ public sealed class AudioTests
     [InlineData(1000, -1000, 0)]
     public void MonoMixCombinesChannelsAndSaturates(int left, int right, int expected)
     {
-        short[] samples = [(short)left, (short)right];
+        short[] mono = new short[1];
 
-        AudioOutput.CenterMono(samples);
+        AudioOutput.MixMono([(short)left, (short)right], mono);
 
-        Assert.Equal((short)expected, samples[0]);
-        Assert.Equal((short)expected, samples[1]);
+        Assert.Equal((short)expected, mono[0]);
     }
 
     [Fact]
-    public void MonoMixProcessesSuccessivePairsAndLeavesTheLastOddSampleUntouched()
+    public void MonoMixTakesSuccessivePairs()
     {
-        short[] samples = [1234, 0, 0, -2345, 30000, 10000, -30000, -10000, 1000, -1000, 17];
+        short[] mono = new short[5];
 
-        AudioOutput.CenterMono(samples);
+        AudioOutput.MixMono([1234, 0, 0, -2345, 30000, 10000, -30000, -10000, 1000, -1000], mono);
 
-        short[] expected = [1234, 1234, -2345, -2345, 32767, 32767, -32768, -32768, 0, 0, 17];
-        Assert.Equal(expected, samples);
+        short[] expected = [1234, -2345, 32767, -32768, 0];
+        Assert.Equal(expected, mono);
     }
 
     [Fact]

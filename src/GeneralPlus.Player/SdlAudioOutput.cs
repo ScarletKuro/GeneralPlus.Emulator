@@ -39,7 +39,8 @@ internal sealed unsafe class SdlAudioOutput : IAudioOutput
         var format = new SDL_AudioSpec
         {
             format = SDL_AUDIO_S16,
-            channels = PcmFormat.Channels,
+            // SDL plays a single channel on every speaker.
+            channels = 1,
             freq = PcmFormat.SampleRate,
         };
         output._stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &format, &Fill,
@@ -89,7 +90,7 @@ internal sealed unsafe class SdlAudioOutput : IAudioOutput
         {
             return;
         }
-        int samples = (needed + PcmFormat.BytesPerFrame - 1) / PcmFormat.BytesPerFrame * PcmFormat.Channels;
+        int samples = (needed + sizeof(short) - 1) / sizeof(short);
         if (output._chunk.Length < samples)
         {
             output._chunk = new short[samples];

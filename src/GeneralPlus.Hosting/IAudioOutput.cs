@@ -13,6 +13,6 @@ public interface IAudioOutput : IDisposable
     /// <summary>Drop what is queued.</summary>
     void Discard();
 
-    /// <summary>Queue a frame of interleaved stereo samples at <c>PcmFormat.SampleRate</c>, without blocking.</summary>
+    /// <summary>Queue a frame of sound without blocking: one channel, for every speaker to play, at <c>PcmFormat.SampleRate</c>.</summary>
     void Write(ReadOnlySpan<short> samples);
 }

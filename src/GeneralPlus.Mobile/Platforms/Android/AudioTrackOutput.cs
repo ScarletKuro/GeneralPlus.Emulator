@@ -36,7 +36,7 @@ internal sealed class AudioTrackOutput : IAudioOutput
 
     private static AudioTrack CreateTrack()
     {
-        int minimum = AudioTrack.GetMinBufferSize(PcmFormat.SampleRate, ChannelOut.Stereo, AudioEncoding.Pcm16bit);
+        int minimum = AudioTrack.GetMinBufferSize(PcmFormat.SampleRate, ChannelOut.Mono, AudioEncoding.Pcm16bit);
         return new AudioTrack.Builder()
             .SetAudioAttributes(new AudioAttributes.Builder()
                 .SetUsage(AudioUsageKind.Game)!
@@ -45,7 +45,7 @@ internal sealed class AudioTrackOutput : IAudioOutput
             .SetAudioFormat(new AudioFormat.Builder()
                 .SetEncoding(AudioEncoding.Pcm16bit)!
                 .SetSampleRate(PcmFormat.SampleRate)!
-                .SetChannelMask(ChannelOut.Stereo)
+                .SetChannelMask(ChannelOut.Mono)
                 .Build()!)
             // Room for a few frames: a frame that runs late must not silence the sound.
             .SetBufferSizeInBytes(minimum * 4)

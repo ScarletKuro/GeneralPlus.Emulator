@@ -111,7 +111,7 @@ internal sealed partial class WorkerEmulator
 
     /// <summary>
     /// Replace the open game's save with a save container, such as one
-    /// exported from another browser or written by the desktop, and continue
+    /// exported from another browser or written by another frontend, and continue
     /// from it. A container for another game is refused and the game runs on.
     /// </summary>
     public async Task<string> ImportSaveAsync(byte[] container)
@@ -476,11 +476,7 @@ internal sealed partial class WorkerEmulator
         _allocatedAtStart = GC.GetAllocatedBytesForCurrentThread();
     }
 
-    /// <summary>
-    /// Send the frame's audio as one channel, mixed as the desktop's centred
-    /// mono (AudioOutput.CenterMono); the browser plays it in both ears.
-    /// </summary>
-    /// <remarks>Boards often drive one channel only, which would play in one ear.</remarks>
+    /// <summary>Send the frame's audio as one channel, which the browser plays in both ears.</summary>
     private void QueueAudio(IMachine machine)
     {
         ReadOnlySpan<short> stereo = CollectionsMarshal.AsSpan(machine.Audio);
@@ -494,10 +490,7 @@ internal sealed partial class WorkerEmulator
             _audio = new short[frames];
         }
         Span<short> mono = _audio.AsSpan(0, frames);
-        for (int frame = 0; frame < frames; frame++)
-        {
-            mono[frame] = (short)Math.Clamp(stereo[2 * frame] + stereo[2 * frame + 1], short.MinValue, short.MaxValue);
-        }
+        AudioOutput.MixMono(stereo, mono);
         WorkerBridge.QueueAudio(MemoryMarshal.AsBytes(mono));
     }
 

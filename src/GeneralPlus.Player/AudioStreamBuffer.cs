@@ -10,30 +10,28 @@ namespace GeneralPlus.Player;
 /// </summary>
 internal sealed class AudioStreamBuffer
 {
-    private const int TransitionFrames = 128;
-    private const int PrebufferSamples = PcmFormat.SampleRate * PcmFormat.Channels * 80 / 1000;
-    private const int CapacitySamples = PcmFormat.SampleRate * PcmFormat.Channels * 250 / 1000;
+    private const int TransitionSamples = 128;
+    private const int PrebufferSamples = PcmFormat.SampleRate * 80 / 1000;
+    private const int CapacitySamples = PcmFormat.SampleRate * 250 / 1000;
     private readonly Lock _gate = new();
     private readonly short[] _samples = new short[CapacitySamples];
     private int _start;
     private int _count;
     private bool _primed;
-    private int _transitionPosition = TransitionFrames;
-    private int _transitionLeft;
-    private int _transitionRight;
-    private int _lastLeft;
-    private int _lastRight;
+    private int _transitionPosition = TransitionSamples;
+    private int _transitionFrom;
+    private int _last;
     private long _underruns;
 
     /// <summary>How often the device ran out of sound while playing.</summary>
     public long Underruns => Interlocked.Read(ref _underruns);
 
-    /// <summary>Queue interleaved stereo samples; when they do not fit, what is queued is dropped first.</summary>
+    /// <summary>Queue samples; when they do not fit, what is queued is dropped first.</summary>
     public void Write(ReadOnlySpan<short> samples)
     {
-        if (samples.Length % PcmFormat.Channels != 0 || samples.Length > CapacitySamples)
+        if (samples.Length > CapacitySamples)
         {
-            throw new ArgumentException("Sound must be complete stereo frames that fit the buffer.", nameof(samples));
+            throw new ArgumentException("Sound must fit the buffer.", nameof(samples));
         }
         lock (_gate)
         {
@@ -58,13 +56,9 @@ internal sealed class AudioStreamBuffer
         }
     }
 
-    /// <summary>Fill <paramref name="destination"/> with complete stereo frames of sound or silence.</summary>
+    /// <summary>Fill <paramref name="destination"/> with sound or silence.</summary>
     public void Read(Span<short> destination)
     {
-        if (destination.Length % PcmFormat.Channels != 0)
-        {
-            throw new ArgumentException("Sound must be read in complete stereo frames.", nameof(destination));
-        }
         lock (_gate)
         {
             if (!_primed)
@@ -76,22 +70,20 @@ internal sealed class AudioStreamBuffer
                 }
                 _primed = true;
                 _transitionPosition = 0;
-                _transitionLeft = _lastLeft;
-                _transitionRight = _lastRight;
+                _transitionFrom = _last;
             }
             int received = Math.Min(destination.Length, _count);
-            for (int index = 0; index < received; index += 2)
+            for (int index = 0; index < received; index++)
             {
-                int left = _samples[_start];
-                int right = _samples[_start + 1];
-                _start = (_start + 2) % CapacitySamples;
-                if (_transitionPosition < TransitionFrames)
+                int sample = _samples[_start];
+                _start = (_start + 1) % CapacitySamples;
+                if (_transitionPosition < TransitionSamples)
                 {
-                    left = Blend(_transitionLeft, left, _transitionPosition);
-                    right = Blend(_transitionRight, right, _transitionPosition);
+                    sample = Blend(_transitionFrom, sample, _transitionPosition);
                     _transitionPosition++;
                 }
-                WriteFrame(destination[index..], left, right);
+                destination[index] = (short)sample;
+                _last = sample;
             }
             _count -= received;
             if (received < destination.Length)
@@ -112,25 +104,16 @@ internal sealed class AudioStreamBuffer
 
     private void FillSilence(Span<short> destination)
     {
-        int left = _lastLeft;
-        int right = _lastRight;
-        for (int index = 0; index < destination.Length; index += 2)
+        int from = _last;
+        for (int index = 0; index < destination.Length; index++)
         {
-            int position = Math.Min(index / 2 + 1, TransitionFrames);
-            WriteFrame(destination[index..], Blend(left, 0, position), Blend(right, 0, position));
+            _last = Blend(from, 0, Math.Min(index + 1, TransitionSamples));
+            destination[index] = (short)_last;
         }
-    }
-
-    private void WriteFrame(Span<short> frame, int left, int right)
-    {
-        frame[0] = (short)left;
-        frame[1] = (short)right;
-        _lastLeft = left;
-        _lastRight = right;
     }
 
     private static int Blend(int from, int to, int position)
     {
-        return (from * (TransitionFrames - position) + to * position) / TransitionFrames;
+        return (from * (TransitionSamples - position) + to * position) / TransitionSamples;
     }
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
+using GeneralPlus.Core.Machine;
 using Xunit;
 
 namespace GeneralPlus.Hosting.Tests;
@@ -27,6 +28,8 @@ public sealed class LocalEmulatorHostTests : IDisposable
         Assert.Equal("Started.", await host.OpenGameAsync(rom, "auto"));
         await Until(() => output.Pictures > 5 && output.Playing);
         Assert.Equal("128x128", output.Size);
+        // One channel, so that no output can play a board's only channel in one ear.
+        Assert.Equal(PcmFormat.SampleRate / 30, output.Samples);
 
         host.SetPaused(true);
         await Until(() => !output.Playing);

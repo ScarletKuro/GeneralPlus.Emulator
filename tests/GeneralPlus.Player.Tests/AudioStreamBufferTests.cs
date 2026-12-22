@@ -5,7 +5,7 @@ namespace GeneralPlus.Player.Tests;
 
 public sealed class AudioStreamBufferTests
 {
-    private const int FrameSamples = 48000 / 30 * 2;
+    private const int FrameSamples = 48000 / 30;
 
     [Fact]
     public void PlaybackWaitsForEnoughSoundThenKeepsItsOrder()
@@ -21,7 +21,7 @@ public sealed class AudioStreamBufferTests
         short[] played = new short[FrameSamples * 3];
         buffer.Read(played);
         // Past the fade-in, samples come back exactly as written, also across the buffer's end.
-        Assert.Equal(Ramp(0, FrameSamples * 3)[256..], played[256..]);
+        Assert.Equal(Ramp(0, FrameSamples * 3)[128..], played[128..]);
         Assert.Equal(0, buffer.Underruns);
     }
 
@@ -35,9 +35,9 @@ public sealed class AudioStreamBufferTests
         short[] output = new short[loud.Length + 1024];
         buffer.Read(output);
         Assert.Equal(1, buffer.Underruns);
-        for (int index = 2; index < output.Length; index++)
+        for (int index = 1; index < output.Length; index++)
         {
-            Assert.InRange(Math.Abs(output[index] - output[index - 2]), 0, 101);
+            Assert.InRange(Math.Abs(output[index] - output[index - 1]), 0, 101);
         }
         Assert.Equal(0, output[^1]);
 
@@ -58,8 +58,7 @@ public sealed class AudioStreamBufferTests
         short[] output = new short[512];
         buffer.Read(output);
         Assert.All(output, sample => Assert.Equal(0, sample));
-        Assert.Throws<ArgumentException>(() => buffer.Write(new short[3]));
-        Assert.Throws<ArgumentException>(() => buffer.Read(new short[3]));
+        Assert.Throws<ArgumentException>(() => buffer.Write(new short[48000]));
     }
 
     private static short[] Ramp(int start, int count)

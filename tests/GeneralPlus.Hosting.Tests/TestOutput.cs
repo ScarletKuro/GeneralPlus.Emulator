@@ -6,6 +6,7 @@ internal sealed class TestOutput : IVideoOutput, IAudioOutput, IEmulatorEvents
 {
     private volatile int _pictures;
     private volatile bool _playing;
+    private volatile int _samples;
     private volatile bool _disposed;
     private volatile string? _stopped;
     private volatile string? _size;
@@ -13,6 +14,9 @@ internal sealed class TestOutput : IVideoOutput, IAudioOutput, IEmulatorEvents
     public int Pictures => _pictures;
 
     public bool Playing => _playing;
+
+    /// <summary>Samples in the last frame of sound.</summary>
+    public int Samples => _samples;
 
     public bool Disposed => _disposed;
 
@@ -36,9 +40,7 @@ internal sealed class TestOutput : IVideoOutput, IAudioOutput, IEmulatorEvents
     {
     }
 
-    public void Write(ReadOnlySpan<short> samples)
-    {
-    }
+    public void Write(ReadOnlySpan<short> samples) => _samples = samples.Length;
 
     public void Dispose() => _disposed = true;
 

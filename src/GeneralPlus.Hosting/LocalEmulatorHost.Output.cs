@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Runtime.InteropServices;
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Peripherals.Sound;
 
 namespace GeneralPlus.Hosting;
 
@@ -9,6 +10,7 @@ public abstract partial class LocalEmulatorHost
 {
     private IAudioOutput? _audio;
     private bool _playing;
+    private short[] _mono = [];
     // Read when a new interface starts, on its thread.
     private volatile Tuple<int, int>? _screenSize;
 
@@ -38,11 +40,19 @@ public abstract partial class LocalEmulatorHost
 
     private void QueueAudio(IMachine machine)
     {
-        ReadOnlySpan<short> samples = CollectionsMarshal.AsSpan(machine.Audio);
-        if (!_muted && !samples.IsEmpty)
+        ReadOnlySpan<short> stereo = CollectionsMarshal.AsSpan(machine.Audio);
+        int frames = stereo.Length / PcmFormat.Channels;
+        if (_muted || frames == 0)
         {
-            _audio?.Write(samples);
+            return;
         }
+        if (_mono.Length < frames)
+        {
+            _mono = new short[frames];
+        }
+        Span<short> mono = _mono.AsSpan(0, frames);
+        AudioOutput.MixMono(stereo, mono);
+        _audio?.Write(mono);
     }
 
     private void Present(IMachine machine)
