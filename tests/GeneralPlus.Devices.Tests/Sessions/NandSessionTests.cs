@@ -97,14 +97,14 @@ public sealed class NandSessionTests
     }
 
     [Fact]
-    public void EepromImportPersistsAcrossResetAndReopenWithoutResumingTheCpu()
+    public void EepromPersistsAcrossResetAndReopenWithoutResumingTheCpu()
     {
         var controls = Controls();
         byte[] image = Image();
         byte[] initial = new byte[1024];
         initial[702] = 9;
-        var session = DeviceSession.Open(image, controls, initial);
-        initial[702] = 0;
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, initial));
+        var session = DeviceSession.Open(image, controls, NandSession.CreateSave(image, initial));
         session.Machine.Reset();
         byte[] save = session.CreateSaveContainer(42);
         Assert.Equal(9, save[48 + 702]);
@@ -125,29 +125,29 @@ public sealed class NandSessionTests
     }
 
     [Fact]
-    public void DesktopUsesTheSidecarOnlyAsASeedAndProtectsBothSourceFiles()
+    public void FileSessionsReadOnlyTheirSaveAndNeverReplaceTheRom()
     {
         using var directory = new PersistenceTestDirectory();
         string rom = Path.Combine(directory.Path, "board.bin");
-        string seed = Path.ChangeExtension(rom, ".eeprom");
         string save = Path.ChangeExtension(rom, ".sav");
         using (var stream = File.Create(rom))
         {
             stream.Write(Image());
             stream.SetLength(66 * 1024 * 1024);
         }
-        var initial = new byte[1024];
-        initial[0] = 17;
-        File.WriteAllBytes(seed, initial);
+        // A dump beside the ROM is not a save.
+        File.WriteAllBytes(Path.ChangeExtension(rom, ".eeprom"), new byte[1024]);
         var catalog = DeviceProfileCatalog.Load([("gpl162xx/nand.json", Definition)]);
         DeviceSession Open(string path) => DeviceSession.OpenFile(catalog, "auto", rom, null, path);
         var session = Open(save);
+        Assert.Equal(0xff, session.CreateSaveContainer(0)[48]);
         session.SaveSession(0);
-        Assert.Equal(initial, File.ReadAllBytes(seed));
-        File.WriteAllBytes(seed, new byte[1024]);
+        Assert.Equal(session.CreateSaveContainer(0), File.ReadAllBytes(save));
+        var contents = new byte[1024];
+        contents[0] = 17;
+        File.WriteAllBytes(save, NandSession.CreateSave(File.ReadAllBytes(rom), contents));
         Assert.Equal(17, Open(save).CreateSaveContainer(0)[48]);
         Assert.Throws<ArgumentException>(() => Open(rom));
-        Assert.Throws<ArgumentException>(() => Open(seed));
     }
 
     [Theory]

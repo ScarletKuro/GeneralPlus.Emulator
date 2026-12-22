@@ -36,11 +36,7 @@ public sealed class DiagnosticSession
             throw new FileNotFoundException("Initial save does not exist.", save);
         }
         var catalog = DeviceProfileCatalog.LoadDirectory(profilesDirectory ?? Path.Combine(AppContext.BaseDirectory, "profiles"));
-        // In memory, a NAND board takes no storage from files beside the image: a run depends only on its arguments.
-        byte[] game = File.ReadAllBytes(rom);
-        Device = boot is null && CartridgeFile.DetectFormat(game) == CartridgeFormat.Nand
-            ? DeviceSession.Open(game, catalog.Resolve(game, profile), save is null ? null : File.ReadAllBytes(save), CheckpointPolicy.Strict)
-            : DeviceSession.OpenFile(catalog, profile, rom, boot, save, CheckpointPolicy.Strict);
+        Device = DeviceSession.OpenFile(catalog, profile, rom, boot, save, CheckpointPolicy.Strict);
         Controls = Device.Controls;
         Resumed = Device.Resumed;
     }

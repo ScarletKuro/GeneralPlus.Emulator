@@ -51,4 +51,4 @@ Boards with a read-only NAND cartridge keep their progress in a serial EEPROM, s
 | 48 | 1024 | EEPROM contents |
 | 1072 | 32 | SHA-256 of everything before it |
 
-Loading rejects a save whose size, magic, digest, version or NAND image does not match. A raw 1 KiB EEPROM dump is also accepted, as an import; the next save writes the format above.
+Loading rejects a save whose size, magic, digest, version or NAND image does not match. The [migration tool](../tool/GeneralPlus.SaveMigration/README.md) converts a raw 1 KiB EEPROM dump to this format.

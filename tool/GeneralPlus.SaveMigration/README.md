@@ -1,11 +1,12 @@
 # Save migration
 
-The emulator reads only the current compact `.sav` container ([version 2](../../docs/SAVE_FORMAT.md)). This tool converts the two older formats into it:
+The emulator reads only its own `.sav` containers ([format](../../docs/SAVE_FORMAT.md)). This tool converts other save files into them:
 
 - a version 1 container, which compressed its payload with Brotli;
-- a legacy full-flash `.sav` with optional `.sav.rtc`, `.sav.clock` and `.sav.resume` files.
+- a legacy full-flash `.sav` with optional `.sav.rtc`, `.sav.clock` and `.sav.resume` files;
+- a raw 1 KiB dump of the serial EEPROM beside a NAND cartridge.
 
-It preserves flash changes, the running checkpoint, RTC and the original time-away timestamp. Source files are unchanged, and an existing destination is never overwritten. The emulator refuses to load either older format, so it cannot replace that progress by starting fresh.
+For SPI flash games it preserves flash changes, the running checkpoint, RTC and the original time-away timestamp. Source files are unchanged, and an existing destination is never overwritten. The emulator refuses to load any of these, so it cannot replace that progress by starting fresh.
 
 Close the emulator before migrating. Use the exact original ROM that the old save belongs to.
 
@@ -24,6 +25,10 @@ dotnet run --project tool/GeneralPlus.SaveMigration -c Release -- --rom "D:\Game
 ## Version 1 containers
 
 A version 1 container records the SHA-256 of its original ROM, so conversion verifies the ROM, then re-encodes the same flash differences, RTC, timestamp and checkpoint. It does not need the BIOS; `--boot` is ignored.
+
+## EEPROM dumps
+
+With a NAND ROM, `--save` is the raw EEPROM dump and `--boot` is ignored. A dump does not name its cartridge, so the tool cannot prove that you selected the right ROM. **Import save** in the browser and Android accepts the result.
 
 ## Legacy saves
 

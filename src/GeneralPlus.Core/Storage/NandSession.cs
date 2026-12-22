@@ -27,25 +27,27 @@ public sealed class NandSession
     /// <summary>External serial storage. The board supplies its pin wiring.</summary>
     public Ft24c08a Eeprom { get; }
 
-    /// <summary>Starts with an erased chip, a raw EEPROM import or a save of the same cartridge.</summary>
+    /// <summary>Starts with a save of the same cartridge, or an erased EEPROM without one.</summary>
     /// <exception cref="InvalidDataException">The save is damaged, of another version or for another cartridge.</exception>
     public NandSession(ReadOnlyMemory<byte> image, byte[]? save)
     {
         Machine = new Gpl16238B(image);
         _romHash = SHA256.HashData(image.Span);
-        if (save is null)
-        {
-            save = new byte[EepromSize];
-            Array.Fill(save, (byte)0xff);
-        }
-        Eeprom = new Ft24c08a(save.Length == EepromSize ? save : Decode(save));
+        Eeprom = new Ft24c08a(save is null ? Erased() : Decode(save));
+    }
+
+    private static byte[] Erased()
+    {
+        var contents = new byte[EepromSize];
+        Array.Fill(contents, (byte)0xff);
+        return contents;
     }
 
     private ReadOnlySpan<byte> Decode(ReadOnlySpan<byte> save)
     {
         if (save.Length != SaveSize || !save.StartsWith(Magic))
         {
-            throw new InvalidDataException("Expected a NAND save or a raw 1 KiB EEPROM.");
+            throw new InvalidDataException("The file is not a NAND save.");
         }
         if (!save[^DigestSize..].SequenceEqual(SHA256.HashData(save[..^DigestSize])))
         {
@@ -68,32 +70,47 @@ public sealed class NandSession
         _savePath = path;
     }
 
-    /// <summary>Uses the adjacent .eeprom as a read-only seed until a save exists.</summary>
+    /// <summary>Opens the save when it exists, and later saves to the same path.</summary>
     public static NandSession OpenFile(CartridgeFile cartridge, string? savePath)
     {
-        string seed = Path.ChangeExtension(cartridge.SourcePath, ".eeprom");
         string? path = string.IsNullOrEmpty(savePath) ? null : Path.GetFullPath(savePath);
         if (path is not null)
         {
-            SpiSession.ProtectSources(seed, cartridge.SourcePath, path);
+            SpiSession.ProtectSources(null, cartridge.SourcePath, path);
         }
-        string source = File.Exists(path) ? path : seed;
-        if (File.Exists(source) && new FileInfo(source).Length > SaveSize)
+        if (!File.Exists(path))
+        {
+            return new NandSession(cartridge, null, path);
+        }
+        if (new FileInfo(path).Length != SaveSize)
         {
             throw new InvalidDataException("Invalid NAND save size.");
         }
-        return new NandSession(cartridge, File.Exists(source) ? File.ReadAllBytes(source) : null, path);
+        return new NandSession(cartridge, File.ReadAllBytes(path), path);
     }
 
     /// <summary>Captures EEPROM contents and their cartridge identity.</summary>
-    public byte[] Capture()
+    public byte[] Capture() => Encode(_romHash, Eeprom.Contents);
+
+    /// <summary>Builds a save of a cartridge from its 1 KiB EEPROM contents.</summary>
+    /// <exception cref="InvalidDataException">The contents have another size.</exception>
+    public static byte[] CreateSave(ReadOnlySpan<byte> image, ReadOnlySpan<byte> eeprom)
+    {
+        if (eeprom.Length != EepromSize)
+        {
+            throw new InvalidDataException("Expected a 1024-byte EEPROM image.");
+        }
+        return Encode(SHA256.HashData(image), eeprom);
+    }
+
+    private static byte[] Encode(ReadOnlySpan<byte> romHash, ReadOnlySpan<byte> eeprom)
     {
         byte[] container = new byte[SaveSize];
         Magic.CopyTo(container);
         BinaryPrimitives.WriteInt32LittleEndian(container.AsSpan(8), Version);
         BinaryPrimitives.WriteInt32LittleEndian(container.AsSpan(12), EepromSize);
-        _romHash.CopyTo(container, 16);
-        Eeprom.Contents.CopyTo(container.AsSpan(HeaderSize));
+        romHash.CopyTo(container.AsSpan(16));
+        eeprom.CopyTo(container.AsSpan(HeaderSize));
         SHA256.HashData(container.AsSpan(0, SaveSize - DigestSize), container.AsSpan(SaveSize - DigestSize));
         return container;
     }

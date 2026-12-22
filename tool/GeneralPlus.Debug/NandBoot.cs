@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Globalization;
-using GeneralPlus.Core.Chips.Gpl162;
-using GeneralPlus.Core.External;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Diagnostics;
 using GeneralPlus.Diagnostics.Disassembly;
@@ -15,7 +14,7 @@ internal static class NandBoot
         var options = new Dictionary<string, string>(StringComparer.Ordinal);
         for (int i = 0; i < arguments.Length; i += 2)
         {
-            if (arguments[i] is not ("--nand" or "--eeprom" or "--steps" or "--until" or "--png") || i + 1 == arguments.Length)
+            if (arguments[i] is not ("--nand" or "--save" or "--steps" or "--until" or "--png") || i + 1 == arguments.Length)
             {
                 throw new ArgumentException($"Unknown option or missing value: {arguments[i]}");
             }
@@ -31,9 +30,10 @@ internal static class NandBoot
         {
             throw new ArgumentException("--until requires a 22-bit hexadecimal word address.");
         }
-        var chip = new Gpl16238B(File.ReadAllBytes(options["--nand"]));
-        byte[] initial = options.TryGetValue("--eeprom", out string? path) ? File.ReadAllBytes(path) : Erased();
-        var eeprom = new Ft24c08a(initial);
+        var session = new NandSession(File.ReadAllBytes(options["--nand"]),
+            options.TryGetValue("--save", out string? path) ? File.ReadAllBytes(path) : null);
+        var chip = session.Machine;
+        var eeprom = session.Eeprom;
         chip.Buttons[0] = 0xff00;
         chip.Buttons[2] = 0x0420;
         chip.PortD = new EepromProfile { Clock = 3, Data = 4 }.Connect(eeprom);
@@ -75,12 +75,5 @@ internal static class NandBoot
             PngWriter.Write(output, pixels, width, height);
         }
         return until == uint.MaxValue || cpu.ProgramCounter == until ? 0 : 1;
-    }
-
-    private static byte[] Erased()
-    {
-        var image = new byte[1024];
-        Array.Fill(image, (byte)0xff);
-        return image;
     }
 }

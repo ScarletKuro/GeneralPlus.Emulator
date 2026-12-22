@@ -6,7 +6,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | --- | --- | --- | --- | --- |
 | BeHero | `behero` | ⚠️ no battle link | ⚠️ no battle link; below full speed | ⚠️ no battle link |
 
-Open the raw NAND dump. Saves hold the cartridge's EEPROM: reopening one restarts the game with its progress. See [running a device](HARDWARE_STATUS.md#running-a-device) for EEPROM files.
+Open the raw NAND dump. Saves hold the cartridge's EEPROM: reopening one restarts the game with its progress.
 
 ## BeHero
 

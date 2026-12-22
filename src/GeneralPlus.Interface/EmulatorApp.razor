@@ -284,7 +284,7 @@
     // File picker filters, where the host's picker can apply them; null leaves the attribute out.
     private string? RomFiles => Host.FiltersFilesByExtension ? ".bin,.rom" : null;
 
-    private string? SaveFiles => Host.FiltersFilesByExtension ? ".sav,.eeprom" : null;
+    private string? SaveFiles => Host.FiltersFilesByExtension ? ".sav" : null;
 
     // The fullscreen layout: the toolbar folds into a corner button and the game fills the page.
     private bool FullscreenLayout => Client.Fullscreen || Host.FillsScreen;

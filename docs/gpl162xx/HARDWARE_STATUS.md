@@ -36,7 +36,7 @@ The model lists the hardware firmware switches on that it lacks (`Gpl16238B.Unmo
 
 ## Running a device
 
-Desktop, browser and Android open the raw 66 MiB NAND dump with its spare bytes. The desktop uses a same-name `.eeprom` file as the 1 KiB seed when no save exists; the browser and Android can import that file. Without a seed the display can stay dark for a while as firmware initializes erased storage. [Saves](../SAVE_FORMAT.md#nand-cartridge-saves) hold the EEPROM, so reopening one restarts the firmware.
+Desktop, browser and Android open the raw 66 MiB NAND dump with its spare bytes. Without a save the EEPROM starts erased, and the display can stay dark for a while as firmware initializes erased storage. [Saves](../SAVE_FORMAT.md#nand-cartridge-saves) hold the EEPROM, so reopening one restarts the firmware. The [migration tool](../../tool/GeneralPlus.SaveMigration/README.md#eeprom-dumps) turns a raw EEPROM dump into one.
 
 ## Speed
 
@@ -45,7 +45,7 @@ The model interprets every instruction: firmware runs from writable memory, so n
 ## Reproducing startup
 
 ```powershell
-dotnet run --project tool/GeneralPlus.Debug -c Release -- --nand $image --eeprom $eeprom --steps 420000000 --png $output
+dotnet run --project tool/GeneralPlus.Debug -c Release -- --nand $image --save $save --steps 420000000 --png $output
 ```
 
-The step count covers the software I²C delays and startup screens; without `--eeprom` the storage starts erased and initialization can take longer. The default is one million instructions. `--until HEX_PC` stops before a word address, with exit code 1 when it is not reached. The log shows instructions, cycles, PC, SP, frames, completed DMA transfers, NAND bytes, EEPROM bytes read/written and the latest register read, and the PNG is the 320 × 240 picture at the end. Neither input file is written.
+The step count covers the software I²C delays and startup screens; without `--save` the EEPROM starts erased and initialization can take longer. The default is one million instructions. `--until HEX_PC` stops before a word address, with exit code 1 when it is not reached. The log shows instructions, cycles, PC, SP, frames, completed DMA transfers, NAND bytes, EEPROM bytes read/written and the latest register read, and the PNG is the 320 × 240 picture at the end. Neither input file is written.
