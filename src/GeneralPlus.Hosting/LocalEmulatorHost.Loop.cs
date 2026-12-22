@@ -76,6 +76,10 @@ public abstract partial class LocalEmulatorHost
                 continue;
             }
             SetPlaying(true);
+            if (WaitForDeadline(ref deadline))
+            {
+                continue;
+            }
             SyncLinkPort();
             ReportLinkStatistics();
             if (_linkPort is { AheadOfPeer: true } heldPort)
@@ -84,7 +88,6 @@ public abstract partial class LocalEmulatorHost
                 // run at the slower one's pace (see LinkPort.AheadOfPeer).
                 heldPort.Poll();
                 deadline += frameTicks;
-                WaitForDeadline(ref deadline);
                 continue;
             }
             long started = Stopwatch.GetTimestamp();
@@ -110,22 +113,25 @@ public abstract partial class LocalEmulatorHost
             RunAutosave(_session);
 
             deadline += frameTicks;
-            WaitForDeadline(ref deadline);
         }
     }
 
-    private void WaitForDeadline(ref double deadline)
+    // Waits for the next frame's time or a command, whichever is first; false once the
+    // frame is due. A command must not bring the frame forward.
+    private bool WaitForDeadline(ref double deadline)
     {
         double wait = (deadline - Stopwatch.GetTimestamp()) * 1000 / Stopwatch.Frequency;
         if (wait >= 1)
         {
             _wake.WaitOne((int)wait);
+            return true;
         }
-        else if (wait < -2000.0 / FramesPerSecond)
+        if (wait < -2000.0 / FramesPerSecond)
         {
             // Fell well behind (a long frame or a pause): start over rather than race to catch up.
             deadline = Stopwatch.GetTimestamp();
         }
+        return false;
     }
 
     private void ApplyInputs(DeviceInputs deviceInputs)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
+using System.Diagnostics;
 using GeneralPlus.Core.Machine;
 using Xunit;
 
@@ -63,6 +64,28 @@ public sealed class LocalEmulatorHostTests : IDisposable
         await Assert.ThrowsAsync<EmulatorHostException>(() => host.OpenGameAsync(new byte[1000], "auto"));
         await Assert.ThrowsAsync<EmulatorHostException>(host.ColdBootAsync);
         Assert.Equal("Started.", await host.OpenGameAsync(Rom(), "auto"));
+        host.Shutdown();
+    }
+
+    [Fact]
+    public async Task CommandsBetweenFramesDoNotSpeedUpTheGame()
+    {
+        var output = new TestOutput();
+        var host = new TestHost(output, _directory);
+        await host.StartAsync(output, compiledCode: false);
+        await host.OpenGameAsync(Rom(), "auto");
+        await Until(() => output.Pictures > 5);
+
+        // A turned dial sends a command for every movement of the pointer.
+        int pictures = output.Pictures;
+        long started = Stopwatch.GetTimestamp();
+        while (Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(1))
+        {
+            host.TurnRotary(1, 100);
+            await Task.Delay(1, TestContext.Current.CancellationToken);
+        }
+        double due = Stopwatch.GetElapsedTime(started).TotalSeconds * 30;
+        Assert.InRange(output.Pictures - pictures, 1, due + 4);
         host.Shutdown();
     }
 
