@@ -43,7 +43,9 @@ Desktop, browser and Android open the raw 66 MiB NAND dump with its spare bytes.
 
 The CPU interprets single instructions: firmware runs from writable memory, so neither decoded blocks nor compiled code applies yet. [Loop fast-forward](../ARCHITECTURE.md#the-machine) skips loops that wait in RAM for an interrupt handler, and delay loops that count in memory up to a limit, which firmware runs for most of its startup. It executes loops that access a register or write among their own code.
 
-On a desktop PC, the last four emulated seconds of the [benchmark scenario](../../scenarios/benchmarks/behero.json) take 0.34 s under Native AOT and 0.68 s under WebAssembly AOT; without fast-forward they took 3.8 s and 8.5 s. The first four seconds after power-on, mostly delay loops, take 0.24 s and 0.53 s; before those loops were skipped they took 5.2 s and 10 s. Phones have not been measured.
+On a desktop PC, the last six emulated seconds of the [benchmark scenario](../../scenarios/benchmarks/behero.json) take 0.52 s under Native AOT and 0.81 s under WebAssembly AOT. The first four seconds after power-on, mostly delay loops, take 0.24 s and 0.53 s.
+
+In Chrome on a Kirin 710F phone, the same scenario runs at 92–105% speed after the first second, with little time to spare. Each automatic save, every 30 emulated seconds, pauses it for about a third of a second.
 
 ## Inspecting firmware
 
