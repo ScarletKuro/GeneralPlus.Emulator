@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using System.Diagnostics;
 using System.Reflection;
 using System.Text;
 using GeneralPlus.Core.Cpu.Compilation;
-using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
@@ -14,9 +12,9 @@ namespace GeneralPlus.RuntimeBench;
 
 /// <summary>
 /// A game image, optional save and optional input scenario, with the board
-/// profiles embedded at build time. Each run builds a fresh machine as the
-/// desktop does: independent boot, profile applied, save resumed; the
-/// scenario's inputs then play as Replay plays them.
+/// profiles embedded at build time. Machines are built as the desktop does:
+/// independent boot, profile applied, save resumed; the scenario's inputs
+/// then play as Replay plays them.
 /// </summary>
 internal sealed class BenchmarkWorkload
 {
@@ -67,42 +65,12 @@ internal sealed class BenchmarkWorkload
         return _scenario?.Frames ?? timedFrames;
     }
 
-    /// <summary>
-    /// Emulates <paramref name="frames"/> frames on a fresh machine, playing
-    /// the scenario's inputs, and times the last <paramref name="timedFrames"/>:
-    /// a scenario reaches gameplay first, which is not measured.
-    /// </summary>
-    public BenchmarkResult Run(int frames, int timedFrames)
+    /// <summary>Opens a fresh machine and plays the frames before the last <paramref name="timedFrames"/>.</summary>
+    /// <remarks>A scenario reaches gameplay in those frames, which are not measured.</remarks>
+    public BenchmarkSection OpenSection(int frames, int timedFrames)
     {
         IMachine machine = OpenSession().Machine;
-        ScenarioPlayback? playback = _scenario is null ? null : new ScenarioPlayback(_scenario, new DeviceInputs(machine, _controls));
-        int timedFrom = frames - timedFrames;
-        long started = Stopwatch.GetTimestamp();
-        for (int frame = 0; frame < frames; frame++)
-        {
-            if (frame == timedFrom)
-            {
-                started = Stopwatch.GetTimestamp();
-            }
-            playback?.BeforeFrame(frame);
-            machine.RunFrame();
-        }
-        double milliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-        // Releases the generated code the machine installed.
-        machine.Cpu.BlockCompiler = null;
-        ulong hash = 14695981039346656037UL;
-        if (machine is Gpl951xx gpl951)
-        {
-            foreach (ushort word in gpl951.Bus.Memory)
-            {
-                hash = (hash ^ word) * 1099511628211UL;
-            }
-        }
-        foreach (uint pixel in machine.Pixels)
-        {
-            hash = (hash ^ pixel) * 1099511628211UL;
-        }
-        return new BenchmarkResult($"{hash:x16}/{machine.Instructions}", milliseconds, machine.Cpu.CompiledBlocks, machine.Cpu.UncompilableBlocks, machine.Cpu.InterpretedAgainBlocks);
+        return new BenchmarkSection(machine, () => _scenario is null ? null : new ScenarioPlayback(_scenario, new DeviceInputs(machine, _controls)), frames, timedFrames);
     }
 
     private DeviceSession OpenSession()

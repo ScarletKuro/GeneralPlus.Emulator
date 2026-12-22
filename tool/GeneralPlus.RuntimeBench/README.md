@@ -3,9 +3,8 @@
 Measures emulation speed as the ahead-of-time runtimes run it: Native AOT
 (`GeneralPlus.RuntimeBench`) and WebAssembly AOT under Node.js
 (`GeneralPlus.RuntimeBench.Wasm`, which compiles the same sources with the web
-app's optimization settings). Each run emulates a number of seconds from a fresh
-machine; the program prints the end state, which every run must reach, and the
-median host time.
+app's optimization settings). Each run emulates a number of seconds; the program
+prints the end state, which every run must reach, and the median host time.
 
 `--game` and the optional `--save` are read at run time, so one published build
 runs any game; the WebAssembly build reads them through Node.js
@@ -27,8 +26,12 @@ median_ms=2792 min_ms=2783 runs=2783 2792 2794
 ```
 
 `--script SCENARIO` plays an input scenario in the shared format
-(`docs/DEVELOPMENT_TOOLS.md`) from the start of every run, as Replay plays it, and
-times only the scenario's last `--seconds`: the scenario reaches gameplay first.
+(`docs/DEVELOPMENT_TOOLS.md`) as Replay plays it and times only its last
+`--seconds`: the scenario reaches gameplay first. That part is played once; each run
+then rewinds the same machine to the first timed frame, keeping its compiled code, as
+in continued play. If the timed frames write to the cartridge, the machine cannot be
+rewound: runs then play the scenario from the start, and `replayed_runs` counts them.
+Without a scenario every run boots a fresh machine, so its time includes startup.
 `scenarios/benchmarks/` has one per device profile, for example:
 
 ```powershell

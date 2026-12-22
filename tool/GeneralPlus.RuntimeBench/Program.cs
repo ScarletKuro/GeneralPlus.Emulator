@@ -2,10 +2,11 @@
 using System.Globalization;
 using GeneralPlus.RuntimeBench;
 
-// Emulates a game for a fixed number of emulated seconds per run,
-// from a fresh machine each time, and prints the median host time. With an
-// input scenario, each run plays it from the start and times its last
-// seconds, so the measurement covers the gameplay the scenario reaches. The
+// Emulates a game for a fixed number of emulated seconds per run and prints
+// the median host time. With an input scenario, it plays to the scenario's
+// last seconds once, and each run times those from there, so the measurement
+// covers the gameplay the scenario reaches; without one, each run boots a
+// fresh machine. The
 // same program runs as a Native AOT console (GeneralPlus.RuntimeBench) and as
 // WebAssembly AOT under Node.js (GeneralPlus.RuntimeBench.Wasm), where
 // --compiled runs guest code as generated WebAssembly. Checking generated code
@@ -58,23 +59,36 @@ if (timedFrames > frames)
     Console.Error.WriteLine($"The scenario runs {frames} frames, fewer than the {timedFrames} to time.");
     return 1;
 }
-// The first machine warms the code up and gives the state every run must reach.
-BenchmarkResult first = workload.Run(frames, timedFrames);
+// The first run warms the code up and gives the state every run must reach.
+BenchmarkSection section = workload.OpenSection(frames, timedFrames);
+BenchmarkResult first = section.Run();
 Console.WriteLine($"state={first.State}");
 if (options.Compiled)
 {
     Console.WriteLine($"compiled_blocks={first.CompiledBlocks} uncompilable_blocks={first.UncompilableBlocks} interpreted_again={first.InterpretedAgainBlocks}");
 }
 var times = new List<double>();
+int replayed = 0;
 for (int run = 0; run < options.Runs; run++)
 {
-    BenchmarkResult result = workload.Run(frames, timedFrames);
+    if (!section.TryRewind())
+    {
+        section.Close();
+        section = workload.OpenSection(frames, timedFrames);
+        replayed++;
+    }
+    BenchmarkResult result = section.Run();
     times.Add(result.Milliseconds);
     if (result.State != first.State)
     {
         Console.Error.WriteLine($"Run {run + 1} reached state {result.State}, not {first.State}: emulation is not deterministic.");
         return 2;
     }
+}
+section.Close();
+if (replayed > 0 && frames > timedFrames)
+{
+    Console.WriteLine($"replayed_runs={replayed}");
 }
 times.Sort();
 string all = string.Join(' ', times.Select(time => time.ToString("F0", CultureInfo.InvariantCulture)));

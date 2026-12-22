@@ -25,11 +25,11 @@ reclaim the space; the next comparison publishes the baseline again.
 browser runs it), Wasm (interpreted) and Native; all three by default.
 
 The games are -Rom (with -Save, one save or empty string per ROM, to resume
-gameplay, or -Script, one input scenario or empty string per ROM, to play from
-boot and time only the scenario's last -Seconds; scenarios/benchmarks has one
-per device profile) and every game image below -RomDirectory (every *.bin except -Boot
+gameplay, or -Script, one input scenario or empty string per ROM, to play once
+per benchmark call and time only its last -Seconds, rewinding to them for every
+run; scenarios/benchmarks has one per device profile) and every game image below -RomDirectory (every *.bin except -Boot
 and card images), from independent boot. Each run emulates a number of
-seconds from a fresh machine: -Seconds, raised per game until a calibration
+seconds, from a fresh machine unless a scenario plays: -Seconds, raised per game until a calibration
 run of the baseline takes at least
 -MinimumMs of host time (never with a scenario, whose length is fixed), so light games are timed long enough for host
 hiccups not to dominate. Each build runs -Runs times per round, and builds
