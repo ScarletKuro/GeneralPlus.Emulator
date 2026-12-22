@@ -30,7 +30,7 @@ public sealed partial class Gpl162xx
             UpdateInterrupts();
         });
         map.MapWrite(0x7072, (_, _, value) => CopySprites(value));
-        map.MapRead(0x707c, static _ => 0x8000); // Frame buffer engine idle.
+        MapFrameBufferRegisters(map);
         map.MapRead(0x70e0, ReadRandom);
     }
 
@@ -59,7 +59,7 @@ public sealed partial class Gpl162xx
         }
     }
 
-    /// <summary>Renders the current PPU state to an ARGB buffer for inspection.</summary>
+    /// <summary>Renders the picture the PPU registers describe to an ARGB buffer, also in frame-base mode.</summary>
     public void Render(Span<uint> pixels, int width, int height)
     {
         _renderer.Render(_memory, _palette, _sprites, pixels, width, height, extendedPages: true);

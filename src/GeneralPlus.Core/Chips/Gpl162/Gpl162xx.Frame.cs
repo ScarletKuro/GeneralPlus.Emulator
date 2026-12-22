@@ -58,5 +58,15 @@ public sealed partial class Gpl162xx
     }
 
     /// <inheritdoc/>
-    public void Render() => Render(Pixels, PixelWidth, PixelHeight);
+    public void Render()
+    {
+        if ((_memory[VideoControl] & FrameBase) != 0)
+        {
+            ShowFrameBuffer();
+        }
+        else
+        {
+            Render(Pixels, PixelWidth, PixelHeight);
+        }
+    }
 }

@@ -11,7 +11,7 @@ public sealed partial class Gpl162xx
     /// <summary>Largest checkpoint, header included, that a restore accepts: all memory used, and room for the rest.</summary>
     public const int MaximumCheckpointSize = 9 * 1024 * 1024;
 
-    private const uint CheckpointVersion = 1;
+    private const uint CheckpointVersion = 2;
     // On-chip RAM, registers and vectors end here; the external RAM follows.
     private const int InternalWords = 0x10000;
     private const int DiagnosticPageWords = 0x8000;
@@ -53,10 +53,18 @@ public sealed partial class Gpl162xx
     {
         using var state = new SessionArchive();
         ArchiveInternalState(state);
+        ArchivePageHashes(state, _memory.AsSpan(InternalWords));
+        ArchivePageHashes(state, _upperMemory);
+        state.Values(Buttons);
+        return state.ToArray();
+    }
+
+    private static void ArchivePageHashes(SessionArchive state, ReadOnlySpan<ushort> words)
+    {
         Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
-        for (int start = InternalWords; start < _memory.Length; start += DiagnosticPageWords)
+        for (int start = 0; start < words.Length; start += DiagnosticPageWords)
         {
-            ReadOnlySpan<ushort> page = _memory.AsSpan(start, DiagnosticPageWords);
+            ReadOnlySpan<ushort> page = words.Slice(start, DiagnosticPageWords);
             bool used = state.Boolean(page.ContainsAnyExcept((ushort)0));
             if (used)
             {
@@ -64,8 +72,6 @@ public sealed partial class Gpl162xx
                 state.Values(MemoryMarshal.Cast<byte, uint>(hash));
             }
         }
-        state.Values(Buttons);
-        return state.ToArray();
     }
 
     /// <inheritdoc/>
@@ -94,7 +100,7 @@ public sealed partial class Gpl162xx
             _unmodelled.Clear();
             _renderer.Reset();
             // The visible frame is a function of the restored state.
-            Render(Pixels, PixelWidth, PixelHeight);
+            Render();
             error = null;
             return true;
         }
@@ -115,6 +121,7 @@ public sealed partial class Gpl162xx
     {
         ArchiveInternalState(archive);
         archive.SparseWords(_memory.AsSpan(InternalWords));
+        archive.SparseWords(_upperMemory);
     }
 
     /// <summary>Everything but external memory, persistent storage and what the host supplies.</summary>

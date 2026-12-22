@@ -38,9 +38,7 @@ public sealed partial class Gpl162xx : CpuBus
         _loops = new ChipLoopFastForward(this);
         _renderer = new VideoRenderer(_memory);
         _sound = new SpgSoundProcessor(_memory);
-        _dma = new DmaController(_memory, channels: 4,
-            address => Read(address & UnspCpu.ProgramCounterMask),
-            (address, value) => Write(address & UnspCpu.ProgramCounterMask, value))
+        _dma = new DmaController(_memory, channels: 4, ReadForDma, WriteForDma)
         {
             Completed = OnDmaCompleted,
             PacedDestination = IsDacData
@@ -53,6 +51,7 @@ public sealed partial class Gpl162xx : CpuBus
     public void Reset()
     {
         Array.Clear(_memory);
+        Array.Clear(_upperMemory);
         Array.Clear(_palette);
         Array.Clear(_sprites);
         Array.Fill(Pixels, 0xff000000u);
