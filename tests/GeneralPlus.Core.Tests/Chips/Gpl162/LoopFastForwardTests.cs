@@ -91,16 +91,76 @@ public sealed class LoopFastForwardTests
         Assert.Equal(0ul, batched.SkippedLoopInstructions);
     }
 
-    [Fact]
-    public void WaitThatCountsInMemoryIsNotSkipped()
+    [Theory]
+    [InlineData(0x000101)]
+    [InlineData(0x000101, true)]
+    [InlineData(0x007101)] // a register: not safe to repeat
+    public void WaitThatCountsInMemoryIsSkippedExactly(int counter, bool pads = false)
     {
-        // wait: r2 = [0x101]; r2 += 1; [0x101] = r2; jmp wait
-        ushort[] program = [0x9511, 0x0101, 0x0441, 0xd512, 0x0101, 0xee46];
+        // wait: r2 = [counter]; r2 += 1; [counter] = r2; jmp wait. R2 and the flags end changed.
+        ushort[] nop = pads ? [0xf165] : [];
+        ushort[] pass = [0x9511, (ushort)counter, 0x0441, 0xd512, (ushort)counter, .. nop];
+        ushort[] program = [.. pass, (ushort)(0xee41 + pass.Length)];
         Gpl162xx batched = Chip(program);
 
         AssertSameExecution(batched, Chip(program), frames: 2);
 
-        Assert.Equal(0ul, batched.SkippedLoopInstructions);
+        Assert.Equal(counter < 0x7000, batched.SkippedLoopInstructions > batched.Instructions / 2);
+    }
+
+    /// <summary>
+    /// A delay as compilers write it: the counter and its limit on the stack,
+    /// compared at the top, and an outer count of finished delays.
+    /// </summary>
+    [Theory]
+    [InlineData(0x0000, 0x0003, 1, 0x8e00)] // too short to skip, but the rounds only count
+    [InlineData(0x0000, 0x1000, 1, 0x8e00)] // jbe
+    [InlineData(0x0003, 0x1000, 7, 0x8e00)] // steps over the limit
+    [InlineData(0xf000, 0x0801, 3, 0x5e00)] // je, met only in the third round
+    [InlineData(0x7000, 0x9000, 1, 0xbe00)] // jg: 0x7fff is followed by -0x8000
+    [InlineData(0x1000, 0x0000, 0xffff, 0x5e00)] // counts down
+    public void DelayLoopEndsAtItsLimit(int start, int limit, int step, int exit)
+    {
+        // bp = 0x5000
+        // delay: r1 = start; [bp] = r1; r1 = limit; [bp+4] = r1
+        // top:   r3 = [bp+4]; r4 = [bp]; cmp r3, r4; exit-condition done; nop; nop
+        //        r4 = [bp]; r4 += step; [bp] = r4; jmp top
+        // done:  r2 = [0x101]; r2 += 1; [0x101] = r2; jmp delay
+        ushort[] program =
+        [
+            0x9b0d, 0x5000,
+            0x9309, (ushort)start, 0xd200, 0x9309, (ushort)limit, 0xd204,
+            0x9604, 0x9800, 0x4704, (ushort)(exit | 7), 0xf165, 0xf165,
+            0x9800, 0x090c, (ushort)step, 0xd800, 0xee4b,
+            0x9511, 0x0101, 0x0441, 0xd512, 0x0101, 0xee57
+        ];
+        Gpl162xx batched = Chip(program);
+
+        AssertSameExecution(batched, Chip(program), frames: 3);
+
+        Assert.True(batched.Read(0x0101) > 1, "The delay ended and started again.");
+        Assert.True(batched.SkippedLoopInstructions > batched.Instructions / 2, "Most of the delays were skipped.");
+    }
+
+    [Theory]
+    [InlineData(10, false)] // an operand of the loop
+    [InlineData(0x200, true)]
+    public void LoopCountingInExternalMemoryIsSkippedUnlessItIsItsCode(int offset, bool skipped)
+    {
+        const ushort bank = (ushort)(Program >> 16);
+        ushort counter = (ushort)(Program + offset);
+        // ds = bank; r4 = counter; wait: r2 = ds:[r4]; r2 += 1; ds:[r4] = r2; r3 = 0 (counted in when the counter is in the code); [0x101] = r3; jmp wait
+        ushort[] program =
+        [
+            0xfe00 | bank, 0x990c, counter,
+            0x94e4, 0x0441, 0xd4e4, 0x970b, 0x0000, 0xd713, 0x0101, 0xee48
+        ];
+        Gpl162xx batched = Chip(program);
+
+        AssertSameExecution(batched, Chip(program), frames: 1);
+
+        Assert.Equal(skipped, batched.Read(0x0101) == 0);
+        Assert.Equal(skipped, batched.SkippedLoopInstructions > 0);
     }
 
     [Fact]

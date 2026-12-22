@@ -110,8 +110,9 @@ public sealed class LoopFastForwardTests
         Assert.True(batched.SkippedLoopInstructions > 0, "The pushed flags end overwritten by clean ones.");
     }
 
+    /// <summary>The compare comes out differently once in 65536 passes, which a skip must not pass.</summary>
     [Fact]
-    public void CounterDecidingABranchIsNotSkipped()
+    public void CounterDecidingABranchIsSkippedUpToTheChange()
     {
         // r2 = [0x101]; r2 += 1; [0x101] = r2; cmp r2, 0x3f; jne +5; r3 = [0x102]; r3 += 1;
         // [0x102] = r3; r2 = 0; r1 = [0x100]; cmp r1, 0; je wait
@@ -120,7 +121,21 @@ public sealed class LoopFastForwardTests
         Gpl951xx batched = CreateMachine(program);
         Gpl951xx stepped = CreateMachine(program);
 
-        AssertSameExecution(batched, stepped, frames: 2);
+        AssertSameExecution(batched, stepped, frames: 4);
+
+        Assert.True(batched.Bus.Memory[0x102] > 1, "The counter wrapped and matched again.");
+        Assert.True(batched.SkippedLoopInstructions > batched.Instructions / 2, "Passes between matches were skipped.");
+    }
+
+    [Fact]
+    public void CounterMaskedBeforeABranchIsNotSkipped()
+    {
+        // wait: r2 = [0x101]; r2 += 1; [0x101] = r2; test r2, 0x20; jne wait; r3 = [0x102]; r3 += 1; [0x102] = r3; jmp wait
+        ushort[] program = [0x9511, 0x0101, 0x0441, 0xd512, 0x0101, 0xc460, 0x4e47, 0x9711, 0x0102, 0x0641, 0xd713, 0x0102, 0xee4d];
+        Gpl951xx batched = CreateMachine(program);
+        Gpl951xx stepped = CreateMachine(program);
+
+        AssertSameExecution(batched, stepped, frames: 1);
 
         Assert.Equal(0ul, batched.SkippedLoopInstructions);
     }
@@ -463,10 +478,23 @@ public sealed class LoopFastForwardTests
     }
 
     [Fact]
-    public void LoopChangingRamIsNotSkipped()
+    public void LoopThatOnlyCountsInRamIsSkippedExactly()
     {
-        // loop: r1 = [0x100]; r1 += 1; [0x100] = r1; jmp loop
+        // loop: r1 = [0x100]; r1 += 1; [0x100] = r1; jmp loop. R1 and the flags end changed, but are overwritten first.
         ushort[] program = [0x9311, 0x0100, 0x0241, 0xd311, 0x0100, 0xee46];
+        Gpl951xx batched = CreateMachine(program);
+        Gpl951xx stepped = CreateMachine(program);
+
+        AssertSameExecution(batched, stepped, frames: 1);
+
+        Assert.True(batched.SkippedLoopInstructions > 0, "Nothing the loop leaves behind reaches the next pass.");
+    }
+
+    [Fact]
+    public void LoopCarryingARegisterIntoTheNextPassIsNotSkipped()
+    {
+        // loop: [0x101] = r1; r1 = [0x100]; r1 += 1; [0x100] = r1; jmp loop
+        ushort[] program = [0xd311, 0x0101, 0x9311, 0x0100, 0x0241, 0xd311, 0x0100, 0xee48];
         Gpl951xx batched = CreateMachine(program);
         Gpl951xx stepped = CreateMachine(program);
 

@@ -38,7 +38,7 @@ public sealed partial class Gpl951xx
     /// </para>
     /// </remarks>
     private sealed class ChipLoopFastForward(Gpl951xx machine)
-        : LoopFastForward(machine.Cpu, machine._memory, MemoryLayout.BootRomStart, new LoopValueFlow(MemoryLayout))
+        : LoopFastForward(machine.Cpu, machine._memory, MemoryLayout.BootRomStart, new LoopValueFlow(MemoryLayout, MemoryLayout.BootRomStart))
     {
         // The sound channel status register, its offset in the control bank
         // and master ticks per audio sample.

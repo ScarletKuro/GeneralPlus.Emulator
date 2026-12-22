@@ -37,16 +37,21 @@ namespace GeneralPlus.Core.Machine;
 /// accesses that it only adds a constant to each of those words, and that
 /// their values decide nothing else. The skipped iterations then advance each
 /// counter by that constant per iteration, modulo 65536.
-/// Words the iteration writes before reading may end with other values: the
-/// iteration run normally after every skip rewrites them before the edge.
+/// Words, registers and flags the iteration writes before reading may end with
+/// other values: the iteration run normally after every skip rewrites them
+/// before the edge.
+/// </para>
+/// <para>
+/// A delay loop also compares its counter with a limit. Such an iteration
+/// repeats only until the comparison comes out differently, so the skip then
+/// stops one iteration short of that too, and the loop ends by itself.
 /// </para>
 /// <para>
 /// The chip decides everything about its hardware by deriving from this class:
 /// when the next edge is, which register accesses an iteration may repeat, which
 /// ports only latch what is written to them, and how far time may be skipped. A
 /// chip that overrides nothing optional has only loops free of register accesses
-/// skipped. Changed words are analysed only with a <see cref="LoopValueFlow"/>,
-/// which needs code outside the memory it observes.
+/// skipped.
 /// </para>
 /// </remarks>
 internal abstract partial class LoopFastForward : IBusAccessObserver
@@ -79,8 +84,8 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
     /// <param name="cpu">The CPU whose loops are skipped.</param>
     /// <param name="memory">The chip's memory by word address, including the words behind its registers.</param>
     /// <param name="dataEnd">One past the highest data address an iteration can write.</param>
-    /// <param name="valueFlow">Proves that changed words only count or toggle; null to skip only loops that change none.</param>
-    protected LoopFastForward(UnspCpu cpu, ushort[] memory, uint dataEnd, LoopValueFlow? valueFlow)
+    /// <param name="valueFlow">Proves that changed words only count or toggle.</param>
+    protected LoopFastForward(UnspCpu cpu, ushort[] memory, uint dataEnd, LoopValueFlow valueFlow)
     {
         _cpu = cpu;
         _memory = memory;
@@ -143,6 +148,7 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
         Cancel();
         _cpu.UnmuteLoops();
         _target = uint.MaxValue;
+        _comparingLoop = uint.MaxValue;
         _skippedLoop = uint.MaxValue;
         _skippedToEdge = ulong.MaxValue;
         ResetStatistics();
@@ -159,6 +165,10 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
         {
             LoopAccess recorded = _accesses[access];
             Fingerprint(((ulong)recorded.Address << 1) | (recorded.Write ? 1UL : 0));
+        }
+        if (_keepsComparisons && _nextOpcode >> 12 == CompareGroup)
+        {
+            NoteComparison();
         }
         _trace.Add(new LoopInstruction(_nextAddress, _nextOpcode, _firstAccess, accesses - _firstAccess));
         _firstAccess = accesses;
@@ -261,6 +271,8 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
         _iterationInstructions = 0;
         _iterationRomInstructions = 0;
         _trace.Clear();
+        _comparisons.Clear();
+        _keepsComparisons = _target == _comparingLoop;
         NoteNextInstruction();
         _firstAccess = 0;
         ClearAccesses();
@@ -280,12 +292,18 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
             return;
         }
         _cpu.WriteProgramCounterRegisters();
-        bool repeats = _fixedPoint
-            && _cpu.DefersInterruptSample == _startDefersInterrupts
-            && _cpu.State.Matches(_startState);
         _counters.Clear();
-        if (!repeats || (!MemoryRestored() && !FindCounters()))
+        _iterationLimit = long.MaxValue;
+        _missesComparison = false;
+        if (!IterationRepeats())
         {
+            if (_missesComparison && !_keepsComparisons)
+            {
+                // Perhaps a delay loop: record the next iteration with its compares.
+                Fingerprint(Inconclusive);
+                _comparingLoop = _target;
+                return;
+            }
             Fingerprint(NotFixedPoint);
             PostponeLoop();
             return;
@@ -295,23 +313,58 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
             Fingerprint(Inconclusive);
             return;
         }
+        // One iteration must still run normally before the one that ends the loop.
+        long countable = _iterationLimit - 1;
+        if (countable <= 0)
+        {
+            // About to end: so short a loop is not worth recording each time.
+            Fingerprint(NotFixedPoint);
+            PostponeLoop();
+            return;
+        }
         _cpu.AcceptLoop(_target);
         // Read before the skip: processing the skipped time can move it to the next edge.
         ulong visibleEdge = NextVisibleEdge;
-        SkipIterations(CyclesUntilLimit(out bool reachesVisibleEdge));
+        // Whole iterations that end at least one iteration before the limit.
+        long iterations = (CyclesUntilLimit(out bool reachesVisibleEdge) - 1) / _iterationCycles - 1;
+        bool endsByItself = countable < iterations;
+        SkipIterations(Math.Min(iterations, countable));
         Fingerprint(Accepted);
         Fingerprint(SkippedInstructions);
-        if (reachesVisibleEdge)
+        if (endsByItself)
+        {
+            // Do not record the last iteration: it would only find the loop ending.
+            _repeats = 0;
+        }
+        else if (reachesVisibleEdge)
         {
             _skippedLoop = _target;
             _skippedToEdge = visibleEdge;
         }
     }
 
-    /// <summary>Skip whole iterations that end at least one iteration before <paramref name="limit"/> cycles have passed.</summary>
-    private void SkipIterations(long limit)
+    /// <summary>
+    /// Whether every iteration that starts as this one ended repeats it, up to
+    /// the counters it advances and for <see cref="_iterationLimit"/> iterations.
+    /// </summary>
+    private bool IterationRepeats()
     {
-        long iterations = (limit - 1) / _iterationCycles - 1;
+        if (!_fixedPoint || _cpu.DefersInterruptSample != _startDefersInterrupts)
+        {
+            return false;
+        }
+        bool sameState = _cpu.State.Matches(_startState);
+        if (sameState && MemoryRestored())
+        {
+            return true;
+        }
+        return sameState
+            ? FindCounterCandidates() && FindCounters()
+            : _cpu.State.MatchesExceptValues(_startState) && FindFewCounterCandidates() && FindCounters();
+    }
+
+    private void SkipIterations(long iterations)
+    {
         if (iterations <= 0)
         {
             return;

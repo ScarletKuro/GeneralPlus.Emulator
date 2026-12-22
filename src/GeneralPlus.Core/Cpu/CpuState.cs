@@ -59,8 +59,24 @@ public struct CpuState
 
     internal readonly bool Matches(in CpuState other)
     {
-        return Registers[..].SequenceEqual(other.Registers)
-            && SecondaryBank[..].SequenceEqual(other.SecondaryBank)
+        return Registers[..].SequenceEqual(other.Registers) && MatchesOutsideRegisters(other);
+    }
+
+    /// <summary>
+    /// Whether the states differ at most in SP, R1-R4, BP and the arithmetic
+    /// flags: what one instruction leaves for the next to use or overwrite.
+    /// </summary>
+    internal readonly bool MatchesExceptValues(in CpuState other)
+    {
+        const uint flags = UnspCpu.Negative | UnspCpu.Zero | UnspCpu.Sign | UnspCpu.Carry;
+        return ((Registers[6] ^ other.Registers[6]) & ~flags) == 0
+            && Registers[7..].SequenceEqual(other.Registers[7..])
+            && MatchesOutsideRegisters(other);
+    }
+
+    private readonly bool MatchesOutsideRegisters(in CpuState other)
+    {
+        return SecondaryBank[..].SequenceEqual(other.SecondaryBank)
             && EnableIrq == other.EnableIrq
             && EnableFiq == other.EnableFiq
             && FirMove == other.FirMove

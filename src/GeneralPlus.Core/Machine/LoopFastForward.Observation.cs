@@ -25,6 +25,11 @@ internal abstract partial class LoopFastForward
         return _originalValues.ContainsKey(address);
     }
 
+    private static bool IsRegister(uint address)
+    {
+        return address is >= RegisterMap.First and <= RegisterMap.Last;
+    }
+
     private void ClearAccesses()
     {
         _fixedPoint = true;
@@ -65,7 +70,7 @@ internal abstract partial class LoopFastForward
         _accesses.Add(new LoopAccess(address, Write: true));
         // RAM may change during the iteration (stack frames of calls) as long
         // as it ends unchanged; most register writes have effects.
-        bool register = address is >= RegisterMap.First and <= RegisterMap.Last;
+        bool register = IsRegister(address);
         if (register && !RepeatsRegisterWrite(address, old, value))
         {
             _fixedPoint = false;
@@ -96,6 +101,13 @@ internal abstract partial class LoopFastForward
 
     void IBusAccessObserver.ObserveRamRead(uint address)
     {
+        // Code in RAM is fetched through the bus too. Fetches are no data
+        // accesses; a data read of the running instruction gives the same
+        // word every time, as an iteration that writes to its code is refused.
+        if (address - _nextAddress < UnspCpu.LongestInstruction)
+        {
+            return;
+        }
         _accesses.Add(new LoopAccess(address, Write: false));
     }
 }

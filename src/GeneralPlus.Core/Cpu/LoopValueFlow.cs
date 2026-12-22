@@ -18,13 +18,21 @@ namespace GeneralPlus.Core.Cpu;
 /// an exclusive-or with a clean value keeps a toggle, whose value differs
 /// between iterations only in the bits the word toggles. AND and OR with a
 /// constant keep or clear the varying bits; a value with none left is clean.
-/// Every other operation on a non-clean value makes it vary. The proof
-/// fails as soon as a non-clean value decides a branch, forms an address or
+/// Every other operation on a non-clean value makes it vary, except a compare
+/// of a counter with a clean value: its flags are clean for as many iterations
+/// as the counter stays between the values where they change, which
+/// <see cref="IterationLimit"/> reports. The proof fails as soon as a non-clean value decides a branch, forms an address or
 /// the code segment, reaches the program counter or is written to a hardware
-/// register other than a latch, and at the end unless every register and
-/// status bit is clean, every written word is clean, its own counter or
+/// register other than a latch, and at the end unless every written word is clean, its own counter or
 /// toggle, or written before it is read, and every changed word ends as its
 /// own counter or toggle.
+/// </para>
+/// <para>
+/// A register or arithmetic flag that is not clean at the end starts every
+/// iteration with another value. The proof is then repeated with it varying
+/// from the start, which succeeds only if the iteration overwrites it before
+/// reading it at all: after a skip it holds the value of an earlier iteration,
+/// which must not even be copied.
 /// </para>
 /// <para>
 /// By induction, an iteration starting with the counters advanced and the
@@ -32,9 +40,10 @@ namespace GeneralPlus.Core.Cpu;
 /// values: control flow and addresses depend only on clean values. So it
 /// ends with every counter advanced and every toggle flipped by the same
 /// constant and all else unchanged.
-/// A word the iteration writes before reading cannot affect it; it may hold
-/// another value after skipped iterations, but at least one iteration runs
-/// normally after every skip and rewrites it before the next edge.
+/// A word, register or flag the iteration writes before reading cannot affect
+/// it; it may hold another value after skipped iterations, but at least one
+/// iteration that executes the same instructions runs normally after every skip
+/// and rewrites it before the next edge.
 /// </para>
 /// <para>
 /// Latched ports (I/O ports whose pins drive nothing modelled), laid out by
@@ -45,10 +54,11 @@ namespace GeneralPlus.Core.Cpu;
 /// </para>
 /// <para>
 /// Only the base ALU forms, conditional jumps, calls, gotos, returns, pushes,
-/// pops and data-segment moves are modelled. Any other instruction is allowed
+/// pops, data-segment moves and NOP are modelled. Any other instruction is allowed
 /// only while every register and status bit is clean and it reads no
 /// non-clean word; its writes are then clean. Instruction fetches are not
-/// accesses: iterations that execute RAM are not analysed.
+/// accesses: an iteration that writes between its first and last instruction,
+/// and so might change its own code, is not analysed.
 /// </para>
 /// </remarks>
 internal sealed partial class LoopValueFlow
@@ -68,26 +78,52 @@ internal sealed partial class LoopValueFlow
     private readonly LoopAddressMap<Flow> _memory;
     // Whether the first access of each address in the iteration is a write.
     private readonly LoopAddressMap<bool> _firstAccessWrites;
-    // Words from here up are hardware registers, not RAM.
+    // Words from the end of RAM to the boot ROM are hardware registers.
     private readonly uint _ramEnd;
-    // The changed words with the bits each flips per iteration, latched
-    // ports, and the changed words proven toggles.
-    private readonly List<(uint Address, ushort ToggleMask)> _changed = new();
+    private readonly uint _bootRomStart;
+    private readonly uint _dataEnd;
+    // The bits of each register that vary at the start of an iteration.
+    private readonly ushort[] _startMasks = new ushort[8];
+    // Those of them the iteration has not overwritten yet: a bit per register
+    // but SR, and SR's flags.
+    private int _staleRegisters;
+    private ushort _staleFlags;
+    // The changed words, latched ports, and the changed words proven toggles.
+    private readonly List<LoopChangedWord> _changed = new();
     private readonly List<LatchedPort> _ports = new();
     private readonly List<uint> _toggled = new();
     // Changed words whose starting value an exclusive-or narrowed to the bits
     // they toggle: sound only if each ends as its own toggle.
     private readonly List<uint> _assumedToggles = new();
+    // Changed words compared as counters, sound only if none ends as a toggle.
+    private readonly List<uint> _assumedCounters = new();
     private Func<uint, ushort>? _operands;
+    private List<LoopComparison> _comparisons = [];
+    // The instruction being followed, by its index in the iteration.
+    private int _instruction;
+    // Whether an instruction lies where the iteration could write.
+    private bool _runsWritableCode;
 
     /// <summary>Creates the analysis for a chip's memory layout.</summary>
     /// <param name="layout">Where RAM ends and the hardware registers below the boot ROM lie.</param>
-    public LoopValueFlow(UnspMemoryLayout layout)
+    /// <param name="dataEnd">One past the highest data address an iteration can access.</param>
+    public LoopValueFlow(UnspMemoryLayout layout, uint dataEnd)
     {
         _ramEnd = layout.RamEnd;
-        _memory = new(layout.BootRomStart);
-        _firstAccessWrites = new(layout.BootRomStart);
+        _bootRomStart = layout.BootRomStart;
+        _dataEnd = dataEnd;
+        _memory = new(dataEnd);
+        _firstAccessWrites = new(dataEnd);
     }
+
+    /// <summary>
+    /// How many iterations after the recorded one the last successful
+    /// <see cref="Proves"/> holds for: until a compared counter changes a flag.
+    /// </summary>
+    public long IterationLimit { get; private set; }
+
+    /// <summary>Whether the last <see cref="Proves"/> met a compare of a counter whose operands it was not given.</summary>
+    public bool MissesComparison { get; private set; }
 
     /// <summary>Finds the iteration's first access to each address, for <see cref="WrittenBeforeRead"/>.</summary>
     /// <param name="accesses">The iteration's data accesses, in order.</param>
@@ -124,38 +160,112 @@ internal sealed partial class LoopValueFlow
     /// <summary>Whether the iteration changes the changed words only as counters or toggles.</summary>
     /// <param name="instructions">The executed instructions, in order.</param>
     /// <param name="accesses">Their data accesses: RAM reads, register reads and writes below the boot ROM.</param>
-    /// <param name="changed">
-    /// The changed words the iteration reads before writing, each with the
-    /// bits it changed in (its start exclusive-or its end).
-    /// </param>
+    /// <param name="changed">The changed words the iteration reads before writing.</param>
+    /// <param name="comparisons">The operands of its compare instructions, where known, in order.</param>
+    /// <param name="start">The registers before the iteration.</param>
+    /// <param name="end">The registers after the iteration.</param>
     /// <param name="ports">Ports whose data registers store into their latch; see the remarks.</param>
     /// <param name="operands">Reads the word after an instruction (its immediate), or null when they are not known.</param>
     public bool Proves(ReadOnlySpan<LoopInstruction> instructions, ReadOnlySpan<LoopAccess> accesses,
-        ReadOnlySpan<(uint Address, ushort ToggleMask)> changed, ReadOnlySpan<LatchedPort> ports,
-        Func<uint, ushort>? operands = null)
+        ReadOnlySpan<LoopChangedWord> changed, List<LoopComparison> comparisons, ReadOnlySpan<LatchedPort> ports,
+        in CpuRegisters start, in CpuRegisters end, Func<uint, ushort>? operands = null)
     {
+        MissesComparison = false;
+        _comparisons = comparisons;
         _operands = operands;
-        FindFirstAccesses(accesses, ports);
-        Array.Clear(_registers);
-        _memory.Clear();
+        _ports.Clear();
+        _ports.AddRange(ports);
         _changed.Clear();
         _changed.AddRange(changed);
-        _toggled.Clear();
-        _assumedToggles.Clear();
-        foreach (LoopInstruction instruction in instructions)
+        for (int register = 0; register < ProgramCounter; register++)
         {
-            // Fetches from RAM would be indistinguishable from data reads.
-            if (instruction.Address < _ramEnd)
+            _startMasks[register] = register == StatusRegister
+                ? (ushort)((start[register] ^ end[register]) & ArithmeticFlags)
+                : start[register] == end[register] ? (ushort)0 : (ushort)0xffff;
+        }
+        do
+        {
+            if (!Follow(instructions, accesses))
             {
                 return false;
             }
+        }
+        while (VariesMoreAtEnd());
+        FindFirstAccesses(accesses, ports);
+        return Finished() && (!_runsWritableCode || !MayChangeOwnCode(instructions, accesses));
+    }
+
+    /// <summary>
+    /// Whether the iteration writes anywhere from its first to its last
+    /// instruction: a coarse test, as code rarely keeps variables among its functions.
+    /// </summary>
+    private static bool MayChangeOwnCode(ReadOnlySpan<LoopInstruction> instructions, ReadOnlySpan<LoopAccess> accesses)
+    {
+        uint first = uint.MaxValue;
+        uint last = 0;
+        foreach (LoopInstruction instruction in instructions)
+        {
+            first = Math.Min(first, instruction.Address);
+            last = Math.Max(last, instruction.Address + UnspCpu.LongestInstruction - 1);
+        }
+        foreach (LoopAccess access in accesses)
+        {
+            if (access.Write && access.Address >= first && access.Address <= last)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Propagates flows through the iteration, from registers varying as <see cref="_startMasks"/> says.</summary>
+    private bool Follow(ReadOnlySpan<LoopInstruction> instructions, ReadOnlySpan<LoopAccess> accesses)
+    {
+        _staleRegisters = 0;
+        for (int register = 0; register < _registers.Length; register++)
+        {
+            _registers[register] = Flow.VariesIn(_startMasks[register]);
+            if (_startMasks[register] != 0 && register != StatusRegister)
+            {
+                _staleRegisters |= 1 << register;
+            }
+        }
+        _staleFlags = _startMasks[StatusRegister];
+        _memory.Clear();
+        _toggled.Clear();
+        _assumedToggles.Clear();
+        _assumedCounters.Clear();
+        IterationLimit = long.MaxValue;
+        _runsWritableCode = false;
+        for (int index = 0; index < instructions.Length; index++)
+        {
+            LoopInstruction instruction = instructions[index];
+            _instruction = index;
+            _runsWritableCode |= instruction.Address < _dataEnd;
             ReadOnlySpan<LoopAccess> made = accesses.Slice(instruction.FirstAccess, instruction.AccessCount);
             if (!Step(instruction, made) || (Status.Mask & CodeSegment) != 0)
             {
                 return false;
             }
         }
-        return Finished();
+        return true;
+    }
+
+    /// <summary>
+    /// Whether a register varies at the end in bits it did not vary in at the
+    /// start. They then vary at the start of the next iteration, so the
+    /// analysis must be repeated with them.
+    /// </summary>
+    private bool VariesMoreAtEnd()
+    {
+        bool more = false;
+        for (int register = 0; register < ProgramCounter; register++)
+        {
+            ushort mask = _registers[register].Mask;
+            more |= (mask & ~_startMasks[register]) != 0;
+            _startMasks[register] |= mask;
+        }
+        return more;
     }
 
     /// <summary>Whether a changed word proven by the last <see cref="Proves"/> is a toggle rather than a counter.</summary>
@@ -166,14 +276,17 @@ internal sealed partial class LoopValueFlow
 
     private ref Flow Status => ref _registers[StatusRegister];
 
+    /// <summary>Whether a register, or for SR any flag, still holds what the last iteration left there.</summary>
+    private bool IsStale(int register)
+    {
+        return ((_staleRegisters >> register) & 1) != 0 || (register == StatusRegister && _staleFlags != 0);
+    }
+
     private bool Finished()
     {
-        for (int register = 0; register < ProgramCounter; register++)
+        if (_staleRegisters != 0 || _staleFlags != 0)
         {
-            if (!_registers[register].IsClean)
-            {
-                return false;
-            }
+            return false;
         }
         foreach (uint address in _memory.Addresses)
         {
@@ -185,15 +298,22 @@ internal sealed partial class LoopValueFlow
                 return false;
             }
         }
-        foreach ((uint address, _) in _changed)
+        foreach (LoopChangedWord word in _changed)
         {
-            if (!_memory.TryGetValue(address, out Flow flow) || !OwnChange(address, flow))
+            if (!_memory.TryGetValue(word.Address, out Flow flow) || !OwnChange(word.Address, flow))
             {
                 return false;
             }
             if (flow.Kind == FlowKind.Toggle)
             {
-                _toggled.Add(address);
+                _toggled.Add(word.Address);
+            }
+        }
+        foreach (uint address in _assumedCounters)
+        {
+            if (_toggled.Contains(address))
+            {
+                return false;
             }
         }
         // A counter's carries reach bits one iteration did not change.
@@ -250,6 +370,11 @@ internal sealed partial class LoopValueFlow
             // CALL MR: the target comes from R3 and R4.
             return _registers[3].IsClean && _registers[4].IsClean && StepCall(accesses);
         }
+        if ((op & 0xf1e7) == 0xf165)
+        {
+            // NOP
+            return accesses.IsEmpty;
+        }
         if ((op & 0xffc0) == 0xfe80)
         {
             return accesses.IsEmpty;
@@ -286,7 +411,7 @@ internal sealed partial class LoopValueFlow
         {
             return false;
         }
-        return Store(accesses[0].Address, Flow.Clean) && Store(accesses[1].Address, Status);
+        return _staleFlags == 0 && Store(accesses[0].Address, Flow.Clean) && Store(accesses[1].Address, Status);
     }
 
     private bool StepAlu(ushort op, uint address, ReadOnlySpan<LoopAccess> accesses)
@@ -313,7 +438,7 @@ internal sealed partial class LoopValueFlow
             return Unmodelled(accesses);
         }
 
-        Flow left = _registers[registerA];
+        int leftRegister = registerA;
         Flow right = Flow.Clean;
         // The right operand when it is an immediate.
         int constant = -1;
@@ -344,21 +469,29 @@ internal sealed partial class LoopValueFlow
                 switch (n)
                 {
                     case 0:
+                        if (IsStale(registerB))
+                        {
+                            return false;
+                        }
                         right = _registers[registerB];
                         readsMemory = false;
                         break;
                     case 1:
                         // rA = rB op imm16
-                        left = _registers[registerB];
+                        leftRegister = registerB;
                         readsMemory = false;
                         constant = _operands is { } read ? read(address + 1) : -1;
                         break;
                     case 2:
-                        left = _registers[registerB];
+                        leftRegister = registerB;
                         break;
                     default:
                         // [imm16] = rB op rA
-                        left = _registers[registerB];
+                        if (IsStale(registerA))
+                        {
+                            return false;
+                        }
+                        leftRegister = registerB;
                         right = _registers[registerA];
                         readsMemory = false;
                         memoryResult = true;
@@ -367,6 +500,13 @@ internal sealed partial class LoopValueFlow
                 break;
         }
 
+        bool usesLeft = operation is not (6 or 9);
+        bool usesCarry = operation is 1 or 3;
+        if ((usesLeft && IsStale(leftRegister)) || (usesCarry && (_staleFlags & UnspCpu.Carry) != 0))
+        {
+            return false;
+        }
+        Flow left = _registers[leftRegister];
         if (operation == 13)
         {
             // Store: the left operand to the effective address.
@@ -385,8 +525,6 @@ internal sealed partial class LoopValueFlow
             return false;
         }
 
-        bool usesLeft = operation is not (6 or 9);
-        bool usesCarry = operation is 1 or 3;
         bool carryVaries = (Status.Mask & UnspCpu.Carry) != 0;
         bool varies = (usesLeft && !left.IsClean) || !right.IsClean || (usesCarry && carryVaries);
         Flow result = operation switch
@@ -404,7 +542,12 @@ internal sealed partial class LoopValueFlow
             ushort written = operation <= 4 ? ArithmeticFlags : LogicFlags;
             // The logic flags follow the result, which a mask may have made clean.
             bool flagsVary = operation is 8 or 10 or 11 or 12 ? !result.IsClean : varies;
+            if (operation == 4 && flagsVary)
+            {
+                flagsVary = !ComparesCounter(left, right);
+            }
             Status = Status with { Mask = (ushort)((Status.Mask & ~written) | (flagsVary ? written : 0)) };
+            _staleFlags &= (ushort)~written;
         }
         if (operation is 4 or 12)
         {
@@ -412,6 +555,32 @@ internal sealed partial class LoopValueFlow
             return true;
         }
         return memoryResult ? Written(accesses, result) : SetRegister(registerA, result);
+    }
+
+    /// <summary>
+    /// Whether a compare is of a counter with a clean value, whose flags stay
+    /// the same for a number of iterations: the analysis then holds for those.
+    /// </summary>
+    private bool ComparesCounter(Flow left, Flow right)
+    {
+        bool leftMoves = right.IsClean;
+        Flow counter = leftMoves ? left : right;
+        if (!counter.Counts || (!leftMoves && !left.IsClean))
+        {
+            return false;
+        }
+        uint address = counter.Word - 1;
+        foreach (LoopComparison comparison in _comparisons)
+        {
+            if (comparison.Instruction == _instruction)
+            {
+                _assumedCounters.Add(address);
+                IterationLimit = Math.Min(IterationLimit, comparison.IterationsWithSameFlags(leftMoves, StepOf(address)));
+                return true;
+            }
+        }
+        MissesComparison = true;
+        return false;
     }
 
     /// <summary>Push rA, rA-1, … to [rB], each at the stack pointer before it decrements.</summary>
@@ -423,7 +592,7 @@ internal sealed partial class LoopValueFlow
         }
         for (int index = 0; index < count; index++)
         {
-            if (!accesses[index].Write)
+            if (!accesses[index].Write || IsStale(registerA - index))
             {
                 return false;
             }
@@ -498,7 +667,7 @@ internal sealed partial class LoopValueFlow
         bool inPort = TryFindPort(address, out LatchedPort port);
         bool data = inPort && address == port.Data;
         bool latch = inPort && address == port.Latch;
-        if (address >= _ramEnd && !value.IsClean && !data && !latch)
+        if (address >= _ramEnd && address < _bootRomStart && !value.IsClean && !data && !latch)
         {
             return false;
         }
@@ -533,9 +702,9 @@ internal sealed partial class LoopValueFlow
 
     private bool IsChanged(uint address)
     {
-        foreach ((uint word, _) in _changed)
+        foreach (LoopChangedWord word in _changed)
         {
-            if (word == address)
+            if (word.Address == address)
             {
                 return true;
             }
@@ -543,13 +712,25 @@ internal sealed partial class LoopValueFlow
         return false;
     }
 
+    private ushort StepOf(uint address)
+    {
+        foreach (LoopChangedWord word in _changed)
+        {
+            if (word.Address == address)
+            {
+                return word.Step;
+            }
+        }
+        throw new InvalidOperationException($"Only a changed word counts, not {address:x6}.");
+    }
+
     private ushort ToggleMask(uint address)
     {
-        foreach ((uint word, ushort mask) in _changed)
+        foreach (LoopChangedWord word in _changed)
         {
-            if (word == address)
+            if (word.Address == address)
             {
-                return mask;
+                return word.ToggleMask;
             }
         }
         return 0xffff;
@@ -562,6 +743,14 @@ internal sealed partial class LoopValueFlow
             return false;
         }
         _registers[register] = value;
+        if (register == StatusRegister)
+        {
+            _staleFlags = 0;
+        }
+        else
+        {
+            _staleRegisters &= ~(1 << register);
+        }
         return true;
     }
 

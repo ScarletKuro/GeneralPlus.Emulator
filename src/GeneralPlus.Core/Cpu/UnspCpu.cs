@@ -33,6 +33,8 @@ public sealed partial class UnspCpu
     public const uint Sign = 0x80;
     /// <summary>SR bit 6: the C (carry) flag.</summary>
     public const uint Carry = 0x40;
+    /// <summary>Words in the longest instruction: an extended one with two immediates.</summary>
+    internal const uint LongestInstruction = 3;
     internal const int NegativeShift = 9;
     internal const int ZeroShift = 8;
     internal const int SignShift = 7;

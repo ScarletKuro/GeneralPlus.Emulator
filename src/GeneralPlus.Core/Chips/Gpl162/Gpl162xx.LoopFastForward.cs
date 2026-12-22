@@ -21,13 +21,13 @@ public sealed partial class Gpl162xx
     /// Only loops that access no register are skipped: none has been shown
     /// to be safe to repeat. Such a loop never brings timers or sound up to date,
     /// executed or skipped, so they next advance at the edge with the same
-    /// memory contents and need no bound of their own. Loops that count in
-    /// memory are not skipped either: code runs from the same memory as
-    /// data, which <see cref="LoopValueFlow"/> cannot tell apart.
+    /// memory contents and need no bound of their own.
     /// </remarks>
     private sealed class ChipLoopFastForward(Gpl162xx machine)
-        : LoopFastForward(machine.Cpu, machine._memory, UnspCpu.ProgramCounterMask + 1, valueFlow: null)
+        : LoopFastForward(machine.Cpu, machine._memory, DataEnd, new LoopValueFlow(Layout, DataEnd))
     {
+        private const uint DataEnd = UnspCpu.ProgramCounterMask + 1;
+
         // Pending cycles are machine time on this chip, and every edge can raise an interrupt.
         protected override ulong NextVisibleEdge => (ulong)machine.Cpu.EventCycleBudget;
 
