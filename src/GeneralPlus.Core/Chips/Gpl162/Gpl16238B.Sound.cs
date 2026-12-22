@@ -23,6 +23,7 @@ public sealed partial class Gpl16238B
     private readonly DacChannel _dacA = new();
     private readonly DacChannel _dacB = new();
     private long _soundTime;
+    // Time towards the next DAC clock, in the units of DacClock.
     private long _dacPhase;
 
     private void MapSoundRegisters(RegisterMap map)
@@ -42,15 +43,40 @@ public sealed partial class Gpl16238B
         MapDacRegisters(map, DacControlB, _dacB, timing);
     }
 
-    private static void MapDacRegisters(RegisterMap map, uint control, DacChannel channel, RegisterTiming timing)
+    private void MapDacRegisters(RegisterMap map, uint control, DacChannel channel, RegisterTiming timing)
     {
         map.Declare(control, control + DacFifo, timing);
         map.MapRead(control, _ => channel.Control);
-        map.MapWrite(control, (_, _, value) => channel.WriteControl(value));
+        map.MapWrite(control, (_, _, value) => WriteDacControl(channel, value));
         map.MapWrite(control + DacData, (_, _, value) => channel.Write(value));
         map.MapRead(control + DacFifo, _ => channel.Status);
         map.MapWrite(control + DacFifo, (_, _, value) => channel.WriteStatus(value));
     }
+
+    private void WriteDacControl(DacChannel channel, ushort value)
+    {
+        bool wasFixed = UsesFixedDacRate;
+        channel.WriteControl(value);
+        if (UsesFixedDacRate != wasFixed)
+        {
+            _dacPhase = 0;
+        }
+    }
+
+    /// <summary>
+    /// Start the DACs' clock again after timer E restarts or counts another
+    /// source: time towards an overflow of the old setting means nothing to the new one.
+    /// </summary>
+    private void RestartDacTimerClock()
+    {
+        if (!UsesFixedDacRate)
+        {
+            _dacPhase = 0;
+        }
+    }
+
+    // Channel A's control selects the clock of both.
+    private bool UsesFixedDacRate => (_dacA.Control & FixedDacRate) != 0;
 
     private void ResetSound()
     {
@@ -122,7 +148,7 @@ public sealed partial class Gpl16238B
     /// </remarks>
     private (long Rate, long Period) DacClock()
     {
-        if ((_dacA.Control & FixedDacRate) != 0)
+        if (UsesFixedDacRate)
         {
             int selection = _dacA.Control & 15;
             return (selection < FixedDacRates.Length ? FixedDacRates[selection] : 0, ClockHz);

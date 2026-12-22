@@ -149,7 +149,7 @@ public sealed partial class Gpl16238B
             && Cpu.EventCycleBudget >= 0 && Cpu.EventCycleBudget <= blank + FramePeriod
             && IsRecent(_timerTime, now) && IsRecent(_soundTime, now)
             && _timerPhases.All(IsTimerPhase) && _timebasePhases.All(IsTimerPhase)
-            && _dacPhase is >= 0 and < 2 * MaximumTimerPeriod;
+            && _dacPhase >= 0 && _dacPhase < DacClock().Period;
     }
 
     private static bool IsRecent(long time, long now) => time <= now && now - time <= 2 * FramePeriod;

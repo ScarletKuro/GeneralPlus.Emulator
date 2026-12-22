@@ -9,6 +9,7 @@ public sealed partial class Gpl16238B
     private const int TimerCount = 6;
     // Timers A-D interrupt; E clocks the DACs.
     private const int InterruptTimers = 4;
+    private const int TimerSource = 15;
     private const uint TimebaseControl = 0x78b0;
     private readonly long[] _timerPhases = new long[TimerCount];
     private readonly long[] _timebasePhases = new long[3];
@@ -26,11 +27,21 @@ public sealed partial class Gpl16238B
             uint control = TimerControl(timer);
             map.Declare(control, control + 4, RegisterTiming.ReadsCurrentTime | write);
             map.MapWrite(control, WriteTimerControl);
-            map.MapWrite(control + 2, (address, _, _) => _timerPhases[TimerIndex(address)] = 0);
+            map.MapWrite(control + 2, (address, _, _) => RestartTimer(TimerIndex(address)));
             map.MapRead(control + 4, address => ReadTimerCount(TimerIndex(address)));
         }
         map.Declare(TimebaseControl, TimebaseControl + 2, RegisterTiming.ReadsCurrentTime | write);
         map.MapWrite(TimebaseControl, TimebaseControl + 2, WriteTimebaseControl);
+    }
+
+    /// <summary>A new preload starts the count from it.</summary>
+    private void RestartTimer(int timer)
+    {
+        _timerPhases[timer] = 0;
+        if (timer == DacTimer)
+        {
+            RestartDacTimerClock();
+        }
     }
 
     /// <summary>Bit 15 reads as the overflow flag and is cleared by writing one; toggling bit 13 restarts the count.</summary>
@@ -41,6 +52,10 @@ public sealed partial class Gpl16238B
         if (((old ^ value) & 0x2000) != 0)
         {
             _timerPhases[timer] = (long)TimerClock.EdgePhase(value, Cycles, ClockHz);
+        }
+        if (timer == DacTimer && ((old ^ value) & (0x2000 | TimerSource)) != 0)
+        {
+            RestartDacTimerClock();
         }
         if ((value & 0x2000) == 0)
         {

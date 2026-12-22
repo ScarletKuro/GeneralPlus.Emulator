@@ -42,6 +42,30 @@ public sealed class SoundTests
         return chip.Cycles - start;
     }
 
+    private static void FillFifo(Gpl16238B chip)
+    {
+        for (ushort sample = 1; sample <= 16; sample++)
+        {
+            chip.Write(0x78f1, sample);
+        }
+    }
+
+    /// <summary>Samples waiting in DAC A, whose status count reads 15 when it is full.</summary>
+    private static int QueuedSamples(Gpl16238B chip)
+    {
+        ushort status = chip.Read(0x78f2);
+        return (status & 0x8000) != 0 ? 16 : status & 15;
+    }
+
+    private static void RunFor(Gpl16238B chip, ulong cycles)
+    {
+        ulong end = chip.Cycles + cycles;
+        while (chip.Cycles < end)
+        {
+            chip.StepInstruction();
+        }
+    }
+
     private static void ProgramBlock(Gpl16238B chip, ushort source, ushort length)
     {
         chip.Write(0x7a89, source);
@@ -123,6 +147,63 @@ public sealed class SoundTests
         chip.RunFrame();
         Assert.Equal(2000, chip.Audio[^1]);
         Assert.Contains((short)1000, chip.Audio);
+    }
+
+    [Fact]
+    public void SwitchingFromTheTimerToAFixedRateKeepsTheQueuedSamples()
+    {
+        var chip = IdleChip();
+        // A long timer period, partly elapsed when the clock changes.
+        chip.Write(0x78e2, 0);
+        chip.Write(0x78e0, 0x2060);
+        chip.Write(0x78f0, 0x2800);
+        FillFifo(chip);
+        RunFor(chip, 100_000);
+        Assert.Equal(16, QueuedSamples(chip));
+
+        chip.Write(0x78f0, 0x2c01);
+        // 48 kHz: a sample every 2000 cycles.
+        RunFor(chip, 4 * 2000);
+
+        Assert.InRange(QueuedSamples(chip), 11, 13);
+        Assert.InRange(chip.Audio[^2], 3, 5);
+    }
+
+    [Theory]
+    [InlineData(0x78e2, 0xf448)]
+    [InlineData(0x78e0, 0x2060)]
+    public void ReprogrammingTheDacTimerKeepsTheQueuedSamples(int register, int value)
+    {
+        var chip = IdleChip();
+        // Slow because of the preload, or because of the clock source.
+        bool preload = register == 0x78e2;
+        chip.Write(0x78e2, (ushort)(preload ? 0 : 0xf448));
+        chip.Write(0x78e0, (ushort)(preload ? 0x2060 : 0x2061));
+        chip.Write(0x78f0, 0x2800);
+        FillFifo(chip);
+        RunFor(chip, 200_000);
+        int before = QueuedSamples(chip);
+
+        // 8 kHz: a sample every 12000 cycles.
+        chip.Write((uint)register, (ushort)value);
+        RunFor(chip, 4 * 12000);
+
+        Assert.InRange(before - QueuedSamples(chip), 3, 5);
+    }
+
+    [Fact]
+    public void AcknowledgingTheDacTimerDoesNotDelayItsSamples()
+    {
+        var chip = IdleChip();
+        StartDacClock(chip);
+        chip.Write(0x78f0, 0x2800);
+        FillFifo(chip);
+        for (int i = 0; i < 16; i++)
+        {
+            RunFor(chip, 3000);
+            chip.Write(0x78e0, 0xa060);
+        }
+        Assert.InRange(QueuedSamples(chip), 11, 13);
     }
 
     [Theory]
