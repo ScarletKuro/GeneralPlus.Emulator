@@ -105,6 +105,10 @@ public sealed partial class Gpl162xx
             error = exception.Message;
             return false;
         }
+        finally
+        {
+            Cpu.InvalidateDecodedBlocks();
+        }
     }
 
     private void ArchiveState(SessionArchive archive)

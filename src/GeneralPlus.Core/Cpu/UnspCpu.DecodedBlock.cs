@@ -3,7 +3,7 @@ namespace GeneralPlus.Core.Cpu;
 
 public sealed partial class UnspCpu
 {
-    /// <summary>A straight run of instructions from read-only code, decoded once.</summary>
+    /// <summary>A straight run of instructions, decoded once and discarded when the code changes.</summary>
     private sealed class DecodedBlock
     {
         public const int NotCompiled = -1;

@@ -41,11 +41,11 @@ Desktop, browser and Android open the raw 66 MiB NAND dump with its spare bytes.
 
 ## Speed
 
-The CPU interprets single instructions: firmware runs from writable memory, so neither decoded blocks nor compiled code applies yet. [Loop fast-forward](../ARCHITECTURE.md#the-machine) skips loops that wait in RAM for an interrupt handler, and delay loops that count in memory up to a limit, which firmware runs for most of its startup. It executes loops that access a register or write among their own code.
+Firmware runs from writable external memory, where the CPU executes [decoded blocks](../CPU.md) and discards them when their code is overwritten; compiled code does not apply yet. [Loop fast-forward](../ARCHITECTURE.md#the-machine) skips loops that wait in RAM for an interrupt handler, and delay loops that count in memory up to a limit, which firmware runs for most of its startup. It executes loops that access a register or write among their own code.
 
-On a desktop PC, the last six emulated seconds of the [benchmark scenario](../../scenarios/benchmarks/behero.json) take 0.52 s under Native AOT and 0.81 s under WebAssembly AOT. The first four seconds after power-on, mostly delay loops, take 0.24 s and 0.53 s.
+On a desktop PC, the last six emulated seconds of the [benchmark scenario](../../scenarios/benchmarks/behero.json) take 0.36 s under Native AOT and 0.50 s under WebAssembly AOT.
 
-In Chrome on a Kirin 710F phone, the same scenario runs at 96–105% speed after the first second, apart from one second at 82%, with little time to spare. Automatic saves, every 30 emulated seconds, do not slow it down. Busier scenes run well below full speed there: a village with several characters and fires runs at 62–75% while walking and at about 50% during its dialogs.
+In Chrome on a Kirin 710F phone, the same scenario runs at 96–105% speed after the first second, apart from one second at 82%, with little time to spare. Automatic saves, every 30 emulated seconds, do not slow it down. Busier scenes fall short of full speed there: a village with several characters and fires runs at 85–102% while walking and at 79–90% during its dialogs.
 
 ## Inspecting firmware
 

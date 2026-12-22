@@ -33,8 +33,8 @@ public sealed partial class Gpl162xx : CpuBus
     {
         _nand = new SmallPageNand(image);
         _romIdentity = PersistenceHash.Compute(_nand.Image);
-        // External code shares writable memory with DMA. Never cache instruction blocks.
-        Cpu = new UnspCpu(this, Layout) { DirectRamWrites = false };
+        Cpu = new UnspCpu(this, Layout);
+        Cpu.MapWritableCode(_memory);
         _loops = new ChipLoopFastForward(this);
         _renderer = new VideoRenderer(_memory);
         _sound = new SpgSoundProcessor(_memory);
@@ -99,13 +99,13 @@ public sealed partial class Gpl162xx : CpuBus
             }
         }
         Array.Copy(_memory, (int)destination + 5, _memory, 0x7820, 5);
-        // Code is copied into writable memory. Leave all direct ROM mappings disabled.
         // Internal ROM dispatches each interrupt through a two-word jump in high RAM.
         _memory[0xfff6] = 0x6fec;
         for (int line = 0; line < 8; line++)
         {
             _memory[0xfff8 + line] = (ushort)(0x6ff0 + line * 2);
         }
+        Cpu.InvalidateDecodedBlocks();
         Cpu.Reset();
         ReevaluateEdges();
         Cpu.SetProgramCounter(destination + 0x20);
@@ -149,7 +149,11 @@ public sealed partial class Gpl162xx : CpuBus
         switch (address)
         {
             case < RegisterMap.First or > RegisterMap.Last:
-                _memory[address] = value;
+                if (_memory[address] != value)
+                {
+                    _memory[address] = value;
+                    Cpu.OnCodeMemoryChanged(address);
+                }
                 break;
             case >= 0x7300 and < 0x7400:
                 _palette[PaletteIndex(address)] = value;

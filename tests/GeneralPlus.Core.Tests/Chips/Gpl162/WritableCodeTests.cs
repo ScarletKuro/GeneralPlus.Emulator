@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using GeneralPlus.Core.Chips.Gpl162;
+using Xunit;
+
+namespace GeneralPlus.Core.Tests.Chips.Gpl162;
+
+/// <summary>
+/// RunFrame decodes code into blocks although firmware can overwrite it;
+/// StepInstruction fetches every instruction. Both must end in the same state.
+/// </summary>
+public sealed class WritableCodeTests
+{
+    private const uint External = 0x120000;
+    private const uint Handler = External + 0x100;
+    private const uint Internal = 0x0200;
+
+    // Counts in [0x101] and stores r3, an immediate, to [0x102].
+    private static readonly ushort[] StoresOne =
+        [0x9511, 0x0101, 0x0441, 0xd512, 0x0101, 0x970b, 0x0001, 0xd713, 0x0102, 0xee4a];
+
+    private static Gpl162xx Chip(uint start, params ushort[] program)
+    {
+        var image = new byte[528];
+        "PGandnandn"u8.CopyTo(image);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(20), 0x300);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(24), 1);
+        var chip = new Gpl162xx(image);
+        Load(chip, start, program);
+        chip.Cpu.DataSegment = (ushort)(External >> 16);
+        chip.Cpu.SetProgramCounter(start);
+        return chip;
+    }
+
+    private static void Load(Gpl162xx chip, uint address, ushort[] words)
+    {
+        foreach (ushort word in words)
+        {
+            chip.Write(address++, word);
+        }
+    }
+
+    private static void AssertSameExecution(Gpl162xx blocks, Gpl162xx stepped, int frames = 2)
+    {
+        for (int frame = 0; frame < frames; frame++)
+        {
+            blocks.RunFrame();
+            ulong start = stepped.Frames;
+            while (stepped.Frames == start)
+            {
+                stepped.StepInstruction();
+            }
+            Assert.Equal(stepped.CreateDiagnosticState(), blocks.CreateDiagnosticState());
+        }
+    }
+
+    /// <summary>Code that rewrites the immediate two instructions ahead of itself, within one block.</summary>
+    [Theory]
+    [InlineData(External, 0xd4e1)] // ds:[r1] = r2
+    [InlineData(Internal, 0xd4c1)] // [r1] = r2
+    public void AnInstructionOverwrittenJustBeforeItRunsTakesEffect(uint start, int store)
+    {
+        // r2 = [0x101]; r2 += 1; [0x101] = r2; r1 = &immediate; store; r3 = immediate; [0x102] = r3; jmp
+        ushort immediate = (ushort)(start + 9);
+        ushort[] program =
+        [
+            0x9511, 0x0101, 0x0441, 0xd512, 0x0101,
+            0x9309, immediate, (ushort)store, 0x970b, 0x0000, 0xd713, 0x0102, 0xee4d
+        ];
+        Gpl162xx blocks = Chip(start, program);
+
+        AssertSameExecution(blocks, Chip(start, program));
+
+        Assert.True(blocks.Read(0x0102) > 100);
+        Assert.InRange(blocks.Read(0x0101) - blocks.Read(0x0102), 0, 1);
+    }
+
+    [Fact]
+    public void DmaOverDecodedCodeTakesEffect()
+    {
+        Gpl162xx blocks = Chip(External, StoresOne);
+        Gpl162xx stepped = Chip(External, StoresOne);
+        AssertSameExecution(blocks, stepped);
+        Assert.Equal(1, blocks.Read(0x0102));
+
+        ushort[] storesTwo = [.. StoresOne];
+        storesTwo[6] = 2;
+        foreach (Gpl162xx chip in new[] { blocks, stepped })
+        {
+            Load(chip, 0x130000, storesTwo);
+            chip.Write(0x7a81, 0x0000);
+            chip.Write(0x7a84, 0x0013);
+            chip.Write(0x7a82, unchecked((ushort)External));
+            chip.Write(0x7a85, (ushort)(External >> 16));
+            chip.Write(0x7a80, 0x0001);
+            chip.Write(0x7a83, (ushort)storesTwo.Length);
+        }
+        Assert.Equal(2, blocks.Read(External + 6));
+
+        AssertSameExecution(blocks, stepped);
+        Assert.Equal(2, blocks.Read(0x0102));
+    }
+
+    /// <summary>A skipped loop counts in the immediate of an instruction the interrupt handler runs.</summary>
+    [Fact]
+    public void ACounterInsideDecodedCodeTakesEffect()
+    {
+        // int irq; r1 = &counter; count: r2 = ds:[r1]; r2 += 1; ds:[r1] = r2; jmp count
+        ushort[] program = [0xf141, 0x9309, unchecked((ushort)(Handler + 1)), 0x94e1, 0x0441, 0xd4e1, 0xee44];
+        // r3 = counter; [0x103] = r3; r3 = 1; [0x7063] = r3; reti
+        ushort[] handler = [0x970b, 0x0000, 0xd713, 0x0103, 0x970b, 0x0001, 0xd713, 0x7063, 0x9a98];
+        Gpl162xx[] chips = [Chip(External, program), Chip(External, program)];
+        foreach (Gpl162xx chip in chips)
+        {
+            Load(chip, Handler, handler);
+            Load(chip, 0x6ffa, [(ushort)(0xfe80 | (Handler >> 16)), unchecked((ushort)Handler)]);
+            chip.Write(0x7062, 1);
+        }
+
+        AssertSameExecution(chips[0], chips[1], frames: 3);
+
+        Assert.NotEqual(0, chips[0].Read(0x0103));
+        Assert.True(chips[0].SkippedLoopInstructions > chips[0].Instructions / 2);
+    }
+
+    [Fact]
+    public void ARestoredCheckpointReplacesDecodedCode()
+    {
+        Gpl162xx blocks = Chip(External, StoresOne);
+        blocks.RunFrame();
+        ushort[] storesTwo = [.. StoresOne];
+        storesTwo[6] = 2;
+        Gpl162xx other = Chip(External, storesTwo);
+        other.RunFrame();
+
+        Assert.True(blocks.TryRestoreCheckpoint(other.CreateCheckpoint(), out string? error), error);
+        blocks.Write(0x0102, 0);
+        other.Write(0x0102, 0);
+
+        AssertSameExecution(blocks, other);
+        Assert.Equal(2, blocks.Read(0x0102));
+    }
+}

@@ -33,7 +33,20 @@ public sealed partial class Gpl162xx
 
         protected override ushort Peek(uint address) => machine.Peek(address);
 
-        protected override void Observe(IBusAccessObserver? observer) => machine._accessObserver = observer;
+        protected override void Observe(IBusAccessObserver? observer)
+        {
+            machine._accessObserver = observer;
+            // The observer must see internal RAM accesses, so they go through the bus.
+            machine.Cpu.DirectRamWrites = observer is null;
+            if (observer is null)
+            {
+                machine.Cpu.ResumeDirectRamReads();
+            }
+            else
+            {
+                machine.Cpu.SuspendDirectRamReads();
+            }
+        }
 
         protected override long CyclesUntilLimit(out bool reachesVisibleEdge)
         {

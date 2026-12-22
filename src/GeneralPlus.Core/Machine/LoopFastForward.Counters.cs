@@ -136,6 +136,7 @@ internal abstract partial class LoopFastForward
             _memory[address] = toggle
                 ? (ushort)(_memory[address] ^ ((iterations & 1) != 0 ? step : 0))
                 : (ushort)(_memory[address] + (ushort)((ulong)iterations * step));
+            _cpu.OnCodeMemoryChanged(address);
         }
     }
 

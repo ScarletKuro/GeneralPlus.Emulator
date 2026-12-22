@@ -4,7 +4,8 @@ using System.Runtime.CompilerServices;
 namespace GeneralPlus.Core.Cpu;
 
 /// <summary>
-/// Block execution: straight runs of simple instructions from read-only code
+/// Block execution: straight runs of simple instructions from read-only code,
+/// or from memory whose changes are tracked (UnspCpu.WritableCode.cs),
 /// are decoded once and then executed without the per-instruction checks of
 /// the run loop. The instruction-by-instruction path stays the reference and
 /// handles everything a block cannot.
@@ -87,6 +88,10 @@ public sealed partial class UnspCpu
         Array.Clear(_blockCache);
         Array.Clear(_olderBlocks);
         Array.Clear(_decodedFlashSectors);
+        if (_decodedCodeWords is not null)
+        {
+            Array.Clear(_decodedCodeWords);
+        }
         _busAccess = true;
         _leaveBlock = true;
     }
@@ -107,9 +112,14 @@ public sealed partial class UnspCpu
         }
     }
 
-    /// <summary>Marks the flash sector holding an instruction word decoded into a block.</summary>
-    private void MarkDecodedFlashWord(uint address)
+    /// <summary>Marks an instruction word decoded into a block, or the flash sector holding it.</summary>
+    private void MarkDecodedWord(uint address)
     {
+        if (_decodedCodeWords is not null)
+        {
+            _decodedCodeWords[address >> CodeWordShift] |= 1UL << (int)address;
+            return;
+        }
         _decodedFlashSectors[(int)((((address - _flashStart) * 2) & _directFlashMask) >> FlashSectorShift)] = true;
     }
 
@@ -176,14 +186,14 @@ public sealed partial class UnspCpu
             regionStart = _bootRomStart;
             regionEnd = _bootRomStart + _bootRomSize;
         }
-        else if (start - _flashStart < _flashSize && _directFlash is not null)
+        else if (start - _flashStart < _flashSize && (_directFlash is not null || _decodedCodeWords is not null))
         {
             regionStart = _flashStart;
             regionEnd = _flashStart + _flashSize;
         }
         else
         {
-            // Code running from RAM, which may change: cached as empty, so
+            // Code running from internal RAM, which may change: cached as empty, so
             // finding that out again stays cheap.
             return DecodedBlock.Empty(start);
         }
@@ -195,21 +205,21 @@ public sealed partial class UnspCpu
         uint pc = start;
         // Every word inspected decides the cached result, an empty block or
         // where a block ends included, so a change to its sector discards it.
-        bool fromFlash = regionStart == _flashStart;
+        bool changeable = regionStart == _flashStart || _decodedCodeWords is not null;
         while (instructions.Count < MaximumBlockLength && pc - regionStart < regionEnd - regionStart)
         {
             ushort op = ReadMemory(pc);
-            if (fromFlash)
+            if (changeable)
             {
-                MarkDecodedFlashWord(pc);
+                MarkDecodedWord(pc);
             }
             DecodedInstruction instruction;
             int words;
             if (op == 0xff80)
             {
-                if (fromFlash && pc + 1 < regionEnd)
+                if (changeable && pc + 1 < regionEnd)
                 {
-                    MarkDecodedFlashWord(pc + 1);
+                    MarkDecodedWord(pc + 1);
                 }
                 if (pc + 1 >= regionEnd || !TryDecodeExtendedBlockInstruction(ReadMemory(pc + 1), out instruction))
                 {
@@ -225,14 +235,17 @@ public sealed partial class UnspCpu
             {
                 break;
             }
-            if (fromFlash)
+            if (changeable)
             {
-                MarkDecodedFlashWord(pc + (uint)words - 1);
+                for (uint word = 1; word < (uint)words; word++)
+                {
+                    MarkDecodedWord(pc + word);
+                }
             }
             if (instruction.Kind is BlockInstructionKind.AluImmediate16 or BlockInstructionKind.AluDirect16
                 or BlockInstructionKind.AluStoreDirect16)
             {
-                // The code is read-only while the block exists.
+                // The code does not change while the block exists.
                 instruction.Operand = ReadMemory(pc + 1);
             }
             else if (instruction.Kind == BlockInstructionKind.ExtendedImmediate16)
