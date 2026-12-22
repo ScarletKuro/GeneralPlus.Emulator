@@ -188,6 +188,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
                 Cpu.SetInterruptLine(line, false);
             }
         };
+        _loops = new ChipLoopFastForward(this);
         Bus.Clock = this;
         _dma = new DmaController(_memory, channels: 2, Bus.ReadDevice, Bus.WriteDevice);
         DeclareRegisters();
@@ -233,11 +234,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
         _cpuClockDenominator = CpuClockHz;
         Cpu.PendingCycles = 0;
         Cpu.ClockChangePending = false;
-        CancelLoopRecording();
-        Cpu.UnmuteLoops();
-        _loopTarget = uint.MaxValue;
-        SkippedLoopInstructions = 0;
-        ResetLoopRecordingStatistics();
+        _loops.Reset();
         Sleeping = false;
         Waiting = false;
         MicrophoneSample = 0;

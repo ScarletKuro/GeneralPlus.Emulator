@@ -70,9 +70,10 @@ models use; only `Gpl951xx` does so far. Each chip owns its
 execution loop, memory accesses and interrupt scheduling. The GPL951xx hands its CPU an
 `UnspMemoryLayout`: where RAM, the boot ROM, the flash window and the reset
 vector lie, which the interpreter, block decoder, loop analysis and compiled
-code take instead of fixed addresses. Loop fast-forward learns the chip's latched I/O ports
-(data register, output latch, key-change latch) as `LatchedPort`s from the chip;
-the CPU's loop analysis knows no port layout. Shipped profiles and
+code take instead of fixed addresses. `LoopFastForward` (`Core/Machine`) records
+and skips wait loops for any chip; the chip derives from it to state its next edge,
+which register accesses may repeat and its latched I/O ports (`LatchedPort`: data
+register, output latch, key-change latch), so the loop analysis knows no port layout. Shipped profiles and
 chip-specific documents live in one folder per family (`gpl951xx/` and `gpl162xx/`
 under `profiles/` and `docs/`); the CPU is documented once, in [CPU](CPU.md).
 

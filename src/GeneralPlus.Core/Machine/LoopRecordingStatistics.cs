@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Core.Chips.Gpl951;
+namespace GeneralPlus.Core.Machine;
 
 /// <summary>
 /// What loop fast-forward recorded since reset: iterations recorded, the

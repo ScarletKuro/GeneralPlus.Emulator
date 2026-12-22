@@ -120,14 +120,7 @@ public sealed partial class Gpl951xx : ICpuHost
 
     void ICpuHost.ObserveLoopInstruction(int cycles, int entryCycles, ulong romInstruction)
     {
-        if (Cpu.ObserveEveryInstruction)
-        {
-            RecordLoopInstruction(cycles, entryCycles, romInstruction);
-        }
-        if (Cpu.BackwardBranchTaken && entryCycles == 0)
-        {
-            OnBackwardBranch();
-        }
+        _loops.OnInstruction(cycles, entryCycles, romInstruction);
     }
 
     void ICpuHost.OnEmptyBootRegion(uint address)
@@ -188,7 +181,7 @@ public sealed partial class Gpl951xx : ICpuHost
     private void ApplyCpuClockChange()
     {
         Cpu.ClockChangePending = false;
-        CancelLoopRecording();
+        _loops.Cancel();
         // Cycles of the writing instruction still run at the previous clock.
         SynchronizePeripherals();
         SetCpuClockFrequency(CpuClockHz);

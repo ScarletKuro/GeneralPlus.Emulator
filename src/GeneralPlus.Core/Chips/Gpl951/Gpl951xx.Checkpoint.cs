@@ -101,7 +101,7 @@ public sealed partial class Gpl951xx
             // The clock registers decide the CPU clock; a session saved under
             // an older reading of them resumes at the clock they select now.
             SetCpuClockFrequency(CpuClockHz);
-            CancelLoopRecording();
+            _loops.Cancel();
             UpdateBootRegionState();
             ScheduleNextEvent();
         }

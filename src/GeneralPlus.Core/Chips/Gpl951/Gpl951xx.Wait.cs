@@ -17,7 +17,7 @@ public sealed partial class Gpl951xx
     /// <summary>Advance time while the CPU is stopped by WAIT or HALT, by at most the given ticks.</summary>
     private void AdvanceIdle(ulong maximum)
     {
-        CancelLoopRecording();
+        _loops.Cancel();
         SynchronizePeripherals();
         if (Sleeping)
         {
