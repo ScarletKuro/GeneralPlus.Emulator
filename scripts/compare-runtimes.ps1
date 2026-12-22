@@ -25,11 +25,13 @@ reclaim the space; the next comparison publishes the baseline again.
 browser runs it), Wasm (interpreted) and Native; all three by default.
 
 The games are -Rom (with -Save, one save or empty string per ROM, to resume
-gameplay) and every game image below -RomDirectory (every *.bin except -Boot
+gameplay, or -Script, one input scenario or empty string per ROM, to play from
+boot and time only the scenario's last -Seconds; scenarios/benchmarks has one
+per device profile) and every game image below -RomDirectory (every *.bin except -Boot
 and card images), from independent boot. Each run emulates a number of
 seconds from a fresh machine: -Seconds, raised per game until a calibration
 run of the baseline takes at least
--MinimumMs of host time, so light games are timed long enough for host
+-MinimumMs of host time (never with a scenario, whose length is fixed), so light games are timed long enough for host
 hiccups not to dominate. Each build runs -Runs times per round, and builds
 alternate over -Rounds rounds, swapping which goes first, so drift in host
 speed cancels out. -Quick sets 2 rounds of 2 runs of 4 emulated seconds and a
@@ -51,11 +53,15 @@ scripts/run-web.ps1.
 ./scripts/compare-runtimes.ps1 -Rom D:\Games\game.bin -Save D:\Saves\game.sav -Baseline HEAD~1
 
 .EXAMPLE
+./scripts/compare-runtimes.ps1 -Rom D:\Games\game.bin -Script scenarios/benchmarks/arcade-tetris.json -Quick
+
+.EXAMPLE
 ./scripts/compare-runtimes.ps1 -RomDirectory D:\Games -Boot D:\Games\gpl951.bin -Runtime WasmCompiled -Quick
 #>
 param(
     [string[]]$Rom = @(),
     [string[]]$Save = @(),
+    [string[]]$Script = @(),
     [string]$RomDirectory,
     [string]$Boot,
     [string]$Baseline = 'HEAD',
@@ -86,22 +92,27 @@ if ($wasmNeeded -and -not (Get-Command node -ErrorAction SilentlyContinue)) {
 if ($Save.Count -gt 0 -and $Save.Count -ne $Rom.Count) {
     throw '-Save needs one entry per -Rom (an empty string for none).'
 }
+if ($Script.Count -gt 0 -and $Script.Count -ne $Rom.Count) {
+    throw '-Script needs one entry per -Rom (an empty string for none).'
+}
 
-# The workloads: a name, the game and an optional save.
+# The workloads: a name, the game and an optional save and scenario.
 $workloads = @(for ($index = 0; $index -lt $Rom.Count; $index++) {
     $savePath = $Save.Count -gt 0 -and $Save[$index] ? (Resolve-Path $Save[$index]).Path : $null
+    $scriptPath = $Script.Count -gt 0 -and $Script[$index] ? (Resolve-Path $Script[$index]).Path : $null
     $romPath = (Resolve-Path $Rom[$index]).Path
     [pscustomobject]@{
-        Name = [IO.Path]::GetFileName($romPath) + ($savePath ? " + $([IO.Path]::GetFileName($savePath))" : '')
+        Name = [IO.Path]::GetFileName($romPath) + ($savePath ? " + $([IO.Path]::GetFileName($savePath))" : '') + ($scriptPath ? " + $([IO.Path]::GetFileName($scriptPath))" : '')
         Rom = $romPath
         Save = $savePath
+        Script = $scriptPath
     }
 })
 if ($RomDirectory) {
     $root = (Resolve-Path $RomDirectory).Path
     $bootPath = $Boot ? (Resolve-Path $Boot).Path : $null
     $workloads += @(Get-GameImage -Root $root -BootPath $bootPath -Repository $repository | ForEach-Object {
-        [pscustomobject]@{ Name = [IO.Path]::GetRelativePath($root, $_.FullName); Rom = $_.FullName; Save = $null }
+        [pscustomobject]@{ Name = [IO.Path]::GetRelativePath($root, $_.FullName); Rom = $_.FullName; Save = $null; Script = $null }
     })
 }
 if ($workloads.Count -eq 0) {
@@ -179,6 +190,9 @@ function Invoke-Benchmark($benchmark, [bool]$compiled, $workload, [int]$emulated
     if ($workload.Save) {
         $arguments += @('--save', $workload.Save)
     }
+    if ($workload.Script) {
+        $arguments += @('--script', $workload.Script)
+    }
     Push-Location $benchmark.Directory
     try {
         $lines = & $benchmark.Command @arguments 2>&1
@@ -249,7 +263,7 @@ $results = foreach ($target in $Runtime) {
         # makes the first seconds the dearest, so lengthen until it does.
         # (PowerShell names ignore case: this is not -Seconds.)
         $timedSeconds = $Seconds
-        for ($step = 0; $step -lt 3 -and $timedSeconds -lt 120; $step++) {
+        for ($step = 0; $step -lt 3 -and $timedSeconds -lt 120 -and -not $workload.Script; $step++) {
             $calibration = Invoke-Benchmark $benchmarks["$build-base"] $compiled $workload $timedSeconds 1
             if ($calibration.FastestMs -ge $MinimumMs) {
                 break

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Globalization;
-using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Diagnostics.Traces;
 
@@ -15,26 +15,29 @@ public static class AssertionEvaluator
     /// </summary>
     /// <param name="check">The assertion to evaluate.</param>
     /// <param name="machine">The machine after the assertion's frame.</param>
-    /// <param name="fingerprint">The machine's fingerprint after that frame, for the hash kinds.</param>
+    /// <param name="fingerprint">The machine's fingerprint after that frame, for the hash kinds; null when its chip has none.</param>
     /// <param name="resumed">Whether the run resumed a save, for the <c>resumed</c> kind.</param>
     /// <returns>Null when it holds; otherwise the failure message.</returns>
     /// <exception cref="FormatException">The kind, operator, address or a number is invalid.</exception>
-    public static string? Check(ScenarioAssertion check, Gpl951xx machine, FrameFingerprint fingerprint, bool resumed)
+    /// <exception cref="NotSupportedException">The machine's chip does not offer the observation.</exception>
+    public static string? Check(ScenarioAssertion check, IMachine machine, FrameFingerprint? fingerprint, bool resumed)
     {
         string actual = check.Kind switch
         {
-            "ram" => machine.Bus.Memory[ParseRamAddress(check.Address, machine.Cpu.Layout)].ToString(CultureInfo.InvariantCulture),
+            "ram" => GuestRam.Read(machine, ParseRamAddress(check.Address, machine.Cpu.Layout)).ToString(CultureInfo.InvariantCulture),
             "pc" => machine.Cpu.ProgramCounter.ToString(CultureInfo.InvariantCulture),
             "sleeping" => machine.Sleeping.ToString().ToLowerInvariant(),
             "resumed" => resumed.ToString().ToLowerInvariant(),
-            "rtcTicks" => machine.Rtc.Ticks.ToString(CultureInfo.InvariantCulture),
+            "rtcTicks" => Fingerprint().RtcTicks.ToString(CultureInfo.InvariantCulture),
             "nonblack" => machine.Pixels.Count(pixel => pixel != 0xff000000).ToString(CultureInfo.InvariantCulture),
-            "video" => fingerprint.Video,
-            "machine" => fingerprint.Machine,
-            "audio" => fingerprint.Audio,
-            "flash" => fingerprint.Flash,
+            "video" => Fingerprint().Video,
+            "machine" => Fingerprint().Machine,
+            "audio" => Fingerprint().Audio,
+            "flash" => Fingerprint().Flash,
             _ => throw new FormatException($"Unknown assertion kind '{check.Kind}'.")
         };
+        FrameFingerprint Fingerprint() => fingerprint
+            ?? throw new NotSupportedException($"'{check.Kind}' assertions need a GPL951xx device.");
         bool numeric = check.Kind is "ram" or "pc" or "rtcTicks" or "nonblack";
         int comparison = numeric ? ParseNumber(actual).CompareTo(ParseNumber(check.Expected))
             : StringComparer.OrdinalIgnoreCase.Compare(actual, check.Expected);

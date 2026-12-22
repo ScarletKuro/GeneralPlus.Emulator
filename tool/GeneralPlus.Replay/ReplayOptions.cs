@@ -56,6 +56,9 @@ internal sealed class ReplayOptions
     /// <summary>Compares every frame with a second machine executing instruction by instruction.</summary>
     public bool StepCheck { get; private set; }
 
+    /// <summary>Whether an option compares or saves complete machine states, which only GPL951xx sessions have.</summary>
+    public bool NeedsCheckpoints => Diagnostics || StepCheck || Expect is not null || Repeat > 1 || ExportSave is not null;
+
     public static ReplayOptions Parse(string[] arguments)
     {
         var options = new ReplayOptions();

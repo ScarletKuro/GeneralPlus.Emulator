@@ -15,6 +15,9 @@ dotnet run --project tool/GeneralPlus.Replay -c Release -- --rom "D:\Games\game.
 
 - `--save` resumes a save container: one written by the desktop, or exported from
   the web frontend with **Export save**. The save is only read. Without it the game boots.
+  A NAND board's save holds storage only, so it always boots; files beside the image
+  are not used. `--diagnostics`, `--expect`, `--repeat`, `--step-check`,
+  `--export-save` and the hash and clock assertions need a GPL951xx device.
 - `--boot` uses the reference BIOS; omit it for independent mode.
 - `--profile` selects a board profile by id when automatic detection does not
   match; `--profiles DIR` selects a custom profile directory. A scenario that

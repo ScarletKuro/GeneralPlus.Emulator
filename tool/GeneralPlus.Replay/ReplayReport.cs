@@ -49,8 +49,12 @@ internal static class ReplayReport
         if (options.Output is string output)
         {
             WriteCsv(Path.Combine(output, "frames.csv"), options, frames);
-            File.WriteAllLines(Path.Combine(output, "frames.jsonl"),
-                frames.Select(frame => DiagnosticJson.Serialize(frame.Fingerprint!, DiagnosticJsonContext.Default.FrameFingerprint)));
+            FrameFingerprint[] fingerprints = [.. frames.Select(frame => frame.Fingerprint).OfType<FrameFingerprint>()];
+            if (fingerprints.Length > 0)
+            {
+                File.WriteAllLines(Path.Combine(output, "frames.jsonl"),
+                    fingerprints.Select(frame => DiagnosticJson.Serialize(frame, DiagnosticJsonContext.Default.FrameFingerprint)));
+            }
             File.WriteAllText(Path.Combine(output, "report.json"), DiagnosticJson.Serialize(
                 new ReplayReportDocument(1, Passed: true, Frames: frames.Length, Runs: options.Repeat, Scenario: result.Scenario,
                     Resumed: result.Resumed, DeterminismChecked: options.Repeat > 1, Deterministic: options.Repeat > 1 ? true : null,
@@ -65,9 +69,11 @@ internal static class ReplayReport
         double skipped = frames.Average(frame => (double)frame.SkippedInstructions);
         console.WriteLine(Invariant(
             $"{instructions:F0} instructions per frame, {(instructions == 0 ? 0 : 100 * skipped / instructions):F1}% fast-forwarded; {frames.Average(frame => (double)frame.AllocatedBytes):F0} bytes allocated per frame."));
-        LoopRecordingStatistics recordings = result.LoopRecordings;
-        console.WriteLine(Invariant(
-            $"Loop fast-forward recorded {recordings.Recordings} iterations, {recordings.Instructions} instructions; evidence fingerprint {recordings.Fingerprint:x16}."));
+        if (result.LoopRecordings is { } recordings)
+        {
+            console.WriteLine(Invariant(
+                $"Loop fast-forward recorded {recordings.Recordings} iterations, {recordings.Instructions} instructions; evidence fingerprint {recordings.Fingerprint:x16}."));
+        }
 
         console.WriteLine("Slowest frames:");
         foreach (FrameRecord frame in frames.OrderByDescending(frame => frame.Milliseconds).Take(SlowestShown))

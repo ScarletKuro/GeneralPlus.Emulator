@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Diagnostics;
@@ -59,7 +60,11 @@ internal sealed class ReplayRunner(ReplayOptions options)
     private DiagnosticSession OpenSession()
     {
         var loaded = new DiagnosticSession(options.Rom, options.Boot, options.Save, options.Profile, options.Profiles);
-        uint ramEnd = loaded.Session.Machine.Cpu.Layout.RamEnd;
+        if (loaded.Device.Machine is not Gpl951xx && options.NeedsCheckpoints)
+        {
+            throw new NotSupportedException("--diagnostics, --expect, --repeat, --step-check and --export-save need a GPL951xx device.");
+        }
+        uint ramEnd = loaded.Device.Machine.Cpu.Layout.RamEnd;
         if (options.Watches.Any(address => address >= ramEnd))
         {
             throw new ArgumentException($"Watches must be plain RAM below word address 0x{ramEnd:x}.");
@@ -70,8 +75,9 @@ internal sealed class ReplayRunner(ReplayOptions options)
     private ReplayResult RunOnce(DiagnosticSession loaded, int run, string? archive)
     {
         string? output = options.Output;
-        SpiSession session = loaded.Session;
-        Gpl951xx machine = session.Machine;
+        IMachine machine = loaded.Device.Machine;
+        // Whole-state fingerprints, loop fast-forward and checkpoints exist on this chip only.
+        Gpl951xx? spi = machine as Gpl951xx;
         HandheldControls controls = loaded.Controls;
         ReplayScenario? scenario = options.Script is null ? null : ScenarioFile.Read(options.Script, controls);
         TraceMetadata metadata = TraceMetadata.Create(options.Rom, options.Boot, options.Save, controls, options.Script);
@@ -93,7 +99,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
         using FrameVerifier? repeated = run > 0 && archive is not null ? new(archive, metadata, divergence) : null;
         using FrameVerifier? expected = options.Expect is null ? null : new(options.Expect, metadata, divergence);
         bool full = writer is not null || repeated is not null || expected is not null;
-        using HardwareHistory? history = full ? new(machine) : null;
+        using HardwareHistory? history = full && spi is not null ? new(spi) : null;
         int count = scenario?.Frames ?? checked(options.Seconds * FramesPerSecond);
         var frames = new FrameRecord[count];
         var seconds = new List<TraceSecond>();
@@ -115,19 +121,22 @@ internal sealed class ReplayRunner(ReplayOptions options)
                 playback.BeforeFrame(frame);
             }
             ulong before = machine.Instructions;
-            ulong skippedBefore = machine.SkippedLoopInstructions;
+            ulong skippedBefore = spi?.SkippedLoopInstructions ?? 0;
             long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
             machine.RunFrame();
             long allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
             audio.AppendData(MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(machine.Audio)));
             wave?.Append(CollectionsMarshal.AsSpan(machine.Audio));
             double milliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-            stepChecker?.Check(frame, machine);
+            if (spi is not null)
+            {
+                stepChecker?.Check(frame, spi);
+            }
 
             ScenarioAssertion[] checks = scenario?.Assertions.Where(check => check.Frame == completed).ToArray() ?? [];
-            FrameSnapshot? snapshot = full ? FrameSnapshot.Capture(machine, completed, history) : null;
+            FrameSnapshot? snapshot = full && spi is not null ? FrameSnapshot.Capture(spi, completed, history) : null;
             FrameFingerprint? fingerprint = snapshot?.Fingerprint
-                ?? (output is not null || checks.Length > 0 ? FrameFingerprint.Capture(machine, completed) : null);
+                ?? (spi is not null && (output is not null || checks.Length > 0) ? FrameFingerprint.Capture(spi, completed) : null);
             if (snapshot is not null)
             {
                 writer?.Write(snapshot);
@@ -136,20 +145,19 @@ internal sealed class ReplayRunner(ReplayOptions options)
             }
             foreach (ScenarioAssertion check in checks)
             {
-                fingerprint ??= FrameFingerprint.Capture(machine, completed);
                 string? failure = AssertionEvaluator.Check(check, machine, fingerprint, loaded.Resumed);
                 if (failure is not null)
                 {
-                    if (output is not null)
+                    if (output is not null && spi is not null)
                     {
-                        DivergenceReport.Write(divergence, null, snapshot ?? FrameSnapshot.Capture(machine, completed, history), failure);
+                        DivergenceReport.Write(divergence, null, snapshot ?? FrameSnapshot.Capture(spi, completed, history), failure);
                     }
                     throw new VerificationException(failure);
                 }
             }
             frames[frame] = new FrameRecord(frame, step, Inputs(scenario, frame), milliseconds, machine.Instructions - before,
-                machine.SkippedLoopInstructions - skippedBefore, allocated,
-                options.Watches.Select(address => machine.Bus.Memory[address]).ToArray(), fingerprint);
+                (spi?.SkippedLoopInstructions ?? 0) - skippedBefore, allocated,
+                options.Watches.Select(address => GuestRam.Read(machine, address)).ToArray(), fingerprint);
             if (scenario?.Screenshots.Contains(completed) == true || completed == count)
             {
                 step++;
@@ -170,14 +178,14 @@ internal sealed class ReplayRunner(ReplayOptions options)
         if (run == options.Repeat - 1 && options.ExportSave is string export)
         {
             using var file = new FileStream(export, FileMode.CreateNew, FileAccess.Write);
-            file.Write(session.CreateSaveContainer(0));
+            file.Write(loaded.Session.CreateSaveContainer(0));
         }
         return new ReplayResult(controls.Name, scenario?.Name ?? "attract", loaded.Resumed, frames, seconds.ToArray(),
-            machine.LoopRecordings);
+            spi?.LoopRecordings);
     }
 
     /// <summary>Without a script: press the profile's second button every three seconds and its first every 1.5 seconds.</summary>
-    internal static void PressAttractButtons(Gpl951xx machine, HandheldControls controls, int frame)
+    internal static void PressAttractButtons(IMachine machine, HandheldControls controls, int frame)
     {
         if (controls.ButtonCount > 1)
         {
@@ -210,10 +218,12 @@ internal sealed class ReplayRunner(ReplayOptions options)
         }).ToArray();
     }
 
-    private static string StateHash(Gpl951xx machine)
+    private static string StateHash(IMachine machine)
     {
         using var state = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        state.AppendData(MemoryMarshal.AsBytes(machine.Bus.Memory.AsSpan(0, 0x8000)));
+        // Existing GPL951xx traces also cover the register words after its RAM.
+        ReadOnlySpan<ushort> memory = machine is Gpl951xx spi ? spi.Bus.Memory.AsSpan(0, 0x8000) : GuestRam.Copy(machine);
+        state.AppendData(MemoryMarshal.AsBytes(memory));
         state.AppendData(MemoryMarshal.AsBytes(machine.Pixels.AsSpan()));
         return Hex(state.GetCurrentHash());
     }

@@ -51,6 +51,32 @@ public sealed class ToolTests
     }
 
     [Fact]
+    public void ReplayPlaysNandBoardsButRefusesCheckpointOptions()
+    {
+        using var directory = new TemporaryDirectory();
+        byte[] image = new byte[66 * 1024 * 1024];
+        "PGandnandn"u8.CopyTo(image);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(20), 0x300);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(24), 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(64), 0xee41);
+        string game = directory.File("nand.bin");
+        File.WriteAllBytes(game, image);
+        string script = directory.File("play.json");
+        // The boot loader copies the page to 0x300; the loop's opcode lies 0x20 words in.
+        ScenarioFile.Write(script, new ReplayScenario { Frames = 3, Assertions = [new(3, "ram", "0xee41", "0x320")] });
+        string output = directory.File("output");
+
+        var played = ToolProcess.Run("GeneralPlus.Replay", ["--rom", game, "--script", script, "--output", output, "--watch", "320"]);
+        Assert.True(played.ExitCode == 0, played.Error);
+        Assert.Single(Directory.GetFiles(output, "step-*.png"));
+        Assert.Single(File.ReadAllLines(Path.Combine(output, "trace.txt")));
+
+        var refused = ToolProcess.Run("GeneralPlus.Replay", ["--rom", game, "--script", script, "--output", directory.File("checked"), "--step-check"]);
+        Assert.Equal(4, refused.ExitCode);
+        Assert.Contains("GPL951xx", refused.Error);
+    }
+
+    [Fact]
     public void ReplayMismatchHasFailureExitAndFirstFrameArtifacts()
     {
         using var directory = new TemporaryDirectory();

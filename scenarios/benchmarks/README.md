@@ -1,7 +1,8 @@
 # Gameplay benchmark scenarios
 
 One input scenario per device profile, named by the profile's ID, for
-`tool/GeneralPlus.RuntimeBench --script`. Each starts from independent boot,
+`tool/GeneralPlus.RuntimeBench --script` and `scripts/compare-runtimes.ps1
+-Script`. Each starts from independent boot, NAND boards with erased storage,
 gets past the title and intro screens, starts play and keeps playing with a
 repeating pattern of moves and button presses. The benchmark times the last
 `--seconds` of the scenario; every scenario here plays at least 8 seconds after
