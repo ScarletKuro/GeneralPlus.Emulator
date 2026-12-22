@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Runtime.InteropServices.JavaScript;
+using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Web.Compilation;
 using GeneralPlus.Web.Emulation;
@@ -102,6 +103,12 @@ internal static partial class WorkerCallbacks
     public static void SwipeBarcode(int number)
     {
         _emulator?.SwipeBarcode(number);
+    }
+
+    [JSExport]
+    public static void SendInput(string action, int value)
+    {
+        _emulator?.SendInput(new InputCommand(action, value));
     }
 
     [JSExport]

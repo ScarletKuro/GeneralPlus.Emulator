@@ -10,6 +10,42 @@ namespace GeneralPlus.Devices.Tests.Inputs;
 public sealed class SwordInputTests
 {
     [Fact]
+    public void ASwordChosenWhileTheLastSlidesOutGoesInAfterIt()
+    {
+        var machine = SyntheticMachine.Create(timerInterrupt: true);
+        SwordProfile? profile = DeviceProfileCatalog.Default.Resolve([], "kenshi-no-michi").Sword;
+        Assert.NotNull(profile);
+        var sword = new SwordInput(profile);
+        sword.Reset(machine);
+        var identities = new List<int>();
+        ulong cycles = 1000;
+        Move(6);
+        sword.MoveTo(0);
+        sword.Sample(machine, cycles += Gpl951xx.TimebaseHz / 240);
+        Assert.InRange(sword.Depth, 1, 5);
+
+        Assert.True(sword.SelectSword(2));
+        Move(4);
+
+        Assert.Equal([3, 0, 1], identities);
+        Assert.Equal(4, sword.Depth);
+
+        void Move(int depth)
+        {
+            sword.MoveTo(depth);
+            for (int step = 0; step < 60; step++)
+            {
+                sword.Sample(machine, cycles += Gpl951xx.TimebaseHz / 240);
+                int identity = (~machine.Buttons[0] >> 3) & 3;
+                if (identities.Count == 0 || identities[^1] != identity)
+                {
+                    identities.Add(identity);
+                }
+            }
+        }
+    }
+
+    [Fact]
     public void IdentityAndEncoderTrackInsertionWithdrawalAndCancellation()
     {
         var machine = SyntheticMachine.Create(timerInterrupt: true);

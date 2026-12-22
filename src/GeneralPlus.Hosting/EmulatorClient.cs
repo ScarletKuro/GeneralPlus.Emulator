@@ -24,6 +24,12 @@ public sealed class EmulatorClient : IEmulatorEvents
     /// <summary>Selected accessory or physical switch position.</summary>
     public int SelectedAccessory { get; private set; }
 
+    /// <summary>The chosen sword, from 1, on boards with one.</summary>
+    public int Sword { get; private set; } = 1;
+
+    /// <summary>How deep the sword is to go, from 0 (out) to its profile's maximum.</summary>
+    public int SwordDepth { get; private set; }
+
     /// <summary>The selected profile ID, or auto for fingerprint detection.</summary>
     public string ProfileSelection { get; private set; } = "auto";
 
@@ -83,6 +89,34 @@ public sealed class EmulatorClient : IEmulatorEvents
     public EmulatorClient(IEmulatorHost host)
     {
         _host = host;
+    }
+
+    /// <summary>
+    /// Start a gesture, choose or move a sword, or choose an accessory. A sword is changed
+    /// only when out; what the device does not have is ignored.
+    /// </summary>
+    public void Send(InputCommand command)
+    {
+        switch (command.Action)
+        {
+            case InputActions.MotionShake or InputActions.MotionThrow when Controls?.Motion is not null && !Paused:
+                _host.SendInput(command);
+                break;
+            case InputActions.SwordSelect when Controls?.Sword is { } sword && SwordDepth == 0
+                && command.Value >= 1 && command.Value <= sword.Identities.Length:
+                Sword = command.Value;
+                _host.SendInput(command);
+                Changed?.Invoke();
+                break;
+            case InputActions.SwordDepth when Controls?.Sword is { } sword:
+                SwordDepth = Math.Clamp(command.Value, 0, sword.MaximumDepth);
+                _host.SendInput(command with { Value = SwordDepth });
+                Changed?.Invoke();
+                break;
+            case InputActions.SelectorSelect:
+                SelectAccessory(command.Value);
+                break;
+        }
     }
 
     /// <summary>Choose a device's persistent switch position.</summary>
@@ -161,7 +195,7 @@ public sealed class EmulatorClient : IEmulatorEvents
         AutomaticProfileMatched = matched;
         Controls = controls;
         CompatibleProfiles = [.. catalog.Profiles.Where(controls.CanSwitchTo)];
-        SelectedAccessory = 0;
+        ResetAccessories();
         Cards = Controls.CardSlot is null ? new([], null, null)
             : await _host.CardAsync(new CardCommand(CardOperation.List));
         Stats = default;
@@ -201,7 +235,7 @@ public sealed class EmulatorClient : IEmulatorEvents
         Controls = controls;
         if (restarted)
         {
-            SelectedAccessory = 0;
+            ResetAccessories();
         }
         ProfileSelection = profile;
         Cards = controls.CardSlot is null ? new([], null, null)
@@ -244,7 +278,7 @@ public sealed class EmulatorClient : IEmulatorEvents
         ReleaseInputs();
         Error = null;
         Status = await _host.ImportSaveAsync(container);
-        SelectedAccessory = 0;
+        ResetAccessories();
         if (Controls?.CardSlot is not null)
         {
             Cards = await _host.CardAsync(new CardCommand(CardOperation.List));
@@ -264,7 +298,7 @@ public sealed class EmulatorClient : IEmulatorEvents
         }
         ReleaseInputs();
         string status = await _host.ColdBootAsync();
-        SelectedAccessory = 0;
+        ResetAccessories();
         Error = null;
         Stats = default;
         Status = status;
@@ -288,6 +322,29 @@ public sealed class EmulatorClient : IEmulatorEvents
         if (isDown != wasDown)
         {
             _host.SetInput(input, isDown);
+            ShowSwordHold(input, isDown);
+        }
+    }
+
+    // The hold moves the sword all the way in or out.
+    private void ShowSwordHold(int input, bool down)
+    {
+        if (input == KeyboardMap.SwordHold && Controls?.Sword is { } sword)
+        {
+            SwordDepth = down ? sword.MaximumDepth : 0;
+            Changed?.Invoke();
+        }
+    }
+
+    // A device starts with its accessories out, and with the first sword at hand.
+    private void ResetAccessories()
+    {
+        SelectedAccessory = 0;
+        SwordDepth = 0;
+        Sword = 1;
+        if (Controls?.Sword is not null)
+        {
+            _host.SendInput(new InputCommand(InputActions.SwordSelect, Sword));
         }
     }
 
@@ -328,14 +385,23 @@ public sealed class EmulatorClient : IEmulatorEvents
             }
             return;
         }
-        if (Controls is null || repeat)
+        if (Controls is null)
         {
             return;
         }
         int input = KeyboardMap.InputFor(code, Controls);
         if (input >= 0)
         {
-            SetInput(input, down);
+            if (!repeat)
+            {
+                SetInput(input, down);
+            }
+        }
+        // Holding a key down keeps moving the sword.
+        else if (down && KeyboardMap.CommandFor(code, Controls, SwordDepth) is { } command
+            && (!repeat || command.Action == InputActions.SwordDepth))
+        {
+            Send(command);
         }
     }
 
@@ -395,6 +461,7 @@ public sealed class EmulatorClient : IEmulatorEvents
             {
                 _inputSources[input] = 0;
                 _host.SetInput(input, false);
+                ShowSwordHold(input, down: false);
             }
         }
     }

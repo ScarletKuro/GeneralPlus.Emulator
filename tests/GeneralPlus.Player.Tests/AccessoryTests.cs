@@ -9,6 +9,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using GeneralPlus.Devices.Profiles;
+using GeneralPlus.Hosting;
 using Xunit;
 
 namespace GeneralPlus.Player.Tests;
@@ -196,6 +197,59 @@ public sealed class AccessoryTests : WindowTest
         {
             return new Point(50 * Math.Cos(degrees * Math.PI / 180), 50 * Math.Sin(degrees * Math.PI / 180));
         }
+    }
+
+    [Fact]
+    public Task ASwordIsChosenOutsideAndPushedIn()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            MainWindow window = await OpenWindowAsync();
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            await window.Player.Client.SelectProfileAsync("kenshi-no-michi");
+            await Task.Delay(50);
+            EmulatorClient client = window.Player.Client;
+            ListBox swords = window.Buttons.GetVisualDescendants().OfType<ListBox>().Single();
+            Slider depth = window.Buttons.GetVisualDescendants().OfType<Slider>().Single();
+
+            swords.SelectedIndex = 1;
+            Assert.Equal(2, client.Sword);
+            depth.Value = 12;
+            Assert.Equal(12, client.SwordDepth);
+            Assert.False(swords.IsEnabled);
+            window.KeyPressQwerty(PhysicalKey.Digit3, RawInputModifiers.None);
+            Assert.Equal(2, client.Sword);
+            window.KeyPressQwerty(PhysicalKey.ArrowUp, RawInputModifiers.None);
+            Assert.Equal(13, depth.Value);
+            window.KeyPressQwerty(PhysicalKey.V, RawInputModifiers.None);
+            Assert.Equal(36, depth.Value);
+            await CaptureAsync(window, "sword");
+            window.KeyReleaseQwerty(PhysicalKey.V, RawInputModifiers.None);
+            Assert.Equal(0, depth.Value);
+            window.KeyReleaseQwerty(PhysicalKey.Digit3, RawInputModifiers.None);
+            window.KeyPressQwerty(PhysicalKey.Digit3, RawInputModifiers.None);
+            Assert.Equal(2, swords.SelectedIndex);
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public Task AStickIsChosenByNameOrNumber()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            MainWindow window = await OpenWindowAsync();
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            await window.Player.Client.SelectProfileAsync("sumikko-catch");
+            await Task.Delay(50);
+            ListBox sticks = window.Buttons.GetVisualDescendants().OfType<ListBox>().Single();
+            sticks.SelectedIndex = 3;
+            Assert.Equal(3, window.Player.Client.SelectedAccessory);
+            window.KeyPressQwerty(PhysicalKey.Digit1, RawInputModifiers.None);
+            Assert.Equal(1, sticks.SelectedIndex);
+            await CaptureAsync(window, "stick");
+            window.Close();
+        });
     }
 
     private static byte[] Card()

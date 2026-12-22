@@ -66,6 +66,9 @@ public interface IEmulatorHost
     /// <param name="number">The card's number in the reader profile, from 1.</param>
     void SwipeBarcode(int number);
 
+    /// <summary>Apply a one-off action, such as a gesture or a sword's depth; an action the board cannot take is ignored.</summary>
+    void SendInput(Devices.InputCommand command);
+
     /// <summary>Enable physical movement sensors, optionally requesting browser permission after a user gesture.</summary>
     Task<DeviceMotionStatus> SetDeviceMotionEnabledAsync(bool enabled, bool requestPermission = false)
     {

@@ -21,6 +21,8 @@ internal sealed class DeviceControls : Panel
     private HandheldControls? _shown;
     private GameButton? _toggle;
     private AccessorySlot? _slot;
+    private ListBox? _sticks;
+    private SwordControl? _sword;
 
     /// <summary>Show the controls of the device <paramref name="client"/> has open.</summary>
     public void Update(EmulatorClient client)
@@ -33,6 +35,8 @@ internal sealed class DeviceControls : Panel
         }
         _toggle?.Classes.Set("on", client.SelectedAccessory == 1);
         _slot?.Show(client.SelectedAccessory);
+        _sticks?.SelectedIndex = client.SelectedAccessory;
+        _sword?.Show(client);
     }
 
     /// <summary>Show a key's button up or down.</summary>
@@ -50,6 +54,8 @@ internal sealed class DeviceControls : Panel
         _keys.Clear();
         _toggle = null;
         _slot = null;
+        _sticks = null;
+        _sword = null;
         if (_shown is not { } controls)
         {
             return;
@@ -67,6 +73,17 @@ internal sealed class DeviceControls : Panel
             _slot = new AccessorySlot(selector, index => _client?.SelectAccessory(index));
             beside.Children.Add(_slot);
         }
+        if (controls.Selector is { Encoder: not null } sticks)
+        {
+            _sticks = ControlPanel.Choices(1, sticks.Choices.Select(choice => choice.Name), SelectStick);
+            AutomationProperties.SetName(_sticks, sticks.Name);
+            beside.Children.Add(_sticks);
+        }
+        if (controls.Sword is { } sword)
+        {
+            _sword = new SwordControl(sword, command => _client?.Send(command));
+            beside.Children.Add(_sword);
+        }
         if (controls.HasDirections)
         {
             beside.Children.Add(Directions(controls));
@@ -80,6 +97,14 @@ internal sealed class DeviceControls : Panel
     private static bool HasSlot(HandheldControls controls)
     {
         return controls.Selector is { Encoder: null } selector && selector.Choices.Length != 2;
+    }
+
+    private void SelectStick(int index)
+    {
+        if (_client is { } client && index >= 0 && index != client.SelectedAccessory)
+        {
+            client.SelectAccessory(index);
+        }
     }
 
     private Control Directions(HandheldControls controls)
@@ -223,6 +248,15 @@ internal sealed class DeviceControls : Panel
         {
             buttons.Add(Action(KeyboardMap.FingerContact, "V", "Touch sensor", Symbol("V"), "Touch"));
         }
+        if (controls.Sword is not null)
+        {
+            buttons.Add(Action(KeyboardMap.SwordHold, "V", "Hold to push the sword all the way in", Icon("IconDown", 18), "Insert"));
+        }
+        if (controls.Motion is not null)
+        {
+            buttons.Add(Gesture(InputActions.MotionShake, "B", Symbol("↔"), "Shake"));
+            buttons.Add(Gesture(InputActions.MotionThrow, "N", Icon("IconUp", 18), "Throw"));
+        }
         if (controls.Selector is { Encoder: null, Choices.Length: 2 } selector)
         {
             _toggle = new GameButton(ToggleAccessory) { Child = Face(Icon("IconHandheld", 18), selector.Name) };
@@ -234,7 +268,7 @@ internal sealed class DeviceControls : Panel
         {
             buttons.Add(BarcodeButton(reader));
         }
-        return Rows(buttons, controls.HasDirections || HasSlot(controls) ? Math.Max(2, (buttons.Count + 1) / 2) : buttons.Count);
+        return Rows(buttons, controls.HasDirections || HasSlot(controls) || controls.Sword is not null ? Math.Max(2, (buttons.Count + 1) / 2) : buttons.Count);
     }
 
     private StackPanel BarcodeButton(BarcodeReaderProfile reader)
@@ -281,6 +315,26 @@ internal sealed class DeviceControls : Panel
         {
             client.SelectAccessory(1 - client.SelectedAccessory);
         }
+    }
+
+    // A gesture runs its course once started, so only the press counts.
+    private StackPanel Gesture(string action, string key, Control symbol, string caption)
+    {
+        var button = new GameButton(down =>
+        {
+            if (down)
+            {
+                _client?.Send(new InputCommand(action));
+            }
+        })
+        {
+            KeyCode = $"Key{key}",
+            Child = Face(symbol, caption)
+        };
+        button.Classes.Add("action");
+        Describe(button, caption, key);
+        _keys[$"Key{key}"] = button.ShowKey;
+        return WithKey(button, key);
     }
 
     private StackPanel Action(int input, string? key, string name, Control symbol, string? caption)

@@ -84,7 +84,8 @@ public sealed class HandheldControls
         || (Kind == ControlKind.Joystick && !Definition.Directions.ContainsKey("up"));
 
     /// <summary>Whether only up and down drive anything: a joystick wired as an up/down rocker.</summary>
-    public bool VerticalOnly => Kind == ControlKind.Joystick && !Definition.Directions.ContainsKey("left");
+    public bool VerticalOnly => Selector?.Encoder is not null
+        || (Kind == ControlKind.Joystick && !Definition.Directions.ContainsKey("left"));
 
     /// <summary>Whether a direction (0 left, 1 right, 2 up, 3 down) drives anything on this board.</summary>
     public bool HasDirection(int direction)
@@ -168,7 +169,13 @@ public sealed class HandheldControls
     public string DirectionLabel(int direction)
     {
         string name = DirectionNames[direction];
-        return Definition.Labels.GetValueOrDefault(name, char.ToUpperInvariant(name[0]) + name[1..]);
+        string usual = (Selector?.Encoder is not null, direction) switch
+        {
+            (true, 2) => "Pull out",
+            (true, 3) => "Push in",
+            _ => char.ToUpperInvariant(name[0]) + name[1..]
+        };
+        return Definition.Labels.GetValueOrDefault(name, usual);
     }
 
     /// <summary>The physical marking to show on a button, or its logical ID.</summary>

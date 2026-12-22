@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Hosting;
 using Xunit;
-using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Interface.Tests;
 
@@ -209,8 +210,48 @@ public sealed class EmulatorClientTests
 
         string[] keys = KeyboardMap.GameKeys(client.Controls);
 
-        Assert.All(keys, code => Assert.True(KeyboardMap.InputFor(code, client.Controls) >= 0));
+        Assert.All(keys, code => Assert.True(KeyboardMap.IsGameKey(code, client.Controls)));
         Assert.Contains("KeyZ", keys);
+    }
+
+    [Fact]
+    public async Task ASwordFollowsItsKeysAndIsChangedOnlyWhenOut()
+    {
+        EmulatorClient client = await OpenedAsync("kenshi-no-michi");
+        Assert.Equal([new InputCommand("sword.select", 1)], _host.Commands);
+        _host.Commands.Clear();
+
+        client.OnKey("Digit2", true, false);
+        client.OnKey("ArrowDown", true, false);
+        client.OnKey("ArrowUp", true, false);
+        client.OnKey("ArrowUp", true, true);
+        client.OnKey("Digit3", true, false);
+        client.Send(new InputCommand("sword.depth", 1000));
+        client.Send(new InputCommand("motion.throw"));
+
+        Assert.Equal([new("sword.select", 2), new("sword.depth", 0), new("sword.depth", 1), new("sword.depth", 2),
+            new("sword.depth", 36)], _host.Commands);
+        Assert.Equal((2, 36), (client.Sword, client.SwordDepth));
+        client.OnKey("KeyV", true, false);
+        client.OnKey("KeyV", false, false);
+        Assert.Equal([(3, true), (3, false)], _host.Inputs);
+        Assert.Equal(0, client.SwordDepth);
+        client.OnKey("ArrowUp", true, false);
+        await client.ColdBootAsync();
+        Assert.Equal((1, 0), (client.Sword, client.SwordDepth));
+    }
+
+    [Fact]
+    public async Task GesturesStartOncePerPressAndNotWhilePaused()
+    {
+        EmulatorClient client = await OpenedAsync("monster-ball-mecha-nage");
+        client.OnKey("KeyB", true, false);
+        client.OnKey("KeyB", true, true);
+        client.OnKey("KeyB", false, false);
+        client.OnKey("KeyN", true, false);
+        client.SetPaused(true);
+        client.OnKey("KeyN", true, false);
+        Assert.Equal([new InputCommand("motion.shake"), new InputCommand("motion.throw")], _host.Commands);
     }
 
     // The input Z drives: button A, which every profile has.
@@ -326,10 +367,10 @@ public sealed class EmulatorClientTests
         await Assert.ThrowsAsync<EmulatorHostException>(() => client.CardAsync(new(Devices.CardOperation.Import)));
     }
 
-    private async Task<EmulatorClient> OpenedAsync()
+    private async Task<EmulatorClient> OpenedAsync(string profile = "auto")
     {
         var client = new EmulatorClient(_host);
-        await client.OpenAsync([1, 2, 3, 4], Profiles.Catalog());
+        await client.OpenAsync([1, 2, 3, 4], profile == "auto" ? Profiles.Catalog() : DeviceProfileCatalog.Default, profile);
         return client;
     }
 

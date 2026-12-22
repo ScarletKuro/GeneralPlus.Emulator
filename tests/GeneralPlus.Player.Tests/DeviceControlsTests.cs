@@ -67,7 +67,7 @@ public sealed class DeviceControlsTests : WindowTest
                 await window.Player.Client.SelectProfileAsync(id);
                 await Task.Delay(20);
                 Control[] buttons = [.. window.Buttons.GetVisualDescendants().OfType<Control>()
-                    .Where(control => control is GameButton or AccessorySlot or SpringLever or RotaryWheel)];
+                    .Where(control => control is GameButton or AccessorySlot or SpringLever or RotaryWheel or SwordControl || control.Classes.Contains("choices") && control.Parent is not SwordControl)];
                 Assert.NotEmpty(buttons);
                 Rect[] places = [.. buttons.Select(button => Place(button, window))];
                 Rect screen = Place(window.Screen, window);

@@ -74,6 +74,7 @@ internal sealed partial class MainWindow
         string? code = key switch
         {
             >= PhysicalKey.A and <= PhysicalKey.Z => $"Key{key}",
+            >= PhysicalKey.Digit0 and <= PhysicalKey.Digit9 => key.ToString(),
             PhysicalKey.ArrowLeft or PhysicalKey.ArrowRight or PhysicalKey.ArrowUp or PhysicalKey.ArrowDown
                 or PhysicalKey.Space => key.ToString(),
             _ => null
@@ -82,6 +83,6 @@ internal sealed partial class MainWindow
         {
             return code;
         }
-        return Player.Client.Controls is { } controls && KeyboardMap.InputFor(code, controls) >= 0 ? code : null;
+        return Player.Client.Controls is { } controls && KeyboardMap.IsGameKey(code, controls) ? code : null;
     }
 }

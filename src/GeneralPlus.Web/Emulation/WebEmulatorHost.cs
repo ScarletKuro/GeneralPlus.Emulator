@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Runtime.InteropServices.JavaScript;
+using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Hosting;
 using GeneralPlus.Interface;
@@ -98,6 +99,11 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
     public void SwipeBarcode(int number)
     {
         PageBridge.SwipeBarcode(number);
+    }
+
+    public void SendInput(InputCommand command)
+    {
+        PageBridge.SendInput(command.Action, command.Value);
     }
 
     public async Task<DeviceMotionStatus> SetDeviceMotionEnabledAsync(bool enabled, bool requestPermission = false)

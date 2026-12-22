@@ -32,7 +32,7 @@ dotnet run --project src/GeneralPlus.Desktop -c Release -- --rom "D:\Games\game.
 
 ### New desktop player
 
-`src/GeneralPlus.Player` is a new desktop app for Windows, Linux and macOS, with the browser version's design. It is still in development: it plays with the keyboard or the device's controls on screen (buttons, touch screen, cards, jewels, levers and handles) and saves automatically, but does not have the motion, sword and stick inputs yet. Only Windows has been tried.
+`src/GeneralPlus.Player` is a new desktop app for Windows, Linux and macOS, with the browser version's design. It is still in development: it plays with the keyboard or the device's controls on screen (buttons, touch screen, cards, jewels, levers, handles, swords, sticks and motion gestures) and saves automatically. Only Windows has been tried.
 
 ```powershell
 dotnet run --project src/GeneralPlus.Player -c Release -- "D:\Games\game.rom"
@@ -46,7 +46,7 @@ Devices that can link do so over the local network: one player chooses **Link â†
 
 [Open the browser emulator](https://ScarletKuro.github.io/GeneralPlus.Emulator/).
 
-`src/GeneralPlus.Web` is a Blazor WebAssembly frontend that runs entirely in the browser. Open a ROM from your disk; it is not uploaded anywhere. It offers independent boot, the on-screen and keyboard controls below, sound and automatic saves, which stay in the browser's IndexedDB storage and resume when the same ROM is opened again. Finger contact uses the Touch button and direction pad. Reference BIOS mode and microphone, motion, sword, stick and rotary inputs are desktop-only for now. See [game compatibility](docs/gpl951xx/COMPATIBILITY.md) for Desktop, WASM and Android support.
+`src/GeneralPlus.Web` is a Blazor WebAssembly frontend that runs entirely in the browser. Open a ROM from your disk; it is not uploaded anywhere. It offers independent boot, the on-screen and keyboard controls below, sound and automatic saves, which stay in the browser's IndexedDB storage and resume when the same ROM is opened again. Finger contact uses the Touch button and direction pad. Reference BIOS mode is desktop-only for now, and motion gestures, swords and stick selection have no on-screen controls in the browser. See [game compatibility](docs/gpl951xx/COMPATIBILITY.md) for Desktop, WASM and Android support.
 
 Publish it for real use: ahead-of-time compilation makes the CPU core an order of magnitude faster than the interpreter that `dotnet run` uses. Publishing requires the `wasm-tools` workload (`dotnet workload install wasm-tools`).
 

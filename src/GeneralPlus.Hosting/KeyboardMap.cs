@@ -19,6 +19,9 @@ public static class KeyboardMap
     /// <summary>Input index of the motion contact.</summary>
     public const int MotionHold = 9;
 
+    /// <summary>Holds the sword in, on boards with a sword; the slot of the finger contact on others.</summary>
+    public const int SwordHold = 3;
+
     private static readonly Dictionary<string, string> Buttons = new(StringComparer.Ordinal)
     {
         ["KeyZ"] = "A",
@@ -55,7 +58,8 @@ public static class KeyboardMap
     /// </summary>
     public static string[] GameKeys(HandheldControls controls)
     {
-        return [.. Directions.Keys.Concat(Buttons.Keys).Append("KeyB").Append("KeyR").Where(code => InputFor(code, controls) >= 0)];
+        return [.. Directions.Keys.Concat(Buttons.Keys).Concat(["KeyB", "KeyR", "KeyN"])
+            .Concat(Enumerable.Range(0, 10).Select(digit => $"Digit{digit}")).Where(code => IsGameKey(code, controls))];
     }
 
     /// <summary>The HandheldControls input index of a key, or -1.</summary>
@@ -77,6 +81,43 @@ public static class KeyboardMap
         {
             return FingerContact;
         }
+        if (code == "KeyV" && controls.Sword is not null)
+        {
+            return SwordHold;
+        }
         return Buttons.TryGetValue(code, out string? id) ? controls.ButtonIndex(id) : -1;
+    }
+
+    /// <summary>Whether a key drives the game: an input to hold, or a one-off action.</summary>
+    public static bool IsGameKey(string code, HandheldControls controls)
+    {
+        return InputFor(code, controls) >= 0 || CommandFor(code, controls, 0) is not null;
+    }
+
+    /// <summary>
+    /// The action a key press starts, or null: a gesture, choosing a sword or stick by number,
+    /// or moving the sword a step from <paramref name="swordDepth"/>.
+    /// </summary>
+    public static InputCommand? CommandFor(string code, HandheldControls controls, int swordDepth)
+    {
+        if (controls.Motion is not null && code is "KeyB" or "KeyN")
+        {
+            return new InputCommand(code == "KeyB" ? InputActions.MotionShake : InputActions.MotionThrow);
+        }
+        if (controls.Sword is not null && code is "ArrowUp" or "ArrowDown")
+        {
+            return new InputCommand(InputActions.SwordDepth, swordDepth + (code == "ArrowUp" ? 1 : -1));
+        }
+        if (!code.StartsWith("Digit", StringComparison.Ordinal))
+        {
+            return null;
+        }
+        int number = code[^1] - '0';
+        if (controls.Sword is { } sword && number >= 1 && number <= sword.Identities.Length)
+        {
+            return new InputCommand(InputActions.SwordSelect, number);
+        }
+        return controls.Selector is { Encoder: not null } stick && number < stick.Choices.Length
+            ? new InputCommand(InputActions.SelectorSelect, number) : null;
     }
 }

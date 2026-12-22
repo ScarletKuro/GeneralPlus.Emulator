@@ -350,6 +350,17 @@
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
   </Style>
 
+  <Style Selector="ListBox.choices ListBoxItem">
+    <Setter Property="Margin" Value="2" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="ListBox.choices">
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
   <!-- The page, and how fullscreen rearranges it. -->
   <Style Selector="Border#Toolbar">
     <Setter Property="Grid.Row" Value="0" />

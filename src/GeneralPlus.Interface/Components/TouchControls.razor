@@ -51,7 +51,7 @@
             <span id="rotary-help" class="rotary-help">Drag around to turn.<br />Your movement sets the speed.</span>
         </div>
     }
-    else if (Controls.Kind == ControlKind.Joystick && (Controls.VerticalOnly || Controls.HorizontalOnly))
+    else if (Controls.VerticalOnly || Controls.HorizontalOnly)
     {
         @* A rocker on one axis: its two ends, labelled with what they do. *@
         bool vertical = Controls.VerticalOnly;

@@ -244,6 +244,12 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     }
 
     /// <inheritdoc/>
+    public void SendInput(InputCommand command)
+    {
+        Post(() => _session?.Inputs.TryApply(command));
+    }
+
+    /// <inheritdoc/>
     public void TurnRotary(int steps, int transitionsPerSecond)
     {
         Post(() =>

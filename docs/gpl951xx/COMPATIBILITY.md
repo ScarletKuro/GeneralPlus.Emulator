@@ -48,7 +48,7 @@ All keys below are the defaults. You can also click the on-screen buttons. See [
 | M | Mute or unmute |
 | F5 | Restart the device (cold boot, desktop) |
 
-Sword, stick and motion controls currently require the desktop application. Simulated microphone input, the rotating handle and flush lever are also available in the browser and Android. Finger contact is available there through **Touch + directions**.
+The on-screen sword, stick selection and motion gesture controls currently require a desktop application. Simulated microphone input, the rotating handle and flush lever are also available in the browser and Android. Finger contact is available there through **Touch + directions**.
 
 ## SCSA D-Ark
 
@@ -102,7 +102,7 @@ The firmware sampler at `0x02ec4e` reads C4–C8 into bits 0–4 of RAM `0x147b`
 - **Z / X / C:** Left / OK-Power / Right. Hold **X** to power on.
 - With the sword withdrawn, choose **1: Tanjiro**, **2: Zenitsu**, or **3: Inosuke**.
 - Hold **V** to insert the sword; release it to withdraw.
-- Use **Up / Down** or the slider for partial insertion. You can also use the on-screen **Insert / Withdraw** buttons.
+- Use **Up / Down** or the slider for partial insertion. The on-screen **Insert** button works too.
 
 ## Basic Fun arcade games and Carmen Sandiego
 
@@ -195,7 +195,7 @@ The portrait screen is shown upright (the panel is mounted on its side). Set a *
 | Eject card | Remove the card; downloaded content stays installed |
 | Link icon (Android) | Host on one phone and Join on the other over Bluetooth, then start the game's link (Connect → Tamagotchi Smart) on both |
 
-The screen has four touch regions: upper left, upper right, lower left and lower right. Only the center physical button works. Device linking works between two emulated devices (verified on one machine); the Android app links two phones over Bluetooth LE; the browser and desktop hosts cannot link. See [Bandai's manual](https://toy.bandai.co.jp/manuals/files/2567016.pdf?ver=tcfy06) and the [translated guide](https://gotchi-garden.blogspot.com/p/tamagotchi-smart-guide.html).
+The screen has four touch regions: upper left, upper right, lower left and lower right. Only the center physical button works. Device linking works between two emulated devices (verified on one machine); the Android app links two phones over Bluetooth LE; the new desktop app links two computers over the network; the browser and the old desktop app cannot link. See [Bandai's manual](https://toy.bandai.co.jp/manuals/files/2567016.pdf?ver=tcfy06) and the [translated guide](https://gotchi-garden.blogspot.com/p/tamagotchi-smart-guide.html).
 
 <details>
 <summary>Developer notes and references</summary>

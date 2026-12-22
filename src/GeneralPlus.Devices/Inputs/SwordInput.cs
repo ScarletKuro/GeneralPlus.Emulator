@@ -15,6 +15,7 @@ public sealed class SwordInput
     private ulong _nextEdge;
     private ulong _lastCycles;
     private bool _present;
+    private int _inserted = 1;
 
     /// <summary>One-based index of the configured sword identity reported while inserted.</summary>
     public int Sword { get; private set; } = 1;
@@ -26,7 +27,7 @@ public sealed class SwordInput
     public int TargetDepth { get; private set; }
 
     /// <summary>Whether the sword is fully withdrawn and idle, so another identity may be selected.</summary>
-    public bool CanChangeSword => !_present && Depth == 0 && TargetDepth == 0;
+    public bool CanChangeSword => TargetDepth == 0;
 
     /// <summary>Creates a withdrawn sword using the first configured identity.</summary>
     /// <param name="profile">Identity and encoder wiring, depth range and timing.</param>
@@ -87,14 +88,17 @@ public sealed class SwordInput
             ApplyPins(machine);
         }
         _lastCycles = cycles;
-        if (_present && Depth == 0 && TargetDepth == 0)
+        // A sword chosen while the last one is still sliding out goes in once that one is out.
+        int target = _present && Sword != _inserted ? 0 : TargetDepth;
+        if (_present && Depth == 0 && target == 0)
         {
             _present = false;
             ApplyPins(machine);
             return;
         }
-        if (!_present && TargetDepth > 0)
+        if (!_present && target > 0)
         {
+            _inserted = Sword;
             _present = true;
             ApplyPins(machine);
             // Identity contacts engage before the encoder. Allow the firmware's
@@ -102,12 +106,12 @@ public sealed class SwordInput
             _nextEdge = cycles + machine.CyclesPerSecond / FramesPerSecond * (ulong)_profile.EntryFrames;
             return;
         }
-        if (Depth == TargetDepth || cycles < _nextEdge)
+        if (Depth == target || cycles < _nextEdge)
         {
             return;
         }
 
-        Depth += TargetDepth > Depth ? 1 : -1;
+        Depth += target > Depth ? 1 : -1;
         if (Depth == 0)
         {
             _present = false;
@@ -119,7 +123,7 @@ public sealed class SwordInput
 
     private void ApplyPins(IAccessoryMachine machine)
     {
-        int identity = _present ? _profile.Identities[Sword - 1].Value : 0;
+        int identity = _present ? _profile.Identities[_inserted - 1].Value : 0;
         int phase = _profile.Phases[Depth % _profile.Phases.Length];
         for (int bit = 0; bit < 2; bit++)
         {

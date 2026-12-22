@@ -334,6 +334,8 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
             {
                 ControlKind.Lever => $"{keys} Lever",
                 ControlKind.Rotary => $"{keys} Turn",
+                ControlKind.Motion => $"{keys} Tilt",
+                ControlKind.Selector => $"{keys} Move stick",
                 _ => $"{keys} Move"
             });
         }
@@ -347,6 +349,21 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         if (controls.MotionContact is not null)
         {
             hints.Add("R Shake");
+        }
+        if (controls.Motion is not null)
+        {
+            hints.Add("B Shake");
+            hints.Add("N Throw");
+        }
+        if (controls.Sword is { } sword)
+        {
+            hints.Add("V Insert");
+            hints.Add("↑↓ Move sword");
+            hints.Add($"1–{sword.Identities.Length} Sword");
+        }
+        if (controls.Selector is { Encoder: not null } sticks)
+        {
+            hints.Add($"0–{sticks.Choices.Length - 1} {sticks.Name}");
         }
         hints.Add("Space Pause");
         hints.Add("F11 Fullscreen");

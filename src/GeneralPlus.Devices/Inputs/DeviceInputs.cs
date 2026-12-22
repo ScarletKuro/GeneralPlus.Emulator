@@ -459,6 +459,20 @@ public sealed class DeviceInputs
         }
     }
 
+    /// <summary>Applies an action a player asked for; false, changing nothing, when the board cannot take it now.</summary>
+    public bool TryApply(InputCommand command)
+    {
+        try
+        {
+            Apply(command);
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
+
     private void Sample(ulong cycles)
     {
         if (Barcode is not null && _timed is not null)
