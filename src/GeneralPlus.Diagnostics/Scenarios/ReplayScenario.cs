@@ -50,7 +50,7 @@ public sealed class ReplayScenario
 
     /// <summary>
     /// Whether the scenario was imported from a text input script rather than
-    /// read as JSON. Not stored: JSON scenarios are recordings and fixtures,
+    /// read as JSON. Not stored: JSON scenarios are fixtures,
     /// which replay without saving over the game.
     /// </summary>
     [JsonIgnore]

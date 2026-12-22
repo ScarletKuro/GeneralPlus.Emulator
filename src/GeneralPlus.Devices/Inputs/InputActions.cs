@@ -2,8 +2,8 @@
 namespace GeneralPlus.Devices;
 
 /// <summary>
-/// Names of the device actions in <see cref="InputCommand"/>: what recordings
-/// and scenarios store, and what <see cref="DeviceInputs.Apply"/> accepts.
+/// Names of the device actions in <see cref="InputCommand"/>: what
+/// scenarios store, and what <see cref="DeviceInputs.Apply"/> accepts.
 /// </summary>
 public static class InputActions
 {
@@ -84,11 +84,5 @@ public static class InputActions
         return action.StartsWith(ButtonPrefix, StringComparison.Ordinal)
             || action.StartsWith(DirectionPrefix, StringComparison.Ordinal)
             || action is FingerContact or Microphone or SwordHold or MotionHold;
-    }
-
-    /// <summary>Whether the action is a one-off event rather than a state, so repeating it is meaningful.</summary>
-    public static bool IsImpulse(string action)
-    {
-        return action is BarcodeSwipe or MotionShake or MotionThrow or RotaryTurn or Release;
     }
 }

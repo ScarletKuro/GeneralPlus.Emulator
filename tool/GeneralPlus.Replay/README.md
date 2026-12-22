@@ -13,15 +13,15 @@ show that a change leaves emulation bit-exact.
 dotnet run --project tool/GeneralPlus.Replay -c Release -- --rom "D:\Games\game.bin" --save "D:\Saves\game.sav" --script play.txt --output artifacts/replay --watch 1726,1727 --repeat 3
 ```
 
-- `--save` resumes a save container: one written by the desktop, or exported from
-  the web frontend with **Export save**. The save is only read. Without it the game boots.
+- `--save` resumes a save container: one from the desktop app's data folder, or exported from
+  any frontend with **Export save**. The save is only read. Without it the game boots.
 - `--boot` uses the reference BIOS; omit it for independent mode.
 - `--profile` selects a board profile by id when automatic detection does not
   match; `--profiles DIR` selects a custom profile directory. A scenario that
   names a profile plays only on a ROM that profile lists (or with that
   `--profile`), so it cannot drive another device's game.
 - `--script` takes a text script (below) or the [shared JSON scenario format](../../docs/DEVELOPMENT_TOOLS.md),
-  including desktop recordings, motion/microphone/rotary/sword/selector inputs and
+  including motion/microphone/rotary/sword/selector inputs and
   assertions. JSON scenarios can name their initial save and profile.
   `--scenario NAME` selects a bundled scenario.
 - Without a script, the attract input presses the profile's second button every

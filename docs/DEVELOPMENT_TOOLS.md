@@ -3,45 +3,8 @@
 The [guest debugger](../tool/GeneralPlus.Debug/README.md) and
 [Replay](../tool/GeneralPlus.Replay/README.md), which also records the per-second
 traces of whole-ROM verification, share the diagnostics library under
-`src/GeneralPlus.Diagnostics`. Desktop and headless replays use
+`src/GeneralPlus.Diagnostics`. The frontends and replays use
 `GeneralPlus.Devices.DeviceInputs` for timed board inputs.
-
-## Record a reproduction
-
-Use the desktop's **File → Record replay…** and **Stop recording**, or start recording
-at startup:
-
-```powershell
-dotnet run --project src/GeneralPlus.Desktop -c Release -- --rom D:\Games\game.bin --record artifacts/reproduction.json
-```
-
-Recording creates an initial `reproduction.json.sav` and, on stopping or closing,
-a versioned JSON scenario. It records resolved device actions at frame boundaries,
-including mouse inputs and device-specific controls. Pause time is excluded.
-ROM, boot-mode and device-profile changes or cold boot stop the recording.
-
-Recording begins with neutral host input models: held inputs and motion gestures
-are released, the sword is withdrawn and the accessory selector returns to its first
-choice. The resulting machine state is captured before execution continues. This
-makes host-side sensor timelines reproducible without changing the save format.
-The recording includes final machine, video, audio and flash assertions.
-
-Replay it headlessly; its initial save and profile are selected automatically:
-
-```powershell
-dotnet run --project tool/GeneralPlus.Replay -c Release -- --rom D:\Games\game.bin --script artifacts/reproduction.json --output artifacts/replayed --repeat 2
-```
-
-Recorded reference-BIOS sessions also need the same `--boot BIOS`. The original ROM,
-BIOS, initial save and device profile are verified by hash. Keep the scenario and its
-initial save together. A recording containing no completed frames does not produce
-a scenario. Existing recording filenames are refused.
-
-The desktop also accepts `--input artifacts/reproduction.json`; it selects the
-scenario's initial save and profile, runs its frame count by default, and keeps that
-save read only. It keeps the initial clock by default, without a time-away dialog.
-Select the corresponding BIOS mode when replaying a reference session.
-JSON playback is input playback; use the headless tool to evaluate scenario assertions.
 
 ## Shared scenario format
 
@@ -87,8 +50,8 @@ second. Unsupported actions and invalid values fail explicitly.
 
 Optional identity fields are `romSha256`, `bootSha256`, `bootMode` (`independent` or
 `reference`), `profileSha256`, `initialSave` (relative to the scenario) and `saveSha256`.
-Recordings populate them; handwritten scenarios may omit them. An explicitly supplied
-`--save` overrides `initialSave` but must still satisfy any recorded hash.
+They are checked when present. An explicitly supplied
+`--save` overrides `initialSave` but must still satisfy its hash.
 
 Assertions support `ram`, `pc`, `sleeping`, `resumed`, `rtcTicks`, `nonblack`, `video`,
 `machine`, `audio` and `flash`. Operators are `eq`/`ne`, plus `ge`/`le` for numeric
@@ -96,7 +59,7 @@ observations. `expected` is a string; numeric values and RAM `address` accept `0
 hexadecimal or decimal. RAM assertions and `--watch` only inspect the selected chip’s plain RAM
 (below word address `0x7000` on GPL951xx). An assertion failure exits 2 and writes diagnostics.
 
-Legacy `FRAMES INPUTS` scripts and desktop `frame,button,down` CSV files are imported
+Legacy `FRAMES INPUTS` scripts and `frame,button,down` CSV files are imported
 through the same parser. Use JSON for device actions beyond button/direction holds.
 
 ## Named scenarios and checkpoint continuation
@@ -117,7 +80,7 @@ boot mode; their RAM assertions are specific to that firmware's layout.
 `--export-save NEW_PATH` exports a new compact save after successful verification.
 Use it with `--scenario resume --save NEW_PATH` to continue an investigation. Input
 ROMs and saves are never written by the command-line tools. Host input models are
-not saved in the compact container; use recordings to preserve an entire timed
+not saved in the compact container; use a scenario to preserve an entire timed
 interaction, rather than expecting an export to preserve an in-progress gesture.
 
 ## Find the first divergence
@@ -419,11 +382,9 @@ sends nothing; turning Bluetooth off and on may not help, but rebooting does.
 ## Verification
 
 `scripts/verify.ps1` builds the solution and, where its workload is installed, the Android app,
-then runs core, device and diagnostics/tool tests and synthetic regressions, plus
-desktop checks on Windows. The device tests cover profiles, board identities, inputs, links and the card library; the diagnostics tests
+then runs every test project and the synthetic regressions, including the desktop app's
+window on a headless display. The device tests cover profiles, board identities, inputs, links and the card library; the diagnostics tests
 use synthetic images; CLI tests verify success/failure exits, archives and traces.
-Windows recording tests exercise buttons, finger, microphone, motion, sword, rotary
-and selector input through the desktop and replay the resulting scenarios headlessly.
 
 Generated WebAssembly cannot run in desktop tests; generated IL can, and
 `ILCompilationTests` run the check's programs against it. `scripts/check-compiled.ps1`

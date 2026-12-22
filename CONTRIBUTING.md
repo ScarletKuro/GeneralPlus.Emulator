@@ -4,7 +4,6 @@
 
 - The .NET 11 SDK or a newer SDK that supports targeting .NET 11.
 - Git.
-- Windows to run the desktop frontend and its checks. Core unit tests run on Windows and Linux.
 - PowerShell 7.2 or newer to use the optional verification script.
 
 Core unit tests and synthetic regression checks require no commercial ROMs or BIOS images. `global.json` selects Microsoft Testing Platform as the test runner; it contains no SDK-selection settings.
@@ -18,13 +17,13 @@ dotnet restore GeneralPlus.Emulator.slnx
 dotnet build GeneralPlus.Emulator.slnx -c Release
 ```
 
-On Windows, launch the desktop frontend:
+Launch the desktop app:
 
 ```powershell
-dotnet run --project src/GeneralPlus.Desktop -c Release
+dotnet run --project src/GeneralPlus.Player -c Release
 ```
 
-The frontend opens without a ROM. Use **File → Open ROM…** to select a dump you provide locally. Close the emulator before rebuilding its output directory to avoid locked files.
+It opens without a ROM. Use **Open ROM** to select a dump you provide locally. Close the app before rebuilding its output directory to avoid locked files.
 
 ## Browser Styles
 
@@ -71,7 +70,7 @@ dotnet test --project tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj
 
 ## Game Traces and Speed
 
-For interactive guest debugging, desktop input recording, named replay scenarios,
+For interactive guest debugging, named replay scenarios,
 assertions and first-frame divergence reports, see [development tools](docs/DEVELOPMENT_TOOLS.md).
 
 Changes that should not alter emulated behaviour, such as refactors and performance work, can be checked against local game dumps. The [replay tool](tool/GeneralPlus.Replay/README.md) fingerprints RAM, video, audio and machine time after every emulated second and reports host time per emulated second:
@@ -109,18 +108,12 @@ dotnet test --project tests/GeneralPlus.Devices.Tests/GeneralPlus.Devices.Tests.
 
 Both replays use temporary save files and check that their source files stay unchanged.
 
-## Verification and desktop checks
+## Verification
 
-The verification script builds the solution, runs core unit and regression tests, and includes desktop startup, input, audio and emulation-loop checks on Windows:
+The verification script builds the solution, runs the unit and regression tests, among them the desktop app's window on a headless display:
 
 ```powershell
 pwsh -File scripts/verify.ps1
-```
-
-To include the Windows ROM-picker and boot-mode menu checks:
-
-```powershell
-pwsh -File scripts/verify.ps1 -DesktopMenus
 ```
 
 To also trace local game dumps, require real-time speed and optionally match a baseline:
@@ -129,8 +122,7 @@ To also trace local game dumps, require real-time speed and optionally match a b
 pwsh -File scripts/verify.ps1 -RomDirectory D:\Games -Boot D:\Firmware\gpl951.bin -TraceBaseline artifacts/traces/before
 ```
 
-The script writes generated output under `artifacts/`. It also runs the synthetic
-device and diagnostics/CLI tests and, on Windows, desktop recording/replay checks.
+The script writes generated output under `artifacts/`.
 
 ## Continuous Integration
 
@@ -144,7 +136,7 @@ For hardware changes, describe the expected behavior and the reference or observ
 
 Add focused tests for behavior changes and run the checks relevant to the affected subsystem. Keep test inputs synthetic. Do not commit commercial ROMs, proprietary firmware, extracted game assets or private save files.
 
-For device wiring and key assignments, see [input configuration](docs/INPUT_PROFILES.md).
+For device wiring, see [device profiles](docs/INPUT_PROFILES.md).
 
 ## Pull Requests
 

@@ -1,20 +1,20 @@
-# Device profiles and keyboard bindings
+# Device profiles
 
-Device profiles describe board wiring. Keyboard bindings connect PC keys to logical actions independently of that wiring. The emulator core receives GPIO and peripheral signals without knowing game names.
+Device profiles describe board wiring. The emulator core receives GPIO and peripheral signals without knowing game names. The keys and on-screen controls of the frontends drive the logical actions a profile wires up.
 
-The desktop application loads `profiles/<family>/*.json` and `bindings.json` beside its executable at startup. All builds preserve the family directories. Edit the repository copies when developing, or the files beside the executable when using a published build. Restart to apply changes.
+Every frontend has `profiles/<family>/*.json` built in. Edit the repository copies and rebuild, or give the desktop app a folder of your own.
 
 `profiles/gpl951xx/drafts/` contains incomplete or untested profiles listed in the [verification backlog](gpl951xx/PROFILE_BACKLOG.md). Drafts are neither loaded nor packaged. To try one, copy the desired draft alongside the other JSON files in the matching family directory under your custom profiles root.
 
-You can keep your own configuration elsewhere:
+To use profiles from a folder instead of the built-in ones:
 
 ```powershell
-dotnet run --project src/GeneralPlus.Desktop -c Release -- --profiles "D:\Emulator\profiles" --bindings "D:\Emulator\bindings.json" --controls custom-board
+dotnet run --project src/GeneralPlus.Player -c Release -- --profiles "D:\Emulator\profiles"
 ```
 
-`--controls` accepts a profile ID or `auto`. The loader identifies the cartridge from its boot header; a parallel ROM has none and is recognised by its SHA-1, the profile you select or, without a reference BIOS, valid reset and interrupt vectors. Automatic selection then matches the original dump's SHA-1 against `romSha1` in that family. Unknown revisions use the family default, unknown parallel ROMs the first ROM board. The Controls menu offers compatible profiles for the running machine.
+The loader identifies the cartridge from its boot header; a parallel ROM has none and is recognised by its SHA-1, the profile you select or, without a reference BIOS, valid reset and interrupt vectors. Automatic selection then matches the original dump's SHA-1 against `romSha1` in that family. Unknown revisions use the family default, unknown parallel ROMs the first ROM board. The device profile picker offers the compatible profiles.
 
-Opening a different ROM returns selection to Automatic, so a manual override for the previous device cannot carry its hardware into the new game. Changing the boot mode for the same ROM preserves its selection. Selecting a profile with different display, flash, motion hardware or board straps restarts firmware initialization while preserving flash and RTC state. Input-only changes apply immediately. A restored checkpoint with incompatible display dimensions/controller or motion hardware also starts firmware again instead of attaching an uninitialized screen to a running CPU.
+A profile chosen by hand is remembered for that ROM only, so it cannot carry its hardware into another game. Selecting a profile with different display, flash, motion hardware or board straps restarts firmware initialization while preserving flash and RTC state. Input-only changes apply immediately. A restored checkpoint with incompatible display dimensions/controller or motion hardware also starts firmware again instead of attaching an uninitialized screen to a running CPU.
 
 ## A simple board
 
@@ -45,49 +45,13 @@ Profiles support one to four primary buttons. Button IDs are case-sensitive alph
 
 Exactly one profile per installed family must set `isDefault` to true. IDs and ROM fingerprints must be unique. `romSha1` is optional and contains only 40-character hexadecimal hashes; profiles contain no ROM bytes. Unknown properties, duplicate JSON properties, invalid signals and conflicting pin assignments are rejected with configuration errors.
 
-## Keyboard bindings
-
-The keyboard map connects logical actions to arrays of keys:
-
-```json
-{
-  "keyboard": {
-    "button.A": ["Z", "Q"],
-    "button.B": ["X"],
-    "button.C": ["C"],
-    "button.D": ["V"],
-    "app.pause": ["Space"],
-    "app.save": ["Control+S"],
-    "app.openRom": ["Control+O"],
-    "app.exit": ["Escape"]
-  }
-}
-```
-
-Use Windows Forms key names such as `Up`, `D1`, `Escape` or `F5`. Modifiers are `Control` (or `Ctrl`), `Shift` and `Alt`, for example `Control+Shift+S`. Use an empty array or omit an action to leave it unbound. Multiple keys can hold the same button; releasing one preserves another held key. A key may serve multiple actions, so avoid assigning competing actions supported by the same device.
-
-Available actions:
-
-| Actions | Purpose |
-| --- | --- |
-| `button.<ID>` | A primary button declared by the selected profile |
-| `finger.contact` | Finger contact |
-| `direction.left`, `direction.right`, `direction.up`, `direction.down` | Joystick or finger directions |
-| `microphone` | Hold the configured microphone level; release for silence |
-| `sword.hold` | Insert while held, withdraw on release |
-| `sword.increase`, `sword.decrease` | Adjust target insertion depth |
-| `sword.select.1`, `.2`, `.3` | Select a configured sword identity while withdrawn |
-| `app.pause`, `app.save`, `app.coldBoot`, `app.mute`, `app.openRom`, `app.exit` | Desktop commands |
-
-Accessory actions apply only when the selected profile supports them. Button captions and the Open ROM menu shortcut reflect configured keys. Mouse controls remain available.
-
 ## Board configuration
 
 The folder under the profiles root names the board's chip family: `gpl951xx/` or `gpl162xx/`, each with exactly one default profile. Other folders are ignored. A custom directory without family folders may hold GPL951xx profiles directly. `cartridge` is the storage the board boots from, `spi` (the default), `nand` or `rom` (a parallel ROM); the GPL951xx model boots SPI cartridges and the GPL162xx model the other two. For GPL162xx boards that have one, the `eeprom` object gives port D bit numbers for `clock` and `data`, and controls are limited to GPIO buttons and directions on ports A-C. Live profile changes must preserve the EEPROM wiring.
 
 Profiles can also declare `display` (`externalLcd`, `lcdBusWidth`, for an external LCD its panel `width` and `height`, and `rotation`, the degrees 0, 90, 180 or 270 the board turns a panel mounted on its side clockwise), `flash` (`manufacturerId`, `memoryType`), `portDefaults` (GPIO port names mapped to 16-bit idle values), and `directions` (left/right/up/down signal arrays: all four for a joystick, or one axis, up and down or left and right, for a rocker, which the touch interface and desktop show as its two labelled ends). The internal display takes its size from the TFT controller the game programs, starting at 128×128 until it does; omitted settings keep the default flash identity and high idle inputs. Flash density follows the ROM size.
 
-Standalone joystick directions need no finger-contact action. The frontend displays a mouse joystick and accepts the configured direction keys. `portDefaults` supplies board straps and unused-input levels; releasing buttons preserves those defaults. `externalLcd` selects the I80 RGB565 controller for CPU-fed display boards. `lcdBusWidth` is the number of data lines the panel is wired to: 16 (the default; one transfer per pixel) or 8 (two transfers per pixel, high byte first, the panel reading the low byte of each). The firmware's pixel loop shows which: an 8-bit board latches `colour >> 8` and then the colour. The shipped arcade profiles demonstrate these settings.
+Standalone joystick directions need no finger-contact action. The frontends display a direction pad and accept the configured direction keys. `portDefaults` supplies board straps and unused-input levels; releasing buttons preserves those defaults. `externalLcd` selects the I80 RGB565 controller for CPU-fed display boards. `lcdBusWidth` is the number of data lines the panel is wired to: 16 (the default; one transfer per pixel) or 8 (two transfers per pixel, high byte first, the panel reading the low byte of each). The firmware's pixel loop shows which: an 8-bit board latches `colour >> 8` and then the colour. The shipped arcade profiles demonstrate these settings.
 
 `display.syncPin` optionally connects vertical blank to a GPIO signal, for example `{ "port": "A", "bit": 0, "activeLow": false }`. The pin follows the emulated display clock rather than host UI timing. It must not also be assigned to a button or accessory. Board straps and inactive input levels survive a processor reset, including a dedicated power-key restart.
 
@@ -106,7 +70,7 @@ The shipped profiles provide complete examples:
 - `monster-ball-mecha-nage.json`: `motion` connects an SH3001 through GPIO-driven I²C using `clock`, `data` and an optional seven-bit `address` (default 54). Clock/data GPIO signals describe raw pins and require `activeLow: false`. Arrow keys or the pad tilt the sensor; `motion.shake` (B) and `motion.throw` (N) generate approximate sample sequences. These are host gestures, not game RAM changes.
 - `sumikko-gacha.json`: `rotary.pins` supplies quadrature contacts. The shared touch interface shows it as a circular handle: a mouse or touch drag supplies finite movement at the gesture's measured speed, counting only time spent turning, so holding still neither keeps the handle turning nor slows the turn that follows. `transitionsPerRevolution` controls gesture sensitivity (default 48). Keyboard turning uses `transitionsPerSecond` (12 here). These are host control settings, not measured physical calibration. The [official guide](https://www.takaratomy.co.jp/support/manual/items/4904810946786_すみっコぐらし%E3%80%80すみっコガチャ_遊び方説明書.pdf) uses both directions for gathering/DIY (page 8) and slow/fast rotation for fishing (page 11).
 - `design-palette.json`: four buttons on port B and a `selector` for the Kiratto Jewel, whose four contacts (B5-B7 and F8, active low) carry one of 15 patterns the firmware looks up; each choice names the jewel's character, its `detail` the design part it unlocks, and its `color` draws its gem. `display.rotation` 270 turns the sideways 320×240 panel upright.
-- `sumikko-catch.json`: `selector` supplies GPIO identity `pins` and named `choices`: None, Arm, Food and Hand (0/1/2/3). Its optional `encoder` adds two quadrature `pins`, `phases`, `maximumPosition`, `transitionsPerSecond` and `entryFrames`. Down pushes a selected stick in; Up pulls it out. The dropdown changes tools; the movement buttons or direction keys move them. Without a selected tool the encoder stays still. Selectors without an encoder also appear in browser/Android. Two-position switches use a toggle button on all frontends, including the Open/Closed cover in `pixel-stars-dreamhouse.json`. Larger selections, up to one choice per contact pattern, show as an accessory slot: the browser and Android show what is set and open a panel of tiles, and the desktop uses a list. A choice can add a `detail` line and a `#RRGGBB` `color`, drawn as a gem. Their position persists when held inputs are released and starts at the first choice when a session opens or restarts.
+- `sumikko-catch.json`: `selector` supplies GPIO identity `pins` and named `choices`: None, Arm, Food and Hand (0/1/2/3). Its optional `encoder` adds two quadrature `pins`, `phases`, `maximumPosition`, `transitionsPerSecond` and `entryFrames`. Down pushes a selected stick in; Up pulls it out. The list changes tools; the movement buttons or direction keys move them. Without a selected tool the encoder stays still. Only the desktop app shows this kind. Two-position switches use a toggle button on all frontends, including the Open/Closed cover in `pixel-stars-dreamhouse.json`. Larger selections, up to one choice per contact pattern, show as an accessory slot, which shows what is set and opens a panel of tiles. A choice can add a `detail` line and a `#RRGGBB` `color`, drawn as a gem. Their position persists when held inputs are released and starts at the first choice when a session opens or restarts.
 
 `link` describes a sound link to another device of the same kind: `timer` (A-D, default B) is the timer whose PWM output drives the speaker, and `level` (1-32767, default 12000) is the peak microphone sample of a received tone. A host joins two devices with a `LinkPort` on each and an `ILinkTransport` between them; the port sends the speaker's tone changes in emulated time and turns the other device's tones into microphone samples, so the firmware runs its own protocol. `tamagotchi-smart.json` uses timer B. Each poll also sends the machine's emulated time; a host must not run a frame while `LinkPort.AheadOfPeer` is true. The firmware times its protocol in emulated time, so the faster device waits for the slower one and both run at its pace while linked: two Tamagotchi Smart firmwares complete a link with one device at 70% speed. Two linked Tamagotchi Smart firmwares complete the exchange (Talk and Listen, then both pets meet); the Android app links two phones over Bluetooth LE (`BleLinkTransport`), through the Link menu that the interface shows when a host can link and the profile has a link.
 

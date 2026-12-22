@@ -271,7 +271,7 @@ public sealed class EmulatorClient : IEmulatorEvents
 
     /// <summary>
     /// Continue the open game from a save container, such as one exported
-    /// here or written by the desktop. A container for another game is
+    /// here or written by another frontend. A container for another game is
     /// refused with an <see cref="EmulatorHostException"/>.
     /// </summary>
     public async Task ImportSaveAsync(byte[] container)
@@ -287,7 +287,7 @@ public sealed class EmulatorClient : IEmulatorEvents
         Changed?.Invoke();
     }
 
-    /// <summary>Save and hand over the save container, in the desktop's .sav format.</summary>
+    /// <summary>Save and hand over the save container, in the .sav format every frontend reads.</summary>
     public Task ExportSaveAsync() => _host.ExportSaveAsync();
 
     /// <summary>Restarts the open device without restoring its running checkpoint.</summary>

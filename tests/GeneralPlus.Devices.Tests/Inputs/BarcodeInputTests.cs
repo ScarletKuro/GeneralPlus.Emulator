@@ -105,13 +105,10 @@ public sealed class BarcodeInputTests
         HandheldControls controls = DeviceProfileCatalog.Load([("gpl162xx/reader.json",
             Board.Replace("FIELDS", """{"name":"Card","options":["1","2"]}""", StringComparison.Ordinal))]).Fallback;
         var inputs = new DeviceInputs(machine, controls);
-        var applied = new List<InputCommand>();
-        inputs.Applied += applied.Add;
         Assert.Null(machine.SampleInputs);
 
         inputs.Apply(new InputCommand(InputActions.BarcodeSwipe, 2));
         Assert.False(inputs.TrySwipeBarcode(1));
-        Assert.Equal([new InputCommand(InputActions.BarcodeSwipe, 2)], applied);
         Assert.NotNull(machine.SampleInputs);
         for (ulong time = 0; machine.SampleInputs is { } sample; time += 2000)
         {

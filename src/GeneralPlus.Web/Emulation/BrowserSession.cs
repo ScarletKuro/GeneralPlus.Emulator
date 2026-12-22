@@ -82,7 +82,7 @@ internal sealed class BrowserSession
 
     /// <summary>
     /// Capture the running session and store it in IndexedDB; returns the
-    /// container, the same format as the desktop's .sav files.
+    /// container, the same format as every frontend's .sav files.
     /// </summary>
     public async Task<byte[]> SaveAsync()
     {

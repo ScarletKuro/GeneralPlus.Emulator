@@ -20,7 +20,6 @@ flowchart BT
     web["GeneralPlus.Web<br/>browser host"]
     mobile["GeneralPlus.Mobile<br/>Android app"]
     player["GeneralPlus.Player<br/>desktop app"]
-    desktop["GeneralPlus.Desktop<br/>earlier Windows app"]
     tools["tool/*<br/>Replay, Debug, RuntimeBench, CompilationCheck, ..."]
     devices --> core
     diagnostics --> devices
@@ -36,7 +35,6 @@ flowchart BT
     player --> il
     web --> wasm
     web --> devices
-    desktop --> diagnostics
     tools --> diagnostics
     tools -.-> wasm
     tools -.-> il
@@ -55,8 +53,7 @@ compilation checks use the backends directly (dashed).
 | `GeneralPlus.Interface` | The player-facing interface as a Razor class library: `EmulatorApp`, touch controls, options, styles and the page script for input (`interface.js`). It sends commands through `EmulatorClient` and shows the state it holds. | The machine and where it runs. |
 | `GeneralPlus.Web` | The browser host: the emulation worker and its audio, behind `IEmulatorHost` (`WebEmulatorHost`, `page.js`). | Interface layout; it uses the shared one. |
 | `GeneralPlus.Mobile` | The Android app (MAUI Blazor Hybrid on CoreCLR): the shared interface in a WebView over a native game surface, with `AndroidEmulatorHost` (a `LocalEmulatorHost`) running the machine in-process. It needs MAUI's Android workload, so the solution lists it but solution builds (`verify.ps1`) skip it; build it in the IDE or directly. | Interface layout. |
-| `GeneralPlus.Player` | The desktop app for Windows, Linux and macOS (Avalonia): the shared interface's design as native controls, bound to `EmulatorClient`, with `PlayerHost` (a `LocalEmulatorHost`) running the machine in-process and SDL playing the sound. It is to replace `GeneralPlus.Desktop`. | Razor and WinForms. |
-| `GeneralPlus.Desktop` | The Windows app (WinForms): window, input devices, audio output, recording. | Code generation; it interprets. |
+| `GeneralPlus.Player` | The desktop app for Windows, Linux and macOS (Avalonia): the shared interface's design as native controls, bound to `EmulatorClient`, with `PlayerHost` (a `LocalEmulatorHost`) running the machine in-process and SDL playing the sound. | Razor. |
 | `tool/*` | Command-line utilities for development: replays, debugging, benchmarks, compilation checks, save migration. | |
 | `tests/*`, `GeneralPlus.Benchmarks` | Core and Devices own their xUnit regression suites and optional ROM replays. Both link fixtures from `tests/Shared`. BenchmarkDotNet runs the micro-benchmarks. | |
 
@@ -204,19 +201,16 @@ changes the session. Exports, card changes and leaving the app encode at once.
   (`BleLinkTransport`, with packets cut into chunks and reassembled by
   `LinkPacketWriter` and `LinkPacketReader` in Devices) and holds frames while `LinkPort.AheadOfPeer` says
   the other device is behind.
-- **Desktop player** (`GeneralPlus.Player`): an Avalonia window. For devices with a
+- **Desktop** (`GeneralPlus.Player`): an Avalonia window. For devices with a
   link, `NetworkLinkTransport` finds another player by a broadcast on the local
   network and carries the link over TCP. `PlayerHost`
   derives from `LocalEmulatorHost`; `GameScreen` shows its frames and
   `DeviceControls` the device's buttons, and
   `SdlAudioOutput` plays its sound, which SDL pulls from `AudioStreamBuffer` on
   its own thread. Emulator events arrive on the emulation thread and
-  `InterfaceEvents` passes them to the interface thread. Settings and saves are
+  `InterfaceEvents` passes them to the interface thread. `KeyLayout` maps the player's
+  keys to the default ones, which are all that the shared code knows. Settings and saves are
   in the user's data folder, held by one running window at a time.
-- **Desktop** (`GeneralPlus.Desktop`): a WinForms window with an emulation and
-  audio thread (`EmulationLoop`), keyboard bindings, and input devices for the
-  profiles' controls (finger pad, motion, sword, rotary, microphone), plus input
-  recording for scenarios.
 
 All load the same profiles and drive the same machine API.
 
@@ -234,7 +228,7 @@ describes the scripts and tools that check this, and the performance workflow.
 
 | Topic | Document |
 | --- | --- |
-| Device profiles and input bindings | [INPUT_PROFILES.md](INPUT_PROFILES.md) |
+| Device profiles | [INPUT_PROFILES.md](INPUT_PROFILES.md) |
 | The µ'nSP 2.0 CPU core: status, provenance and disassembler | [CPU.md](CPU.md) |
 | GPL162xx devices, evidence and limits | [gpl162xx/COMPATIBILITY.md](gpl162xx/COMPATIBILITY.md), [gpl162xx/HARDWARE_STATUS.md](gpl162xx/HARDWARE_STATUS.md), [gpl162xx/REFERENCE_AUDIT.md](gpl162xx/REFERENCE_AUDIT.md) |
 | What the GPL951xx model rests on, and what is not established | [gpl951xx/HARDWARE_STATUS.md](gpl951xx/HARDWARE_STATUS.md) |

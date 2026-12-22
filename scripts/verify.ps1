@@ -1,6 +1,5 @@
 #requires -Version 7.2
 param(
-    [switch]$DesktopMenus,
     # Generated WebAssembly against the interpreter under Node.js (scripts/check-compiled.ps1);
     # with -RomDirectory every game too.
     [switch]$CompiledCode,
@@ -33,7 +32,7 @@ try {
     & dotnet test --project tests/GeneralPlus.Hosting.Tests/GeneralPlus.Hosting.Tests.csproj --configuration Release --no-build --artifacts-path $artifacts --report-trx --results-directory (Join-Path $artifacts 'hosting-tests')
     if ($LASTEXITCODE -ne 0) { throw 'Host tests failed.' }
     & dotnet test --project tests/GeneralPlus.Player.Tests/GeneralPlus.Player.Tests.csproj --configuration Release --no-build --artifacts-path $artifacts --report-trx --results-directory (Join-Path $artifacts 'player-tests')
-    if ($LASTEXITCODE -ne 0) { throw 'Desktop player tests failed.' }
+    if ($LASTEXITCODE -ne 0) { throw 'Desktop app tests failed.' }
     & dotnet test --project tests/GeneralPlus.Interface.Tests/GeneralPlus.Interface.Tests.csproj --configuration Release --no-build --artifacts-path $artifacts --report-trx --results-directory (Join-Path $artifacts 'interface-tests')
     if ($LASTEXITCODE -ne 0) { throw 'Interface tests failed.' }
     # The frontends' own scripts (pointer handling, device motion), under Node.js's test runner.
@@ -45,17 +44,6 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Device tests failed.' }
     & dotnet test --project tests/GeneralPlus.Diagnostics.Tests/GeneralPlus.Diagnostics.Tests.csproj --configuration Release --no-build --artifacts-path $artifacts --report-trx --results-directory (Join-Path $artifacts 'diagnostics-tests')
     if ($LASTEXITCODE -ne 0) { throw 'Diagnostics and tool tests failed.' }
-    if ($IsWindows) {
-        $desktop = Join-Path $artifacts 'bin/GeneralPlus.Desktop.Tests/release/GeneralPlus.Desktop.Tests.dll'
-        foreach ($check in @('--startup-tests', '--input-configuration-tests', '--audio-stream-tests', '--emulation-loop-tests', '--recording-tests')) {
-            & dotnet $desktop $check
-            if ($LASTEXITCODE -ne 0) { throw "Desktop checks failed: $check" }
-        }
-        if ($DesktopMenus) {
-            & dotnet $desktop (Join-Path $artifacts ('menu-' + [Guid]::NewGuid().ToString('N')))
-            if ($LASTEXITCODE -ne 0) { throw 'Desktop menu checks failed.' }
-        }
-    }
     if ($CompiledCode) {
         $compiledArguments = @{ Frames = $CompiledFrames }
         if ($RomDirectory) { $compiledArguments.RomDirectory = $RomDirectory }

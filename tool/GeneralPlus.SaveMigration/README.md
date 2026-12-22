@@ -38,10 +38,4 @@ A checkpoint can verify the ROM/BIOS identity. A flash-only legacy save has no o
 
 ## Using the result
 
-Put the result in the emulator's `Saves` folder using the filename the emulator assigns to that ROM and boot mode. For an explicit path, launch with:
-
-```powershell
-dotnet run --project src/GeneralPlus.Desktop -c Release -- --rom "D:\Games\game.rom" --save "D:\NewSaves\game.sav"
-```
-
-Use the corresponding reference boot mode and BIOS options when resuming a reference BIOS session. The container retains the native checkpoint payload; existing checkpoint identity rules still apply. After verifying the converted save, the old files can be archived.
+Open the ROM in the emulator and choose **Options → Import save…**. To resume a reference BIOS session, choose the same BIOS first. The container retains the native checkpoint payload; existing checkpoint identity rules still apply. After verifying the converted save, the old files can be archived.

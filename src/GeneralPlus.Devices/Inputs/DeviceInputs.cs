@@ -7,16 +7,14 @@ using GeneralPlus.Devices.Profiles;
 namespace GeneralPlus.Devices;
 
 /// <summary>
-/// The device actions of a board, shared by interactive hosts, recordings and
+/// The device actions of a board, shared by interactive hosts and
 /// headless replays: buttons, directions and the accessories (finger pad,
 /// microphone, motion sensor, rotary encoder, sword and selector).
 /// </summary>
 /// <remarks>
-/// Hosts call the typed methods; recordings and scenarios store the same
-/// actions as <see cref="InputCommand"/>s, which <see cref="Apply"/> turns back
-/// into those calls. Every applied action is reported through
-/// <see cref="Applied"/> in its stored form. Actions a board does not support
-/// fail explicitly.
+/// Hosts call the typed methods; scenarios store the same actions as
+/// <see cref="InputCommand"/>s, which <see cref="Apply"/> turns back into those
+/// calls. Actions a board does not support fail explicitly.
 /// </remarks>
 public sealed class DeviceInputs
 {
@@ -85,7 +83,6 @@ public sealed class DeviceInputs
         }
         Barcode.Swipe(number);
         UpdateSampling();
-        Applied?.Invoke(new InputCommand(InputActions.BarcodeSwipe, number));
         return true;
     }
 
@@ -107,7 +104,6 @@ public sealed class DeviceInputs
         Require(Movement is not null && activity is >= 0 and <= 1000, InputActions.MotionActivity);
         _motionActivity = activity;
         Movement.SetActivity(Accessories, _motionHeld ? 1000 : activity);
-        Applied?.Invoke(new InputCommand(InputActions.MotionActivity, activity));
     }
 
     /// <summary>Hold to move continuously; releasing retains any physical sensor movement.</summary>
@@ -116,7 +112,6 @@ public sealed class DeviceInputs
         Require(Movement is not null, InputActions.MotionHold);
         _motionHeld = held;
         Movement.SetActivity(Accessories, held ? 1000 : _motionActivity);
-        Report(InputActions.MotionHold, held);
     }
 
     private void StopMovement()
@@ -139,7 +134,6 @@ public sealed class DeviceInputs
     {
         Require(Touch is not null && region is >= 0 and <= 4, InputActions.TouchRegion);
         Touch.SetRegion(Accessories, region);
-        Applied?.Invoke(new InputCommand(InputActions.TouchRegion, region));
     }
 
     /// <summary>Active quadrature encoder for a crank or sliding accessory, when present.</summary>
@@ -148,15 +142,11 @@ public sealed class DeviceInputs
     /// <summary>The selected accessory choice on boards with a selector, or -1.</summary>
     public int SelectedAccessory { get; private set; } = -1;
 
-    /// <summary>Called after an action is applied, in its stored form; hosts can record it at the next frame boundary.</summary>
-    public Action<InputCommand>? Applied { get; set; }
-
     /// <summary>Presses or releases a profile button by slot, below <see cref="HandheldControls.ButtonCount"/>.</summary>
     public void SetButton(int button, bool down)
     {
         Require(button >= 0 && button < _controls.ButtonCount, $"button slot {button}");
         _controls.SetButton(_pins, button, down);
-        Report(InputActions.Button(_controls.ButtonId(button)), down);
     }
 
     /// <summary>Presses or releases a direction: 0 left, 1 right, 2 up, 3 down.</summary>
@@ -185,7 +175,6 @@ public sealed class DeviceInputs
                 ? (SelectedAccessory > 0 ? (_directions[3] ? 1 : 0) - (_directions[2] ? 1 : 0) : 0)
                 : (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);
         }
-        Report(InputActions.Direction(direction), down);
     }
 
     /// <summary>Touches or lifts the finger pad's contact.</summary>
@@ -193,7 +182,6 @@ public sealed class DeviceInputs
     {
         Require(_controls.Finger is not null, InputActions.FingerContact);
         _controls.SetButton(_pins, 3, down);
-        Report(InputActions.FingerContact, down);
     }
 
     /// <summary>Makes the microphone hear sound at the profile's level, or silence.</summary>
@@ -206,7 +194,6 @@ public sealed class DeviceInputs
         {
             signal.Apply(_pins, sounding);
         }
-        Report(InputActions.Microphone, sounding);
     }
 
     /// <summary>Sets the microphone's signed ADC sample directly.</summary>
@@ -219,7 +206,6 @@ public sealed class DeviceInputs
         {
             signal.Apply(_pins, level != 0);
         }
-        Applied?.Invoke(new InputCommand(InputActions.MicrophoneLevel, level));
     }
 
     /// <summary>Starts a shake or throw gesture on the motion sensor.</summary>
@@ -227,7 +213,6 @@ public sealed class DeviceInputs
     {
         Require(Motion is not null, throwing ? InputActions.MotionThrow : InputActions.MotionShake);
         Motion.Gesture(throwing, Accessories.Cycles);
-        Applied?.Invoke(new InputCommand(throwing ? InputActions.MotionThrow : InputActions.MotionShake));
     }
 
     /// <summary>Turns the rotary encoder: -1 one way, 1 the other, 0 to stop.</summary>
@@ -236,7 +221,6 @@ public sealed class DeviceInputs
         Require(Rotary is not null && direction is >= -1 and <= 1
             && (_controls.Selector is null || SelectedAccessory > 0 || direction == 0), InputActions.RotaryDirection);
         Rotary.Direction = direction;
-        Applied?.Invoke(new InputCommand(InputActions.RotaryDirection, direction));
     }
 
     /// <summary>Sets a rotating handle's speed in contact transitions per emulated second.</summary>
@@ -245,7 +229,6 @@ public sealed class DeviceInputs
         Require(_controls.Rotary is not null && Rotary is not null
             && transitionsPerSecond is >= 1 and <= 48000, InputActions.RotarySpeed);
         Rotary.SetSpeed(transitionsPerSecond, Accessories);
-        Applied?.Invoke(new InputCommand(InputActions.RotarySpeed, transitionsPerSecond));
     }
 
     /// <summary>Moves the handle by a finite number of encoder edges.</summary>
@@ -253,7 +236,6 @@ public sealed class DeviceInputs
     {
         Require(_controls.Rotary is not null && Rotary is not null && steps is >= -48000 and <= 48000, InputActions.RotaryTurn);
         Rotary.TurnBy(steps);
-        Applied?.Invoke(new InputCommand(InputActions.RotaryTurn, steps));
     }
 
     /// <summary>
@@ -267,7 +249,6 @@ public sealed class DeviceInputs
         {
             return false;
         }
-        Applied?.Invoke(new InputCommand(InputActions.SwordSelect, sword));
         return true;
     }
 
@@ -277,7 +258,6 @@ public sealed class DeviceInputs
         Require(Sword is not null, InputActions.SwordDepth);
         int target = Math.Clamp(depth, 0, Sword.MaximumDepth);
         Sword.MoveTo(target);
-        Applied?.Invoke(new InputCommand(InputActions.SwordDepth, target));
     }
 
     /// <summary>Inserts the sword fully, or withdraws it.</summary>
@@ -285,7 +265,6 @@ public sealed class DeviceInputs
     {
         Require(Sword is not null, InputActions.SwordHold);
         Sword.MoveTo(inserted ? Sword.MaximumDepth : 0);
-        Report(InputActions.SwordHold, inserted);
     }
 
     /// <summary>Selects an accessory choice on the board's selector pins.</summary>
@@ -306,7 +285,6 @@ public sealed class DeviceInputs
             Accessories.SetInputDefault(pin.Port![0] - 'A', pin.Bit!.Value, pin.ActiveLow!.Value ? !active : active);
         }
         SelectedAccessory = index;
-        Applied?.Invoke(new InputCommand(InputActions.SelectorSelect, index));
     }
 
     /// <summary>
@@ -336,13 +314,12 @@ public sealed class DeviceInputs
         Motion?.Stop();
         Sword?.Stop();
         Rotary?.Stop();
-        Applied?.Invoke(new InputCommand(InputActions.Release));
     }
 
     /// <summary>
     /// Returns the host-side models that checkpoints do not hold to their
     /// neutral state: the sword withdrawn, motion still and the encoder
-    /// stopped. Recordings start here, as a replay's fresh models do.
+    /// stopped.
     /// </summary>
     public void ResetHostModels()
     {
@@ -352,27 +329,6 @@ public sealed class DeviceInputs
         StopMovement();
         Motion?.Stop();
         Rotary?.Reset(Accessories);
-    }
-
-    /// <summary>
-    /// The actions that recreate the current accessory setup on fresh models:
-    /// the selector choice and the sword identity. A recording stores them first.
-    /// </summary>
-    public IEnumerable<InputCommand> SetupCommands()
-    {
-        if (_controls.Rotary is not null)
-        {
-            Debug.Assert(Rotary is not null);
-            yield return new InputCommand(InputActions.RotarySpeed, Rotary.TransitionsPerSecond);
-        }
-        if (SelectedAccessory >= 0)
-        {
-            yield return new InputCommand(InputActions.SelectorSelect, SelectedAccessory);
-        }
-        if (Sword is not null)
-        {
-            yield return new InputCommand(InputActions.SwordSelect, Sword.Sword);
-        }
     }
 
     /// <summary>Applies a stored action, validating it: held actions take 0 or 1.</summary>
@@ -492,11 +448,6 @@ public sealed class DeviceInputs
         Rotary?.Sample(machine, cycles);
         Movement?.Sample(machine, cycles);
         Touch?.Sample(machine, cycles);
-    }
-
-    private void Report(string action, bool down)
-    {
-        Applied?.Invoke(new InputCommand(action, down ? 1 : 0));
     }
 
     private static int IndexOf(IReadOnlyList<string> names, string name)

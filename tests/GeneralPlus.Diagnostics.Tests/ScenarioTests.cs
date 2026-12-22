@@ -52,65 +52,6 @@ public sealed class ScenarioTests
     }
 
     [Fact]
-    public void RecorderPreservesSameFrameOrderAndDoesNotDeduplicateGestures()
-    {
-        using var directory = new TemporaryDirectory();
-        var scenario = new ReplayScenario { Name = "recording" };
-        int frame = 0;
-        var recorder = new ScenarioRecorder(scenario, directory.File("recording.json"), () => frame);
-        recorder.Record(new InputCommand("button.B"));
-        recorder.Record(new InputCommand("button.B"));
-        recorder.Record(new InputCommand("motion.shake"));
-        recorder.Record(new InputCommand("motion.shake"));
-        frame = 2;
-        recorder.Record(new InputCommand("release"));
-        frame = 3;
-        recorder.Record(new InputCommand("button.B"));
-        recorder.Finish(3, FrameFingerprint.Capture(TestMachine.Create(), 3));
-        ReplayScenario loaded = ScenarioFile.Read(directory.File("recording.json"), TestMachine.Controls("chiikawa"));
-        Assert.Equal(4, loaded.Events.Count);
-        Assert.Equal("button.B", loaded.Events[0].Action);
-        Assert.Equal("motion.shake", loaded.Events[1].Action);
-        Assert.Equal("motion.shake", loaded.Events[2].Action);
-        Assert.Equal("release", loaded.Events[3].Action);
-    }
-
-    [Fact]
-    public void RecordingAndPlaybackApplyTheSameFingerInputsAtTheSameFrames()
-    {
-        using var directory = new TemporaryDirectory();
-        var live = TestMachine.Create("punirunes");
-        var replay = TestMachine.Create("punirunes");
-        var liveInputs = new DeviceInputs(live, TestMachine.Controls("punirunes"));
-        var scenario = new ReplayScenario { Name = "finger", Frames = 4 };
-        int frame = 0;
-        var recorder = new ScenarioRecorder(scenario, directory.File("finger.json"), () => frame);
-        liveInputs.Applied = recorder.Record;
-        var observations = new List<FrameFingerprint>();
-        for (; frame < 4; frame++)
-        {
-            if (frame == 0)
-            {
-                liveInputs.Apply(new InputCommand("finger.contact"));
-                liveInputs.Apply(new InputCommand("direction.up"));
-            }
-            if (frame == 2)
-            {
-                liveInputs.Apply(new InputCommand("release"));
-            }
-            live.RunFrame();
-            observations.Add(FrameFingerprint.Capture(live, frame + 1));
-        }
-        var playback = new ScenarioPlayback(scenario, new DeviceInputs(replay, TestMachine.Controls("punirunes")));
-        for (frame = 0; frame < 4; frame++)
-        {
-            playback.BeforeFrame(frame);
-            replay.RunFrame();
-            Assert.Equal(observations[frame], FrameFingerprint.Capture(replay, frame + 1));
-        }
-    }
-
-    [Fact]
     public void JsonScenarioPlaysOnlyWithTheProfileItNames()
     {
         using var directory = new TemporaryDirectory();

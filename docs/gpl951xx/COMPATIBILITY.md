@@ -1,6 +1,6 @@
 # GPL951xx game compatibility and controls
 
-These games have built-in profiles. On desktop, select your game in **Controls** if it is not detected automatically. The browser and Android apps select profiles automatically. Check the notes below for controls and startup help.
+These games have built-in profiles. They are chosen automatically; if your game is not detected, choose its device by tapping the name under **GeneralPlus**. Check the notes below for controls and startup help.
 
 See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverified drafts.
 
@@ -13,7 +13,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Chiikawa to Issho | `chiikawa` | ✅ | ✅ | ✅ |
 | Pixel Stars Dreamhouse | `pixel-stars-dreamhouse` | ✅ | ✅ | ✅ |
 | Kiratto Pri☆Chan Design Palette | `design-palette` | ✅ | ✅ | ✅ |
-| Punirunes | `punirunes` | ✅: finger pad | ✅: Touch + directions¹ | ✅: Touch + directions¹ |
+| Punirunes | `punirunes` | ✅¹ | ✅¹ | ✅¹ |
 | Pokémon to Issho! Monster Ball | `monster-ball` | ✅ | ✅ | ✅ |
 | Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` | ✅ | ✅ | ✅ |
 | Kenshi no Michi | `kenshi-no-michi` | ✅ | ❌ no sword controls | ❌ no sword controls |
@@ -32,23 +32,23 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Mocchifuwa Pet Mocchimaruzu (set 1) | `mocchifuwa-pet` | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing |
 | Fuwatcho Uncho (lavender) | `fuwatcho-uncho` | ✅ | ✅ | ✅ |
 | 218-in-1 handheld (pink) | `multi-game-218` | ✅ | ✅ | ✅ |
-| Tamagotchi Smart (two Japanese dumps; English translation 1.4) | `tamagotchi-smart` | ⚠️ linking missing | ⚠️ linking missing | ✅ |
+| Tamagotchi Smart (two Japanese dumps; English translation 1.4) | `tamagotchi-smart` | ✅ | ⚠️ linking missing | ✅ |
 | SCSA D-Ark | `scsa-d-ark` | ⚠️ card slash missing | ⚠️ card slash missing | ⚠️ card slash missing |
 
-¹ Browser/Android have a **Touch** button and directional controls for Punirunes. Hold Touch while using the direction pad/joystick; with a keyboard, hold **V** and use the arrows. They do not have the desktop's dedicated finger pad.
+¹ Hold the **Touch** button while using the direction pad or joystick; with a keyboard, hold **V** and use the arrows.
 
 ## Common controls
 
-All keys below are the defaults. You can also click the on-screen buttons. See [input configuration](../INPUT_PROFILES.md) to change keyboard bindings.
+All keys below are the defaults; the desktop app can use others (**Options → Keyboard…**). You can also click the on-screen buttons.
 
 | Key | Action |
 | --- | --- |
 | Space | Pause or resume the emulator |
-| Ctrl+S | Save (desktop) |
 | M | Mute or unmute |
-| F5 | Restart the device (cold boot, desktop) |
+| Ctrl+O, Ctrl+S | Open a ROM, save now (desktop) |
+| F11 | Fullscreen |
 
-The on-screen sword, stick selection and motion gesture controls currently require a desktop application. Simulated microphone input, the rotating handle and flush lever are also available in the browser and Android. Finger contact is available there through **Touch + directions**.
+The on-screen sword, stick selection and motion gesture controls are only in the desktop app. Simulated microphone input, the rotating handle and flush lever are also available in the browser and Android. Finger contact is available there through **Touch + directions**.
 
 ## SCSA D-Ark
 
@@ -86,7 +86,7 @@ The firmware sampler at `0x02ec4e` reads C4–C8 into bits 0–4 of RAM `0x147b`
 ## Punirunes
 
 - **Z:** Next. **X:** OK. **C:** Back. Hold **X** to wake it.
-- Use the **finger pad with the mouse**, or hold **V** for finger contact and use the **arrow keys** to move it.
+- Hold the **Touch** button or **V** for finger contact and use the **arrow keys** to move it.
 - In the **browser or Android app**, hold **Touch** and use the on-screen directions. A phone can hold Touch with one finger while moving the joystick with another.
 
 ## Pokémon Monster Ball / Gachitto Get Monster Ball
@@ -195,14 +195,14 @@ The portrait screen is shown upright (the panel is mounted on its side). Set a *
 | Eject card | Remove the card; downloaded content stays installed |
 | Link icon (Android) | Host on one phone and Join on the other over Bluetooth, then start the game's link (Connect → Tamagotchi Smart) on both |
 
-The screen has four touch regions: upper left, upper right, lower left and lower right. Only the center physical button works. Device linking works between two emulated devices (verified on one machine); the Android app links two phones over Bluetooth LE; the new desktop app links two computers over the network; the browser and the old desktop app cannot link. See [Bandai's manual](https://toy.bandai.co.jp/manuals/files/2567016.pdf?ver=tcfy06) and the [translated guide](https://gotchi-garden.blogspot.com/p/tamagotchi-smart-guide.html).
+The screen has four touch regions: upper left, upper right, lower left and lower right. Only the center physical button works. Device linking works between two emulated devices (verified on one machine); the Android app links two phones over Bluetooth LE; the desktop app links two computers over the network; the browser cannot link. See [Bandai's manual](https://toy.bandai.co.jp/manuals/files/2567016.pdf?ver=tcfy06) and the [translated guide](https://gotchi-garden.blogspot.com/p/tamagotchi-smart-guide.html).
 
 <details>
 <summary>Developer notes and references</summary>
 
 Support can vary by ROM revision; the profile list is not a complete-game certification. See [hardware model status](HARDWARE_STATUS.md) for implementation limits, [input configuration](../INPUT_PROFILES.md) for wiring and [development tools](../DEVELOPMENT_TOOLS.md) for reproducing scenarios. Basic Fun and additional handheld ROM fingerprints come from [MAME's GPL951xx driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp).
 
-Frontend columns describe the current input implementations, not completed playthroughs on every platform. Browser and Android use the shared touch interface and `DeviceInputs`: primary buttons, finger contact, direct GPIO directions, simulated microphone input, the rotating handle and flush lever reach the machine. Sword, selector and motion gesture controls remain available through the desktop frontend only.
+Frontend columns describe the current input implementations, not completed playthroughs on every platform. Browser and Android use the shared touch interface and `DeviceInputs`: primary buttons, finger contact, direct GPIO directions, simulated microphone input, the rotating handle and flush lever reach the machine. Sword, selector and motion gesture controls are only in the desktop app.
 
 Device names identify compatibility only. This independent project is not affiliated with their manufacturers or rights holders and does not distribute commercial ROMs, proprietary BIOS/firmware or game assets.
 
