@@ -18,6 +18,14 @@ try {
     $artifacts = Join-Path $repository 'artifacts'
     & dotnet build GeneralPlus.Emulator.slnx -c Release --warnaserror --artifacts-path $artifacts
     if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
+    # Solution builds skip the Android app, which needs its workload.
+    if ((& dotnet workload list) -match '^\s*(maui-android|maui|android)\s') {
+        & dotnet build src/GeneralPlus.Mobile/GeneralPlus.Mobile.csproj -c Release --warnaserror
+        if ($LASTEXITCODE -ne 0) { throw 'Android build failed.' }
+    }
+    else {
+        Write-Warning 'The Android app was not built: its workload is not installed (dotnet workload install maui-android).'
+    }
     & dotnet test --project tests/GeneralPlus.Core.Tests/GeneralPlus.Core.Tests.csproj --configuration Release --no-build --artifacts-path $artifacts --report-trx --results-directory (Join-Path $artifacts 'core-tests')
     if ($LASTEXITCODE -ne 0) { throw 'Core unit tests failed.' }
     & dotnet test --project tests/GeneralPlus.Compilation.Tests/GeneralPlus.Compilation.Tests.csproj --configuration Release --no-build --artifacts-path $artifacts --report-trx --results-directory (Join-Path $artifacts 'compilation-tests')

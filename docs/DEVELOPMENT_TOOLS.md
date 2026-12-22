@@ -418,9 +418,9 @@ sends nothing; turning Bluetooth off and on may not help, but rebooting does.
 
 ## Verification
 
-`scripts/verify.ps1` builds the solution, runs core, device and diagnostics/tool tests
-and synthetic regressions, plus desktop checks on Windows. The device tests cover
-profiles, board identities, inputs, links and the card library; the diagnostics tests
+`scripts/verify.ps1` builds the solution and, where its workload is installed, the Android app,
+then runs core, device and diagnostics/tool tests and synthetic regressions, plus
+desktop checks on Windows. The device tests cover profiles, board identities, inputs, links and the card library; the diagnostics tests
 use synthetic images; CLI tests verify success/failure exits, archives and traces.
 Windows recording tests exercise buttons, finger, microphone, motion, sword, rotary
 and selector input through the desktop and replay the resulting scenarios headlessly.
