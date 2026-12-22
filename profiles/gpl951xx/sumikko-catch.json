@@ -9,7 +9,21 @@
     "C": [{ "port": "A", "bit": 2, "activeLow": false }]
   },
   "labels": { "A": "Select", "B": "OK / Power", "C": "Cancel" },
-  "help": "Hold OK to start. Select Arm, Food or Hand with 1/2/3; 0 removes it. Down pushes the stick in; Up pulls it out.",
+  "help": {
+    "start": "Hold OK / Power to switch the device on.",
+    "controls": {
+      "A": "Move to the next choice",
+      "B": "Confirm; hold for power",
+      "C": "Cancel",
+      "directions": "Down pushes the tool in, up pulls it out."
+    },
+    "tips": [
+      "Choose a tool before moving it."
+    ],
+    "missing": [
+      "The tools are experimental."
+    ]
+  },
   "selector": {
     "name": "Tool",
     "pins": [

@@ -118,6 +118,35 @@ const panel = async name => {
     await sleep(500);
 };
 
+// The help dialog opens beside the device's name, which fullscreen keeps in its toolbar.
+const help = async name => {
+    const folded = !(await evaluate('document.querySelector(".help-trigger").checkVisibility()'));
+    if (folded) {
+        await click('[aria-controls=emulator-toolbar]');
+        await sleep(500);
+    }
+    await check(`${name}-toolbar`);
+    await click('.help-trigger');
+    await check(`${name}-help`);
+    const fits = await evaluate(`(() => {
+        const dialog = document.querySelector('#help-dialog');
+        const body = dialog.querySelector('.help-body');
+        const r = dialog.getBoundingClientRect();
+        const button = dialog.querySelector('.help-footer button').getBoundingClientRect();
+        return dialog.open && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5
+            && button.bottom <= r.bottom && body.clientHeight >= 100 && body.scrollWidth <= body.clientWidth;
+    })()`);
+    if (!fits) {
+        problems.push(`${name}: the help dialog did not open or does not fit`);
+    }
+    await click('.help-footer button');
+    await sleep(500);
+    if (folded) {
+        await click('[aria-controls=emulator-toolbar]');
+        await sleep(500);
+    }
+};
+
 const portrait = { width: +width, height: +height, deviceScaleFactor: 2, mobile: true,
     screenOrientation: { type: 'portraitPrimary', angle: 0 } };
 const landscape = { width: +height, height: +width, deviceScaleFactor: 2, mobile: true,
@@ -156,15 +185,19 @@ try {
 
     await check('portrait');
     await panel('portrait');
+    await help('portrait');
     await send('Emulation.setDeviceMetricsOverride', landscape);
     await check('landscape');
     await panel('landscape');
+    await help('landscape');
     if (await click('.fullscreen-action')) {
         await check('landscape-full');
         await panel('landscape-full');
+        await help('landscape-full');
         await send('Emulation.setDeviceMetricsOverride', portrait);
         await check('portrait-full');
         await panel('portrait-full');
+        await help('portrait-full');
     } else {
         problems.push('no fullscreen button to press');
     }

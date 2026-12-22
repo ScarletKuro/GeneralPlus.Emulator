@@ -1,0 +1,82 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+<dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
+    <form method="dialog">
+        <div class="help-heading">
+            <h2 id="help-title">How to play</h2>
+            <p>@Help?.Name</p>
+        </div>
+        <div class="help-body @(NeedsKeyboard ? "needs-keyboard" : "")" tabindex="0" autofocus role="region" aria-labelledby="help-title">
+            @if (Help is not null)
+            {
+                @if (Help.Start.Length != 0)
+                {
+                    <section class="help-start">
+                        <h3>Start</h3>
+                        <p>@Help.Start</p>
+                    </section>
+                }
+                <section>
+                    <h3>Controls</h3>
+                    <ul class="help-controls">
+                        @foreach (HelpControl control in Help.Controls)
+                        {
+                            <li>
+                                <div><strong>@control.Name</strong><span>@control.Action</span></div>
+                                <HelpKeys Keys="control.Keys" />
+                            </li>
+                        }
+                    </ul>
+                    @if (NeedsKeyboard)
+                    {
+                        <p class="help-touch-note">On a touch screen, some of these have no buttons yet and need a keyboard.</p>
+                    }
+                </section>
+                @if (Help.Tips.Count != 0)
+                {
+                    <section>
+                        <h3>Tips</h3>
+                        <ul class="help-list">
+                            @foreach (string tip in Help.Tips)
+                            {
+                                <li>@tip</li>
+                            }
+                        </ul>
+                    </section>
+                }
+                @if (Help.Missing.Count != 0)
+                {
+                    <section>
+                        <h3>Not available</h3>
+                        <ul class="help-list">
+                            @foreach (string item in Help.Missing)
+                            {
+                                <li>@item</li>
+                            }
+                        </ul>
+                    </section>
+                }
+                <section class="help-emulator-keys">
+                    <h3>Emulator</h3>
+                    <ul class="help-controls">
+                        <li><div><span>Pause or resume</span></div><HelpKeys Keys="@(["Space"])" /></li>
+                        <li><div><span>Sound on or off</span></div><HelpKeys Keys="@(["KeyM"])" /></li>
+                        <li><div><span>This help</span></div><HelpKeys Keys="@(["F1"])" /></li>
+                    </ul>
+                </section>
+            }
+        </div>
+        <div class="help-footer">
+            <button class="action primary" value="close">Got it</button>
+        </div>
+    </form>
+</dialog>
+
+@code {
+    /// <summary>The open device's help, or null without a game.</summary>
+    [Parameter]
+    public DeviceHelp? Help { get; set; }
+
+    /// <summary>Whether the device has controls that only a keyboard reaches here.</summary>
+    [Parameter]
+    public bool NeedsKeyboard { get; set; }
+}

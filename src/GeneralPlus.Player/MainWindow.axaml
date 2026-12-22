@@ -12,6 +12,34 @@
         Background="{StaticResource PageBrush}" Foreground="{StaticResource TextBrush}"
         Classes.fullscreen="{Binding Fullscreen}"
         DragDrop.AllowDrop="True">
+  <Window.Resources>
+    <DataTemplate x:Key="HelpLineTemplate" x:DataType="local:HelpLine">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,6">
+        <StackPanel VerticalAlignment="Center" Spacing="2">
+          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Classes="help-text" Text="{Binding Action}" IsVisible="{Binding Action, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+        <ItemsControl Grid.Column="1" ItemsSource="{Binding Keys}" VerticalAlignment="Center" MaxWidth="150">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel ItemSpacing="4" LineSpacing="4" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <Border Classes="key-cap">
+                <TextBlock Text="{Binding}" />
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="HelpTextTemplate" x:DataType="x:String">
+      <TextBlock Classes="help-text" Margin="0,3" Text="{Binding}" />
+    </DataTemplate>
+  </Window.Resources>
+
   <Panel>
     <Grid Name="Page" RowDefinitions="Auto,*,Auto,Auto">
 
@@ -89,13 +117,17 @@
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
               <TextBlock Text="GeneralPlus" FontSize="17" FontWeight="SemiBold" LetterSpacing="-0.6" />
               <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{StaticResource MutedBrush}" IsVisible="{Binding Idle}" />
-              <Button Name="Profile" Classes="line subtitle" Command="{Binding ShowProfiles}" IsVisible="{Binding Playing}"
-                      ToolTip.Tip="Choose device profile" AutomationProperties.Name="{Binding ProfileSummary}">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                  <TextBlock Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
-                  <local:AppIcon Grid.Column="1" Classes="small" Lines="{StaticResource IconDown}" />
-                </Grid>
-              </Button>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" HorizontalAlignment="Left" IsVisible="{Binding Playing}">
+                <Button Name="Profile" Classes="line subtitle" Command="{Binding ShowProfiles}"
+                        ToolTip.Tip="Choose device profile" AutomationProperties.Name="{Binding ProfileSummary}">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                    <TextBlock Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                    <local:AppIcon Grid.Column="1" Classes="small" Lines="{StaticResource IconDown}" />
+                  </Grid>
+                </Button>
+                <Button Name="Help" Grid.Column="1" Classes="help" Content="?" Click="OnHelp"
+                        ToolTip.Tip="How to play (F1)" AutomationProperties.Name="How to play" />
+              </Grid>
             </StackPanel>
           </Grid>
 
@@ -226,7 +258,12 @@
                     <StackPanel IsVisible="{Binding Playing}">
                       <Border Classes="divider" />
                       <TextBlock Classes="heading" Text="YOUR GAME" />
-                      <TextBlock Classes="hint" Margin="8,0,8,8" Text="{Binding Help}" />
+                      <Button Classes="line" Click="OnMenuHelp">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                          <local:AppIcon Lines="{StaticResource IconHelp}" />
+                          <TextBlock Text="How to play" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
                       <Button Classes="line" Padding="8,8" Click="OnMenuProfiles">
                         <Grid ColumnDefinitions="*,Auto">
                           <StackPanel Spacing="3">
@@ -328,6 +365,45 @@
             <Button Classes="action" Content="Restore defaults" Command="{Binding RestoreKeys}" IsEnabled="{Binding KeysChanged}" />
             <Button Name="CloseKeys" Grid.Column="2" Classes="action primary" Content="Done" Command="{Binding CloseDialog}" />
           </Grid>
+        </Grid>
+      </Border>
+
+      <Border Name="HelpDialog" Classes="dialog" IsVisible="{Binding HelpOpen}" MaxHeight="640">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <StackPanel Margin="24,20,24,16" Spacing="4">
+            <TextBlock Classes="title" Text="How to play" />
+            <TextBlock Classes="hint" Text="{Binding Subtitle}" />
+          </StackPanel>
+          <Border Grid.Row="1" BorderThickness="0,1" BorderBrush="{StaticResource EdgeBrush}">
+            <ScrollViewer Name="HelpBody" Focusable="True">
+              <StackPanel Margin="24,20" Spacing="20">
+                <Border Classes="help-start" IsVisible="{Binding HelpStart, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="heading" Text="START" Foreground="{StaticResource AccentBrush}" />
+                    <TextBlock Text="{Binding HelpStart}" />
+                  </StackPanel>
+                </Border>
+                <StackPanel>
+                  <TextBlock Classes="heading" Text="CONTROLS" />
+                  <ItemsControl Name="HelpControls" ItemsSource="{Binding HelpControls}" ItemTemplate="{StaticResource HelpLineTemplate}" />
+                </StackPanel>
+                <StackPanel IsVisible="{Binding HelpTips.Count}">
+                  <TextBlock Classes="heading" Text="TIPS" />
+                  <ItemsControl ItemsSource="{Binding HelpTips}" ItemTemplate="{StaticResource HelpTextTemplate}" />
+                </StackPanel>
+                <StackPanel IsVisible="{Binding HelpMissing.Count}">
+                  <TextBlock Classes="heading" Text="NOT AVAILABLE" />
+                  <ItemsControl ItemsSource="{Binding HelpMissing}" ItemTemplate="{StaticResource HelpTextTemplate}" />
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Classes="heading" Text="EMULATOR" />
+                  <ItemsControl ItemsSource="{Binding HelpEmulatorKeys}" ItemTemplate="{StaticResource HelpLineTemplate}" />
+                </StackPanel>
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+          <Button Name="CloseHelp" Grid.Row="2" Classes="action primary" Content="Got it" Command="{Binding CloseDialog}"
+                  HorizontalAlignment="Right" Margin="24,16,24,20" />
         </Grid>
       </Border>
 

@@ -209,6 +209,17 @@ function handlesKey(code) {
 }
 
 function onKey(event, down) {
+    if (event.code === 'F1') {
+        // Instead of the browser's own help; the same key closes the dialog.
+        event.preventDefault();
+        const help = document.getElementById('help-dialog');
+        if (down && !event.repeat && help.open) {
+            help.close();
+        } else if (down && !event.repeat && !document.querySelector('dialog[open]')) {
+            invoke('Help');
+        }
+        return;
+    }
     // Let modal buttons, Tab and Escape use their native keyboard behaviour.
     if (document.querySelector('dialog[open]')) {
         return;

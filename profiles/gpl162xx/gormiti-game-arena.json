@@ -1,7 +1,16 @@
 {
   "id": "gormiti-game-arena",
   "name": "Gormiti Game Arena",
-  "help": "Start leaves the title. In menus A selects and B goes back; in a fight A, B and C attack.",
+  "help": {
+    "start": "Press Start to leave the title.",
+    "controls": {
+      "A": "Attack; choose in menus",
+      "B": "Attack; back in menus",
+      "C": "Attack",
+      "D": "Leave the title; pause a fight",
+      "directions": "Move, jump and choose."
+    }
+  },
   "romSha1": ["169B35DC7BDD05B7B32176DDF901ACE27736CB86"],
   "cartridge": "rom",
   "buttons": {

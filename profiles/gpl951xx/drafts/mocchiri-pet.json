@@ -9,5 +9,9 @@
     "D": [{ "port": "B", "bit": 5, "activeLow": true }]
   },
   "labels": { "A": "Input 1", "B": "Input 2", "C": "Input 3", "D": "Input 4" },
-  "help": "Untested MAME button map. Physical button roles and the unknown ADC5 input need verification."
+  "help": {
+    "missing": [
+      "The button map is untested: what each input does is unknown."
+    ]
+  }
 }

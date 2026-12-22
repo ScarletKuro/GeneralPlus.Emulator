@@ -61,5 +61,12 @@
       }
     ]
   },
-  "help": "Start/Pause begins play. Move left/right and use Fire to shoot."
+  "help": {
+    "start": "Press Start/Pause when the title appears.",
+    "controls": {
+      "A": "Shoot",
+      "B": "Start or pause the game",
+      "directions": "Left and right move the ship."
+    }
+  }
 }

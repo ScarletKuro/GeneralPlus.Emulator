@@ -9,7 +9,17 @@
     "C": [{ "port": "A", "bit": 2, "activeLow": false }]
   },
   "labels": { "A": "Left", "B": "OK / Power", "C": "Right" },
-  "help": "Cold boot is slow: keep OK held until the strap prompt appears. Motion calibration support is experimental.",
+  "help": {
+    "start": "Starting is slow: keep OK / Power held until the picture about the strap appears.",
+    "controls": {
+      "A": "Move left",
+      "B": "Confirm; hold for power",
+      "C": "Move right"
+    },
+    "missing": [
+      "Motion is approximate: calibration and catching have not been confirmed."
+    ]
+  },
   "motion": {
     "clock": { "port": "F", "bit": 13, "activeLow": false },
     "data": { "port": "F", "bit": 14, "activeLow": false }

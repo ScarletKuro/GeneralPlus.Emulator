@@ -48,7 +48,7 @@ internal sealed class KeyLayout
     /// <summary>Whether a key may be chosen: not those the window itself needs.</summary>
     public static bool IsAllowed(PhysicalKey key)
     {
-        return key is not (PhysicalKey.None or PhysicalKey.Escape or PhysicalKey.F11 or PhysicalKey.Tab
+        return key is not (PhysicalKey.None or PhysicalKey.Escape or PhysicalKey.F1 or PhysicalKey.F11 or PhysicalKey.Tab
             or PhysicalKey.ControlLeft or PhysicalKey.ControlRight or PhysicalKey.AltLeft or PhysicalKey.AltRight
             or PhysicalKey.MetaLeft or PhysicalKey.MetaRight);
     }
@@ -90,7 +90,11 @@ internal sealed class KeyLayout
     /// <summary>What to call the key of a function, as printed on it.</summary>
     public string NameFor(string code)
     {
-        PhysicalKey key = _keys[code];
+        if (!_keys.TryGetValue(code, out PhysicalKey key))
+        {
+            // The digits are fixed.
+            return KeyboardMap.NameFor(code);
+        }
         string name = key.ToString();
         return key switch
         {

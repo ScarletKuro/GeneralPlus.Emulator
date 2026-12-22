@@ -333,7 +333,7 @@ phone-sized viewport in the four states the browser and Android reach: portrait 
 landscape, each with and without fullscreen (Android always uses the fullscreen layout).
 It starts the web app with `dotnet run` (no AOT; layout does not need speed), loads each ROM
 through the real file input in headless Chromium, presses the real fullscreen button, opens
-any accessory panel, saves a screenshot of every state and fails when a visible control
+any accessory panel and the help dialog, saves a screenshot of every state and fails when a visible control
 leaves the screen or a panel does not fit. Controls inside a scrolling list count as
 reachable when the list itself is on screen.
 

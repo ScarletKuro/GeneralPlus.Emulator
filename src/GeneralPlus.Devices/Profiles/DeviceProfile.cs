@@ -47,8 +47,6 @@ public sealed partial class DeviceProfile
     public Dictionary<string, string> Labels { get; init; } = new();
     /// <summary>Optional physical button markings, keyed by button ID; absent markings show the ID.</summary>
     public Dictionary<string, string> Symbols { get; init; } = new();
-    /// <summary>Short operating hint shown beside the controls, such as how to power the board on.</summary>
-    public string Help { get; init; } = "";
     /// <summary>
     /// Idle 16-bit input levels keyed by GPIO port letter A–F, supplying board
     /// straps and unused-input levels; ports not listed idle high.

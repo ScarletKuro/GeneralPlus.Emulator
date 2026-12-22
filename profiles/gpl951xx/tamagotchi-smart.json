@@ -6,7 +6,18 @@
   "labels": { "B": "Home / Back" },
   "touchScreen": { "channels": [10, 9, 11, 8] },
   "microphone": { "level": 30000 },
-  "help": "Touch and hold a screen region to select it. Drag across the screen to swipe. Home goes back; hold Home to wake the device. Hold the B key or Mic to simulate your voice. Hold R / Shake to move, or enable device motion.",
+  "help": {
+    "start": "If the screen is dark, hold Home / Back to wake the device.",
+    "controls": {
+      "B": "Go home or back; hold to wake",
+      "touch": "Hold a corner to choose it, or drag in any direction to swipe.",
+      "microphone": "Hold to use your voice.",
+      "shake": "Hold to keep moving."
+    },
+    "tips": [
+      "To download from a card, insert it and open Connect, then TamaSma Card in the game."
+    ]
+  },
   "link": { "timer": "B" },
   "cardSlot": {
     "name": "TamaSma Card",

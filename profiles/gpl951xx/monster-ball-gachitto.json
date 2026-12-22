@@ -9,6 +9,15 @@
     "D": [{ "port": "A", "bit": 3, "activeLow": false }]
   },
   "labels": { "A": "Left", "B": "OK", "C": "Right", "D": "Close" },
-  "help": "Hold OK to wake. Release Close to open the lid; tap the microphone control for a tap gesture.",
+  "help": {
+    "start": "Hold OK to wake the device.",
+    "controls": {
+      "A": "Move left",
+      "B": "Confirm; hold to wake",
+      "C": "Move right",
+      "D": "Hold to close the lid; release to open it",
+      "microphone": "Tap to knock on the ball, or hold for a longer sound."
+    }
+  },
   "microphone": { "level": 30000 }
 }

@@ -181,6 +181,46 @@
     <Setter Property="TextAlignment" Value="Center" />
   </Style>
 
+  <!-- Opens the help, beside the device's name. -->
+  <Style Selector="Button.help">
+    <Setter Property="Width" Value="20" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="#73A7C3FF" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.help:pointerover /template/ ContentPresenter, Button.help:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#29A7C3FF" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="Border#HelpDialog TextBlock">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="Border#HelpDialog TextBlock.heading">
+    <Setter Property="FontSize" Value="10.5" />
+    <Setter Property="Margin" Value="0,0,0,6" />
+  </Style>
+  <Style Selector="Border#HelpDialog TextBlock.help-text">
+    <Setter Property="LineHeight" Value="19" />
+    <Setter Property="Foreground" Value="{DynamicResource SoftTextBrush}" />
+  </Style>
+  <Style Selector="Border.help-start">
+    <Setter Property="Padding" Value="16,12" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Background" Value="#1AA7C3FF" />
+  </Style>
+
   <Style Selector="ListBox.profiles">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Padding" Value="8" />

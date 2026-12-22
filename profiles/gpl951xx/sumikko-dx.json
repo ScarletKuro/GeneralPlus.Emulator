@@ -9,5 +9,18 @@
     "D": [{ "port": "B", "bit": 2, "activeLow": true }]
   },
   "labels": { "A": "Left", "B": "OK / Power", "C": "Right", "D": "Cancel" },
-  "help": "Use Left/Right to select and OK to confirm. Hold OK / Power to turn off. Tilt, shake and upside-down controls are not supported."
+  "help": {
+    "controls": {
+      "A": "Move left",
+      "B": "Confirm; hold to switch off",
+      "C": "Move right",
+      "D": "Cancel"
+    },
+    "tips": [
+      "At the end of the setup, choose Yes before confirming: No returns to the settings."
+    ],
+    "missing": [
+      "Tilting, shaking and turning the device upside down, which also switch between land and water."
+    ]
+  }
 }

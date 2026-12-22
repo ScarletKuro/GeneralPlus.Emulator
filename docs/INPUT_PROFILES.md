@@ -35,7 +35,10 @@ Put each profile in a separate JSON file:
     "C": [{ "port": "F", "bit": 15, "activeLow": true }]
   },
   "labels": { "A": "Left", "B": "OK / Power", "C": "Right" },
-  "help": "Hold confirm to power on."
+  "help": {
+    "start": "Hold OK / Power to switch the device on.",
+    "controls": { "A": "Move left", "B": "Confirm; hold for power", "C": "Move right" }
+  }
 }
 ```
 
@@ -44,6 +47,8 @@ Each button has an array of signals, so a physical button can drive both a GPIO 
 Profiles support one to four primary buttons. Button IDs are case-sensitive alphanumeric strings. Buttons appear in ordinal ID order, which also defines their numeric replay slots. Keep existing IDs and ordering to preserve old replay scripts. Labels are optional and default to the button ID; a label may also name a wired joystick direction (`up`, `down`, `left`, `right`), such as Previous on a rocker. Optional `symbols`, keyed by button ID, provide physical markings such as `◀`, `✕` or `○` while labels retain readable action names. Profile IDs are case-insensitive, contain letters, digits or hyphens, and cannot be `auto`.
 
 Exactly one profile per installed family must set `isDefault` to true. IDs and ROM fingerprints must be unique. `romSha1` is optional and contains only 40-character hexadecimal hashes; profiles contain no ROM bytes. Unknown properties, duplicate JSON properties, invalid signals and conflicting pin assignments are rejected with configuration errors.
+
+`help` fills the **How to play** dialog of every frontend; each part is optional. `start` says how to get from opening the ROM to playing. `controls` says what a control does, by button ID or by the name of another control the board has: `directions`, `touch`, `microphone`, `shake`, `throw`, `insert`, `depth`, `identity`, `accessory`, `card` or `link`; naming one the board lacks is an error, and controls left out show their usual purpose. `tips` and `missing` are lists of sentences: further advice, and what the real device does but the emulator does not. The dialog adds the names and keys of the controls, so leave keys out of the texts.
 
 ## Board configuration
 

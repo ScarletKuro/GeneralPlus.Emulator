@@ -38,6 +38,21 @@ public static class KeyboardMap
         ["ArrowDown"] = FirstDirection + 3
     };
 
+    /// <summary>What is printed on a key, such as <c>Z</c> or <c>←</c> for <c>KeyZ</c> and <c>ArrowLeft</c>.</summary>
+    public static string NameFor(string code)
+    {
+        return code switch
+        {
+            "ArrowLeft" => "←",
+            "ArrowRight" => "→",
+            "ArrowUp" => "↑",
+            "ArrowDown" => "↓",
+            _ when code.StartsWith("Key", StringComparison.Ordinal) => code[3..],
+            _ when code.StartsWith("Digit", StringComparison.Ordinal) => code[5..],
+            _ => code
+        };
+    }
+
     /// <summary>The key shown for a button id, such as "Z" for A.</summary>
     public static string? KeyFor(string buttonId) => CodeFor(buttonId)?[3..];
 

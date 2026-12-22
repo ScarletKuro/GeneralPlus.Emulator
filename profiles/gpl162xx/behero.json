@@ -1,7 +1,22 @@
 {
   "id": "behero",
   "name": "BeHero",
-  "help": "A confirms, B goes back, C gives a hint, X opens the book. Swipe cards on its equipment page; wait a few seconds between them.",
+  "help": {
+    "controls": {
+      "A": "Confirm",
+      "B": "Back",
+      "C": "Hint",
+      "D": "Open the book",
+      "directions": "Move and choose.",
+      "card": "Swipe a card while the book's equipment page is open."
+    },
+    "tips": [
+      "Wait about four seconds between two cards: the game switches the reader off after each one."
+    ],
+    "missing": [
+      "Battles between two consoles, which use infrared."
+    ]
+  },
   "isDefault": true,
   "romSha1": ["F536289F968474032F910C4E42598F2CFFF2070D"],
   "portDefaults": { "A": 65280, "B": 256, "C": 1056, "D": 0 },

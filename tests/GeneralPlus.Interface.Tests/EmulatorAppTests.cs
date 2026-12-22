@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Devices;
 using GeneralPlus.Hosting;
 using AngleSharp.Dom;
 using Bunit;
@@ -305,6 +306,30 @@ public sealed class EmulatorAppTests : IDisposable
 
         app.WaitForAssertion(() => Assert.Contains("The device could not be restarted: Device unavailable", app.Markup));
         Assert.Equal([true, false], _host.Paused);
+    }
+
+    [Fact]
+    public void HelpExplainsTheOpenDeviceAndHoldsTheGame()
+    {
+        var dialog = _script.Setup<string>("showDialog", "help-dialog", ".help-trigger");
+        IRenderedComponent<EmulatorApp> app = Started();
+        Assert.Empty(app.FindAll(".help-trigger"));
+        Open(app, [1, 2, 3, 4]);
+        app.WaitForAssertion(() => Assert.Single(app.FindAll(".help-trigger")));
+        _host.Paused.Clear();
+
+        app.Find(".help-trigger").Click();
+
+        Assert.Equal([true], _host.Paused);
+        HandheldControls? device = _context.Services.GetRequiredService<EmulatorClient>().Controls;
+        Assert.NotNull(device);
+        string text = app.Find("#help-dialog").TextContent;
+        Assert.Contains(device.Name, text, StringComparison.Ordinal);
+        Assert.Contains(device.Definition.Help.Start, text, StringComparison.Ordinal);
+        Assert.All(device.Definition.Help.Controls.Values, action => Assert.Contains(action, text, StringComparison.Ordinal));
+
+        dialog.SetResult("close");
+        app.WaitForAssertion(() => Assert.Equal([true, false], _host.Paused));
     }
 
     [Fact]

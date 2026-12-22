@@ -76,5 +76,17 @@
       }
     ]
   },
-  "help": "Choose a language and a game with the direction pad; Start (or A) confirms. To leave a game: Start to pause, B to its title screen, then B again to the game menu. Power turns the handheld off and on."
+  "help": {
+    "start": "Choose a language and a game with the direction pad, then press Start.",
+    "controls": {
+      "A": "Game action; confirm in menus",
+      "B": "Game action; back in menus",
+      "C": "Confirm, start or pause a game",
+      "D": "Switch the handheld off and on",
+      "directions": "Move and choose."
+    },
+    "tips": [
+      "To leave a game: Start to pause, B for its title screen, then B again for the list of games."
+    ]
+  }
 }

@@ -88,8 +88,6 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     public string Build => $"Build {BuildInfo.ShortCommitSha}";
 
     /// <summary>What the open device's controls do.</summary>
-    public string? Help => Client.Controls?.Definition.Help;
-
     /// <summary>The keys the open device uses.</summary>
     public string KeyboardHints => Client.Controls is { } controls ? HintsFor(controls) : "Made for your favorite little handhelds";
 
@@ -135,7 +133,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     public bool RestartOpen => _restartOpen;
 
     /// <summary>Whether a dialog covers the game.</summary>
-    public bool DialogOpen => _restartOpen || _profilesOpen || _keysOpen;
+    public bool DialogOpen => _restartOpen || _profilesOpen || _keysOpen || _helpOpen;
 
     /// <summary>Start the emulator.</summary>
     public async Task StartAsync()
@@ -300,6 +298,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         _restartOpen = false;
         _profilesOpen = false;
         _keysOpen = false;
+        _helpOpen = false;
         _choosingKeyFor = null;
         Client.SetPaused(_pausedBefore);
     }

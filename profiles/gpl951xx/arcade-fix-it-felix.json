@@ -61,5 +61,12 @@
       }
     ]
   },
-  "help": "Use the joystick to move; up jumps to the next floor. Fix repairs the window in front of Felix; Start begins play."
+  "help": {
+    "start": "Press Start when the title appears.",
+    "controls": {
+      "A": "Repair the window in front of Felix",
+      "B": "Start the game",
+      "directions": "Move; up jumps to the next floor."
+    }
+  }
 }

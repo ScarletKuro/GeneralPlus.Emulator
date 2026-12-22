@@ -69,5 +69,13 @@
       }
     ]
   },
-  "help": "Use the joystick to move between choices. Select confirms, Back closes menus, and Menu opens the game menu."
+  "help": {
+    "start": "Press any button to skip the typing at the beginning.",
+    "controls": {
+      "A": "Close a menu or go back",
+      "B": "Confirm",
+      "C": "Open the game menu",
+      "directions": "Move between choices and letters."
+    }
+  }
 }

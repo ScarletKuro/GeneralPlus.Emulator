@@ -114,6 +114,23 @@ internal sealed partial class MainWindow : Window
     // The menu closes before its action, which may open a dialog in the window.
     private void OnMenuProfiles(object? sender, RoutedEventArgs e) => CloseMenuThen(Player.ShowProfiles);
 
+    private void OnMenuHelp(object? sender, RoutedEventArgs e) => CloseMenuThen(ToggleHelp);
+
+    private void OnHelp(object? sender, RoutedEventArgs e) => ToggleHelp();
+
+    private void ToggleHelp()
+    {
+        if (Player.HelpOpen)
+        {
+            Player.CloseDialog();
+            return;
+        }
+        Player.ShowHelp();
+        HelpBody.Offset = default;
+        // Page Up and Page Down scroll it.
+        HelpBody.Focus();
+    }
+
     private void OnMenuSave(object? sender, RoutedEventArgs e) => CloseMenuThen(Player.Save);
 
     private void OnMenuKeys(object? sender, RoutedEventArgs e) => CloseMenuThen(Player.ShowKeys);

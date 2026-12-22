@@ -221,6 +221,7 @@ public sealed partial class DeviceProfile
         {
             throw new InvalidDataException("Finger and sword controls reserve the fourth input slot for their accessory.");
         }
+        ValidateHelp();
         var pins = new HashSet<string>(StringComparer.Ordinal);
         IEnumerable<InputSignal> allSignals = Buttons.Values.SelectMany(signals => signals)
             .Concat(Directions.Values.SelectMany(signals => signals));

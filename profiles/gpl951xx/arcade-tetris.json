@@ -74,5 +74,13 @@
       }
     ]
   },
-  "help": "Start/Pause opens the menu and confirms New Game. Left/right move; Down soft drops, Up hard drops. Use the two rotation buttons to turn pieces."
+  "help": {
+    "start": "Press Start/Pause for the menu, choose New Game and press it again.",
+    "controls": {
+      "A": "Turn the piece counterclockwise",
+      "B": "Open the menu, confirm or pause",
+      "C": "Turn the piece clockwise",
+      "directions": "Left and right move the piece, down drops it faster, up drops it at once."
+    }
+  }
 }

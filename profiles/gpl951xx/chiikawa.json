@@ -12,5 +12,15 @@
     "C": [{ "type": "gpio", "port": "B", "bit": 3, "activeLow": true }]
   },
   "labels": { "A": "Select", "B": "OK", "C": "Back" },
-  "help": "Hold the center button to wake from standby."
+  "help": {
+    "start": "If the screen is black, hold OK for two to three seconds to wake the device.",
+    "controls": {
+      "A": "Move to the next choice",
+      "B": "Confirm; hold to wake",
+      "C": "Go back"
+    },
+    "tips": [
+      "The device falls asleep when it is left alone."
+    ]
+  }
 }

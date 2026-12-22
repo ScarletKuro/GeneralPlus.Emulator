@@ -37,7 +37,8 @@
                             aria-label="@($"Device profile: {Client.ProfileSummary}")" aria-haspopup="dialog" aria-controls="profile-dialog"
                             title="Choose device profile">
                         <span>@Client.ProfileName</span><AppIcon Name="down" />
-                    </button></p>
+                    </button><button class="help-trigger" @onclick="ShowHelpAsync" aria-label="How to play" aria-haspopup="dialog"
+                            aria-controls="help-dialog" title="How to play (F1)">?</button></p>
                 }
                 else
                 {
@@ -122,7 +123,9 @@
                     {
                         <div class="menu-divider"></div>
                         <p class="menu-heading">Your game</p>
-                        <p class="game-help">@Client.Controls.Definition.Help</p>
+                        <button class="menu-action" @onclick="ShowHelpAsync" aria-haspopup="dialog" aria-controls="help-dialog">
+                            <AppIcon Name="help" />How to play
+                        </button>
                         <button class="menu-action" @onclick="() => Client.Save()"><AppIcon Name="save" />Save now</button>
                         <button class="menu-action" @onclick="ExportSaveAsync"><AppIcon Name="download" />Export save</button>
                         <label class="menu-action file-action">
@@ -246,6 +249,7 @@
                    CurrentSelection="@Client.ProfileSelection" AutomaticName="@Client.AutomaticControls?.Name"
                    AutomaticMatched="Client.AutomaticProfileMatched" RestartsDevice="Client.RestartsDevice(_pendingProfile)"
                    Busy="_profileApplying" Error="@_profileError" Apply="ApplyProfileAsync" />
+    <HelpDialog Help="Help" NeedsKeyboard="HelpNeedsKeyboard" />
 </main>
 
 @code {
@@ -303,7 +307,7 @@
         }
         Client.Changed += OnClientChanged;
         _interface = new InterfaceScript(JS);
-        _callbacks = DotNetObjectReference.Create(new InterfaceCallbacks(Client));
+        _callbacks = DotNetObjectReference.Create(new InterfaceCallbacks(Client, ShowHelpAsync));
         if (!await _interface.StartAsync(_callbacks))
         {
             _message = "The page could not load its scripts. Reload to try again.";

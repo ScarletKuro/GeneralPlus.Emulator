@@ -61,5 +61,15 @@
       }
     ]
   },
-  "help": "Start begins play. Left/right steer; quickly tap Up twice for high gear and Down once for low gear. Use Fire to shoot."
+  "help": {
+    "start": "Press Start when the title appears.",
+    "controls": {
+      "B": "Start the game",
+      "C": "Shoot",
+      "directions": "Left and right steer."
+    },
+    "tips": [
+      "Tap up twice quickly for high gear, and down once for low gear."
+    ]
+  }
 }

@@ -9,6 +9,7 @@ namespace GeneralPlus.Interface;
 public sealed class InterfaceCallbacks
 {
     private readonly EmulatorClient _client;
+    private readonly Func<Task> _showHelp;
 
     /// <summary>Callbacks forwarding to <paramref name="client"/>.</summary>
     [DynamicDependency(nameof(Key))]
@@ -17,9 +18,11 @@ public sealed class InterfaceCallbacks
     [DynamicDependency(nameof(Rotary))]
     [DynamicDependency(nameof(ScreenMoved))]
     [DynamicDependency(nameof(FullscreenChanged))]
-    public InterfaceCallbacks(EmulatorClient client)
+    [DynamicDependency(nameof(Help))]
+    public InterfaceCallbacks(EmulatorClient client, Func<Task> showHelp)
     {
         _client = client;
+        _showHelp = showHelp;
     }
 
     /// <summary>A key change by <c>KeyboardEvent.code</c>.</summary>
@@ -62,5 +65,12 @@ public sealed class InterfaceCallbacks
     public void FullscreenChanged(bool active)
     {
         _client.OnFullscreenChanged(active);
+    }
+
+    /// <summary>The help key was pressed; completes when the dialog closes.</summary>
+    [JSInvokable]
+    public Task Help()
+    {
+        return _showHelp();
     }
 }

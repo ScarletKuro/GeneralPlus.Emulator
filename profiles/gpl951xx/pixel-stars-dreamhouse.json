@@ -10,7 +10,18 @@
   },
   "labels": { "A": "Left", "B": "Right", "C": "Back", "D": "Action" },
   "symbols": { "A": "◀", "B": "▶", "C": "✕", "D": "○" },
-  "help": "Use ◀ and ▶ to browse, ○ to select, and ✕ to return or zoom out. Tap Cover to open or close the sliding house front.",
+  "help": {
+    "controls": {
+      "A": "Move left",
+      "B": "Move right",
+      "C": "Go back or zoom out",
+      "D": "Choose",
+      "accessory": "Open or close the sliding front of the house."
+    },
+    "tips": [
+      "The device goes to sleep shortly after the cover is closed."
+    ]
+  },
   "selector": {
     "name": "Cover",
     "pins": [{ "port": "F", "bit": 13, "activeLow": true }],

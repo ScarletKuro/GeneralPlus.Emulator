@@ -16,5 +16,16 @@
     "down": [{ "port": "C", "bit": 5, "activeLow": true }]
   },
   "labels": { "A": "Home", "B": "Back", "C": "Confirm", "up": "Previous", "down": "Next" },
-  "help": "Wait one second after cold boot, then hold Home to power on. Back plays music and Confirm the character's voice on the home screen. The rocker's ends step through menus. Card slashing is not emulated."
+  "help": {
+    "start": "Wait a second after the device starts, then hold Home for a second to switch it on.",
+    "controls": {
+      "A": "Return home; hold for power",
+      "B": "Go back; music on the home screen",
+      "C": "Confirm; the partner's voice on the home screen",
+      "directions": "Step through the menus."
+    },
+    "missing": [
+      "Slashing cards."
+    ]
+  }
 }

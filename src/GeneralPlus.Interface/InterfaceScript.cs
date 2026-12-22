@@ -113,6 +113,22 @@ internal sealed class InterfaceScript(IJSRuntime js) : IAsyncDisposable
         return InvokeAsync("closeDialog", "profile-dialog");
     }
 
+    /// <summary>Show the help dialog and wait until it closes.</summary>
+    public async Task ShowHelpAsync()
+    {
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.InvokeAsync<string>("showDialog", "help-dialog", ".help-trigger");
+            }
+        }
+        catch (JSException)
+        {
+            // The game goes on without its help.
+        }
+    }
+
     /// <summary>The open game's key codes, which the page keeps from scrolling or activating buttons.</summary>
     public Task SetGameKeysAsync(string[] codes)
     {

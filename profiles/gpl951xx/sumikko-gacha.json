@@ -9,7 +9,18 @@
     "C": [{ "port": "C", "bit": 7, "activeLow": true }]
   },
   "labels": { "A": "Select", "B": "Confirm / Power", "C": "Cancel" },
-  "help": "Hold Confirm / Power to start. Drag around the handle to turn it; your movement sets the speed. Left / Right keys turn slowly.",
+  "help": {
+    "start": "Hold Confirm / Power to switch the device on.",
+    "controls": {
+      "A": "Move to the next choice",
+      "B": "Confirm; hold for power",
+      "C": "Cancel",
+      "directions": "Drag around it: the faster you go, the faster it turns. Keys turn it slowly."
+    },
+    "tips": [
+      "At the end of the setup, choose Yes before confirming: No returns to the settings."
+    ]
+  },
   "rotary": {
     "transitionsPerSecond": 12,
     "phases": [0, 2, 3, 1],

@@ -8,5 +8,13 @@
     "C": [{ "port": "B", "bit": 4, "activeLow": true }]
   },
   "labels": { "A": "Left cheek", "B": "Nose / OK", "C": "Right cheek / Next" },
-  "help": "Use the right cheek to change setup values and the nose to confirm. Ear controls are not supported."
+  "help": {
+    "controls": {
+      "B": "Confirm",
+      "C": "Change the value, or go to the next choice"
+    },
+    "missing": [
+      "The ears cannot be touched."
+    ]
+  }
 }

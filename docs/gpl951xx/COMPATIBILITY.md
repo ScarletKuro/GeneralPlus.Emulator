@@ -46,6 +46,7 @@ All keys below are the defaults; the desktop app can use others (**Options → K
 | Space | Pause or resume the emulator |
 | M | Mute or unmute |
 | Ctrl+O, Ctrl+S | Open a ROM, save now (desktop) |
+| F1 | How to play: the open device's controls and tips |
 | F11 | Fullscreen |
 
 The on-screen sword, stick selection and motion gesture controls are only in the desktop app. Simulated microphone input, the rotating handle and flush lever are also available in the browser and Android. Finger contact is available there through **Touch + directions**.

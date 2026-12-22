@@ -63,6 +63,40 @@ public sealed class OptionTests : WindowTest
         });
     }
 
+    [Fact]
+    public Task HelpShowsTheChosenKeysAndHoldsTheGame()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            MainWindow window = await OpenWindowAsync();
+            window.KeyPressQwerty(PhysicalKey.F1, RawInputModifiers.None);
+            Assert.False(window.Player.HelpOpen);
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            window.Player.ShowKeys();
+            window.Player.ChooseKeyFor("KeyZ");
+            window.KeyPressQwerty(PhysicalKey.F1, RawInputModifiers.None);
+            Assert.True(window.Player.ChoosingKey);
+            window.KeyPressQwerty(PhysicalKey.A, RawInputModifiers.None);
+            window.KeyPressQwerty(PhysicalKey.F1, RawInputModifiers.None);
+            Assert.False(window.Player.HelpOpen);
+            window.Player.CloseDialog();
+
+            window.KeyPressQwerty(PhysicalKey.F1, RawInputModifiers.None);
+            Assert.True(window.Player.HelpOpen);
+            Assert.True(window.Player.Paused);
+            Assert.Equal(window.Player.Client.Controls?.ButtonCount, window.Player.HelpControls.Count);
+            Assert.Equal(["A"], window.Player.HelpControls[0].Keys);
+            window.KeyPressQwerty(PhysicalKey.F1, RawInputModifiers.None);
+            Assert.False(window.Player.HelpOpen);
+            Assert.False(window.Player.Paused);
+            Click(window, "How to play");
+            Assert.True(window.Player.HelpOpen);
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Assert.False(window.Player.HelpOpen);
+            window.Close();
+        });
+    }
+
     private static void Click(MainWindow window, string function)
     {
         Dispatcher.UIThread.RunJobs();

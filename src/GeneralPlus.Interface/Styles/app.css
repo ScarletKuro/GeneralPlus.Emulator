@@ -98,7 +98,19 @@
     .profile-trigger > span { @apply truncate; }
     .profile-trigger .icon { @apply h-3.5 w-3.5; }
     .profile-trigger:hover { color: var(--accent); }
-    .game-name:has(.profile-trigger) { overflow: visible; }
+    .game-name:has(.profile-trigger) { @apply flex items-center gap-3; overflow: visible; }
+    .profile-trigger { min-width: 0; }
+
+    .help-trigger {
+        @apply relative grid h-5 w-5 shrink-0 cursor-pointer place-items-center rounded-full border font-semibold;
+        font-size: 0.7rem;
+        line-height: 1;
+        border-color: rgb(167 195 255 / 45%);
+        color: var(--accent);
+    }
+
+    .help-trigger::after { content: ""; position: absolute; inset: -14px -12px -14px -6px; }
+    .help-trigger:hover { background: rgb(167 195 255 / 16%); }
 
     .profile-setting {
         @apply flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2 text-left text-xs;
@@ -236,7 +248,7 @@
         color: var(--muted);
     }
 
-    .restart-dialog, .profile-dialog {
+    .restart-dialog, .profile-dialog, .help-dialog {
         @apply m-auto w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border p-6;
         max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
         border-color: rgb(255 255 255 / 12%);
@@ -245,11 +257,11 @@
         box-shadow: 0 20px 70px rgb(0 0 0 / 45%);
     }
 
-    .restart-dialog::backdrop, .profile-dialog::backdrop {
+    .restart-dialog::backdrop, .profile-dialog::backdrop, .help-dialog::backdrop {
         background: rgb(0 0 0 / 65%);
     }
 
-    .restart-dialog h2, .profile-dialog h2 {
+    .restart-dialog h2, .profile-dialog h2, .help-dialog h2 {
         @apply text-lg font-semibold;
     }
 
@@ -277,9 +289,39 @@
     .profile-dialog-footer .dialog-actions { @apply mt-4; }
     .profile-error { @apply mt-2 text-xs leading-relaxed; color: #ffb4bc; }
 
-    .game-help {
-        @apply mb-2 text-xs leading-relaxed;
-        color: #a9b5ca;
+    .help-dialog { @apply overflow-hidden p-0; }
+    .help-dialog form { @apply flex min-h-0 flex-col; max-height: inherit; }
+    .help-heading { @apply shrink-0 px-6 pt-5 pb-4; }
+    .help-heading p { @apply mt-1 text-xs; color: var(--muted); }
+    .help-body { @apply min-h-0 flex-auto space-y-5 overflow-y-auto border-y px-6 py-5 text-sm outline-none; border-color: var(--edge); overscroll-behavior: contain; }
+    .help-body h3 { @apply mb-2 font-semibold uppercase; font-size: 0.66rem; letter-spacing: 0.14em; color: var(--muted); }
+    .help-start { @apply rounded-xl px-4 py-3; background: rgb(167 195 255 / 10%); }
+    .help-start h3 { @apply mb-1; color: var(--accent); }
+    .help-start p { @apply leading-relaxed; }
+    .help-controls li { @apply flex items-center justify-between gap-4 border-b py-2.5; border-color: var(--edge); }
+    .help-controls li:first-child { @apply pt-0; }
+    .help-controls li:last-child { @apply border-b-0 pb-0; }
+    .help-controls strong { @apply block font-semibold; }
+    .help-controls span { @apply leading-relaxed; color: #a9b5ca; }
+    .help-controls .help-keys { @apply flex shrink-0 flex-wrap justify-end gap-1; max-width: 7.5rem; }
+    .help-keys kbd { @apply grid h-7 place-items-center rounded-lg border px-2 text-xs; min-width: 1.75rem; border-color: rgb(255 255 255 / 14%); background: rgb(255 255 255 / 5%); color: #e8edf7; }
+    .help-list { @apply list-disc space-y-1.5 pl-4 leading-relaxed; color: #a9b5ca; }
+    .help-touch-note { @apply mt-3 hidden text-xs leading-relaxed; color: var(--muted); }
+    .help-footer { @apply flex shrink-0 justify-end px-6 py-4; }
+
+    /* Without a keyboard, only controls that need one show their keys. */
+    @media (hover: none) and (pointer: coarse) {
+        .help-body:not(.needs-keyboard) .help-keys, .help-emulator-keys { display: none; }
+        .help-touch-note { display: block; }
+    }
+
+    /* A phone on its side: leave the height to the text. */
+    @media (max-height: 500px) {
+        .help-dialog { max-width: 36rem; }
+        .help-heading { @apply flex items-baseline gap-3 py-3; }
+        .help-heading p { @apply mt-0; }
+        .help-body { @apply space-y-4 py-3; }
+        .help-footer { @apply py-2; }
     }
 
     .menu-note .icon {

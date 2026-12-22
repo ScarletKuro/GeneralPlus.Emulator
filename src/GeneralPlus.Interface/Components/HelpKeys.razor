@@ -1,0 +1,16 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+@if (Keys.Count != 0)
+{
+    <span class="help-keys">
+        @foreach (string key in Keys)
+        {
+            <kbd>@KeyboardMap.NameFor(key)</kbd>
+        }
+    </span>
+}
+
+@code {
+    /// <summary>Codes of the keys to show.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> Keys { get; set; } = [];
+}

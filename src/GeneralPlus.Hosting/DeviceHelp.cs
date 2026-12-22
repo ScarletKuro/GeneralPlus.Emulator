@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
+
+namespace GeneralPlus.Hosting;
+
+/// <summary>The help dialog's contents: the profile's texts with the controls the device has.</summary>
+public sealed class DeviceHelp
+{
+    private readonly HandheldControls _device;
+    private readonly HelpProfile _texts;
+    private readonly List<HelpControl> _controls = [];
+
+    private DeviceHelp(HandheldControls device, bool canLink)
+    {
+        _device = device;
+        _texts = device.Definition.Help;
+        Missing = _texts.Missing;
+        AddDirections();
+        for (int button = 0; button < device.ButtonCount; button++)
+        {
+            string id = device.ButtonId(button);
+            string label = device.ButtonLabel(button);
+            string symbol = device.ButtonSymbol(button);
+            Add(id, symbol == id || symbol == label ? label : $"{symbol}  {label}", "", KeyboardMap.CodeFor(id));
+        }
+        AddAccessories();
+        if (device.Link is null)
+        {
+            return;
+        }
+        if (canLink)
+        {
+            Add("link", "Link", "Connects two players: one hosts and the other joins, then both start the game's own link.");
+        }
+        else
+        {
+            Missing = [.. Missing, "Linking two devices works in the desktop and Android apps, not in the browser."];
+        }
+    }
+
+    /// <summary>The device's name.</summary>
+    public string Name => _device.Name;
+
+    /// <summary>How to start; may be empty.</summary>
+    public string Start => _texts.Start;
+
+    /// <summary>The device's controls, in the order they are shown.</summary>
+    public IReadOnlyList<HelpControl> Controls => _controls;
+
+    /// <summary>Further advice.</summary>
+    public IReadOnlyList<string> Tips => _texts.Tips;
+
+    /// <summary>What the emulator, or this frontend, does not do.</summary>
+    public IReadOnlyList<string> Missing { get; }
+
+    /// <summary>Help for <paramref name="device"/> on a frontend that can link devices or cannot.</summary>
+    public static DeviceHelp For(HandheldControls device, bool canLink) => new(device, canLink);
+
+    private void AddDirections()
+    {
+        if (!_device.HasDirections)
+        {
+            return;
+        }
+        string[] keys = _device.HorizontalOnly ? ["ArrowLeft", "ArrowRight"]
+            : _device.VerticalOnly ? ["ArrowUp", "ArrowDown"]
+            : ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
+        (string name, string usual) = _device.Kind switch
+        {
+            ControlKind.Lever => ("Lever", "Drag it and hold; it springs back when released."),
+            ControlKind.Rotary => ("Handle", "Drag around it to turn."),
+            ControlKind.Motion => ("Tilt", "Tilts the device."),
+            ControlKind.Finger => ("Directions", "Move the finger while touching."),
+            ControlKind.Selector => ($"Move {_device.Selector?.Name.ToLowerInvariant()}", "Pushes it in and pulls it out."),
+            _ when _device.VerticalOnly || _device.HorizontalOnly => ("Rocker", ""),
+            _ => ("Direction pad", "Move and choose."),
+        };
+        Add("directions", name, usual, keys);
+    }
+
+    private void AddAccessories()
+    {
+        if (_device.TouchScreen is not null)
+        {
+            Add("touch", "Screen", "Touch it, or drag across it.");
+        }
+        if (_device.Finger is not null)
+        {
+            Add("touch", "Touch", "Hold to touch the sensor.", "KeyV");
+        }
+        if (_device.Sword is { } sword)
+        {
+            Add("insert", "Insert", "Hold to insert the sword; release to withdraw it.", "KeyV");
+            Add("depth", "Depth", "Moves the sword in and out.", "ArrowUp", "ArrowDown");
+            Add("identity", "Sword", string.Join(", ", sword.Identities.Select((identity, index) => $"{index + 1} {identity.Name}")),
+                Digits(1, sword.Identities.Length));
+        }
+        if (_device.Selector is { } selector)
+        {
+            bool keyed = selector.Encoder is not null;
+            string choices = string.Join(", ", selector.Choices.Select((choice, index) => $"{index} {choice.Name}"));
+            Add("accessory", selector.Name, keyed ? choices : "Choose it with its own button.",
+                keyed ? Digits(0, selector.Choices.Length) : []);
+        }
+        if (_device.Microphone is not null)
+        {
+            Add("microphone", "Microphone", "Tap or hold for a sound.", "KeyB");
+        }
+        if (_device.MotionContact is not null)
+        {
+            Add("shake", "Shake", "Hold to keep shaking.", "KeyR");
+        }
+        if (_device.Motion is not null)
+        {
+            Add("shake", "Shake", "Shakes the device.", "KeyB");
+            Add("throw", "Throw", "Swings the device as in a throw.", "KeyN");
+        }
+        if (_device.CardSlot is { } slot)
+        {
+            Add("card", slot.Name, "Insert or eject a card with the card button at the top.");
+        }
+        if (_device.BarcodeReader is { } reader)
+        {
+            Add("card", reader.Name, "Choose a card and swipe it.");
+        }
+    }
+
+    private void Add(string id, string name, string usual, params string?[] keys)
+    {
+        _controls.Add(new HelpControl(id, name, [.. keys.OfType<string>()], _texts.Controls.GetValueOrDefault(id, usual)));
+    }
+
+    private static string[] Digits(int first, int count)
+    {
+        return [.. Enumerable.Range(first, Math.Min(count, 10 - first)).Select(digit => $"Digit{digit}")];
+    }
+}

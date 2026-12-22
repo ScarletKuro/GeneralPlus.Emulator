@@ -8,7 +8,17 @@
     "C": [{ "type": "gpio", "port": "A", "bit": 2, "activeLow": true }]
   },
   "labels": { "A": "Left", "B": "OK / Power", "C": "Right" },
-  "help": "Hold confirm to power on. Withdraw the sword before changing its identity.",
+  "help": {
+    "start": "Hold OK / Power to switch the device on.",
+    "controls": {
+      "A": "Move left",
+      "B": "Confirm; hold for power",
+      "C": "Move right"
+    },
+    "tips": [
+      "Withdraw the sword before choosing another one."
+    ]
+  },
   "sword": {
     "identityPins": [
       { "type": "gpio", "port": "A", "bit": 3, "activeLow": true },

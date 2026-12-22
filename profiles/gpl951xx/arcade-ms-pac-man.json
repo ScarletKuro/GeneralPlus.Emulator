@@ -53,5 +53,11 @@
       }
     ]
   },
-  "help": "Start/Pause begins play. Use the joystick to move through the maze."
+  "help": {
+    "start": "Press Start/Pause when the title appears.",
+    "controls": {
+      "B": "Start or pause the game",
+      "directions": "Move through the maze."
+    }
+  }
 }

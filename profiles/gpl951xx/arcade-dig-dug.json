@@ -61,5 +61,15 @@
       }
     ]
   },
-  "help": "Press Start/Pause after the title appears, then use the joystick to dig. Pump inflates enemies."
+  "help": {
+    "start": "Press Start/Pause when the title appears.",
+    "controls": {
+      "A": "Inflate enemies",
+      "B": "Start or pause the game",
+      "directions": "Move and dig."
+    },
+    "tips": [
+      "Turns happen where the grid lines cross, so press a little before the corner."
+    ]
+  }
 }

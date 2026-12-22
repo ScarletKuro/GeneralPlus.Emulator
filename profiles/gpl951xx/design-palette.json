@@ -11,7 +11,18 @@
   },
   "labels": { "A": "OK", "B": "Back", "C": "Left", "D": "Right" },
   "symbols": { "A": "○", "B": "✕", "C": "◀", "D": "▶" },
-  "help": "Use ◀ and ▶ to move, ○ to choose and ✕ to go back. Set a Kiratto Jewel, then open Jewel Get from the menu to collect its design parts.",
+  "help": {
+    "controls": {
+      "A": "Choose",
+      "B": "Go back",
+      "C": "Move left",
+      "D": "Move right",
+      "accessory": "Set or remove a jewel."
+    },
+    "tips": [
+      "To collect a jewel's design parts, set it and then open Jewel Get (ジュエルでゲット) in the menu."
+    ]
+  },
   "selector": {
     "name": "Kiratto Jewel",
     "pins": [

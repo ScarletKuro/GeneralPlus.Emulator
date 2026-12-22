@@ -13,6 +13,13 @@ internal sealed partial class MainWindow
 
     private void OnGameKeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F1 && (Player.HelpOpen || !Player.DialogOpen))
+        {
+            ReleaseKeys();
+            ToggleHelp();
+            e.Handled = true;
+            return;
+        }
         if (Player.DialogOpen)
         {
             ReleaseKeys();

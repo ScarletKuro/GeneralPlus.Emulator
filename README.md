@@ -64,10 +64,11 @@ Choose a device profile by tapping the profile name beneath **GeneralPlus**, or 
 | Space | Pause/resume |
 | Ctrl+O | Open a ROM (desktop) |
 | Ctrl+S | Save now (desktop) |
+| F1 | How to play: the open device's controls and tips |
 | F11 | Fullscreen |
 | M | Mute/unmute |
 
-Additional controls depend on the selected device. See [device compatibility and controls](docs/gpl951xx/COMPATIBILITY.md) for profile-specific instructions.
+Additional controls depend on the selected device: press **?** beside its name, or F1, to see them. See [device compatibility and controls](docs/gpl951xx/COMPATIBILITY.md) for profile-specific instructions.
 
 The desktop app can use other keys: **Options → Keyboard…**. Device wiring is defined in `profiles/<chip family>/*.json`, so profiles can be added without changing C# code; see [device profiles](docs/INPUT_PROFILES.md).
 
