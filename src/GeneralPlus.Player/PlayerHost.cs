@@ -8,14 +8,18 @@ using GeneralPlus.Hosting;
 namespace GeneralPlus.Player;
 
 /// <summary>Runs the emulator for the desktop window.</summary>
-internal sealed partial class PlayerHost(IVideoOutput video, string dataDirectory, Func<IAudioOutput?> openAudio)
-    : LocalEmulatorHost(video, dataDirectory)
+internal sealed partial class PlayerHost(IVideoOutput video, PlayerArguments arguments, Func<IAudioOutput?> openAudio)
+    : LocalEmulatorHost(video, arguments.DataDirectory)
 {
     /// <summary>Asks where an exported save goes and writes it there; called on the interface thread.</summary>
     public Func<string, byte[], Task>? Exporter { get; set; }
 
     /// <inheritdoc/>
-    protected override DeviceProfileCatalog LoadProfiles() => EmbeddedProfiles.Load(typeof(PlayerHost).Assembly);
+    protected override DeviceProfileCatalog LoadProfiles()
+    {
+        return arguments.ProfileDirectory is { } directory
+            ? DeviceProfileCatalog.LoadDirectory(directory) : EmbeddedProfiles.Load(typeof(PlayerHost).Assembly);
+    }
 
     /// <inheritdoc/>
     protected override BlockCompiler? CreateCompiler()

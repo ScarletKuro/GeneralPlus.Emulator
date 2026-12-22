@@ -132,15 +132,15 @@ public sealed class DeviceProfileCatalog
     }
 
     /// <summary>
-    /// Whether a cartridge file can start from the reference BIOS, as only SPI
+    /// Whether a cartridge can start from the reference BIOS, as only SPI
     /// images do. The header decides, then the selected profile, then the
     /// fingerprint; an unknown image without a header is taken for SPI.
     /// </summary>
-    public bool AcceptsBootRom(string gamePath, string selection)
+    public bool AcceptsBootRom(ReadOnlySpan<byte> game, string selection)
     {
-        CartridgeFormat format = CartridgeFile.DetectFormat(gamePath)
+        CartridgeFormat format = CartridgeFile.DetectFormat(game)
             ?? Profiles.FirstOrDefault(profile => profile.Id.Equals(selection, StringComparison.OrdinalIgnoreCase))?.Cartridge
-            ?? Identify(File.ReadAllBytes(gamePath), out _, hasBootRom: true).Cartridge;
+            ?? Identify(game, out _, hasBootRom: true).Cartridge;
         return format == CartridgeFormat.Spi;
     }
 

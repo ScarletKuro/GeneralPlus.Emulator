@@ -106,7 +106,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
             Directory.CreateDirectory(_saveDirectory);
             _catalog = LoadProfiles();
         }
-        catch (Exception exception) when (exception is IOException or InvalidDataException)
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             throw new EmulatorHostException($"Device profiles could not be loaded: {exception.Message}", exception);
         }
@@ -122,13 +122,23 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
         return Task.FromResult(new HostStart(_catalog, _compiler is not null, TakeLaunch()));
     }
 
+    /// <summary>
+    /// The reference BIOS that games opened from now on start from, where they can;
+    /// null starts them independently.
+    /// </summary>
+    public byte[]? BootRom { get; set; }
+
+    /// <inheritdoc/>
+    public bool HasBootRom => BootRom is not null;
+
     /// <inheritdoc/>
     public Task<string> OpenGameAsync(byte[] rom, string profile)
     {
+        byte[]? bootRom = BootRom;
         return RunAsync(() =>
         {
             SaveSession();
-            Attach(OpenSession(rom, null, profile));
+            Attach(OpenSession(rom, null, bootRom, profile));
             _profile = profile;
             return WithCard(_session.StartStatus(), ReconnectCard());
         });
@@ -168,7 +178,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
         return RunAsync(() =>
         {
             LocalSession session = _session ?? throw new EmulatorHostException("No game is open.");
-            HandheldControls controls = Catalog().Resolve(session.Rom, profile);
+            HandheldControls controls = Catalog().Resolve(session.Rom, profile, session.BootRom is not null);
             bool restart = controls.Id != session.Controls.Id;
             if (restart)
             {
@@ -349,11 +359,11 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     private BlockCompiler? ActiveCompiler => _compiledCode ? _compiler : null;
 
     /// <summary>Opens a game, reporting a file that is not one (or a save that does not fit) to the interface.</summary>
-    private LocalSession OpenSession(byte[] rom, byte[]? importedSave, string? profile = null)
+    private LocalSession OpenSession(byte[] rom, byte[]? importedSave, byte[]? bootRom, string? profile = null)
     {
         try
         {
-            return LocalSession.Open(_saveDirectory, rom, Catalog(), profile ?? _profile, importedSave);
+            return LocalSession.Open(_saveDirectory, rom, Catalog(), profile ?? _profile, importedSave, bootRom);
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException
             or UnauthorizedAccessException or NotSupportedException)

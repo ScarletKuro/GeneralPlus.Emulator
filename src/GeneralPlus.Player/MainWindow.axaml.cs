@@ -19,20 +19,20 @@ internal sealed partial class MainWindow : Window
     /// A window keeping its files in <paramref name="dataDirectory"/>. It starts on opening,
     /// with <paramref name="romToOpen"/> when given.
     /// </summary>
-    public MainWindow(string dataDirectory, Func<IAudioOutput?> openAudio, string? romToOpen = null)
+    public MainWindow(PlayerArguments arguments, Func<IAudioOutput?> openAudio)
     {
         InitializeComponent();
-        _romToOpen = romToOpen;
+        _romToOpen = arguments.Rom;
         string? problem = null;
         try
         {
-            _data = PlayerData.Open(dataDirectory);
+            _data = PlayerData.Open(arguments.DataDirectory);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            problem = $"GeneralPlus is already open, or {dataDirectory} cannot be written. {exception.Message}";
+            problem = $"GeneralPlus is already open, or {arguments.DataDirectory} cannot be written. {exception.Message}";
         }
-        _host = new PlayerHost(Screen, dataDirectory, openAudio) { Exporter = ExportAsync };
+        _host = new PlayerHost(Screen, arguments, openAudio) { Exporter = ExportAsync };
         Player = new PlayerViewModel(_host, _data);
         DataContext = Player;
         Player.PropertyChanged += (_, _) => ShowDevice();
@@ -92,7 +92,7 @@ internal sealed partial class MainWindow : Window
 
     private void ShowDevice()
     {
-        Buttons.Update(Player.Client);
+        Buttons.Update(Player.Client, Player.Keys);
         Screen.AcceptsTouch = Player.Client.Controls?.TouchScreen is not null;
     }
 
@@ -115,6 +115,12 @@ internal sealed partial class MainWindow : Window
     private void OnMenuProfiles(object? sender, RoutedEventArgs e) => CloseMenuThen(Player.ShowProfiles);
 
     private void OnMenuSave(object? sender, RoutedEventArgs e) => CloseMenuThen(Player.Save);
+
+    private void OnMenuKeys(object? sender, RoutedEventArgs e) => CloseMenuThen(Player.ShowKeys);
+
+    private void OnMenuBootRom(object? sender, RoutedEventArgs e) => CloseMenuThen(() => _ = ChooseBootRomAsync());
+
+    private void OnMenuNoBootRom(object? sender, RoutedEventArgs e) => CloseMenuThen(() => _ = Player.RemoveBootRomAsync());
 
     private void OnMenuRestart(object? sender, RoutedEventArgs e) => CloseMenuThen(Player.ShowRestart);
 

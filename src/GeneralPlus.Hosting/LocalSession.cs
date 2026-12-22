@@ -41,13 +41,17 @@ public sealed class LocalSession
     /// <summary>How long the last save held up emulation.</summary>
     public double LastSaveMilliseconds { get; private set; }
 
-    private LocalSession(string savePath, DeviceSession opened, byte[] rom)
+    /// <summary>The reference BIOS the game started from, or null.</summary>
+    public byte[]? BootRom { get; }
+
+    private LocalSession(string savePath, DeviceSession opened, byte[] rom, byte[]? bootRom)
     {
         _savePath = savePath;
         Session = opened;
         Controls = opened.Controls;
         Resumed = opened.Resumed;
         Rom = rom;
+        BootRom = bootRom;
         Inputs = new DeviceInputs(Machine, Controls);
         if (Resumed && Session.OfflineSeconds(HostSeconds()) is { } away and > 0)
         {
@@ -56,18 +60,32 @@ public sealed class LocalSession
         }
     }
 
-    /// <summary>Opens a game, continuing its stored save or <paramref name="importedSave"/>, which then replaces it.</summary>
-    public static LocalSession Open(string saveDirectory, byte[] rom, DeviceProfileCatalog catalog, string profile, byte[]? importedSave = null)
+    /// <summary>
+    /// Opens a game, continuing its stored save or <paramref name="importedSave"/>, which then
+    /// replaces it. It starts through <paramref name="bootRom"/> if it can, and then has a save of
+    /// its own: a running session continues only with the BIOS it was started from.
+    /// </summary>
+    public static LocalSession Open(string saveDirectory, byte[] rom, DeviceProfileCatalog catalog, string profile,
+        byte[]? importedSave = null, byte[]? bootRom = null)
     {
-        HandheldControls controls = catalog.Resolve(rom, profile);
-        string path = Path.Combine(saveDirectory, Convert.ToHexString(SHA256.HashData(rom)) + ".sav");
+        if (bootRom is not null && !catalog.AcceptsBootRom(rom, profile))
+        {
+            bootRom = null;
+        }
+        HandheldControls controls = catalog.Resolve(rom, profile, bootRom is not null);
+        string name = Convert.ToHexString(SHA256.HashData(rom));
+        if (bootRom is not null)
+        {
+            name += $".bios-{Convert.ToHexString(SHA256.HashData(bootRom))[..12]}";
+        }
+        string path = Path.Combine(saveDirectory, name + ".sav");
         byte[]? save = importedSave ?? (File.Exists(path) ? File.ReadAllBytes(path) : null);
-        DeviceSession opened = DeviceSession.Open(rom, controls, save);
+        DeviceSession opened = DeviceSession.Open(rom, controls, save, bootRom: bootRom);
         if (importedSave is not null)
         {
             Store(path, importedSave);
         }
-        return new LocalSession(path, opened, rom);
+        return new LocalSession(path, opened, rom, bootRom);
     }
 
     /// <summary>Restart with new wiring, retaining the current flash and RTC.</summary>
@@ -113,7 +131,7 @@ public sealed class LocalSession
         {
             return Controls.Cartridge == CartridgeFormat.Nand
                 ? "Starting from NAND. The screen stays dark during EEPROM initialization."
-                : "Started.";
+                : BootRom is null ? "Started." : "Started from the BIOS.";
         }
         return AdvancedSeconds > 0
             ? $"Resumed; the clock advanced {TimeSpan.FromSeconds(AdvancedSeconds):g} for time away."

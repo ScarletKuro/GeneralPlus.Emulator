@@ -167,6 +167,20 @@
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
 
+  <!-- A key's name in the keyboard dialog. -->
+  <Style Selector="Border.key-cap">
+    <Setter Property="MinWidth" Value="36" />
+    <Setter Property="Padding" Value="10,5" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource EdgeBrush}" />
+    <Setter Property="Background" Value="#0AFFFFFF" />
+  </Style>
+  <Style Selector="Border.key-cap TextBlock">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="TextAlignment" Value="Center" />
+  </Style>
+
   <Style Selector="ListBox.profiles">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Padding" Value="8" />

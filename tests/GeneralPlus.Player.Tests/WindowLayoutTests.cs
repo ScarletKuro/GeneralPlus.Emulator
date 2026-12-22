@@ -42,6 +42,10 @@ public sealed class WindowLayoutTests : WindowTest
             window.Player.ShowRestart();
             await CheckAsync(window, "restart");
             window.Player.CloseDialog();
+            window.Player.ShowKeys();
+            window.Player.ChooseKeyFor("KeyX");
+            await CheckAsync(window, "keys");
+            window.Player.CloseDialog();
             window.Player.TogglePaused();
             await CheckAsync(window, "paused");
             window.Player.TogglePaused();

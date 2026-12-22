@@ -100,7 +100,7 @@ public sealed class MainWindowTests : WindowTest
         return OnInterfaceThread(async () =>
         {
             MainWindow first = await OpenWindowAsync();
-            var second = new MainWindow(DataDirectory, () => null);
+            var second = new MainWindow(new PlayerArguments(DataDirectory), () => null);
             second.Show();
             Assert.False(second.Player.Ready);
             Assert.StartsWith("GeneralPlus is already open", second.Player.StatusText, StringComparison.Ordinal);

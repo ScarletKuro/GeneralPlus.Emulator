@@ -102,8 +102,8 @@ public sealed class Gpl162xxSessionTests
         using var directory = new PersistenceTestDirectory();
         string path = Path.Combine(directory.Path, "board.bin");
         File.WriteAllBytes(path, image);
-        Assert.True(catalog.AcceptsBootRom(path, "auto"));
-        Assert.False(catalog.AcceptsBootRom(path, "rom"));
+        Assert.True(catalog.AcceptsBootRom(image, "auto"));
+        Assert.False(catalog.AcceptsBootRom(image, "rom"));
         Assert.Throws<InvalidDataException>(() => DeviceSession.OpenFile(catalog, "rom", path, path, null));
         Assert.Equal("rom", DeviceSession.OpenFile(catalog, "auto", path, null, null).Controls.Id);
 

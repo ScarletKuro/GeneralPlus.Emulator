@@ -1,25 +1,32 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 namespace GeneralPlus.Player;
 
-/// <summary>The command line: "[--data DIR] [ROM]".</summary>
-internal sealed record PlayerArguments(string DataDirectory, string? Rom)
+/// <summary>The command line: "[--data DIR] [--profiles DIR] [ROM]".</summary>
+/// <param name="DataDirectory">Where settings and saves are.</param>
+/// <param name="Rom">A game to open at the start.</param>
+/// <param name="ProfileDirectory">Device profiles to use instead of the built-in ones.</param>
+internal sealed record PlayerArguments(string DataDirectory, string? Rom = null, string? ProfileDirectory = null)
 {
-    /// <summary>Read the command line; a folder given with --data is used instead of the user's own.</summary>
+    /// <summary>Read the command line; without --data, the user's own folder is used.</summary>
     public static PlayerArguments Parse(IReadOnlyList<string> arguments)
     {
-        string directory = PlayerData.DefaultDirectory;
-        string? rom = null;
+        var result = new PlayerArguments(PlayerData.DefaultDirectory);
         for (int index = 0; index < arguments.Count; index++)
         {
-            if (arguments[index] == "--data" && index + 1 < arguments.Count)
+            bool hasValue = index + 1 < arguments.Count;
+            if (arguments[index] == "--data" && hasValue)
             {
-                directory = Path.GetFullPath(arguments[++index]);
+                result = result with { DataDirectory = Path.GetFullPath(arguments[++index]) };
             }
-            else
+            else if (arguments[index] == "--profiles" && hasValue)
             {
-                rom ??= arguments[index];
+                result = result with { ProfileDirectory = Path.GetFullPath(arguments[++index]) };
+            }
+            else if (result.Rom is null)
+            {
+                result = result with { Rom = arguments[index] };
             }
         }
-        return new PlayerArguments(directory, rom);
+        return result;
     }
 }

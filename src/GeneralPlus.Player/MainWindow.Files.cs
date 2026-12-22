@@ -10,6 +10,7 @@ internal sealed partial class MainWindow
 {
     private static readonly FilePickerFileType RomFiles = new("ROM images") { Patterns = ["*.bin", "*.rom"] };
     private static readonly FilePickerFileType SaveFiles = new("GeneralPlus saves") { Patterns = ["*.sav"] };
+    private static readonly FilePickerFileType BootRomFiles = new("BIOS images") { Patterns = ["*.bin", "*.rom"] };
     private static readonly FilePickerFileType CardFiles = new("Card images") { Patterns = ["*.bin"] };
 
     private async void OnOpenRom(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => await OpenRomAsync();
@@ -61,6 +62,16 @@ internal sealed partial class MainWindow
                 // Shows the inserted card, or why it was refused.
                 Card.Flyout?.ShowAt(Card);
             }
+        }
+    }
+
+    private async Task ChooseBootRomAsync()
+    {
+        using IStorageFile? file = await PickAsync("Choose BIOS", BootRomFiles);
+        // Remembered by its path, to be read again at the next start.
+        if (file?.TryGetLocalPath() is { } path)
+        {
+            await Player.ChooseBootRomAsync(path);
         }
     }
 

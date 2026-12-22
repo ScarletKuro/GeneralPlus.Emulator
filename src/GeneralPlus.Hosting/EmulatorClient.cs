@@ -180,9 +180,10 @@ public sealed class EmulatorClient : IEmulatorEvents
     /// <summary>Opens a game; its controls come from <paramref name="catalog"/>, as the host resolves them.</summary>
     public async Task OpenAsync(byte[] rom, DeviceProfileCatalog catalog, string profile = "auto")
     {
-        HandheldControls automatic = catalog.Identify(rom, out bool matched);
+        bool hasBootRom = _host.HasBootRom && catalog.AcceptsBootRom(rom, profile);
+        HandheldControls automatic = catalog.Identify(rom, out bool matched, hasBootRom);
         HandheldControls controls = profile.Equals("auto", StringComparison.OrdinalIgnoreCase)
-            ? automatic : catalog.Resolve(rom, profile);
+            ? automatic : catalog.Resolve(rom, profile, hasBootRom);
         // Sensors stay off until the player turns them on: carrying or holding the
         // device would otherwise count as movement, and they cost battery.
         DeviceMotion = await _host.SetDeviceMotionEnabledAsync(false);

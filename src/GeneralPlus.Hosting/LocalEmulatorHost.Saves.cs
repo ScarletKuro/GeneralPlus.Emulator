@@ -11,14 +11,14 @@ public abstract partial class LocalEmulatorHost
     {
         return RunAsync(() =>
         {
-            byte[] rom = _session?.Rom ?? throw new EmulatorHostException("Open the game the save belongs to first.");
+            LocalSession session = _session ?? throw new EmulatorHostException("Open the game the save belongs to first.");
             // The session is not saved first, as the import replaces it; the
             // card is, since it belongs to the library rather than the session.
             if (!SaveCard())
             {
                 throw new EmulatorHostException("The inserted card could not be saved, so the save was not imported.");
             }
-            Attach(OpenSession(rom, container));
+            Attach(OpenSession(session.Rom, container, session.BootRom));
             return WithCard($"Imported the save. {_session.StartStatus()}", ReconnectCard());
         });
     }

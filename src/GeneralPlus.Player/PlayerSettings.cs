@@ -13,6 +13,12 @@ internal sealed record PlayerSettings
     /// <summary>Whether games run as compiled code where the build supports it.</summary>
     public bool CompiledCode { get; init; } = true;
 
+    /// <summary>The keys that differ from the default; see <see cref="KeyLayout.Changes"/>.</summary>
+    public Dictionary<string, string> Keys { get; init; } = [];
+
+    /// <summary>The file of the reference BIOS games start from, or null.</summary>
+    public string? BootRom { get; init; }
+
     /// <summary>Device profiles chosen by hand, by the ROM's SHA-256.</summary>
     public Dictionary<string, string> Profiles { get; init; } = [];
 }

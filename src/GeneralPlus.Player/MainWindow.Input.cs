@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using GeneralPlus.Hosting;
 
 namespace GeneralPlus.Player;
 
-// The keyboard. Keys are known by where they are, so that the layout does not matter.
+// The keyboard.
 internal sealed partial class MainWindow
 {
     private readonly HashSet<string> _heldKeys = [];
@@ -15,6 +16,12 @@ internal sealed partial class MainWindow
         if (Player.DialogOpen)
         {
             ReleaseKeys();
+            if (Player.ChoosingKey)
+            {
+                Player.TakeKey(e.PhysicalKey);
+                e.Handled = true;
+                return;
+            }
             if (e.Key == Key.Escape)
             {
                 Player.CloseDialog();
@@ -33,6 +40,11 @@ internal sealed partial class MainWindow
             if (e.Key == Key.O && Player.Ready)
             {
                 _ = OpenRomAsync();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.S && Player.Playing)
+            {
+                Player.Save();
                 e.Handled = true;
             }
             return;
@@ -71,18 +83,19 @@ internal sealed partial class MainWindow
     /// <summary>The key's name in the shared map, which uses the browser's names; null for a key it cannot hold.</summary>
     private string? GameKey(PhysicalKey key)
     {
-        string? code = key switch
-        {
-            >= PhysicalKey.A and <= PhysicalKey.Z => $"Key{key}",
-            >= PhysicalKey.Digit0 and <= PhysicalKey.Digit9 => key.ToString(),
-            PhysicalKey.ArrowLeft or PhysicalKey.ArrowRight or PhysicalKey.ArrowUp or PhysicalKey.ArrowDown
-                or PhysicalKey.Space => key.ToString(),
-            _ => null
-        };
+        string? code = Player.Keys.CodeFor(key);
         if (code is null or "Space" or "KeyM")
         {
             return code;
         }
         return Player.Client.Controls is { } controls && KeyboardMap.IsGameKey(code, controls) ? code : null;
+    }
+
+    private void OnChooseKey(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: KeyChoice choice })
+        {
+            Player.ChooseKeyFor(choice.Code);
+        }
     }
 }

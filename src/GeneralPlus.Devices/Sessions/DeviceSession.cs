@@ -85,15 +85,18 @@ public sealed class DeviceSession
         };
     }
 
-    /// <summary>Open a previously identified in-memory cartridge in independent boot mode.</summary>
+    /// <summary>
+    /// Open a previously identified in-memory cartridge, through <paramref name="bootRom"/>
+    /// when there is one and in independent boot mode otherwise.
+    /// </summary>
     public static DeviceSession Open(byte[] game, HandheldControls controls, byte[]? save,
-        CheckpointPolicy policy = CheckpointPolicy.ResumeIfCompatible)
+        CheckpointPolicy policy = CheckpointPolicy.ResumeIfCompatible, byte[]? bootRom = null)
     {
-        RequireBootable(game, controls, hasBootRom: false);
+        RequireBootable(game, controls, bootRom is not null);
         return controls.Family switch
         {
             ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(new Gpl162xxSession(game, controls.Cartridge, controls.Definition.Eeprom is not null, save), controls)),
-            _ => new DeviceSession(controls, policy, SpiSession.LoadIndependent(game, save))
+            _ => new DeviceSession(controls, policy, bootRom is null ? SpiSession.LoadIndependent(game, save) : SpiSession.Load(bootRom, game, save))
         };
     }
 

@@ -4,8 +4,7 @@ using GeneralPlus.Devices;
 namespace GeneralPlus.Hosting;
 
 /// <summary>
-/// Default keys by <c>KeyboardEvent.code</c>, matching the desktop's
-/// bindings.json: Z, X, C and V for buttons A to D (V is the finger contact
+/// Default keys by <c>KeyboardEvent.code</c>: Z, X, C and V for buttons A to D (V is the finger contact
 /// on boards with one), arrows for directions and B for the microphone.
 /// </summary>
 public static class KeyboardMap
@@ -40,13 +39,16 @@ public static class KeyboardMap
     };
 
     /// <summary>The key shown for a button id, such as "Z" for A.</summary>
-    public static string? KeyFor(string buttonId)
+    public static string? KeyFor(string buttonId) => CodeFor(buttonId)?[3..];
+
+    /// <summary>The key code of a button id, such as "KeyZ" for A.</summary>
+    public static string? CodeFor(string buttonId)
     {
         foreach ((string code, string id) in Buttons)
         {
             if (id == buttonId)
             {
-                return code[3..];
+                return code;
             }
         }
         return null;

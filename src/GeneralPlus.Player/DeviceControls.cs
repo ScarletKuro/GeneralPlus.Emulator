@@ -19,17 +19,19 @@ internal sealed class DeviceControls : Panel
     private readonly Dictionary<string, Action<bool>> _keys = [];
     private EmulatorClient? _client;
     private HandheldControls? _shown;
+    private KeyLayout _layout = KeyLayout.Default;
     private GameButton? _toggle;
     private AccessorySlot? _slot;
     private ListBox? _sticks;
     private SwordControl? _sword;
 
     /// <summary>Show the controls of the device <paramref name="client"/> has open.</summary>
-    public void Update(EmulatorClient client)
+    public void Update(EmulatorClient client, KeyLayout keys)
     {
         _client = client;
-        if (!ReferenceEquals(_shown, client.Controls))
+        if (!ReferenceEquals(_shown, client.Controls) || !ReferenceEquals(_layout, keys))
         {
+            _layout = keys;
             _shown = client.Controls;
             Build();
         }
@@ -127,7 +129,7 @@ internal sealed class DeviceControls : Panel
             HorizontalAlignment = HorizontalAlignment.Center
         };
         AutomationProperties.SetName(lever, "Lever");
-        ToolTip.SetTip(lever, "Drag left or right and hold (← →)");
+        ToolTip.SetTip(lever, $"Drag left or right and hold ({_layout.NamesFor("ArrowLeft", "ArrowRight")})");
         _keys["ArrowLeft"] = down => lever.ShowKey(0, down);
         _keys["ArrowRight"] = down => lever.ShowKey(1, down);
         var labels = new Grid
@@ -214,14 +216,14 @@ internal sealed class DeviceControls : Panel
 
     private GameButton Direction(HandheldControls controls, int direction, string style)
     {
-        (string code, string arrow) = direction switch
+        string code = direction switch
         {
-            0 => ("ArrowLeft", "←"),
-            1 => ("ArrowRight", "→"),
-            2 => ("ArrowUp", "↑"),
-            _ => ("ArrowDown", "↓")
+            0 => "ArrowLeft",
+            1 => "ArrowRight",
+            2 => "ArrowUp",
+            _ => "ArrowDown"
         };
-        return Button(KeyboardMap.FirstDirection + direction, code, controls.DirectionLabel(direction), arrow, style);
+        return Button(KeyboardMap.FirstDirection + direction, code, controls.DirectionLabel(direction), style);
     }
 
     private StackPanel ActionButtons(HandheldControls controls)
@@ -231,31 +233,31 @@ internal sealed class DeviceControls : Panel
         {
             string id = controls.ButtonId(input);
             string label = controls.ButtonLabel(input);
-            string? key = KeyboardMap.KeyFor(id);
-            buttons.Add(Action(input, key, label, Symbol(controls.ButtonSymbol(input)), label == id ? null : label));
+            string? code = KeyboardMap.CodeFor(id);
+            buttons.Add(Action(input, code, label, Symbol(controls.ButtonSymbol(input)), label == id ? null : label));
         }
         if (controls.MotionContact is not null)
         {
-            buttons.Add(Action(KeyboardMap.MotionHold, "R", "Hold to shake", Symbol("↔"), "Shake"));
+            buttons.Add(Action(KeyboardMap.MotionHold, "KeyR", "Hold to shake", Symbol("↔"), "Shake"));
         }
         if (controls.Microphone is not null)
         {
             // An icon, not a letter: the device's own buttons already use letters such as B.
-            buttons.Add(Action(KeyboardMap.Microphone, "B", "Microphone: hold to make a sound",
+            buttons.Add(Action(KeyboardMap.Microphone, "KeyB", "Microphone: hold to make a sound",
                 Icon("IconMicrophone", 18), "Mic"));
         }
         if (controls.Finger is not null)
         {
-            buttons.Add(Action(KeyboardMap.FingerContact, "V", "Touch sensor", Symbol("V"), "Touch"));
+            buttons.Add(Action(KeyboardMap.FingerContact, "KeyV", "Touch sensor", Symbol(_layout.NameFor("KeyV")), "Touch"));
         }
         if (controls.Sword is not null)
         {
-            buttons.Add(Action(KeyboardMap.SwordHold, "V", "Hold to push the sword all the way in", Icon("IconDown", 18), "Insert"));
+            buttons.Add(Action(KeyboardMap.SwordHold, "KeyV", "Hold to push the sword all the way in", Icon("IconDown", 18), "Insert"));
         }
         if (controls.Motion is not null)
         {
-            buttons.Add(Gesture(InputActions.MotionShake, "B", Symbol("↔"), "Shake"));
-            buttons.Add(Gesture(InputActions.MotionThrow, "N", Icon("IconUp", 18), "Throw"));
+            buttons.Add(Gesture(InputActions.MotionShake, "KeyB", Symbol("↔"), "Shake"));
+            buttons.Add(Gesture(InputActions.MotionThrow, "KeyN", Icon("IconUp", 18), "Throw"));
         }
         if (controls.Selector is { Encoder: null, Choices.Length: 2 } selector)
         {
@@ -318,7 +320,7 @@ internal sealed class DeviceControls : Panel
     }
 
     // A gesture runs its course once started, so only the press counts.
-    private StackPanel Gesture(string action, string key, Control symbol, string caption)
+    private StackPanel Gesture(string action, string code, Control symbol, string caption)
     {
         var button = new GameButton(down =>
         {
@@ -328,27 +330,27 @@ internal sealed class DeviceControls : Panel
             }
         })
         {
-            KeyCode = $"Key{key}",
+            KeyCode = code,
             Child = Face(symbol, caption)
         };
         button.Classes.Add("action");
-        Describe(button, caption, key);
-        _keys[$"Key{key}"] = button.ShowKey;
-        return WithKey(button, key);
+        Describe(button, caption, code);
+        _keys[code] = button.ShowKey;
+        return WithKey(button, code);
     }
 
-    private StackPanel Action(int input, string? key, string name, Control symbol, string? caption)
+    private StackPanel Action(int input, string? code, string name, Control symbol, string? caption)
     {
-        GameButton button = Button(input, key is null ? null : $"Key{key}", name, key, "action");
+        GameButton button = Button(input, code, name, "action");
         button.Child = Face(symbol, caption);
-        return WithKey(button, key);
+        return WithKey(button, code);
     }
 
-    private GameButton Button(int input, string? code, string name, string? key, string style)
+    private GameButton Button(int input, string? code, string name, string style)
     {
         var button = new GameButton(down => _client?.SetInput(input, down)) { KeyCode = code };
         button.Classes.Add(style);
-        Describe(button, name, key);
+        Describe(button, name, code);
         if (code is not null)
         {
             _keys[code] = button.ShowKey;
@@ -356,18 +358,18 @@ internal sealed class DeviceControls : Panel
         return button;
     }
 
-    private static void Describe(GameButton button, string name, string? key)
+    private void Describe(GameButton button, string name, string? code)
     {
         AutomationProperties.SetName(button, name);
-        ToolTip.SetTip(button, key is null ? name : $"{name} ({key})");
+        ToolTip.SetTip(button, code is null ? name : $"{name} ({_layout.NameFor(code)})");
     }
 
-    private static StackPanel WithKey(GameButton button, string? key)
+    private StackPanel WithKey(GameButton button, string? code)
     {
         return new StackPanel
         {
             Spacing = 4,
-            Children = { button, new TextBlock { Classes = { "key" }, Text = key ?? string.Empty } }
+            Children = { button, new TextBlock { Classes = { "key" }, Text = code is null ? string.Empty : _layout.NameFor(code) } }
         };
     }
 

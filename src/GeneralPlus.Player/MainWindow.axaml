@@ -195,13 +195,34 @@
                     <TextBlock Classes="heading" Text="DISPLAY" />
                     <CheckBox Classes="toggle" Content="Show device buttons" IsChecked="{Binding ShowControls}" />
                     <CheckBox Classes="toggle" Content="Show performance" IsChecked="{Binding ShowPerformance}" />
+                    <Button Classes="line" Click="OnMenuKeys">
+                      <StackPanel Orientation="Horizontal" Spacing="12">
+                        <local:AppIcon Lines="{StaticResource IconKeyboard}" />
+                        <TextBlock Text="Keyboard…" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
+                    <Border Classes="divider" />
+                    <TextBlock Classes="heading" Text="EMULATION" />
                     <StackPanel IsVisible="{Binding CompiledCodeAvailable}">
-                      <Border Classes="divider" />
-                      <TextBlock Classes="heading" Text="EMULATION" />
                       <CheckBox Classes="toggle" Content="Compile game code" IsChecked="{Binding CompiledCode}" />
                       <TextBlock Classes="hint" Margin="8,4,8,0"
                                  Text="Runs games faster. Turn it off if a game behaves differently than expected." />
                     </StackPanel>
+                    <Button Classes="line" Padding="8,8" Click="OnMenuBootRom">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="3">
+                          <TextBlock Text="BIOS" FontWeight="SemiBold" />
+                          <TextBlock Text="{Binding BootRomName}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+                        </StackPanel>
+                        <local:AppIcon Grid.Column="1" Classes="small" Lines="{StaticResource IconRight}" />
+                      </Grid>
+                    </Button>
+                    <Button Classes="line" Click="OnMenuNoBootRom" IsVisible="{Binding HasBootRom}">
+                      <StackPanel Orientation="Horizontal" Spacing="12">
+                        <local:AppIcon Lines="{StaticResource IconClose}" />
+                        <TextBlock Text="Start without the BIOS" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
                     <StackPanel IsVisible="{Binding Playing}">
                       <Border Classes="divider" />
                       <TextBlock Classes="heading" Text="YOUR GAME" />
@@ -277,6 +298,37 @@
             <Button Classes="action primary" Content="Restart device" Command="{Binding RestartAsync}" />
           </StackPanel>
         </StackPanel>
+      </Border>
+
+      <Border Name="KeyDialog" Classes="dialog" IsVisible="{Binding KeysOpen}" MaxHeight="640">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <StackPanel Margin="24,20,24,16" Spacing="8">
+            <TextBlock Classes="title" Text="Keyboard" />
+            <TextBlock Classes="hint" Text="Choose a line, then press its new key. A key that is already in use swaps places." />
+          </StackPanel>
+          <Border Grid.Row="1" BorderThickness="0,1" BorderBrush="{StaticResource EdgeBrush}">
+            <ScrollViewer>
+              <ItemsControl Name="KeyList" ItemsSource="{Binding KeyChoices}" Margin="16,8">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="local:KeyChoice">
+                    <Button Classes="line" Click="OnChooseKey" AutomationProperties.Name="{Binding Name}">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                        <Border Grid.Column="1" Classes="key-cap">
+                          <TextBlock Text="{Binding Key}" />
+                        </Border>
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Border>
+          <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="24,16,24,20">
+            <Button Classes="action" Content="Restore defaults" Command="{Binding RestoreKeys}" IsEnabled="{Binding KeysChanged}" />
+            <Button Name="CloseKeys" Grid.Column="2" Classes="action primary" Content="Done" Command="{Binding CloseDialog}" />
+          </Grid>
+        </Grid>
       </Border>
 
       <Border Name="ProfileDialog" Classes="dialog" IsVisible="{Binding ProfilesOpen}" MaxHeight="640">

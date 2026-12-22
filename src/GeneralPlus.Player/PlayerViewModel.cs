@@ -17,12 +17,13 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     /// <summary>The largest save that is read.</summary>
     public const long MaximumSaveSize = 32 * 1024 * 1024;
 
-    private readonly IEmulatorHost _host;
+    private readonly PlayerHost _host;
     private readonly PlayerData? _data;
     private PlayerSettings _settings;
     private DeviceProfileCatalog? _catalog;
     private string? _message;
     private string? _romHash;
+    private (string Name, byte[] Contents)? _openRom;
     private bool _compiledCodeAvailable;
     private bool _toolbarVisible;
     private bool _restartOpen;
@@ -31,11 +32,12 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <summary>A view model for <paramref name="host"/>; without <paramref name="data"/> nothing is remembered.</summary>
-    public PlayerViewModel(IEmulatorHost host, PlayerData? data)
+    public PlayerViewModel(PlayerHost host, PlayerData? data)
     {
         _host = host;
         _data = data;
         _settings = data?.LoadSettings() ?? new PlayerSettings();
+        Keys = KeyLayout.From(_settings.Keys);
         Client = new EmulatorClient(host);
         Client.Changed += Refresh;
     }
@@ -133,7 +135,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     public bool RestartOpen => _restartOpen;
 
     /// <summary>Whether a dialog covers the game.</summary>
-    public bool DialogOpen => _restartOpen || _profilesOpen;
+    public bool DialogOpen => _restartOpen || _profilesOpen || _keysOpen;
 
     /// <summary>Start the emulator.</summary>
     public async Task StartAsync()
@@ -144,6 +146,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
             _catalog = start.Profiles;
             _compiledCodeAvailable = start.CompiledCodeAvailable;
             _message = "Ready when you are. Open a ROM to begin.";
+            LoadBootRom();
         }
         catch (EmulatorHostException exception)
         {
@@ -177,6 +180,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
             }
             await Client.OpenAsync(rom, _catalog, selection);
             _romHash = hash;
+            _openRom = (name, rom);
             _message = null;
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException
@@ -295,6 +299,8 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         }
         _restartOpen = false;
         _profilesOpen = false;
+        _keysOpen = false;
+        _choosingKeyFor = null;
         Client.SetPaused(_pausedBefore);
     }
 
@@ -324,12 +330,14 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     // Everything shown derives from the client, which reports changes as a whole.
     private void Refresh() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
 
-    private static string HintsFor(HandheldControls controls)
+    private string HintsFor(HandheldControls controls)
     {
         var hints = new List<string>();
         if (controls.HasDirections)
         {
-            string keys = controls.HorizontalOnly ? "←→" : controls.VerticalOnly ? "↑↓" : "↑↓←→";
+            string keys = controls.HorizontalOnly ? Keys.NamesFor("ArrowLeft", "ArrowRight")
+                : controls.VerticalOnly ? Keys.NamesFor("ArrowUp", "ArrowDown")
+                : Keys.NamesFor("ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight");
             hints.Add(controls.Kind switch
             {
                 ControlKind.Lever => $"{keys} Lever",
@@ -339,33 +347,33 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
                 _ => $"{keys} Move"
             });
         }
-        IEnumerable<string?> buttons = Enumerable.Range(0, controls.ButtonCount)
-            .Select(input => KeyboardMap.KeyFor(controls.ButtonId(input))).Where(key => key is not null);
-        hints.Add(string.Join(" ", controls.Finger is null ? buttons : buttons.Append("V")) + " Buttons");
+        IEnumerable<string> buttons = Enumerable.Range(0, controls.ButtonCount)
+            .Select(input => KeyboardMap.CodeFor(controls.ButtonId(input))).OfType<string>();
+        hints.Add(string.Join(" ", (controls.Finger is null ? buttons : buttons.Append("KeyV")).Select(Keys.NameFor)) + " Buttons");
         if (controls.Microphone is not null)
         {
-            hints.Add("B Microphone");
+            hints.Add($"{Keys.NameFor("KeyB")} Microphone");
         }
         if (controls.MotionContact is not null)
         {
-            hints.Add("R Shake");
+            hints.Add($"{Keys.NameFor("KeyR")} Shake");
         }
         if (controls.Motion is not null)
         {
-            hints.Add("B Shake");
-            hints.Add("N Throw");
+            hints.Add($"{Keys.NameFor("KeyB")} Shake");
+            hints.Add($"{Keys.NameFor("KeyN")} Throw");
         }
         if (controls.Sword is { } sword)
         {
-            hints.Add("V Insert");
-            hints.Add("↑↓ Move sword");
+            hints.Add($"{Keys.NameFor("KeyV")} Insert");
+            hints.Add($"{Keys.NamesFor("ArrowUp", "ArrowDown")} Move sword");
             hints.Add($"1–{sword.Identities.Length} Sword");
         }
         if (controls.Selector is { Encoder: not null } sticks)
         {
             hints.Add($"0–{sticks.Choices.Length - 1} {sticks.Name}");
         }
-        hints.Add("Space Pause");
+        hints.Add($"{Keys.NameFor("Space")} Pause");
         hints.Add("F11 Fullscreen");
         return string.Join("  ·  ", hints);
     }

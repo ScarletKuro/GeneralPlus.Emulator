@@ -30,6 +30,9 @@ public interface IEmulatorHost
     /// </summary>
     bool FiltersFilesByExtension => true;
 
+    /// <summary>Whether games that can start from a reference BIOS will: the player gave the host one.</summary>
+    bool HasBootRom => false;
+
     /// <summary>Starts the emulator, reporting to <paramref name="events"/>.</summary>
     /// <param name="events">Where the host reports status, faults and statistics.</param>
     /// <param name="compiledCode">Whether to run game code compiled where the host can.</param>
