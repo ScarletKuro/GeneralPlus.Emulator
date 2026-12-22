@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Globalization;
 using GeneralPlus.Core.Storage;
-using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Diagnostics;
 using GeneralPlus.Diagnostics.Disassembly;
 
@@ -36,21 +35,20 @@ internal static class NandBoot
         var eeprom = session.Eeprom;
         chip.Buttons[0] = 0xff00;
         chip.Buttons[2] = 0x0420;
-        chip.PortD = new EepromProfile { Clock = 3, Data = 4 }.Connect(eeprom);
+        chip.ConnectEeprom(eeprom, clock: 3, data: 4);
 
         var cpu = chip.Cpu;
         int steps = 0;
-        long cycles = 0;
         void Report()
         {
             uint pc = cpu.ProgramCounter;
-            Console.WriteLine($"steps={steps} cycles={cycles} pc={pc:x6} sp={cpu.State.Registers[0]:x4} "
+            Console.WriteLine($"steps={steps} cycles={chip.Cycles} pc={pc:x6} sp={cpu.State.Registers[0]:x4} "
                 + $"frames={chip.VerticalBlanks} dma={chip.DmaTransfers} nand={chip.NandReads} eeprom={eeprom.Reads}/{eeprom.Writes} io={chip.LastRegisterRead:x4}");
         }
         Report();
         while (steps < limit && cpu.ProgramCounter != until)
         {
-            cycles += chip.Step();
+            chip.StepInstruction();
             steps++;
             if (steps % 1000000 == 0)
             {

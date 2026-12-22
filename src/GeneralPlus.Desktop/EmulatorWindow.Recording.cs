@@ -73,10 +73,6 @@ internal sealed partial class EmulatorWindow
             {
                 throw new InvalidOperationException("Open a game before recording.");
             }
-            if (!session.SupportsCheckpoints)
-            {
-                throw new InvalidOperationException("Recording requires a machine with checkpoint support.");
-            }
             if (_playback is not null)
             {
                 throw new InvalidOperationException("Finish replay playback before starting a new interactive recording.");
@@ -131,7 +127,7 @@ internal sealed partial class EmulatorWindow
             _deviceInputs?.Applied = null;
             if (_recordFrameState is byte[] state)
             {
-                _recorder.Finish(_framesRun - _recordStart, FrameFingerprint.Capture(_session!.SpiSession.Machine, _recordStateFrame, state));
+                _recorder.Finish(_framesRun - _recordStart, FrameFingerprint.Capture(Machine, _recordStateFrame, state));
             }
             _recorder = null;
             _recordFrameState = null;

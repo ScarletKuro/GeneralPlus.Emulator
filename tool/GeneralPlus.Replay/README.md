@@ -15,8 +15,6 @@ dotnet run --project tool/GeneralPlus.Replay -c Release -- --rom "D:\Games\game.
 
 - `--save` resumes a save container: one written by the desktop, or exported from
   the web frontend with **Export save**. The save is only read. Without it the game boots.
-  A NAND board's save holds storage only, so it always boots. `--diagnostics`, `--expect`, `--repeat`, `--step-check`,
-  `--export-save` and the hash and clock assertions need a GPL951xx device.
 - `--boot` uses the reference BIOS; omit it for independent mode.
 - `--profile` selects a board profile by id when automatic detection does not
   match; `--profiles DIR` selects a custom profile directory. A scenario that
@@ -36,7 +34,9 @@ dotnet run --project tool/GeneralPlus.Replay -c Release -- --rom "D:\Games\game.
   fails immediately.
 - `--diagnostics` writes complete frame observations to `frames.jsonl.gz`;
   `--expect BASELINE_DIRECTORY` compares every frame with them and writes a
-  first-frame divergence report.
+  first-frame divergence report. On a GPL162xx board the archive lists the chip's internal
+  memory; its megabytes of external RAM are compared by hash, so a report does not list
+  the words that differ there.
 - `--export-save NEW_PATH` exports the session at the end for continuation.
 - `--audio NEW_PATH.wav` writes the run's audio as a 48 kHz 16-bit stereo WAV, as the
   frontends receive it (left: DAC A plus the sound processor, right: DAC B plus the

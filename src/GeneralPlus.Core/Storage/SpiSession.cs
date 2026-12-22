@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Managed adaptation of Machine::load/save/save_session/restore_session/offline_seconds.
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 
 namespace GeneralPlus.Core.Storage;
 
 /// <summary>Compact single-file storage. Host timestamps are explicitly supplied by the caller.</summary>
-public sealed partial class SpiSession
+public sealed partial class SpiSession : ICartridgeSession
 {
     private readonly string? _savePath;
     private readonly byte[] _originalFlash;
@@ -17,6 +18,9 @@ public sealed partial class SpiSession
 
     /// <summary>The emulated machine, with the saved flash and RTC state already loaded.</summary>
     public Gpl951xx Machine { get; }
+
+    IMachine ICartridgeSession.Machine => Machine;
+
     /// <summary>Why a legacy <c>.clock</c> timestamp sidecar was rejected, or <see langword="null"/> if none was rejected.</summary>
     public string? ClockWarning { get; private set; }
     /// <summary>Why the last <see cref="RestoreSession"/> call failed, or <see langword="null"/> if it succeeded or had no checkpoint.</summary>

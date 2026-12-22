@@ -13,11 +13,18 @@ public sealed partial class Gpl16238B : ICpuHost
     /// <summary>Number of vertical blanks at the provisional 60 Hz timing.</summary>
     public long VerticalBlanks { get; private set; }
 
-    /// <summary>Executes one instruction and any peripheral edge it reaches.</summary>
-    /// <returns>Elapsed CPU cycles.</returns>
-    public int Step()
+    // Stepping completed a frame, whose samples stay readable until the next step.
+    private bool _steppedFrame;
+
+    /// <inheritdoc/>
+    public void StepInstruction()
     {
-        long before = Cpu.PendingCycles;
+        if (_steppedFrame)
+        {
+            Audio.Clear();
+            _steppedFrame = false;
+        }
+        ulong frame = Frames;
         Cpu.BeginExecution();
         try
         {
@@ -27,7 +34,11 @@ public sealed partial class Gpl16238B : ICpuHost
         {
             Cpu.EndExecution();
         }
-        return (int)(Cpu.PendingCycles - before);
+        if (Frames != frame)
+        {
+            Render(Pixels, PixelWidth, PixelHeight);
+            _steppedFrame = true;
+        }
     }
 
     // PendingCycles is absolute time on this fixed-clock chip.

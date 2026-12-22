@@ -152,7 +152,7 @@ internal sealed partial class EmulatorWindow
         try
         {
             DeviceSession opened = LoadSelection(selection);
-            if (opened.Resumed && !ChooseOfflineTime(opened, selection))
+            if (opened.Resumed && opened.HasClock && !ChooseOfflineTime(opened, selection))
             {
                 return;
             }
@@ -240,7 +240,7 @@ internal sealed partial class EmulatorWindow
         {
             control.Enabled = _started;
         }
-        _recordMenu.Enabled = _session?.SupportsCheckpoints == true;
+        _recordMenu.Enabled = _session is not null;
         bool nand = _session?.Controls.Cartridge == CartridgeFormat.Nand;
         _bootMenu.Enabled = !nand;
         _menuSave.Enabled = _started && _options.SavePath is not null;

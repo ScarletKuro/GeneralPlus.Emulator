@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Storage;
+
 namespace GeneralPlus.Core.Peripherals.Sound;
 
 /// <summary>
@@ -119,6 +121,21 @@ internal sealed class DacChannel
 
     /// <summary>Whether this channel's own control register selects two's complement samples.</summary>
     public bool Signed => (Control & SignedBit) != 0;
+
+    internal void Archive(SessionArchive archive)
+    {
+        archive.Values(_words);
+        _first = archive.I32(_first);
+        _count = archive.I32(_count);
+        _underrun = archive.Boolean(_underrun);
+        _threshold = archive.U16(_threshold);
+        Control = archive.U16(Control);
+        Sample = archive.I16(Sample);
+        if (_first is < 0 or >= Capacity || _count is < 0 or > Capacity || (_threshold & ~ThresholdBits) != 0)
+        {
+            throw new InvalidDataException("Invalid DAC FIFO state.");
+        }
+    }
 
     private void ClearWords()
     {

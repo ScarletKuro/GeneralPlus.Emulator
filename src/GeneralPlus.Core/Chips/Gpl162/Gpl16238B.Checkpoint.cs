@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using GeneralPlus.Core.Storage;
+
+namespace GeneralPlus.Core.Chips.Gpl162;
+
+public sealed partial class Gpl16238B
+{
+    /// <summary>Largest checkpoint, header included, that a restore accepts: all memory used, and room for the rest.</summary>
+    public const int MaximumCheckpointSize = 9 * 1024 * 1024;
+
+    private const uint CheckpointVersion = 1;
+    // On-chip RAM, registers and vectors end here; the external RAM follows.
+    private const int InternalWords = 0x10000;
+    private const int DiagnosticPageWords = 0x8000;
+    private const long MaximumTimerPeriod = 65536L * 256 * ClockHz;
+    // About 1100 years, far below where machine time would overflow.
+    private const long MaximumVerticalBlanks = 1L << 41;
+    private static ReadOnlySpan<byte> CheckpointMagic => "GPL162CP"u8;
+    private ulong? _romIdentity;
+
+    /// <inheritdoc/>
+    public ulong BoardIdentity { get; set; }
+
+    // Hashed on first use: the image can be tens of megabytes.
+    private ulong RomIdentity => _romIdentity ??= PersistenceHash.Compute(_nand.Image);
+
+    private ulong StorageIdentity => _eeprom is null ? 0 : PersistenceHash.Compute(_eeprom.Contents);
+
+    /// <inheritdoc/>
+    public byte[] CreateCheckpoint()
+    {
+        using var state = new SessionArchive();
+        ArchiveState(state);
+        state.U64(BoardIdentity);
+        return CheckpointFile.Create(CheckpointMagic, CheckpointVersion, RomIdentity, StorageIdentity, state.ToArray());
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>External memory is represented by hashes, which keeps per-frame comparison affordable.</remarks>
+    public byte[] CreateDiagnosticState()
+    {
+        using var state = new SessionArchive();
+        ArchiveInternalState(state);
+        Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
+        for (int start = InternalWords; start < _memory.Length; start += DiagnosticPageWords)
+        {
+            ReadOnlySpan<ushort> page = _memory.AsSpan(start, DiagnosticPageWords);
+            bool used = state.Boolean(page.ContainsAnyExcept((ushort)0));
+            if (used)
+            {
+                SHA256.HashData(MemoryMarshal.AsBytes(page), hash);
+                state.Values(MemoryMarshal.Cast<byte, uint>(hash));
+            }
+        }
+        state.Values(Buttons);
+        return state.ToArray();
+    }
+
+    /// <inheritdoc/>
+    public bool TryRestoreCheckpoint(ReadOnlySpan<byte> file, [NotNullWhen(false)] out string? error)
+    {
+        using var backup = new SessionArchive();
+        ArchiveState(backup);
+        try
+        {
+            uint version = CheckpointFile.ReadVersion(file, CheckpointMagic, MaximumCheckpointSize);
+            if (version != CheckpointVersion)
+            {
+                throw new InvalidDataException("Session version is incompatible.");
+            }
+            using var state = new SessionArchive(CheckpointFile.ReadState(file, RomIdentity, StorageIdentity));
+            ArchiveState(state);
+            ulong board = state.U64(0);
+            if (!state.Finished || !ValidTime() || !_sound.ValidState() || !Cpu.ValidPipeline)
+            {
+                throw new InvalidDataException("Invalid session hardware state.");
+            }
+            BoardIdentity = board;
+            Audio.Clear();
+            _steppedFrame = false;
+            _unmodelled.Clear();
+            _renderer.Reset();
+            // The visible frame is a function of the restored state.
+            Render(Pixels, PixelWidth, PixelHeight);
+            error = null;
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException)
+        {
+            using var previous = new SessionArchive(backup.ToArray());
+            ArchiveState(previous);
+            error = exception.Message;
+            return false;
+        }
+    }
+
+    private void ArchiveState(SessionArchive archive)
+    {
+        ArchiveInternalState(archive);
+        archive.SparseWords(_memory.AsSpan(InternalWords));
+    }
+
+    /// <summary>Everything but external memory, persistent storage and what the host supplies.</summary>
+    private void ArchiveInternalState(SessionArchive archive)
+    {
+        Cpu.ArchiveRegisters(archive);
+        Cpu.ArchiveInterruptShiftBuffers(archive);
+        Cpu.ArchivePipeline(archive);
+        Cpu.PendingCycles = archive.I64(Cpu.PendingCycles);
+        Cpu.EventCycleBudget = archive.I64(Cpu.EventCycleBudget);
+        Cpu.InstructionCount = archive.U64(Cpu.InstructionCount);
+        Cpu.RomInstructionCount = archive.U64(Cpu.RomInstructionCount);
+        archive.SparseWords(_memory.AsSpan(0, InternalWords));
+        archive.Values(_palette);
+        archive.Values(_sprites);
+        _random = archive.U32(_random);
+        VerticalBlanks = archive.I64(VerticalBlanks);
+        archive.Values(_timerPhases);
+        archive.Values(_timebasePhases);
+        _timerTime = archive.I64(_timerTime);
+        _dmaInterrupts = archive.I32(_dmaInterrupts);
+        _externalLevel = archive.Boolean(_externalLevel);
+        _externalPending = archive.Boolean(_externalPending);
+        _dma.Archive(archive);
+        _nand.Archive(archive);
+        _sound.Archive(archive);
+        _dacA.Archive(archive);
+        _dacB.Archive(archive);
+        _soundTime = archive.I64(_soundTime);
+        _dacPhase = archive.I64(_dacPhase);
+        NandReads = archive.I64(NandReads);
+        DmaTransfers = archive.I64(DmaTransfers);
+        LastRegisterRead = archive.U32(LastRegisterRead);
+        ArchiveEeprom(archive);
+    }
+
+    /// <summary>Whether restored clocks are ones the chip can reach; others would stall it catching up.</summary>
+    private bool ValidTime()
+    {
+        long now = Cpu.PendingCycles;
+        if (VerticalBlanks is < 0 or > MaximumVerticalBlanks)
+        {
+            return false;
+        }
+        long blank = VerticalBlanks * FramePeriod;
+        return now >= blank && now < blank + 2 * FramePeriod
+            && Cpu.EventCycleBudget >= 0 && Cpu.EventCycleBudget <= blank + FramePeriod
+            && IsRecent(_timerTime, now) && IsRecent(_soundTime, now)
+            && _timerPhases.All(IsTimerPhase) && _timebasePhases.All(IsTimerPhase)
+            && _dacPhase is >= 0 and < 2 * MaximumTimerPeriod;
+    }
+
+    private static bool IsRecent(long time, long now) => time <= now && now - time <= 2 * FramePeriod;
+
+    private static bool IsTimerPhase(long phase) => phase is >= 0 and < MaximumTimerPeriod;
+}

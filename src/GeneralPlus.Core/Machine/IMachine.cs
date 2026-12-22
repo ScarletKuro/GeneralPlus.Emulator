@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Core.Cpu;
 
 namespace GeneralPlus.Core.Machine;
@@ -8,6 +9,12 @@ public interface IMachine : IInputPins
 {
     /// <summary>Advance the chip and publish its latest video and stereo samples.</summary>
     void RunFrame();
+
+    /// <summary>
+    /// Executes one instruction and every peripheral event it reaches, exactly as
+    /// <see cref="RunFrame"/> would without its shortcuts; completing a frame publishes it.
+    /// </summary>
+    void StepInstruction();
 
     /// <summary>Restart firmware while retaining persistent devices.</summary>
     void Reset();
@@ -38,4 +45,31 @@ public interface IMachine : IInputPins
 
     /// <summary>Interleaved stereo PCM, empty for silent machines.</summary>
     List<short> Audio { get; }
+
+    /// <summary>
+    /// The host's identity for the board wiring this machine runs on. Checkpoints
+    /// record it, and a restore sets it to the recorded value, so a host can tell
+    /// whether a checkpoint came from the same board; zero when unknown. The
+    /// emulator gives it no meaning.
+    /// </summary>
+    ulong BoardIdentity { get; set; }
+
+    /// <summary>Serializes the running machine, bound to its ROM and current persistent storage.</summary>
+    byte[] CreateCheckpoint();
+
+    /// <summary>
+    /// Resumes a checkpoint made with the same ROM and persistent storage; on
+    /// failure the previous state is kept.
+    /// </summary>
+    /// <param name="file">What <see cref="CreateCheckpoint"/> returned.</param>
+    /// <param name="error">Why the checkpoint was rejected, or null on success.</param>
+    /// <returns>True when the checkpoint was restored.</returns>
+    bool TryRestoreCheckpoint(ReadOnlySpan<byte> file, [NotNullWhen(false)] out string? error);
+
+    /// <summary>
+    /// Serializes machine state and host inputs for comparison: equal states
+    /// continue identically. Not a save format; persistent storage and frame
+    /// outputs are compared separately.
+    /// </summary>
+    byte[] CreateDiagnosticState();
 }

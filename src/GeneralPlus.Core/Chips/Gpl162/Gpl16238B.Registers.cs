@@ -41,11 +41,14 @@ public sealed partial class Gpl16238B
         {
             AdvancePeripherals();
         }
-        return register.Reader is { } reader ? reader(address) : _memory[address];
+        ushort value = register.Reader is { } reader ? reader(address) : _memory[address];
+        RegisterAccessed?.Invoke(address, value, false);
+        return value;
     }
 
     private void WriteRegister(uint address, ushort value)
     {
+        RegisterAccessed?.Invoke(address, value, true);
         ref readonly RegisterMap.Entry register = ref _registers[address];
         if ((register.Timing & RegisterTiming.WriteCompletesElapsedTime) != 0)
         {

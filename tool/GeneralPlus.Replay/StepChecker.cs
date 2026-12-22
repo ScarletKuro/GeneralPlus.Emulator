@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices;
 using GeneralPlus.Diagnostics;
 using GeneralPlus.Diagnostics.Scenarios;
@@ -9,26 +9,26 @@ namespace GeneralPlus.Replay;
 
 /// <summary>
 /// Runs a second machine beside the replay one instruction at a time, as
-/// <see cref="Gpl951xx.StepInstruction"/> executes literally, and compares it
+/// <see cref="IMachine.StepInstruction"/> executes literally, and compares it
 /// with the replayed machine after every frame: machine time, the frame's
 /// audio and the complete checkpoint.
 /// </summary>
 /// <remarks>
-/// <see cref="Gpl951xx.RunFrame"/> fast-forwards loops and executes decoded
+/// <see cref="IMachine.RunFrame"/> may fast-forward loops and execute decoded
 /// blocks; both must leave exactly the state of executing every instruction.
 /// A difference names the first frame where they part. Stepping is many
 /// times slower than running.
 /// </remarks>
 internal sealed class StepChecker
 {
-    private readonly Gpl951xx _machine;
+    private readonly IMachine _machine;
     private readonly HandheldControls _controls;
     private readonly ScenarioPlayback? _playback;
 
     public StepChecker(ReplayOptions options)
     {
         var loaded = new DiagnosticSession(options.Rom, options.Boot, options.Save, options.Profile, options.Profiles);
-        _machine = loaded.Session.Machine;
+        _machine = loaded.Device.Machine;
         _controls = loaded.Controls;
         if (options.Script is not null)
         {
@@ -38,7 +38,7 @@ internal sealed class StepChecker
 
     /// <summary>Steps through <paramref name="frame"/> with the same input and compares the result with <paramref name="replayed"/>.</summary>
     /// <exception cref="VerificationException">The stepped machine differs.</exception>
-    public void Check(int frame, Gpl951xx replayed)
+    public void Check(int frame, IMachine replayed)
     {
         if (_playback is null)
         {

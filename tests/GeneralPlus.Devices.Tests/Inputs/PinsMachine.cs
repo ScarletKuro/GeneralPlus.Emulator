@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.Machine;
 
@@ -40,4 +41,15 @@ internal sealed class PinsMachine : ITimedInputMachine
     public void RunFrame() => throw new NotSupportedException();
 
     public void Reset() => throw new NotSupportedException();
+
+    public void StepInstruction() => throw new NotSupportedException();
+
+    public ulong BoardIdentity { get; set; }
+
+    public byte[] CreateCheckpoint() => throw new NotSupportedException();
+
+    public bool TryRestoreCheckpoint(ReadOnlySpan<byte> file, [NotNullWhen(false)] out string? error)
+        => throw new NotSupportedException();
+
+    public byte[] CreateDiagnosticState() => throw new NotSupportedException();
 }

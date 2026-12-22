@@ -6,16 +6,9 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 public sealed partial class Gpl16238B
 {
     private const int PortCount = 4;
-    private const int SerialPort = 3;
 
     /// <inheritdoc/>
     public ushort[] Buttons { get; } = new ushort[PortCount];
-
-    /// <summary>
-    /// Board callback receiving port D's latch and direction whenever either is
-    /// written and returning the pin levels; null leaves the inputs at <see cref="Buttons"/>.
-    /// </summary>
-    public Func<ushort, ushort, ushort>? PortD { get; set; }
 
     /// <inheritdoc/>
     public void SetButton(int button, bool down, int port, int firstBit)
@@ -53,15 +46,14 @@ public sealed partial class Gpl16238B
         int port = (int)(address - 0x7860) / 8;
         ushort latch = _memory[address + 1];
         ushort direction = _memory[address + 2];
-        return (ushort)((latch & direction) | (Buttons[port] & ~direction));
+        return (ushort)((latch & direction) | (ExternalLevels(port) & ~direction));
     }
 
-    /// <summary>Port D's external device sees every latch and direction change and drives its input pins.</summary>
     private void UpdatePort(uint data)
     {
-        if (data == 0x7860 + SerialPort * 8 && PortD is { } device)
+        if (data == SerialPortData)
         {
-            Buttons[SerialPort] = device(_memory[data + 1], _memory[data + 2]);
+            UpdateEeprom();
         }
     }
 }

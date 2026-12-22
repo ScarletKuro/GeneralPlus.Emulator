@@ -16,7 +16,7 @@ internal sealed partial class EmulatorWindow
             DeviceSession opened = LoadSelection(_options);
             // A restored session names its card; the contents come from the library.
             cardMessage = _cards.ReconnectAsync(opened.Machine).GetAwaiter().GetResult();
-            if (opened.Resumed && !ChooseOfflineTime(opened, _options))
+            if (opened.Resumed && opened.HasClock && !ChooseOfflineTime(opened, _options))
             {
                 Close();
                 return;
@@ -60,7 +60,7 @@ internal sealed partial class EmulatorWindow
     {
         if (session.LastRestoreError is not null)
         {
-            MessageBox.Show(this, "The running checkpoint could not be restored. Starting from the flash save.\n\n"
+            MessageBox.Show(this, "The running checkpoint could not be restored. Starting the firmware with the saved game data.\n\n"
                 + session.LastRestoreError, "Checkpoint", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }

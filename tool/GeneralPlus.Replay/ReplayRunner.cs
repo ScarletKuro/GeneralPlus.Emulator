@@ -60,10 +60,6 @@ internal sealed class ReplayRunner(ReplayOptions options)
     private DiagnosticSession OpenSession()
     {
         var loaded = new DiagnosticSession(options.Rom, options.Boot, options.Save, options.Profile, options.Profiles);
-        if (loaded.Device.Machine is not Gpl951xx && options.NeedsCheckpoints)
-        {
-            throw new NotSupportedException("--diagnostics, --expect, --repeat, --step-check and --export-save need a GPL951xx device.");
-        }
         uint ramEnd = loaded.Device.Machine.Cpu.Layout.RamEnd;
         if (options.Watches.Any(address => address >= ramEnd))
         {
@@ -76,7 +72,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
     {
         string? output = options.Output;
         IMachine machine = loaded.Device.Machine;
-        // Whole-state fingerprints, loop fast-forward and checkpoints exist on this chip only.
+        // Only this chip fast-forwards loops.
         Gpl951xx? spi = machine as Gpl951xx;
         HandheldControls controls = loaded.Controls;
         ReplayScenario? scenario = options.Script is null ? null : ScenarioFile.Read(options.Script, controls);
@@ -99,7 +95,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
         using FrameVerifier? repeated = run > 0 && archive is not null ? new(archive, metadata, divergence) : null;
         using FrameVerifier? expected = options.Expect is null ? null : new(options.Expect, metadata, divergence);
         bool full = writer is not null || repeated is not null || expected is not null;
-        using HardwareHistory? history = full && spi is not null ? new(spi) : null;
+        using HardwareHistory? history = full ? new(machine) : null;
         int count = scenario?.Frames ?? checked(options.Seconds * FramesPerSecond);
         var frames = new FrameRecord[count];
         var seconds = new List<TraceSecond>();
@@ -128,15 +124,12 @@ internal sealed class ReplayRunner(ReplayOptions options)
             audio.AppendData(MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(machine.Audio)));
             wave?.Append(CollectionsMarshal.AsSpan(machine.Audio));
             double milliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-            if (spi is not null)
-            {
-                stepChecker?.Check(frame, spi);
-            }
+            stepChecker?.Check(frame, machine);
 
             ScenarioAssertion[] checks = scenario?.Assertions.Where(check => check.Frame == completed).ToArray() ?? [];
-            FrameSnapshot? snapshot = full && spi is not null ? FrameSnapshot.Capture(spi, completed, history) : null;
+            FrameSnapshot? snapshot = full ? FrameSnapshot.Capture(machine, completed, history) : null;
             FrameFingerprint? fingerprint = snapshot?.Fingerprint
-                ?? (spi is not null && (output is not null || checks.Length > 0) ? FrameFingerprint.Capture(spi, completed) : null);
+                ?? (output is not null || checks.Length > 0 ? FrameFingerprint.Capture(machine, completed) : null);
             if (snapshot is not null)
             {
                 writer?.Write(snapshot);
@@ -145,12 +138,12 @@ internal sealed class ReplayRunner(ReplayOptions options)
             }
             foreach (ScenarioAssertion check in checks)
             {
-                string? failure = AssertionEvaluator.Check(check, machine, fingerprint, loaded.Resumed);
+                string? failure = AssertionEvaluator.Check(check, machine, fingerprint!, loaded.Resumed);
                 if (failure is not null)
                 {
-                    if (output is not null && spi is not null)
+                    if (output is not null)
                     {
-                        DivergenceReport.Write(divergence, null, snapshot ?? FrameSnapshot.Capture(spi, completed, history), failure);
+                        DivergenceReport.Write(divergence, null, snapshot ?? FrameSnapshot.Capture(machine, completed, history), failure);
                     }
                     throw new VerificationException(failure);
                 }
@@ -178,7 +171,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
         if (run == options.Repeat - 1 && options.ExportSave is string export)
         {
             using var file = new FileStream(export, FileMode.CreateNew, FileAccess.Write);
-            file.Write(loaded.Session.CreateSaveContainer(0));
+            file.Write(loaded.Device.CreateSaveContainer(0));
         }
         return new ReplayResult(controls.Name, scenario?.Name ?? "attract", loaded.Resumed, frames, seconds.ToArray(),
             spi?.LoopRecordings);

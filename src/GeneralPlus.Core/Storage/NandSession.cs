@@ -1,31 +1,42 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
+using System.IO.Compression;
 using System.Security.Cryptography;
 using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Core.External;
+using GeneralPlus.Core.Machine;
 
 namespace GeneralPlus.Core.Storage;
 
 /// <summary>
-/// Read-only NAND with a separate serial EEPROM, saved as described in
-/// docs/SAVE_FORMAT.md. Each open starts firmware anew.
+/// Read-only NAND with a separate serial EEPROM, saved with the running
+/// machine as described in docs/SAVE_FORMAT.md.
 /// </summary>
-public sealed class NandSession
+public sealed class NandSession : ICartridgeSession
 {
     private const int Version = 1;
     private const int HeaderSize = 48;
     private const int DigestSize = SHA256.HashSizeInBytes;
     private const int EepromSize = 1024;
-    private const int SaveSize = HeaderSize + EepromSize + DigestSize;
+    private const int CheckpointOffset = HeaderSize + EepromSize;
+    private const int MinimumSaveSize = CheckpointOffset + DigestSize;
+    // Deflate adds a few bytes per block to data it cannot compress.
+    private const int MaximumSaveSize = MinimumSaveSize + sizeof(int) + Gpl16238B.MaximumCheckpointSize + 65536;
     private static ReadOnlySpan<byte> Magic => "GPLNAND\0"u8;
     private readonly byte[] _romHash;
     private readonly string? _savePath;
+    private readonly byte[] _checkpoint;
 
     /// <summary>Machine executing the NAND firmware.</summary>
     public Gpl16238B Machine { get; }
 
+    IMachine ICartridgeSession.Machine => Machine;
+
     /// <summary>External serial storage. The board supplies its pin wiring.</summary>
     public Ft24c08a Eeprom { get; }
+
+    /// <inheritdoc/>
+    public string? LastRestoreError { get; private set; }
 
     /// <summary>Starts with a save of the same cartridge, or an erased EEPROM without one.</summary>
     /// <exception cref="InvalidDataException">The save is damaged, of another version or for another cartridge.</exception>
@@ -33,36 +44,15 @@ public sealed class NandSession
     {
         Machine = new Gpl16238B(image);
         _romHash = SHA256.HashData(image.Span);
-        Eeprom = new Ft24c08a(save is null ? Erased() : Decode(save));
-    }
-
-    private static byte[] Erased()
-    {
-        var contents = new byte[EepromSize];
-        Array.Fill(contents, (byte)0xff);
-        return contents;
-    }
-
-    private ReadOnlySpan<byte> Decode(ReadOnlySpan<byte> save)
-    {
-        if (save.Length != SaveSize || !save.StartsWith(Magic))
+        _checkpoint = [];
+        if (save is null)
         {
-            throw new InvalidDataException("The file is not a NAND save.");
+            Eeprom = new Ft24c08a(Erased());
+            return;
         }
-        if (!save[^DigestSize..].SequenceEqual(SHA256.HashData(save[..^DigestSize])))
-        {
-            throw new InvalidDataException("The NAND save is damaged.");
-        }
-        int version = BinaryPrimitives.ReadInt32LittleEndian(save[8..]);
-        if (version != Version || BinaryPrimitives.ReadInt32LittleEndian(save[12..]) != EepromSize)
-        {
-            throw new InvalidDataException($"Unsupported NAND save version {version}.");
-        }
-        if (!save.Slice(16, DigestSize).SequenceEqual(_romHash))
-        {
-            throw new InvalidDataException("The NAND save belongs to a different cartridge.");
-        }
-        return save.Slice(HeaderSize, EepromSize);
+        Validate(save);
+        Eeprom = new Ft24c08a(save.AsSpan(HeaderSize, EepromSize));
+        _checkpoint = Decompress(save.AsSpan(CheckpointOffset..^DigestSize));
     }
 
     private NandSession(CartridgeFile cartridge, byte[]? save, string? path) : this(cartridge.Image, save)
@@ -82,17 +72,41 @@ public sealed class NandSession
         {
             return new NandSession(cartridge, null, path);
         }
-        if (new FileInfo(path).Length != SaveSize)
+        // Refuse an implausible size before reading it.
+        if (new FileInfo(path).Length is < MinimumSaveSize or > MaximumSaveSize)
         {
             throw new InvalidDataException("Invalid NAND save size.");
         }
         return new NandSession(cartridge, File.ReadAllBytes(path), path);
     }
 
-    /// <summary>Captures EEPROM contents and their cartridge identity.</summary>
-    public byte[] Capture() => Encode(_romHash, Eeprom.Contents);
+    /// <inheritdoc/>
+    /// <remarks>The board must already be wired: the state includes a transfer with its EEPROM.</remarks>
+    public bool RestoreSession()
+    {
+        LastRestoreError = null;
+        if (_checkpoint.Length == 0)
+        {
+            return false;
+        }
+        bool restored = Machine.TryRestoreCheckpoint(_checkpoint, out string? error);
+        LastRestoreError = error;
+        return restored;
+    }
 
-    /// <summary>Builds a save of a cartridge from its 1 KiB EEPROM contents.</summary>
+    /// <inheritdoc/>
+    public byte[] CreateSaveContainer(long hostSeconds) => Encode(_romHash, Eeprom.Contents, Machine.CreateCheckpoint());
+
+    /// <inheritdoc/>
+    public void SaveSession(long hostSeconds)
+    {
+        if (_savePath is not null)
+        {
+            AtomicFile.Write(_savePath, CreateSaveContainer(hostSeconds));
+        }
+    }
+
+    /// <summary>Builds a save of a cartridge from its 1 KiB EEPROM contents; the firmware starts anew with it.</summary>
     /// <exception cref="InvalidDataException">The contents have another size.</exception>
     public static byte[] CreateSave(ReadOnlySpan<byte> image, ReadOnlySpan<byte> eeprom)
     {
@@ -100,27 +114,83 @@ public sealed class NandSession
         {
             throw new InvalidDataException("Expected a 1024-byte EEPROM image.");
         }
-        return Encode(SHA256.HashData(image), eeprom);
+        return Encode(SHA256.HashData(image), eeprom, []);
     }
 
-    private static byte[] Encode(ReadOnlySpan<byte> romHash, ReadOnlySpan<byte> eeprom)
+    private static byte[] Encode(ReadOnlySpan<byte> romHash, ReadOnlySpan<byte> eeprom, ReadOnlySpan<byte> checkpoint)
     {
-        byte[] container = new byte[SaveSize];
-        Magic.CopyTo(container);
-        BinaryPrimitives.WriteInt32LittleEndian(container.AsSpan(8), Version);
-        BinaryPrimitives.WriteInt32LittleEndian(container.AsSpan(12), EepromSize);
-        romHash.CopyTo(container.AsSpan(16));
-        eeprom.CopyTo(container.AsSpan(HeaderSize));
-        SHA256.HashData(container.AsSpan(0, SaveSize - DigestSize), container.AsSpan(SaveSize - DigestSize));
-        return container;
-    }
-
-    /// <summary>Atomically stores the current EEPROM when a file destination was provided.</summary>
-    public void Save()
-    {
-        if (_savePath is not null)
+        using var output = new MemoryStream();
+        using var writer = new BinaryWriter(output);
+        writer.Write(Magic);
+        writer.Write(Version);
+        writer.Write(EepromSize);
+        writer.Write(romHash);
+        writer.Write(eeprom);
+        if (!checkpoint.IsEmpty)
         {
-            AtomicFile.Write(_savePath, Capture());
+            writer.Write(checkpoint.Length);
+            // Hosts save while the game runs, and external memory is megabytes: favour time over size.
+            using var compressor = new DeflateStream(output, CompressionLevel.Fastest, leaveOpen: true);
+            compressor.Write(checkpoint);
         }
+        writer.Write(SHA256.HashData(output.GetBuffer().AsSpan(0, (int)output.Length)));
+        return output.ToArray();
+    }
+
+    private void Validate(ReadOnlySpan<byte> save)
+    {
+        if (save.Length is < MinimumSaveSize or > MaximumSaveSize || !save.StartsWith(Magic))
+        {
+            throw new InvalidDataException("The file is not a NAND save.");
+        }
+        if (!save[^DigestSize..].SequenceEqual(SHA256.HashData(save[..^DigestSize])))
+        {
+            throw new InvalidDataException("The NAND save is damaged.");
+        }
+        int version = BinaryPrimitives.ReadInt32LittleEndian(save[8..]);
+        if (version != Version || BinaryPrimitives.ReadInt32LittleEndian(save[12..]) != EepromSize)
+        {
+            throw new InvalidDataException($"Unsupported NAND save version {version}.");
+        }
+        if (!save.Slice(16, DigestSize).SequenceEqual(_romHash))
+        {
+            throw new InvalidDataException("The NAND save belongs to a different cartridge.");
+        }
+    }
+
+    private static byte[] Decompress(ReadOnlySpan<byte> section)
+    {
+        if (section.IsEmpty)
+        {
+            return [];
+        }
+        int length = section.Length < sizeof(int) ? 0 : BinaryPrimitives.ReadInt32LittleEndian(section);
+        if (length is <= 0 or > Gpl16238B.MaximumCheckpointSize)
+        {
+            throw new InvalidDataException("Invalid NAND save checkpoint length.");
+        }
+        var checkpoint = new byte[length];
+        using var input = new MemoryStream(section[sizeof(int)..].ToArray(), writable: false);
+        using var decompressor = new DeflateStream(input, CompressionMode.Decompress);
+        try
+        {
+            decompressor.ReadExactly(checkpoint);
+        }
+        catch (EndOfStreamException exception)
+        {
+            throw new InvalidDataException("The NAND save checkpoint is incomplete.", exception);
+        }
+        if (decompressor.ReadByte() != -1)
+        {
+            throw new InvalidDataException("Save expands beyond its declared length.");
+        }
+        return checkpoint;
+    }
+
+    private static byte[] Erased()
+    {
+        var contents = new byte[EepromSize];
+        Array.Fill(contents, (byte)0xff);
+        return contents;
     }
 }

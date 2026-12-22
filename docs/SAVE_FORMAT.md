@@ -40,7 +40,7 @@ Hosts also keep imported cards in a local library keyed by the original image SH
 
 ## NAND cartridge saves
 
-Boards with a read-only NAND cartridge keep their progress in a serial EEPROM, so their `.sav` holds that instead of flash differences and a checkpoint. Opening one always restarts the firmware. The file is 1104 bytes, little-endian and uncompressed:
+Boards with a read-only NAND cartridge keep their progress in a serial EEPROM, so their `.sav` holds that instead of flash differences. Like the other format it can also hold a checkpoint of the running machine. All integers are little-endian:
 
 | Offset | Size | Field |
 | --- | --- | --- |
@@ -49,6 +49,10 @@ Boards with a read-only NAND cartridge keep their progress in a serial EEPROM, s
 | 12 | 4 | EEPROM size: 1024 |
 | 16 | 32 | SHA-256 of the original NAND image |
 | 48 | 1024 | EEPROM contents |
-| 1072 | 32 | SHA-256 of everything before it |
+| 1072 | 4 | Uncompressed checkpoint length; absent without a checkpoint |
+| 1076 | variable | Checkpoint as a raw Deflate stream; absent without a checkpoint |
+| last 32 | 32 | SHA-256 of everything before it |
 
-Loading rejects a save whose size, magic, digest, version or NAND image does not match. The [migration tool](../tool/GeneralPlus.SaveMigration/README.md) converts a raw 1 KiB EEPROM dump to this format.
+Loading rejects a save whose size, magic, digest, version, NAND image or checkpoint length does not match. A save without a checkpoint, such as one the [migration tool](../tool/GeneralPlus.SaveMigration/README.md) makes from a raw 1 KiB EEPROM dump, starts the firmware with that EEPROM. So does one whose checkpoint cannot be restored, or whose board wiring differs from the selected profile.
+
+The checkpoint, layout version 1, has the same 44-byte header as the GPL951xx one with the magic `GPL162CP`: it is bound to the NAND image and the EEPROM contents. It holds the CPU, internal RAM and registers, video memory, timers, interrupts, DMA, NAND and EEPROM transfers in progress, sound, the external RAM and the board identity. All-zero pages of RAM take one byte each. The picture is not stored but drawn again from the restored state, and pressed buttons are left to the host. The board has no clock, so no host time is recorded. The compression favours speed over size, as hosts save while the game runs: a save in the middle of a game is around 1-3 MB.

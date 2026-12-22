@@ -31,7 +31,7 @@ public sealed class NandBootTests
         Assert.Equal(0xcd, chip.Read(0x400));
         Assert.Equal(0x5600, chip.Read(0x25ff));
         Assert.Equal(0x320u, chip.Cpu.ProgramCounter);
-        chip.Step();
+        chip.StepInstruction();
         Assert.Equal(0x321u, chip.Cpu.ProgramCounter);
     }
 
@@ -96,7 +96,7 @@ public sealed class NandBootTests
         batched.RunFrame();
         for (ulong i = 0; i < batched.Instructions; i++)
         {
-            stepped.Step();
+            stepped.StepInstruction();
         }
         Assert.Equal(stepped.Cycles, batched.Cycles);
         Assert.Equal(stepped.Cpu.ProgramCounter, batched.Cpu.ProgramCounter);
@@ -115,7 +115,7 @@ public sealed class NandBootTests
         chip.Write(0x7062, 1);
         for (int i = 0; i < 800000 && chip.Frames == 0; i++)
         {
-            chip.Step();
+            chip.StepInstruction();
         }
         const uint irq4 = 1u << (UnspCpu.Irq0Line + 4);
         const uint irq5 = irq4 << 1;

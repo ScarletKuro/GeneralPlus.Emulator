@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Managed adaptation of src/session.hpp. Explicit widths and little-endian storage.
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 
 namespace GeneralPlus.Core.Storage;
 
@@ -144,6 +145,43 @@ internal sealed class SessionArchive : IDisposable
         for (int i = 0; i < values.Length; i++)
         {
             values[i] = U64(values[i]);
+        }
+    }
+
+    public void Values(long[] values)
+    {
+        for (int i = 0; i < values.Length; i++)
+        {
+            values[i] = I64(values[i]);
+        }
+    }
+
+    /// <summary>Large memory, whose all-zero pages take a single byte each.</summary>
+    /// <param name="words">The memory; a whole number of pages.</param>
+    public void SparseWords(Span<ushort> words)
+    {
+        const int pageWords = 2048;
+        for (int start = 0; start < words.Length; start += pageWords)
+        {
+            Span<ushort> page = words.Slice(start, pageWords);
+            // Words are little-endian in the archive, as on every supported host.
+            Span<byte> bytes = MemoryMarshal.AsBytes(page);
+            bool used = Boolean(!Reading && page.ContainsAnyExcept((ushort)0));
+            if (Reading)
+            {
+                if (used)
+                {
+                    _stream.ReadExactly(bytes);
+                }
+                else
+                {
+                    page.Clear();
+                }
+            }
+            else if (used)
+            {
+                _writer.Write(bytes);
+            }
         }
     }
 

@@ -27,7 +27,7 @@ Sources, in the order this project trusts them: observed firmware behaviour (wha
 | Random numbers | MAME (0x70E0, bit 15 clear) | Test | The hardware's sequence; the model's repeats after each reset |
 | Video interrupts | Bit 0 at vertical blank and bit 2 after a sprite transfer from MAME; bit 11 with the blank from MAME and mobigoemu | Tests; firmware acknowledges them | Position (light-gun and line) interrupts |
 | Sound | The GPL951xx [sound processor](../gpl951xx/HARDWARE_STATUS.md): firmware drives the same registers with the same vendor library. DAC FIFOs from the datasheet and vendor bit names, clocked by every second overflow of timer E, the rate at which firmware's stream settings give 8-32 kHz | Stream, FIFO, format and interrupt tests; firmware's music | Envelope interrupts (0x7B95, 0x7B97), DAC gain and compressor. No firmware speech has been heard yet, only its DMA sequence in a test |
-| Serial EEPROM | FT24C08A protocol; firmware's port D wiring | Firmware reads; protocol tests | Writes take effect at once, without the write-cycle delay |
+| Serial EEPROM | FT24C08A protocol; firmware's port D wiring | Firmware reads; protocol tests | Writes take effect at once, without the write-cycle delay. Other inputs of port D read low |
 | Controls | Firmware: directions A8-A11, buttons A12-A15, active low | Firmware's key test and menus | - |
 | Barcode reader | Firmware: output IOB8, enable IOB7 | Firmware's barcode test and equipment page; waveform and interrupt tests | The speed of a real swipe, and edges while the interrupt is disabled. The enable pin does not blank the emulated reader |
 | Infrared link | - | - | Not modelled: battles between two consoles are unavailable |
@@ -36,7 +36,7 @@ The model lists the hardware firmware switches on that it lacks (`Gpl16238B.Unmo
 
 ## Running a device
 
-Desktop, browser and Android open the raw 66 MiB NAND dump with its spare bytes. Without a save the EEPROM starts erased, and the display can stay dark for a while as firmware initializes erased storage. [Saves](../SAVE_FORMAT.md#nand-cartridge-saves) hold the EEPROM, so reopening one restarts the firmware. The [migration tool](../../tool/GeneralPlus.SaveMigration/README.md#eeprom-dumps) turns a raw EEPROM dump into one.
+Desktop, browser and Android open the raw 66 MiB NAND dump with its spare bytes. Without a save the EEPROM starts erased, and the display can stay dark for a while as firmware initializes erased storage. [Saves](../SAVE_FORMAT.md#nand-cartridge-saves) hold the EEPROM and the running machine, so reopening one continues the game. The [migration tool](../../tool/GeneralPlus.SaveMigration/README.md#eeprom-dumps) turns a raw EEPROM dump into one.
 
 ## Speed
 

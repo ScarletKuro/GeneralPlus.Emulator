@@ -63,10 +63,11 @@ public sealed partial class Gpl16238B : CpuBus
         DmaTransfers = 0;
         NandReads = 0;
         LastRegisterRead = 0;
+        _steppedFrame = false;
         Cpu.PendingCycles = 0;
         Cpu.InstructionCount = 0;
         Cpu.RomInstructionCount = 0;
-        UpdatePort(0x7860 + SerialPort * 8);
+        UpdateEeprom();
         ResetExternalInterrupt();
 
         ReadOnlySpan<byte> header = _nand.Data(0);
@@ -117,7 +118,7 @@ public sealed partial class Gpl16238B : CpuBus
 
     /// <summary>
     /// Hardware features firmware switched on that the model does not implement,
-    /// in the order first used; cleared by a reset.
+    /// in the order first used; cleared by a reset or restore.
     /// </summary>
     public IReadOnlyList<string> UnmodelledFeatures => _unmodelled;
 

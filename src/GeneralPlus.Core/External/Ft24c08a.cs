@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Storage;
+
 namespace GeneralPlus.Core.External;
 
 /// <summary>1 KiB I²C EEPROM with two block address bits and 16-byte page writes.</summary>
@@ -33,6 +35,19 @@ public sealed class Ft24c08a
     {
         _bus.Update(clock, data);
         return data && !_bus.PullDataLow;
+    }
+
+    /// <summary>The transfer in progress; the contents are persistent storage and saved apart from it.</summary>
+    internal void ArchiveTransfer(SessionArchive archive)
+    {
+        _bus.Archive(archive);
+        _pointer = archive.I32(_pointer);
+        Reads = archive.I64(Reads);
+        Writes = archive.I64(Writes);
+        if (_pointer is < 0 or > 1023)
+        {
+            throw new InvalidDataException("Invalid EEPROM address.");
+        }
     }
 
     private bool Select(byte address)

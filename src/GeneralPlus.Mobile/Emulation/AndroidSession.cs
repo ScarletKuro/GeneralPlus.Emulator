@@ -86,13 +86,11 @@ internal sealed class AndroidSession
     /// <summary>The status line after opening, as the browser host words it.</summary>
     public string StartStatus()
     {
-        if (Controls.Cartridge == CartridgeFormat.Nand)
-        {
-            return "Starting from NAND. The screen stays dark during EEPROM initialization.";
-        }
         if (!Resumed)
         {
-            return "Started.";
+            return Controls.Cartridge == CartridgeFormat.Nand
+                ? "Starting from NAND. The screen stays dark during EEPROM initialization."
+                : "Started.";
         }
         return AdvancedSeconds > 0
             ? $"Resumed; the clock advanced {TimeSpan.FromSeconds(AdvancedSeconds):g} for time away."

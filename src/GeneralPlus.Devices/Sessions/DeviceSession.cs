@@ -9,21 +9,21 @@ namespace GeneralPlus.Devices;
 /// <summary>A newly opened session with the selected board configured and no host time applied.</summary>
 public sealed class DeviceSession
 {
+    private readonly ICartridgeSession _session;
     private readonly SpiSession? _spi;
-    private readonly NandSession? _nand;
 
     /// <summary>Selected once at open. Hosts dispatch once per frame.</summary>
-    public IMachine Machine { get; }
+    public IMachine Machine => _session.Machine;
 
-    /// <summary>Access to SPI-specific diagnostics and checkpoints.</summary>
+    /// <summary>Access to SPI-specific storage and diagnostics.</summary>
     public SpiSession SpiSession => _spi
         ?? throw new NotSupportedException("This operation requires a GPL951xx SPI cartridge.");
 
-    /// <summary>Whether this board supports recording from a running checkpoint.</summary>
-    public bool SupportsCheckpoints => _spi is not null;
-
     /// <summary>Why an existing checkpoint was rejected.</summary>
-    public string? LastRestoreError => _spi?.LastRestoreError;
+    public string? LastRestoreError => _session.LastRestoreError;
+
+    /// <summary>Whether the board has a real-time clock that runs while the device is off.</summary>
+    public bool HasClock => _spi is not null;
 
     /// <summary>Elapsed host time recorded by a board with an RTC.</summary>
     public ulong? OfflineSeconds(long now) => _spi?.OfflineSeconds(now);
@@ -40,21 +40,11 @@ public sealed class DeviceSession
         }
     }
 
-    /// <summary>Capture board-specific persistent storage for the host.</summary>
-    public byte[] CreateSaveContainer(long now) => _nand?.Capture() ?? SpiSession.CreateSaveContainer(now);
+    /// <summary>Capture persistent storage and the running machine for the host.</summary>
+    public byte[] CreateSaveContainer(long now) => _session.CreateSaveContainer(now);
 
-    /// <summary>Save file-backed storage, including a checkpoint when supported.</summary>
-    public void SaveSession(long now)
-    {
-        if (_nand is not null)
-        {
-            _nand.Save();
-        }
-        else
-        {
-            SpiSession.SaveSession(now);
-        }
-    }
+    /// <summary>Save the same to the session's file, if it has one.</summary>
+    public void SaveSession(long now) => _session.SaveSession(now);
 
     /// <summary>The wiring selected from the original cartridge image.</summary>
     public HandheldControls Controls { get; }
@@ -85,7 +75,7 @@ public sealed class DeviceSession
         RequireCompatible(controls, format);
         return controls.Family switch
         {
-            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, NandSession.OpenFile(cartridge, savePath)),
+            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(NandSession.OpenFile(cartridge, savePath), controls)),
             _ => new DeviceSession(controls, policy, SpiSession.LoadFile(cartridge, bootPath, savePath))
         };
     }
@@ -98,7 +88,7 @@ public sealed class DeviceSession
         RequireCompatible(controls, format);
         return controls.Family switch
         {
-            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, new NandSession(game, save)),
+            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(new NandSession(game, save), controls)),
             _ => new DeviceSession(controls, policy, SpiSession.LoadIndependent(game, save))
         };
     }
@@ -126,34 +116,27 @@ public sealed class DeviceSession
         }
     }
 
-    private DeviceSession(HandheldControls controls, CheckpointPolicy policy, NandSession nand)
+    private static NandSession Wire(NandSession session, HandheldControls controls)
     {
-        if (policy == CheckpointPolicy.RequireResume)
-        {
-            throw new InvalidDataException("NAND saves contain EEPROM data only and cannot resume a running checkpoint.");
-        }
-        Controls = controls;
-        _nand = nand;
-        Machine = nand.Machine;
-        nand.Machine.PortD = (controls.Definition.Eeprom ?? throw new InvalidDataException("Missing EEPROM wiring."))
-            .Connect(nand.Eeprom);
-        controls.ConfigureHardware(Machine);
+        EepromProfile wiring = controls.Definition.Eeprom ?? throw new InvalidDataException("Missing EEPROM wiring.");
+        session.Machine.ConnectEeprom(session.Eeprom, wiring.Clock, wiring.Data);
+        return session;
     }
 
-    private DeviceSession(HandheldControls controls, CheckpointPolicy policy, SpiSession spi)
+    private DeviceSession(HandheldControls controls, CheckpointPolicy policy, ICartridgeSession session)
     {
         Controls = controls;
-        _spi = spi;
-        Machine = spi.Machine;
+        _session = session;
+        _spi = session as SpiSession;
         Resumed = policy != CheckpointPolicy.ColdBoot && Restore(policy);
-        controls.ConfigureHardware(spi.Machine);
+        controls.ConfigureHardware(Machine);
     }
 
     private bool Restore(CheckpointPolicy policy)
     {
-        if (!SpiSession.RestoreSession())
+        if (!_session.RestoreSession())
         {
-            if (policy != CheckpointPolicy.ResumeIfCompatible && SpiSession.LastRestoreError is string error)
+            if (policy != CheckpointPolicy.ResumeIfCompatible && LastRestoreError is string error)
             {
                 throw new InvalidDataException($"Initial checkpoint cannot be restored: {error}");
             }
@@ -163,7 +146,7 @@ public sealed class DeviceSession
             }
             return false;
         }
-        if (Controls.Definition.MatchesCheckpointHardware(SpiSession.Machine))
+        if (Controls.Definition.MatchesCheckpointHardware(Machine))
         {
             return true;
         }
@@ -171,8 +154,8 @@ public sealed class DeviceSession
         {
             throw new InvalidDataException("Initial checkpoint uses different device hardware.");
         }
-        // A different board needs firmware initialization. Keep its saved flash and RTC.
-        SpiSession.Machine.Reset();
+        // A different board needs firmware initialization. Keep its saved storage and clock.
+        Machine.Reset();
         return false;
     }
 }

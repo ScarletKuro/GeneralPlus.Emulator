@@ -37,7 +37,7 @@ public sealed class SoundTests
         while (chip.Cpu.State.PendingInterrupts == 0)
         {
             Assert.True(chip.Cycles - start < limit, "No interrupt was raised in time.");
-            chip.Step();
+            chip.StepInstruction();
         }
         return chip.Cycles - start;
     }

@@ -12,7 +12,7 @@ A C#/.NET 11 emulator for GeneralPlus GPL951xx handheld devices, with experiment
 - Save/resume, pause, volume controls and optional elapsed-time advancement.
 - Board-specific controls for finger input, microphone gestures and sword insertion.
 
-GPL162xx support is experimental: one device (BeHero) plays with sound but without resumable saves, and the browser runs it below full speed. See its [controls and cards](docs/gpl162xx/COMPATIBILITY.md) and [hardware model status](docs/gpl162xx/HARDWARE_STATUS.md).
+GPL162xx support is experimental: one device (BeHero) plays with sound and resumable saves, but the browser runs it below full speed. See its [controls and cards](docs/gpl162xx/COMPATIBILITY.md) and [hardware model status](docs/gpl162xx/HARDWARE_STATUS.md).
 
 ## Running
 
@@ -64,7 +64,7 @@ Device wiring is defined in `profiles/<chip family>/*.json`; keyboard assignment
 
 ## Saves
 
-Progress and running sessions are saved automatically in a `Saves` folder beside the emulator executable. Each `.sav` is a single compressed file containing changed flash sectors, the running checkpoint and clock state. The original matching ROM is required to load it. The folder is created when a game is loaded:
+Progress and running sessions are saved automatically in a `Saves` folder beside the emulator executable. Each `.sav` is a single file containing the game's changed storage, the running checkpoint and, on boards with a clock, its state. The original matching ROM is required to load it. The folder is created when a game is loaded:
 
 ```text
 GeneralPlus.Desktop.exe

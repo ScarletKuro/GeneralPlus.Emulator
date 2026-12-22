@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Storage;
+
 namespace GeneralPlus.Core.External;
 
 /// <summary>Read side of an 8-bit NAND with 512 data bytes and 16 spare bytes per page.</summary>
@@ -21,6 +23,8 @@ internal sealed class SmallPageNand
         _image = image;
     }
 
+    internal ReadOnlySpan<byte> Image => _image.Span;
+
     internal int PageCount => _image.Length / PageSize;
 
     internal ReadOnlySpan<byte> Data(int page) => _image.Span.Slice(page * PageSize, DataSize);
@@ -40,6 +44,17 @@ internal sealed class SmallPageNand
             0x50 => DataSize,
             _ => 0
         });
+    }
+
+    internal void Archive(SessionArchive archive)
+    {
+        _command = archive.U8(_command);
+        _column = archive.I32(_column);
+        _page = archive.I32(_page);
+        if (_column < 0 || _page < 0)
+        {
+            throw new InvalidDataException("Invalid NAND address.");
+        }
     }
 
     internal byte Read()

@@ -248,13 +248,11 @@ internal sealed partial class WorkerEmulator
 
     private static string StartStatus(BrowserSession session)
     {
-        if (session.Controls.Cartridge == CartridgeFormat.Nand)
-        {
-            return "Starting from NAND. The screen stays dark during EEPROM initialization.";
-        }
         if (!session.Resumed)
         {
-            return "Started.";
+            return session.Controls.Cartridge == CartridgeFormat.Nand
+                ? "Starting from NAND. The screen stays dark during EEPROM initialization."
+                : "Started.";
         }
         return session.AdvancedSeconds > 0
             ? $"Resumed; the clock advanced {TimeSpan.FromSeconds(session.AdvancedSeconds):g} for time away."

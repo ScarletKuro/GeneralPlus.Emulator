@@ -97,27 +97,79 @@ public sealed class NandSessionTests
     }
 
     [Fact]
-    public void EepromPersistsAcrossResetAndReopenWithoutResumingTheCpu()
+    public void ASaveResumesTheRunningGameAndItsEeprom()
     {
         var controls = Controls();
         byte[] image = Image();
         byte[] initial = new byte[1024];
         initial[702] = 9;
         Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, initial));
-        var session = DeviceSession.Open(image, controls, NandSession.CreateSave(image, initial));
-        session.Machine.Reset();
+        // A save of the EEPROM alone starts the firmware with it.
+        byte[] eepromOnly = NandSession.CreateSave(image, initial);
+        var session = DeviceSession.Open(image, controls, eepromOnly, CheckpointPolicy.Strict);
+        Assert.False(session.Resumed);
+        Assert.Null(session.LastRestoreError);
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, eepromOnly, CheckpointPolicy.RequireResume));
+
+        var chip = Assert.IsType<Gpl16238B>(session.Machine);
+        chip.Write(0x123456, 0xbeef);
+        session.Machine.RunFrame();
+        session.Machine.RunFrame();
         byte[] save = session.CreateSaveContainer(42);
         Assert.Equal(9, save[48 + 702]);
-        var reopened = DeviceSession.Open(image, controls, save);
-        Assert.False(reopened.Resumed);
-        Assert.False(reopened.SupportsCheckpoints);
-        Assert.Equal(save, reopened.CreateSaveContainer(99));
-        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, save, CheckpointPolicy.RequireResume));
+
+        var resumed = DeviceSession.Open(image, controls, save, CheckpointPolicy.RequireResume);
+        Assert.True(resumed.Resumed);
+        Assert.False(resumed.HasClock);
+        Assert.Null(resumed.OfflineSeconds(1000));
+        Assert.Equal(2UL, resumed.Machine.Frames);
+        Assert.Equal(0xbeef, Assert.IsType<Gpl16238B>(resumed.Machine).Read(0x123456));
+        Assert.Equal(save, resumed.CreateSaveContainer(99));
+        session.Machine.RunFrame();
+        resumed.Machine.RunFrame();
+        Assert.Equal(session.Machine.CreateDiagnosticState(), resumed.Machine.CreateDiagnosticState());
+
+        var cold = DeviceSession.Open(image, controls, save, CheckpointPolicy.ColdBoot);
+        Assert.False(cold.Resumed);
+        Assert.Equal(0UL, cold.Machine.Frames);
+        Assert.Equal(9, cold.CreateSaveContainer(0)[48 + 702]);
+    }
+
+    [Fact]
+    public void ASaveFromOtherWiringRestartsWithItsEeprom()
+    {
+        byte[] image = Image();
+        var session = DeviceSession.Open(image, Controls(), NandSession.CreateSave(image, new byte[1024]));
+        session.Machine.RunFrame();
+        byte[] save = session.CreateSaveContainer(0);
+        HandheldControls other = DeviceProfileCatalog.Load([("gpl162xx/nand.json",
+            Definition.Replace("\"clock\":3", "\"clock\":5", StringComparison.Ordinal))]).Fallback;
+        var restarted = DeviceSession.Open(image, other, save);
+        Assert.False(restarted.Resumed);
+        Assert.Equal(0UL, restarted.Machine.Frames);
+        Assert.Equal(0, restarted.CreateSaveContainer(0)[48]);
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, other, save, CheckpointPolicy.Strict));
+    }
+
+    [Fact]
+    public void DamagedOrForeignSavesAreRejected()
+    {
+        var controls = Controls();
+        byte[] image = Image();
+        byte[] save = DeviceSession.Open(image, controls, null).CreateSaveContainer(0);
         Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, save[..^1]));
-        foreach (int offset in new[] { 0, 8, 20, 48 + 702, save.Length - 1 })
+        foreach (int offset in new[] { 0, 8, 20, 48 + 702, 1072, 1100, save.Length - 1 })
         {
             byte[] damaged = save.ToArray();
             damaged[offset] ^= 1;
+            Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, damaged));
+        }
+        // Lengths that do not fit the compressed state, behind a valid digest.
+        foreach (int length in new[] { -1, 0, 1, int.MaxValue })
+        {
+            byte[] damaged = save.ToArray();
+            BinaryPrimitives.WriteInt32LittleEndian(damaged.AsSpan(1072), length);
+            System.Security.Cryptography.SHA256.HashData(damaged.AsSpan(..^32), damaged.AsSpan(^32..));
             Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, damaged));
         }
         image[88] ^= 1;

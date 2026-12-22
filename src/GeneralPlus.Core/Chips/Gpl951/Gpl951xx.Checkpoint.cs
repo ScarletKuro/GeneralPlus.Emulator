@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Managed adaptation of Machine::session_state/save_session/restore_session in src/machine.cpp.
-using System.Buffers.Binary;
 using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Core.External;
 using GeneralPlus.Core.Peripherals.Sound;
@@ -15,10 +14,12 @@ public sealed partial class Gpl951xx
     /// Bytes before the checkpoint payload: magic, version, ROM identity,
     /// flash hash, payload length and payload hash.
     /// </summary>
-    public const int CheckpointHeaderSize = 44;
+    public const int CheckpointHeaderSize = CheckpointFile.HeaderSize;
 
     /// <summary>Largest checkpoint file, header included, that a restore accepts.</summary>
     public const int MaximumCheckpointSize = 2 * 1024 * 1024;
+
+    private static ReadOnlySpan<byte> CheckpointMagic => "CHIIRESM"u8;
 
     // The current layout. Earlier numbers other than the released one were
     // development layouts; their sessions are rejected rather than misread.
@@ -74,16 +75,8 @@ public sealed partial class Gpl951xx
         {
             payload.U64(BoardIdentity);
         }
-        byte[] state = payload.ToArray();
-        var file = new byte[CheckpointHeaderSize + state.Length];
-        "CHIIRESM"u8.CopyTo(file);
-        BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(8), version);
-        BinaryPrimitives.WriteUInt64LittleEndian(file.AsSpan(12), _romIdentity);
-        BinaryPrimitives.WriteUInt64LittleEndian(file.AsSpan(20), PersistenceHash.Compute(Bus.Flash.Data.Span));
-        BinaryPrimitives.WriteUInt64LittleEndian(file.AsSpan(28), (ulong)state.Length);
-        BinaryPrimitives.WriteUInt64LittleEndian(file.AsSpan(36), PersistenceHash.Compute(state));
-        state.CopyTo(file, CheckpointHeaderSize);
-        return file;
+        return CheckpointFile.Create(CheckpointMagic, version, _romIdentity,
+            PersistenceHash.Compute(Bus.Flash.Data.Span), payload.ToArray());
     }
 
     /// <summary>
@@ -130,36 +123,13 @@ public sealed partial class Gpl951xx
         error = null;
         try
         {
-            if (file.Length > MaximumCheckpointSize)
-            {
-                throw new InvalidDataException("Session exceeds maximum size.");
-            }
-            if (file.Length < CheckpointHeaderSize || !file[..8].SequenceEqual("CHIIRESM"u8))
-            {
-                throw new InvalidDataException("Session version is incompatible.");
-            }
-
-            uint version = BinaryPrimitives.ReadUInt32LittleEndian(file[8..]);
+            uint version = CheckpointFile.ReadVersion(file, CheckpointMagic, MaximumCheckpointSize);
             if (version is not (ReleasedCheckpointVersion or CheckpointVersion))
             {
                 throw new InvalidDataException("Session version is incompatible.");
             }
-            if (BinaryPrimitives.ReadUInt64LittleEndian(file[12..]) != _romIdentity
-                || BinaryPrimitives.ReadUInt64LittleEndian(file[20..]) != PersistenceHash.Compute(Bus.Flash.Data.Span))
-            {
-                throw new InvalidDataException("Session does not match the ROM or flash save.");
-            }
-            if (BinaryPrimitives.ReadUInt64LittleEndian(file[28..]) != (ulong)(file.Length - CheckpointHeaderSize))
-            {
-                throw new InvalidDataException("Invalid session length.");
-            }
-
-            ReadOnlySpan<byte> payload = file[CheckpointHeaderSize..];
-            if (BinaryPrimitives.ReadUInt64LittleEndian(file[36..]) != PersistenceHash.Compute(payload))
-            {
-                throw new InvalidDataException("Session checksum failed.");
-            }
-
+            ReadOnlySpan<byte> payload = CheckpointFile.ReadState(file, _romIdentity,
+                PersistenceHash.Compute(Bus.Flash.Data.Span));
             using var input = new SessionArchive(payload);
             ArchiveState(input, version);
             ulong board = version == ReleasedCheckpointVersion ? 0 : input.U64(0);
@@ -168,7 +138,7 @@ public sealed partial class Gpl951xx
                 || Rtc.CycleRemainder >= TimebaseHz || !Bus.ValidSessionBanks()
                 || !ValidClockState() || Sound is SpgSoundProcessor { } sound && !sound.ValidState()
                 || (Waiting && Sleeping)
-                || (Cpu.State.PipelineHazards | Cpu.State.PipelineOlderHazards) > PipelineHazards.All)
+                || !Cpu.ValidPipeline)
             {
                 throw new InvalidDataException("Invalid session hardware state.");
             }
@@ -198,30 +168,6 @@ public sealed partial class Gpl951xx
     }
 
     /// <summary>
-    /// Checkpoints store the register and effect parts of each pipeline
-    /// hazard word separately: registers, older registers, effects, older effects.
-    /// </summary>
-    private static void ArchivePipeline(SessionArchive archive, ref CpuState state)
-    {
-        uint registers = archive.U32(state.PipelineHazards & PipelineHazards.Registers);
-        uint olderRegisters = archive.U32(state.PipelineOlderHazards & PipelineHazards.Registers);
-        uint effects = archive.U32(state.PipelineHazards >> PipelineHazards.EffectShift);
-        uint olderEffects = archive.U32(state.PipelineOlderHazards >> PipelineHazards.EffectShift);
-        state.PipelineHazards = CombineHazards(registers, effects);
-        state.PipelineOlderHazards = CombineHazards(olderRegisters, olderEffects);
-    }
-
-    /// <summary>Out-of-range parts give a word above <see cref="PipelineHazards.All"/>, which restore rejects.</summary>
-    private static uint CombineHazards(uint registers, uint effects)
-    {
-        if (registers > PipelineHazards.Registers || effects > PipelineHazards.All >> PipelineHazards.EffectShift)
-        {
-            return uint.MaxValue;
-        }
-        return registers | (effects << PipelineHazards.EffectShift);
-    }
-
-    /// <summary>
     /// Writes or reads the machine state in the current layout, or reads the
     /// released one (version 6), which also held four unused reference CPU
     /// words and lacked the LCD bus, microphone FIFO and card slot.
@@ -240,25 +186,7 @@ public sealed partial class Gpl951xx
             throw new NotSupportedException("Checkpoints require the reference SPG sound processor.");
         }
 
-        ref CpuState state = ref Cpu.State;
-        archive.Values(state.Registers);
-        archive.Values(state.SecondaryBank);
-        state.EnableIrq = archive.U32(state.EnableIrq);
-        state.EnableFiq = archive.U32(state.EnableFiq);
-        state.FirMove = archive.U32(state.FirMove);
-        state.Fiq = archive.U32(state.Fiq);
-        state.Irq = archive.U32(state.Irq);
-        state.PendingInterrupts = archive.U32(state.PendingInterrupts);
-        state.ShiftBuffer = archive.U32(state.ShiftBuffer);
-        state.Aq = archive.U32(state.Aq);
-        state.Fraction = archive.U32(state.Fraction);
-        state.Bank = archive.U32(state.Bank);
-        state.NestedInterrupts = archive.U32(state.NestedInterrupts);
-        state.Priority = archive.U32(state.Priority);
-        state.DivisionBit = archive.U32(state.DivisionBit);
-        state.DivisionDividend = archive.U32(state.DivisionDividend);
-        state.DivisionDivisor = archive.U32(state.DivisionDivisor);
-        state.DivisionAccumulator = archive.U32(state.DivisionAccumulator);
+        Cpu.ArchiveRegisters(archive);
         if (released)
         {
             // Recompiler scratch words and the cycle budget of the reference CPU.
@@ -295,10 +223,9 @@ public sealed partial class Gpl951xx
         _rng = archive.U32(_rng);
         Bus.ArchiveVideoStorage(archive);
         sound.Archive(archive);
-        state.IrqShiftBuffer = archive.U32(state.IrqShiftBuffer);
-        state.FiqShiftBuffer = archive.U32(state.FiqShiftBuffer);
+        Cpu.ArchiveInterruptShiftBuffers(archive);
         _lcd?.Archive(archive);
-        ArchivePipeline(archive, ref state);
+        Cpu.ArchivePipeline(archive);
         _cpuClockRemainder = archive.U64(_cpuClockRemainder);
         _cpuClockDenominator = archive.U64(_cpuClockDenominator);
         Waiting = archive.Boolean(Waiting);

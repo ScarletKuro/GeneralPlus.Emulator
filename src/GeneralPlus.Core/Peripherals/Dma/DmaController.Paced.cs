@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Storage;
+
 namespace GeneralPlus.Core.Peripherals.Dma;
 
 /// <summary>
@@ -49,6 +51,30 @@ internal sealed partial class DmaController
     {
         int channel = PacedChannel(destination);
         return channel < 0 ? 0 : _blocks[channel * BlocksPerChannel].Length;
+    }
+
+    /// <summary>Written lengths and the blocks devices are still taking words from.</summary>
+    internal void Archive(SessionArchive archive)
+    {
+        archive.Values(Latched);
+        for (int channel = 0; channel < _blockCounts.Length; channel++)
+        {
+            int count = archive.I32(_blockCounts[channel]);
+            if (count is < 0 or > BlocksPerChannel)
+            {
+                throw new InvalidDataException("Invalid DMA block count.");
+            }
+            _blockCounts[channel] = count;
+            for (int slot = 0; slot < count; slot++)
+            {
+                ref DmaBlock block = ref _blocks[channel * BlocksPerChannel + slot];
+                block = new DmaBlock(archive.U32(block.Source), archive.U32(block.Destination), archive.U32(block.Length));
+                if (block.Length == 0)
+                {
+                    throw new InvalidDataException("Invalid DMA block length.");
+                }
+            }
+        }
     }
 
     private int PacedChannel(uint destination)

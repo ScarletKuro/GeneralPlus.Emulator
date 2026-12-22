@@ -243,6 +243,10 @@ public sealed class HandheldControls
     /// <param name="machine">The emulated SoC to configure.</param>
     public void ConfigureHardware(IInputPins machine)
     {
+        if (machine is IMachine board)
+        {
+            board.BoardIdentity = Definition.HardwareIdentity;
+        }
         var gpl951 = machine as Gpl951xx;
         if (gpl951 is not null)
         {
@@ -259,7 +263,6 @@ public sealed class HandheldControls
 
     private void ConfigureGpl951(Gpl951xx machine)
     {
-        machine.BoardIdentity = Definition.HardwareIdentity;
         InputSignal? select = Definition.CardSlot?.ChipSelect;
         machine.ConfigureRemovableFlash(select is null ? -1 : select.Port![0] - 'A', select?.Bit ?? 0, select?.ActiveLow ?? true);
         // Only an external LCD has a board-defined size; the internal display's size belongs

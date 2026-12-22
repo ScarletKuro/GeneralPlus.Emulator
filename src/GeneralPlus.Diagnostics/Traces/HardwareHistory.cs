@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 
 namespace GeneralPlus.Diagnostics.Traces;
 
@@ -9,19 +9,18 @@ namespace GeneralPlus.Diagnostics.Traces;
 /// </summary>
 public sealed class HardwareHistory : IDisposable
 {
-    private readonly Gpl951xx _machine;
+    private readonly IMachine _machine;
     private readonly Action<uint, ushort, bool>? _previous;
     private readonly Queue<HardwareEvent> _events = new();
     private readonly int _capacity;
 
     /// <summary>Starts recording the last <paramref name="capacity"/> register accesses of <paramref name="machine"/>.</summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="capacity"/> is not positive.</exception>
-    public HardwareHistory(Gpl951xx machine, int capacity = 256)
+    public HardwareHistory(IMachine machine, int capacity = 256)
     {
         _machine = machine;
         _capacity = capacity > 0 ? capacity : throw new ArgumentOutOfRangeException(nameof(capacity));
-        _previous = machine.Bus.RegisterAccessed;
-        machine.Bus.RegisterAccessed = Observe;
+        _previous = MachineInspector.ExchangeObserver(machine, Observe);
     }
 
     /// <summary>The recorded accesses, oldest first; their program counter is unknown.</summary>
@@ -39,5 +38,5 @@ public sealed class HardwareHistory : IDisposable
     }
 
     /// <summary>Stops recording and restores the previous register observer.</summary>
-    public void Dispose() => _machine.Bus.RegisterAccessed = _previous;
+    public void Dispose() => MachineInspector.ExchangeObserver(_machine, _previous);
 }

@@ -44,7 +44,7 @@ internal sealed partial class EmulatorWindow
                 Muted: _mute.Checked,
                 Buttons: Machine.Buttons,
                 FramebufferHash: PersistenceHash.Compute(System.Runtime.InteropServices.MemoryMarshal.AsBytes(Machine.Pixels.AsSpan())),
-                CheckpointHash: spi is null ? 0UL : PersistenceHash.Compute(spi.CreateCheckpoint()));
+                CheckpointHash: PersistenceHash.Compute(Machine.CreateCheckpoint()));
             File.WriteAllText(_options.ReportPath, JsonSerializer.Serialize(report, DesktopReportJsonContext.Default.DesktopReport));
         }
     }

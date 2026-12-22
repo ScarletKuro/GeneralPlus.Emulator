@@ -51,7 +51,7 @@ public sealed class ToolTests
     }
 
     [Fact]
-    public void ReplayPlaysNandBoardsButRefusesCheckpointOptions()
+    public void ReplayComparesStepsAndResumesNandBoards()
     {
         using var directory = new TemporaryDirectory();
         byte[] image = new byte[66 * 1024 * 1024];
@@ -71,9 +71,19 @@ public sealed class ToolTests
         Assert.Single(Directory.GetFiles(output, "step-*.png"));
         Assert.Single(File.ReadAllLines(Path.Combine(output, "trace.txt")));
 
-        var refused = ToolProcess.Run("GeneralPlus.Replay", ["--rom", game, "--script", script, "--output", directory.File("checked"), "--step-check"]);
-        Assert.Equal(4, refused.ExitCode);
-        Assert.Contains("GPL951xx", refused.Error);
+        string save = directory.File("nand.sav");
+        string baseline = directory.File("baseline");
+        var recorded = ToolProcess.Run("GeneralPlus.Replay",
+            ["--rom", game, "--script", script, "--output", baseline, "--diagnostics", "--step-check", "--repeat", "2", "--export-save", save]);
+        Assert.True(recorded.ExitCode == 0, recorded.Error);
+        var expected = ToolProcess.Run("GeneralPlus.Replay", ["--rom", game, "--script", script, "--output", directory.File("same"), "--expect", baseline]);
+        Assert.True(expected.ExitCode == 0, expected.Error);
+
+        // The exported save continues where the replay ended.
+        string later = directory.File("later.json");
+        ScenarioFile.Write(later, new ReplayScenario { Frames = 1, Assertions = [new(1, "resumed", "true")] });
+        var resumed = ToolProcess.Run("GeneralPlus.Replay", ["--rom", game, "--save", save, "--script", later, "--output", directory.File("resumed")]);
+        Assert.True(resumed.ExitCode == 0, resumed.Error);
     }
 
     [Fact]

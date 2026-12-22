@@ -104,9 +104,10 @@ the controls before retiring a running session. The boot header tells the cartri
 a plain or scrambled SPI header, or the word-swapped small-page NAND signature. The
 board profile then selects the chip. The reference BIOS can also accept headerless
 SPI images. SHA-1 matches board wiring among the profiles for that cartridge type.
-GPL16238B uses `NandSession` with read-only NAND and a separate EEPROM; its saves
-hold the EEPROM and always restart the firmware.
-GPL951xx uses `SpiSession` for saved flash and RTC state. The session checks the
+GPL16238B uses `NandSession`, with read-only NAND and a separate EEPROM, and GPL951xx
+uses `SpiSession`, with saved flash and RTC state. Both implement `ICartridgeSession`:
+a save holds that storage and a checkpoint of the running machine, which every
+`IMachine` can create and restore. The session checks the
 restored hardware identity before configuring the selected wiring. Interactive
 hosts can restart firmware on a mismatch. Diagnostics reject incompatible
 checkpoints. Each host controls offline time and save storage.
