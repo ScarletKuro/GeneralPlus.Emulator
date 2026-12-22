@@ -17,6 +17,8 @@ internal sealed class BenchmarkSection
     private readonly int _frames;
     private readonly int _firstTimed;
     private readonly byte[]? _start;
+    // The pin levels at the start: a checkpoint leaves held buttons to the host.
+    private readonly ushort[] _heldLevels;
     private ScenarioPlayback? _playback;
 
     /// <summary>Plays the frames before the timed ones.</summary>
@@ -42,6 +44,7 @@ internal sealed class BenchmarkSection
         }
         // Without earlier frames the timed ones include startup, which needs a fresh machine.
         _start = _firstTimed == 0 || movedInputs ? null : machine.CreateCheckpoint();
+        _heldLevels = [.. machine.Buttons];
     }
 
     /// <summary>Runs and times the frames once; <see cref="TryRewind"/> must succeed before another run.</summary>
@@ -71,16 +74,18 @@ internal sealed class BenchmarkSection
         // Forgets which loops did not repeat: that is kept by instruction
         // count, which the checkpoint sets back.
         _machine.Reset();
-        if (!_machine.TryRestoreCheckpoint(_start, out _))
-        {
-            return false;
-        }
-        // Held buttons are the host's: restoring releases them or leaves the last run's.
+        // Bring the host's input models to the first timed frame. The machine takes
+        // these events as new edges and key presses, which the checkpoint undoes.
         _playback = _createPlayback();
         for (int frame = 0; frame < _firstTimed; frame++)
         {
             _playback?.BeforeFrame(frame);
         }
+        if (!_machine.TryRestoreCheckpoint(_start, out _))
+        {
+            return false;
+        }
+        _heldLevels.CopyTo(_machine.Buttons, 0);
         return true;
     }
 

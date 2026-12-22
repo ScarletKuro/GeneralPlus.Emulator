@@ -36,6 +36,39 @@ public sealed class BenchmarkSectionTests
     }
 
     [Fact]
+    public void RewindingLeavesNoKeyChangesOrPowerKeyPresses()
+    {
+        HandheldControls controls = Load("gpl951xx", "");
+        Gpl951xx machine = PortReader(controls);
+        // Key-change detection is on only after the button was used.
+        machine.RenderFrame += () =>
+        {
+            if (machine.Frames == 2)
+            {
+                machine.Bus.Write(0x7867, 4);
+            }
+        };
+        BenchmarkSection section = Section(machine, controls, new InputEvent(0, "button.A", 1), new InputEvent(1, "button.A", 0));
+        section.Run();
+        ushort flags = machine.Bus.Memory[0x78ab];
+        Assert.True(section.TryRewind());
+        Assert.Equal(flags, machine.Bus.Memory[0x78ab]);
+
+        controls = DeviceProfileCatalog.Load([("gpl951xx/board.json", """
+            {"id":"board","name":"Board","isDefault":true,"buttons":{"A":[{"type":"powerKey"}]}}
+            """)]).Fallback;
+        // The program writes the sleep command.
+        machine = Program(controls, 0x9309, 0x500a, 0xd311, 0x780d, 0xee41);
+        section = Section(machine, controls, new InputEvent(0, "button.A", 1), new InputEvent(1, "button.A", 0));
+        Assert.True(machine.Sleeping);
+        ulong cycles = machine.Cycles;
+        section.Run();
+        Assert.True(section.TryRewind());
+        Assert.True(machine.Sleeping);
+        Assert.Equal(cycles, machine.Cycles);
+    }
+
+    [Fact]
     public void AButtonStillHeldAfterARunIsReleasedForTheNext()
     {
         var image = new byte[0x20000];
@@ -82,8 +115,10 @@ public sealed class BenchmarkSectionTests
 
     /// <summary>A machine that keeps copying port A to RAM.</summary>
     private static Gpl951xx PortReader(HandheldControls controls)
+        => Program(controls, 0x9311, 0x7860, 0xd311, 0x0101, 0xee45);
+
+    private static Gpl951xx Program(HandheldControls controls, params ushort[] program)
     {
-        ushort[] program = [0x9311, 0x7860, 0xd311, 0x0101, 0xee45];
         var boot = new byte[8192];
         for (int i = 0; i < program.Length; i++)
         {
