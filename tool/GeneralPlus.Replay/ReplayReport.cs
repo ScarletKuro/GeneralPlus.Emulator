@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Globalization;
 using System.Text;
-using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Diagnostics;
 using GeneralPlus.Diagnostics.Traces;
 
@@ -69,11 +69,9 @@ internal static class ReplayReport
         double skipped = frames.Average(frame => (double)frame.SkippedInstructions);
         console.WriteLine(Invariant(
             $"{instructions:F0} instructions per frame, {(instructions == 0 ? 0 : 100 * skipped / instructions):F1}% fast-forwarded; {frames.Average(frame => (double)frame.AllocatedBytes):F0} bytes allocated per frame."));
-        if (result.LoopRecordings is { } recordings)
-        {
-            console.WriteLine(Invariant(
-                $"Loop fast-forward recorded {recordings.Recordings} iterations, {recordings.Instructions} instructions; evidence fingerprint {recordings.Fingerprint:x16}."));
-        }
+        LoopRecordingStatistics recordings = result.LoopRecordings;
+        console.WriteLine(Invariant(
+            $"Loop fast-forward recorded {recordings.Recordings} iterations, {recordings.Instructions} instructions; evidence fingerprint {recordings.Fingerprint:x16}."));
 
         console.WriteLine("Slowest frames:");
         foreach (FrameRecord frame in frames.OrderByDescending(frame => frame.Milliseconds).Take(SlowestShown))

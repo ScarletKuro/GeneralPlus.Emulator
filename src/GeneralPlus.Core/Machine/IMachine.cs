@@ -31,6 +31,12 @@ public interface IMachine : IInputPins
     /// <summary>Guest instructions executed since reset.</summary>
     ulong Instructions { get; }
 
+    /// <summary>Those of <see cref="Instructions"/> that loop fast-forward accounted instead of executing.</summary>
+    ulong SkippedLoopInstructions { get; }
+
+    /// <summary>The loops recorded for fast-forward since reset, with a fingerprint of the evidence they gave its analysis.</summary>
+    LoopRecordingStatistics LoopRecordings { get; }
+
     /// <summary>Whether firmware has powered the chip down until a key or clock wakes it.</summary>
     bool Sleeping { get; }
 

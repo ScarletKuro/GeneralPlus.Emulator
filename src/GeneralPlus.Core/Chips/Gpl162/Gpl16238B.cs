@@ -29,6 +29,7 @@ public sealed partial class Gpl16238B : CpuBus
         _nand = new SmallPageNand(image);
         // External code shares writable memory with DMA. Never cache instruction blocks.
         Cpu = new UnspCpu(this, Layout) { DirectRamWrites = false };
+        _loops = new ChipLoopFastForward(this);
         _renderer = new VideoRenderer(address => _memory[address & UnspCpu.ProgramCounterMask]);
         _sound = new SpgSoundProcessor(address => _memory[address & UnspCpu.ProgramCounterMask]);
         _dma = new DmaController(_memory, channels: 4,
@@ -63,6 +64,7 @@ public sealed partial class Gpl16238B : CpuBus
         DmaTransfers = 0;
         NandReads = 0;
         _steppedFrame = false;
+        _loops.Reset();
         Cpu.PendingCycles = 0;
         Cpu.InstructionCount = 0;
         Cpu.RomInstructionCount = 0;
@@ -121,6 +123,10 @@ public sealed partial class Gpl16238B : CpuBus
     /// <inheritdoc/>
     public override ushort Read(uint address)
     {
+        if (_accessObserver is not null)
+        {
+            ObserveRead(_accessObserver, address);
+        }
         return address switch
         {
             < RegisterMap.First or > RegisterMap.Last => _memory[address],
@@ -133,6 +139,7 @@ public sealed partial class Gpl16238B : CpuBus
     /// <inheritdoc/>
     public override void Write(uint address, ushort value)
     {
+        _accessObserver?.ObserveWrite(address, _memory[address], value);
         switch (address)
         {
             case < RegisterMap.First or > RegisterMap.Last:
@@ -147,6 +154,18 @@ public sealed partial class Gpl16238B : CpuBus
             default:
                 WriteRegister(address, value);
                 break;
+        }
+    }
+
+    private static void ObserveRead(IBusAccessObserver observer, uint address)
+    {
+        if (address is < RegisterMap.First or > RegisterMap.Last)
+        {
+            observer.ObserveRamRead(address);
+        }
+        else
+        {
+            observer.ObserveRegisterRead(address);
         }
     }
 

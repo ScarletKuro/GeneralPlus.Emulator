@@ -162,10 +162,7 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
         }
         _trace.Add(new LoopInstruction(_nextAddress, _nextOpcode, _firstAccess, accesses - _firstAccess));
         _firstAccess = accesses;
-        // The next opcode as it will be fetched: no bank switch or interrupt
-        // comes between now and its execution while recording.
-        _nextAddress = _cpu.ProgramCounter;
-        _nextOpcode = Peek(_nextAddress);
+        NoteNextInstruction();
         _iterationCycles += cycles + entry;
         _iterationInstructions++;
         _iterationRomInstructions += romInstruction;
@@ -177,6 +174,21 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
         else if (_iterationInstructions > IterationLimit)
         {
             RejectLoop();
+        }
+    }
+
+    /// <summary>Keep the next instruction's address and opcode for when it has executed.</summary>
+    /// <remarks>
+    /// The opcode is as it will be fetched: no bank switch or interrupt comes
+    /// between now and its execution while recording. This runs for every
+    /// recorded instruction, so code in flash avoids the call into the chip.
+    /// </remarks>
+    private void NoteNextInstruction()
+    {
+        _nextAddress = _cpu.ProgramCounter;
+        if (!_cpu.TryPeekFlash(_nextAddress, out _nextOpcode))
+        {
+            _nextOpcode = Peek(_nextAddress);
         }
     }
 
@@ -249,8 +261,7 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
         _iterationInstructions = 0;
         _iterationRomInstructions = 0;
         _trace.Clear();
-        _nextAddress = _cpu.ProgramCounter;
-        _nextOpcode = Peek(_nextAddress);
+        NoteNextInstruction();
         _firstAccess = 0;
         ClearAccesses();
         OnRecordingStarted();

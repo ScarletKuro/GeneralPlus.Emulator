@@ -47,7 +47,7 @@ public sealed partial class Gpl16238B
         {
             while (Frames == start)
             {
-                Cpu.Run(this, observeLoops: false);
+                Cpu.Run(this, observeLoops: true);
             }
         }
         finally

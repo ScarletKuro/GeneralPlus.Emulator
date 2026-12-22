@@ -78,6 +78,7 @@ public sealed partial class Gpl16238B
             {
                 throw new InvalidDataException("Invalid session hardware state.");
             }
+            _loops.Cancel();
             BoardIdentity = board;
             Audio.Clear();
             _steppedFrame = false;

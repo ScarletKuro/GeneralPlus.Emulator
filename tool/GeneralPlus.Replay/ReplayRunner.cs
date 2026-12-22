@@ -73,7 +73,6 @@ internal sealed class ReplayRunner(ReplayOptions options)
         string? output = options.Output;
         IMachine machine = loaded.Device.Machine;
         // Only this chip fast-forwards loops.
-        Gpl951xx? spi = machine as Gpl951xx;
         HandheldControls controls = loaded.Controls;
         ReplayScenario? scenario = options.Script is null ? null : ScenarioFile.Read(options.Script, controls);
         TraceMetadata metadata = TraceMetadata.Create(options.Rom, options.Boot, options.Save, controls, options.Script);
@@ -117,7 +116,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
                 playback.BeforeFrame(frame);
             }
             ulong before = machine.Instructions;
-            ulong skippedBefore = spi?.SkippedLoopInstructions ?? 0;
+            ulong skippedBefore = machine.SkippedLoopInstructions;
             long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
             machine.RunFrame();
             long allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
@@ -149,7 +148,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
                 }
             }
             frames[frame] = new FrameRecord(frame, step, Inputs(scenario, frame), milliseconds, machine.Instructions - before,
-                (spi?.SkippedLoopInstructions ?? 0) - skippedBefore, allocated,
+                machine.SkippedLoopInstructions - skippedBefore, allocated,
                 options.Watches.Select(address => GuestRam.Read(machine, address)).ToArray(), fingerprint);
             if (scenario?.Screenshots.Contains(completed) == true || completed == count)
             {
@@ -174,7 +173,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
             file.Write(loaded.Device.CreateSaveContainer(0));
         }
         return new ReplayResult(controls.Name, scenario?.Name ?? "attract", loaded.Resumed, frames, seconds.ToArray(),
-            spi?.LoopRecordings);
+            machine.LoopRecordings);
     }
 
     /// <summary>Without a script: press the profile's second button every three seconds and its first every 1.5 seconds.</summary>

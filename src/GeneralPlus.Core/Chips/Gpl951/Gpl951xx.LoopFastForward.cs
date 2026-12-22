@@ -12,10 +12,10 @@ public sealed partial class Gpl951xx
 
     private readonly ChipLoopFastForward _loops;
 
-    /// <summary>Instructions accounted by fast-forward instead of executed, since reset.</summary>
+    /// <inheritdoc/>
     public ulong SkippedLoopInstructions => _loops.SkippedInstructions;
 
-    /// <summary>The recordings since reset and a fingerprint of the evidence they gave the analysis.</summary>
+    /// <inheritdoc/>
     public LoopRecordingStatistics LoopRecordings => _loops.Recordings;
 
     /// <summary>What <see cref="LoopFastForward"/> must know about this chip.</summary>

@@ -120,6 +120,23 @@ public sealed partial class UnspCpu
         return _bus.Read(address);
     }
 
+    /// <summary>
+    /// Read a word of the directly mapped flash window without the bus; false for any other
+    /// address. Unlike <see cref="ReadMemory"/>, this never counts as a bus access.
+    /// </summary>
+    internal bool TryPeekFlash(uint address, out ushort value)
+    {
+        ulong window = _flashWindow;
+        uint flashWord = address - (uint)window;
+        if (flashWord < (uint)(window >> 32) && _directFlash is byte[] flash)
+        {
+            value = BinaryPrimitives.ReadUInt16LittleEndian(flash.AsSpan((int)((flashWord * 2) & _directFlashMask), 2));
+            return true;
+        }
+        value = 0;
+        return false;
+    }
+
     /// <summary>Write a 22-bit word address, directly for RAM when permitted.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void WriteMemory(uint address, ushort value)

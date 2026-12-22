@@ -91,7 +91,7 @@ public sealed partial class Gpl16238B : ICpuHost
     void ICpuHost.OnClockChanged() => throw new NotSupportedException("The GPL16238B model runs at one fixed clock.");
 
     void ICpuHost.ObserveLoopInstruction(int cycles, int entryCycles, ulong romInstruction)
-        => throw new NotSupportedException("The GPL16238B model does not observe loops.");
+        => _loops.OnInstruction(cycles, entryCycles, romInstruction);
 
     void ICpuHost.OnEmptyBootRegion(uint address)
         => throw new NotSupportedException($"Execution reached the empty boot region at {address:x6}.");

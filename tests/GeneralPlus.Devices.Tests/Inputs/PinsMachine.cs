@@ -32,6 +32,10 @@ internal sealed class PinsMachine : ITimedInputMachine
 
     public uint[] Pixels => [];
 
+    public ulong SkippedLoopInstructions => 0;
+
+    public LoopRecordingStatistics LoopRecordings => default;
+
     public List<short> Audio { get; } = [];
 
     public void SetButton(int button, bool down, int port, int firstBit)
