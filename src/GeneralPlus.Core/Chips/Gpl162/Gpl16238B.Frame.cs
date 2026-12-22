@@ -17,6 +17,9 @@ public sealed partial class Gpl16238B
     /// <summary>Always false: power-down is not modelled.</summary>
     public bool Sleeping => false;
 
+    /// <summary>Always false: WAIT is not modelled.</summary>
+    public bool Waiting => false;
+
     /// <inheritdoc/>
     public int PixelWidth => 320;
 
@@ -51,6 +54,9 @@ public sealed partial class Gpl16238B
         {
             Cpu.EndExecution();
         }
-        Render(Pixels, PixelWidth, PixelHeight);
+        Render();
     }
+
+    /// <inheritdoc/>
+    public void Render() => Render(Pixels, PixelWidth, PixelHeight);
 }

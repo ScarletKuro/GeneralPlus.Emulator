@@ -24,6 +24,8 @@ internal sealed class PinsMachine : ITimedInputMachine
 
     public bool Sleeping => false;
 
+    public bool Waiting => false;
+
     public int PixelWidth => 0;
 
     public int PixelHeight => 0;
@@ -43,6 +45,10 @@ internal sealed class PinsMachine : ITimedInputMachine
     public void Reset() => throw new NotSupportedException();
 
     public void StepInstruction() => throw new NotSupportedException();
+
+    public void Render() => throw new NotSupportedException();
+
+    public ushort Peek(uint address) => throw new NotSupportedException();
 
     public ulong BoardIdentity { get; set; }
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices;
 using GeneralPlus.Diagnostics.Disassembly;
@@ -11,10 +11,10 @@ namespace GeneralPlus.Diagnostics.Debugging;
 /// <summary>A bounded, persistent guest debugger. Every step uses the machine scheduler.</summary>
 /// <param name="machine">The machine to step and inspect.</param>
 /// <param name="controls">The board wiring its inputs drive.</param>
-public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
+public sealed class DebugSession(IMachine machine, HandheldControls controls)
 {
     /// <summary>The machine the session steps.</summary>
-    public Gpl951xx Machine { get; } = machine;
+    public IMachine Machine { get; } = machine;
 
     /// <summary>Device inputs applied between steps and by played scenarios.</summary>
     public DeviceInputs Inputs { get; } = new(machine, controls);
@@ -277,7 +277,7 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
                 _recent[_recentCount++ % _recent.Length] = instructionPc;
                 beforeInstruction?.Invoke(instructionPc);
             }
-            int callLength = executing ? CallLength(Machine.Bus.Peek(instructionPc)) : 0;
+            int callLength = executing ? CallLength(Machine.Peek(instructionPc)) : 0;
             uint stackPointer = StackPointer;
             try
             {
@@ -313,7 +313,7 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
         for (int index = 0; index < count; index++)
         {
             uint address = _recent[(_recentCount - count + index) % _recent.Length];
-            result[index] = UnspDisassembler.Decode(address, Machine.Bus.Peek);
+            result[index] = UnspDisassembler.Decode(address, Machine.Peek);
         }
         return result;
     }
@@ -329,8 +329,8 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
         var result = new DisassembledInstruction[count];
         for (int index = 0; index < count; index++)
         {
-            result[index] = UnspDisassembler.Decode(address, Machine.Bus.Peek);
-            address = (address + (uint)result[index].Words.Length) & MemoryBus.AddressMask;
+            result[index] = UnspDisassembler.Decode(address, Machine.Peek);
+            address = (address + (uint)result[index].Words.Length) & UnspArchitecture.ProgramCounterMask;
         }
         return result;
     }
@@ -342,11 +342,11 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
     /// <exception cref="ArgumentOutOfRangeException">The range is not 1 through 4096 words inside the address space.</exception>
     public ushort[] ReadMemory(uint address, int count)
     {
-        if (count is < 1 or > 4096 || address > MemoryBus.AddressMask || (uint)count > 0x400000 - address)
+        if (count is < 1 or > 4096 || address > UnspArchitecture.ProgramCounterMask || (uint)count > 0x400000 - address)
         {
             throw new ArgumentOutOfRangeException(nameof(count));
         }
-        return Enumerable.Range(0, count).Select(index => Machine.Bus.Peek(address + (uint)index)).ToArray();
+        return Enumerable.Range(0, count).Select(index => Machine.Peek(address + (uint)index)).ToArray();
     }
 
     /// <summary>
@@ -397,7 +397,7 @@ public sealed class DebugSession(Gpl951xx machine, HandheldControls controls)
     {
         if (callLength > 0)
         {
-            _calls.Push(((instruction + (uint)callLength) & MemoryBus.AddressMask, (stackPointerBefore - 2) & 0xffff));
+            _calls.Push(((instruction + (uint)callLength) & UnspArchitecture.ProgramCounterMask, (stackPointerBefore - 2) & 0xffff));
         }
         while (_calls.Count > 0 && StackPointer > _calls.Peek().StackPointer)
         {

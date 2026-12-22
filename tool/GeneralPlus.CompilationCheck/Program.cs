@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.CompilationCheck;
 using GeneralPlus.Core.Cpu.Compilation;
-using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 
 // Checks generated code against the interpreter (docs/RECOMPILER.md):
 // the regression programs and random programs from hostile states, or one
@@ -35,9 +35,9 @@ if (image is null || (options.Save is not null && save is null))
     return 1;
 }
 var game = new GameMachines(image, save);
-string? difference = CompiledVerifier.Verify(game, compiler, options.Frames, out Gpl951xx machine);
+string? difference = CompiledVerifier.Verify(game, compiler, options.Frames, out IMachine machine);
 Console.WriteLine($"compiled_blocks={machine.Cpu.CompiledBlocks} uncompilable_blocks={machine.Cpu.UncompilableBlocks} interpreted_again={machine.Cpu.InterpretedAgainBlocks}");
 Console.WriteLine(difference is null
-    ? $"verified {options.Frames} frames: compiled and interpreted execution match"
+    ? $"verified {options.Frames} frames: compiled and interpreted execution match{(machine.Cpu.CompiledBlocks == 0 ? " (no code was compiled)" : "")}"
     : $"compiled execution differs at {difference}");
 return difference is null ? 0 : 2;

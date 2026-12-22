@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Core.Chips.Gpl162;
-using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Machine;
 
 namespace GeneralPlus.Diagnostics;
@@ -13,12 +11,7 @@ public static class GuestRam
     public static ushort Read(IMachine machine, uint address)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(address, machine.Cpu.Layout.RamEnd);
-        return machine switch
-        {
-            Gpl951xx chip => chip.Bus.Memory[address],
-            Gpl16238B chip => chip.Read(address),
-            _ => throw new NotSupportedException("This machine's RAM cannot be read.")
-        };
+        return machine.Peek(address);
     }
 
     /// <summary>A copy of all plain RAM.</summary>

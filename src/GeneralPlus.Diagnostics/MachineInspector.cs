@@ -14,7 +14,7 @@ internal static class MachineInspector
     public static ReadOnlySpan<byte> Storage(IMachine machine) => machine switch
     {
         Gpl951xx chip => chip.Bus.Flash.Data.Span,
-        Gpl16238B chip => chip.StorageContents,
+        Gpl16238B chip => chip.Eeprom is { } eeprom ? eeprom.Contents : [],
         _ => throw Unsupported()
     };
 

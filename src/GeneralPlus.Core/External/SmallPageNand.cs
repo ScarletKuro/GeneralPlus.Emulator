@@ -27,6 +27,8 @@ internal sealed class SmallPageNand
 
     internal int PageCount => _image.Length / PageSize;
 
+    internal (byte Command, int Page, int Column) Position => (_command, _page, _column);
+
     internal ReadOnlySpan<byte> Data(int page) => _image.Span.Slice(page * PageSize, DataSize);
 
     internal void Command(byte command)

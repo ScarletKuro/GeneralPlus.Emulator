@@ -35,7 +35,6 @@ public sealed partial class Gpl16238B
 
     private ushort ReadRegister(uint address)
     {
-        LastRegisterRead = address;
         ref readonly RegisterMap.Entry register = ref _registers[address];
         if ((register.Timing & RegisterTiming.ReadsCurrentTime) != 0)
         {

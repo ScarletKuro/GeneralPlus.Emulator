@@ -32,7 +32,7 @@ Sources, in the order this project trusts them: observed firmware behaviour (wha
 | Barcode reader | Firmware: output IOB8, enable IOB7 | Firmware's barcode test and equipment page; waveform and interrupt tests | The speed of a real swipe, and edges while the interrupt is disabled. The enable pin does not blank the emulated reader |
 | Infrared link | - | - | Not modelled: battles between two consoles are unavailable |
 
-The model lists the hardware firmware switches on that it lacks (`Gpl16238B.UnmodelledFeatures`), which the debug runner prints; it covers timers and power-down, not every register above.
+The model lists the hardware firmware switches on that it lacks (`Gpl16238B.UnmodelledFeatures`), which the debugger's `peripherals` command prints; it covers timers and power-down, not every register above.
 
 ## Running a device
 
@@ -42,10 +42,12 @@ Desktop, browser and Android open the raw 66 MiB NAND dump with its spare bytes.
 
 The model interprets every instruction: firmware runs from writable memory, so neither decoded blocks, compiled code nor loop fast-forward applies yet. Over the first 40 emulated seconds on a desktop PC, a 33 ms frame takes about 18 ms under Native AOT and 39 ms under WebAssembly AOT. The browser therefore runs below full speed even on that PC. Phones have not been measured; expect them to be slower.
 
-## Reproducing startup
+## Inspecting firmware
 
-```powershell
-dotnet run --project tool/GeneralPlus.Debug -c Release -- --nand $image --save $save --steps 420000000 --png $output
+The [debugger](../../tool/GeneralPlus.Debug/README.md) and [Replay](../../tool/GeneralPlus.Replay/README.md) take the NAND dump as `--rom`. For example, to run the startup, see which missing hardware it used and capture the screen:
+
+```text
+frames 600
+peripherals
+capture D:\Debug\screen.png
 ```
-
-The step count covers the software I²C delays and startup screens; without `--save` the EEPROM starts erased and initialization can take longer. The default is one million instructions. `--until HEX_PC` stops before a word address, with exit code 1 when it is not reached. The log shows instructions, cycles, PC, SP, frames, completed DMA transfers, NAND bytes, EEPROM bytes read/written and the latest register read, and the PNG is the 320 × 240 picture at the end. Neither input file is written.

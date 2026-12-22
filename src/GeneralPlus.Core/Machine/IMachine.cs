@@ -34,6 +34,9 @@ public interface IMachine : IInputPins
     /// <summary>Whether firmware has powered the chip down until a key or clock wakes it.</summary>
     bool Sleeping { get; }
 
+    /// <summary>Whether the CPU is stopped until an interrupt while the chip keeps running.</summary>
+    bool Waiting { get; }
+
     /// <summary>Width of the visible frame.</summary>
     int PixelWidth { get; }
 
@@ -43,8 +46,17 @@ public interface IMachine : IInputPins
     /// <summary>Reusable ARGB frame buffer, borrowed until the next update.</summary>
     uint[] Pixels { get; }
 
+    /// <summary>Draws the current display contents into <see cref="Pixels"/>, as at the end of a frame.</summary>
+    void Render();
+
     /// <summary>Interleaved stereo PCM, empty for silent machines.</summary>
     List<short> Audio { get; }
+
+    /// <summary>
+    /// The word the CPU sees at an address, read without side effects or advancing
+    /// time. Hardware registers give their stored words, not what a read returns.
+    /// </summary>
+    ushort Peek(uint address);
 
     /// <summary>
     /// The host's identity for the board wiring this machine runs on. Checkpoints

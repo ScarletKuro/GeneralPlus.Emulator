@@ -2,7 +2,7 @@
 using System.Reflection;
 using System.Text;
 using GeneralPlus.Core.Cpu.Compilation;
-using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 
@@ -29,10 +29,10 @@ internal sealed class GameMachines
 
     /// <summary>A fresh machine, running guest code with <paramref name="compiler"/> or interpreting it when null.</summary>
     /// <exception cref="InvalidDataException">The save has no resumable session.</exception>
-    public Gpl951xx Create(BlockCompiler? compiler)
+    public IMachine Create(BlockCompiler? compiler)
     {
         var policy = _save is null ? CheckpointPolicy.ColdBoot : CheckpointPolicy.RequireResume;
-        Gpl951xx machine = DeviceSession.Open(_game, _controls, _save, policy).SpiSession.Machine;
+        IMachine machine = DeviceSession.Open(_game, _controls, _save, policy).Machine;
         machine.Cpu.BlockCompiler = compiler;
         return machine;
     }

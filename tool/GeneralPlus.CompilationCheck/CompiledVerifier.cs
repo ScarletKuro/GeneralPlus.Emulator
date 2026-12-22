@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.Cpu.Compilation;
-using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 
 namespace GeneralPlus.CompilationCheck;
 
@@ -12,10 +13,10 @@ namespace GeneralPlus.CompilationCheck;
 internal static class CompiledVerifier
 {
     /// <summary>Returns the first differing frame and what differed, or null when all frames match.</summary>
-    public static string? Verify(GameMachines game, BlockCompiler compiler, int frames, out Gpl951xx compiled)
+    public static string? Verify(GameMachines game, BlockCompiler compiler, int frames, out IMachine compiled)
     {
         compiled = game.Create(compiler);
-        Gpl951xx interpreted = game.Create(null);
+        IMachine interpreted = game.Create(null);
         for (int frame = 0; frame < frames; frame++)
         {
             compiled.RunFrame();
@@ -32,12 +33,15 @@ internal static class CompiledVerifier
         return null;
     }
 
-    /// <summary>The CPU and RAM differences behind a state difference, compiled first; other state when none.</summary>
-    private static string DescribeState(Gpl951xx compiled, Gpl951xx interpreted)
+    /// <summary>The CPU differences and the first memory difference behind a state difference, compiled first; other state when none.</summary>
+    private static string DescribeState(IMachine compiled, IMachine interpreted)
     {
         var differences = new List<string>();
         Add(differences, "instructions", compiled.Instructions, interpreted.Instructions);
-        Add(differences, "game-code instructions", compiled.RomInstructions, interpreted.RomInstructions);
+        if (compiled is Gpl951xx compiledChip && interpreted is Gpl951xx interpretedChip)
+        {
+            Add(differences, "game-code instructions", compiledChip.RomInstructions, interpretedChip.RomInstructions);
+        }
         Add(differences, "pc", compiled.Cpu.ProgramCounter, interpreted.Cpu.ProgramCounter);
         ref CpuState left = ref compiled.Cpu.State;
         ref CpuState right = ref interpreted.Cpu.State;
@@ -48,14 +52,17 @@ internal static class CompiledVerifier
         Add(differences, "pipeline hazards", left.PipelineHazards, right.PipelineHazards);
         Add(differences, "older pipeline hazards", left.PipelineOlderHazards, right.PipelineOlderHazards);
         Add(differences, "shift buffer", left.ShiftBuffer, right.ShiftBuffer);
-        ushort[] leftMemory = compiled.Bus.Memory;
-        ushort[] rightMemory = interpreted.Bus.Memory;
-        int word = leftMemory.AsSpan().CommonPrefixLength(rightMemory);
-        if (word < leftMemory.Length)
+        for (uint address = 0; address <= UnspArchitecture.ProgramCounterMask; address++)
         {
-            differences.Add($"memory {word:x4} {leftMemory[word]:x4}/{rightMemory[word]:x4}");
+            ushort leftWord = compiled.Peek(address);
+            ushort rightWord = interpreted.Peek(address);
+            if (leftWord != rightWord)
+            {
+                differences.Add($"memory {address:x6} {leftWord:x4}/{rightWord:x4}");
+                break;
+            }
         }
-        return differences.Count == 0 ? "outside the CPU and RAM" : string.Join(", ", differences);
+        return differences.Count == 0 ? "outside the CPU and memory" : string.Join(", ", differences);
     }
 
     private static void Add(List<string> differences, string name, ulong compiled, ulong interpreted)

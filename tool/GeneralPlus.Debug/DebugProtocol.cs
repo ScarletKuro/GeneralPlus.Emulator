@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Globalization;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.Machine;
-using GeneralPlus.Core.External;
-using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Diagnostics;
 using GeneralPlus.Diagnostics.Debugging;
@@ -11,7 +10,7 @@ using GeneralPlus.Diagnostics.Scenarios;
 
 namespace GeneralPlus.Debug;
 
-internal sealed class DebugProtocol(SpiSession session, HandheldControls controls, DebugLabels labels)
+internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
 {
     public const string Help =
         "state, step [N], run [N], frames [N], play SCRIPT, hits N [steps], profile [FRAMES], trace [N], memory ADDR [N]\n"
@@ -21,12 +20,16 @@ internal sealed class DebugProtocol(SpiSession session, HandheldControls control
 
     private readonly DebugText _text = new(labels);
 
-    public DebugSession Debugger { get; } = new(session.Machine, controls);
+    public DebugSession Debugger { get; } = new(session.Machine, session.Controls);
+
+    /// <summary>The chip whose external SPI slot takes cards.</summary>
+    private Gpl951xx CardMachine => session.Machine as Gpl951xx
+        ?? throw new NotSupportedException("This device has no card slot.");
 
     /// <summary>Runs one command and returns its text result.</summary>
     public string Execute(DebugRequest request)
     {
-        Gpl951xx machine = Debugger.Machine;
+        IMachine machine = Debugger.Machine;
         uint Address() => ResolveAddress(request.Address
             ?? throw new ArgumentException("This command needs an address: a label, or a number with 0x for hexadecimal."));
         switch (request.Command)
@@ -34,16 +37,16 @@ internal sealed class DebugProtocol(SpiSession session, HandheldControls control
             case "card":
                 string path = request.Text ?? throw new ArgumentException("Supply a card image path.");
                 byte[] image = File.ReadAllBytes(path);
-                CardImage.Validate(image, controls.CardSlot
+                CardImage.Validate(image, session.Controls.CardSlot
                     ?? throw new ArgumentException("This device has no card slot."));
-                machine.InsertRemovableFlash(image, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(image)), Path.GetFileName(path));
-                return $"inserted {machine.RemovableFlashName}";
+                CardMachine.InsertRemovableFlash(image, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(image)), Path.GetFileName(path));
+                return $"inserted {CardMachine.RemovableFlashName}";
             case "eject":
-                machine.EjectRemovableFlash();
+                CardMachine.EjectRemovableFlash();
                 return "card ejected";
             case "card-info":
-                return machine.RemovableFlash is { } card
-                    ? $"card {machine.RemovableFlashName} sha256 {machine.RemovableFlashHash} bytes {card.Data.Length}\nheader {Convert.ToHexString(card.Data.Span[..80])}"
+                return CardMachine.RemovableFlash is { } card
+                    ? $"card {CardMachine.RemovableFlashName} sha256 {CardMachine.RemovableFlashHash} bytes {card.Data.Length}\nheader {Convert.ToHexString(card.Data.Span[..80])}"
                     : "no card inserted";
             case "help":
                 return Help;
@@ -57,7 +60,7 @@ internal sealed class DebugProtocol(SpiSession session, HandheldControls control
                 return _text.Stop(Debugger.RunFrames(request.Count));
             case "play":
                 string script = Path.GetFullPath(request.Text ?? throw new ArgumentException("play needs a script path."));
-                return _text.Played(Debugger.Play(ScenarioFile.Read(script, controls)));
+                return _text.Played(Debugger.Play(ScenarioFile.Read(script, session.Controls)));
             case "hits":
                 return _text.Hits(Debugger.CollectHits(request.Count, request.Limit), request.Count);
             case "profile":
@@ -67,19 +70,16 @@ internal sealed class DebugProtocol(SpiSession session, HandheldControls control
             case "memory":
                 return _text.Memory(Address(), Debugger.ReadMemory(Address(), request.Count));
             case "peripherals":
-                SpiFlashState flash = machine.Bus.Flash.CaptureState();
                 const int count = (int)(RegisterMap.Last - RegisterMap.First + 1);
-                return _text.Memory(RegisterMap.First, Debugger.ReadMemory(RegisterMap.First, count), skipZeroRows: true) + "\n"
-                    + string.Create(CultureInfo.InvariantCulture,
-                        $"flash command {flash.Command:x2} position {flash.Position} address {DebugText.Address(flash.Address)} status {flash.Status:x2} configuration {flash.Configuration:x2} write {(flash.WriteEnabled ? "enabled" : "disabled")}{(flash.Dirty ? " dirty" : "")}\n")
-                    + string.Create(CultureInfo.InvariantCulture, $"rtc {machine.Rtc.Ticks}");
+                return _text.Memory(RegisterMap.First, Debugger.ReadMemory(RegisterMap.First, count), skipZeroRows: true)
+                    + "\n" + DebugText.Devices(machine);
             case "disasm":
                 return _text.Disassembly(Debugger.Disassemble(request.Address is null ? machine.Cpu.ProgramCounter : Address(), request.Count));
             case "backtrace":
                 return _text.Calls(Debugger.CallStack());
             case "break":
                 uint breakpoint = Address();
-                if (breakpoint > MemoryBus.AddressMask)
+                if (breakpoint > UnspArchitecture.ProgramCounterMask)
                 {
                     throw new ArgumentOutOfRangeException(nameof(request.Address), "Breakpoints must be within the 22-bit address space.");
                 }

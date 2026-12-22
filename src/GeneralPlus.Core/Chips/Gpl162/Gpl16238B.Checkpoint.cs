@@ -133,7 +133,6 @@ public sealed partial class Gpl16238B
         _dacPhase = archive.I64(_dacPhase);
         NandReads = archive.I64(NandReads);
         DmaTransfers = archive.I64(DmaTransfers);
-        LastRegisterRead = archive.U32(LastRegisterRead);
         ArchiveEeprom(archive);
     }
 

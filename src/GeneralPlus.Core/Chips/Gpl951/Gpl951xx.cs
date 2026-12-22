@@ -321,6 +321,9 @@ public sealed partial class Gpl951xx : IAccessoryMachine
         ScheduleNextEvent();
     }
 
+    /// <inheritdoc/>
+    public ushort Peek(uint address) => Bus.Peek(address);
+
     /// <summary>Render the current display contents into <see cref="Pixels"/> from the external LCD or the internal PPU.</summary>
     public void Render()
     {

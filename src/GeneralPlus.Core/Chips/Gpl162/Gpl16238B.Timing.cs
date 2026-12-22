@@ -36,7 +36,7 @@ public sealed partial class Gpl16238B : ICpuHost
         }
         if (Frames != frame)
         {
-            Render(Pixels, PixelWidth, PixelHeight);
+            Render();
             _steppedFrame = true;
         }
     }

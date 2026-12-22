@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Cpu;
+using GeneralPlus.Core.External;
+
 namespace GeneralPlus.Core.Chips.Gpl162;
 
 // Views for diagnostics: reading them has no effect on the machine.
@@ -16,6 +19,21 @@ public sealed partial class Gpl16238B
     /// <summary>All sprite banks.</summary>
     public ReadOnlySpan<ushort> Sprites => _sprites;
 
-    /// <summary>Contents of the connected EEPROM; empty without one.</summary>
-    public ReadOnlySpan<byte> StorageContents => _eeprom is null ? [] : _eeprom.Contents;
+    /// <summary>The connected serial EEPROM, or null.</summary>
+    public Ft24c08a? Eeprom => _eeprom;
+
+    /// <summary>The NAND's last command and the page and column it reads next.</summary>
+    public (byte Command, int Page, int Column) NandPosition => _nand.Position;
+
+    /// <inheritdoc/>
+    public ushort Peek(uint address)
+    {
+        address &= UnspCpu.ProgramCounterMask;
+        return address switch
+        {
+            >= 0x7300 and < 0x7400 => _palette[PaletteIndex(address)],
+            >= 0x7400 and < 0x7800 => _sprites[SpriteIndex(address)],
+            _ => _memory[address]
+        };
+    }
 }

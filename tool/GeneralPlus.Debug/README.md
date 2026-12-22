@@ -12,7 +12,7 @@ Add `--boot BIOS`, `--save SAVE`, `--profile ID`, `--profiles DIR` or
 `--labels FILE` as needed. `--commands FILE` reads a batch instead of standard
 input. No vendor images are required for the debugger's synthetic tests.
 
-For the experimental GPL16238B, use the separate [NAND boot and PNG capture mode](../../docs/gpl162xx/HARDWARE_STATUS.md) with `--nand`. It runs a bounded number of instructions and lists the hardware the firmware used that the model lacks.
+GPL951xx and GPL162xx games work alike; the few differences are noted below.
 
 Commands are text, one per line; `#` starts a comment. Each command is echoed as
 `> command`, followed by its result as compact text. A failed command prints
@@ -97,9 +97,11 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   tracks the calls it steps, so the list is exact but starts at the first call
   stepped: calls already in progress when stepping began are not known.
 - `state` prints frame, cycle and instruction counts, the PC and run mode,
-  registers, interrupt enables, RTC ticks, input levels, breakpoints and
-  watchpoints. `peripherals` prints the non-zero register **shadows** at
-  0x7000–0x7FFF, the serial flash state and RTC ticks. `peripherals` and `memory`
+  registers, interrupt enables, input levels, breakpoints and watchpoints; on
+  GPL951xx also RTC ticks, the microphone and ADC levels. `peripherals` prints the
+  non-zero register **shadows** at 0x7000–0x7FFF, then the serial flash state and RTC
+  ticks, or on GPL162xx the NAND position, NAND and EEPROM bytes transferred, completed
+  DMA transfers and the hardware the firmware used that the model lacks. `peripherals` and `memory`
   do not consume FIFOs, read the RNG or advance time; shadows can differ from a
   live peripheral read.
 - `input ACTION [VALUE]` accepts the [shared device actions](../../docs/DEVELOPMENT_TOOLS.md).

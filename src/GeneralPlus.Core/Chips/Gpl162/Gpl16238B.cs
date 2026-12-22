@@ -62,7 +62,6 @@ public sealed partial class Gpl16238B : CpuBus
         VerticalBlanks = 0;
         DmaTransfers = 0;
         NandReads = 0;
-        LastRegisterRead = 0;
         _steppedFrame = false;
         Cpu.PendingCycles = 0;
         Cpu.InstructionCount = 0;
@@ -112,9 +111,6 @@ public sealed partial class Gpl16238B : CpuBus
 
     /// <summary>Completed DMA transfers across all four channels.</summary>
     public long DmaTransfers { get; private set; }
-
-    /// <summary>Most recent register read by CPU or DMA.</summary>
-    public uint LastRegisterRead { get; private set; }
 
     /// <summary>
     /// Hardware features firmware switched on that the model does not implement,

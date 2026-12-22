@@ -50,17 +50,74 @@ public sealed class ToolTests
         Assert.True(compare.ExitCode == 0, compare.Error);
     }
 
-    [Fact]
-    public void ReplayComparesStepsAndResumesNandBoards()
+    /// <summary>A NAND image whose firmware is the given words, entered at 0x320.</summary>
+    private static string NandGame(TemporaryDirectory directory, params ushort[] program)
     {
-        using var directory = new TemporaryDirectory();
         byte[] image = new byte[66 * 1024 * 1024];
         "PGandnandn"u8.CopyTo(image);
         BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(20), 0x300);
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(24), 1);
-        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(64), 0xee41);
+        for (int word = 0; word < program.Length; word++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(64 + 2 * word), program[word]);
+        }
         string game = directory.File("nand.bin");
         File.WriteAllBytes(game, image);
+        return game;
+    }
+
+    [Fact]
+    public void DebuggerStopsInspectsAndSavesNandBoards()
+    {
+        using var directory = new TemporaryDirectory();
+        // r1 = 1; [0x0200] = r1; jump back to the first word.
+        string game = NandGame(directory, 0x9241, 0xd319, 0x0200, 0xee44);
+        string save = directory.File("stopped.sav");
+        string picture = directory.File("screen.png");
+        var stopped = ToolProcess.Run("GeneralPlus.Debug", ["--rom", game], $"""
+            break 0x321
+            run 10
+            clear
+            watch 0x200 1 w
+            run 10
+            clear
+            trace 3
+            input button.A 1
+            state
+            peripherals
+            profile 1
+            capture {picture}
+            save {save}
+            quit
+            """);
+        Assert.True(stopped.ExitCode == 0, stopped.Output);
+        string output = stopped.Output.ReplaceLineEndings("\n");
+        Assert.Contains("stop breakpoint after 1 steps, frame 0, pc 000321", output);
+        Assert.Contains("write [000200] = 0001 by 000321", output);
+        Assert.Contains("W[000200]=0001", output);
+        Assert.Contains("nand command ff page 0 column 0, 0 bytes read\neeprom 0 bytes read, 0 written\n", output);
+        Assert.Contains("not modelled none used", output);
+        Assert.Contains("profile 1 frames, ", output);
+        Assert.DoesNotContain("rtc", output);
+        Assert.True(File.Exists(picture));
+
+        var resumed = ToolProcess.Run("GeneralPlus.Debug", ["--rom", game, "--save", save], """
+            memory 0x200
+            state
+            card-info
+            """);
+        Assert.Equal(1, resumed.ExitCode);
+        output = resumed.Output.ReplaceLineEndings("\n");
+        Assert.Contains("000200: 0001", output);
+        Assert.Contains("frame 1, ", output);
+        Assert.Contains("error: This device has no card slot.", output);
+    }
+
+    [Fact]
+    public void ReplayComparesStepsAndResumesNandBoards()
+    {
+        using var directory = new TemporaryDirectory();
+        string game = NandGame(directory, 0xee41);
         string script = directory.File("play.json");
         // The boot loader copies the page to 0x300; the loop's opcode lies 0x20 words in.
         ScenarioFile.Write(script, new ReplayScenario { Frames = 3, Assertions = [new(3, "ram", "0xee41", "0x320")] });

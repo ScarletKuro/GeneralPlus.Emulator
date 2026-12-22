@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Globalization;
 using System.Text;
-using GeneralPlus.Core.Cpu;
+using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Cpu;
+using GeneralPlus.Core.External;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Diagnostics.Debugging;
 using GeneralPlus.Diagnostics.Disassembly;
 using GeneralPlus.Diagnostics.Traces;
@@ -96,17 +99,40 @@ internal sealed class DebugText(DebugLabels labels)
         return text.ToString();
     }
 
-    public string State(Gpl951xx machine, DebugSession debugger)
+    public string State(IMachine machine, DebugSession debugger)
     {
         ref readonly CpuRegisters registers = ref machine.Cpu.State.Registers;
+        var spi = machine as Gpl951xx;
         string mode = machine.Sleeping ? "sleeping" : machine.Waiting ? "waiting" : "running";
         return string.Join('\n',
             Invariant($"frame {machine.Frames}, instructions {machine.Instructions}, cycles {machine.Cycles}, pc {labels.Code(machine.Cpu.ProgramCounter)}, {mode}"),
             $"sp {Word(registers[0])} r1 {Word(registers[1])} r2 {Word(registers[2])} r3 {Word(registers[3])} r4 {Word(registers[4])} bp {Word(registers[5])} sr {Word(registers[6])}",
-            Invariant($"irq {(machine.Cpu.State.EnableIrq != 0 ? "on" : "off")}, fiq {(machine.Cpu.State.EnableFiq != 0 ? "on" : "off")}, rtc {machine.Rtc.Ticks}, microphone {machine.MicrophoneSample}"),
-            $"buttons {string.Join(' ', machine.Buttons.Select(word => Word(word)))}, adc {string.Join(' ', machine.Adc.Select(word => Word(word)))}",
+            Invariant($"irq {(machine.Cpu.State.EnableIrq != 0 ? "on" : "off")}, fiq {(machine.Cpu.State.EnableFiq != 0 ? "on" : "off")}{(spi is null ? "" : Invariant($", rtc {spi.Rtc.Ticks}, microphone {spi.MicrophoneSample}"))}"),
+            $"buttons {string.Join(' ', machine.Buttons.Select(word => Word(word)))}{(spi is null ? "" : $", adc {string.Join(' ', spi.Adc.Select(word => Word(word)))}")}",
             Breakpoints(debugger.Breakpoints),
             Watchpoints(debugger.Watchpoints));
+    }
+
+    /// <summary>The state of the chip's storage and other devices behind its registers.</summary>
+    public static string Devices(IMachine machine)
+    {
+        switch (machine)
+        {
+            case Gpl951xx chip:
+                SpiFlashState flash = chip.Bus.Flash.CaptureState();
+                return Invariant($"flash command {flash.Command:x2} position {flash.Position} address {Address(flash.Address)} status {flash.Status:x2} configuration {flash.Configuration:x2} write {(flash.WriteEnabled ? "enabled" : "disabled")}{(flash.Dirty ? " dirty" : "")}\n")
+                    + Invariant($"rtc {chip.Rtc.Ticks}");
+            case Gpl16238B chip:
+                (byte command, int page, int column) = chip.NandPosition;
+                string eeprom = chip.Eeprom is { } device
+                    ? Invariant($"{device.Reads} bytes read, {device.Writes} written")
+                    : "none";
+                return Invariant($"nand command {command:x2} page {page} column {column}, {chip.NandReads} bytes read\n")
+                    + Invariant($"eeprom {eeprom}\ndma {chip.DmaTransfers} transfers completed\n")
+                    + $"not modelled {(chip.UnmodelledFeatures.Count == 0 ? "none used" : string.Join(", ", chip.UnmodelledFeatures))}";
+            default:
+                throw new NotSupportedException("This machine's devices cannot be shown.");
+        }
     }
 
     /// <summary>Words in rows of eight; with <paramref name="skipZeroRows"/>, all-zero rows are left out.</summary>
