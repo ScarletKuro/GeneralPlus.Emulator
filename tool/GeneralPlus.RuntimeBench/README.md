@@ -29,8 +29,8 @@ median_ms=2792 min_ms=2783 runs=2783 2792 2794
 (`docs/DEVELOPMENT_TOOLS.md`) as Replay plays it and times only its last
 `--seconds`: the scenario reaches gameplay first. That part is played once; each run
 then rewinds the same machine to the first timed frame, keeping its compiled code, as
-in continued play. If the timed frames write to the cartridge, the machine cannot be
-rewound: runs then play the scenario from the start, and `replayed_runs` counts them.
+in continued play. If the timed frames write to the cartridge, or the board has an input that moves over
+time, such as an encoder or motion sensor, the machine cannot be rewound: runs then play the scenario from the start, and `replayed_runs` counts them.
 Without a scenario every run boots a fresh machine, so its time includes startup.
 `scenarios/benchmarks/` has one per device profile, for example:
 

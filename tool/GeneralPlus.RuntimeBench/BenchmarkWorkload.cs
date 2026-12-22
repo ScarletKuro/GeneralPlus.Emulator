@@ -70,7 +70,18 @@ internal sealed class BenchmarkWorkload
     public BenchmarkSection OpenSection(int frames, int timedFrames)
     {
         IMachine machine = OpenSession().Machine;
-        return new BenchmarkSection(machine, () => _scenario is null ? null : new ScenarioPlayback(_scenario, new DeviceInputs(machine, _controls)), frames, timedFrames);
+        return new BenchmarkSection(machine, () => CreatePlayback(machine), frames, timedFrames);
+    }
+
+    private ScenarioPlayback? CreatePlayback(IMachine machine)
+    {
+        if (_scenario is null)
+        {
+            return null;
+        }
+        var inputs = new DeviceInputs(machine, _controls);
+        inputs.Release();
+        return new ScenarioPlayback(_scenario, inputs);
     }
 
     private DeviceSession OpenSession()

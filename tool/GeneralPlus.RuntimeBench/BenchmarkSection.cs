@@ -21,7 +21,7 @@ internal sealed class BenchmarkSection
 
     /// <summary>Plays the frames before the timed ones.</summary>
     /// <param name="machine">A machine that has not run.</param>
-    /// <param name="createPlayback">Creates the scenario's playback on the machine's inputs, or null without a scenario.</param>
+    /// <param name="createPlayback">Releases the machine's inputs and creates the scenario's playback on them, or null without a scenario.</param>
     /// <param name="frames">Frames of the whole workload.</param>
     /// <param name="timedFrames">How many of them, at the end, are timed.</param>
     public BenchmarkSection(IMachine machine, Func<ScenarioPlayback?> createPlayback, int frames, int timedFrames)
@@ -31,13 +31,17 @@ internal sealed class BenchmarkSection
         _frames = frames;
         _firstTimed = frames - timedFrames;
         _playback = createPlayback();
+        bool movedInputs = false;
         for (int frame = 0; frame < _firstTimed; frame++)
         {
             _playback?.BeforeFrame(frame);
+            // Models that move over time, such as an encoder, are in no checkpoint,
+            // and applying their events again would repeat finished movements.
+            movedInputs |= machine is ITimedInputMachine { SampleInputs: not null };
             machine.RunFrame();
         }
         // Without earlier frames the timed ones include startup, which needs a fresh machine.
-        _start = _firstTimed == 0 ? null : machine.CreateCheckpoint();
+        _start = _firstTimed == 0 || movedInputs ? null : machine.CreateCheckpoint();
     }
 
     /// <summary>Runs and times the frames once; <see cref="TryRewind"/> must succeed before another run.</summary>
@@ -55,8 +59,8 @@ internal sealed class BenchmarkSection
 
     /// <summary>
     /// Returns the machine to the first timed frame, keeping its decoded and
-    /// compiled code. False if it cannot: the frames wrote to the cartridge, or
-    /// nothing comes before them.
+    /// compiled code. False if it cannot: the frames wrote to the cartridge, nothing
+    /// comes before them, or an input before them moves over time.
     /// </summary>
     public bool TryRewind()
     {
@@ -67,13 +71,17 @@ internal sealed class BenchmarkSection
         // Forgets which loops did not repeat: that is kept by instruction
         // count, which the checkpoint sets back.
         _machine.Reset();
-        // The host side of the inputs, such as held buttons, is not in the checkpoint.
+        if (!_machine.TryRestoreCheckpoint(_start, out _))
+        {
+            return false;
+        }
+        // Held buttons are the host's: restoring releases them or leaves the last run's.
         _playback = _createPlayback();
         for (int frame = 0; frame < _firstTimed; frame++)
         {
             _playback?.BeforeFrame(frame);
         }
-        return _machine.TryRestoreCheckpoint(_start, out _);
+        return true;
     }
 
     /// <summary>Releases the generated code the machine installed.</summary>

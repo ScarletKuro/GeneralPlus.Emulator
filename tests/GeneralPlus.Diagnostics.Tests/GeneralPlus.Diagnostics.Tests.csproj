@@ -21,6 +21,12 @@
     <ProjectReference Include="../../tool/GeneralPlus.Replay/GeneralPlus.Replay.csproj" />
   </ItemGroup>
 
+  <ItemGroup Label="Shared sources">
+    <!-- The benchmark's executable embeds profiles and differs per runtime; its rewinding is tested alone. -->
+    <Compile Include="../../tool/GeneralPlus.RuntimeBench/BenchmarkSection.cs" Link="BenchmarkSection.cs" />
+    <Compile Include="../../tool/GeneralPlus.RuntimeBench/BenchmarkResult.cs" Link="BenchmarkResult.cs" />
+  </ItemGroup>
+
   <ItemGroup Label="Content files">
     <Content Include="../../profiles/*/*.json" Link="profiles/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
