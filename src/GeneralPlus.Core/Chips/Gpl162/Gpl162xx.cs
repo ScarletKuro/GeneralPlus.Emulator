@@ -8,6 +8,7 @@ using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Peripherals.Dma;
 using GeneralPlus.Core.Peripherals.Sound;
 using GeneralPlus.Core.Peripherals.Video;
+using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
@@ -31,6 +32,7 @@ public sealed partial class Gpl162xx : CpuBus
     public Gpl162xx(ReadOnlyMemory<byte> image)
     {
         _nand = new SmallPageNand(image);
+        _romIdentity = PersistenceHash.Compute(_nand.Image);
         // External code shares writable memory with DMA. Never cache instruction blocks.
         Cpu = new UnspCpu(this, Layout) { DirectRamWrites = false };
         _loops = new ChipLoopFastForward(this);

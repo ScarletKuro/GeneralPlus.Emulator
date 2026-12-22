@@ -40,7 +40,13 @@ public sealed class DeviceSession
         }
     }
 
-    /// <summary>Capture persistent storage and the running machine for the host.</summary>
+    /// <summary>Copy persistent storage and the running machine, to encode as a save while the game runs on.</summary>
+    public SaveCapture CaptureSave(long now) => _session.CaptureSave(now);
+
+    /// <summary>Write a captured save to the session's file, if it has one.</summary>
+    public void StoreSave(byte[] container) => _session.StoreSave(container);
+
+    /// <summary>Capture and encode persistent storage and the running machine for the host at once.</summary>
     public byte[] CreateSaveContainer(long now) => _session.CreateSaveContainer(now);
 
     /// <summary>Save the same to the session's file, if it has one.</summary>

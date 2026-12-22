@@ -28,6 +28,9 @@ internal sealed class SessionArchive : IDisposable
         _reader = new BinaryReader(_stream);
     }
 
+    /// <summary>What has been written, until the next write.</summary>
+    public ReadOnlySpan<byte> Written => _stream.GetBuffer().AsSpan(0, (int)_stream.Length);
+
     public byte[] ToArray()
     {
         return _stream.ToArray();

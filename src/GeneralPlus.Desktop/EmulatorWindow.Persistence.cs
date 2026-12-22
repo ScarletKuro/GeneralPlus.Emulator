@@ -83,7 +83,7 @@ internal sealed partial class EmulatorWindow
         }
         PrepareReplay();
         _initialFrame = Machine.Frames;
-        _nextSave = Machine.Frames + 900;
+        ScheduleAutosave(Machine.Frames);
         _presentedFrame = -1;
         _statusFrame = 0;
         _started = true;
@@ -131,13 +131,10 @@ internal sealed partial class EmulatorWindow
     {
         if (_replayReadOnly)
         {
-            _nextSave = Machine.Frames + 900;
+            ScheduleAutosave(Machine.Frames);
             return;
         }
-        if (_options.SavePath is not null)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_options.SavePath))!);
-        }
+        CreateSaveDirectory();
         if (_session is not null)
         {
             _cards.SaveAsync(Machine).GetAwaiter().GetResult();
@@ -147,7 +144,7 @@ internal sealed partial class EmulatorWindow
         {
             return;
         }
-        _nextSave = Machine.Frames + 900;
+        ScheduleAutosave(Machine.Frames);
     }
 
     private void SaveFromControl()
@@ -185,7 +182,7 @@ internal sealed partial class EmulatorWindow
             // Checkpoint-less host models (sword, motion, encoder) restart with the firmware.
             _deviceInputs?.ResetHostModels();
             ReleaseInputs();
-            _nextSave = 900;
+            ScheduleAutosave(0);
             _display.Present(Machine.Pixels, Machine.PixelWidth, Machine.PixelHeight);
         }
         SetPaused(paused);

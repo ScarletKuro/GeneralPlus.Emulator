@@ -127,7 +127,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
                 _inputs = 0;
             }
             _appliedInputs = 0;
-            _framesSinceSave = 0;
+            RestartAutosave();
             _stopped = false;
             // Discard sound queued before the restart, including when already paused.
             _audio?.Pause();
@@ -157,7 +157,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
                     _inputs = 0;
                 }
                 _appliedInputs = 0;
-                _framesSinceSave = 0;
+                RestartAutosave();
                 _stopped = false;
                 _audio?.Pause();
                 _audio?.Flush();
@@ -320,7 +320,7 @@ internal sealed partial class AndroidEmulatorHost : IEmulatorHost
         _session = session;
         _stopped = false;
         _appliedInputs = 0;
-        _framesSinceSave = 0;
+        RestartAutosave();
         lock (_gate)
         {
             _inputs = 0;

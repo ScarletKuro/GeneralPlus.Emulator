@@ -76,7 +76,17 @@ public sealed partial class Gpl951xx
             payload.U64(BoardIdentity);
         }
         return CheckpointFile.Create(CheckpointMagic, version, _romIdentity,
-            PersistenceHash.Compute(Bus.Flash.Data.Span), payload.ToArray());
+            PersistenceHash.Compute(Bus.Flash.Data.Span), payload.Written);
+    }
+
+    /// <summary>A checkpoint of this moment that still lacks the hashes of the flash contents and of its state.</summary>
+    internal byte[] CaptureCheckpoint()
+    {
+        SynchronizePeripherals();
+        using var payload = new SessionArchive();
+        ArchiveState(payload, CheckpointVersion);
+        payload.U64(BoardIdentity);
+        return CheckpointFile.Begin(CheckpointMagic, CheckpointVersion, _romIdentity, payload.Written);
     }
 
     /// <summary>

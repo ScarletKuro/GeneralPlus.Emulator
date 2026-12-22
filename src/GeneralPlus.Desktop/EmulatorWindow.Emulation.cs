@@ -21,10 +21,7 @@ internal sealed partial class EmulatorWindow
             _recordStateFrame = _framesRun - _recordStart;
         }
         _audio?.Submit(Machine.Audio);
-        if (Machine.Frames >= _nextSave)
-        {
-            SaveSession();
-        }
+        RunAutosave();
         if (_options.FrameLimit.HasValue && _framesRun >= _options.FrameLimit.Value)
         {
             _emulation.SetPaused(true);

@@ -19,13 +19,11 @@ public sealed partial class Gpl162xx
     // About 1100 years, far below where machine time would overflow.
     private const long MaximumVerticalBlanks = 1L << 41;
     private static ReadOnlySpan<byte> CheckpointMagic => "GPL162CP"u8;
-    private ulong? _romIdentity;
+    // Hashed while opening the image, which can be tens of megabytes, rather than in the first save.
+    private readonly ulong _romIdentity;
 
     /// <inheritdoc/>
     public ulong BoardIdentity { get; set; }
-
-    // Hashed on first use: the image can be tens of megabytes.
-    private ulong RomIdentity => _romIdentity ??= PersistenceHash.Compute(_nand.Image);
 
     private ulong StorageIdentity => _eeprom is null ? 0 : PersistenceHash.Compute(_eeprom.Contents);
 
@@ -35,7 +33,18 @@ public sealed partial class Gpl162xx
         using var state = new SessionArchive();
         ArchiveState(state);
         state.U64(BoardIdentity);
-        return CheckpointFile.Create(CheckpointMagic, CheckpointVersion, RomIdentity, StorageIdentity, state.ToArray());
+        return CheckpointFile.Create(CheckpointMagic, CheckpointVersion, _romIdentity, StorageIdentity, state.Written);
+    }
+
+    /// <summary>A checkpoint of this moment whose state is still to be hashed with <see cref="CheckpointFile.HashState"/>.</summary>
+    internal byte[] CaptureCheckpoint()
+    {
+        using var state = new SessionArchive();
+        ArchiveState(state);
+        state.U64(BoardIdentity);
+        byte[] file = CheckpointFile.Begin(CheckpointMagic, CheckpointVersion, _romIdentity, state.Written);
+        CheckpointFile.SetStorage(file, StorageIdentity);
+        return file;
     }
 
     /// <inheritdoc/>
@@ -71,7 +80,7 @@ public sealed partial class Gpl162xx
             {
                 throw new InvalidDataException("Session version is incompatible.");
             }
-            using var state = new SessionArchive(CheckpointFile.ReadState(file, RomIdentity, StorageIdentity));
+            using var state = new SessionArchive(CheckpointFile.ReadState(file, _romIdentity, StorageIdentity));
             ArchiveState(state);
             ulong board = state.U64(0);
             if (!state.Finished || !ValidTime() || !_sound.ValidState() || !Cpu.ValidPipeline)

@@ -145,7 +145,7 @@ internal sealed partial class EmulatorWindow
             if (restart)
             {
                 Machine.Reset();
-                _nextSave = 900;
+                ScheduleAutosave(0);
                 _initialFrame = 0;
                 _statusFrame = 0;
             }

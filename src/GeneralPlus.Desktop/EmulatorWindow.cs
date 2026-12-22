@@ -49,7 +49,6 @@ internal sealed partial class EmulatorWindow : Form
     private bool _restored;
     private bool _savedOnClose;
     private string? _audioError;
-    private ulong _nextSave;
     private int _framesRun;
     private ulong _initialFrame;
 

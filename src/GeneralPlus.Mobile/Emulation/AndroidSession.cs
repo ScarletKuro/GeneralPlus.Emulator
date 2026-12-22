@@ -78,9 +78,24 @@ internal sealed class AndroidSession
     {
         long started = Stopwatch.GetTimestamp();
         byte[] container = Session.CreateSaveContainer(HostSeconds());
-        Store(_savePath, container);
+        Store(container);
         LastSaveMilliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
         return container;
+    }
+
+    /// <summary>The running session copied now, to encode over the next frames and then <see cref="Store(byte[])"/>.</summary>
+    public SaveCapture BeginSave()
+    {
+        long started = Stopwatch.GetTimestamp();
+        SaveCapture capture = Session.CaptureSave(HostSeconds());
+        LastSaveMilliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        return capture;
+    }
+
+    /// <summary>Replace the game's save file with a container.</summary>
+    public void Store(byte[] container)
+    {
+        Store(_savePath, container);
     }
 
     /// <summary>The status line after opening, as the browser host words it.</summary>

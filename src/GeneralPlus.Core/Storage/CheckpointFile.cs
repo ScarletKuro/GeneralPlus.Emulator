@@ -16,15 +16,45 @@ internal static class CheckpointFile
     /// <summary>Wraps a state payload.</summary>
     public static byte[] Create(ReadOnlySpan<byte> magic, uint version, ulong rom, ulong storage, ReadOnlySpan<byte> state)
     {
+        byte[] file = Begin(magic, version, rom, state);
+        SetStorage(file, storage);
+        SetStateHash(file, PersistenceHash.Compute(state));
+        return file;
+    }
+
+    /// <summary>A file whose storage and state hashes are still to be set; computing them takes much longer than this copy.</summary>
+    public static byte[] Begin(ReadOnlySpan<byte> magic, uint version, ulong rom, ReadOnlySpan<byte> state)
+    {
         var file = new byte[HeaderSize + state.Length];
         magic.CopyTo(file);
         BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(8), version);
         BinaryPrimitives.WriteUInt64LittleEndian(file.AsSpan(12), rom);
-        BinaryPrimitives.WriteUInt64LittleEndian(file.AsSpan(20), storage);
         BinaryPrimitives.WriteUInt64LittleEndian(file.AsSpan(28), (ulong)state.Length);
-        BinaryPrimitives.WriteUInt64LittleEndian(file.AsSpan(36), PersistenceHash.Compute(state));
         state.CopyTo(file.AsSpan(HeaderSize));
         return file;
+    }
+
+    /// <summary>Binds the file to storage contents by their hash.</summary>
+    public static void SetStorage(byte[] file, ulong storage)
+    {
+        BinaryPrimitives.WriteUInt64LittleEndian(file.AsSpan(20), storage);
+    }
+
+    /// <summary>Hashes the state of a file from <see cref="Begin"/> in steps, which all yield null.</summary>
+    public static IEnumerable<byte[]?> HashState(byte[] file)
+    {
+        ulong hash = PersistenceHash.Initial;
+        for (int start = HeaderSize; start < file.Length; start += PersistenceHash.SliceSize)
+        {
+            hash = PersistenceHash.Compute(file.AsSpan(start, Math.Min(PersistenceHash.SliceSize, file.Length - start)), hash);
+            yield return null;
+        }
+        SetStateHash(file, hash);
+    }
+
+    private static void SetStateHash(byte[] file, ulong hash)
+    {
+        BinaryPrimitives.WriteUInt64LittleEndian(file.AsSpan(36), hash);
     }
 
     /// <summary>The layout version of a checkpoint file.</summary>

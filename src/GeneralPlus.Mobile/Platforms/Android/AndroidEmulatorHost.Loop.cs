@@ -107,10 +107,7 @@ internal sealed partial class AndroidEmulatorHost
             {
                 _events?.OnStats(second);
             }
-            if (++_framesSinceSave >= FramesPerSave)
-            {
-                SaveSession();
-            }
+            RunAutosave(_session);
 
             deadline += frameTicks;
             WaitForDeadline(ref deadline);

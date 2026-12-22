@@ -18,14 +18,30 @@ internal static class SaveContainer
     private const int HeaderSize = 72;
     private const int DigestSize = 32;
     private const int RtcSize = 264;
+    private const int CompressionSlice = 16 * 1024;
     private static ReadOnlySpan<byte> Magic => "GPLSAVE\0"u8;
 
-    public static byte[] Encode(ReadOnlySpan<byte> original, ReadOnlySpan<byte> flash,
-        ReadOnlySpan<byte> rtc, ReadOnlySpan<byte> checkpoint, long? hostSeconds, ReadOnlySpan<byte> sourceHash = default)
+    /// <summary>Encodes a complete container at once.</summary>
+    public static byte[] Encode(byte[] original, ReadOnlySpan<byte> flash,
+        ReadOnlySpan<byte> rtc, byte[] checkpoint, long? hostSeconds, byte[] sourceHash)
+    {
+        return new SaveCapture(Capture(original, flash, rtc, checkpoint, false, hostSeconds, sourceHash)).Finish();
+    }
+
+    /// <summary>Copies the changed flash sectors and returns the steps that encode a container from them.</summary>
+    /// <param name="original">The unchanged image, which must not change while encoding.</param>
+    /// <param name="flash">Current flash contents.</param>
+    /// <param name="rtc">Real-time clock state.</param>
+    /// <param name="checkpoint">A checkpoint, or nothing.</param>
+    /// <param name="hashCheckpoint">Whether the checkpoint still lacks its hashes; the steps then set them.</param>
+    /// <param name="hostSeconds">Host time in Unix seconds, if known.</param>
+    /// <param name="sourceHash">SHA-256 of the image as supplied.</param>
+    public static IEnumerable<byte[]?> Capture(byte[] original, ReadOnlySpan<byte> flash,
+        ReadOnlySpan<byte> rtc, byte[] checkpoint, bool hashCheckpoint, long? hostSeconds, byte[] sourceHash)
     {
         if (flash.Length != original.Length || !SpiFlash.IsSupportedCapacity(original.Length)
             || rtc.Length != RtcSize || checkpoint.Length > Gpl951xx.MaximumCheckpointSize || hostSeconds < 0
-            || (!sourceHash.IsEmpty && sourceHash.Length != DigestSize))
+            || sourceHash.Length != DigestSize)
         {
             throw new InvalidDataException("Invalid save contents.");
         }
@@ -33,11 +49,11 @@ internal static class SaveContainer
         using var payload = new MemoryStream();
         using var records = new BinaryWriter(payload);
         records.Write(rtc);
-        int sectors = 0;
+        var sectors = new List<int>();
         var delta = new byte[SectorSize];
         for (int offset = 0; offset < original.Length; offset += SectorSize)
         {
-            ReadOnlySpan<byte> source = original.Slice(offset, SectorSize);
+            ReadOnlySpan<byte> source = original.AsSpan(offset, SectorSize);
             ReadOnlySpan<byte> current = flash.Slice(offset, SectorSize);
             if (source.SequenceEqual(current))
             {
@@ -49,34 +65,69 @@ internal static class SaveContainer
                 delta[index] = (byte)(source[index] ^ current[index]);
             }
             records.Write(delta);
-            sectors++;
+            sectors.Add(offset / SectorSize);
         }
-        records.Write(checkpoint);
         records.Flush();
 
-        using var output = new MemoryStream();
-        using var writer = new BinaryWriter(output);
+        using var header = new MemoryStream();
+        using var writer = new BinaryWriter(header);
         writer.Write(Magic);
         writer.Write(Version);
         writer.Write(original.Length);
         writer.Write(SectorSize);
-        writer.Write(sectors);
+        writer.Write(sectors.Count);
         writer.Write(hostSeconds ?? -1);
         writer.Write(checkpoint.Length);
-        writer.Write(checked((int)payload.Length));
-        writer.Write(sourceHash.IsEmpty ? SHA256.HashData(original) : sourceHash);
+        writer.Write(checked((int)payload.Length + checkpoint.Length));
+        writer.Write(sourceHash);
         writer.Flush();
-        using (var compressed = new DeflateStream(output, CompressionLevel.Optimal, leaveOpen: true))
-        {
-            payload.Position = 0;
-            payload.CopyTo(compressed);
-        }
-        byte[] digest = SHA256.HashData(output.GetBuffer().AsSpan(0, checked((int)output.Length)));
-        writer.Write(digest);
-        return output.ToArray();
+        return Encode(header.ToArray(), original, sectors, payload.ToArray(), checkpoint, hashCheckpoint);
     }
 
-    /// <summary>Reads a container file, refusing an implausible size before reading it.</summary>
+    private static IEnumerable<byte[]?> Encode(byte[] header, byte[] original, List<int> sectors, byte[] records,
+        byte[] checkpoint, bool hashCheckpoint)
+    {
+        if (hashCheckpoint)
+        {
+            foreach (byte[]? step in HashFlash(original, sectors, records, checkpoint).Concat(CheckpointFile.HashState(checkpoint)))
+            {
+                yield return step;
+            }
+        }
+        foreach (byte[]? step in ContainerCompression.Encode(header, [records, checkpoint], CompressionLevel.Optimal, CompressionSlice))
+        {
+            yield return step;
+        }
+    }
+
+    /// <summary>Binds a checkpoint to the captured flash contents: the original with the recorded sectors changed.</summary>
+    private static IEnumerable<byte[]?> HashFlash(byte[] original, List<int> sectors, byte[] records, byte[] checkpoint)
+    {
+        ulong hash = PersistenceHash.Initial;
+        var changed = new byte[SectorSize];
+        int next = 0;
+        for (int sector = 0; sector < original.Length / SectorSize; sector++)
+        {
+            ReadOnlySpan<byte> contents = original.AsSpan(sector * SectorSize, SectorSize);
+            if (next < sectors.Count && sectors[next] == sector)
+            {
+                ReadOnlySpan<byte> delta = records.AsSpan(RtcSize + next * (sizeof(int) + SectorSize) + sizeof(int), SectorSize);
+                for (int index = 0; index < SectorSize; index++)
+                {
+                    changed[index] = (byte)(contents[index] ^ delta[index]);
+                }
+                contents = changed;
+                next++;
+            }
+            hash = PersistenceHash.Compute(contents, hash);
+            if ((sector + 1) * SectorSize % PersistenceHash.SliceSize == 0)
+            {
+                yield return null;
+            }
+        }
+        CheckpointFile.SetStorage(checkpoint, hash);
+    }
+
     public static SaveContents Read(string path, ReadOnlySpan<byte> original, ReadOnlySpan<byte> sourceHash = default)
     {
         long length = new FileInfo(path).Length;

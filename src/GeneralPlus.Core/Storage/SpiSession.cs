@@ -46,7 +46,13 @@ public sealed partial class SpiSession : ICartridgeSession
     /// <param name="hostSeconds">Host time in Unix seconds, recorded so the next load can measure time away.</param>
     public void Save(long hostSeconds)
     {
-        WriteContainer([], hostSeconds);
+        if (_savePath is null)
+        {
+            return;
+        }
+        byte[] rtc = Machine.Rtc.ExportPersistentState();
+        AtomicFile.Write(_savePath, SaveContainer.Encode(_originalFlash, Machine.Bus.Flash.Data.Span, rtc, [], hostSeconds, _sourceHash));
+        RecordSaved([], hostSeconds, rtc);
     }
 
     /// <summary>Writes flash changes, RTC state and a checkpoint of the running machine; does nothing without a save path.</summary>
@@ -58,7 +64,12 @@ public sealed partial class SpiSession : ICartridgeSession
             return;
         }
 
-        WriteContainer(Machine.CreateCheckpoint(), hostSeconds);
+        // The checkpoint first: taking it brings the clock up to the present.
+        byte[] checkpoint = Machine.CaptureCheckpoint();
+        byte[] rtc = Machine.Rtc.ExportPersistentState();
+        // Only a written file counts as saved.
+        AtomicFile.Write(_savePath, new SaveCapture(Capture(rtc, checkpoint, hostSeconds)).Finish());
+        RecordSaved(checkpoint, hostSeconds, rtc);
     }
 
     /// <summary>
@@ -70,7 +81,28 @@ public sealed partial class SpiSession : ICartridgeSession
     /// <returns>The container, in the same format as <c>.sav</c> files.</returns>
     public byte[] CreateSaveContainer(long hostSeconds)
     {
-        return EncodeContainer(Machine.CreateCheckpoint(), hostSeconds);
+        return CaptureSave(hostSeconds).Finish();
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>The session counts as saved from here on; its stored checkpoint is replaced once encoded.</remarks>
+    public SaveCapture CaptureSave(long hostSeconds)
+    {
+        // The checkpoint first: taking it brings the clock up to the present.
+        byte[] checkpoint = Machine.CaptureCheckpoint();
+        byte[] rtc = Machine.Rtc.ExportPersistentState();
+        IEnumerable<byte[]?> steps = Capture(rtc, checkpoint, hostSeconds);
+        RecordSaved(_checkpoint, hostSeconds, rtc);
+        return new SaveCapture(KeepCheckpoint(steps, checkpoint));
+    }
+
+    /// <inheritdoc/>
+    public void StoreSave(byte[] container)
+    {
+        if (_savePath is not null)
+        {
+            AtomicFile.Write(_savePath, container);
+        }
     }
 
     /// <summary>Resumes the machine from the checkpoint stored in the save, if there is one.</summary>
@@ -96,25 +128,21 @@ public sealed partial class SpiSession : ICartridgeSession
         }
     }
 
-    private void WriteContainer(byte[] checkpoint, long? hostSeconds)
+    private IEnumerable<byte[]?> Capture(byte[] rtc, byte[] checkpoint, long hostSeconds)
     {
-        if (_savePath is null)
-        {
-            return;
-        }
-        byte[] rtc = Machine.Rtc.ExportPersistentState();
-        byte[] container = SaveContainer.Encode(_originalFlash, Machine.Bus.Flash.Data.Span, rtc, checkpoint, hostSeconds, _sourceHash);
-        // Only a written file counts as saved.
-        AtomicFile.Write(_savePath, container);
-        RecordSaved(checkpoint, hostSeconds, rtc);
+        return SaveContainer.Capture(_originalFlash, Machine.Bus.Flash.Data.Span, rtc, checkpoint, true, hostSeconds, _sourceHash);
     }
 
-    private byte[] EncodeContainer(byte[] checkpoint, long? hostSeconds)
+    private IEnumerable<byte[]?> KeepCheckpoint(IEnumerable<byte[]?> steps, byte[] checkpoint)
     {
-        byte[] rtc = Machine.Rtc.ExportPersistentState();
-        byte[] container = SaveContainer.Encode(_originalFlash, Machine.Bus.Flash.Data.Span, rtc, checkpoint, hostSeconds, _sourceHash);
-        RecordSaved(checkpoint, hostSeconds, rtc);
-        return container;
+        foreach (byte[]? step in steps)
+        {
+            if (step is not null)
+            {
+                _checkpoint = checkpoint;
+            }
+            yield return step;
+        }
     }
 
     /// <summary>Makes a written save the reference for flash changes, resuming and time away.</summary>

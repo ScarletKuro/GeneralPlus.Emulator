@@ -71,6 +71,36 @@ public sealed class SaveContainerTests
         Assert.True(checkpoint.AsSpan().SequenceEqual(fromMemory.Machine.CreateCheckpoint()));
     }
 
+    /// <summary>A save encoded in slices holds the moment it was taken, whatever the machine does meanwhile.</summary>
+    [Fact]
+    public void ACapturedSaveIsUnaffectedByTheMachineRunningOn()
+    {
+        using var files = new SaveTestFiles();
+        byte[] rom = File.ReadAllBytes(files.RomPath);
+        SpiSession session = SpiSession.LoadIndependent(rom, null);
+        SaveTestFiles.ProgramFlash(session.Machine, 0x1234, 0x42);
+        session.Machine.RunFrame();
+        byte[] checkpoint = session.Machine.CreateCheckpoint();
+        byte[] expected = session.CreateSaveContainer(1000);
+
+        SaveCapture capture = session.CaptureSave(1000);
+        int slices = 1;
+        while (!capture.Advance())
+        {
+            slices++;
+            SaveTestFiles.ProgramFlash(session.Machine, (uint)(0x2000 + slices), 0x24);
+            session.Machine.RunFrame();
+        }
+
+        Assert.True(slices > 1);
+        byte[] container = capture.Finish();
+        Assert.Equal(expected, container);
+        Assert.True(session.Machine.Bus.Flash.Dirty);
+        SpiSession resumed = SpiSession.LoadIndependent(rom, container);
+        Assert.True(resumed.RestoreSession(), resumed.LastRestoreError);
+        Assert.True(checkpoint.AsSpan().SequenceEqual(resumed.Machine.CreateCheckpoint()));
+    }
+
     [Fact]
     public void InMemoryContainersForAnotherGameAreRefused()
     {

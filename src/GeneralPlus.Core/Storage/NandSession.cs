@@ -18,6 +18,7 @@ public sealed class NandSession : ICartridgeSession
     private const int HeaderSize = 48;
     private const int DigestSize = SHA256.HashSizeInBytes;
     private const int EepromSize = 1024;
+    private const int CompressionSlice = 64 * 1024;
     private const int CheckpointOffset = HeaderSize + EepromSize;
     private const int MinimumSaveSize = CheckpointOffset + DigestSize;
     // Deflate adds a few bytes per block to data it cannot compress.
@@ -95,14 +96,30 @@ public sealed class NandSession : ICartridgeSession
     }
 
     /// <inheritdoc/>
-    public byte[] CreateSaveContainer(long hostSeconds) => Encode(_romHash, Eeprom.Contents, Machine.CreateCheckpoint());
+    public SaveCapture CaptureSave(long hostSeconds)
+    {
+        byte[] checkpoint = Machine.CaptureCheckpoint();
+        return new SaveCapture(Encode(CreateHeader(_romHash, Eeprom.Contents, checkpoint.Length), checkpoint));
+    }
+
+    /// <inheritdoc/>
+    public byte[] CreateSaveContainer(long hostSeconds) => CaptureSave(hostSeconds).Finish();
 
     /// <inheritdoc/>
     public void SaveSession(long hostSeconds)
     {
         if (_savePath is not null)
         {
-            AtomicFile.Write(_savePath, CreateSaveContainer(hostSeconds));
+            StoreSave(CreateSaveContainer(hostSeconds));
+        }
+    }
+
+    /// <inheritdoc/>
+    public void StoreSave(byte[] container)
+    {
+        if (_savePath is not null)
+        {
+            AtomicFile.Write(_savePath, container);
         }
     }
 
@@ -114,10 +131,12 @@ public sealed class NandSession : ICartridgeSession
         {
             throw new InvalidDataException("Expected a 1024-byte EEPROM image.");
         }
-        return Encode(SHA256.HashData(image), eeprom, []);
+        byte[] header = CreateHeader(SHA256.HashData(image), eeprom, 0);
+        return [.. header, .. SHA256.HashData(header)];
     }
 
-    private static byte[] Encode(ReadOnlySpan<byte> romHash, ReadOnlySpan<byte> eeprom, ReadOnlySpan<byte> checkpoint)
+    /// <summary>The uncompressed start of a save; the length of a checkpoint is written only if there is one.</summary>
+    private static byte[] CreateHeader(ReadOnlySpan<byte> romHash, ReadOnlySpan<byte> eeprom, int checkpointLength)
     {
         using var output = new MemoryStream();
         using var writer = new BinaryWriter(output);
@@ -126,15 +145,24 @@ public sealed class NandSession : ICartridgeSession
         writer.Write(EepromSize);
         writer.Write(romHash);
         writer.Write(eeprom);
-        if (!checkpoint.IsEmpty)
+        if (checkpointLength != 0)
         {
-            writer.Write(checkpoint.Length);
-            // Hosts save while the game runs, and external memory is megabytes: favour time over size.
-            using var compressor = new DeflateStream(output, CompressionLevel.Fastest, leaveOpen: true);
-            compressor.Write(checkpoint);
+            writer.Write(checkpointLength);
         }
-        writer.Write(SHA256.HashData(output.GetBuffer().AsSpan(0, (int)output.Length)));
         return output.ToArray();
+    }
+
+    private static IEnumerable<byte[]?> Encode(byte[] header, byte[] checkpoint)
+    {
+        foreach (byte[]? step in CheckpointFile.HashState(checkpoint))
+        {
+            yield return step;
+        }
+        // External memory is megabytes: favour time over size.
+        foreach (byte[]? step in ContainerCompression.Encode(header, [checkpoint], CompressionLevel.Fastest, CompressionSlice))
+        {
+            yield return step;
+        }
     }
 
     private void Validate(ReadOnlySpan<byte> save)

@@ -136,6 +136,31 @@ public sealed class NandSessionTests
     }
 
     [Fact]
+    public void ACapturedSaveIsUnaffectedByTheMachineRunningOn()
+    {
+        var controls = Controls();
+        byte[] image = Image();
+        var session = DeviceSession.Open(image, controls, null);
+        var chip = Assert.IsType<Gpl162xx>(session.Machine);
+        chip.Write(0x123456, 0xbeef);
+        session.Machine.RunFrame();
+        byte[] expected = session.CreateSaveContainer(0);
+
+        SaveCapture capture = session.CaptureSave(0);
+        int slices = 1;
+        while (!capture.Advance())
+        {
+            slices++;
+            chip.Write(0x123456, (ushort)slices);
+        }
+
+        Assert.True(slices > 1);
+        Assert.Equal(expected, capture.Finish());
+        var resumed = DeviceSession.Open(image, controls, capture.Finish(), CheckpointPolicy.RequireResume);
+        Assert.Equal(0xbeef, Assert.IsType<Gpl162xx>(resumed.Machine).Read(0x123456));
+    }
+
+    [Fact]
     public void ASaveFromOtherWiringRestartsWithItsEeprom()
     {
         byte[] image = Image();

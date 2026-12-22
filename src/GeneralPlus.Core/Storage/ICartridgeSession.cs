@@ -16,11 +16,18 @@ public interface ICartridgeSession
     /// <returns>Whether the checkpoint was restored.</returns>
     bool RestoreSession();
 
-    /// <summary>Captures storage and the running machine as a save container, for hosts that store saves themselves.</summary>
+    /// <summary>Copies storage and the running machine, to encode as a save container while the machine runs on.</summary>
+    /// <param name="hostSeconds">Host time in Unix seconds, kept by boards with a real-time clock.</param>
+    SaveCapture CaptureSave(long hostSeconds);
+
+    /// <summary>Captures and encodes a save container at once, for hosts that store saves themselves.</summary>
     /// <param name="hostSeconds">Host time in Unix seconds, kept by boards with a real-time clock.</param>
     byte[] CreateSaveContainer(long hostSeconds);
 
     /// <summary>Writes the same container to the session's save file; does nothing without one.</summary>
     /// <param name="hostSeconds">Host time in Unix seconds, kept by boards with a real-time clock.</param>
     void SaveSession(long hostSeconds);
+
+    /// <summary>Writes a container from <see cref="CaptureSave"/> to the session's save file; does nothing without one.</summary>
+    void StoreSave(byte[] container);
 }

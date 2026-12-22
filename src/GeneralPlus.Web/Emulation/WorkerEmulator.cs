@@ -91,7 +91,7 @@ internal sealed partial class WorkerEmulator
     public async Task<string> OpenAsync(byte[] rom, string profile)
     {
         HandheldControls controls = _catalog.Resolve(rom, profile);
-        await _saveGate.WaitAsync();
+        await EnterSaveGateAsync();
         try
         {
             await SaveCoreAsync();
@@ -119,7 +119,7 @@ internal sealed partial class WorkerEmulator
         {
             throw new InvalidOperationException("Open the game the save belongs to first.");
         }
-        await _saveGate.WaitAsync();
+        await EnterSaveGateAsync();
         try
         {
             // The session is not saved first, as the import replaces it; the card
@@ -141,7 +141,7 @@ internal sealed partial class WorkerEmulator
 
     public async Task<string> SelectProfileAsync(string profile)
     {
-        await _saveGate.WaitAsync();
+        await EnterSaveGateAsync();
         try
         {
             BrowserSession session = _session ?? throw new InvalidOperationException("No game is open.");
@@ -174,7 +174,7 @@ internal sealed partial class WorkerEmulator
     /// <summary>Restart in place, serialized with saves and card operations.</summary>
     public async Task<string> ColdBootAsync()
     {
-        await _saveGate.WaitAsync();
+        await EnterSaveGateAsync();
         try
         {
             BrowserSession session = _session ?? throw new InvalidOperationException("No game is open.");
@@ -325,7 +325,7 @@ internal sealed partial class WorkerEmulator
     /// <summary>Save the open game to IndexedDB; returns the container, or null without a game or when saving failed.</summary>
     public async Task<byte[]?> SaveAsync()
     {
-        await _saveGate.WaitAsync();
+        await EnterSaveGateAsync();
         try
         {
             return await SaveCoreAsync();
@@ -356,7 +356,7 @@ internal sealed partial class WorkerEmulator
             }
             await session.StoreAsync(container);
             _framesSinceSave = 0;
-            WorkerBridge.PostStatus($"Saved at {DateTime.Now:T} ({session.LastSaveMilliseconds:F0} ms).");
+            ReportSaved(session);
             return container;
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or JSException)
@@ -368,7 +368,16 @@ internal sealed partial class WorkerEmulator
 
     public void OnAnimationFrame(double now)
     {
-        if (_session is null || _paused || _stopped || !_pacer.FrameDue(now))
+        if (_session is null)
+        {
+            return;
+        }
+        if (_paused || _stopped)
+        {
+            AdvanceAutosave();
+            return;
+        }
+        if (!_pacer.FrameDue(now))
         {
             return;
         }
@@ -395,10 +404,13 @@ internal sealed partial class WorkerEmulator
             return;
         }
         _framesSinceSave++;
-        if (_framesSinceSave >= FramesPerSave)
+        if (_autosave is not null)
         {
-            _framesSinceSave = 0;
-            _ = SaveAsync();
+            AdvanceAutosave();
+        }
+        else if (_framesSinceSave >= FramesPerSave && _saveGate.CurrentCount != 0)
+        {
+            BeginAutosave(_session);
         }
         MeasureSpeed(now);
     }

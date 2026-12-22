@@ -5,6 +5,9 @@ namespace GeneralPlus.Core.Storage;
 /// <summary>64-bit FNV-1a hash used to check save payloads and link stored host timestamps to RTC state.</summary>
 public static class PersistenceHash
 {
+    /// <summary>Bytes hashed in one step while a save is encoded alongside the running game.</summary>
+    internal const int SliceSize = 256 * 1024;
+
     /// <summary>FNV-1a 64-bit offset basis, the hash of an empty input.</summary>
     public const ulong Initial = 14695981039346656037UL;
 

@@ -22,6 +22,7 @@ internal sealed partial class AndroidEmulatorHost
             {
                 CardSlotState result = Cards.ExecuteAsync(session.Machine, slot, command).GetAwaiter().GetResult();
                 session.Save();
+                RestartAutosave();
                 return result;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

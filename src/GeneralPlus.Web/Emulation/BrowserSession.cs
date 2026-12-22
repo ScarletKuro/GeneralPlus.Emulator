@@ -100,6 +100,15 @@ internal sealed class BrowserSession
         return container;
     }
 
+    /// <summary>The running session copied now, to encode over the next frames.</summary>
+    public SaveCapture BeginCapture()
+    {
+        long started = Stopwatch.GetTimestamp();
+        SaveCapture capture = Session.CaptureSave(HostSeconds());
+        LastSaveMilliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        return capture;
+    }
+
     /// <summary>Store a captured container in IndexedDB.</summary>
     public Task StoreAsync(byte[] container)
     {

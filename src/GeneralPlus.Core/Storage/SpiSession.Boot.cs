@@ -56,7 +56,7 @@ public sealed partial class SpiSession
     public static byte[] CreateSave(byte[] game, ReadOnlySpan<byte> flash, ReadOnlySpan<byte> rtc,
         ReadOnlySpan<byte> checkpoint, long? hostSeconds)
     {
-        return SaveContainer.Encode(SpiImageEncoding.Normalize(game), flash, rtc, checkpoint, hostSeconds, SHA256.HashData(game));
+        return SaveContainer.Encode(SpiImageEncoding.Normalize(game), flash, rtc, checkpoint.ToArray(), hostSeconds, SHA256.HashData(game));
     }
 
     /// <summary>Opens the identified cartridge with a file-backed save and optional reference boot ROM.</summary>

@@ -35,7 +35,9 @@ internal sealed partial class AndroidEmulatorHost
             {
                 throw new EmulatorHostException("The inserted card could not be saved, so the save was not exported.");
             }
-            return (session.Save(), session.Controls.Name);
+            byte[] saved = session.Save();
+            RestartAutosave();
+            return (saved, session.Controls.Name);
         });
         string fileName = string.Concat(name.Select(
             character => Path.GetInvalidFileNameChars().Contains(character) ? '_' : character)) + ".sav";
@@ -62,8 +64,8 @@ internal sealed partial class AndroidEmulatorHost
         try
         {
             _session.Save();
-            _framesSinceSave = 0;
-            _events?.OnStatus($"Saved at {DateTime.Now:T} ({_session.LastSaveMilliseconds:F0} ms).");
+            RestartAutosave();
+            ReportSaved(_session);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
         {

@@ -11,7 +11,7 @@ internal sealed partial class WorkerEmulator
 
     public async Task<CardSlotState> CardAsync(CardCommand command)
     {
-        await _saveGate.WaitAsync();
+        await EnterSaveGateAsync();
         try
         {
             // Taken inside the gate: an import or open may have replaced the session while this waited.

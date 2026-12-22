@@ -166,6 +166,12 @@ resume checkpoint in the save container ([Save format](SAVE_FORMAT.md)). A
 checkpoint (`CreateCheckpoint`, `TryRestoreCheckpoint`) is the complete machine
 state; restoring one continues exactly where it was taken.
 
+Hashing and compressing a save takes longer than a frame on a slow device. A
+save is therefore a `SaveCapture`: `CaptureSave` copies the state at a machine
+boundary, and each `Advance` encodes one slice. Hosts advance their automatic
+save once per frame (`PendingSave`), and drop it when anything else saves or
+changes the session. Exports, card changes and leaving the app encode at once.
+
 ## Frontends
 
 - **Interface** (`GeneralPlus.Interface`): one Razor interface for every host

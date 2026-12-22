@@ -45,7 +45,7 @@ The CPU interprets single instructions: firmware runs from writable memory, so n
 
 On a desktop PC, the last six emulated seconds of the [benchmark scenario](../../scenarios/benchmarks/behero.json) take 0.52 s under Native AOT and 0.81 s under WebAssembly AOT. The first four seconds after power-on, mostly delay loops, take 0.24 s and 0.53 s.
 
-In Chrome on a Kirin 710F phone, the same scenario runs at 92–105% speed after the first second, with little time to spare. Each automatic save, every 30 emulated seconds, pauses it for about a third of a second.
+In Chrome on a Kirin 710F phone, the same scenario runs at 96–105% speed after the first second, apart from one second at 82%, with little time to spare. Automatic saves, every 30 emulated seconds, do not slow it down.
 
 ## Inspecting firmware
 
