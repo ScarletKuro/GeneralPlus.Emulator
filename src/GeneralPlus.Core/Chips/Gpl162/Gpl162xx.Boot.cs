@@ -19,10 +19,37 @@ public sealed partial class Gpl162xx
     private const int RomMirrorStart = 0x8000;
     private const int RomMirrorEnd = 0x10000;
     private const int MaximumRomSize = 8 * 1024 * 1024;
+    private const int ResetVector = 0xfff7;
+
+    /// <summary>Whether a ROM of this many bytes holds the vectors and fits the external bus.</summary>
+    public static bool IsSupportedRomSize(long size) => size is >= 2 * RomMirrorEnd and <= MaximumRomSize && size % 2 == 0;
+
+    /// <summary>
+    /// Whether the chip could start from this ROM: its reset vector leads into the
+    /// words the CPU sees, and so does every interrupt vector that is set. A ROM
+    /// has no other mark, so unrelated data can pass by chance.
+    /// </summary>
+    public static bool CanStartFrom(ReadOnlySpan<byte> image)
+    {
+        if (!IsSupportedRomSize(image.Length))
+        {
+            return false;
+        }
+        for (int vector = ResetVector - 1; vector < RomMirrorEnd; vector++)
+        {
+            ushort target = BinaryPrimitives.ReadUInt16LittleEndian(image[(2 * vector)..]);
+            bool unused = vector != ResetVector && target is 0 or 0xffff;
+            if (!unused && target is < RomMirrorStart or >= ResetVector - 1)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
 
     private void LoadRom(ReadOnlySpan<byte> image)
     {
-        if (image.Length is < 2 * RomMirrorEnd or > MaximumRomSize || image.Length % 2 != 0)
+        if (!IsSupportedRomSize(image.Length))
         {
             throw new InvalidDataException("Expected a ROM image from 128 KiB to 8 MiB.");
         }

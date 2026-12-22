@@ -76,7 +76,7 @@ public sealed class DeviceSession
             throw new FileNotFoundException("Initial save does not exist.", savePath);
         }
         var cartridge = new CartridgeFile(gamePath);
-        HandheldControls controls = catalog.Resolve(cartridge.Contents, profile);
+        HandheldControls controls = catalog.Resolve(cartridge.Contents, profile, bootPath is not null);
         RequireBootable(cartridge.Contents, controls, bootPath is not null);
         return controls.Family switch
         {
@@ -108,7 +108,7 @@ public sealed class DeviceSession
         // Parallel ROMs have no header, and the reference BIOS boots SPI images without one.
         if (header is null && controls.Cartridge == CartridgeFormat.Spi && !hasBootRom)
         {
-            throw new NotSupportedException("Expected GP-SPIF-HEADER, a raw NAND boot header or a known ROM. Headerless SPI images require a reference BIOS.");
+            throw new NotSupportedException("Expected GP-SPIF-HEADER, a raw NAND boot header or a ROM with valid vectors. Headerless SPI images require a reference BIOS.");
         }
         if (header is not null && header != controls.Cartridge)
         {

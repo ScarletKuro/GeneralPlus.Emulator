@@ -39,7 +39,7 @@ The model lists the hardware firmware switches on that it lacks (`Gpl162xx.Unmod
 
 ## Running a device
 
-Desktop, browser and Android open the raw 66 MiB NAND dump with its spare bytes, or the ROM image. A ROM has no boot header, so only dumps whose SHA-1 a profile lists are recognised; for another revision, select the profile by hand first. On the NAND board, without a save the EEPROM starts erased, and the display can stay dark for a while as firmware initializes erased storage. [Saves](../SAVE_FORMAT.md#gpl162xx-saves) hold the EEPROM, if the board has one, and the running machine, so reopening one continues the game. The [migration tool](../../tool/GeneralPlus.SaveMigration/README.md#eeprom-dumps) turns a raw EEPROM dump into one.
+Desktop, browser and Android open the raw 66 MiB NAND dump with its spare bytes, or the ROM image. A ROM has no boot header: a dump whose SHA-1 no profile lists opens on the first ROM board if its reset and interrupt vectors are valid, and the right profile can then be selected. Unrelated data can pass that test by chance; it then shows no picture. On the NAND board, without a save the EEPROM starts erased, and the display can stay dark for a while as firmware initializes erased storage. [Saves](../SAVE_FORMAT.md#gpl162xx-saves) hold the EEPROM, if the board has one, and the running machine, so reopening one continues the game. The [migration tool](../../tool/GeneralPlus.SaveMigration/README.md#eeprom-dumps) turns a raw EEPROM dump into one.
 
 ## Speed
 

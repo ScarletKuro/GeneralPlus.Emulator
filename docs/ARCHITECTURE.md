@@ -104,8 +104,8 @@ use one `CartridgeFile` for identification and boot. In-memory hosts can resolve
 the controls before retiring a running session. The boot header tells the cartridge type:
 a plain or scrambled SPI header, or the word-swapped small-page NAND signature. The
 board profile then selects the chip. The reference BIOS can also accept headerless
-SPI images. A parallel ROM has no header either: its SHA-1 or the selected profile
-identifies it. SHA-1 matches board wiring among the profiles for that cartridge type.
+SPI images. A parallel ROM has no header either: its SHA-1, the selected profile or
+its reset and interrupt vectors identify it. SHA-1 matches board wiring among the profiles for that cartridge type.
 GPL162xx uses `Gpl162xxSession`, with a read-only NAND or ROM and the board's EEPROM, if any, and GPL951xx
 uses `SpiSession`, with saved flash and RTC state. Both implement `ICartridgeSession`:
 a save holds that storage and a checkpoint of the running machine, which every

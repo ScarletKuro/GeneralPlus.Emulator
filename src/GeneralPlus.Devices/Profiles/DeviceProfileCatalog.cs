@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Security.Cryptography;
 using System.Text.Json;
+using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Devices.Profiles;
@@ -112,11 +113,14 @@ public sealed class DeviceProfileCatalog
     }
 
     /// <summary>Resolve controls for the cartridge type identified by the boot header.</summary>
-    public HandheldControls Resolve(ReadOnlySpan<byte> game, string selection)
+    /// <param name="game">The original dump.</param>
+    /// <param name="selection">A profile ID, or "auto" to identify the board.</param>
+    /// <param name="hasBootRom">Whether the reference BIOS starts it.</param>
+    public HandheldControls Resolve(ReadOnlySpan<byte> game, string selection, bool hasBootRom = false)
     {
         if (selection.Equals("auto", StringComparison.OrdinalIgnoreCase))
         {
-            return Identify(game, out _);
+            return Identify(game, out _, hasBootRom);
         }
         HandheldControls controls = Profiles.FirstOrDefault(profile => profile.Id.Equals(selection, StringComparison.OrdinalIgnoreCase))
             ?? throw new ArgumentException($"Unknown device profile '{selection}'. Available: {string.Join(", ", Profiles.Select(profile => profile.Id))}");
@@ -129,22 +133,27 @@ public sealed class DeviceProfileCatalog
 
     /// <summary>
     /// Whether a cartridge file can start from the reference BIOS, as only SPI
-    /// images do. The header decides, then the selected profile, then the fingerprint.
+    /// images do. The header decides, then the selected profile, then the
+    /// fingerprint; an unknown image without a header is taken for SPI.
     /// </summary>
     public bool AcceptsBootRom(string gamePath, string selection)
     {
         CartridgeFormat format = CartridgeFile.DetectFormat(gamePath)
             ?? Profiles.FirstOrDefault(profile => profile.Id.Equals(selection, StringComparison.OrdinalIgnoreCase))?.Cartridge
-            ?? Identify(File.ReadAllBytes(gamePath), out _).Cartridge;
+            ?? Identify(File.ReadAllBytes(gamePath), out _, hasBootRom: true).Cartridge;
         return format == CartridgeFormat.Spi;
     }
 
     /// <summary>
     /// Choose the board matching the dump, or a default board for its cartridge
     /// type. A fingerprint never overrides the type the boot header shows. Without
-    /// a header only the fingerprint can tell what the dump is.
+    /// a header and an equal fingerprint, a dump the BIOS does not start can only be
+    /// a parallel ROM, which gets the first such board if it could start.
     /// </summary>
-    public HandheldControls Identify(ReadOnlySpan<byte> game, out bool matched)
+    /// <param name="game">The original dump.</param>
+    /// <param name="matched">Whether a profile lists the dump.</param>
+    /// <param name="hasBootRom">Whether the reference BIOS starts it.</param>
+    public HandheldControls Identify(ReadOnlySpan<byte> game, out bool matched, bool hasBootRom = false)
     {
         CartridgeFormat? format = CartridgeFile.DetectFormat(game);
         HandheldControls fallback = format is null ? Fallback
@@ -154,6 +163,10 @@ public sealed class DeviceProfileCatalog
         HandheldControls? match = Profiles.FirstOrDefault(profile => (format is null || profile.Cartridge == format)
             && profile.Definition.RomSha1.Contains(hash, StringComparer.OrdinalIgnoreCase));
         matched = match is not null;
+        if (match is null && format is null && !hasBootRom && Gpl162xx.CanStartFrom(game))
+        {
+            match = Profiles.FirstOrDefault(profile => profile.Cartridge == CartridgeFormat.Rom);
+        }
         return match ?? fallback;
     }
 }

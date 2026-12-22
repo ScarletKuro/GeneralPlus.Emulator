@@ -12,7 +12,7 @@ You can keep your own configuration elsewhere:
 dotnet run --project src/GeneralPlus.Desktop -c Release -- --profiles "D:\Emulator\profiles" --bindings "D:\Emulator\bindings.json" --controls custom-board
 ```
 
-`--controls` accepts a profile ID or `auto`. The loader identifies the cartridge from its boot header; a parallel ROM has none and is recognised by its SHA-1 or the profile you select. Automatic selection then matches the original dump's SHA-1 against `romSha1` in that family. Unknown revisions use the family default. The Controls menu offers compatible profiles for the running machine.
+`--controls` accepts a profile ID or `auto`. The loader identifies the cartridge from its boot header; a parallel ROM has none and is recognised by its SHA-1, the profile you select or, without a reference BIOS, valid reset and interrupt vectors. Automatic selection then matches the original dump's SHA-1 against `romSha1` in that family. Unknown revisions use the family default, unknown parallel ROMs the first ROM board. The Controls menu offers compatible profiles for the running machine.
 
 Opening a different ROM returns selection to Automatic, so a manual override for the previous device cannot carry its hardware into the new game. Changing the boot mode for the same ROM preserves its selection. Selecting a profile with different display, flash, motion hardware or board straps restarts firmware initialization while preserving flash and RTC state. Input-only changes apply immediately. A restored checkpoint with incompatible display dimensions/controller or motion hardware also starts firmware again instead of attaching an uninitialized screen to a running CPU.
 

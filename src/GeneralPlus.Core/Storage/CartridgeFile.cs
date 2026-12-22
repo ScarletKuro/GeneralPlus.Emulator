@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Core.External;
 
 namespace GeneralPlus.Core.Storage;
@@ -43,9 +44,9 @@ public sealed class CartridgeFile
     {
         SourcePath = Path.GetFullPath(path);
         long size = new FileInfo(SourcePath).Length;
-        if (!SpiFlash.IsSupportedCapacity(size) && size != RawNandSize)
+        if (!SpiFlash.IsSupportedCapacity(size) && !Gpl162xx.IsSupportedRomSize(size) && size != RawNandSize)
         {
-            throw new InvalidDataException("Expected a power-of-two SPI or ROM image from 1 to 32 MiB or a 66 MiB raw NAND image.");
+            throw new InvalidDataException("Expected a power-of-two SPI image from 1 to 32 MiB, a ROM image from 128 KiB to 8 MiB or a 66 MiB raw NAND image.");
         }
         Image = SpiSession.ReadExact(SourcePath, (int)size);
     }

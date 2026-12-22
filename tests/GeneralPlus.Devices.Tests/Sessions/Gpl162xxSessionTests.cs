@@ -37,11 +37,17 @@ public sealed class Gpl162xxSessionTests
         """;
 
     /// <summary>A parallel ROM whose reset vector leads to an endless loop at 0x9000.</summary>
-    private static byte[] RomImage()
+    private static byte[] RomImage(int size = 1024 * 1024)
     {
-        var image = new byte[1024 * 1024];
-        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(2 * 0xfff7), 0x9000);
-        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(2 * 0x9000), 0xee41);
+        var image = new byte[size];
+        if (size > 2 * 0xfff7)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(2 * 0xfff7), 0x9000);
+        }
+        if (size > 2 * 0x9000)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(2 * 0x9000), 0xee41);
+        }
         return image;
     }
 
@@ -86,11 +92,11 @@ public sealed class Gpl162xxSessionTests
         Assert.Equal(0x9000u, DeviceSession.Open(image, automatic, null).Machine.Cpu.ProgramCounter);
         Assert.Throws<InvalidDataException>(() => DeviceSession.Open(Image(), automatic, null));
 
-        // An unknown revision could be anything, so its profile must be selected.
+        // An unknown revision opens on a ROM board, unless the BIOS is to boot it as SPI.
         image[^1] ^= 1;
-        Assert.Equal("spi", catalog.Identify(image, out matched).Id);
+        Assert.Equal("rom", catalog.Identify(image, out matched).Id);
         Assert.False(matched);
-        Assert.Throws<NotSupportedException>(() => DeviceSession.Open(image, catalog.Resolve(image, "auto"), null));
+        Assert.Equal("spi", catalog.Identify(image, out _, hasBootRom: true).Id);
         Assert.Equal(0x9000u, DeviceSession.Open(image, catalog.Resolve(image, "rom"), null).Machine.Cpu.ProgramCounter);
 
         using var directory = new PersistenceTestDirectory();
@@ -99,6 +105,33 @@ public sealed class Gpl162xxSessionTests
         Assert.True(catalog.AcceptsBootRom(path, "auto"));
         Assert.False(catalog.AcceptsBootRom(path, "rom"));
         Assert.Throws<InvalidDataException>(() => DeviceSession.OpenFile(catalog, "rom", path, path, null));
+        Assert.Equal("rom", DeviceSession.OpenFile(catalog, "auto", path, null, null).Controls.Id);
+
+        // Without a usable reset vector it is no ROM.
+        image[2 * 0xfff7 + 1] = 0;
+        Assert.Throws<NotSupportedException>(() => DeviceSession.Open(image, catalog.Resolve(image, "auto"), null));
+    }
+
+    [Theory]
+    [InlineData(128 * 1024, true)]
+    [InlineData(1536 * 1024, true)]
+    [InlineData(64 * 1024, false)]
+    public void AFileMayHaveAnySizeTheChipCanAddress(int size, bool opens)
+    {
+        byte[] image = RomImage(size);
+        using var directory = new PersistenceTestDirectory();
+        string path = Path.Combine(directory.Path, "board.bin");
+        File.WriteAllBytes(path, image);
+        var catalog = DeviceProfileCatalog.Load([("gpl162xx/nand.json", Definition),
+            ("gpl162xx/rom.json", RomDefinition.Replace("\"HASH\"", "", StringComparison.Ordinal))]);
+        if (opens)
+        {
+            Assert.Equal(0x9000u, DeviceSession.OpenFile(catalog, "auto", path, null, null).Machine.Cpu.ProgramCounter);
+        }
+        else
+        {
+            Assert.Throws<InvalidDataException>(() => DeviceSession.OpenFile(catalog, "auto", path, null, null));
+        }
     }
 
     [Fact]

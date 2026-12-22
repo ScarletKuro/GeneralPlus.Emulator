@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
+using BootMode = GeneralPlus.Core.Chips.Gpl951.BootMode;
 
 namespace GeneralPlus.Desktop;
 
@@ -130,7 +131,9 @@ internal sealed partial class EmulatorWindow
         WithPausedSelection(() =>
         {
             byte[] game = _session is not null ? File.ReadAllBytes(_options.GamePath) : [];
-            HandheldControls next = _profiles.Resolve(game, selection);
+            bool hasBootRom = _session is not null
+                && LoaderFor(_options.GamePath, selection, _options.BootMode) == BootMode.ReferenceRom;
+            HandheldControls next = _profiles.Resolve(game, selection, hasBootRom);
             _session?.ValidateProfile(next);
             bool restart = _session is not null && !_controls.Definition.HasSameHardware(next.Definition);
             if (restart)
