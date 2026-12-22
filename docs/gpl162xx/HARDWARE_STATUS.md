@@ -45,7 +45,7 @@ Firmware runs from writable external memory, where the CPU executes [decoded blo
 
 On a desktop PC, the last six emulated seconds of the [benchmark scenario](../../scenarios/benchmarks/behero.json) take 0.36 s under Native AOT and 0.50 s under WebAssembly AOT.
 
-In Chrome on a Kirin 710F phone, the same scenario runs at 96–105% speed after the first second, apart from one second at 82%, with little time to spare. Automatic saves, every 30 emulated seconds, do not slow it down. Busier scenes fall short of full speed there: a village with several characters and fires runs at 85–102% while walking and at 79–90% during its dialogs.
+In Chrome on a Kirin 710F phone, the same scenario runs at 96–105% speed after the first second, apart from one second at 82%, with little time to spare. Automatic saves, every 30 emulated seconds, are spread over several seconds: the average speed stays about the same, but one frame can pause for about 0.1 s. Busier scenes fall short of full speed there: a village with several characters and fires runs at 85–102% while walking and at 79–90% during its dialogs.
 
 ## Inspecting firmware
 
