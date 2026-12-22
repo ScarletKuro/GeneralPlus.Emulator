@@ -14,7 +14,7 @@ internal static class MachineInspector
     public static ReadOnlySpan<byte> Storage(IMachine machine) => machine switch
     {
         Gpl951xx chip => chip.Bus.Flash.Data.Span,
-        Gpl16238B chip => chip.Eeprom is { } eeprom ? eeprom.Contents : [],
+        Gpl162xx chip => chip.Eeprom is { } eeprom ? eeprom.Contents : [],
         _ => throw Unsupported()
     };
 
@@ -25,7 +25,7 @@ internal static class MachineInspector
     public static ushort[] InternalMemory(IMachine machine) => machine switch
     {
         Gpl951xx chip => (ushort[])chip.Bus.Memory.Clone(),
-        Gpl16238B chip => chip.Memory[..(int)InternalWords].ToArray(),
+        Gpl162xx chip => chip.Memory[..(int)InternalWords].ToArray(),
         _ => throw Unsupported()
     };
 
@@ -33,7 +33,7 @@ internal static class MachineInspector
     public static ushort[] Palette(IMachine machine) => machine switch
     {
         Gpl951xx chip => (ushort[])chip.Bus.Palette.Clone(),
-        Gpl16238B chip => chip.Palette.ToArray(),
+        Gpl162xx chip => chip.Palette.ToArray(),
         _ => throw Unsupported()
     };
 
@@ -41,7 +41,7 @@ internal static class MachineInspector
     public static ushort[] Sprites(IMachine machine) => machine switch
     {
         Gpl951xx chip => (ushort[])chip.Bus.Sprites.Clone(),
-        Gpl16238B chip => chip.Sprites.ToArray(),
+        Gpl162xx chip => chip.Sprites.ToArray(),
         _ => throw Unsupported()
     };
 
@@ -55,7 +55,7 @@ internal static class MachineInspector
                 previous = chip.Bus.RegisterAccessed;
                 chip.Bus.RegisterAccessed = observer;
                 return previous;
-            case Gpl16238B chip:
+            case Gpl162xx chip:
                 previous = chip.RegisterAccessed;
                 chip.RegisterAccessed = observer;
                 return previous;

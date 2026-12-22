@@ -4,7 +4,7 @@ using GeneralPlus.Core.Machine;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
-public sealed partial class Gpl16238B
+public sealed partial class Gpl162xx
 {
     private readonly ChipLoopFastForward _loops;
     // Sees the CPU's data accesses while a loop iteration is recorded.
@@ -25,7 +25,7 @@ public sealed partial class Gpl16238B
     /// memory are not skipped either: code runs from the same memory as
     /// data, which <see cref="LoopValueFlow"/> cannot tell apart.
     /// </remarks>
-    private sealed class ChipLoopFastForward(Gpl16238B machine)
+    private sealed class ChipLoopFastForward(Gpl162xx machine)
         : LoopFastForward(machine.Cpu, machine._memory, UnspCpu.ProgramCounterMask + 1, valueFlow: null)
     {
         // Pending cycles are machine time on this chip, and every edge can raise an interrupt.

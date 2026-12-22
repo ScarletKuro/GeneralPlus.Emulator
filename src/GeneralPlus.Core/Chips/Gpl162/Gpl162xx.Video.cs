@@ -5,7 +5,7 @@ using GeneralPlus.Core.Machine;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
-public sealed partial class Gpl16238B
+public sealed partial class Gpl162xx
 {
     private const uint VideoInterruptEnable = 0x7062;
     private const uint VideoInterruptStatus = 0x7063;

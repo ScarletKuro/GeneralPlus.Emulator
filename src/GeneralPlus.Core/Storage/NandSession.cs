@@ -21,14 +21,14 @@ public sealed class NandSession : ICartridgeSession
     private const int CheckpointOffset = HeaderSize + EepromSize;
     private const int MinimumSaveSize = CheckpointOffset + DigestSize;
     // Deflate adds a few bytes per block to data it cannot compress.
-    private const int MaximumSaveSize = MinimumSaveSize + sizeof(int) + Gpl16238B.MaximumCheckpointSize + 65536;
+    private const int MaximumSaveSize = MinimumSaveSize + sizeof(int) + Gpl162xx.MaximumCheckpointSize + 65536;
     private static ReadOnlySpan<byte> Magic => "GPLNAND\0"u8;
     private readonly byte[] _romHash;
     private readonly string? _savePath;
     private readonly byte[] _checkpoint;
 
     /// <summary>Machine executing the NAND firmware.</summary>
-    public Gpl16238B Machine { get; }
+    public Gpl162xx Machine { get; }
 
     IMachine ICartridgeSession.Machine => Machine;
 
@@ -42,7 +42,7 @@ public sealed class NandSession : ICartridgeSession
     /// <exception cref="InvalidDataException">The save is damaged, of another version or for another cartridge.</exception>
     public NandSession(ReadOnlyMemory<byte> image, byte[]? save)
     {
-        Machine = new Gpl16238B(image);
+        Machine = new Gpl162xx(image);
         _romHash = SHA256.HashData(image.Span);
         _checkpoint = [];
         if (save is null)
@@ -165,7 +165,7 @@ public sealed class NandSession : ICartridgeSession
             return [];
         }
         int length = section.Length < sizeof(int) ? 0 : BinaryPrimitives.ReadInt32LittleEndian(section);
-        if (length is <= 0 or > Gpl16238B.MaximumCheckpointSize)
+        if (length is <= 0 or > Gpl162xx.MaximumCheckpointSize)
         {
             throw new InvalidDataException("Invalid NAND save checkpoint length.");
         }

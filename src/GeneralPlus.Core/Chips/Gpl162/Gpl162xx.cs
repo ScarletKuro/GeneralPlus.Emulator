@@ -11,8 +11,12 @@ using GeneralPlus.Core.Peripherals.Video;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
-/// <summary>Experimental GPL16238B: NAND boot, word bus and the peripherals firmware needs to start.</summary>
-public sealed partial class Gpl16238B : CpuBus
+/// <summary>Experimental GPL162xx: NAND boot, word bus and the peripherals firmware needs to start.</summary>
+/// <remarks>
+/// Models a family member with 28K words of internal RAM. Which one the tested
+/// device has is not established: see docs/gpl162xx/REFERENCE_AUDIT.md.
+/// </remarks>
+public sealed partial class Gpl162xx : CpuBus
 {
     // The loader fits in 12K words. Later code uses stack and vector storage up to 0x6fff.
     private const int BootRamWords = 0x3000;
@@ -24,7 +28,7 @@ public sealed partial class Gpl16238B : CpuBus
     private readonly List<string> _unmodelled = [];
 
     /// <summary>Simulates the internal loader from a raw NAND image including spare bytes.</summary>
-    public Gpl16238B(ReadOnlyMemory<byte> image)
+    public Gpl162xx(ReadOnlyMemory<byte> image)
     {
         _nand = new SmallPageNand(image);
         // External code shares writable memory with DMA. Never cache instruction blocks.

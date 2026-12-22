@@ -5,7 +5,7 @@ using GeneralPlus.Core.Storage;
 namespace GeneralPlus.Core.Chips.Gpl162;
 
 // A serial EEPROM on two port D pins, which firmware clocks in software.
-public sealed partial class Gpl16238B
+public sealed partial class Gpl162xx
 {
     private const int SerialPort = 3;
     private const uint SerialPortData = 0x7860 + SerialPort * 8;

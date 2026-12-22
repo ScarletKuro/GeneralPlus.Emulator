@@ -10,7 +10,7 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 /// The chip's hardware registers: their timing and their handlers. Registers
 /// without a handler hold the last written word.
 /// </summary>
-public sealed partial class Gpl16238B
+public sealed partial class Gpl162xx
 {
     private const uint DmaInterruptStatus = 0x7abf;
     private readonly RegisterMap _registers = new();

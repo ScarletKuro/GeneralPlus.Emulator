@@ -9,7 +9,7 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 /// the same layout whose set bits route that source to FIQ instead of its IRQ
 /// line. Flags are held, and cleared, in the peripherals that raise them.
 /// </summary>
-public sealed partial class Gpl16238B
+public sealed partial class Gpl162xx
 {
     private const uint InterruptStatus1 = 0x78a0;
     private const uint InterruptStatus2 = 0x78a1;

@@ -6,7 +6,7 @@ using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
-public sealed partial class Gpl16238B
+public sealed partial class Gpl162xx
 {
     /// <summary>Largest checkpoint, header included, that a restore accepts: all memory used, and room for the rest.</summary>
     public const int MaximumCheckpointSize = 9 * 1024 * 1024;

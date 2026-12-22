@@ -45,12 +45,12 @@ public sealed class NandSessionTests
         HandheldControls automatic = catalog.Identify(image, out bool matched);
         Assert.False(matched);
         Assert.Equal("nand", automatic.Id);
-        Assert.IsType<Gpl16238B>(DeviceSession.Open(image, automatic, null).Machine);
+        Assert.IsType<Gpl162xx>(DeviceSession.Open(image, automatic, null).Machine);
         Assert.Throws<InvalidDataException>(() => catalog.Resolve(image, "spi"));
         Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, catalog.Fallback, null));
 
         image[^1] ^= 1;
-        Assert.IsType<Gpl16238B>(DeviceSession.Open(image, catalog.Resolve(image, "auto"), null).Machine);
+        Assert.IsType<Gpl162xx>(DeviceSession.Open(image, catalog.Resolve(image, "auto"), null).Machine);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class NandSessionTests
     {
         var session = DeviceSession.Open(Image(), Controls(), null);
         var machine = session.Machine;
-        var chip = Assert.IsType<Gpl16238B>(machine);
+        var chip = Assert.IsType<Gpl162xx>(machine);
         var pixels = machine.Pixels;
         Assert.Equal(320 * 240, pixels.Length);
         machine.RunFrame();
@@ -83,7 +83,7 @@ public sealed class NandSessionTests
     {
         var session = DeviceSession.Open(Image(), Controls(), null);
         var inputs = new DeviceInputs(session.Machine, session.Controls);
-        var chip = Assert.IsType<Gpl16238B>(session.Machine);
+        var chip = Assert.IsType<Gpl162xx>(session.Machine);
         Assert.Equal(0x1000, chip.Read(0x7860));
         inputs.SetButton(0, true);
         Assert.Equal(0, chip.Read(0x7860));
@@ -111,7 +111,7 @@ public sealed class NandSessionTests
         Assert.Null(session.LastRestoreError);
         Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, eepromOnly, CheckpointPolicy.RequireResume));
 
-        var chip = Assert.IsType<Gpl16238B>(session.Machine);
+        var chip = Assert.IsType<Gpl162xx>(session.Machine);
         chip.Write(0x123456, 0xbeef);
         session.Machine.RunFrame();
         session.Machine.RunFrame();
@@ -123,7 +123,7 @@ public sealed class NandSessionTests
         Assert.False(resumed.HasClock);
         Assert.Null(resumed.OfflineSeconds(1000));
         Assert.Equal(2UL, resumed.Machine.Frames);
-        Assert.Equal(0xbeef, Assert.IsType<Gpl16238B>(resumed.Machine).Read(0x123456));
+        Assert.Equal(0xbeef, Assert.IsType<Gpl162xx>(resumed.Machine).Read(0x123456));
         Assert.Equal(save, resumed.CreateSaveContainer(99));
         session.Machine.RunFrame();
         resumed.Machine.RunFrame();

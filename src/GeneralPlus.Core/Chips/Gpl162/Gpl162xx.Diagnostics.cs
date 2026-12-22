@@ -5,7 +5,7 @@ using GeneralPlus.Core.External;
 namespace GeneralPlus.Core.Chips.Gpl162;
 
 // Views for diagnostics: reading them has no effect on the machine.
-public sealed partial class Gpl16238B
+public sealed partial class Gpl162xx
 {
     /// <summary>Optional observer of hardware register accesses by CPU and DMA: word address, value and write flag.</summary>
     public Action<uint, ushort, bool>? RegisterAccessed { get; set; }

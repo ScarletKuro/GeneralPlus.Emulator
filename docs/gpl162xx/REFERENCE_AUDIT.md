@@ -2,6 +2,12 @@
 
 Evidence for behaviour that the references do not settle, or settle differently. The sources and what each subsystem rests on are in [hardware model status](HARDWARE_STATUS.md). "Firmware" is the one device tested; nothing here has been measured on hardware.
 
+**Which chip.** The device's main chip has not been identified: no marking or die has been read. The model is named after the family and has 28K words of internal RAM.
+
+- Against the GPL16238B: its datasheet gives 12K words of RAM, up to 0x2FFF, but the main program sets its stack to 0x6FDF. That rules it out as documented. Firmware also clears registers for 32 sound channels and keeps using the control bank of the upper 16, where the datasheet has 16 channels; a vendor library shared between chips could do that on either.
+- For it: firmware's build paths name a `GPL16238B` directory, which could come from an earlier project, and the datasheet's text layers reach 4096 × 4096, the largest size firmware's table lists.
+- MAME [moved the device](https://github.com/mamedev/mame/pull/16696) to its GPL16250VA machine for the RAM, as "a good bet". Its GPL16230A and GPL16240VA have the same RAM and NAND support, and firmware has not been seen using what sets the three apart: 640 × 480 output and 3D sprites.
+
 **Text page sizes.** MAME reads two size bits. Firmware's layer setup writes a third, bit 0 of `0x70B0`-`0x70B3`, and its size table lists eight pages from 512 × 256 to 4096 × 4096; for the upper four it counts tile sizes from 32 pixels. Without the bit, rooms were drawn with large black areas.
 
 **Stopping a voice.** Clearing a sound channel's enable bit sets its stop flag. The vendor driver disables a channel, waits until it reads as idle, and then enables all channels again. Without the flag the stopped voice restarts at once. A GPL951xx device with the same driver hummed in its menus for this reason; its game sounds are unchanged.

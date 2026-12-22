@@ -15,13 +15,13 @@ public sealed class LoopFastForwardTests
     /// A chip running the program from external memory. The vertical blank
     /// interrupt sets [0x100] to 1, and timer E clocks a DAC meanwhile.
     /// </summary>
-    private static Gpl16238B Chip(params ushort[] program)
+    private static Gpl162xx Chip(params ushort[] program)
     {
         var image = new byte[528];
         "PGandnandn"u8.CopyTo(image);
         BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(20), 0x300);
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(24), 1);
-        var chip = new Gpl16238B(image);
+        var chip = new Gpl162xx(image);
         // sp = 0x6000; int irq
         Load(chip, Program, [0x9108, 0x6000, 0xf141, .. program]);
         // r1 = 1; [0x100] = r1; [0x7063] = r1; reti
@@ -36,7 +36,7 @@ public sealed class LoopFastForwardTests
         return chip;
     }
 
-    private static void Load(Gpl16238B chip, uint address, ushort[] words)
+    private static void Load(Gpl162xx chip, uint address, ushort[] words)
     {
         foreach (ushort word in words)
         {
@@ -44,7 +44,7 @@ public sealed class LoopFastForwardTests
         }
     }
 
-    private static void AssertSameExecution(Gpl16238B batched, Gpl16238B stepped, int frames)
+    private static void AssertSameExecution(Gpl162xx batched, Gpl162xx stepped, int frames)
     {
         for (int frame = 0; frame < frames; frame++)
         {
@@ -71,7 +71,7 @@ public sealed class LoopFastForwardTests
             0x9309, 0x0000, 0xd311, 0x0100,
             0x9511, 0x0101, 0x0441, 0xd512, 0x0101, 0xee4e
         ];
-        Gpl16238B batched = Chip(program);
+        Gpl162xx batched = Chip(program);
 
         AssertSameExecution(batched, Chip(program), frames: 4);
 
@@ -84,7 +84,7 @@ public sealed class LoopFastForwardTests
     {
         // wait: r1 = [timer E count]; r1 = [0x100]; cmp r1, 0; je wait
         ushort[] program = [0x9311, 0x78e4, 0x9311, 0x0100, 0x4240, 0x5e46, 0xee47];
-        Gpl16238B batched = Chip(program);
+        Gpl162xx batched = Chip(program);
 
         AssertSameExecution(batched, Chip(program), frames: 2);
 
@@ -96,7 +96,7 @@ public sealed class LoopFastForwardTests
     {
         // wait: r2 = [0x101]; r2 += 1; [0x101] = r2; jmp wait
         ushort[] program = [0x9511, 0x0101, 0x0441, 0xd512, 0x0101, 0xee46];
-        Gpl16238B batched = Chip(program);
+        Gpl162xx batched = Chip(program);
 
         AssertSameExecution(batched, Chip(program), frames: 2);
 
@@ -107,7 +107,7 @@ public sealed class LoopFastForwardTests
     public void RestoringWhileALoopIsRecordedAbandonsTheRecording()
     {
         ushort[] program = [0x9311, 0x0100, 0x4240, 0x5e44, 0xee45];
-        Gpl16238B chip = Chip(program);
+        Gpl162xx chip = Chip(program);
         byte[] start = chip.CreateCheckpoint();
         chip.RunFrame();
         byte[] expected = chip.CreateDiagnosticState();

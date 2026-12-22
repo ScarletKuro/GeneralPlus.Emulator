@@ -4,7 +4,7 @@ using GeneralPlus.Core.Peripherals.Timers;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
-public sealed partial class Gpl16238B
+public sealed partial class Gpl162xx
 {
     private const int TimerCount = 6;
     // Timers A-D interrupt; E clocks the DACs.

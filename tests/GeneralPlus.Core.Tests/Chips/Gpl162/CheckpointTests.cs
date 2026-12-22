@@ -26,23 +26,23 @@ public sealed class CheckpointTests
         return image;
     }
 
-    private static Gpl16238B Chip(byte[]? image = null, byte fill = 0x5a)
+    private static Gpl162xx Chip(byte[]? image = null, byte fill = 0x5a)
     {
         var contents = new byte[1024];
         Array.Fill(contents, fill);
-        var chip = new Gpl16238B(image ?? Image());
+        var chip = new Gpl162xx(image ?? Image());
         chip.ConnectEeprom(new Ft24c08a(contents), clock: 3, data: 4);
         return chip;
     }
 
     /// <summary>Drives the EEPROM's open-drain lines as firmware does, through the direction register.</summary>
-    private static void Lines(Gpl16238B chip, bool clock, bool data)
+    private static void Lines(Gpl162xx chip, bool clock, bool data)
     {
         chip.Write(0x787a, (ushort)((clock ? 0 : Clock) | (data ? 0 : Data)));
     }
 
     /// <summary>Starts a transfer and leaves the device acknowledging its address, holding the data line low.</summary>
-    private static void AddressEeprom(Gpl16238B chip)
+    private static void AddressEeprom(Gpl162xx chip)
     {
         Lines(chip, true, true);
         Lines(chip, true, false);
@@ -59,9 +59,9 @@ public sealed class CheckpointTests
     }
 
     /// <summary>A machine with every peripheral in the middle of something.</summary>
-    private static Gpl16238B BusyChip()
+    private static Gpl162xx BusyChip()
     {
-        Gpl16238B chip = Chip();
+        Gpl162xx chip = Chip();
         chip.Write(0x78ca, 0xffcd); // timer B
         chip.Write(0x78c8, 0x6062);
         chip.Write(0x78b1, 0x6001); // timebase B
@@ -96,10 +96,10 @@ public sealed class CheckpointTests
     [Fact]
     public void ARestoredMachineContinuesExactlyAsTheOriginal()
     {
-        Gpl16238B original = BusyChip();
+        Gpl162xx original = BusyChip();
         byte[] checkpoint = original.CreateCheckpoint();
         Assert.Equal(checkpoint, original.CreateCheckpoint());
-        Gpl16238B restored = Chip();
+        Gpl162xx restored = Chip();
         Assert.True(restored.TryRestoreCheckpoint(checkpoint, out string? error), error);
         Assert.Equal(checkpoint, restored.CreateCheckpoint());
         Assert.Equal(original.Pixels, restored.Pixels);
@@ -127,8 +127,8 @@ public sealed class CheckpointTests
     [Fact]
     public void SteppingAndRunningReachTheSameState()
     {
-        Gpl16238B run = Chip();
-        Gpl16238B stepped = Chip();
+        Gpl162xx run = Chip();
+        Gpl162xx stepped = Chip();
         for (int frame = 0; frame < 2; frame++)
         {
             run.RunFrame();
@@ -146,7 +146,7 @@ public sealed class CheckpointTests
     public void ARejectedCheckpointLeavesTheMachineRunningAsBefore()
     {
         byte[] checkpoint = BusyChip().CreateCheckpoint();
-        Gpl16238B chip = Chip();
+        Gpl162xx chip = Chip();
         chip.RunFrame();
         byte[] before = chip.CreateCheckpoint();
 
@@ -162,7 +162,7 @@ public sealed class CheckpointTests
         Rejects(Changed(checkpoint, 8), "incompatible");
         Rejects(checkpoint[..^1], "length");
         Rejects(Changed(checkpoint, CheckpointFile.HeaderSize + 1000), "checksum");
-        Rejects(new byte[Gpl16238B.MaximumCheckpointSize + 1], "maximum");
+        Rejects(new byte[Gpl162xx.MaximumCheckpointSize + 1], "maximum");
         // A payload cut short behind a header that matches it.
         Rejects(Rewrap(checkpoint, state => state[..^100]), "end of");
         Rejects(Rewrap(checkpoint, state => [.. state, 0]), "hardware state");
@@ -171,13 +171,13 @@ public sealed class CheckpointTests
         otherImage[600] ^= 1;
         Assert.False(Chip(otherImage).TryRestoreCheckpoint(checkpoint, out _));
         Assert.False(Chip(fill: 0x5b).TryRestoreCheckpoint(checkpoint, out _));
-        Assert.False(new Gpl16238B(Image()).TryRestoreCheckpoint(checkpoint, out _));
+        Assert.False(new Gpl162xx(Image()).TryRestoreCheckpoint(checkpoint, out _));
     }
 
     [Fact]
     public void ImpossibleClocksAreRejectedInsteadOfStallingTheChip()
     {
-        Gpl16238B source = Chip();
+        Gpl162xx source = Chip();
         source.RunFrame();
         byte[] checkpoint = source.CreateCheckpoint();
         // The cycle counter follows 24 registers, 16 flag words, two shift buffers and the pipeline history.

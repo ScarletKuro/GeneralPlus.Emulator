@@ -3,7 +3,7 @@ using GeneralPlus.Core.Cpu;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
-public sealed partial class Gpl16238B : ICpuHost
+public sealed partial class Gpl162xx : ICpuHost
 {
     // Firmware selects 96 MHz (0x7817 = 32 x 3 MHz); its 38 kHz infrared carrier
     // reloads a timer every 632 half-clocks, which only that rate produces.
@@ -88,7 +88,7 @@ public sealed partial class Gpl16238B : ICpuHost
         }
     }
 
-    void ICpuHost.OnClockChanged() => throw new NotSupportedException("The GPL16238B model runs at one fixed clock.");
+    void ICpuHost.OnClockChanged() => throw new NotSupportedException("The GPL162xx model runs at one fixed clock.");
 
     void ICpuHost.ObserveLoopInstruction(int cycles, int entryCycles, ulong romInstruction)
         => _loops.OnInstruction(cycles, entryCycles, romInstruction);

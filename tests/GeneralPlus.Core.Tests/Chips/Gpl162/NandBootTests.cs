@@ -26,7 +26,7 @@ public sealed class NandBootTests
         image[512] = 0xab;
         image[528] = 0xcd;
         image[^17] = 0x56;
-        var chip = new Gpl16238B(image);
+        var chip = new Gpl162xx(image);
         Assert.Equal(0x4321, chip.Read(0x7820));
         Assert.Equal(0xcd, chip.Read(0x400));
         Assert.Equal(0x5600, chip.Read(0x25ff));
@@ -38,11 +38,11 @@ public sealed class NandBootTests
     [Fact]
     public void RejectsMalformedOrOutOfRangeBootBlocks()
     {
-        Assert.Throws<InvalidDataException>(() => new Gpl16238B(new byte[528]));
-        Assert.Throws<InvalidDataException>(() => new Gpl16238B(Image()[..^1]));
-        Assert.Throws<InvalidDataException>(() => new Gpl16238B(Image()[..528]));
-        Assert.Throws<InvalidDataException>(() => new Gpl16238B(Image(destination: 0x2f00)));
-        Assert.Throws<InvalidDataException>(() => new Gpl16238B(Image(destination: uint.MaxValue)));
+        Assert.Throws<InvalidDataException>(() => new Gpl162xx(new byte[528]));
+        Assert.Throws<InvalidDataException>(() => new Gpl162xx(Image()[..^1]));
+        Assert.Throws<InvalidDataException>(() => new Gpl162xx(Image()[..528]));
+        Assert.Throws<InvalidDataException>(() => new Gpl162xx(Image(destination: 0x2f00)));
+        Assert.Throws<InvalidDataException>(() => new Gpl162xx(Image(destination: uint.MaxValue)));
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public sealed class NandBootTests
         image[page + 259] = 0x34;
         image[page + 260] = 0x12;
         image[page + 513] = 0xa5;
-        var chip = new Gpl16238B(image);
+        var chip = new Gpl162xx(image);
         chip.Write(0x7851, 0x90);
         chip.Write(0x7853, 0);
         Assert.Equal(0xc2, chip.Read(0x7854));
@@ -84,8 +84,8 @@ public sealed class NandBootTests
     [Fact]
     public void FrameSchedulerMatchesSingleSteppingWithNonIntegralTimerPeriod()
     {
-        var stepped = new Gpl16238B(Image());
-        var batched = new Gpl16238B(Image());
+        var stepped = new Gpl162xx(Image());
+        var batched = new Gpl162xx(Image());
         foreach (var chip in new[] { stepped, batched })
         {
             chip.Write(0x320, 0xee41);
@@ -108,7 +108,7 @@ public sealed class NandBootTests
     [Fact]
     public void TimerBAndVideoInterruptsAreLatchedUntilAcknowledged()
     {
-        var chip = new Gpl16238B(Image());
+        var chip = new Gpl162xx(Image());
         chip.Write(0x320, 0xee41); // jump to self
         chip.Write(0x78ca, 0xffff);
         chip.Write(0x78c8, 0x6062);
@@ -131,7 +131,7 @@ public sealed class NandBootTests
     [Fact]
     public void SpriteTransferUsesSelectedBankAndInclusiveCount()
     {
-        var chip = new Gpl16238B(Image());
+        var chip = new Gpl162xx(Image());
         chip.Write(0x20, 1);
         chip.Write(0x21, 2);
         chip.Write(0x707e, 1);
@@ -148,7 +148,7 @@ public sealed class NandBootTests
     [Fact]
     public void SpriteTransferInterruptsOnlyWhenEnabled()
     {
-        var chip = new Gpl16238B(Image());
+        var chip = new Gpl162xx(Image());
         chip.Write(0x7072, 1);
         Assert.Equal(0, chip.Read(0x7063));
         chip.Write(0x7062, 4);
@@ -165,7 +165,7 @@ public sealed class NandBootTests
     [InlineData(0x7870, 2)]
     public void OutputPinsFollowTheLatchThatDataAndBufferWritesShare(uint data, int port)
     {
-        var chip = new Gpl16238B(Image());
+        var chip = new Gpl162xx(Image());
         chip.Buttons[port] = 0x00f0;
         chip.Write(data + 2, 0xff00);
         chip.Write(data + 1, 0xa50f);
@@ -179,7 +179,7 @@ public sealed class NandBootTests
     [Fact]
     public void DmaStartsOnceBothItsLengthAndEnableAreWritten()
     {
-        var chip = new Gpl16238B(Image());
+        var chip = new Gpl162xx(Image());
         chip.Write(0x100, 0x1234);
         chip.Write(0x7a80, 1);
         chip.Write(0x7a81, 0x100);
@@ -203,7 +203,7 @@ public sealed class NandBootTests
     [InlineData(0x78b2, 0x0400, 6, 0x6003)]
     public void TimersAndTimebasesRaiseTheirInterruptLine(uint control, int status, int line, int value)
     {
-        var chip = new Gpl16238B(Image());
+        var chip = new Gpl162xx(Image());
         chip.Write(0x320, 0xee41);
         if (control >= 0x78c0)
         {
@@ -224,7 +224,7 @@ public sealed class NandBootTests
     [Fact]
     public void RandomWordsChangeOnEachReadAndRepeatAfterReset()
     {
-        var chip = new Gpl16238B(Image());
+        var chip = new Gpl162xx(Image());
         ushort[] Words() => Enumerable.Range(0, 8).Select(_ => chip.Read(0x70e0)).ToArray();
         ushort[] words = Words();
         Assert.All(words, word => Assert.True(word < 0x8000));
@@ -236,7 +236,7 @@ public sealed class NandBootTests
     [Fact]
     public void FeaturesTheModelLacksAreReportedOnceAndClearedByReset()
     {
-        var chip = new Gpl16238B(Image());
+        var chip = new Gpl162xx(Image());
         chip.Write(0x78e0, 0x2067);
         chip.Write(0x78e0, 0x2067);
         chip.Write(0x780d, 0x5005);
@@ -250,7 +250,7 @@ public sealed class NandBootTests
     [InlineData(0x700c, 0x70ba)]
     public void TilePagesFetchMapsFromExternalRam(uint attributes, uint high)
     {
-        var chip = new Gpl16238B(Image());
+        var chip = new Gpl162xx(Image());
         chip.Write(0x707f, 0x42);
         chip.Write(attributes + 1, 10);
         chip.Write(attributes + 2, 0x1234);

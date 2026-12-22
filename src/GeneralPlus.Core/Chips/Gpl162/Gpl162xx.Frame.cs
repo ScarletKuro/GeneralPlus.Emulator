@@ -4,7 +4,7 @@ using GeneralPlus.Core.Peripherals.Video;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
-public sealed partial class Gpl16238B
+public sealed partial class Gpl162xx
 {
     private readonly VideoRenderer _renderer;
 

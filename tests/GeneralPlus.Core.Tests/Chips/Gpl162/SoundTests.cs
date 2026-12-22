@@ -13,25 +13,25 @@ public sealed class SoundTests
     private static uint Irq(int line) => 1u << (UnspCpu.Irq0Line + line);
 
     /// <summary>A chip whose program jumps to itself, with interrupts masked.</summary>
-    private static Gpl16238B IdleChip()
+    private static Gpl162xx IdleChip()
     {
         var image = new byte[528];
         "PGandnandn"u8.CopyTo(image);
         BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(20), 0x300);
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(24), 1);
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(64), 0xee41);
-        return new Gpl16238B(image);
+        return new Gpl162xx(image);
     }
 
     /// <summary>Clock the DACs at 8 kHz: 3000 counts of the halved system clock, and a sample every second overflow.</summary>
-    private static void StartDacClock(Gpl16238B chip)
+    private static void StartDacClock(Gpl162xx chip)
     {
         chip.Write(0x78e2, 0xf448);
         chip.Write(0x78e0, 0x2060);
     }
 
     /// <summary>Runs until an interrupt line is raised, and returns the elapsed cycles.</summary>
-    private static ulong RunUntilInterrupt(Gpl16238B chip, ulong limit)
+    private static ulong RunUntilInterrupt(Gpl162xx chip, ulong limit)
     {
         ulong start = chip.Cycles;
         while (chip.Cpu.State.PendingInterrupts == 0)
@@ -42,7 +42,7 @@ public sealed class SoundTests
         return chip.Cycles - start;
     }
 
-    private static void FillFifo(Gpl16238B chip)
+    private static void FillFifo(Gpl162xx chip)
     {
         for (ushort sample = 1; sample <= 16; sample++)
         {
@@ -51,13 +51,13 @@ public sealed class SoundTests
     }
 
     /// <summary>Samples waiting in DAC A, whose status count reads 15 when it is full.</summary>
-    private static int QueuedSamples(Gpl16238B chip)
+    private static int QueuedSamples(Gpl162xx chip)
     {
         ushort status = chip.Read(0x78f2);
         return (status & 0x8000) != 0 ? 16 : status & 15;
     }
 
-    private static void RunFor(Gpl16238B chip, ulong cycles)
+    private static void RunFor(Gpl162xx chip, ulong cycles)
     {
         ulong end = chip.Cycles + cycles;
         while (chip.Cycles < end)
@@ -66,7 +66,7 @@ public sealed class SoundTests
         }
     }
 
-    private static void ProgramBlock(Gpl16238B chip, ushort source, ushort length)
+    private static void ProgramBlock(Gpl162xx chip, ushort source, ushort length)
     {
         chip.Write(0x7a89, source);
         chip.Write(0x7a8c, 0);

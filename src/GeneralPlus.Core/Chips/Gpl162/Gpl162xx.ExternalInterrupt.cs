@@ -4,7 +4,7 @@ using GeneralPlus.Core.Machine;
 namespace GeneralPlus.Core.Chips.Gpl162;
 
 // External interrupt 0 shares pin IOB8 (datasheet name EINT).
-public sealed partial class Gpl16238B : ITimedInputMachine
+public sealed partial class Gpl162xx : ITimedInputMachine
 {
     private const uint ExternalInterruptControl = 0x78a8;
     private const int ExternalEnable = 0x0001;

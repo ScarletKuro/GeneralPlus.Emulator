@@ -9,7 +9,7 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 /// whose FIFOs software or DMA fills. Both catch up with the CPU one output
 /// sample at a time, whenever firmware can observe them.
 /// </summary>
-public sealed partial class Gpl16238B
+public sealed partial class Gpl162xx
 {
     private const int CyclesPerSample = ClockHz / PcmFormat.SampleRate;
     private const uint DacControlA = 0x78f0;

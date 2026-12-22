@@ -12,25 +12,25 @@ public sealed class ExternalInterruptTests
     private const ushort Pin = 0x0100;
 
     /// <summary>A chip whose program jumps to itself, with IOB8 an input at the given level.</summary>
-    private static Gpl16238B IdleChip(bool high)
+    private static Gpl162xx IdleChip(bool high)
     {
         var image = new byte[528];
         "PGandnandn"u8.CopyTo(image);
         BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(20), 0x300);
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(24), 1);
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(64), 0xee41);
-        var chip = new Gpl16238B(image);
+        var chip = new Gpl162xx(image);
         SetPin(chip, high);
         chip.RunFrame();
         return chip;
     }
 
-    private static void SetPin(Gpl16238B chip, bool high)
+    private static void SetPin(Gpl162xx chip, bool high)
     {
         chip.Buttons[1] = high ? Pin : (ushort)0;
     }
 
-    private static bool PendingAfter(Gpl16238B chip, bool high)
+    private static bool PendingAfter(Gpl162xx chip, bool high)
     {
         SetPin(chip, high);
         chip.RunFrame();

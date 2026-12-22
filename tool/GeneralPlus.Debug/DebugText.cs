@@ -122,7 +122,7 @@ internal sealed class DebugText(DebugLabels labels)
                 SpiFlashState flash = chip.Bus.Flash.CaptureState();
                 return Invariant($"flash command {flash.Command:x2} position {flash.Position} address {Address(flash.Address)} status {flash.Status:x2} configuration {flash.Configuration:x2} write {(flash.WriteEnabled ? "enabled" : "disabled")}{(flash.Dirty ? " dirty" : "")}\n")
                     + Invariant($"rtc {chip.Rtc.Ticks}");
-            case Gpl16238B chip:
+            case Gpl162xx chip:
                 (byte command, int page, int column) = chip.NandPosition;
                 string eeprom = chip.Eeprom is { } device
                     ? Invariant($"{device.Reads} bytes read, {device.Writes} written")

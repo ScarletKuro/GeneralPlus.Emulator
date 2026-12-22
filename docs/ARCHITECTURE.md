@@ -42,7 +42,7 @@ compilation checks use the backends directly (dashed).
 
 | Project | Owns | Does not know |
 | --- | --- | --- |
-| `GeneralPlus.Core` | The GPL951xx machine and experimental GPL16238B NAND boot, shared CPU, memory bus, registers and peripherals, video rendering, sound, SPI flash, RTC, checkpoints and the save container. The compiler contract (`Cpu/Compilation/`). | Games, device boards, frontends, code formats. |
+| `GeneralPlus.Core` | The GPL951xx machine and experimental GPL162xx NAND boot, shared CPU, memory bus, registers and peripherals, video rendering, sound, SPI flash, RTC, checkpoints and the save container. The compiler contract (`Cpu/Compilation/`). | Games, device boards, frontends, code formats. |
 | `GeneralPlus.Devices` | Device profiles (`profiles/<chip family>/*.json`): display, flash, board straps, which GPIO pins, ADC channels and sensors buttons and controls drive. Turns logical inputs into hardware signals. Validates expansion-card images and manages their local library through host-provided storage. | How a host reads its keyboard or touch screen. |
 | `GeneralPlus.Diagnostics` | Read-only sessions for tools, per-second traces, input scenarios, the debugger and disassembler. | Any frontend. |
 | `GeneralPlus.Compilation`, `.Wasm`, `.IL` | Compiling hot guest code: one translator, two backends ([Recompiler](RECOMPILER.md)). | Core internals: they use the public contract only. |
@@ -86,14 +86,14 @@ Core's folders follow who owns the code, each its own namespace:
 | `Peripherals/Video`, `Peripherals/Sound`, `Peripherals/Dma`, `Peripherals/Timers` | On-chip blocks that several GeneralPlus chips share: the video renderer, the SPG sound engine, the system DMA controller, and the timer and timebase clock selection. |
 | `External/` | Parts a board attaches outside the chip: SPI NOR flash, small-page NAND, serial EEPROM, the SH3001 motion sensor, I²C slaves, the I80 LCD controller. |
 | `Chips/Gpl951/` | One chip's integration (named apart from its `Gpl951xx` class so the namespace and type never collide): `Gpl951xx` and its partial files, its bus and register declarations, memory layout, boot, RTC and SPI flash controller. |
-| `Chips/Gpl162/` | The experimental GPL16238B: NAND loader, word bus, register declarations, GPIO, timers, interrupts, sound output and video integration. |
+| `Chips/Gpl162/` | The experimental GPL162xx: NAND loader, word bus, register declarations, GPIO, timers, interrupts, sound output and video integration. |
 | `Storage/` | Save container, session archive and persistent sessions. |
 
 A new chip family gets its own `Chips/<family>/` folder and reuses `Cpu`,
 `Machine`, `Peripherals` and `External`; chips never reference each other.
 The shared renderer has one deliberate exception to that direction: it can read
 graphics straight from the GPL951xx `MemoryBus`, because a delegate call per
-graphics word is costly under WebAssembly. The GPL16238B uses the delegate path,
+graphics word is costly under WebAssembly. The GPL162xx uses the delegate path,
 with extended map pointers and four tile pages.
 
 In `GeneralPlus.Devices`, `Profiles/` holds the complete board schema. `Inputs/` implements controls and accessory behavior, `Cards/` manages card images and storage, and `Link/` contains the port and its transports.
@@ -105,7 +105,7 @@ the controls before retiring a running session. The boot header tells the cartri
 a plain or scrambled SPI header, or the word-swapped small-page NAND signature. The
 board profile then selects the chip. The reference BIOS can also accept headerless
 SPI images. SHA-1 matches board wiring among the profiles for that cartridge type.
-GPL16238B uses `NandSession`, with read-only NAND and a separate EEPROM, and GPL951xx
+GPL162xx uses `NandSession`, with read-only NAND and a separate EEPROM, and GPL951xx
 uses `SpiSession`, with saved flash and RTC state. Both implement `ICartridgeSession`:
 a save holds that storage and a checkpoint of the running machine, which every
 `IMachine` can create and restore. The session checks the
