@@ -32,11 +32,21 @@ dotnet run --project src/GeneralPlus.Desktop -c Release -- --rom "D:\Games\game.
 
 ### New desktop player
 
-`src/GeneralPlus.Player` is a new desktop app for Windows, Linux and macOS, with the browser version's design. It is still in development: it plays with the keyboard or the device's controls on screen (buttons, touch screen, cards, jewels, levers, handles, swords, sticks and motion gestures) and saves automatically. Only Windows has been tried.
+`src/GeneralPlus.Player` is a new desktop app for Windows, Linux and macOS, with the browser version's design. It is still in development: it plays with the keyboard or the device's controls on screen (buttons, touch screen, cards, jewels, levers, handles, swords, sticks and motion gestures) and saves automatically. It has been tried on Windows; on Linux it has only been started without a sound device, and macOS is untested.
 
 ```powershell
 dotnet run --project src/GeneralPlus.Player -c Release -- "D:\Games\game.rom"
 ```
+
+From the next version on, [releases](https://github.com/ScarletKuro/GeneralPlus.Emulator/releases) have it ready to run, without .NET installed:
+
+| System | Download | Start |
+| --- | --- | --- |
+| Windows x64 | `GeneralPlus-jit-VERSION-win-x64.zip` | `GeneralPlus.exe` |
+| Linux x64 | `GeneralPlus-jit-VERSION-linux-x64.tar.gz` | `GeneralPlus` |
+| macOS 14 or later, Apple silicon | `GeneralPlus-jit-VERSION-osx-arm64.zip` | `GeneralPlus.app` |
+
+Each also comes as `GeneralPlus-nativeaot-…`, a smaller version that uses less memory but emulates more slowly (the `jit` one compiles game code while it runs); on Linux it needs glibc 2.38 or later. The apps are not signed by a registered developer. Windows may ask for confirmation, and macOS blocks the first start until you choose **Open Anyway** in **System Settings → Privacy & Security**.
 
 Settings and saves are in `%LOCALAPPDATA%\GeneralPlus` (`~/.local/share/GeneralPlus` on Linux, `~/Library/Application Support/GeneralPlus` on macOS); `--data DIRECTORY` chooses another folder. To continue a save from the app above, open the ROM and use **Options → Import save…**.
 

@@ -12,11 +12,13 @@ The tag must be a SemVer 2.0.0 version with no prefix, such as `1.2.0` or
 then:
 
 1. checks the tag is a version that has no release yet;
-2. runs the CI workflow (`ci.yml`) on the tagged commit: every check that needs no game images;
+2. runs the CI workflow (`ci.yml`) on the tagged commit: every check that needs no game images. It also builds the desktop archives with
+   that version (`scripts/publish-player.ps1`, two each for Windows, Linux and macOS)
+   and starts each packed app;
 3. builds the Android app with that version (`ApplicationDisplayVersion`) and a
    version code that grows with every release run (`ApplicationVersion`), signed
    with the release key;
-4. publishes a GitHub release for the tag with the APK and the commits since
+4. publishes a GitHub release for the tag with the APK, the desktop archives and the commits since
    the nearest earlier version tag. A version with a pre-release part is
    published as a pre-release.
 
@@ -25,7 +27,23 @@ secret, say), can be released from the Actions tab: **Release** → **Run
 workflow**, with the tag. A tag push runs the workflow file of the tagged
 commit; this runs the one on the default branch, against the tag's code.
 
-## Signing key
+## Desktop archives
+
+Each system builds its own, as Native AOT cannot compile for another one. The
+JIT and Native AOT builds are separate downloads, `GeneralPlus-jit-*` and
+`GeneralPlus-nativeaot-*`. To make one locally (`-NativeAot` for the second):
+
+```powershell
+./scripts/publish-player.ps1 -Output artifacts/player -Version 1.2.0 -SmokeTest
+```
+
+The JIT build is one self-contained file, precompiled (ReadyToRun): it is larger, but
+the first seconds of a game have fewer gaps in the sound. The macOS app is
+signed ad hoc, which Apple silicon requires; without a paid Apple developer account
+it cannot be notarized, so macOS asks users to allow it. The Windows executables are
+unsigned.
+
+## Android signing key
 
 Android installs an update only over an app signed with the same key, and
 uninstalling first deletes the app's saves. Every release is therefore signed

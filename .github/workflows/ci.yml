@@ -18,6 +18,11 @@ on:
         required: false
         type: string
         default: ''
+      version:
+        description: Version of the desktop archives (a local one when empty)
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -89,6 +94,51 @@ jobs:
       - name: Check generated code
         shell: pwsh
         run: ./scripts/check-compiled.ps1
+
+  # The archives a release offers; the release workflow publishes these.
+  desktop:
+    name: Desktop app (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Native AOT needs at least the C library it was built with, so Linux
+        # builds on the older image. macos-latest is Apple silicon.
+        os: [windows-latest, ubuntu-24.04, macos-latest]
+    env:
+      VERSION: ${{ inputs.version || '0.0.0-ci' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+      - name: Install Linux build and display packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang zlib1g-dev xvfb libice6 libsm6 libfontconfig1
+      - name: Build, pack and start
+        if: runner.os != 'Linux'
+        shell: pwsh
+        run: |
+          ./scripts/publish-player.ps1 -Output artifacts/player -Version $env:VERSION -SmokeTest
+          ./scripts/publish-player.ps1 -Output artifacts/player -Version $env:VERSION -NativeAot -SmokeTest
+      - name: Build, pack and start (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          xvfb-run -a pwsh -File ./scripts/publish-player.ps1 -Output artifacts/player -Version "$VERSION" -SmokeTest
+          xvfb-run -a pwsh -File ./scripts/publish-player.ps1 -Output artifacts/player -Version "$VERSION" -NativeAot -SmokeTest
+      - name: Upload archives
+        uses: actions/upload-artifact@v7
+        with:
+          name: generalplus-desktop-${{ runner.os }}
+          path: |
+            artifacts/player/*.zip
+            artifacts/player/*.tar.gz
+          if-no-files-found: error
 
   android:
     name: Android app

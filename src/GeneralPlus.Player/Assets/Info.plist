@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- For the macOS app that scripts/publish-player.ps1 assembles, which fills in $VERSION. -->
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key>
+  <string>GeneralPlus</string>
+  <key>CFBundleIdentifier</key>
+  <string>io.github.scarletkuro.generalplus</string>
+  <key>CFBundleExecutable</key>
+  <string>GeneralPlus</string>
+  <key>CFBundleIconFile</key>
+  <string>icon</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>$VERSION</string>
+  <key>CFBundleVersion</key>
+  <string>$VERSION</string>
+  <key>LSApplicationCategoryType</key>
+  <string>public.app-category.games</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>14.0</string>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Links two emulated devices over the local network.</string>
+</dict>
+</plist>

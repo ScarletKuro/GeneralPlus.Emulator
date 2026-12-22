@@ -1,9 +1,9 @@
 name: Release
 
 # Pushing a version tag (such as 1.2.0 or 1.3.0-beta.1) releases it: CI runs
-# on the tagged commit, the Android app is built with that version, and a
-# GitHub release is published with the APK and the changes since the previous
-# version tag. An existing tag can also be released from the Actions tab.
+# on the tagged commit and builds the desktop archives, the Android app is
+# built with that version, and a GitHub release is published with all of them
+# and the changes since the previous version tag. An existing tag can also be released from the Actions tab.
 # See docs/RELEASING.md for the signing secrets.
 
 on:
@@ -71,6 +71,7 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ needs.version.outputs.tag }}
+      version: ${{ needs.version.outputs.tag }}
 
   release:
     name: Build and publish
@@ -133,6 +134,14 @@ jobs:
           fi
           cp "$apk" "$RUNNER_TEMP/GeneralPlus-$VERSION.apk"
 
+      # Built and started by the CI workflow above, in this same run.
+      - name: Download desktop archives
+        uses: actions/download-artifact@v8
+        with:
+          pattern: generalplus-desktop-*
+          path: ${{ runner.temp }}/desktop
+          merge-multiple: true
+
       - name: Write release notes
         run: |
           # The nearest earlier version tag in the tagged commit's history.
@@ -158,7 +167,12 @@ jobs:
           if [[ "$PRERELEASE" == "true" ]]; then
             flags+=(--prerelease)
           fi
-          gh release create "$VERSION" "$RUNNER_TEMP/GeneralPlus-$VERSION.apk" \
+          desktop=("$RUNNER_TEMP"/desktop/GeneralPlus-{jit,nativeaot}-*)
+          if [[ ${#desktop[@]} -ne 6 ]]; then
+            echo "::error::Expected 6 desktop archives, found ${#desktop[@]}."
+            exit 1
+          fi
+          gh release create "$VERSION" "$RUNNER_TEMP/GeneralPlus-$VERSION.apk" "${desktop[@]}" \
             --verify-tag \
             --title "GeneralPlus $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" \
