@@ -10,7 +10,7 @@ internal static class MachineInspector
 {
     private const uint InternalWords = 0x10000;
 
-    /// <summary>The board's persistent storage: SPI flash, or the serial EEPROM beside NAND.</summary>
+    /// <summary>The board's persistent storage: SPI flash, or a GPL162xx board's serial EEPROM.</summary>
     public static ReadOnlySpan<byte> Storage(IMachine machine) => machine switch
     {
         Gpl951xx chip => chip.Bus.Flash.Data.Span,

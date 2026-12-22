@@ -128,16 +128,30 @@ public sealed class DeviceProfileCatalog
     }
 
     /// <summary>
+    /// Whether a cartridge file can start from the reference BIOS, as only SPI
+    /// images do. The header decides, then the selected profile, then the fingerprint.
+    /// </summary>
+    public bool AcceptsBootRom(string gamePath, string selection)
+    {
+        CartridgeFormat format = CartridgeFile.DetectFormat(gamePath)
+            ?? Profiles.FirstOrDefault(profile => profile.Id.Equals(selection, StringComparison.OrdinalIgnoreCase))?.Cartridge
+            ?? Identify(File.ReadAllBytes(gamePath), out _).Cartridge;
+        return format == CartridgeFormat.Spi;
+    }
+
+    /// <summary>
     /// Choose the board matching the dump, or a default board for its cartridge
-    /// type. A fingerprint never overrides the type the boot header shows.
+    /// type. A fingerprint never overrides the type the boot header shows. Without
+    /// a header only the fingerprint can tell what the dump is.
     /// </summary>
     public HandheldControls Identify(ReadOnlySpan<byte> game, out bool matched)
     {
-        CartridgeFormat format = CartridgeFile.DetectFormat(game) ?? Fallback.Cartridge;
-        HandheldControls fallback = Profiles.FirstOrDefault(profile => profile.Cartridge == format && profile.Definition.IsDefault)
-            ?? throw new InvalidDataException($"No profiles are installed for {format} cartridges.");
+        CartridgeFormat? format = CartridgeFile.DetectFormat(game);
+        HandheldControls fallback = format is null ? Fallback
+            : Profiles.FirstOrDefault(profile => profile.Cartridge == format && profile.Definition.IsDefault)
+                ?? throw new InvalidDataException($"No profiles are installed for {format} cartridges.");
         string hash = Convert.ToHexString(SHA1.HashData(game));
-        HandheldControls? match = Profiles.FirstOrDefault(profile => profile.Cartridge == format
+        HandheldControls? match = Profiles.FirstOrDefault(profile => (format is null || profile.Cartridge == format)
             && profile.Definition.RomSha1.Contains(hash, StringComparer.OrdinalIgnoreCase));
         matched = match is not null;
         return match ?? fallback;

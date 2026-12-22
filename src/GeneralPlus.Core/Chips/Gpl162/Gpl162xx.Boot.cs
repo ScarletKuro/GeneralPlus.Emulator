@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// NAND boot and the ROM window derived from MAME generalplus_gpl162xx_soc.cpp and
+// generalplus_gpl16250_nand.cpp, BSD-3-Clause, copyright David Haywood.
+using System.Buffers.Binary;
+using System.Runtime.InteropServices;
+using GeneralPlus.Core.External;
+
+namespace GeneralPlus.Core.Chips.Gpl162;
+
+/// <summary>
+/// How the chip starts: from a ROM on its external bus, which it executes in
+/// place, or by copying a loader from NAND into internal RAM.
+/// </summary>
+public sealed partial class Gpl162xx
+{
+    // The loader fits in 12K words. Later code uses stack and vector storage up to 0x6fff.
+    private const int BootRamWords = 0x3000;
+    // Without an internal ROM, the CPU sees these words of the external one, reset vector included.
+    private const int RomMirrorStart = 0x8000;
+    private const int RomMirrorEnd = 0x10000;
+    private const int MaximumRomSize = 8 * 1024 * 1024;
+
+    private void LoadRom(ReadOnlySpan<byte> image)
+    {
+        if (image.Length is < 2 * RomMirrorEnd or > MaximumRomSize || image.Length % 2 != 0)
+        {
+            throw new InvalidDataException("Expected a ROM image from 128 KiB to 8 MiB.");
+        }
+        // Words are little-endian in the image, as on every supported host.
+        ReadOnlySpan<ushort> words = MemoryMarshal.Cast<byte, ushort>(image);
+        words[RomMirrorStart..RomMirrorEnd].CopyTo(_memory.AsSpan(RomMirrorStart));
+        words.CopyTo(_memory.AsSpan((int)ExternalStart));
+    }
+
+    /// <summary>Does what the internal loader would with a NAND.</summary>
+    private uint LoadFromNand(SmallPageNand nand)
+    {
+        ReadOnlySpan<byte> header = nand.Data(0);
+        // Word-swapped GPnandnand signature on the 8-bit bus.
+        if (!header.StartsWith(SmallPageNand.Signature))
+        {
+            throw new InvalidDataException("Missing GPnandnand boot header.");
+        }
+        uint destination = BinaryPrimitives.ReadUInt32LittleEndian(header[0x14..]);
+        int pages = BinaryPrimitives.ReadUInt16LittleEndian(header[0x18..]);
+        const int words = SmallPageNand.DataSize / 2;
+        if (pages == 0 || pages > nand.PageCount || destination >= BootRamWords || destination + pages * words > BootRamWords)
+        {
+            throw new InvalidDataException("NAND boot block exceeds the image or internal loader RAM.");
+        }
+        for (int page = 0; page < pages; page++)
+        {
+            ReadOnlySpan<byte> data = nand.Data(page);
+            for (int i = 0; i < words; i++)
+            {
+                _memory[destination + page * words + i] = BinaryPrimitives.ReadUInt16LittleEndian(data[(2 * i)..]);
+            }
+        }
+        Array.Copy(_memory, (int)destination + 5, _memory, 0x7820, 5);
+        // Internal ROM dispatches each interrupt through a two-word jump in high RAM.
+        _memory[0xfff6] = 0x6fec;
+        for (int line = 0; line < 8; line++)
+        {
+            _memory[0xfff8 + line] = (ushort)(0x6ff0 + line * 2);
+        }
+        return destination + 0x20;
+    }
+}

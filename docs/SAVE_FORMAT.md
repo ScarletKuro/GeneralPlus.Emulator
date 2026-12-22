@@ -38,21 +38,21 @@ A card slot holding a card records chip-select wiring and transaction state, the
 
 Hosts also keep imported cards in a local library keyed by the original image SHA-256: each card is a contents entry and its own listing entry, with no shared index, so libraries sharing storage (browser tabs, desktop windows) cannot drop each other's cards. Hosts capture the card together with the session checkpoint and store the card first: if that fails, the previous save stays in place. A card snapshot older than one already stored is not written. Pairing writes change the private stored image, not its library identity or the imported source file. Native hosts use their application data directory; the browser uses IndexedDB. The library is the only home of a card's contents, so loading an older session save never rewinds a card. Hosts store a card only when its contents changed since they last stored or loaded it. Exported session saves name the inserted card but do not carry it: on another device the card must be imported there, and pairing writes made elsewhere stay with the original library.
 
-## NAND cartridge saves
+## GPL162xx saves
 
-Boards with a read-only NAND cartridge keep their progress in a serial EEPROM, so their `.sav` holds that instead of flash differences. Like the other format it can also hold a checkpoint of the running machine. All integers are little-endian:
+GPL162xx boards have a read-only cartridge, NAND or ROM. Their `.sav` holds the serial EEPROM, on boards that keep progress in one, instead of flash differences. Like the other format it can also hold a checkpoint of the running machine. All integers are little-endian:
 
 | Offset | Size | Field |
 | --- | --- | --- |
 | 0 | 8 | Magic: `GPLNAND` followed by a zero byte |
 | 8 | 4 | Format version: 1 |
-| 12 | 4 | EEPROM size: 1024 |
-| 16 | 32 | SHA-256 of the original NAND image |
-| 48 | 1024 | EEPROM contents |
-| 1072 | 4 | Uncompressed checkpoint length; absent without a checkpoint |
-| 1076 | variable | Checkpoint as a raw Deflate stream; absent without a checkpoint |
+| 12 | 4 | EEPROM size, *E*: 1024, or 0 on a board without one |
+| 16 | 32 | SHA-256 of the original cartridge image |
+| 48 | *E* | EEPROM contents |
+| 48 + *E* | 4 | Uncompressed checkpoint length; absent without a checkpoint |
+| 52 + *E* | variable | Checkpoint as a raw Deflate stream; absent without a checkpoint |
 | last 32 | 32 | SHA-256 of everything before it |
 
-Loading rejects a save whose size, magic, digest, version, NAND image or checkpoint length does not match. A save without a checkpoint, such as one the [migration tool](../tool/GeneralPlus.SaveMigration/README.md) makes from a raw 1 KiB EEPROM dump, starts the firmware with that EEPROM. So does one whose checkpoint cannot be restored, or whose board wiring differs from the selected profile.
+Loading rejects a save whose size, magic, digest, version, cartridge image, EEPROM size or checkpoint length does not match. A save without a checkpoint, such as one the [migration tool](../tool/GeneralPlus.SaveMigration/README.md) makes from a raw 1 KiB EEPROM dump, starts the firmware with that EEPROM. So does one whose checkpoint cannot be restored, or whose board wiring differs from the selected profile.
 
-The checkpoint, layout version 1, has the same 44-byte header as the GPL951xx one with the magic `GPL162CP`: it is bound to the NAND image and the EEPROM contents. It holds the CPU, internal RAM and registers, video memory, timers, interrupts, DMA, NAND and EEPROM transfers in progress, sound, the external RAM and the board identity. All-zero pages of RAM take one byte each. The picture is not stored but drawn again from the restored state, and pressed buttons are left to the host. The board has no clock, so no host time is recorded. The compression favours speed over size, as hosts save while the game runs: a save in the middle of a game is around 1-3 MB.
+The checkpoint, layout version 2, has the same 44-byte header as the GPL951xx one with the magic `GPL162CP`: it is bound to the cartridge image and the EEPROM contents. It holds the CPU, internal RAM and registers, video memory, timers, interrupts, DMA, NAND and EEPROM transfers in progress, sound, the frame-buffer setup, the external RAM (not a ROM, which cannot change) and the board identity. All-zero pages of RAM take one byte each. The picture is not stored but drawn again from the restored state, and pressed buttons are left to the host. The board has no clock, so no host time is recorded. The compression favours speed over size, as hosts save while the game runs: a save in the middle of a game is around 1-3 MB.

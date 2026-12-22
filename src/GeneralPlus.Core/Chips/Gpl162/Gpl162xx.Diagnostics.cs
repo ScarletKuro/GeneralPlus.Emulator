@@ -23,7 +23,7 @@ public sealed partial class Gpl162xx
     public Ft24c08a? Eeprom => _eeprom;
 
     /// <summary>The NAND's last command and the page and column it reads next.</summary>
-    public (byte Command, int Page, int Column) NandPosition => _nand.Position;
+    public (byte Command, int Page, int Column) NandPosition => _nand?.Position ?? default;
 
     /// <inheritdoc/>
     public ushort Peek(uint address)
@@ -33,7 +33,7 @@ public sealed partial class Gpl162xx
         {
             >= 0x7300 and < 0x7400 => _palette[PaletteIndex(address)],
             >= 0x7400 and < 0x7800 => _sprites[SpriteIndex(address)],
-            _ => _memory[address]
+            _ => UsesOtherBank(address) ? PeekBanked(address) : _memory[address]
         };
     }
 }

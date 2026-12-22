@@ -1,8 +1,8 @@
 # GPL162xx implementation provenance
 
-Evidence for behaviour that the references do not settle, or settle differently. The sources and what each subsystem rests on are in [hardware model status](HARDWARE_STATUS.md). "Firmware" is the one device tested; nothing here has been measured on hardware.
+Evidence for behaviour that the references do not settle, or settle differently. The sources and what each subsystem rests on are in [hardware model status](HARDWARE_STATUS.md). "Firmware" is the NAND device's unless the ROM device is named; nothing here has been measured on hardware.
 
-**Which chip.** The device's main chip has not been identified: no marking or die has been read. The model is named after the family and has 28K words of internal RAM.
+**Which chip.** The NAND device's main chip has not been identified: no marking or die has been read. The model is named after the family and has 28K words of internal RAM.
 
 - Against the GPL16238B: its datasheet gives 12K words of RAM, up to 0x2FFF, but the main program sets its stack to 0x6FDF. That rules it out as documented. Firmware also clears registers for 32 sound channels and keeps using the control bank of the upper 16, where the datasheet has 16 channels; a vendor library shared between chips could do that on either.
 - For it: firmware's build paths name a `GPL16238B` directory, which could come from an earlier project, and the datasheet's text layers reach 4096 × 4096, the largest size firmware's table lists.
@@ -11,6 +11,10 @@ Evidence for behaviour that the references do not settle, or settle differently.
 **Text page sizes.** MAME reads two size bits. Firmware's layer setup writes a third, bit 0 of `0x70B0`-`0x70B3`, and its size table lists eight pages from 512 × 256 to 4096 × 4096; for the upper four it counts tile sizes from 32 pixels. Without the bit, rooms were drawn with large black areas.
 
 **Stopping a voice.** Clearing a sound channel's enable bit sets its stop flag. The vendor driver disables a channel, waits until it reads as idle, and then enables all channels again. Without the flag the stopped voice restarts at once. A GPL951xx device with the same driver hummed in its menus for this reason; its game sounds are unchanged.
+
+**End of a one-shot sample.** A 16-bit PCM sample that ends sets its channel's stop flag, as 8-bit and ADPCM samples do. MAME omits it for 16-bit samples. The ROM device's sound driver leaves its channels enabled and starts the next note only by clearing that flag, so without it every channel plays once and the game falls silent after its title jingle. The rule is in the sound engine shared with the GPL951xx, whose tested games are unchanged.
+
+**Bank switch.** The window at 0x200000 shows physical word (address - 0x200000) + bank × 0x200000, with the bank in the low six bits of `0x7810`. The ROM device's far-read routine divides a physical segment that way, selects the bank, reads through segment 0x20 and up, and restores the old bank. The register must read 1 after reset, so that the window continues the memory in front of it: code there works before firmware first writes the register, and the NAND device never does.
 
 **External interrupt.** `0x78A8` enables external interrupt 0 (bit 0) and selects its edge (bit 4, rising when set); its flag is bit 0 of `0x78A0`, cleared by writing 1, and it raises IRQ2. Firmware's barcode code uses it on both edges of IOB8 and times the bars between interrupts. Whether an edge that arrives while the interrupt is disabled is remembered is not known; the model ignores it.
 

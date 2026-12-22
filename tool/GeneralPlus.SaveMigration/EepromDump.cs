@@ -18,7 +18,7 @@ public static class EepromDump
     public static void Convert(string gamePath, string sourcePath, string outputPath)
     {
         string destination = MigrationOutput.Validate(outputPath, Path.GetFullPath(sourcePath));
-        byte[] container = NandSession.CreateSave(File.ReadAllBytes(gamePath), File.ReadAllBytes(sourcePath));
+        byte[] container = Gpl162xxSession.CreateSave(File.ReadAllBytes(gamePath), File.ReadAllBytes(sourcePath));
         MigrationOutput.Write(destination, container);
     }
 }

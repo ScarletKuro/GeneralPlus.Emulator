@@ -86,7 +86,7 @@ Core's folders follow who owns the code, each its own namespace:
 | `Peripherals/Video`, `Peripherals/Sound`, `Peripherals/Dma`, `Peripherals/Timers` | On-chip blocks that several GeneralPlus chips share: the video renderer, the SPG sound engine, the system DMA controller, and the timer and timebase clock selection. |
 | `External/` | Parts a board attaches outside the chip: SPI NOR flash, small-page NAND, serial EEPROM, the SH3001 motion sensor, I²C slaves, the I80 LCD controller. |
 | `Chips/Gpl951/` | One chip's integration (named apart from its `Gpl951xx` class so the namespace and type never collide): `Gpl951xx` and its partial files, its bus and register declarations, memory layout, boot, RTC and SPI flash controller. |
-| `Chips/Gpl162/` | The experimental GPL162xx: NAND loader, word bus, register declarations, GPIO, timers, interrupts, sound output and video integration. |
+| `Chips/Gpl162/` | The experimental GPL162xx: NAND and ROM boot, word bus with its bank window, register declarations, GPIO, timers, interrupts, sound output and video integration. |
 | `Storage/` | Save container, session archive and persistent sessions. |
 
 A new chip family gets its own `Chips/<family>/` folder and reuses `Cpu`,
@@ -104,8 +104,9 @@ use one `CartridgeFile` for identification and boot. In-memory hosts can resolve
 the controls before retiring a running session. The boot header tells the cartridge type:
 a plain or scrambled SPI header, or the word-swapped small-page NAND signature. The
 board profile then selects the chip. The reference BIOS can also accept headerless
-SPI images. SHA-1 matches board wiring among the profiles for that cartridge type.
-GPL162xx uses `NandSession`, with read-only NAND and a separate EEPROM, and GPL951xx
+SPI images. A parallel ROM has no header either: its SHA-1 or the selected profile
+identifies it. SHA-1 matches board wiring among the profiles for that cartridge type.
+GPL162xx uses `Gpl162xxSession`, with a read-only NAND or ROM and the board's EEPROM, if any, and GPL951xx
 uses `SpiSession`, with saved flash and RTC state. Both implement `ICartridgeSession`:
 a save holds that storage and a checkpoint of the running machine, which every
 `IMachine` can create and restore. The session checks the

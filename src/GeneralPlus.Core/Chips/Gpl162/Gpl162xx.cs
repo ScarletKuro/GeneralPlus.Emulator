@@ -12,31 +12,31 @@ using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
-/// <summary>Experimental GPL162xx: NAND boot, word bus and the peripherals firmware needs to start.</summary>
+/// <summary>Experimental GPL162xx: NAND and ROM boot, word bus and the peripherals firmware needs to start.</summary>
 /// <remarks>
-/// Models a family member with 28K words of internal RAM. Which one the tested
+/// Models a family member with 28K words of internal RAM. Which one a tested
 /// device has is not established: see docs/gpl162xx/REFERENCE_AUDIT.md.
 /// </remarks>
 public sealed partial class Gpl162xx : CpuBus
 {
-    // The loader fits in 12K words. Later code uses stack and vector storage up to 0x6fff.
-    private const int BootRamWords = 0x3000;
-    private const uint ExternalStart = 0x20000;
-    private static readonly UnspMemoryLayout Layout = new(0x7000, 0xf000, 0x10000, ExternalStart, 0x200000, 0xfff7);
-    private readonly ushort[] _memory = new ushort[UnspCpu.ProgramCounterMask + 1];
-    private readonly SmallPageNand _nand;
+    private static readonly UnspMemoryLayout Layout = new(0x7000, 0xf000, 0x10000, ExternalStart, BankWindowStart - ExternalStart, 0xfff7);
+    private readonly ushort[] _memory = new ushort[MemoryWords];
+    private readonly SmallPageNand? _nand;
+    private readonly ReadOnlyMemory<byte> _image;
     private readonly DmaController _dma;
     private readonly List<string> _unmodelled = [];
 
-    /// <summary>Simulates the internal loader from a raw NAND image including spare bytes.</summary>
-    public Gpl162xx(ReadOnlyMemory<byte> image)
+    /// <summary>Starts the chip from a raw NAND image including spare bytes, or from a ROM on the external bus.</summary>
+    public Gpl162xx(ReadOnlyMemory<byte> image, CartridgeFormat format = CartridgeFormat.Nand)
     {
-        _nand = new SmallPageNand(image);
-        _romIdentity = PersistenceHash.Compute(_nand.Image);
+        _image = image;
+        _nand = format == CartridgeFormat.Nand ? new SmallPageNand(image) : null;
+        _readOnlyExternal = _nand is null;
+        _romIdentity = PersistenceHash.Compute(image.Span);
         Cpu = new UnspCpu(this, Layout);
         Cpu.MapWritableCode(_memory);
         _loops = new ChipLoopFastForward(this);
-        _renderer = new VideoRenderer(_memory);
+        _renderer = new VideoRenderer(_memory) { MemoryAddressMask = MemoryWords - 1 };
         _sound = new SpgSoundProcessor(_memory);
         _dma = new DmaController(_memory, channels: 4, ReadForDma, WriteForDma)
         {
@@ -51,12 +51,11 @@ public sealed partial class Gpl162xx : CpuBus
     public void Reset()
     {
         Array.Clear(_memory);
-        Array.Clear(_upperMemory);
         Array.Clear(_palette);
         Array.Clear(_sprites);
         Array.Fill(Pixels, 0xff000000u);
         _renderer.Reset();
-        _nand.Command(0xff);
+        _nand?.Command(0xff);
         _dma.Reset();
         _dmaInterrupts = 0;
         ResetSound();
@@ -75,39 +74,24 @@ public sealed partial class Gpl162xx : CpuBus
         Cpu.RomInstructionCount = 0;
         UpdateEeprom();
         ResetExternalInterrupt();
+        _memory[BankSwitch] = DirectBank;
 
-        ReadOnlySpan<byte> header = _nand.Data(0);
-        // Word-swapped GPnandnand signature on the 8-bit bus.
-        if (!header.StartsWith(SmallPageNand.Signature))
+        uint? entry = null;
+        if (_nand is null)
         {
-            throw new InvalidDataException("Missing GPnandnand boot header.");
+            LoadRom(_image.Span);
         }
-        uint destination = BinaryPrimitives.ReadUInt32LittleEndian(header[0x14..]);
-        int pages = BinaryPrimitives.ReadUInt16LittleEndian(header[0x18..]);
-        const int words = SmallPageNand.DataSize / 2;
-        if (pages == 0 || pages > _nand.PageCount || destination >= BootRamWords || destination + pages * words > BootRamWords)
+        else
         {
-            throw new InvalidDataException("NAND boot block exceeds the image or internal loader RAM.");
-        }
-        for (int page = 0; page < pages; page++)
-        {
-            ReadOnlySpan<byte> data = _nand.Data(page);
-            for (int i = 0; i < words; i++)
-            {
-                _memory[destination + page * words + i] = BinaryPrimitives.ReadUInt16LittleEndian(data[(2 * i)..]);
-            }
-        }
-        Array.Copy(_memory, (int)destination + 5, _memory, 0x7820, 5);
-        // Internal ROM dispatches each interrupt through a two-word jump in high RAM.
-        _memory[0xfff6] = 0x6fec;
-        for (int line = 0; line < 8; line++)
-        {
-            _memory[0xfff8 + line] = (ushort)(0x6ff0 + line * 2);
+            entry = LoadFromNand(_nand);
         }
         Cpu.InvalidateDecodedBlocks();
         Cpu.Reset();
         ReevaluateEdges();
-        Cpu.SetProgramCounter(destination + 0x20);
+        if (entry is uint address)
+        {
+            Cpu.SetProgramCounter(address);
+        }
     }
 
     /// <summary>The shared µ'nSP 2.0 interpreter, positioned after the simulated loader.</summary>
@@ -134,7 +118,8 @@ public sealed partial class Gpl162xx : CpuBus
         }
         return address switch
         {
-            < RegisterMap.First or > RegisterMap.Last => _memory[address],
+            < RegisterMap.First => _memory[address],
+            > RegisterMap.Last => UsesOtherBank(address) ? ReadBanked(address) : _memory[address],
             >= 0x7300 and < 0x7400 => _palette[PaletteIndex(address)],
             >= 0x7400 and < 0x7800 => _sprites[SpriteIndex(address)],
             _ => ReadRegister(address)
@@ -148,10 +133,13 @@ public sealed partial class Gpl162xx : CpuBus
         switch (address)
         {
             case < RegisterMap.First or > RegisterMap.Last:
-                if (_memory[address] != value)
+                if (UsesOtherBank(address))
                 {
-                    _memory[address] = value;
-                    Cpu.OnCodeMemoryChanged(address);
+                    WriteBanked(address, value);
+                }
+                else
+                {
+                    StoreMemory(address, value);
                 }
                 break;
             case >= 0x7300 and < 0x7400:

@@ -25,6 +25,8 @@ public sealed partial class Gpl162xx
     /// <inheritdoc/>
     public ulong BoardIdentity { get; set; }
 
+    private Span<ushort> ExternalMemory => _memory.AsSpan(InternalWords..(int)ExternalEnd);
+
     private ulong StorageIdentity => _eeprom is null ? 0 : PersistenceHash.Compute(_eeprom.Contents);
 
     /// <inheritdoc/>
@@ -53,8 +55,10 @@ public sealed partial class Gpl162xx
     {
         using var state = new SessionArchive();
         ArchiveInternalState(state);
-        ArchivePageHashes(state, _memory.AsSpan(InternalWords));
-        ArchivePageHashes(state, _upperMemory);
+        if (!_readOnlyExternal)
+        {
+            ArchivePageHashes(state, ExternalMemory);
+        }
         state.Values(Buttons);
         return state.ToArray();
     }
@@ -120,8 +124,10 @@ public sealed partial class Gpl162xx
     private void ArchiveState(SessionArchive archive)
     {
         ArchiveInternalState(archive);
-        archive.SparseWords(_memory.AsSpan(InternalWords));
-        archive.SparseWords(_upperMemory);
+        if (!_readOnlyExternal)
+        {
+            archive.SparseWords(ExternalMemory);
+        }
     }
 
     /// <summary>Everything but external memory, persistent storage and what the host supplies.</summary>
@@ -146,7 +152,7 @@ public sealed partial class Gpl162xx
         _externalLevel = archive.Boolean(_externalLevel);
         _externalPending = archive.Boolean(_externalPending);
         _dma.Archive(archive);
-        _nand.Archive(archive);
+        _nand?.Archive(archive);
         _sound.Archive(archive);
         _dacA.Archive(archive);
         _dacB.Archive(archive);

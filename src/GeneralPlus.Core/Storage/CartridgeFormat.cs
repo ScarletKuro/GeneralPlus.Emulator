@@ -11,5 +11,8 @@ public enum CartridgeFormat
     Spi,
 
     /// <summary>Small-page NAND with spare bytes.</summary>
-    Nand
+    Nand,
+
+    /// <summary>Parallel ROM that the chip executes in place, without a boot header.</summary>
+    Rom
 }

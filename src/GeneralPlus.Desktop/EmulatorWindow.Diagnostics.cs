@@ -20,7 +20,7 @@ internal sealed partial class EmulatorWindow
         {
             var spi = Machine as Gpl951xx;
             var report = new DesktopReport(
-                BootMode: spi?.BootMode.ToString() ?? "NAND",
+                BootMode: spi?.BootMode.ToString() ?? _controls.Cartridge.ToString().ToUpperInvariant(),
                 Controls: _controls.Name,
                 GamePath: Path.GetFullPath(_options.GamePath),
                 SavePath: _options.SavePath is null ? null : Path.GetFullPath(_options.SavePath),

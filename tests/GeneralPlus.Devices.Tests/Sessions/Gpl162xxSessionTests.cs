@@ -8,7 +8,7 @@ using Xunit;
 
 namespace GeneralPlus.Devices.Tests.Sessions;
 
-public sealed class NandSessionTests
+public sealed class Gpl162xxSessionTests
 {
     private static byte[] Image()
     {
@@ -28,6 +28,22 @@ public sealed class NandSessionTests
           "buttons":{"A":[{"port":"A","bit":12,"activeLow":true}]}
         }
         """;
+
+    private const string RomDefinition = """
+        {
+          "id":"rom","name":"ROM","cartridge":"rom","romSha1":["HASH"],
+          "buttons":{"A":[{"port":"A","bit":4,"activeLow":true}]}
+        }
+        """;
+
+    /// <summary>A parallel ROM whose reset vector leads to an endless loop at 0x9000.</summary>
+    private static byte[] RomImage()
+    {
+        var image = new byte[1024 * 1024];
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(2 * 0xfff7), 0x9000);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(2 * 0x9000), 0xee41);
+        return image;
+    }
 
     private static HandheldControls Controls() => DeviceProfileCatalog.Load([("gpl162xx/nand.json", Definition)]).Fallback;
 
@@ -51,6 +67,57 @@ public sealed class NandSessionTests
 
         image[^1] ^= 1;
         Assert.IsType<Gpl162xx>(DeviceSession.Open(image, catalog.Resolve(image, "auto"), null).Machine);
+    }
+
+    [Fact]
+    public void AParallelRomIsRecognisedByItsFingerprintOrTheSelectedProfile()
+    {
+        byte[] image = RomImage();
+        string hash = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(image));
+        var catalog = DeviceProfileCatalog.Load([
+            ("gpl162xx/nand.json", Definition),
+            ("gpl162xx/rom.json", RomDefinition.Replace("HASH", hash, StringComparison.Ordinal)),
+            ("gpl951xx/spi.json", """
+            {"id":"spi","name":"SPI","isDefault":true,"buttons":{"A":[{"port":"A","bit":0,"activeLow":true}]}}
+            """)]);
+        HandheldControls automatic = catalog.Identify(image, out bool matched);
+        Assert.True(matched);
+        Assert.Equal("rom", automatic.Id);
+        Assert.Equal(0x9000u, DeviceSession.Open(image, automatic, null).Machine.Cpu.ProgramCounter);
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(Image(), automatic, null));
+
+        // An unknown revision could be anything, so its profile must be selected.
+        image[^1] ^= 1;
+        Assert.Equal("spi", catalog.Identify(image, out matched).Id);
+        Assert.False(matched);
+        Assert.Throws<NotSupportedException>(() => DeviceSession.Open(image, catalog.Resolve(image, "auto"), null));
+        Assert.Equal(0x9000u, DeviceSession.Open(image, catalog.Resolve(image, "rom"), null).Machine.Cpu.ProgramCounter);
+
+        using var directory = new PersistenceTestDirectory();
+        string path = Path.Combine(directory.Path, "board.bin");
+        File.WriteAllBytes(path, image);
+        Assert.True(catalog.AcceptsBootRom(path, "auto"));
+        Assert.False(catalog.AcceptsBootRom(path, "rom"));
+        Assert.Throws<InvalidDataException>(() => DeviceSession.OpenFile(catalog, "rom", path, path, null));
+    }
+
+    [Fact]
+    public void ABoardWithoutEepromSavesTheRunningGameAlone()
+    {
+        byte[] image = RomImage();
+        HandheldControls controls = DeviceProfileCatalog.Load([("gpl162xx/rom.json",
+            RomDefinition.Replace("\"HASH\"", "", StringComparison.Ordinal).Replace("\"cartridge\"", "\"isDefault\":true,\"cartridge\"", StringComparison.Ordinal))]).Fallback;
+        var session = DeviceSession.Open(image, controls, null);
+        var chip = Assert.IsType<Gpl162xx>(session.Machine);
+        chip.Write(0x100, 0xbeef);
+        session.Machine.RunFrame();
+        byte[] save = session.CreateSaveContainer(0);
+
+        var resumed = DeviceSession.Open(image, controls, save, CheckpointPolicy.RequireResume);
+        Assert.Equal(0xbeef, Assert.IsType<Gpl162xx>(resumed.Machine).Read(0x100));
+        Assert.Equal(save, resumed.CreateSaveContainer(0));
+        save[^1] ^= 1;
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, save));
     }
 
     [Fact]
@@ -105,7 +172,7 @@ public sealed class NandSessionTests
         initial[702] = 9;
         Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, initial));
         // A save of the EEPROM alone starts the firmware with it.
-        byte[] eepromOnly = NandSession.CreateSave(image, initial);
+        byte[] eepromOnly = Gpl162xxSession.CreateSave(image, initial);
         var session = DeviceSession.Open(image, controls, eepromOnly, CheckpointPolicy.Strict);
         Assert.False(session.Resumed);
         Assert.Null(session.LastRestoreError);
@@ -164,7 +231,7 @@ public sealed class NandSessionTests
     public void ASaveFromOtherWiringRestartsWithItsEeprom()
     {
         byte[] image = Image();
-        var session = DeviceSession.Open(image, Controls(), NandSession.CreateSave(image, new byte[1024]));
+        var session = DeviceSession.Open(image, Controls(), Gpl162xxSession.CreateSave(image, new byte[1024]));
         session.Machine.RunFrame();
         byte[] save = session.CreateSaveContainer(0);
         HandheldControls other = DeviceProfileCatalog.Load([("gpl162xx/nand.json",
@@ -222,7 +289,7 @@ public sealed class NandSessionTests
         Assert.Equal(session.CreateSaveContainer(0), File.ReadAllBytes(save));
         var contents = new byte[1024];
         contents[0] = 17;
-        File.WriteAllBytes(save, NandSession.CreateSave(File.ReadAllBytes(rom), contents));
+        File.WriteAllBytes(save, Gpl162xxSession.CreateSave(File.ReadAllBytes(rom), contents));
         Assert.Equal(17, Open(save).CreateSaveContainer(0)[48]);
         Assert.Throws<ArgumentException>(() => Open(rom));
     }

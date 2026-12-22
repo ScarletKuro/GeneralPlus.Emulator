@@ -165,7 +165,7 @@ internal sealed partial class EmulatorWindow : Form
         try
         {
             if (File.Exists(_options.GamePath)
-                && (LoaderFor(_options.GamePath, _options.BootMode) == BootMode.Independent || File.Exists(_options.BootPath)))
+                && (LoaderFor(_options.GamePath, _options.Controls, _options.BootMode) == BootMode.Independent || File.Exists(_options.BootPath)))
             {
                 StartSession();
             }

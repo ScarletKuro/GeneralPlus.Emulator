@@ -1,0 +1,20 @@
+{
+  "id": "gormiti-game-arena",
+  "name": "Gormiti Game Arena",
+  "help": "Start leaves the title. In menus A selects and B goes back; in a fight A, B and C attack.",
+  "romSha1": ["169B35DC7BDD05B7B32176DDF901ACE27736CB86"],
+  "cartridge": "rom",
+  "buttons": {
+    "A": [{ "port": "A", "bit": 4, "activeLow": true }],
+    "B": [{ "port": "A", "bit": 5, "activeLow": true }],
+    "C": [{ "port": "A", "bit": 6, "activeLow": true }],
+    "D": [{ "port": "A", "bit": 10, "activeLow": true }]
+  },
+  "labels": { "D": "Start" },
+  "directions": {
+    "up": [{ "port": "A", "bit": 0, "activeLow": true }],
+    "down": [{ "port": "A", "bit": 1, "activeLow": true }],
+    "left": [{ "port": "A", "bit": 2, "activeLow": true }],
+    "right": [{ "port": "A", "bit": 3, "activeLow": true }]
+  }
+}

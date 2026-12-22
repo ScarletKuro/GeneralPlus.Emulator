@@ -24,7 +24,9 @@ public sealed class EepromDumpTests
 
         EepromDump.Convert(game, dump, output);
 
-        Assert.Equal(contents, new NandSession(image, File.ReadAllBytes(output)).Eeprom.Contents.ToArray());
+        var session = new Gpl162xxSession(image, CartridgeFormat.Nand, hasEeprom: true, File.ReadAllBytes(output));
+        Assert.NotNull(session.Eeprom);
+        Assert.Equal(contents, session.Eeprom.Contents.ToArray());
         Assert.Equal(contents, File.ReadAllBytes(dump));
         Assert.Equal(image, File.ReadAllBytes(game));
         Assert.Throws<IOException>(() => EepromDump.Convert(game, dump, output));

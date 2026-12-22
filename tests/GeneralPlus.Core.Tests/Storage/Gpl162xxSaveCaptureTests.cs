@@ -6,7 +6,7 @@ using Xunit;
 
 namespace GeneralPlus.Core.Tests.Storage;
 
-public sealed class NandSaveCaptureTests
+public sealed class Gpl162xxSaveCaptureTests
 {
     private const int Clock = 0x0008;
     private const int Data = 0x0010;
@@ -20,7 +20,7 @@ public sealed class NandSaveCaptureTests
     public void ASaveTakenDuringAnEepromWriteResumesTheWrite()
     {
         byte[] image = Image();
-        NandSession session = Open(image, null);
+        Gpl162xxSession session = Open(image, null);
         I2cTestMaster firmware = Master(session.Machine);
         firmware.Start();
         Assert.True(firmware.Write(0xa0));
@@ -35,19 +35,26 @@ public sealed class NandSaveCaptureTests
         byte[] save = capture.Finish();
 
         Assert.Equal(expected, save);
-        Assert.Equal([0x12, 0x34], session.Eeprom.Contents.Slice(0x20, 2).ToArray());
-        NandSession resumed = Open(image, save);
+        Assert.Equal([0x12, 0x34], Contents(session).Slice(0x20, 2).ToArray());
+        Gpl162xxSession resumed = Open(image, save);
         Assert.True(resumed.RestoreSession(), resumed.LastRestoreError);
-        Assert.Equal([0x12, 0xff], resumed.Eeprom.Contents.Slice(0x20, 2).ToArray());
+        Assert.Equal([0x12, 0xff], Contents(resumed).Slice(0x20, 2).ToArray());
         firmware = Master(resumed.Machine);
         Assert.True(firmware.Write(0x34));
         firmware.Stop();
-        Assert.Equal(session.Eeprom.Contents.ToArray(), resumed.Eeprom.Contents.ToArray());
+        Assert.Equal(Contents(session).ToArray(), Contents(resumed).ToArray());
     }
 
-    private static NandSession Open(byte[] image, byte[]? save)
+    private static ReadOnlySpan<byte> Contents(Gpl162xxSession session)
     {
-        var session = new NandSession(image, save);
+        Assert.NotNull(session.Eeprom);
+        return session.Eeprom.Contents;
+    }
+
+    private static Gpl162xxSession Open(byte[] image, byte[]? save)
+    {
+        var session = new Gpl162xxSession(image, CartridgeFormat.Nand, hasEeprom: true, save);
+        Assert.NotNull(session.Eeprom);
         session.Machine.ConnectEeprom(session.Eeprom, clock: 3, data: 4);
         return session;
     }

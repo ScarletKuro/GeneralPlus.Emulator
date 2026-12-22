@@ -23,10 +23,7 @@ public sealed partial class Gpl162xx
     // RGBG and the monochrome formats; the only modelled one is RGB565.
     private const ushort OtherFrameFormats = 0x0d00;
     private const int FrameWords = 320 * 240;
-    private const uint UpperMemoryStart = UnspCpu.ProgramCounterMask + 1;
 
-    // External RAM above the CPU's 22-bit addresses, where firmware keeps the buffers.
-    private readonly ushort[] _upperMemory = new ushort[0x40000];
     private readonly uint[] _drawnPixels = new uint[FrameWords];
 
     private void MapFrameBufferRegisters(RegisterMap map)
@@ -49,7 +46,7 @@ public sealed partial class Gpl162xx
             NoteUnmodelled("frame buffer format");
         }
         Span<ushort> buffer = FrameBuffer(OutputBufferAddress, out uint address);
-        if (buffer.IsEmpty)
+        if (buffer.IsEmpty || _readOnlyExternal)
         {
             return;
         }
@@ -59,12 +56,9 @@ public sealed partial class Gpl162xx
             uint color = _drawnPixels[i];
             buffer[i] = (ushort)(((color >> 8) & 0xf800) | ((color >> 5) & 0x07e0) | ((color >> 3) & 0x001f));
         }
-        if (address < UpperMemoryStart)
+        for (uint word = address; word < address + FrameWords && word <= UnspCpu.ProgramCounterMask; word++)
         {
-            for (uint i = 0; i < FrameWords; i++)
-            {
-                Cpu.OnCodeMemoryChanged(address + i);
-            }
+            Cpu.OnCodeMemoryChanged(word);
         }
     }
 
@@ -85,39 +79,13 @@ public sealed partial class Gpl162xx
         }
     }
 
-    private ushort ReadForDma(uint address)
-    {
-        return IsUpperMemory(address)
-            ? _upperMemory[address - UpperMemoryStart]
-            : Read(address & UnspCpu.ProgramCounterMask);
-    }
-
-    private void WriteForDma(uint address, ushort value)
-    {
-        if (IsUpperMemory(address))
-        {
-            _upperMemory[address - UpperMemoryStart] = value;
-        }
-        else
-        {
-            Write(address & UnspCpu.ProgramCounterMask, value);
-        }
-    }
-
-    private bool IsUpperMemory(uint address)
-        => address >= UpperMemoryStart && address - UpperMemoryStart < _upperMemory.Length;
-
     /// <summary>The buffer an address register pair selects; empty outside the modelled external RAM.</summary>
     private Span<ushort> FrameBuffer(uint register, out uint address)
     {
         address = ((_memory[register + 1] & 0x7ffu) << 16) | _memory[register];
-        if (address >= ExternalStart && address + FrameWords <= UpperMemoryStart)
+        if (address >= ExternalStart && address + FrameWords <= ExternalEnd)
         {
             return _memory.AsSpan((int)address, FrameWords);
-        }
-        if (address >= UpperMemoryStart && address + FrameWords <= UpperMemoryStart + _upperMemory.Length)
-        {
-            return _upperMemory.AsSpan((int)(address - UpperMemoryStart), FrameWords);
         }
         NoteUnmodelled("frame buffer address");
         return default;

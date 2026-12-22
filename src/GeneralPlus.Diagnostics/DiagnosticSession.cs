@@ -22,7 +22,7 @@ public sealed class DiagnosticSession
     public bool Resumed { get; }
 
     /// <summary>Loads a ROM with an optional save and resolves its board wiring.</summary>
-    /// <param name="rom">The game image: SPI flash or NAND.</param>
+    /// <param name="rom">The game image: SPI flash, NAND or ROM.</param>
     /// <param name="boot">The reference BIOS; null for independent mode.</param>
     /// <param name="save">A save container to resume from; null to boot.</param>
     /// <param name="profile">A profile id, or <c>auto</c> to detect it from the ROM.</param>

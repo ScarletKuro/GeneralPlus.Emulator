@@ -12,7 +12,7 @@ A C#/.NET 11 emulator for GeneralPlus GPL951xx handheld devices, with experiment
 - Save/resume, pause, volume controls and optional elapsed-time advancement.
 - Board-specific controls for finger input, microphone gestures and sword insertion.
 
-GPL162xx support is experimental: one device (BeHero) plays with sound and resumable saves, but the browser runs it below full speed. See its [controls and cards](docs/gpl162xx/COMPATIBILITY.md) and [hardware model status](docs/gpl162xx/HARDWARE_STATUS.md).
+GPL162xx support is experimental: two devices (BeHero and Gormiti Game Arena) play with sound and resumable saves; browsers on slow phones run busy BeHero scenes below full speed. See its [controls and cards](docs/gpl162xx/COMPATIBILITY.md) and [hardware model status](docs/gpl162xx/HARDWARE_STATUS.md).
 
 ## Running
 

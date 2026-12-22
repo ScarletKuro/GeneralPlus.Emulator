@@ -75,12 +75,12 @@ public sealed partial class Gpl162xx
     private void MapNandRegisters(RegisterMap map)
     {
         map.MapRead(0x7850, address => (ushort)(_memory[address] | 0x8000)); // Always ready.
-        map.MapWrite(0x7851, (_, _, value) => _nand.Command((byte)value));
-        map.MapWrite(0x7853, (_, _, value) => _nand.Address((uint)value << 16 | _memory[0x7852]));
+        map.MapWrite(0x7851, (_, _, value) => _nand?.Command((byte)value));
+        map.MapWrite(0x7853, (_, _, value) => _nand?.Address((uint)value << 16 | _memory[0x7852]));
         map.MapRead(0x7854, _ =>
         {
             NandReads++;
-            return _nand.Read();
+            return _nand?.Read() ?? (ushort)0xffff;
         });
     }
 }

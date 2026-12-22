@@ -298,13 +298,14 @@ public sealed partial class DeviceProfile
                 }
                 break;
             case ChipFamily.Gpl162xx:
-                if (Cartridge != CartridgeFormat.Nand)
+                if (Cartridge == CartridgeFormat.Spi)
                 {
-                    throw new InvalidDataException("The GPL162xx model boots NAND cartridges only.");
+                    throw new InvalidDataException("The GPL162xx model boots NAND and parallel ROM cartridges only.");
                 }
-                if (Eeprom is not { Clock: >= 0 and < 16, Data: >= 0 and < 16 } || Eeprom.Clock == Eeprom.Data)
+                if (Eeprom is not null
+                    && (Eeprom is not { Clock: >= 0 and < 16, Data: >= 0 and < 16 } || Eeprom.Clock == Eeprom.Data))
                 {
-                    throw new InvalidDataException("A GPL162xx board needs distinct port D pins for its EEPROM.");
+                    throw new InvalidDataException("A GPL162xx board's EEPROM needs two distinct port D pins.");
                 }
                 if (CardSlot is not null || Link is not null || Finger is not null || Motion is not null
                     || MotionContact is not null || Microphone is not null || Selector is not null || Rotary is not null

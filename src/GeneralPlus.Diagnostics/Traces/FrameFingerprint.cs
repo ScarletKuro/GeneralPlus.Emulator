@@ -8,7 +8,7 @@ namespace GeneralPlus.Diagnostics.Traces;
 /// <summary>SHA-256 hashes and counters that identify the machine after a frame; equal fingerprints mean equal emulation.</summary>
 /// <param name="Frame">Completed frames.</param>
 /// <param name="Machine">Hash of the full diagnostic machine state.</param>
-/// <param name="Flash">Hash of the persistent storage: SPI flash, or the serial EEPROM beside NAND.</param>
+/// <param name="Flash">Hash of the persistent storage: SPI flash, or a GPL162xx board's serial EEPROM.</param>
 /// <param name="Video">Hash of the frame buffer.</param>
 /// <param name="Audio">Hash of the frame's PCM samples.</param>
 /// <param name="ProgramCounter">The PC after the frame.</param>

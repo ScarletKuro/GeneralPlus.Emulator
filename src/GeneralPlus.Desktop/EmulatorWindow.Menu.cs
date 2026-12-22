@@ -90,7 +90,7 @@ internal sealed partial class EmulatorWindow
                 return;
             }
             string bootPath = _options.BootPath;
-            if (LoaderFor(dialog.FileName, _options.BootMode) == BootMode.ReferenceRom && !File.Exists(bootPath))
+            if (LoaderFor(dialog.FileName, "auto", _options.BootMode) == BootMode.ReferenceRom && !File.Exists(bootPath))
             {
                 string? selectedBios = PickBiosFile();
                 if (selectedBios is null)
@@ -221,7 +221,7 @@ internal sealed partial class EmulatorWindow
                 name = name[..60];
             }
             string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..12].ToLowerInvariant();
-            string bios = LoaderFor(gamePath, mode) == BootMode.Independent ? "independent" : "rom";
+            string bios = LoaderFor(gamePath, selection.Controls, mode) == BootMode.Independent ? "independent" : "rom";
             savePath = Path.Combine(_menuSaveDirectory, $"{name}.{bios}.{hash}.sav");
         }
         DesktopOptions result = _options.WithSelection(gamePath, mode, bootPath, savePath);
@@ -241,8 +241,8 @@ internal sealed partial class EmulatorWindow
             control.Enabled = _started;
         }
         _recordMenu.Enabled = _session is not null;
-        bool nand = _session?.Controls.Cartridge == CartridgeFormat.Nand;
-        _bootMenu.Enabled = !nand;
+        CartridgeFormat cartridge = _session?.Controls.Cartridge ?? CartridgeFormat.Spi;
+        _bootMenu.Enabled = cartridge == CartridgeFormat.Spi;
         _menuSave.Enabled = _started && _options.SavePath is not null;
         _saveButton?.Enabled = _menuSave.Enabled;
         _referenceModeItem.Checked = _options.BootMode == BootMode.ReferenceRom;
@@ -251,31 +251,36 @@ internal sealed partial class EmulatorWindow
         _biosFileItem.ToolTipText = string.IsNullOrWhiteSpace(_options.BootPath)
             ? "No boot image selected." : Path.GetFullPath(_options.BootPath);
         string game = _started ? Path.GetFileName(_options.GamePath) : "No ROM loaded";
-        string mode = nand ? "NAND" : _options.BootMode == BootMode.Independent ? "Independent BIOS" : "Reference BIOS";
+        string mode = cartridge switch
+        {
+            CartridgeFormat.Nand => "NAND",
+            CartridgeFormat.Rom => "ROM",
+            _ => _options.BootMode == BootMode.Independent ? "Independent BIOS" : "Reference BIOS"
+        };
         Text = $"GeneralPlus · {game} · {mode}";
         UpdateSwordControls();
     }
 
     private DeviceSession LoadSelection(DesktopOptions selection)
     {
-        string? boot = LoaderFor(selection.GamePath, selection.BootMode) == BootMode.Independent ? null : selection.BootPath;
+        string? boot = LoaderFor(selection.GamePath, selection.Controls, selection.BootMode) == BootMode.Independent ? null : selection.BootPath;
         return DeviceSession.OpenFile(_profiles, selection.Controls, selection.GamePath, boot, selection.SavePath,
             selection.ColdBoot ? CheckpointPolicy.ColdBoot : CheckpointPolicy.ResumeIfCompatible);
     }
 
     /// <summary>
-    /// How a game boots under the chosen mode. A NAND cartridge always brings its
-    /// own loader; the chosen mode stays for the next SPI game.
+    /// How a game boots under the chosen mode. NAND and ROM cartridges never use
+    /// the BIOS; the chosen mode stays for the next SPI game.
     /// </summary>
-    private static BootMode LoaderFor(string gamePath, BootMode chosen)
+    private BootMode LoaderFor(string gamePath, string controls, BootMode chosen)
     {
-        return File.Exists(gamePath) && CartridgeFile.DetectFormat(gamePath) == CartridgeFormat.Nand
+        return File.Exists(gamePath) && !_profiles.AcceptsBootRom(gamePath, controls)
             ? BootMode.Independent : chosen;
     }
 
-    private static string SelectionKey(DesktopOptions selection)
+    private string SelectionKey(DesktopOptions selection)
     {
-        BootMode mode = LoaderFor(selection.GamePath, selection.BootMode);
+        BootMode mode = LoaderFor(selection.GamePath, selection.Controls, selection.BootMode);
         string boot = mode == BootMode.ReferenceRom && !string.IsNullOrWhiteSpace(selection.BootPath)
             ? Path.GetFullPath(selection.BootPath) : "";
         string game = string.IsNullOrWhiteSpace(selection.GamePath) ? "" : Path.GetFullPath(selection.GamePath);

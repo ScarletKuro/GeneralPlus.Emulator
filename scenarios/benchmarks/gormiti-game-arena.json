@@ -1,0 +1,249 @@
+{
+  "version": 1,
+  "name": "gormiti-game-arena-gameplay",
+  "profile": "gormiti-game-arena",
+  "frames": 1170,
+  "events": [
+    {
+      "frame": 410,
+      "action": "button.D",
+      "value": 1
+    },
+    {
+      "frame": 415,
+      "action": "button.D",
+      "value": 0
+    },
+    {
+      "frame": 560,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 565,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 660,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 665,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 760,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 765,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 912,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 936,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 940,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 945,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 952,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 957,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 964,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 969,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 980,
+      "action": "button.C",
+      "value": 1
+    },
+    {
+      "frame": 985,
+      "action": "button.C",
+      "value": 0
+    },
+    {
+      "frame": 996,
+      "action": "direction.up",
+      "value": 1
+    },
+    {
+      "frame": 1001,
+      "action": "direction.up",
+      "value": 0
+    },
+    {
+      "frame": 1004,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1009,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1024,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 1036,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 1040,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 1045,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 1052,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1057,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1064,
+      "action": "button.C",
+      "value": 1
+    },
+    {
+      "frame": 1069,
+      "action": "button.C",
+      "value": 0
+    },
+    {
+      "frame": 1080,
+      "action": "direction.down",
+      "value": 1
+    },
+    {
+      "frame": 1084,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1089,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1096,
+      "action": "direction.down",
+      "value": 0
+    },
+    {
+      "frame": 1104,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 1116,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 1120,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1125,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1132,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 1137,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 1144,
+      "action": "direction.up",
+      "value": 1
+    },
+    {
+      "frame": 1149,
+      "action": "direction.up",
+      "value": 0
+    },
+    {
+      "frame": 1152,
+      "action": "button.C",
+      "value": 1
+    },
+    {
+      "frame": 1157,
+      "action": "button.C",
+      "value": 0
+    }
+  ],
+  "screenshots": [
+    400,
+    540,
+    640,
+    740,
+    860,
+    920,
+    940,
+    960,
+    980,
+    1000,
+    1020,
+    1040,
+    1060,
+    1080,
+    1100,
+    1120,
+    1140,
+    1160,
+    1170
+  ]
+}

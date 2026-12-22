@@ -6,6 +6,9 @@ namespace GeneralPlus.Core.External;
 /// <summary>1 KiB I²C EEPROM with two block address bits and 16-byte page writes.</summary>
 public sealed class Ft24c08a
 {
+    /// <summary>Size of the memory in bytes.</summary>
+    public const int Capacity = 1024;
+
     private readonly byte[] _data;
     private readonly I2cRegisterSlave _bus;
     private int _pointer;
@@ -13,7 +16,7 @@ public sealed class Ft24c08a
     /// <summary>Copies the initial contents. Writes stay in memory.</summary>
     public Ft24c08a(ReadOnlySpan<byte> image)
     {
-        if (image.Length != 1024)
+        if (image.Length != Capacity)
         {
             throw new InvalidDataException("Expected a 1024-byte EEPROM image.");
         }

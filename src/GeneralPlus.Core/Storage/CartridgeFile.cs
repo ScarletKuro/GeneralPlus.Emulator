@@ -11,7 +11,10 @@ public sealed class CartridgeFile
 
     private const int HeaderSize = 32;
 
-    /// <summary>Identify the boot header without consulting the profile catalog.</summary>
+    /// <summary>
+    /// Identify the boot header without consulting the profile catalog; null without
+    /// one, as on parallel ROMs and some SPI images.
+    /// </summary>
     public static CartridgeFormat? DetectFormat(ReadOnlySpan<byte> image)
     {
         if (image.StartsWith(SmallPageNand.Signature))
@@ -35,14 +38,14 @@ public sealed class CartridgeFile
     /// <summary>The original dump, before any decoding, for board identification.</summary>
     public ReadOnlySpan<byte> Contents => Image;
 
-    /// <summary>Reads a supported SPI or raw NAND image once for both identification and boot.</summary>
+    /// <summary>Reads a supported SPI, parallel ROM or raw NAND image once for both identification and boot.</summary>
     public CartridgeFile(string path)
     {
         SourcePath = Path.GetFullPath(path);
         long size = new FileInfo(SourcePath).Length;
         if (!SpiFlash.IsSupportedCapacity(size) && size != RawNandSize)
         {
-            throw new InvalidDataException("Expected a power-of-two SPI image from 1 to 32 MiB or a 66 MiB raw NAND image.");
+            throw new InvalidDataException("Expected a power-of-two SPI or ROM image from 1 to 32 MiB or a 66 MiB raw NAND image.");
         }
         Image = SpiSession.ReadExact(SourcePath, (int)size);
     }

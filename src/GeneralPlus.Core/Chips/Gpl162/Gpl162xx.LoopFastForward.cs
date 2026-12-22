@@ -28,6 +28,15 @@ public sealed partial class Gpl162xx
     {
         private const uint DataEnd = UnspCpu.ProgramCounterMask + 1;
 
+        // Whether the iteration used the bank window for memory other than what its addresses name.
+        private bool _bankedAccess;
+
+        public void NoteBankedAccess() => _bankedAccess = true;
+
+        protected override void OnRecordingStarted() => _bankedAccess = false;
+
+        protected override bool IsConclusive() => !_bankedAccess;
+
         // Pending cycles are machine time on this chip, and every edge can raise an interrupt.
         protected override ulong NextVisibleEdge => (ulong)machine.Cpu.EventCycleBudget;
 

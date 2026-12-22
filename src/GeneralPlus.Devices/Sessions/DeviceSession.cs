@@ -76,12 +76,11 @@ public sealed class DeviceSession
             throw new FileNotFoundException("Initial save does not exist.", savePath);
         }
         var cartridge = new CartridgeFile(gamePath);
-        CartridgeFormat format = Detect(cartridge.Contents, bootPath);
         HandheldControls controls = catalog.Resolve(cartridge.Contents, profile);
-        RequireCompatible(controls, format);
+        RequireBootable(cartridge.Contents, controls, bootPath is not null);
         return controls.Family switch
         {
-            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(NandSession.OpenFile(cartridge, savePath), controls)),
+            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(Gpl162xxSession.OpenFile(cartridge, controls.Cartridge, controls.Definition.Eeprom is not null, savePath), controls)),
             _ => new DeviceSession(controls, policy, SpiSession.LoadFile(cartridge, bootPath, savePath))
         };
     }
@@ -90,42 +89,39 @@ public sealed class DeviceSession
     public static DeviceSession Open(byte[] game, HandheldControls controls, byte[]? save,
         CheckpointPolicy policy = CheckpointPolicy.ResumeIfCompatible)
     {
-        CartridgeFormat format = Detect(game, null);
-        RequireCompatible(controls, format);
+        RequireBootable(game, controls, hasBootRom: false);
         return controls.Family switch
         {
-            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(new NandSession(game, save), controls)),
+            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(new Gpl162xxSession(game, controls.Cartridge, controls.Definition.Eeprom is not null, save), controls)),
             _ => new DeviceSession(controls, policy, SpiSession.LoadIndependent(game, save))
         };
     }
 
-    private static CartridgeFormat Detect(ReadOnlySpan<byte> game, string? bootPath)
+    /// <summary>Whether the board takes this image, by its boot header, and can start it.</summary>
+    private static void RequireBootable(ReadOnlySpan<byte> game, HandheldControls controls, bool hasBootRom)
     {
-        CartridgeFormat? format = CartridgeFile.DetectFormat(game);
-        if (bootPath is not null)
+        CartridgeFormat? header = CartridgeFile.DetectFormat(game);
+        if (hasBootRom && (header == CartridgeFormat.Nand || controls.Cartridge != CartridgeFormat.Spi))
         {
-            if (format == CartridgeFormat.Nand)
-            {
-                throw new InvalidDataException("A NAND cartridge uses its own loader. Omit the reference boot ROM.");
-            }
-            // The reference BIOS can boot SPI images without an independent boot header.
-            return CartridgeFormat.Spi;
+            throw new InvalidDataException("Only SPI cartridges start from the reference boot ROM. Omit it for this one.");
         }
-        return format ?? throw new NotSupportedException("Expected GP-SPIF-HEADER or a raw NAND boot header. Headerless SPI images require a reference BIOS.");
-    }
-
-    private static void RequireCompatible(HandheldControls controls, CartridgeFormat format)
-    {
-        if (controls.Cartridge != format)
+        // Parallel ROMs have no header, and the reference BIOS boots SPI images without one.
+        if (header is null && controls.Cartridge == CartridgeFormat.Spi && !hasBootRom)
+        {
+            throw new NotSupportedException("Expected GP-SPIF-HEADER, a raw NAND boot header or a known ROM. Headerless SPI images require a reference BIOS.");
+        }
+        if (header is not null && header != controls.Cartridge)
         {
             throw new InvalidDataException($"Profile '{controls.Id}' does not match the cartridge format.");
         }
     }
 
-    private static NandSession Wire(NandSession session, HandheldControls controls)
+    private static Gpl162xxSession Wire(Gpl162xxSession session, HandheldControls controls)
     {
-        EepromProfile wiring = controls.Definition.Eeprom ?? throw new InvalidDataException("Missing EEPROM wiring.");
-        session.Machine.ConnectEeprom(session.Eeprom, wiring.Clock, wiring.Data);
+        if (controls.Definition.Eeprom is { } wiring && session.Eeprom is { } eeprom)
+        {
+            session.Machine.ConnectEeprom(eeprom, wiring.Clock, wiring.Data);
+        }
         return session;
     }
 

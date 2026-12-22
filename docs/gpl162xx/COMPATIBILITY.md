@@ -5,8 +5,9 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | Game | Profile | Desktop | WASM (browser) | Android |
 | --- | --- | --- | --- | --- |
 | BeHero | `behero` | ⚠️ no battle link | ⚠️ no battle link; below full speed | ⚠️ no battle link |
+| Gormiti Game Arena | `gormiti-game-arena` | ✅ | ✅ | ✅ |
 
-Open the raw NAND dump. The game is saved automatically and continues where it was left; its own progress, in the cartridge's EEPROM, is part of the same save.
+Open the raw NAND dump of BeHero or the ROM image of Gormiti Game Arena. The game is saved automatically and continues where it was left; BeHero's own progress, in the cartridge's EEPROM, is part of the same save.
 
 ## BeHero
 
@@ -23,3 +24,15 @@ Open the raw NAND dump. The game is saved automatically and continues where it w
 A card is named by its item, age, guild, series and design: 6 × 6 × 6 cards, each in two series of two designs, 864 in all. Guilds are numbered because the order of their names has not been established.
 
 **Not available:** battles between two consoles, which use infrared.
+
+## Gormiti Game Arena
+
+| Control | Key | In the game |
+| --- | --- | --- |
+| Direction pad | Arrows | Move, jump, choose |
+| A | Z | Attack; confirm in menus |
+| B | X | Attack; back in menus |
+| C | C | Attack |
+| Start | V | Leave the title; pause a fight |
+
+The console keeps no progress of its own. Tried so far: the menus, and fights in the tournament and training modes.
