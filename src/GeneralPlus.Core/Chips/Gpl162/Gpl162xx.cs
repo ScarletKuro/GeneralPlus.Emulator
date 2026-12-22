@@ -34,8 +34,8 @@ public sealed partial class Gpl162xx : CpuBus
         // External code shares writable memory with DMA. Never cache instruction blocks.
         Cpu = new UnspCpu(this, Layout) { DirectRamWrites = false };
         _loops = new ChipLoopFastForward(this);
-        _renderer = new VideoRenderer(address => _memory[address & UnspCpu.ProgramCounterMask]);
-        _sound = new SpgSoundProcessor(address => _memory[address & UnspCpu.ProgramCounterMask]);
+        _renderer = new VideoRenderer(_memory);
+        _sound = new SpgSoundProcessor(_memory);
         _dma = new DmaController(_memory, channels: 4,
             address => Read(address & UnspCpu.ProgramCounterMask),
             (address, value) => Write(address & UnspCpu.ProgramCounterMask, value))

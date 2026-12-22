@@ -3,6 +3,7 @@
 // BSD terms are retained in THIRD_PARTY_NOTICES.md at the repository root.
 using System.Runtime.CompilerServices;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 
 namespace GeneralPlus.Core.Peripherals.Video;
 
@@ -12,6 +13,8 @@ public sealed partial class VideoRenderer
     // The machine's bus, read directly: a delegate call per graphics word is
     // costly under WebAssembly.
     private readonly MemoryBus? _bus;
+    // Or the whole address space, on a machine that keeps it in one array.
+    private readonly ushort[]? _memory;
     private static readonly uint[] Rgb555 = CreateRgb555();
     private uint[] _currentColors = Rgb555;
     private uint[]? _adjustedColors;
@@ -78,10 +81,22 @@ public sealed partial class VideoRenderer
         _bus = bus;
     }
 
+    /// <summary>Creates a renderer in its reset state that reads tile maps and graphics straight from an array.</summary>
+    /// <param name="memory">The whole address space; its length is a power of two, at which addresses wrap.</param>
+    public VideoRenderer(ushort[] memory)
+        : this(FlatMemory.Reader(memory))
+    {
+        _memory = memory;
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private ushort ReadMemory(uint address)
     {
-        return _bus?.ReadDevice(address) ?? _read(address);
+        if (_bus is not null)
+        {
+            return _bus.ReadDevice(address);
+        }
+        return _memory is not null ? FlatMemory.Read(_memory, address) : _read(address);
     }
 
     private static uint[] CreateRgb555()

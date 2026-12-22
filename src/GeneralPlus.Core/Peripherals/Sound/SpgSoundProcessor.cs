@@ -7,6 +7,9 @@ namespace GeneralPlus.Core.Peripherals.Sound;
 public sealed partial class SpgSoundProcessor : ISoundProcessor
 {
     private readonly Func<uint, ushort> m_space_read_cb;
+    // The whole address space, on a machine that keeps it in one array: a
+    // delegate call per sample word is costly under WebAssembly.
+    private readonly ushort[]? _memory;
     private readonly ushort[] m_audio_regs = new ushort[0x200];
     private readonly ushort[] m_audio_phase_regs = new ushort[0x200];
     private readonly ushort[] m_audio_ctrl_regs = new ushort[0x400];
@@ -47,6 +50,14 @@ public sealed partial class SpgSoundProcessor : ISoundProcessor
         }
 
         Reset();
+    }
+
+    /// <summary>Creates a sound processor in its reset state that reads samples straight from an array.</summary>
+    /// <param name="memory">The whole address space; its length is a power of two, at which addresses wrap.</param>
+    public SpgSoundProcessor(ushort[] memory)
+        : this(FlatMemory.Reader(memory))
+    {
+        _memory = memory;
     }
 
     /// <summary>Resets the SPU registers, timers and output phase; decoder history and the last output samples are kept.</summary>

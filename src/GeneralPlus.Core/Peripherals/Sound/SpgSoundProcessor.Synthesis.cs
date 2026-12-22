@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Managed adaptation of src/audio.cpp and src/audio.hpp.
 // Copyright Ryan Holtz, Jonathan Gevaryahu. BSD terms: THIRD_PARTY_NOTICES.md.
+using GeneralPlus.Core.Machine;
 
 namespace GeneralPlus.Core.Peripherals.Sound;
 
@@ -118,7 +119,7 @@ public sealed partial class SpgSoundProcessor
 
     private ushort read_space(uint offset)
     {
-        return m_space_read_cb(offset);
+        return _memory is not null ? FlatMemory.Read(_memory, offset) : m_space_read_cb(offset);
     }
 
     private bool fetch_sample(int channel)
