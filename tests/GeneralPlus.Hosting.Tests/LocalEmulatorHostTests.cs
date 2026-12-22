@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using Xunit;
+
+namespace GeneralPlus.Hosting.Tests;
+
+public sealed class LocalEmulatorHostTests : IDisposable
+{
+    private readonly string _directory = Path.Combine(Path.GetTempPath(), "host-test-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_directory))
+        {
+            Directory.Delete(_directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task AGameRunsPausesAndResumesAfterShutdown()
+    {
+        byte[] rom = Rom();
+        var output = new TestOutput();
+        var host = new TestHost(output, _directory);
+        HostStart start = await host.StartAsync(output, compiledCode: true);
+        Assert.False(start.CompiledCodeAvailable);
+        Assert.Equal("Started.", await host.OpenGameAsync(rom, "auto"));
+        await Until(() => output.Pictures > 5 && output.Playing);
+        Assert.Equal("128x128", output.Size);
+
+        host.SetPaused(true);
+        await Until(() => !output.Playing);
+        int pictures = output.Pictures;
+        await Task.Delay(150, TestContext.Current.CancellationToken);
+        Assert.Equal(pictures, output.Pictures);
+
+        host.Shutdown();
+        Assert.True(output.Disposed);
+        Assert.Null(output.Stopped);
+        Assert.Single(Directory.GetFiles(Path.Combine(_directory, "saves"), "*.sav"));
+
+        output = new TestOutput();
+        host = new TestHost(output, _directory);
+        await host.StartAsync(output, compiledCode: false);
+        Assert.StartsWith("Resumed", await host.OpenGameAsync(rom, "auto"), StringComparison.Ordinal);
+        await host.ExportSaveAsync();
+        Assert.NotNull(host.Exported);
+        Assert.StartsWith("Imported the save. Resumed", await host.ImportSaveAsync(host.Exported.Value.Container),
+            StringComparison.Ordinal);
+        Assert.EndsWith(".sav", host.Exported.Value.Name, StringComparison.Ordinal);
+        host.Shutdown();
+    }
+
+    [Fact]
+    public async Task AFileThatIsNoGameIsReportedAndTheHostKeepsRunning()
+    {
+        var output = new TestOutput();
+        var host = new TestHost(output, _directory);
+        await host.StartAsync(output, compiledCode: false);
+        await Assert.ThrowsAsync<EmulatorHostException>(() => host.OpenGameAsync(new byte[1000], "auto"));
+        await Assert.ThrowsAsync<EmulatorHostException>(host.ColdBootAsync);
+        Assert.Equal("Started.", await host.OpenGameAsync(Rom(), "auto"));
+        host.Shutdown();
+    }
+
+    private static async Task Until(Func<bool> condition)
+    {
+        for (int attempt = 0; attempt < 500 && !condition(); attempt++)
+        {
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+        Assert.True(condition());
+    }
+
+    // A program that loops in place.
+    private static byte[] Rom()
+    {
+        var rom = new byte[0x100000];
+        Array.Fill(rom, byte.MaxValue);
+        "GP-SPIF-HEADER--0123456789abcdef"u8.CopyTo(rom);
+        BinaryPrimitives.WriteUInt32LittleEndian(rom.AsSpan(0x7c), 0x9040);
+        BinaryPrimitives.WriteUInt16LittleEndian(rom.AsSpan(0x80), 0xee41);
+        return rom;
+    }
+}

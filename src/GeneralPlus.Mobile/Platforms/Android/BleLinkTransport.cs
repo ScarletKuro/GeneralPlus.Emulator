@@ -3,7 +3,7 @@ using System.Diagnostics;
 using Android.Bluetooth;
 using Android.Content;
 using GeneralPlus.Devices;
-using GeneralPlus.Interface;
+using GeneralPlus.Hosting;
 using Java.Util;
 
 namespace GeneralPlus.Mobile;

@@ -1,21 +1,20 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
-using GeneralPlus.Interface;
-using GeneralPlus.Mobile.Emulation;
 
-namespace GeneralPlus.Mobile;
+namespace GeneralPlus.Hosting;
 
-internal sealed partial class AndroidEmulatorHost
+public abstract partial class LocalEmulatorHost
 {
     private CardLibrary? _cards;
-    private CardLibrary Cards => _cards ??= new CardFileStorage(Path.Combine(FileSystem.AppDataDirectory, "cards")).CreateLibrary();
+    private CardLibrary Cards => _cards ??= new CardFileStorage(_cardDirectory).CreateLibrary();
 
+    /// <inheritdoc/>
     public Task<CardSlotState> CardAsync(CardCommand command)
     {
         return RunAsync(() =>
         {
-            AndroidSession session = _session ?? throw new EmulatorHostException("No game is open.");
+            LocalSession session = _session ?? throw new EmulatorHostException("No game is open.");
             CardSlotProfile slot = session.Controls.CardSlot
                 ?? throw new EmulatorHostException("This device has no card slot.");
             try

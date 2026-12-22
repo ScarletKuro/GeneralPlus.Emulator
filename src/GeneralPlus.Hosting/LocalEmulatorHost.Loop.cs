@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
-using Android.Media;
 using GeneralPlus.Devices;
-using GeneralPlus.Interface;
-using GeneralPlus.Mobile.Emulation;
 
-namespace GeneralPlus.Mobile;
+namespace GeneralPlus.Hosting;
 
 // The emulation thread: commands between frames, frame pacing and input.
-internal sealed partial class AndroidEmulatorHost
+public abstract partial class LocalEmulatorHost
 {
-    private void Post(Action command)
+    /// <summary>Run a command on the emulation thread before the next frame.</summary>
+    protected void Post(Action command)
     {
         lock (_commands)
         {
@@ -19,7 +17,8 @@ internal sealed partial class AndroidEmulatorHost
         _wake.Set();
     }
 
-    private Task<T> RunAsync<T>(Func<T> command)
+    /// <summary>Run a command on the emulation thread and return its result or exception.</summary>
+    protected Task<T> RunAsync<T>(Func<T> command)
     {
         var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         Post(() =>
@@ -61,21 +60,22 @@ internal sealed partial class AndroidEmulatorHost
         while (true)
         {
             RunCommands();
+            if (_closing)
+            {
+                RestartLinkPort();
+                _audio?.Dispose();
+                _audio = null;
+                return;
+            }
             if (_session is null || _paused || _stopped || _background)
             {
-                if (_audio.PlayState == PlayState.Playing)
-                {
-                    _audio.Pause();
-                }
+                SetPlaying(false);
                 statistics.Restart();
                 _wake.WaitOne(100);
                 deadline = Stopwatch.GetTimestamp();
                 continue;
             }
-            if (_audio.PlayState != PlayState.Playing)
-            {
-                _audio.Play();
-            }
+            SetPlaying(true);
             SyncLinkPort();
             ReportLinkStatistics();
             if (_linkPort is { AheadOfPeer: true } heldPort)
@@ -101,7 +101,7 @@ internal sealed partial class AndroidEmulatorHost
                 _events?.OnStopped(exception.Message);
                 continue;
             }
-            QueueAudio(_session.Machine, _audio);
+            QueueAudio(_session.Machine);
             Present(_session.Machine);
             if (statistics.Record(started, Stopwatch.GetTimestamp()) is { } second)
             {

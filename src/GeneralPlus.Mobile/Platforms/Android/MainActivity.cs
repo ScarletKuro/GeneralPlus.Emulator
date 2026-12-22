@@ -20,7 +20,7 @@ public sealed class MainActivity : MauiAppCompatActivity
             LinkTest.Start(this, role == "host", Intent.GetIntExtra("rate", 60), Intent.GetIntExtra("size", 100));
         }
         else if (savedInstanceState is null && GetExternalFilesDir(null)?.AbsolutePath is { } directory
-            && IPlatformApplication.Current?.Services.GetService<Interface.IEmulatorHost>() is AndroidEmulatorHost host)
+            && IPlatformApplication.Current?.Services.GetService<Hosting.IEmulatorHost>() is AndroidEmulatorHost host)
         {
             host.RequestLaunch(Intent, directory);
         }
@@ -30,7 +30,7 @@ public sealed class MainActivity : MauiAppCompatActivity
     public override void OnWindowFocusChanged(bool hasFocus)
     {
         base.OnWindowFocusChanged(hasFocus);
-        if (IPlatformApplication.Current?.Services.GetService<Interface.IEmulatorHost>() is AndroidEmulatorHost host)
+        if (IPlatformApplication.Current?.Services.GetService<Hosting.IEmulatorHost>() is AndroidEmulatorHost host)
         {
             host.SetMotionForeground(hasFocus);
         }

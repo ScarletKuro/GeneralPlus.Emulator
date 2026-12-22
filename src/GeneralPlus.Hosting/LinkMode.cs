@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Interface;
+namespace GeneralPlus.Hosting;
 
 /// <summary>What the player asks the host's device link to do.</summary>
 public enum LinkMode

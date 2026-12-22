@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Interface;
+using GeneralPlus.Hosting;
 
 namespace GeneralPlus.Mobile;
 
@@ -10,7 +10,7 @@ internal sealed partial class AndroidEmulatorHost
     private bool _motionForeground = true;
     private bool _motionPaused;
 
-    public Task<DeviceMotionStatus> SetDeviceMotionEnabledAsync(bool enabled, bool requestPermission = false)
+    public override Task<DeviceMotionStatus> SetDeviceMotionEnabledAsync(bool enabled, bool requestPermission = false)
     {
         return MainThread.InvokeOnMainThreadAsync(() =>
         {
@@ -38,9 +38,9 @@ internal sealed partial class AndroidEmulatorHost
     {
         _deviceMotion ??= new NativeDeviceMotion(activity => Post(() =>
         {
-            if (_session?.Controls.MotionContact is not null)
+            if (Session?.Controls.MotionContact is not null)
             {
-                _session.Inputs.SetMotionActivity(activity);
+                Session.Inputs.SetMotionActivity(activity);
             }
         }));
         return _deviceMotion.Enable(_motionEnabled && _motionForeground && !_motionPaused);

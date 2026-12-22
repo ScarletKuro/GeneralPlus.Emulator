@@ -2,7 +2,7 @@
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 
-namespace GeneralPlus.Interface;
+namespace GeneralPlus.Hosting;
 
 /// <summary>
 /// The interface's side of the emulator: the state it shows, and the commands

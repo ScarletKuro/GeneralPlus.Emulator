@@ -6,34 +6,42 @@ using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 
-namespace GeneralPlus.Mobile.Emulation;
+namespace GeneralPlus.Hosting;
 
 /// <summary>
 /// One opened game with its save in the app's storage, one file per game
 /// image: it resumes the saved session where it was and advances the clock
 /// for the time away, as the browser host does.
 /// </summary>
-internal sealed class AndroidSession
+public sealed class LocalSession
 {
     private readonly string _savePath;
 
+    /// <summary>The opened device with its storage.</summary>
     public DeviceSession Session { get; }
 
+    /// <summary>The running machine.</summary>
     public IMachine Machine => Session.Machine;
 
+    /// <summary>The board's controls.</summary>
     public HandheldControls Controls { get; private set; }
 
+    /// <summary>Applies the player's inputs to the machine.</summary>
     public DeviceInputs Inputs { get; private set; }
 
+    /// <summary>The original dump.</summary>
     public byte[] Rom { get; }
 
+    /// <summary>Whether the saved session continued.</summary>
     public bool Resumed { get; }
 
+    /// <summary>Seconds the game clock was advanced for the time away.</summary>
     public ulong AdvancedSeconds { get; }
 
+    /// <summary>How long the last save held up emulation.</summary>
     public double LastSaveMilliseconds { get; private set; }
 
-    private AndroidSession(string savePath, DeviceSession opened, byte[] rom)
+    private LocalSession(string savePath, DeviceSession opened, byte[] rom)
     {
         _savePath = savePath;
         Session = opened;
@@ -49,7 +57,7 @@ internal sealed class AndroidSession
     }
 
     /// <summary>Opens a game, continuing its stored save or <paramref name="importedSave"/>, which then replaces it.</summary>
-    public static AndroidSession Open(string saveDirectory, byte[] rom, DeviceProfileCatalog catalog, string profile, byte[]? importedSave = null)
+    public static LocalSession Open(string saveDirectory, byte[] rom, DeviceProfileCatalog catalog, string profile, byte[]? importedSave = null)
     {
         HandheldControls controls = catalog.Resolve(rom, profile);
         string path = Path.Combine(saveDirectory, Convert.ToHexString(SHA256.HashData(rom)) + ".sav");
@@ -59,7 +67,7 @@ internal sealed class AndroidSession
         {
             Store(path, importedSave);
         }
-        return new AndroidSession(path, opened, rom);
+        return new LocalSession(path, opened, rom);
     }
 
     /// <summary>Restart with new wiring, retaining the current flash and RTC.</summary>

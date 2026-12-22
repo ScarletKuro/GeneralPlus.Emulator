@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Runtime.InteropServices;
 using Android.Graphics;
 using Color = Android.Graphics.Color;
 using Paint = Android.Graphics.Paint;
 using RectF = Android.Graphics.RectF;
 using Android.Views;
-using GeneralPlus.Interface;
+using GeneralPlus.Hosting;
 
 namespace GeneralPlus.Mobile;
 
@@ -13,7 +14,7 @@ namespace GeneralPlus.Mobile;
 /// the game screen. The emulation thread presents frames; the view and the
 /// bounds come from the UI thread.
 /// </summary>
-internal sealed class GameSurface
+internal sealed class GameSurface : IVideoOutput
 {
     // The interface's background, painted around the game screen.
     private static readonly Color Background = Color.ParseColor("#10131A");
@@ -21,6 +22,9 @@ internal sealed class GameSurface
     private readonly Lock _gate = new();
     private SurfaceView? _view;
     private ScreenBounds _bounds;
+    // Emulation thread only.
+    private Bitmap? _frame;
+    private int[] _pixels = [];
 
     /// <summary>Attaches the view the handler created, or detaches it with null.</summary>
     public void Attach(SurfaceView? view)
@@ -54,7 +58,21 @@ internal sealed class GameSurface
     }
 
     /// <summary>Draws a frame fitted into the screen bounds; skipped while the surface is not ready.</summary>
-    public void Present(Bitmap frame)
+    public void Present(ReadOnlySpan<uint> pixels, int width, int height)
+    {
+        if (_frame is null || _frame.Width != width || _frame.Height != height)
+        {
+            _frame?.Dispose();
+            _frame = Bitmap.CreateBitmap(width, height, Bitmap.Config.Argb8888!)!;
+            _pixels = new int[width * height];
+        }
+        // The machine's ARGB words are Android's bitmap pixels.
+        MemoryMarshal.Cast<uint, int>(pixels).CopyTo(_pixels);
+        _frame.SetPixels(_pixels, 0, width, 0, 0, width, height);
+        Draw(_frame);
+    }
+
+    private void Draw(Bitmap frame)
     {
         SurfaceView? view;
         ScreenBounds bounds;

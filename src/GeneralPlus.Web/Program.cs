@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 using System.Runtime.InteropServices.JavaScript;
+using GeneralPlus.Hosting;
 using GeneralPlus.Interface;
 using GeneralPlus.Web.Emulation;
 using GeneralPlus.Web.Interop;

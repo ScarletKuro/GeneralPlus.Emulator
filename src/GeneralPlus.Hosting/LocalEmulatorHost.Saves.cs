@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Devices;
-using GeneralPlus.Interface;
-using GeneralPlus.Mobile.Emulation;
-using Path = System.IO.Path;
 
-namespace GeneralPlus.Mobile;
+namespace GeneralPlus.Hosting;
 
 // Saving, importing and exporting the open game.
-internal sealed partial class AndroidEmulatorHost
+public abstract partial class LocalEmulatorHost
 {
+    /// <inheritdoc/>
     public Task<string> ImportSaveAsync(byte[] container)
     {
         return RunAsync(() =>
@@ -25,11 +23,12 @@ internal sealed partial class AndroidEmulatorHost
         });
     }
 
+    /// <inheritdoc/>
     public async Task ExportSaveAsync()
     {
         (byte[] container, string name) = await RunAsync(() =>
         {
-            AndroidSession session = _session ?? throw new EmulatorHostException("No game is open.");
+            LocalSession session = _session ?? throw new EmulatorHostException("No game is open.");
             // The card first, as for every save: the export must not resume against older card data.
             if (!SaveCard())
             {
@@ -41,11 +40,10 @@ internal sealed partial class AndroidEmulatorHost
         });
         string fileName = string.Concat(name.Select(
             character => Path.GetInvalidFileNameChars().Contains(character) ? '_' : character)) + ".sav";
-        string path = Path.Combine(FileSystem.CacheDirectory, fileName);
-        await File.WriteAllBytesAsync(path, container);
-        await Share.Default.RequestAsync(new ShareFileRequest("Export save", new ShareFile(path)));
+        await ExportAsync(fileName, container);
     }
 
+    /// <inheritdoc/>
     public void Save()
     {
         Post(SaveSession);

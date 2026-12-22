@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Interface;
+namespace GeneralPlus.Hosting;
 
 /// <summary>The device link's state and a line describing it.</summary>
 /// <param name="State">Where the link stands.</param>

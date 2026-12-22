@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Devices;
-using GeneralPlus.Mobile.Emulation;
 
-namespace GeneralPlus.Mobile;
+namespace GeneralPlus.Hosting;
 
 // Saves taken while the game runs, encoded a slice per frame so that they do
 // not hold up a frame. Everything here runs on the emulation thread.
-internal sealed partial class AndroidEmulatorHost
+public abstract partial class LocalEmulatorHost
 {
     private PendingSave? _autosave;
 
@@ -18,7 +17,7 @@ internal sealed partial class AndroidEmulatorHost
     }
 
     /// <summary>After each frame: take an automatic save when one is due, or continue with the one under way.</summary>
-    private void RunAutosave(AndroidSession session)
+    private void RunAutosave(LocalSession session)
     {
         _framesSinceSave++;
         try
@@ -50,7 +49,7 @@ internal sealed partial class AndroidEmulatorHost
         }
     }
 
-    private void ReportSaved(AndroidSession session)
+    private void ReportSaved(LocalSession session)
     {
         _events?.OnStatus($"Saved at {DateTime.Now:T} ({session.LastSaveMilliseconds:F0} ms).");
     }

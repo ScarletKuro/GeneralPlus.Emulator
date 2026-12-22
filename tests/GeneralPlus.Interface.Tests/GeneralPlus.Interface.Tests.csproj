@@ -23,8 +23,4 @@
     <Content Include="../../profiles/*/*.json" Link="profiles/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <ItemGroup Label="Linked source files">
-    <Compile Include="../../src/GeneralPlus.Mobile/Emulation/AndroidSession.cs" Link="AndroidSession.cs" />
-  </ItemGroup>
-
 </Project>

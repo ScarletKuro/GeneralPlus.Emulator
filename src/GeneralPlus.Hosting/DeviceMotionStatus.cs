@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Interface;
+namespace GeneralPlus.Hosting;
 
 /// <summary>Availability of the host's physical movement sensors.</summary>
 public enum DeviceMotionStatus

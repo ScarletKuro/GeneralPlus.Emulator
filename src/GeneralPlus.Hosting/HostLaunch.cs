@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Interface;
+namespace GeneralPlus.Hosting;
 
 /// <summary>
 /// A game the host asks the interface to open as soon as it starts, as an automated

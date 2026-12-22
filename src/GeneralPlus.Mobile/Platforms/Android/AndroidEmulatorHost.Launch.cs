@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using Android.Content;
-using GeneralPlus.Interface;
+using GeneralPlus.Hosting;
 
 namespace GeneralPlus.Mobile;
 
@@ -39,7 +39,7 @@ internal sealed partial class AndroidEmulatorHost
     }
 
     // The launch is acted on once, by the first interface that starts.
-    private HostLaunch? TakeLaunch()
+    protected override HostLaunch? TakeLaunch()
     {
         HostLaunch? launch = _launch;
         _launch = null;

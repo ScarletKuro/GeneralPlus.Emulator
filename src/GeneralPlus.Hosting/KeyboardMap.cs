@@ -1,18 +1,22 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Devices;
 
-namespace GeneralPlus.Interface;
+namespace GeneralPlus.Hosting;
 
 /// <summary>
 /// Default keys by <c>KeyboardEvent.code</c>, matching the desktop's
 /// bindings.json: Z, X, C and V for buttons A to D (V is the finger contact
 /// on boards with one), arrows for directions and B for the microphone.
 /// </summary>
-internal static class KeyboardMap
+public static class KeyboardMap
 {
+    /// <summary>Input index of the finger contact.</summary>
     public const int FingerContact = 3;
+    /// <summary>Input index of the first direction; left, right, up and down follow each other.</summary>
     public const int FirstDirection = 4;
+    /// <summary>Input index of the microphone.</summary>
     public const int Microphone = 8;
+    /// <summary>Input index of the motion contact.</summary>
     public const int MotionHold = 9;
 
     private static readonly Dictionary<string, string> Buttons = new(StringComparer.Ordinal)

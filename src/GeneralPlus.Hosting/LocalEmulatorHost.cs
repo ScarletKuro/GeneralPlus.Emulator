@@ -1,0 +1,382 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics.CodeAnalysis;
+using GeneralPlus.Core.Cpu.Compilation;
+using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
+
+namespace GeneralPlus.Hosting;
+
+/// <summary>
+/// A host running the machine on its own thread in the app's process. An app
+/// derives from it and supplies the picture, the sound, the device profiles
+/// and what else its platform has: export, sensors, a link.
+/// </summary>
+/// <remarks>
+/// Commands from the interface run on the emulation thread between frames,
+/// so only that thread touches the machine. Input is latched under a lock
+/// and applied at the start of each frame. Events are raised on the emulation
+/// thread and must not wait for the interface.
+/// </remarks>
+public abstract partial class LocalEmulatorHost : IEmulatorHost
+{
+    private const int FramesPerSecond = 30;
+    // As the browser host: every 30 emulated seconds.
+    private const int FramesPerSave = 900;
+    private readonly IVideoOutput _video;
+    private readonly string _saveDirectory;
+    private readonly string _cardDirectory;
+    private readonly Lock _gate = new();
+    private readonly Queue<Action> _commands = new();
+    private readonly AutoResetEvent _wake = new(false);
+    private volatile IEmulatorEvents? _events;
+    private DeviceProfileCatalog? _catalog;
+    private BlockCompiler? _compiler;
+    private int _inputs;
+
+    // Emulation thread only.
+    private LocalSession? _session;
+    private string _profile = "auto";
+    private bool _compiledCode;
+    private bool _paused;
+    private bool _muted;
+    private bool _stopped;
+    private bool _background;
+    private bool _closing;
+    private long _backgroundSince;
+    private double _awayRemainder;
+    private Thread? _thread;
+    private int _appliedInputs;
+    private int _framesSinceSave;
+
+    /// <summary>A host keeping saves and cards in folders under <paramref name="dataDirectory"/>.</summary>
+    protected LocalEmulatorHost(IVideoOutput video, string dataDirectory)
+    {
+        _video = video;
+        _saveDirectory = Path.Combine(dataDirectory, "saves");
+        _cardDirectory = Path.Combine(dataDirectory, "cards");
+    }
+
+    /// <inheritdoc/>
+    public virtual bool FillsScreen => false;
+
+    /// <inheritdoc/>
+    public virtual bool FiltersFilesByExtension => true;
+
+    /// <summary>The open game's session; emulation thread only.</summary>
+    protected LocalSession? Session => _session;
+
+    /// <summary>The interface to report to, once it has started.</summary>
+    protected IEmulatorEvents? Events => _events;
+
+    /// <summary>Load the device profiles the app ships.</summary>
+    protected abstract DeviceProfileCatalog LoadProfiles();
+
+    /// <summary>Open the sound device, on the emulation thread; null plays without sound.</summary>
+    protected abstract IAudioOutput? CreateAudio();
+
+    /// <summary>A compiler for game code, or null where it is interpreted.</summary>
+    protected virtual BlockCompiler? CreateCompiler() => null;
+
+    /// <summary>Hand an exported save to the player.</summary>
+    protected abstract Task ExportAsync(string fileName, byte[] container);
+
+    /// <summary>A game to open at startup; taken once, by the first interface that starts.</summary>
+    protected virtual HostLaunch? TakeLaunch() => null;
+
+    /// <summary>Milliseconds since some start, counting time the system slept.</summary>
+    protected virtual long ElapsedMilliseconds => Environment.TickCount64;
+
+    /// <inheritdoc/>
+    public Task<HostStart> StartAsync(IEmulatorEvents events, bool compiledCode)
+    {
+        _events = events;
+        if (_thread is not null)
+        {
+            // The interface was created again (Android recreates its activity): the
+            // emulation thread keeps running and reports to the new interface.
+            SetCompiledCode(compiledCode);
+            if (_screenSize is { } size)
+            {
+                events.OnScreenSize(size.Item1, size.Item2);
+            }
+            return Task.FromResult(new HostStart(Catalog(), _compiler is not null, TakeLaunch()));
+        }
+        try
+        {
+            Directory.CreateDirectory(_saveDirectory);
+            _catalog = LoadProfiles();
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException)
+        {
+            throw new EmulatorHostException($"Device profiles could not be loaded: {exception.Message}", exception);
+        }
+        _compiler = CreateCompiler();
+        _compiledCode = compiledCode;
+        _thread = new Thread(Run, 16 * 1024 * 1024)
+        {
+            IsBackground = true,
+            Name = "Emulation",
+            Priority = ThreadPriority.AboveNormal,
+        };
+        _thread.Start();
+        return Task.FromResult(new HostStart(_catalog, _compiler is not null, TakeLaunch()));
+    }
+
+    /// <inheritdoc/>
+    public Task<string> OpenGameAsync(byte[] rom, string profile)
+    {
+        return RunAsync(() =>
+        {
+            SaveSession();
+            Attach(OpenSession(rom, null, profile));
+            _profile = profile;
+            return WithCard(_session.StartStatus(), ReconnectCard());
+        });
+    }
+
+    /// <inheritdoc/>
+    public Task<string> ColdBootAsync()
+    {
+        return RunAsync(() =>
+        {
+            LocalSession session = _session ?? throw new EmulatorHostException("No game is open.");
+            session.Machine.Reset();
+            RestartLinkPort();
+            session.Controls.ConfigureHardware(session.Machine);
+            session.Inputs.ResetHostModels();
+            if (session.Controls.Selector is not null)
+            {
+                session.Inputs.SelectAccessory(0);
+            }
+            session.Inputs.Release();
+            lock (_gate)
+            {
+                _inputs = 0;
+            }
+            _appliedInputs = 0;
+            RestartAutosave();
+            _stopped = false;
+            DiscardAudio();
+            Present(session.Machine);
+            return "Device restarted (cold boot). Flash progress kept.";
+        });
+    }
+
+    /// <inheritdoc/>
+    public Task<string> SelectProfileAsync(string profile)
+    {
+        return RunAsync(() =>
+        {
+            LocalSession session = _session ?? throw new EmulatorHostException("No game is open.");
+            HandheldControls controls = Catalog().Resolve(session.Rom, profile);
+            bool restart = controls.Id != session.Controls.Id;
+            if (restart)
+            {
+                if (!SaveCard())
+                {
+                    throw new EmulatorHostException("The inserted card could not be saved, so the profile was not changed.");
+                }
+                session.SelectProfile(controls);
+                RestartLinkPort();
+                lock (_gate)
+                {
+                    _inputs = 0;
+                }
+                _appliedInputs = 0;
+                RestartAutosave();
+                _stopped = false;
+                DiscardAudio();
+                Present(session.Machine);
+            }
+            _profile = profile;
+            return restart ? $"Device restarted with {controls.Name}. Flash progress kept."
+                : $"Device profile: {(profile == "auto" ? "Automatic · " : "")}{controls.Name}.";
+        });
+    }
+
+    /// <inheritdoc/>
+    public void SetInput(int input, bool down)
+    {
+        if (input is < 0 or >= 32)
+        {
+            return;
+        }
+        lock (_gate)
+        {
+            _inputs = down ? _inputs | (1 << input) : _inputs & ~(1 << input);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SetTouchRegion(int region)
+    {
+        Post(() =>
+        {
+            if (_session?.Controls.TouchScreen is not null && region is >= 0 and <= 4)
+            {
+                _session.Inputs.SetTouchRegion(region);
+            }
+        });
+    }
+
+    /// <inheritdoc/>
+    public void SelectAccessory(int index)
+    {
+        Post(() =>
+        {
+            if (_session?.Controls.Selector is { } selector && index >= 0 && index < selector.Choices.Length)
+            {
+                _session.Inputs.SelectAccessory(index);
+            }
+        });
+    }
+
+    /// <inheritdoc/>
+    public void SwipeBarcode(int number)
+    {
+        Post(() =>
+        {
+            if (_session?.Controls.BarcodeReader is { } reader && number >= 1 && number <= reader.CardCount)
+            {
+                _session.Inputs.TrySwipeBarcode(number);
+            }
+        });
+    }
+
+    /// <inheritdoc/>
+    public void TurnRotary(int steps, int transitionsPerSecond)
+    {
+        Post(() =>
+        {
+            if (_session?.Controls.Rotary is not null)
+            {
+                _session.Inputs.SetRotarySpeed(transitionsPerSecond);
+                _session.Inputs.TurnRotary(steps);
+            }
+        });
+    }
+
+    /// <inheritdoc/>
+    public virtual void SetPaused(bool paused)
+    {
+        Post(() => _paused = paused);
+    }
+
+    /// <inheritdoc/>
+    public void SetMuted(bool muted)
+    {
+        Post(() => _muted = muted);
+    }
+
+    /// <inheritdoc/>
+    public void SetCompiledCode(bool enabled)
+    {
+        Post(() =>
+        {
+            _compiledCode = enabled;
+            if (_session is not null)
+            {
+                // Releases or starts compiling the running game's blocks.
+                _session.Session.SetCompiler(ActiveCompiler);
+            }
+        });
+    }
+
+    /// <inheritdoc/>
+    public virtual void SetScreenBounds(ScreenBounds bounds)
+    {
+    }
+
+    /// <inheritdoc/>
+    public virtual Task<DeviceMotionStatus> SetDeviceMotionEnabledAsync(bool enabled, bool requestPermission = false)
+    {
+        return Task.FromResult(DeviceMotionStatus.Unavailable);
+    }
+
+    /// <summary>Save the open game and end the emulation thread, before the app closes.</summary>
+    public void Shutdown()
+    {
+        if (_thread is not { } thread)
+        {
+            return;
+        }
+        Post(() =>
+        {
+            SaveSession();
+            _closing = true;
+        });
+        thread.Join();
+    }
+
+    /// <summary>The app left the screen: save, and stop until it returns.</summary>
+    public void EnterBackground()
+    {
+        Post(() =>
+        {
+            _background = true;
+            _backgroundSince = ElapsedMilliseconds;
+            SaveSession();
+        });
+    }
+
+    /// <summary>The app is on screen again.</summary>
+    public void LeaveBackground()
+    {
+        Post(() =>
+        {
+            if (!_background)
+            {
+                return;
+            }
+            _background = false;
+            // The device kept time while the app was away, as on reopening a save.
+            double away = (ElapsedMilliseconds - _backgroundSince) / 1000.0 + _awayRemainder;
+            ulong seconds = (ulong)away;
+            _awayRemainder = away - seconds;
+            if (_session is not null && seconds > 0)
+            {
+                _session.Session.AdvanceRtcSeconds(seconds);
+            }
+        });
+    }
+
+    private BlockCompiler? ActiveCompiler => _compiledCode ? _compiler : null;
+
+    /// <summary>Opens a game, reporting a file that is not one (or a save that does not fit) to the interface.</summary>
+    private LocalSession OpenSession(byte[] rom, byte[]? importedSave, string? profile = null)
+    {
+        try
+        {
+            return LocalSession.Open(_saveDirectory, rom, Catalog(), profile ?? _profile, importedSave);
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException
+            or UnauthorizedAccessException or NotSupportedException)
+        {
+            throw new EmulatorHostException(exception.Message, exception);
+        }
+    }
+
+    private DeviceProfileCatalog Catalog()
+    {
+        return _catalog ?? throw new EmulatorHostException("The emulator has not started.");
+    }
+
+    [MemberNotNull(nameof(_session))]
+    private void Attach(LocalSession session)
+    {
+        if (_session is not null)
+        {
+            _session.Session.SetCompiler(null);
+        }
+        session.Session.SetCompiler(ActiveCompiler);
+        _session = session;
+        _stopped = false;
+        _appliedInputs = 0;
+        RestartAutosave();
+        lock (_gate)
+        {
+            _inputs = 0;
+        }
+        Present(session.Machine);
+    }
+}

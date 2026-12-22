@@ -15,6 +15,7 @@ flowchart BT
     compilation["GeneralPlus.Compilation<br/>block translator"]
     wasm["GeneralPlus.Compilation.Wasm"]
     il["GeneralPlus.Compilation.IL"]
+    hosting["GeneralPlus.Hosting<br/>host contract, in-process host"]
     ui["GeneralPlus.Interface<br/>shared Razor interface"]
     web["GeneralPlus.Web<br/>browser host"]
     mobile["GeneralPlus.Mobile<br/>Android app"]
@@ -25,7 +26,8 @@ flowchart BT
     compilation --> core
     wasm --> compilation
     il --> compilation
-    ui --> devices
+    hosting --> devices
+    ui --> hosting
     web --> ui
     mobile --> ui
     mobile --> il
@@ -46,9 +48,10 @@ compilation checks use the backends directly (dashed).
 | `GeneralPlus.Devices` | Device profiles (`profiles/<chip family>/*.json`): display, flash, board straps, which GPIO pins, ADC channels and sensors buttons and controls drive. Turns logical inputs into hardware signals. Validates expansion-card images and manages their local library through host-provided storage. | How a host reads its keyboard or touch screen. |
 | `GeneralPlus.Diagnostics` | Read-only sessions for tools, per-second traces, input scenarios, the debugger and disassembler. | Any frontend. |
 | `GeneralPlus.Compilation`, `.Wasm`, `.IL` | Compiling hot guest code: one translator, two backends ([Recompiler](RECOMPILER.md)). | Core internals: they use the public contract only. |
-| `GeneralPlus.Interface` | The player-facing interface as a Razor class library: `EmulatorApp`, touch controls, options, styles and the page script for input (`interface.js`). It sends commands through `IEmulatorHost` and shows what `IEmulatorEvents` reports. | The machine and where it runs. |
+| `GeneralPlus.Hosting` | What every player-facing app shares without a UI framework: the host contract (`IEmulatorHost`, `IEmulatorEvents`), the interface's state (`EmulatorClient`) and default keys, and `LocalEmulatorHost`, which runs the machine on its own thread in the app's process with saves, cards and links. | Razor, platforms and code formats: an app supplies picture (`IVideoOutput`), sound (`IAudioOutput`), profiles, export and the compiler. |
+| `GeneralPlus.Interface` | The player-facing interface as a Razor class library: `EmulatorApp`, touch controls, options, styles and the page script for input (`interface.js`). It sends commands through `EmulatorClient` and shows the state it holds. | The machine and where it runs. |
 | `GeneralPlus.Web` | The browser host: the emulation worker and its audio, behind `IEmulatorHost` (`WebEmulatorHost`, `page.js`). | Interface layout; it uses the shared one. |
-| `GeneralPlus.Mobile` | The Android app (MAUI Blazor Hybrid on CoreCLR): the shared interface in a WebView over a native game surface, with `AndroidEmulatorHost` running the machine in-process. It needs MAUI's Android workload, so the solution lists it but solution builds (`verify.ps1`) skip it; build it in the IDE or directly. | Interface layout. |
+| `GeneralPlus.Mobile` | The Android app (MAUI Blazor Hybrid on CoreCLR): the shared interface in a WebView over a native game surface, with `AndroidEmulatorHost` (a `LocalEmulatorHost`) running the machine in-process. It needs MAUI's Android workload, so the solution lists it but solution builds (`verify.ps1`) skip it; build it in the IDE or directly. | Interface layout. |
 | `GeneralPlus.Desktop` | The Windows app (WinForms): window, input devices, audio output, recording. | Code generation; it interprets. |
 | `tool/*` | Command-line utilities for development: replays, debugging, benchmarks, compilation checks, save migration. | |
 | `tests/*`, `GeneralPlus.Benchmarks` | Core and Devices own their xUnit regression suites and optional ROM replays. Both link fixtures from `tests/Shared`. BenchmarkDotNet runs the micro-benchmarks. | |
@@ -187,7 +190,7 @@ changes the session. Exports, card changes and leaving the app encode at once.
   machine. Guest code is compiled to WebAssembly.
 - **Android** (`GeneralPlus.Mobile`): the shared interface runs in a
   transparent BlazorWebView over a native `SurfaceView`. `AndroidEmulatorHost`
-  runs the machine on its own thread with game code compiled to IL, draws
+  derives from `LocalEmulatorHost`, compiles game code to IL, draws
   frames on the surface where the interface's screen element is
   (`IEmulatorHost.SetScreenBounds`) and plays sound through `AudioTrack`, so
   video and audio never cross the WebView; only commands and input do. The

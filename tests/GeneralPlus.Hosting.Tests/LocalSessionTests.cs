@@ -3,12 +3,11 @@ using System.Buffers.Binary;
 using GeneralPlus.Core.External;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Devices.Profiles;
-using GeneralPlus.Mobile.Emulation;
 using Xunit;
 
-namespace GeneralPlus.Interface.Tests;
+namespace GeneralPlus.Hosting.Tests;
 
-public sealed class AndroidSessionProfileTests
+public sealed class LocalSessionTests
 {
     [Fact]
     public void ProfileChangesRestartHardwareKeepFlashAndSurviveSaveImportAndReopen()
@@ -32,7 +31,7 @@ public sealed class AndroidSessionProfileTests
                  "buttons":{"A":[{"port":"B","bit":1,"activeLow":true}]},
                  "display":{"width":160,"height":128,"externalLcd":true}}
                 """)]);
-            AndroidSession session = AndroidSession.Open(directory, rom, catalog, "auto");
+            LocalSession session = LocalSession.Open(directory, rom, catalog, "auto");
             var machine = Assert.IsType<Gpl951xx>(session.Machine);
             session.Machine.RunFrame();
             machine.Bus.Memory[0x50] = 0x1234;
@@ -56,12 +55,12 @@ public sealed class AndroidSessionProfileTests
             session.Machine.RunFrame();
             byte[] save = session.Save();
 
-            AndroidSession reopened = AndroidSession.Open(directory, rom, catalog, "wide");
+            LocalSession reopened = LocalSession.Open(directory, rom, catalog, "wide");
             Assert.Equal("wide", reopened.Controls.Id);
             Assert.True(reopened.Resumed);
             Assert.Equal(1ul, reopened.Machine.Frames);
             Assert.Equal(0x5a, Assert.IsType<Gpl951xx>(reopened.Machine).Bus.Flash.Data.Span[0x10000]);
-            AndroidSession imported = AndroidSession.Open(directory, rom, catalog, "wide", save);
+            LocalSession imported = LocalSession.Open(directory, rom, catalog, "wide", save);
             Assert.Equal("wide", imported.Controls.Id);
             Assert.True(imported.Resumed);
         }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Interface;
+namespace GeneralPlus.Hosting;
 
 /// <summary>A host could not do what the interface asked; the message is shown to the player.</summary>
 public sealed class EmulatorHostException : Exception

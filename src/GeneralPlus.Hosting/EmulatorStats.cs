@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Interface;
+namespace GeneralPlus.Hosting;
 
 /// <summary>One second of emulation, as the host measured it.</summary>
 /// <param name="FramesPerSecond">Emulated frames per second; the hardware runs 30.</param>

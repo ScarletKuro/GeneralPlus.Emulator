@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
-using GeneralPlus.Interface;
 
-namespace GeneralPlus.Mobile.Emulation;
+namespace GeneralPlus.Hosting;
 
 /// <summary>
 /// Frame times collected over each second of play, reported as the browser

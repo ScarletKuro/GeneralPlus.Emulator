@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Interface;
+namespace GeneralPlus.Hosting;
 
 /// <summary>Where the interface shows the game screen, in CSS pixels from the page's top left.</summary>
 /// <param name="X">Left edge.</param>

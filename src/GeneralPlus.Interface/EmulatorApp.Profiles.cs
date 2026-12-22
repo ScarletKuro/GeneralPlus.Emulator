@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Hosting;
 using System.Security.Cryptography;
 
 namespace GeneralPlus.Interface;

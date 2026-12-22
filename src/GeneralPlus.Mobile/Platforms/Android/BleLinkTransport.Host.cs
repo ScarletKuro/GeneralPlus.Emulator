@@ -2,7 +2,7 @@
 using Android.Bluetooth;
 using Android.Bluetooth.LE;
 using Android.OS;
-using GeneralPlus.Interface;
+using GeneralPlus.Hosting;
 
 namespace GeneralPlus.Mobile;
 
