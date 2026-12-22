@@ -35,6 +35,7 @@ internal sealed partial class MainWindow : Window
         _host = new PlayerHost(Screen, dataDirectory, openAudio) { Exporter = ExportAsync };
         Player = new PlayerViewModel(_host, _data);
         DataContext = Player;
+        Player.PropertyChanged += (_, _) => Buttons.Update(Player.Client);
         if (problem is not null)
         {
             Player.Report(problem);

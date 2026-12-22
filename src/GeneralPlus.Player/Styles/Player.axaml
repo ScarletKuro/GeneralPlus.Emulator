@@ -26,6 +26,10 @@
         <GradientStop Offset="0" Color="#253552" />
         <GradientStop Offset="1" Color="#192237" />
       </LinearGradientBrush>
+      <LinearGradientBrush x:Key="KeyBrush" StartPoint="0%,0%" EndPoint="40%,100%">
+        <GradientStop Offset="0" Color="#2C3648" />
+        <GradientStop Offset="1" Color="#1A2230" />
+      </LinearGradientBrush>
     </ResourceDictionary>
   </Styles.Resources>
 
@@ -186,6 +190,85 @@
     <Setter Property="IsVisible" Value="True" />
   </Style>
 
+  <!-- The device's buttons. -->
+  <Style Selector="local|GameButton">
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="#21FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource KeyBrush}" />
+    <Setter Property="BoxShadow" Value="0 3 0 0 #070B12" />
+    <Setter Property="TextElement.Foreground" Value="#E8EDF7" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="local|GameButton:pointerover">
+    <Setter Property="BorderBrush" Value="#59A7C3FF" />
+  </Style>
+  <Style Selector="local|GameButton.on">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Background" Value="#2D4063" />
+  </Style>
+  <Style Selector="local|GameButton.down">
+    <Setter Property="Background" Value="#416396" />
+    <Setter Property="BoxShadow" Value="inset 0 2 6 0 #40000000" />
+    <Setter Property="RenderTransform" Value="translateY(2px)" />
+  </Style>
+  <Style Selector="local|GameButton.direction">
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Margin" Value="2" />
+  </Style>
+  <Style Selector="local|GameButton.rocker">
+    <Setter Property="Width" Value="80" />
+    <Setter Property="Height" Value="64" />
+  </Style>
+  <Style Selector="local|GameButton.action">
+    <Setter Property="Width" Value="64" />
+    <Setter Property="Height" Value="64" />
+    <Setter Property="CornerRadius" Value="32" />
+  </Style>
+  <Style Selector="local|GameButton TextBlock.symbol, local|GameButton TextBlock.caption">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="TextAlignment" Value="Center" />
+  </Style>
+  <Style Selector="local|GameButton TextBlock.symbol">
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="#BAD1FF" />
+  </Style>
+  <Style Selector="local|GameButton TextBlock.caption">
+    <Setter Property="FontSize" Value="9.5" />
+    <Setter Property="LineHeight" Value="11" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Margin" Value="4,0" />
+    <Setter Property="Foreground" Value="#C9D4E7" />
+  </Style>
+  <Style Selector="local|GameButton StackPanel local|AppIcon">
+    <Setter Property="TextElement.Foreground" Value="#BAD1FF" />
+  </Style>
+  <Style Selector="TextBlock.key">
+    <Setter Property="FontSize" Value="9" />
+    <Setter Property="LineHeight" Value="12" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="#75839B" />
+  </Style>
+  <Style Selector="Border.pad-center">
+    <Setter Property="Margin" Value="5" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="#0AFFFFFF" />
+    <Setter Property="Background" Value="#1C2432" />
+  </Style>
+  <Style Selector="StackPanel.action-buttons">
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="local|DeviceControls.buttons-only StackPanel.action-buttons">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="local|DeviceControls">
+    <Setter Property="Grid.Row" Value="2" />
+    <Setter Property="MaxWidth" Value="640" />
+    <Setter Property="Margin" Value="0,14,0,0" />
+  </Style>
+
   <!-- The page, and how fullscreen rearranges it. -->
   <Style Selector="Border#Toolbar">
     <Setter Property="Grid.Row" Value="0" />
@@ -199,7 +282,7 @@
     <Setter Property="Margin" Value="24,20,24,14" />
   </Style>
   <Style Selector="Border#Status">
-    <Setter Property="Grid.Row" Value="2" />
+    <Setter Property="Grid.Row" Value="3" />
     <Setter Property="Margin" Value="4,14,4,0" />
   </Style>
   <Style Selector="Window.fullscreen Grid#Page">
@@ -226,5 +309,24 @@
     <Setter Property="Padding" Value="12" />
     <Setter Property="CornerRadius" Value="12" />
     <Setter Property="Background" Value="#F2461924" />
+  </Style>
+  <!-- Over the picture's lower corners, translucent until pressed. -->
+  <Style Selector="Window.fullscreen local|DeviceControls">
+    <Setter Property="Grid.Row" Value="1" />
+    <Setter Property="MaxWidth" Value="Infinity" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+    <Setter Property="Margin" Value="32,0,32,28" />
+  </Style>
+  <Style Selector="Window.fullscreen local|DeviceControls.buttons-only StackPanel.action-buttons">
+    <Setter Property="HorizontalAlignment" Value="Right" />
+  </Style>
+  <Style Selector="Window.fullscreen local|GameButton, Window.fullscreen Border.pad-center">
+    <Setter Property="Opacity" Value="0.7" />
+  </Style>
+  <Style Selector="Window.fullscreen local|GameButton.down, Window.fullscreen local|GameButton:pointerover">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="Window.fullscreen TextBlock.key">
+    <Setter Property="IsVisible" Value="False" />
   </Style>
 </Styles>

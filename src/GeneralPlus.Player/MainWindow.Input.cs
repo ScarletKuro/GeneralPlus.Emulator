@@ -43,6 +43,7 @@ internal sealed partial class MainWindow
         }
         // Even with a button focused, a game key plays the game; Enter presses the button.
         e.Handled = true;
+        Buttons.ShowKey(code, down: true);
         Player.Client.OnKey(code, down: true, repeat: !_heldKeys.Add(code));
     }
 
@@ -51,6 +52,7 @@ internal sealed partial class MainWindow
         if (GameKey(e.PhysicalKey) is { } code && _heldKeys.Remove(code))
         {
             e.Handled = true;
+            Buttons.ShowKey(code, down: false);
             Player.Client.OnKey(code, down: false, repeat: false);
         }
     }
@@ -60,6 +62,7 @@ internal sealed partial class MainWindow
     {
         foreach (string code in _heldKeys)
         {
+            Buttons.ShowKey(code, down: false);
             Player.Client.OnKey(code, down: false, repeat: false);
         }
         _heldKeys.Clear();

@@ -112,6 +112,16 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         set => Remember(_settings with { ShowPerformance = value });
     }
 
+    /// <summary>Whether the device's buttons are shown on screen.</summary>
+    public bool ShowControls
+    {
+        get => _settings.ShowControls;
+        set => Remember(_settings with { ShowControls = value });
+    }
+
+    /// <summary>Whether there are device buttons to show.</summary>
+    public bool ControlsVisible => ShowControls && Playing;
+
     /// <summary>Whether there are speed figures to show.</summary>
     public bool PerformanceVisible => ShowPerformance && Playing;
 

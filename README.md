@@ -32,7 +32,7 @@ dotnet run --project src/GeneralPlus.Desktop -c Release -- --rom "D:\Games\game.
 
 ### New desktop player
 
-`src/GeneralPlus.Player` is a new desktop app for Windows, Linux and macOS, with the browser version's design. It is still in development: it plays with the keyboard and saves automatically, but has no on-screen controls or accessories (cards, link, motion, dials and so on) yet. Only Windows has been tried.
+`src/GeneralPlus.Player` is a new desktop app for Windows, Linux and macOS, with the browser version's design. It is still in development: it plays with the keyboard or the device's buttons on screen and saves automatically, but does not have the accessories (cards, link, motion, touch screen, dials and so on) yet. Only Windows has been tried.
 
 ```powershell
 dotnet run --project src/GeneralPlus.Player -c Release -- "D:\Games\game.rom"

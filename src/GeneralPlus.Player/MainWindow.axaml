@@ -6,13 +6,13 @@
         x:ClassModifier="internal"
         x:DataType="local:PlayerViewModel"
         Title="GeneralPlus" Icon="/Assets/icon.png"
-        Width="960" Height="760" MinWidth="640" MinHeight="480"
+        Width="960" Height="820" MinWidth="640" MinHeight="560"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource PageBrush}" Foreground="{StaticResource TextBrush}"
         Classes.fullscreen="{Binding Fullscreen}"
         DragDrop.AllowDrop="True">
   <Panel>
-    <Grid Name="Page" RowDefinitions="Auto,*,Auto">
+    <Grid Name="Page" RowDefinitions="Auto,*,Auto,Auto">
 
       <Border Name="PlayArea" Grid.Row="1" ClipToBounds="True" Background="#0A0D12" BorderBrush="{StaticResource EdgeBrush}">
         <Panel>
@@ -63,6 +63,8 @@
           </Border>
         </Panel>
       </Border>
+
+      <local:DeviceControls x:Name="Buttons" IsVisible="{Binding ControlsVisible}" />
 
       <StackPanel Grid.Row="1" IsVisible="{Binding Fullscreen}" Orientation="Horizontal" Spacing="8" Margin="12"
                   HorizontalAlignment="Right" VerticalAlignment="Top">
@@ -127,6 +129,7 @@
                 <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="options">
                   <StackPanel>
                     <TextBlock Classes="heading" Text="DISPLAY" />
+                    <CheckBox Classes="toggle" Content="Show device buttons" IsChecked="{Binding ShowControls}" />
                     <CheckBox Classes="toggle" Content="Show performance" IsChecked="{Binding ShowPerformance}" />
                     <StackPanel IsVisible="{Binding CompiledCodeAvailable}">
                       <Border Classes="divider" />

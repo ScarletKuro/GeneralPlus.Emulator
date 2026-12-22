@@ -17,8 +17,8 @@ namespace GeneralPlus.Player.Tests;
 public sealed class WindowLayoutTests : WindowTest
 {
     [Theory]
-    [InlineData(960, 760)]
-    [InlineData(640, 480)]
+    [InlineData(960, 820)]
+    [InlineData(640, 560)]
     public Task ScreensFitTheWindow(int width, int height)
     {
         return OnInterfaceThread(async () =>
