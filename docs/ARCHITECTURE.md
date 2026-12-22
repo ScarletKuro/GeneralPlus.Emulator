@@ -33,6 +33,7 @@ flowchart BT
     mobile --> ui
     mobile --> il
     player --> hosting
+    player --> il
     web --> wasm
     web --> devices
     desktop --> diagnostics

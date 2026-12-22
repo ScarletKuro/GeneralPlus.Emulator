@@ -18,7 +18,9 @@ node --experimental-wasm-exnref main.mjs --game D:\Games\game.bin --save D:\Save
 ```
 
 For Native AOT, publish `tool/GeneralPlus.RuntimeBench` with `-r win-x64` (or the
-host's runtime identifier), then run the executable with the same options. Output:
+host's runtime identifier), then run the executable with the same options. For the
+JIT, build it with `-p:PublishAot=false`; there `--compiled` runs game code as
+generated IL, as the desktop and Android apps do. Output:
 
 ```text
 state=5f69f425e0a759b6/1323331594

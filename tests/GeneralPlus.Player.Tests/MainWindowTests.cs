@@ -17,6 +17,7 @@ public sealed class MainWindowTests : WindowTest
         {
             MainWindow window = await OpenWindowAsync();
             Assert.True(window.Player.Idle);
+            Assert.True(window.Player.CompiledCodeAvailable);
             await window.Player.OpenRomAsync("game.bin", Rom());
             Assert.Equal("Started.", window.Player.StatusText);
             Assert.True(window.Player.Playing);

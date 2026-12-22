@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using GeneralPlus.RuntimeBench;
 
 // Emulates a game for a fixed number of emulated seconds per run and prints
@@ -9,7 +10,8 @@ using GeneralPlus.RuntimeBench;
 // fresh machine. The
 // same program runs as a Native AOT console (GeneralPlus.RuntimeBench) and as
 // WebAssembly AOT under Node.js (GeneralPlus.RuntimeBench.Wasm), where
-// --compiled runs guest code as generated WebAssembly. Checking generated code
+// --compiled runs guest code as generated WebAssembly. Built with
+// -p:PublishAot=false it runs under the JIT, where --compiled generates IL. Checking generated code
 // against the interpreter is tool/GeneralPlus.CompilationCheck's job.
 var options = BenchmarkOptions.Parse(args);
 if (options is null)
@@ -44,6 +46,8 @@ if (options.Compiled)
 {
 #if RUNTIMEBENCH_BROWSER
     workload.BlockCompiler = GeneralPlus.Web.Compilation.BrowserBlockCompiler.Create();
+#else
+    workload.BlockCompiler = RuntimeFeature.IsDynamicCodeCompiled ? GeneralPlus.Compilation.IL.ILBlockCompiler.Create() : null;
 #endif
     if (workload.BlockCompiler is null)
     {

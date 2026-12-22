@@ -9,8 +9,9 @@ functions; two backends make them runnable:
   out where the browser cannot run generated code.
 - **IL** for the JIT, on the desktop and Android CoreCLR.
 
-Without a compiler, which is the default everywhere but the browser and always
-under Native AOT, the CPU interprets everything.
+The browser, the Android app and the desktop app (`GeneralPlus.Player`) use one.
+Without a compiler, as in the tools by default and always under Native AOT, the CPU
+interprets everything.
 
 ## Why
 
@@ -71,12 +72,14 @@ flowchart BT
     il["GeneralPlus.Compilation.IL<br/>ILCode, ILBlockCompiler"]
     web["GeneralPlus.Web<br/>BrowserBlockCompiler"]
     wasmChecks["CompilationCheck, RuntimeBench.Wasm"]
-    ilChecks["CompilationCheck.IL, Compilation.Tests"]
+    apps["GeneralPlus.Mobile, GeneralPlus.Player"]
+    ilChecks["CompilationCheck.IL, RuntimeBench,<br/>Compilation.Tests"]
     translator --> core
     wasm --> translator
     il --> translator
     web --> wasm
     wasmChecks --> wasm
+    apps --> il
     ilChecks --> il
 ```
 
@@ -228,6 +231,12 @@ Desktop JIT, 8 emulated seconds of each gameplay scenario from a fresh machine
 
 Games whose time goes to the CPU gain over 2x; the others are bound by the C#
 around blocks (entries, exits, events), as in WebAssembly.
+
+The desktop app is built both for the JIT, with this backend, and as Native AOT,
+which interprets. Over the 17 scenarios of `scenarios/benchmarks` (the last 8
+emulated seconds, code already warm, fastest of three runs) the JIT build is
+faster in every one: 1.1 to 2.7 times, 1.4 on average. The slowest scenario
+still takes Native AOT 4.9 s for 8 emulated seconds on a desktop processor.
 
 ## Verification
 
