@@ -130,17 +130,17 @@ public abstract partial class LocalEmulatorHost
 
     private void ApplyInputs(DeviceInputs deviceInputs)
     {
-        int inputs;
+        uint inputs;
         lock (_gate)
         {
-            inputs = _inputs;
+            inputs = _inputs.TakeFrameState();
         }
-        int changed = inputs ^ _appliedInputs;
+        uint changed = inputs ^ _appliedInputs;
         for (int input = 0; changed != 0; input++, changed >>= 1)
         {
             if ((changed & 1) != 0)
             {
-                deviceInputs.SetSlot(input, (inputs & (1 << input)) != 0);
+                deviceInputs.SetSlot(input, (inputs & (1u << input)) != 0);
             }
         }
         _appliedInputs = inputs;

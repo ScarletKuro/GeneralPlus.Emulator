@@ -9,6 +9,7 @@ using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Peripherals.Sound;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
+using GeneralPlus.Hosting;
 using GeneralPlus.Web.Interop;
 
 namespace GeneralPlus.Web.Emulation;
@@ -391,7 +392,6 @@ internal sealed partial class WorkerEmulator
             long started = Stopwatch.GetTimestamp();
             ApplyInputs(_session.Inputs);
             _session.Machine.RunFrame();
-            _inputs.FrameRan();
             QueueAudio(_session.Machine);
             Present(_session.Machine);
             RecordFrameTime(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
@@ -418,7 +418,7 @@ internal sealed partial class WorkerEmulator
     /// <summary>Set the buttons whose state changed since the last frame.</summary>
     private void ApplyInputs(DeviceInputs inputs)
     {
-        uint state = _inputs.FrameState;
+        uint state = _inputs.TakeFrameState();
         uint changed = state ^ _appliedInputs;
         for (int input = 0; changed != 0; input++, changed >>= 1)
         {

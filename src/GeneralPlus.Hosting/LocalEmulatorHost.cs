@@ -31,7 +31,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     private volatile IEmulatorEvents? _events;
     private DeviceProfileCatalog? _catalog;
     private BlockCompiler? _compiler;
-    private int _inputs;
+    private readonly InputLatch _inputs = new();
 
     // Emulation thread only.
     private LocalSession? _session;
@@ -45,7 +45,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     private long _backgroundSince;
     private double _awayRemainder;
     private Thread? _thread;
-    private int _appliedInputs;
+    private uint _appliedInputs;
     private int _framesSinceSave;
 
     /// <summary>A host keeping saves and cards in folders under <paramref name="dataDirectory"/>.</summary>
@@ -151,7 +151,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
             session.Inputs.Release();
             lock (_gate)
             {
-                _inputs = 0;
+                _inputs.Clear();
             }
             _appliedInputs = 0;
             RestartAutosave();
@@ -180,7 +180,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
                 RestartLinkPort();
                 lock (_gate)
                 {
-                    _inputs = 0;
+                    _inputs.Clear();
                 }
                 _appliedInputs = 0;
                 RestartAutosave();
@@ -203,7 +203,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
         }
         lock (_gate)
         {
-            _inputs = down ? _inputs | (1 << input) : _inputs & ~(1 << input);
+            _inputs.Set(input, down);
         }
     }
 
@@ -375,7 +375,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
         RestartAutosave();
         lock (_gate)
         {
-            _inputs = 0;
+            _inputs.Clear();
         }
         Present(session.Machine);
     }

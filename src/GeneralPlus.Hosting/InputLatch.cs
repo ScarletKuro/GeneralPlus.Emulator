@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Web.Emulation;
+namespace GeneralPlus.Hosting;
 
 /// <summary>
 /// Input state between emulated frames. A press counts for at least one
@@ -7,11 +7,10 @@ namespace GeneralPlus.Web.Emulation;
 /// reaches the game.
 /// </summary>
 /// <remarks>
-/// Key and button events arrive between frames, as messages; without the
-/// latch, a short tap whose press and release land in the same gap would set
-/// and clear the button before the game could read it.
+/// Without the latch, a short tap whose press and release land between two
+/// frames would set and clear the button before the game could read it.
 /// </remarks>
-internal sealed class InputLatch
+public sealed class InputLatch
 {
     private uint _held;
     private uint _pressedSinceFrame;
@@ -31,15 +30,15 @@ internal sealed class InputLatch
         }
     }
 
-    /// <summary>The inputs down for the next frame: held now, or pressed since the last frame.</summary>
-    public uint FrameState => _held | _pressedSinceFrame;
-
-    /// <summary>A frame ran with <see cref="FrameState"/>.</summary>
-    public void FrameRan()
+    /// <summary>The inputs down for the frame about to run: held now, or pressed since the last one was taken.</summary>
+    public uint TakeFrameState()
     {
+        uint state = _held | _pressedSinceFrame;
         _pressedSinceFrame = 0;
+        return state;
     }
 
+    /// <summary>Forget everything held or pressed.</summary>
     public void Clear()
     {
         _held = 0;
