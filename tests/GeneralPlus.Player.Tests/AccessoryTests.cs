@@ -82,6 +82,53 @@ public sealed class AccessoryTests : WindowTest
     }
 
     [Fact]
+    public Task ANarrowWindowGroupsTheCardAndLinkButtonsToKeepTheName()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            MainWindow window = await OpenWindowAsync();
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            await window.Player.Client.SelectProfileAsync("tamagotchi-smart");
+            await Task.Delay(50);
+            Assert.True(window.Accessories.IsVisible);
+            Assert.False(window.More.IsVisible);
+            Assert.True(window.OpenRomText.IsVisible);
+
+            window.Width = window.MinWidth;
+            await CaptureAsync(window, "narrow");
+            Assert.False(window.Accessories.IsVisible);
+            Assert.True(window.More.IsVisible);
+            Assert.All(window.Brand.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible),
+                text => Assert.All(text.TextLayout.TextLines, line => Assert.False(line.HasCollapsed)));
+
+            window.More.Flyout?.ShowAt(window.More);
+            await CaptureAsync(window, "group");
+            AccessoryMenu menu = window.GetVisualDescendants().OfType<AccessoryMenu>().Single();
+            menu.ChooseCard.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await CaptureAsync(window, "group-card");
+            Assert.False(menu.Choices.IsVisible);
+            menu.Back.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.True(menu.Choices.IsVisible);
+            menu.ChooseLink.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await CaptureAsync(window, "group-link");
+            window.More.Flyout?.Hide();
+            await Task.Delay(50);
+            Assert.True(menu.Choices.IsVisible);
+
+            // One button gains nothing from a group.
+            await window.Player.Client.SelectProfileAsync("design-palette");
+            await Task.Delay(50);
+            Assert.False(window.More.IsVisible);
+            window.Width = 960;
+            await window.Player.Client.SelectProfileAsync("tamagotchi-smart");
+            await Task.Delay(50);
+            Assert.True(window.Accessories.IsVisible);
+            Assert.True(window.OpenRomText.IsVisible);
+            window.Close();
+        });
+    }
+
+    [Fact]
     public Task AnAccessoryIsSetAndRemoved()
     {
         return OnInterfaceThread(async () =>

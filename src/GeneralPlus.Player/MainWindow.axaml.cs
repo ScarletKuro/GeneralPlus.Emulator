@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using GeneralPlus.Hosting;
 
 namespace GeneralPlus.Player;
@@ -36,6 +37,8 @@ internal sealed partial class MainWindow : Window
         Player = new PlayerViewModel(_host, _data);
         DataContext = Player;
         Player.PropertyChanged += (_, _) => ShowDevice();
+        ToolbarContent.SizeChanged += (_, _) => FitToolbar();
+        More.Flyout?.Closed += (_, _) => AccessoryMenu?.ShowChoices();
         Screen.Touched += Player.Client.SetTouchRegion;
         if (problem is not null)
         {
@@ -93,6 +96,8 @@ internal sealed partial class MainWindow : Window
     private void ShowDevice()
     {
         Buttons.Update(Player.Client, Player.Keys);
+        // After the bindings have taken the new name and buttons.
+        Dispatcher.UIThread.Post(FitToolbar);
         Screen.AcceptsTouch = Player.Client.Controls?.TouchScreen is not null;
     }
 

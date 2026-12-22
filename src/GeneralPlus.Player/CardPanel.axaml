@@ -1,0 +1,36 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:GeneralPlus.Player"
+             xmlns:devices="using:GeneralPlus.Devices"
+             x:Class="GeneralPlus.Player.CardPanel"
+             x:ClassModifier="internal"
+             x:DataType="local:PlayerViewModel">
+  <StackPanel Spacing="12" Margin="8,0">
+    <StackPanel Spacing="4">
+      <TextBlock Classes="panel-title" Text="{Binding CardSlotName}" />
+      <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource SoftTextBrush}" Text="{Binding InsertedCardName}" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding CardReady}">
+      <Button Classes="action" Click="OnInsert">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <local:AppIcon Lines="{StaticResource IconFolder}" />
+          <TextBlock Text="{Binding InsertCardText}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <Button Classes="action" Content="Eject" Command="{Binding EjectCardAsync}" IsVisible="{Binding CardInserted}" />
+    </StackPanel>
+    <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Choose a saved card…" AutomationProperties.Name="Saved cards"
+              ItemsSource="{Binding SavedCards}" SelectedItem="{Binding SelectedCard}"
+              IsVisible="{Binding HasSavedCards}" IsEnabled="{Binding CardReady}">
+      <ComboBox.ItemTemplate>
+        <DataTemplate x:DataType="devices:CardInfo">
+          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+    <TextBlock Classes="hint" Text="Use the game's card menu to download. Cards stay on this computer." />
+    <TextBlock Classes="hint" Foreground="{StaticResource ErrorBrush}" Text="{Binding CardError}"
+               IsVisible="{Binding CardError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+  </StackPanel>
+</UserControl>

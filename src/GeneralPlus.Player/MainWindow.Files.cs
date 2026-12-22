@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using GeneralPlus.Devices;
@@ -49,7 +50,8 @@ internal sealed partial class MainWindow
 
     private async void OnInsertCard(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        Card.Flyout?.Hide();
+        Button menu = More.IsVisible ? More : Card;
+        menu.Flyout?.Hide();
         if (await PickAsync("Insert card", CardFiles) is not { } file)
         {
             return;
@@ -60,7 +62,7 @@ internal sealed partial class MainWindow
             {
                 await Player.InsertCardAsync(file.Name, image);
                 // Shows the inserted card, or why it was refused.
-                Card.Flyout?.ShowAt(Card);
+                ShowCards();
             }
         }
     }

@@ -47,6 +47,7 @@ export function start(dotnet) {
     // toolbar wraps into another row or sits below the corner buttons.
     const toolbar = document.querySelector('.toolbar');
     const updateToolbarBottom = () => {
+        fitToolbar();
         toolbar.style.setProperty('--toolbar-bottom', `${toolbar.getBoundingClientRect().bottom}px`);
     };
     new ResizeObserver(updateToolbarBottom).observe(toolbar);
@@ -95,7 +96,22 @@ export function setGameKeys(codes) {
     releaseHeldInputs();
     gameKeys = new Set(codes);
     // A game opening shows its controls, which moves the screen.
-    requestAnimationFrame(() => reportScreen());
+    // Its name may need the room of the ROM button's label.
+    requestAnimationFrame(() => {
+        fitToolbar();
+        reportScreen();
+    });
+}
+
+// Shows the ROM button as an icon where that gives a cut-off device name more room.
+function fitToolbar() {
+    const toolbar = document.querySelector('.toolbar');
+    toolbar.classList.remove('compact');
+    const name = toolbar.querySelector('.profile-trigger > span');
+    if (!name || name.scrollWidth <= name.clientWidth) return;
+    const width = name.clientWidth;
+    toolbar.classList.add('compact');
+    if (name.clientWidth <= width) toolbar.classList.remove('compact');
 }
 
 export function setJoystickRepeat(enabled) {

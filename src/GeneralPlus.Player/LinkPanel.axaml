@@ -1,0 +1,22 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:GeneralPlus.Player"
+             x:Class="GeneralPlus.Player.LinkPanel"
+             x:ClassModifier="internal"
+             x:DataType="local:PlayerViewModel">
+  <StackPanel Spacing="12" Margin="8,0">
+    <StackPanel Spacing="4">
+      <TextBlock Classes="panel-title" Text="Link" />
+      <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource SoftTextBrush}" Text="{Binding LinkMessage}" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button Classes="action" Content="Host" Command="{Binding HostLinkAsync}" IsVisible="{Binding CanStartLink}" />
+      <Button Classes="action" Content="Join" Command="{Binding JoinLinkAsync}" IsVisible="{Binding CanStartLink}" />
+      <Button Classes="action" Content="Disconnect" Command="{Binding EndLinkAsync}" IsVisible="{Binding CanEndLink}" />
+    </StackPanel>
+    <TextBlock Classes="hint" Text="One player hosts and the other joins over the local network; then start the game's own link on both." />
+    <TextBlock Classes="hint" Foreground="{StaticResource ErrorBrush}" Text="{Binding LinkError}"
+               IsVisible="{Binding LinkError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+  </StackPanel>
+</UserControl>

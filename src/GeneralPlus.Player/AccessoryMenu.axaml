@@ -1,0 +1,48 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:GeneralPlus.Player"
+             x:Class="GeneralPlus.Player.AccessoryMenu"
+             x:ClassModifier="internal"
+             x:DataType="local:PlayerViewModel">
+  <Panel>
+    <StackPanel Name="Choices">
+      <Button Name="ChooseCard" Classes="line" Padding="8,8" Click="OnChooseCard">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+          <Panel>
+            <local:AppIcon Lines="{StaticResource IconSmartcard}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Ellipse Classes="badge" IsVisible="{Binding CardInserted}" />
+          </Panel>
+          <StackPanel Grid.Column="1" Spacing="3">
+            <TextBlock Text="{Binding CardSlotName}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding InsertedCardName}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+          </StackPanel>
+          <local:AppIcon Grid.Column="2" Classes="small" Lines="{StaticResource IconRight}" />
+        </Grid>
+      </Button>
+      <Button Name="ChooseLink" Classes="line" Padding="8,8" Click="OnChooseLink">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+          <Panel>
+            <local:AppIcon Lines="{StaticResource IconLink}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Ellipse Classes="badge" IsVisible="{Binding Linked}" />
+          </Panel>
+          <StackPanel Grid.Column="1" Spacing="3">
+            <TextBlock Text="Link" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding LinkMessage}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+          </StackPanel>
+          <local:AppIcon Grid.Column="2" Classes="small" Lines="{StaticResource IconRight}" />
+        </Grid>
+      </Button>
+    </StackPanel>
+    <StackPanel Name="Chosen" IsVisible="False" Spacing="8">
+      <Button Name="Back" Classes="line" Click="OnBack">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <local:AppIcon Lines="{StaticResource IconLeft}" />
+          <TextBlock Text="Back" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <local:CardPanel x:Name="Card" InsertRequested="OnInsert" />
+      <local:LinkPanel x:Name="Link" />
+    </StackPanel>
+  </Panel>
+</UserControl>
