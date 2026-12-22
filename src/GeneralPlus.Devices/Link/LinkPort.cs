@@ -68,6 +68,7 @@ public sealed class LinkPort : IDisposable
     // The peer's latest emulated time and when it arrived; written on any thread.
     private long _peerTime = -1;
     private long _peerSeen;
+    private bool _peerRestarted;
 
     private long _sentChanges;
     private long _receivedChanges;
@@ -125,6 +126,8 @@ public sealed class LinkPort : IDisposable
     {
         get
         {
+            // Before the time, which is written first: the time read is then the new one.
+            bool restarted = Interlocked.Exchange(ref _peerRestarted, false);
             long peer = Volatile.Read(ref _peerTime);
             if (peer < 0 || Stopwatch.GetElapsedTime(Volatile.Read(ref _peerSeen)) > PeerTimeout)
             {
@@ -133,8 +136,9 @@ public sealed class LinkPort : IDisposable
             }
             long now = (long)_machine.Cycles;
             // A new session, or a peer whose time jumped (reset or restored):
-            // its present plays one replay delay from now.
-            if (!_anchored || peer + _offset > now + (long)Horizon || peer + _offset + (long)Horizon < now)
+            // its present plays one replay delay from now. Even a small step back
+            // is a restart; waiting for the old time would hold both for good.
+            if (!_anchored || restarted || peer + _offset > now + (long)Horizon || peer + _offset + (long)Horizon < now)
             {
                 _offset = now + (long)Delay - peer;
                 _anchored = true;
@@ -260,7 +264,13 @@ public sealed class LinkPort : IDisposable
     {
         if (packet.Length == 9 && packet[0] == TimePacket)
         {
-            Volatile.Write(ref _peerTime, (long)Math.Min(BinaryPrimitives.ReadUInt64LittleEndian(packet.AsSpan(1)), long.MaxValue));
+            long peer = (long)Math.Min(BinaryPrimitives.ReadUInt64LittleEndian(packet.AsSpan(1)), long.MaxValue);
+            bool restarted = peer < Volatile.Read(ref _peerTime);
+            Volatile.Write(ref _peerTime, peer);
+            if (restarted)
+            {
+                Volatile.Write(ref _peerRestarted, true);
+            }
             Volatile.Write(ref _peerSeen, Stopwatch.GetTimestamp());
             return;
         }

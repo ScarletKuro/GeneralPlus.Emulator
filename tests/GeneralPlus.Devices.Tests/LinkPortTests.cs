@@ -205,6 +205,49 @@ public sealed class LinkPortTests
         Assert.InRange(held, 100, 140);
     }
 
+    // A device restarted soon after its boot goes back by less than the other notices
+    // as a jump; waiting for its old time would hold both for good.
+    [Theory]
+    [InlineData(20)]
+    [InlineData(50)]
+    [InlineData(200)]
+    public void ARestartedDeviceDoesNotHoldBothForGood(int framesBefore)
+    {
+        var (sending, receiving) = LoopbackLinkTransport.CreatePair();
+        Gpl951xx kept = TestMachine.Create("tamagotchi-smart");
+        using var keptPort = new LinkPort(kept, Profile, sending);
+        Gpl951xx first = TestMachine.Create("tamagotchi-smart");
+        using (var firstPort = new LinkPort(first, Profile, receiving))
+        {
+            Run(framesBefore, kept, keptPort, first, firstPort);
+        }
+
+        Gpl951xx restarted = TestMachine.Create("tamagotchi-smart");
+        using var restartedPort = new LinkPort(restarted, Profile, receiving);
+        ulong before = kept.Cycles;
+        Run(60, kept, keptPort, restarted, restartedPort);
+
+        Assert.True(kept.Cycles - before >= 50 * Gpl951xx.FrameCycles);
+        Assert.True(restarted.Cycles >= 50 * Gpl951xx.FrameCycles);
+
+        static void Run(int ticks, Gpl951xx one, LinkPort onePort, Gpl951xx other, LinkPort otherPort)
+        {
+            for (int tick = 0; tick < ticks; tick++)
+            {
+                if (!onePort.AheadOfPeer)
+                {
+                    one.RunFrame();
+                }
+                if (!otherPort.AheadOfPeer)
+                {
+                    other.RunFrame();
+                }
+                onePort.Poll();
+                otherPort.Poll();
+            }
+        }
+    }
+
     [Fact]
     public void StatisticsCountChangesAndTheLatestLateArrival()
     {
