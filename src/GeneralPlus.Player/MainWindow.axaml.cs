@@ -35,7 +35,8 @@ internal sealed partial class MainWindow : Window
         _host = new PlayerHost(Screen, dataDirectory, openAudio) { Exporter = ExportAsync };
         Player = new PlayerViewModel(_host, _data);
         DataContext = Player;
-        Player.PropertyChanged += (_, _) => Buttons.Update(Player.Client);
+        Player.PropertyChanged += (_, _) => ShowDevice();
+        Screen.Touched += Player.Client.SetTouchRegion;
         if (problem is not null)
         {
             Player.Report(problem);
@@ -68,6 +69,7 @@ internal sealed partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         // Saves the game and waits for it: the process may end right after.
+        _host?.CloseLink();
         _host?.Shutdown();
         _data?.Dispose();
         base.OnClosed(e);
@@ -86,6 +88,12 @@ internal sealed partial class MainWindow : Window
                 player.OnFullscreenChanged(fullscreen);
             }
         }
+    }
+
+    private void ShowDevice()
+    {
+        Buttons.Update(Player.Client);
+        Screen.AcceptsTouch = Player.Client.Controls?.TouchScreen is not null;
     }
 
     private void OnToggleFullscreen(object? sender, RoutedEventArgs e) => ToggleFullscreen();

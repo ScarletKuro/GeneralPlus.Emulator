@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Hosting;
 
 namespace GeneralPlus.Player;
@@ -15,10 +16,11 @@ namespace GeneralPlus.Player;
 /// </summary>
 internal sealed class DeviceControls : Panel
 {
-    private readonly Dictionary<string, GameButton> _keys = [];
+    private readonly Dictionary<string, Action<bool>> _keys = [];
     private EmulatorClient? _client;
     private HandheldControls? _shown;
     private GameButton? _toggle;
+    private AccessorySlot? _slot;
 
     /// <summary>Show the controls of the device <paramref name="client"/> has open.</summary>
     public void Update(EmulatorClient client)
@@ -30,14 +32,15 @@ internal sealed class DeviceControls : Panel
             Build();
         }
         _toggle?.Classes.Set("on", client.SelectedAccessory == 1);
+        _slot?.Show(client.SelectedAccessory);
     }
 
     /// <summary>Show a key's button up or down.</summary>
     public void ShowKey(string code, bool down)
     {
-        if (_keys.TryGetValue(code, out GameButton? button))
+        if (_keys.TryGetValue(code, out Action<bool>? show))
         {
-            button.ShowKey(down);
+            show(down);
         }
     }
 
@@ -46,20 +49,92 @@ internal sealed class DeviceControls : Panel
         Children.Clear();
         _keys.Clear();
         _toggle = null;
+        _slot = null;
         if (_shown is not { } controls)
         {
             return;
         }
         Control actions = ActionButtons(controls);
-        Classes.Set("buttons-only", !controls.HasDirections);
+        var beside = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 16,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        if (HasSlot(controls) && controls.Selector is { } selector)
+        {
+            _slot = new AccessorySlot(selector, index => _client?.SelectAccessory(index));
+            beside.Children.Add(_slot);
+        }
         if (controls.HasDirections)
         {
-            Control directions = controls.HorizontalOnly || controls.VerticalOnly ? Rocker(controls) : DirectionPad(controls);
-            directions.HorizontalAlignment = HorizontalAlignment.Left;
-            directions.VerticalAlignment = VerticalAlignment.Center;
-            Children.Add(directions);
+            beside.Children.Add(Directions(controls));
         }
+        Classes.Set("buttons-only", beside.Children.Count == 0);
+        Children.Add(beside);
         Children.Add(actions);
+    }
+
+    // An accessory with two positions is a button among the others instead.
+    private static bool HasSlot(HandheldControls controls)
+    {
+        return controls.Selector is { Encoder: null } selector && selector.Choices.Length != 2;
+    }
+
+    private Control Directions(HandheldControls controls)
+    {
+        if (controls.Lever is { } lever)
+        {
+            return Lever(lever);
+        }
+        if (controls.Rotary is { } rotary)
+        {
+            return Wheel(controls, rotary);
+        }
+        return controls.VerticalOnly || controls.HorizontalOnly ? Rocker(controls) : DirectionPad(controls);
+    }
+
+    private StackPanel Lever(LeverProfile profile)
+    {
+        var lever = new SpringLever(profile.TravelDegrees, (side, down) => _client?.SetInput(KeyboardMap.FirstDirection + side, down))
+        {
+            HorizontalAlignment = HorizontalAlignment.Center
+        };
+        AutomationProperties.SetName(lever, "Lever");
+        ToolTip.SetTip(lever, "Drag left or right and hold (← →)");
+        _keys["ArrowLeft"] = down => lever.ShowKey(0, down);
+        _keys["ArrowRight"] = down => lever.ShowKey(1, down);
+        var labels = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("*,*"),
+            ColumnSpacing = 4,
+            Children = { SideLabel(profile.LeftLabel, 0), SideLabel(profile.RightLabel, 1) }
+        };
+        return new StackPanel { Width = 140, Children = { lever, labels } };
+    }
+
+    private static TextBlock SideLabel(string text, int column)
+    {
+        var label = new TextBlock { Classes = { "slot-detail" }, Text = text, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
+        Grid.SetColumn(label, column);
+        return label;
+    }
+
+    // A wheel to drag, and buttons that turn it at the device's own pace.
+    private StackPanel Wheel(HandheldControls controls, RotaryProfile rotary)
+    {
+        var wheel = new RotaryWheel(rotary.TransitionsPerRevolution, (steps, speed) => _client?.TurnRotary(steps, speed));
+        AutomationProperties.SetName(wheel, "Rotating handle");
+        ToolTip.SetTip(wheel, "Drag in a circle to turn the handle");
+        var buttons = new StackPanel { Spacing = 12, VerticalAlignment = VerticalAlignment.Center };
+        for (int direction = 0; direction < 2; direction++)
+        {
+            GameButton button = Direction(controls, direction, "turn");
+            button.Child = Icon(direction == 0 ? "IconRotateLeft" : "IconRotateRight", 20);
+            buttons.Children.Add(button);
+        }
+        return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, Children = { wheel, buttons } };
     }
 
     private Grid DirectionPad(HandheldControls controls)
@@ -106,10 +181,7 @@ internal sealed class DeviceControls : Panel
                 (false, 0) => new CornerRadius(32, 8, 8, 32),
                 _ => new CornerRadius(8, 32, 32, 8)
             };
-            string icon = controls.Kind == ControlKind.Rotary
-                ? end == 0 ? "IconRotateLeft" : "IconRotateRight"
-                : ArrowIcon(first + end);
-            button.Child = Face(Icon(icon, 18), controls.DirectionLabel(first + end));
+            button.Child = Face(Icon(ArrowIcon(first + end), 18), controls.DirectionLabel(first + end));
             rocker.Children.Add(button);
         }
         return rocker;
@@ -158,7 +230,31 @@ internal sealed class DeviceControls : Panel
             _toggle.Classes.Add("action");
             buttons.Add(WithKey(_toggle, null));
         }
-        return Rows(buttons, controls.HasDirections ? Math.Max(2, (buttons.Count + 1) / 2) : buttons.Count);
+        if (controls.BarcodeReader is { } reader)
+        {
+            buttons.Add(BarcodeButton(reader));
+        }
+        return Rows(buttons, controls.HasDirections || HasSlot(controls) ? Math.Max(2, (buttons.Count + 1) / 2) : buttons.Count);
+    }
+
+    private StackPanel BarcodeButton(BarcodeReaderProfile reader)
+    {
+        var cards = new BarcodeCards(reader, number => _client?.SwipeBarcode(number));
+        GameButton? button = null;
+        // Opens on release, and only when let go on the button itself.
+        button = new GameButton(down =>
+        {
+            if (!down && button is { IsPointerOver: true } anchor)
+            {
+                cards.Open(anchor);
+            }
+        })
+        {
+            Child = Face(Icon("IconCard", 18), reader.Name)
+        };
+        button.Classes.Add("action");
+        Describe(button, $"Choose and swipe a {reader.Name.ToLowerInvariant()}", null);
+        return WithKey(button, null);
     }
 
     // Rows of equal length, with a shorter last one centred under them.
@@ -201,7 +297,7 @@ internal sealed class DeviceControls : Panel
         Describe(button, name, key);
         if (code is not null)
         {
-            _keys[code] = button;
+            _keys[code] = button.ShowKey;
         }
         return button;
     }

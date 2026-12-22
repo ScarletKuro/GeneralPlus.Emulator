@@ -1,0 +1,226 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
+using Avalonia.VisualTree;
+using GeneralPlus.Devices.Profiles;
+using Xunit;
+
+namespace GeneralPlus.Player.Tests;
+
+/// <summary>The accessories: touch screen, card slot, jewel slot, barcode cards, lever and wheel.</summary>
+public sealed class AccessoryTests : WindowTest
+{
+    [Fact]
+    public Task TheTouchScreenTellsQuadrantsApart()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            MainWindow window = await OpenWindowAsync();
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            await window.Player.Client.SelectProfileAsync("tamagotchi-smart");
+            await Task.Delay(100);
+            Assert.True(window.Screen.AcceptsTouch);
+            var regions = new List<int>();
+            window.Screen.Touched += regions.Add;
+            Point center = Center(window.Screen, window);
+
+            window.MouseDown(center + new Point(-40, -40), MouseButton.Left);
+            window.MouseMove(center + new Point(40, -40));
+            window.MouseMove(center + new Point(-40, 40));
+            window.MouseMove(center + new Point(40, 40));
+            window.MouseMove(new Point(1, 1));
+            window.MouseMove(center + new Point(40, 40));
+            window.MouseUp(center + new Point(40, 40), MouseButton.Left);
+
+            Assert.Equal([1, 2, 3, 4, 0, 4, 0], regions);
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public Task ACardIsInsertedChosenAgainAndEjected()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            MainWindow window = await OpenWindowAsync();
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            Assert.False(window.Card.IsVisible);
+            await window.Player.Client.SelectProfileAsync("tamagotchi-smart");
+            Assert.True(window.Card.IsVisible);
+
+            await window.Player.InsertCardAsync("broken.bin", new byte[100]);
+            Assert.NotNull(window.Player.CardError);
+            Assert.False(window.Player.CardInserted);
+
+            await window.Player.InsertCardAsync("first.bin", Card());
+            Assert.Null(window.Player.CardError);
+            Assert.True(window.Player.CardInserted);
+            window.Card.Flyout?.ShowAt(window.Card);
+            await CaptureAsync(window, "card");
+            window.Card.Flyout?.Hide();
+            window.Link.Flyout?.ShowAt(window.Link);
+            await CaptureAsync(window, "link");
+            window.Link.Flyout?.Hide();
+            window.WindowState = WindowState.FullScreen;
+            window.Player.ToggleToolbar();
+            await CaptureAsync(window, "fullscreen");
+            window.WindowState = WindowState.Normal;
+            await window.Player.EjectCardAsync();
+            Assert.False(window.Player.CardInserted);
+
+            window.Player.SelectedCard = Assert.Single(window.Player.SavedCards);
+            await Until(() => window.Player.CardInserted);
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public Task AnAccessoryIsSetAndRemoved()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            MainWindow window = await OpenWindowAsync();
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            await window.Player.Client.SelectProfileAsync("design-palette");
+            await Task.Delay(50);
+            AccessorySlot slot = window.Buttons.GetVisualDescendants().OfType<AccessorySlot>().Single();
+            slot.Flyout?.ShowAt(slot);
+            await CaptureAsync(window, "slot");
+            ListBox tiles = window.GetVisualDescendants().OfType<ListBox>().Single(list => list.Classes.Contains("tiles"));
+
+            tiles.SelectedIndex = 1;
+            Assert.Equal(2, window.Player.Client.SelectedAccessory);
+            await CaptureAsync(window, "slot-set");
+            Button remove = window.GetVisualDescendants().OfType<Button>().Single(button => button.Content is string text && text.StartsWith("Remove"));
+            remove.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(0, window.Player.Client.SelectedAccessory);
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public Task ABarcodeCardIsChosenByItsProperties()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            var reader = new BarcodeReaderProfile
+            {
+                Name = "Battle card",
+                Fields =
+                [
+                    new BarcodeField { Name = "Side", Options = ["Hero", "Rival"], Step = 1 },
+                    new BarcodeField { Name = "Edge", Options = ["Upper", "Lower"], Step = 2 },
+                    new BarcodeField { Name = "Number", Options = ["1", "2", "3", "4", "5"], Step = 4 },
+                ]
+            };
+            var swiped = new List<int>();
+            var cards = new BarcodeCards(reader, swiped.Add);
+            var anchor = new Button { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Bottom, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center };
+            var window = new Window { Width = 640, Height = 560, Content = anchor };
+            window.Show();
+            cards.Open(anchor);
+            await Task.Delay(50);
+            ListBox[] fields = [.. window.GetVisualDescendants().OfType<ListBox>()];
+            Assert.Equal(3, fields.Length);
+            fields[1].SelectedIndex = 1;
+            fields[2].SelectedIndex = 3;
+            await CaptureAsync(window, "barcode");
+            Button swipe = window.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("primary"));
+            swipe.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal([15], swiped);
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public Task TheLeverHoldsASideAndSpringsBack()
+    {
+        return OnInterfaceThread(() =>
+        {
+            var sides = new List<(int Side, bool Down)>();
+            var lever = new SpringLever(35, (side, down) => sides.Add((side, down)));
+            var window = new Window { Width = 300, Height = 300, Content = lever };
+            window.Show();
+            Point pivot = Place(lever, window).TopLeft + new Point(60, 18);
+            window.MouseDown(pivot + new Point(0, 50), MouseButton.Left);
+            window.MouseMove(pivot + new Point(-40, 40));
+            window.MouseMove(pivot + new Point(40, 40));
+            window.MouseUp(pivot + new Point(40, 40), MouseButton.Left);
+            Assert.Equal([(0, true), (0, false), (1, true), (1, false)], sides);
+            window.Close();
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public Task ATurnOfTheWheelIsATurnOfTheEncoder()
+    {
+        return OnInterfaceThread(() =>
+        {
+            int turned = 0;
+            var wheel = new RotaryWheel(48, (steps, speed) =>
+            {
+                Assert.InRange(speed, 1, 48000);
+                turned += steps;
+            });
+            var window = new Window { Width = 300, Height = 300, Content = wheel };
+            window.Show();
+            Point center = Center(wheel, window);
+            window.MouseDown(center + new Point(50, 0), MouseButton.Left);
+            for (int step = 1; step <= 36; step++)
+            {
+                window.MouseMove(center + At(step * 10));
+            }
+            Assert.Equal(48, turned);
+            for (int step = 35; step >= 18; step--)
+            {
+                window.MouseMove(center + At(step * 10));
+            }
+            Assert.Equal(24, turned);
+            window.MouseUp(center + At(180), MouseButton.Left);
+            window.MouseMove(center + At(90));
+            Assert.Equal(24, turned);
+            window.Close();
+            return Task.CompletedTask;
+        });
+
+        static Point At(double degrees)
+        {
+            return new Point(50 * Math.Cos(degrees * Math.PI / 180), 50 * Math.Sin(degrees * Math.PI / 180));
+        }
+    }
+
+    private static byte[] Card()
+    {
+        var image = new byte[0x20000];
+        BinaryPrimitives.WriteUInt16LittleEndian(image, 31);
+        "BANDAINTPD_0_0_0"u8.CopyTo(image.AsSpan(16));
+        "TAMASUMA_TIM0000"u8.CopyTo(image.AsSpan(32));
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(4096), 0x3232);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(4098), 1);
+        // The data words so far are the whole checksum; the package itself is empty.
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(2), 0x3233);
+        MD5.HashData(image.AsSpan(0, 64)).CopyTo(image.AsSpan(64));
+        return image;
+    }
+
+    private static async Task CaptureAsync(Window window, string name)
+    {
+        await Task.Delay(300);
+        using WriteableBitmap? picture = window.CaptureRenderedFrame();
+        Assert.NotNull(picture);
+        if (Environment.GetEnvironmentVariable("GENERALPLUS_SCREENSHOTS") is { } directory)
+        {
+            Directory.CreateDirectory(Path.Combine(directory, "panels"));
+            picture.Save(Path.Combine(directory, "panels", name + ".png"), new PngBitmapEncoderOptions());
+        }
+    }
+}

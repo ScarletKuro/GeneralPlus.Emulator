@@ -11,7 +11,7 @@ using GeneralPlus.Hosting;
 namespace GeneralPlus.Player;
 
 /// <summary>The machine's picture, as large as fits with its shape kept and its pixels sharp.</summary>
-internal sealed class GameScreen : Control, IVideoOutput
+internal sealed partial class GameScreen : Control, IVideoOutput
 {
     private readonly Lock _gate = new();
     private uint[] _pixels = [];
@@ -48,6 +48,8 @@ internal sealed class GameScreen : Control, IVideoOutput
     /// <inheritdoc/>
     public override void Render(DrawingContext context)
     {
+        // The bars beside the picture take the pointer as well.
+        context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
         if (_picture is { } picture)
         {
             context.DrawImage(picture, new Rect(picture.Size), PictureBounds(picture.PixelSize));

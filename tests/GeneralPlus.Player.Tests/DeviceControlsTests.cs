@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
@@ -65,7 +66,8 @@ public sealed class DeviceControlsTests : WindowTest
             {
                 await window.Player.Client.SelectProfileAsync(id);
                 await Task.Delay(20);
-                GameButton[] buttons = [.. window.Buttons.GetVisualDescendants().OfType<GameButton>()];
+                Control[] buttons = [.. window.Buttons.GetVisualDescendants().OfType<Control>()
+                    .Where(control => control is GameButton or AccessorySlot or SpringLever or RotaryWheel)];
                 Assert.NotEmpty(buttons);
                 Rect[] places = [.. buttons.Select(button => Place(button, window))];
                 Rect screen = Place(window.Screen, window);
@@ -86,14 +88,5 @@ public sealed class DeviceControlsTests : WindowTest
             }
             window.Close();
         });
-    }
-
-    private static Point Center(Visual visual, MainWindow window) => Place(visual, window).Center;
-
-    private static Rect Place(Visual visual, MainWindow window)
-    {
-        Matrix? transform = visual.TransformToVisual(window);
-        Assert.NotNull(transform);
-        return new Rect(visual.Bounds.Size).TransformToAABB(transform.Value);
     }
 }

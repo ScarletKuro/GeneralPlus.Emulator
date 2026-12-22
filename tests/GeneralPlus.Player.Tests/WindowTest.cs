@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
+using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Threading;
 using Xunit;
@@ -50,6 +51,15 @@ public abstract class WindowTest : IDisposable
             Dispatcher.UIThread.RunJobs();
             return true;
         }, TestContext.Current.CancellationToken);
+    }
+
+    protected static Point Center(Visual visual, Visual window) => Place(visual, window).Center;
+
+    protected static Rect Place(Visual visual, Visual window)
+    {
+        Matrix? transform = visual.TransformToVisual(window);
+        Assert.NotNull(transform);
+        return new Rect(visual.Bounds.Size).TransformToAABB(transform.Value);
     }
 
     protected static byte[] Rom()

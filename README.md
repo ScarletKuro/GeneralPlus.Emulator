@@ -32,13 +32,15 @@ dotnet run --project src/GeneralPlus.Desktop -c Release -- --rom "D:\Games\game.
 
 ### New desktop player
 
-`src/GeneralPlus.Player` is a new desktop app for Windows, Linux and macOS, with the browser version's design. It is still in development: it plays with the keyboard or the device's buttons on screen and saves automatically, but does not have the accessories (cards, link, motion, touch screen, dials and so on) yet. Only Windows has been tried.
+`src/GeneralPlus.Player` is a new desktop app for Windows, Linux and macOS, with the browser version's design. It is still in development: it plays with the keyboard or the device's controls on screen (buttons, touch screen, cards, jewels, levers and handles) and saves automatically, but does not have the motion, sword and stick inputs yet. Only Windows has been tried.
 
 ```powershell
 dotnet run --project src/GeneralPlus.Player -c Release -- "D:\Games\game.rom"
 ```
 
 Settings and saves are in `%LOCALAPPDATA%\GeneralPlus` (`~/.local/share/GeneralPlus` on Linux, `~/Library/Application Support/GeneralPlus` on macOS); `--data DIRECTORY` chooses another folder. To continue a save from the app above, open the ROM and use **Options → Import save…**.
+
+Devices that can link do so over the local network: one player chooses **Link → Host** and the other **Link → Join**, then both start the game's own link. Two windows on one computer can link too, each with its own `--data` folder. The firewall must allow the hosting player's port 47951 (TCP and UDP). The Android app links over Bluetooth, so the two cannot link with each other.
 
 ## Browser
 

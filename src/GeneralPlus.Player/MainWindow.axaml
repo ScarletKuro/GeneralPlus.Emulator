@@ -2,6 +2,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:GeneralPlus.Player"
+        xmlns:devices="using:GeneralPlus.Devices"
         x:Class="GeneralPlus.Player.MainWindow"
         x:ClassModifier="internal"
         x:DataType="local:PlayerViewModel"
@@ -122,6 +123,69 @@
             <Button Classes="action icon" Click="OnToggleFullscreen" IsVisible="{Binding !Fullscreen}"
                     ToolTip.Tip="Fullscreen (F11)" AutomationProperties.Name="Fullscreen">
               <local:AppIcon Lines="{StaticResource IconExpand}" />
+            </Button>
+            <Button Name="Card" Classes="action icon" IsVisible="{Binding HasCardSlot}"
+                    ToolTip.Tip="{Binding CardSlotName}" AutomationProperties.Name="{Binding CardSlotName}">
+              <Panel>
+                <local:AppIcon Lines="{StaticResource IconSmartcard}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Ellipse Classes="badge" IsVisible="{Binding CardInserted}" />
+              </Panel>
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="options">
+                  <StackPanel Spacing="12" Margin="8,0">
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="panel-title" Text="{Binding CardSlotName}" />
+                      <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource SoftTextBrush}" Text="{Binding InsertedCardName}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding CardReady}">
+                      <Button Classes="action" Click="OnInsertCard">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <local:AppIcon Lines="{StaticResource IconFolder}" />
+                          <TextBlock Text="{Binding InsertCardText}" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                      <Button Classes="action" Content="Eject" Command="{Binding EjectCardAsync}" IsVisible="{Binding CardInserted}" />
+                    </StackPanel>
+                    <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Choose a saved card…" AutomationProperties.Name="Saved cards"
+                              ItemsSource="{Binding SavedCards}" SelectedItem="{Binding SelectedCard}"
+                              IsVisible="{Binding HasSavedCards}" IsEnabled="{Binding CardReady}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="devices:CardInfo">
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Classes="hint" Text="Use the game's card menu to download. Cards stay on this computer." />
+                    <TextBlock Classes="hint" Foreground="{StaticResource ErrorBrush}" Text="{Binding CardError}"
+                               IsVisible="{Binding CardError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  </StackPanel>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+            <Button Name="Link" Classes="action icon" IsVisible="{Binding HasLink}"
+                    ToolTip.Tip="{Binding LinkMessage}" AutomationProperties.Name="Link">
+              <Panel>
+                <local:AppIcon Lines="{StaticResource IconLink}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Ellipse Classes="badge" IsVisible="{Binding Linked}" />
+              </Panel>
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="options">
+                  <StackPanel Spacing="12" Margin="8,0">
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="panel-title" Text="Link" />
+                      <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource SoftTextBrush}" Text="{Binding LinkMessage}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Button Classes="action" Content="Host" Command="{Binding HostLinkAsync}" IsVisible="{Binding CanStartLink}" />
+                      <Button Classes="action" Content="Join" Command="{Binding JoinLinkAsync}" IsVisible="{Binding CanStartLink}" />
+                      <Button Classes="action" Content="Disconnect" Command="{Binding EndLinkAsync}" IsVisible="{Binding CanEndLink}" />
+                    </StackPanel>
+                    <TextBlock Classes="hint" Text="One player hosts and the other joins over the local network; then start the game's own link on both." />
+                    <TextBlock Classes="hint" Foreground="{StaticResource ErrorBrush}" Text="{Binding LinkError}"
+                               IsVisible="{Binding LinkError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  </StackPanel>
+                </Flyout>
+              </Button.Flyout>
             </Button>
             <Button Name="Options" Classes="action icon" ToolTip.Tip="Options" AutomationProperties.Name="Options">
               <local:AppIcon Lines="{StaticResource IconSettings}" Fill="{StaticResource IconSettingsKnobs}" />

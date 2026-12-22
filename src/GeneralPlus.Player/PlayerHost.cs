@@ -5,7 +5,7 @@ using GeneralPlus.Hosting;
 namespace GeneralPlus.Player;
 
 /// <summary>Runs the emulator for the desktop window.</summary>
-internal sealed class PlayerHost(IVideoOutput video, string dataDirectory, Func<IAudioOutput?> openAudio)
+internal sealed partial class PlayerHost(IVideoOutput video, string dataDirectory, Func<IAudioOutput?> openAudio)
     : LocalEmulatorHost(video, dataDirectory)
 {
     /// <summary>Asks where an exported save goes and writes it there; called on the interface thread.</summary>

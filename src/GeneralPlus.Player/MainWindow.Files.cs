@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
+using GeneralPlus.Devices;
 
 namespace GeneralPlus.Player;
 
@@ -9,6 +10,7 @@ internal sealed partial class MainWindow
 {
     private static readonly FilePickerFileType RomFiles = new("ROM images") { Patterns = ["*.bin", "*.rom"] };
     private static readonly FilePickerFileType SaveFiles = new("GeneralPlus saves") { Patterns = ["*.sav"] };
+    private static readonly FilePickerFileType CardFiles = new("Card images") { Patterns = ["*.bin"] };
 
     private async void OnOpenRom(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => await OpenRomAsync();
 
@@ -41,6 +43,24 @@ internal sealed partial class MainWindow
         if (await ReadAsync(file, PlayerViewModel.MaximumRomSize) is { } rom)
         {
             await Player.OpenRomAsync(file.Name, rom);
+        }
+    }
+
+    private async void OnInsertCard(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        Card.Flyout?.Hide();
+        if (await PickAsync("Insert card", CardFiles) is not { } file)
+        {
+            return;
+        }
+        using (file)
+        {
+            if (await ReadAsync(file, CardImage.MaximumSize) is { } image)
+            {
+                await Player.InsertCardAsync(file.Name, image);
+                // Shows the inserted card, or why it was refused.
+                Card.Flyout?.ShowAt(Card);
+            }
         }
     }
 
