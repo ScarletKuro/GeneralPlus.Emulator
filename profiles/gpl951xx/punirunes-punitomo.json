@@ -1,0 +1,39 @@
+{
+  "id": "punirunes-punitomo",
+  "name": "Punirunes Punitomo Tsuushin",
+  "romSha1": ["4206393A4458FFCDB63352E743481865532FE8B5"],
+  "buttons": {
+    "A": [{ "type": "gpio", "port": "F", "bit": 14, "activeLow": true }],
+    "B": [{ "type": "gpio", "port": "F", "bit": 15, "activeLow": true }],
+    "C": [{ "type": "gpio", "port": "F", "bit": 13, "activeLow": true }]
+  },
+  "labels": { "A": "Select", "B": "OK", "C": "Cancel" },
+  "help": {
+    "start": "Hold B / OK for about three seconds to switch the device on or wake it.",
+    "controls": {
+      "A": "Move to the next choice",
+      "B": "Confirm; hold to wake",
+      "C": "Go back",
+      "touch": "Your finger inside the device: tap to press, drag to rub. The key only rests it there.",
+      "directions": "On a keyboard, hold the touchpad key and press or rub with these",
+      "link": "Connects two devices so that their characters can visit each other"
+    },
+    "tips": [
+      "To pet, rub left and right or in circles until hearts appear.",
+      "At a door, hold the pad for a moment and let go to jump through it.",
+      "To visit a friend, link both devices and open the pink heart in the menu. One picks the green screen and waits; the other picks the red one.",
+      "Then rub the pad until the character flies off. If it does not arrive, go back and try again without a long pause.",
+      "Only grown-up characters can visit. Any character can wait for a visitor."
+    ]
+  },
+  "finger": {
+    "contact": [{ "type": "gpio", "port": "B", "bit": 5, "activeLow": false }],
+    "directions": {
+      "left": [{ "type": "gpio", "port": "C", "bit": 10, "activeLow": true }],
+      "right": [{ "type": "gpio", "port": "C", "bit": 9, "activeLow": true }],
+      "up": [{ "type": "gpio", "port": "C", "bit": 12, "activeLow": true }],
+      "down": [{ "type": "gpio", "port": "C", "bit": 11, "activeLow": true }]
+    }
+  },
+  "link": { "timer": "B" }
+}

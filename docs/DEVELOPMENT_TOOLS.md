@@ -377,6 +377,8 @@ host|join` it runs no game and sends numbered packets over the link instead.
   sent, received and lost, and the longest silence, for each `-Profiles` rate and size.
 - `scripts/test-android-link.ps1 -Rom ROM -Save SAVE` runs a whole exchange: the save
   must be on the talk/listen screen; screenshots and logs go to `artifacts/android-link`.
+  For games without that screen, add `-JoinSave`: the host's save must be about to send
+  and the joiner's waiting to receive, and the script touches nothing.
 
 Both take `-Devices` (host first) for phones. The app logs the link to logcat under
 `GeneralPlusLink`. A phone or emulator whose Bluetooth stack has got stuck connects but

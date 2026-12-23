@@ -12,10 +12,14 @@ collected; screenshots of both screens are saved every ten seconds.
 The save must leave the game on its talk/listen screen; the touches land on that
 screen's upper (talk) and lower (listen) buttons. The default points suit the
 gp-link-a and gp-link-b emulators (1080x2400), described in docs/DEVELOPMENT_TOOLS.md.
+
+With -JoinSave nothing is touched: the host opens Save, which must be about to send, and
+the joiner opens JoinSave, which must be waiting to receive.
 #>
 param(
     [Parameter(Mandatory)] [string] $Rom,
     [Parameter(Mandatory)] [string] $Save,
+    [string] $JoinSave,
     [string[]] $Devices = @('emulator-5554', 'emulator-5556'),
     [int] $Seconds = 60,
     [int[]] $TalkPoint = @(270, 940),
@@ -72,7 +76,8 @@ foreach ($device in $Devices) {
     $files = "/sdcard/Android/data/$package/files"
     Invoke-Adb $device shell mkdir -p $files
     Invoke-Adb $device push $Rom "$files/link.bin" | Out-Null
-    Invoke-Adb $device push $Save "$files/link.sav" | Out-Null
+    $deviceSave = $JoinSave -and $device -eq $joinDevice ? $JoinSave : $Save
+    Invoke-Adb $device push $deviceSave "$files/link.sav" | Out-Null
     Invoke-Adb $device shell am force-stop $package
     Invoke-Adb $device logcat -c
 }
@@ -130,8 +135,10 @@ function Press-Choice([string] $device, [int[]] $point) {
     Write-Warning "$device stayed on the talk/listen screen."
 }
 
-Press-Choice $joinDevice $ListenPoint
-Press-Choice $hostDevice $TalkPoint
+if (-not $JoinSave) {
+    Press-Choice $joinDevice $ListenPoint
+    Press-Choice $hostDevice $TalkPoint
+}
 
 $end = [DateTime]::Now.AddSeconds($Seconds)
 $shot = 0
@@ -147,7 +154,7 @@ while ([DateTime]::Now -lt $end) {
 foreach ($device in $Devices) {
     $log = Invoke-Adb $device logcat -d -s GeneralPlusLink:W
     $log | Set-Content (Join-Path $output "$device.log")
-    $role = $device -eq $hostDevice ? 'host, talks' : 'joiner, listens'
+    $role = $device -eq $hostDevice ? 'host, sends' : 'joiner, receives'
     Write-Host "== $device ($role)"
     $log | Where-Object { $_ -match 'tones:|lost:|failed|refused \(' } | ForEach-Object { Write-Host $_ }
 }

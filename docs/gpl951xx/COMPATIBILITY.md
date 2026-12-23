@@ -13,9 +13,10 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Chiikawa to Issho | `chiikawa` | ✅ | ✅ | ✅ |
 | Pixel Stars Dreamhouse | `pixel-stars-dreamhouse` | ✅ | ✅ | ✅ |
 | Kiratto Pri☆Chan Design Palette | `design-palette` | ✅ | ✅ | ✅ |
-| Punirunes | `punirunes` | ✅¹ | ✅¹ | ✅¹ |
-| Punirunes Sanrio Characters | `punirunes-sanrio` | ✅¹ | ✅¹ | ✅¹ |
-| Punirunes Punistarz | `punirunes-punistarz` | ✅¹ | ✅¹ | ✅¹ |
+| Punirunes | `punirunes` | ✅ | ✅ | ✅ |
+| Punirunes Sanrio Characters | `punirunes-sanrio` | ✅ | ✅ | ✅ |
+| Punirunes Punistarz | `punirunes-punistarz` | ✅ | ✅ | ✅ |
+| Punirunes Punitomo Tsuushin | `punirunes-punitomo` | ✅ | ⚠️ linking missing | ✅ |
 | Pokémon to Issho! Monster Ball | `monster-ball` | ✅ | ✅ | ✅ |
 | Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` | ✅ | ✅ | ✅ |
 | Kenshi no Michi | `kenshi-no-michi` | ✅ | ✅ | ✅ |
@@ -36,8 +37,6 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | 218-in-1 handheld (pink) | `multi-game-218` | ✅ | ✅ | ✅ |
 | Tamagotchi Smart (two Japanese dumps; English translation 1.4) | `tamagotchi-smart` | ✅ | ⚠️ linking missing | ✅ |
 | SCSA D-Ark | `scsa-d-ark` | ⚠️ card slash missing | ⚠️ card slash missing | ⚠️ card slash missing |
-
-¹ The finger sensor is a small **touchpad**; with a keyboard, hold **V** and use the arrows. The European and four Japanese versions of Punirunes are detected.
 
 ## Common controls
 
@@ -107,6 +106,15 @@ The controls are those of Punirunes. Hold **X** or the middle of the touchpad fo
 - The phone's own motion sensor is not used; the tilt bar and buttons take its place.
 
 [Official manual (PDF, Japanese)](https://www.takaratomy.co.jp/products/punirunes/lineup/pdf/punisutaru_manual.pdf). Checked by replay: switching on, date and time setup, bathing by rubbing, the bell and a visiting friend, the upside-down room, jumping, and sliding by tilt. The minigames were not all played.
+
+## Punirunes Punitomo Tsuushin
+
+- **Z:** Select. **X:** OK. **C:** Cancel. Hold **X** for about three seconds to switch it on or wake it.
+- The **touchpad** works as on Punirunes. At a door, hold it for a moment and let go to jump through.
+- **To visit a friend:** connect two devices with the Link button (Bluetooth on Android, the network on desktop), then open the pink heart in the menu on both. One picks the green screen (ぷにともをまつ) and waits. The other picks the red one (あそびにいく) and rubs the touchpad until the character flies off. Only a grown-up character can visit; any character can wait.
+- If the visitor does not arrive, go back and try again without pausing on the red-button screen. The firmware checks its clock with a counter that overflows about 16 seconds after that screen opens; launching after that can send the second half of the message at the wrong pitch.
+
+Checked by replay: setup, feeding, cleaning, bathing, growing from baby to adult, seven minigames opened, and a whole visit and return between two linked devices. The visit also works between two Android emulators over Bluetooth. The real device talks by sound; the emulator carries the same tones over its link, so it cannot reach a real device.
 
 ## Pokémon Monster Ball / Gachitto Get Monster Ball
 
