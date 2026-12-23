@@ -16,7 +16,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Punirunes | `punirunes` | ✅ | ✅ | ✅ |
 | Punirunes Sanrio Characters | `punirunes-sanrio` | ✅ | ✅ | ✅ |
 | Punirunes Punistarz | `punirunes-punistarz` | ✅ | ✅ | ✅ |
-| Punirunes Punitomo Tsuushin | `punirunes-punitomo` | ✅ | ⚠️ linking missing | ✅ |
+| Punirunes Punitomo Tsuushin | `punirunes-punitomo` | ⚠️ visitors from videos missing | ⚠️ linking and visitors from videos missing | ⚠️ visitors from videos missing |
 | Pokémon to Issho! Monster Ball | `monster-ball` | ✅ | ✅ | ✅ |
 | Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` | ✅ | ✅ | ✅ |
 | Kenshi no Michi | `kenshi-no-michi` | ✅ | ✅ | ✅ |
@@ -85,11 +85,15 @@ The firmware sampler at `0x02ec4e` reads C4–C8 into bits 0–4 of RAM `0x147b`
 - **Z:** Select. **X:** OK. **C:** Back.
 - **Hold OK (X) for 2–3 seconds to wake a black screen after standby.** The game sleeps when left idle.
 
+No official manual was found online.
+
 ## Punirunes
 
 - **Z:** Next. **X:** OK. **C:** Back. Hold **X** for a few seconds to wake it.
 - The **touchpad** is the soft button inside the finger hole. Tap it to press, or drag on it to rub. Pets like rubbing left and right or in circles; up and down only squeezes them. Hold one side and let go to make the pet jump that way.
 - On a keyboard, hold **V** to rest a finger inside and use the **arrow keys** to rub.
+
+[Official manual (Japanese)](https://www.takaratomy.co.jp/support/manual/other/2023021612947.html).
 
 ## Punirunes Sanrio Characters
 
@@ -114,7 +118,9 @@ The controls are those of Punirunes. Hold **X** or the middle of the touchpad fo
 - **To visit a friend:** connect two devices with the Link button (Bluetooth on Android, the network on desktop), then open the pink heart in the menu on both. One picks the green screen (ぷにともをまつ) and waits. The other picks the red one (あそびにいく) and rubs the touchpad until the character flies off. Only a grown-up character can visit; any character can wait.
 - If the visitor does not arrive, go back and try again without pausing on the red-button screen. The firmware checks its clock with a counter that overflows about 16 seconds after that screen opens; launching after that can send the second half of the message at the wrong pitch.
 
-Checked by replay: setup, feeding, cleaning, bathing, growing from baby to adult, seven minigames opened, and a whole visit and return between two linked devices. The visit also works between two Android emulators over Bluetooth. The real device talks by sound; the emulator carries the same tones over its link, so it cannot reach a real device.
+[Official manual (Japanese)](https://www.takaratomy.co.jp/support/manual/other/2024031114062.html). Checked by replay: setup, feeding, cleaning, bathing, growing from baby to adult, seven minigames opened, and a whole visit and return between two linked devices. The visit also works between two Android emulators over Bluetooth. The real device talks by sound; the emulator carries the same tones over its link, so it cannot reach a real device.
+
+**Missing: visitors from videos.** The real device also listens to special episodes on Takara Tomy's YouTube channel, played on a TV or phone next to it: a tone code around 12 kHz in the soundtrack sends a character, an item or coins ([press release, Japanese](https://www.takaratomy.co.jp/product_release/pdf/p240131_2.pdf)). The emulator cannot hear a video on any platform, because it does not use the real microphone.
 
 ## Pokémon Monster Ball / Gachitto Get Monster Ball
 
@@ -124,12 +130,16 @@ Checked by replay: setup, feeding, cleaning, bathing, growing from baby to adult
 - For **Pokémon to Issho!**, hold **OK (X) for about six seconds** on a cold start. Keep holding through initialization.
 - For **Gachitto / Monster Ball Go!**, hold **OK (X)** to wake it. If the game asks you to open the lid, release **V**.
 
+Official manuals (Japanese): [Pokémon to Issho!](https://www.takaratomy.co.jp/support/manual/pokemon/2024110614726.html), [Gachitto Get da ze!](https://www.takaratomy.co.jp/support/manual/pokemon/2023021512784.html), [Monster Ball Go!](https://www.takaratomy.co.jp/support/manual/pokemon/2023021712962.html).
+
 ## Kenshi no Michi
 
 - **Z / X / C:** Left / OK-Power / Right. Hold **X** to power on.
 - Choose the sword the game shows: **1: Tanjiro**, **2: Zenitsu**, or **3: Inosuke**. One that is in is pulled out first.
 - Drag the sword into the device and out again, or hold **Left** and **Right**. It stays where it is left. In games where the character dodges, it follows the sword: further in is further left.
 - Hold **V** or **Thrust** to push the sword all the way in; release to pull it out.
+
+[Official manuals (Japanese)](https://www.takaratomy.co.jp/support/manual/kimetsu/2023021712976.html).
 
 ## Basic Fun arcade games and Carmen Sandiego
 
@@ -151,6 +161,8 @@ Use the **arrow keys** or drag the **on-screen joystick** to move. Press **X** a
 - **Fix-It Felix Jr.:** **Up** jumps to the next floor. **Z** repairs the window in front of Felix.
 - **Carmen Sandiego:** press a button to skip the typing intro. Use the arrows and **X** to enter your name and select choices; **Z** goes back and **C** opens the menu.
 
+Official Basic Fun manuals (PDF): [Pac-Man](https://basicfun.com/wp-content/uploads/2023/02/09521_ArcadeClassics_Pacman_Instructions_Print.pdf), [Carmen Sandiego](https://www.basicfun.com/wp-content/uploads/2023/07/09613_Electronics_CarmenSandiego_Instructions_CustomerService-compressed.pdf). None was found online for the other games.
+
 ## Kiratto Pri☆Chan Design Palette
 
 | Control | Action |
@@ -161,12 +173,16 @@ Use the **arrow keys** or drag the **on-screen joystick** to move. Press **X** a
 
 The portrait screen is shown upright (the panel is mounted on its side). Set a **Kiratto Jewel**, then choose **Jewel Get** (ジュエルでゲット) from the menu; the character on the jewel hands over its design parts. All 15 jewels the firmware knows are offered, named by their character and, where the game shows it, the part they unlock. Suzu, Rinka, Maria and Emo show no part on the checked dump because its save had already collected them. The firmware's key scan reads B1-B4 as the four buttons and B5-B7 with F8 as the jewel contacts; B0 is an output, so the six B0-B5 buttons MAME lists are four buttons and a jewel contact. MAME's ADC5 is the battery monitor, which the emulator reads as fresh batteries.
 
+No official manual was found online; see the [official product page (Japanese)](https://www.tv-tokyo.co.jp/anime/prichan/design/).
+
 ## Sumikko Water DX
 
 - **Z / X / C / V:** Left / OK-Power / Right / Cancel. Hold **X** to turn off.
 - Use **Z / C** to change setup values, then **X** to advance.
 - At the final confirmation, select **Yes** before confirming. Choosing **No** returns to editing.
-- **Partial support:** tilt, shake and upside-down controls are missing, including switching between land and water modes. See the [original instructions](https://www.takaratomy.co.jp/products/sumikko/goods/pdf/sumikkowaterdx_manual.pdf).
+- **Partial support:** tilt, shake and upside-down controls are missing, including switching between land and water modes.
+
+[Official manual (PDF, Japanese)](https://www.takaratomy.co.jp/products/sumikko/goods/pdf/sumikkowaterdx_manual.pdf).
 
 ## Sumikko Catch
 
@@ -175,11 +191,15 @@ The portrait screen is shown upright (the panel is mounted on its side). Set a *
 - Drag the stick into the device and out again, or hold **Down** and **Up**. It stays where it is left.
 - Digging with Hand, feeding with Food and a game with Arm were checked in **Independent** BIOS mode, including a change from the wrong stick.
 
+[Official manuals (Japanese)](https://www.takaratomy.co.jp/support/manual/sumikko/2023021512773.html).
+
 ## Sumikko Gacha
 
 - **Z / X / C:** Select / Confirm-Power / Cancel. Hold **X** to start.
 - Drag around the **rotating handle** with a mouse or finger. It clicks into each of its five dots, and every click is one step. **Left / Right** make one click a press; hold them to keep turning.
 - At the end of setup, select **Yes** before confirming; **No** returns to editing.
+
+[Official manuals (Japanese)](https://www.takaratomy.co.jp/support/manual/sumikko/2025031115004.html).
 
 ## Mecha Nage! Monster Ball
 
@@ -188,11 +208,15 @@ The portrait screen is shown upright (the panel is mounted on its side). Set a *
 - Use the **arrow keys / direction pad** to tilt, **B** to shake and **N** to throw.
 - **Early support:** startup and early interaction work, but motion calibration and full capture gameplay are not yet confirmed. Motion gestures are approximate.
 
+[Official manuals (Japanese)](https://www.takaratomy.co.jp/support/manual/pokemon/2023022113175.html).
+
 ## Mocchifuwa Pet Mocchimaruzu
 
 - **Z / X / C:** Left cheek / Nose-OK / Right cheek-Next.
 - During setup, use **C** to change values and **X** to advance.
 - **Partial support:** ear controls are missing; gameplay is unverified.
+
+No official manual was found online; see the [press release (PDF, Japanese)](https://www.segatoys.co.jp/company/press_release/pdf/20200825.pdf).
 
 ## 218-in-1 handheld (pink)
 
@@ -203,11 +227,15 @@ The portrait screen is shown upright (the panel is mounted on its side). Set a *
 - **V (Power):** Turns the handheld off and on.
 - About ten of the games were played without problems; they share one design, so the rest are expected to work too. Please report any game that does not.
 
+No official manual was found online.
+
 ## Fuwatcho Uncho
 
 - **Z / X:** Cancel / Confirm.
 - Drag the **flush lever** left or right and hold, or hold **Left / Right**. Release to return to neutral.
-- Tap or hold the **B key** or the on-screen **Mic** button to simulate your voice; the **Confirm** button is on **X**. See the [official manual](https://www.happinettoys.com/wp/wp-content/uploads/2024/03/manual_fuwacchouncho.jpg).
+- Tap or hold the **B key** or the on-screen **Mic** button to simulate your voice; the **Confirm** button is on **X**.
+
+[Official manual (image, Japanese)](https://www.happinettoys.com/wp/wp-content/uploads/2024/03/manual_fuwacchouncho.jpg).
 
 ## Tamagotchi Smart
 
