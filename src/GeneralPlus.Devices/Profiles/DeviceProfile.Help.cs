@@ -12,13 +12,13 @@ public sealed partial class DeviceProfile
         (string Name, bool Present)[] others =
         [
             ("directions", Directions.Count != 0 || Finger is not null || Lever is not null || Rotary is not null
-                || Motion is not null || Selector?.Encoder is not null),
+                || Motion is not null),
             ("touch", Finger is not null || TouchScreen is not null),
             ("microphone", Microphone is not null),
             ("shake", Motion is not null || MotionContact is not null),
             ("throw", Motion is not null),
             ("insert", Sword is not null),
-            ("depth", Sword is not null),
+            ("depth", Sword is not null || Selector?.Encoder is not null),
             ("identity", Sword is not null),
             ("accessory", Selector is not null),
             ("card", CardSlot is not null || BarcodeReader is not null),

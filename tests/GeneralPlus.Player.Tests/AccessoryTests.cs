@@ -317,7 +317,7 @@ public sealed class AccessoryTests : WindowTest
     }
 
     [Fact]
-    public Task AStickIsChosenByNameOrNumber()
+    public Task AStickIsChosenAndDraggedInAndOut()
     {
         return OnInterfaceThread(async () =>
         {
@@ -326,11 +326,37 @@ public sealed class AccessoryTests : WindowTest
             await window.Player.Client.SelectProfileAsync("sumikko-catch");
             await Task.Delay(50);
             ListBox sticks = window.Buttons.GetVisualDescendants().OfType<ListBox>().Single();
-            sticks.SelectedIndex = 3;
-            Assert.Equal(3, window.Player.Client.SelectedAccessory);
-            window.KeyPressQwerty(PhysicalKey.Digit1, RawInputModifiers.None);
-            Assert.Equal(1, sticks.SelectedIndex);
+            StickSlider slider = window.Buttons.GetVisualDescendants().OfType<StickSlider>().Single();
+            EmulatorClient client = window.Player.Client;
+            Point head = Center(slider, window) + new Point(0, -48);
+            window.MouseDown(head, MouseButton.Left);
+            window.MouseMove(head + new Point(0, 78));
+            window.MouseUp(head + new Point(0, 78), MouseButton.Left);
+            Assert.Equal(0, client.AccessoryDepth);
+
+            sticks.SelectedIndex = 2;
+            Assert.Equal(3, client.SelectedAccessory);
+            window.MouseDown(head, MouseButton.Left);
+            window.MouseMove(head + new Point(0, 40));
+            Assert.Equal(10, client.AccessoryDepth);
             await CaptureAsync(window, "stick");
+            window.MouseMove(head + new Point(0, 300));
+            window.MouseUp(head + new Point(0, 300), MouseButton.Left);
+            Assert.Equal(20, client.AccessoryDepth);
+
+            window.KeyPressQwerty(PhysicalKey.Digit1, RawInputModifiers.None);
+            Assert.Equal(0, sticks.SelectedIndex);
+            Assert.Equal(0, client.AccessoryDepth);
+            window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
+            await Task.Delay(200);
+            window.KeyReleaseQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
+            int reached = client.AccessoryDepth;
+            Assert.InRange(reached, 2, 19);
+            await Task.Delay(100);
+            Assert.Equal(reached, client.AccessoryDepth);
+            await CaptureAsync(window, "stick-key");
+            sticks.SelectedIndex = -1;
+            Assert.Equal(0, client.SelectedAccessory);
             window.Close();
         });
     }

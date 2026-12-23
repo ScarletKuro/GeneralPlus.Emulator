@@ -60,6 +60,9 @@ public static class InputActions
     /// <summary>The zero-based accessory choice on the selector pins.</summary>
     public const string SelectorSelect = "selector.select";
 
+    /// <summary>How far the selected accessory is pushed in, from zero to its encoder's travel.</summary>
+    public const string SelectorDepth = "selector.depth";
+
     /// <summary>Release every held input; value 1.</summary>
     public const string Release = "release";
 

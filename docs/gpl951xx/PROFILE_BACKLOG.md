@@ -55,7 +55,6 @@ These entries have specific missing or experimental controls. Platform limitatio
 | `monster-ball-mecha-nage` | `pokemech` | Desktop motion/capture remains experimental; other frontends lack these inputs. |
 | `kenshi-no-michi` | `kenshino` | Sword controls are desktop-only. |
 | `sumikko-dx` | `smkguras`, `smkgurasa` | Actual device is Water DX. Tilt, shake and upside-down controls are missing. |
-| `sumikko-catch` | `smkcatch` | Desktop stick identity/movement remains experimental; other frontends lack it. |
 | `mocchifuwa-pet` | `segapet3` | New partial profile: three face inputs; ear controls missing. Boot/setup checked, gameplay remains unverified. |
 | `tamagotchi-smart` | `tamasmrt`, `tamasmrta` | Device linking is missing in the browser. Touch, Home, simulated microphone, movement and removable TamaSma Cards are available. |
 | `scsa-d-ark` | `teriermn` | SCSA D-Ark. Boot and controls verified against firmware, replays and the official manual; card slashing is missing. |

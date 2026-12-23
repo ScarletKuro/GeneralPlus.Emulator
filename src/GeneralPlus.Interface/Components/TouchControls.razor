@@ -8,6 +8,10 @@
     {
         <AccessorySlot Selector="selector" Selected="SelectedAccessory" Select="SelectAccessory" />
     }
+    @if (Controls.Selector is { Encoder: not null } sticks)
+    {
+        <StickControl Selector="sticks" Selected="SelectedAccessory" Select="SelectAccessory" Depth="AccessoryDepth" />
+    }
     @if (Controls.MotionContact is not null)
     {
         <div class="movement-controls" role="group" aria-label="Device movement">
@@ -170,6 +174,9 @@
     public EventCallback<int> SelectAccessory { get; set; }
 
     [Parameter]
+    public int AccessoryDepth { get; set; }
+
+    [Parameter]
     public EventCallback<int> SwipeBarcode { get; set; }
 
     [Parameter]
@@ -178,7 +185,7 @@
     [Parameter]
     public EventCallback ToggleDeviceMotion { get; set; }
 
-    // An accessory slot with more than two identities, or the movement controls, sit beside the buttons.
-    private bool HasSideControl => Controls.Selector is { Encoder: null } selector && selector.Choices.Length != 2
+    // An accessory other than a two-position switch, or the movement controls, sit beside the buttons.
+    private bool HasSideControl => Controls.Selector is { } selector && (selector.Encoder is not null || selector.Choices.Length != 2)
                                    || Controls.MotionContact is not null;
 }

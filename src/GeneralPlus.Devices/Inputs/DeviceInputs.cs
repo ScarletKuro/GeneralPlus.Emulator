@@ -16,7 +16,7 @@ namespace GeneralPlus.Devices;
 /// <see cref="InputCommand"/>s, which <see cref="Apply"/> turns back into those
 /// calls. Actions a board does not support fail explicitly.
 /// </remarks>
-public sealed class DeviceInputs
+public sealed partial class DeviceInputs
 {
     private readonly IInputPins _pins;
     private readonly IAccessoryMachine? _accessories;
@@ -139,9 +139,6 @@ public sealed class DeviceInputs
     /// <summary>Active quadrature encoder for a crank or sliding accessory, when present.</summary>
     public RotaryInput? Rotary { get; }
 
-    /// <summary>The selected accessory choice on boards with a selector, or -1.</summary>
-    public int SelectedAccessory { get; private set; } = -1;
-
     /// <summary>Presses or releases a profile button by slot, below <see cref="HandheldControls.ButtonCount"/>.</summary>
     public void SetButton(int button, bool down)
     {
@@ -171,9 +168,7 @@ public sealed class DeviceInputs
             {
                 Rotary.SetSpeed(rotary.TransitionsPerSecond, Accessories);
             }
-            Rotary.Direction = _controls.Selector is not null
-                ? (SelectedAccessory > 0 ? (_directions[3] ? 1 : 0) - (_directions[2] ? 1 : 0) : 0)
-                : (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);
+            Rotary.Direction = (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);
         }
     }
 
@@ -218,8 +213,7 @@ public sealed class DeviceInputs
     /// <summary>Turns the rotary encoder: -1 one way, 1 the other, 0 to stop.</summary>
     public void SetRotaryDirection(int direction)
     {
-        Require(Rotary is not null && direction is >= -1 and <= 1
-            && (_controls.Selector is null || SelectedAccessory > 0 || direction == 0), InputActions.RotaryDirection);
+        Require(_controls.Rotary is not null && Rotary is not null && direction is >= -1 and <= 1, InputActions.RotaryDirection);
         Rotary.Direction = direction;
     }
 
@@ -276,26 +270,6 @@ public sealed class DeviceInputs
         Sword.MoveTo(inserted ? Sword.MaximumDepth : 0);
     }
 
-    /// <summary>Selects an accessory choice on the board's selector pins.</summary>
-    public void SelectAccessory(int index)
-    {
-        SelectorProfile? profile = _controls.Selector;
-        Require(profile is not null && index >= 0 && index < profile.Choices.Length, InputActions.SelectorSelect);
-        if (index != SelectedAccessory && profile.Encoder is not null)
-        {
-            Debug.Assert(Rotary is not null);
-            Rotary.Reset(Accessories);
-        }
-        int value = profile.Choices[index].Value;
-        for (int bit = 0; bit < profile.Pins.Length; bit++)
-        {
-            InputSignal pin = profile.Pins[bit];
-            bool active = (value & (1 << bit)) != 0;
-            Accessories.SetInputDefault(pin.Port![0] - 'A', pin.Bit!.Value, pin.ActiveLow!.Value ? !active : active);
-        }
-        SelectedAccessory = index;
-    }
-
     /// <summary>
     /// Presses or releases a <see cref="HandheldControls"/> input slot, the
     /// action <see cref="HandheldControls.SlotAction"/> names.
@@ -338,6 +312,8 @@ public sealed class DeviceInputs
         StopMovement();
         Motion?.Stop();
         Rotary?.Reset(Accessories);
+        _accessoryDepth = 0;
+        _slotEmptyUntil = 0;
     }
 
     /// <summary>Applies a stored action, validating it: held actions take 0 or 1.</summary>
@@ -403,6 +379,9 @@ public sealed class DeviceInputs
             case InputActions.SelectorSelect:
                 SelectAccessory(value);
                 break;
+            case InputActions.SelectorDepth:
+                MoveAccessory(value);
+                break;
             case InputActions.MotionActivity:
                 SetMotionActivity(value);
                 break;
@@ -454,6 +433,7 @@ public sealed class DeviceInputs
         }
         Sword?.Sample(machine, cycles);
         Motion?.Sample(machine, cycles);
+        SampleAccessory(cycles);
         Rotary?.Sample(machine, cycles);
         Movement?.Sample(machine, cycles);
         Touch?.Sample(machine, cycles);

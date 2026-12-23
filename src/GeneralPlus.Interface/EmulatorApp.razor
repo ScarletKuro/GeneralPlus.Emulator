@@ -186,7 +186,7 @@
         @if (Client.Controls is { } controls)
         {
             <TouchControls Controls="controls" MotionStatus="Client.DeviceMotion" ToggleDeviceMotion="Client.ToggleDeviceMotionAsync"
-                           SelectedAccessory="Client.SelectedAccessory" SelectAccessory="Client.SelectAccessory"
+                           SelectedAccessory="Client.SelectedAccessory" SelectAccessory="Client.SelectAccessory" AccessoryDepth="Client.AccessoryDepth"
                            SwipeBarcode="Client.SwipeBarcode" />
         }
     </section>
@@ -218,6 +218,10 @@
                         _ => "Move"
                     };
                     <kbd>@directionKeys</kbd><span>@directionLabel ·</span>
+                }
+                @if (currentControls.Selector is { Encoder: not null } sticks)
+                {
+                    <kbd>↓↑</kbd><span>Move ·</span> <kbd>0–@(sticks.Choices.Length - 1)</kbd><span>@sticks.Name ·</span>
                 }
                 <kbd>@keys@(currentControls.Finger is not null ? " V" : string.Empty)</kbd> Buttons
                 @if (currentControls.Microphone is not null)

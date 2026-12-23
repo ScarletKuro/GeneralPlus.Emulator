@@ -26,7 +26,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Fix-It Felix Jr. (Basic Fun mini arcade) | `arcade-fix-it-felix` | ✅ | ✅ | ✅ |
 | Where in the World Is Carmen Sandiego? (Basic Fun handheld) | `carmen-sandiego` | ✅ | ✅ | ✅ |
 | Sumikko Water DX (`smkguras` / `smkgurasa`) | `sumikko-dx` | ⚠️ buttons only; motion missing | ⚠️ buttons only; motion missing | ⚠️ buttons only; motion missing |
-| Sumikko Catch | `sumikko-catch` | ⚠️ sticks experimental | ❌ no stick selection/movement | ❌ no stick selection/movement |
+| Sumikko Catch | `sumikko-catch` | ✅ | ✅ | ✅ |
 | Sumikko Gacha | `sumikko-gacha` | ✅ | ✅ | ✅ |
 | Mecha Nage! Monster Ball | `monster-ball-mecha-nage` | ⚠️ motion/capture experimental | ❌ no tilt, shake or throw input | ❌ no tilt, shake or throw input |
 | Mocchifuwa Pet Mocchimaruzu (set 1) | `mocchifuwa-pet` | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing |
@@ -49,7 +49,7 @@ All keys below are the defaults; the desktop app can use others (**Options → K
 | F1 | How to play: the open device's controls and tips |
 | F11 | Fullscreen |
 
-The on-screen sword, stick selection and motion gesture controls are only in the desktop app. Simulated microphone input, the rotating handle and flush lever are also available in the browser and Android. Finger contact is available there through **Touch + directions**.
+The on-screen sword and motion gesture controls are only in the desktop app. Simulated microphone input, the rotating handle, sliding sticks and flush lever are also available in the browser and Android. Finger contact is available there through **Touch + directions**.
 
 ## SCSA D-Ark
 
@@ -145,9 +145,9 @@ The portrait screen is shown upright (the panel is mounted on its side). Set a *
 ## Sumikko Catch
 
 - **Z / X / C:** Select / OK-Power / Cancel. Hold **X** to start.
-- Choose **1: Arm**, **2: Food**, or **3: Hand**. **0** removes the stick.
-- **Down** pushes the selected stick in; **Up** pulls it out. Select a stick before trying to move it.
-- Stick interaction is experimental and has been checked further in **Independent** BIOS mode.
+- Choose the stick the game asks for: **1: Arm** (yellow), **2: Food** (pink) or **3: Hand** (blue). **0**, or choosing the same stick again, puts it away.
+- Drag the stick into the device and out again, or hold **Down** and **Up**. It stays where it is left.
+- Digging with Hand, feeding with Food and a game with Arm were checked in **Independent** BIOS mode, including a change from the wrong stick.
 
 ## Sumikko Gacha
 
@@ -203,7 +203,7 @@ The screen has four touch regions: upper left, upper right, lower left and lower
 
 Support can vary by ROM revision; the profile list is not a complete-game certification. See [hardware model status](HARDWARE_STATUS.md) for implementation limits, [input configuration](../INPUT_PROFILES.md) for wiring and [development tools](../DEVELOPMENT_TOOLS.md) for reproducing scenarios. Basic Fun and additional handheld ROM fingerprints come from [MAME's GPL951xx driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp).
 
-Frontend columns describe the current input implementations, not completed playthroughs on every platform. Browser and Android use the shared touch interface and `DeviceInputs`: primary buttons, finger contact, direct GPIO directions, simulated microphone input, the rotating handle and flush lever reach the machine. Sword, selector and motion gesture controls are only in the desktop app.
+Frontend columns describe the current input implementations, not completed playthroughs on every platform. Browser and Android use the shared touch interface and `DeviceInputs`: primary buttons, finger contact, direct GPIO directions, simulated microphone input, the rotating handle, sliding sticks and flush lever reach the machine. Sword and motion gesture controls are only in the desktop app.
 
 Device names identify compatibility only. This independent project is not affiliated with their manufacturers or rights holders and does not distribute commercial ROMs, proprietary BIOS/firmware or game assets.
 

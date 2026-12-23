@@ -35,6 +35,12 @@ public sealed class RotaryInput(RotaryProfile profile)
         }
     }
 
+    /// <summary>
+    /// Where a sliding accessory is held, in encoder steps; the encoder moves there at the profile's
+    /// rate. Null for a handle, which turns by <see cref="Direction"/> and <see cref="TurnBy"/>.
+    /// </summary>
+    public int? Target { get; set; }
+
     /// <summary>Position in encoder steps, starting at zero; bounded when the profile specifies a travel limit.</summary>
     public int Position { get; private set; }
 
@@ -121,7 +127,11 @@ public sealed class RotaryInput(RotaryProfile profile)
             _nextDetent = cycles;
         }
         _lastCycles = cycles;
-        if (_pendingSteps == 0 && _movements.Count != 0)
+        if (Target is { } target)
+        {
+            (_pendingSteps, _pendingRate) = (target - Position, TransitionsPerSecond);
+        }
+        else if (_pendingSteps == 0 && _movements.Count != 0)
         {
             (_pendingSteps, _pendingRate) = _movements.Dequeue();
         }

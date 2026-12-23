@@ -8,7 +8,7 @@ namespace GeneralPlus.Hosting;
 /// The interface's side of the emulator: the state it shows, and the commands
 /// it sends to the host (<see cref="IEmulatorHost"/>).
 /// </summary>
-public sealed class EmulatorClient : IEmulatorEvents
+public sealed partial class EmulatorClient : IEmulatorEvents
 {
     private const int InputCount = 10;
     private readonly IEmulatorHost _host;
@@ -20,9 +20,6 @@ public sealed class EmulatorClient : IEmulatorEvents
 
     /// <summary>The open game's controls, resolved here as in the host; null before a game opens.</summary>
     public HandheldControls? Controls { get; private set; }
-
-    /// <summary>Selected accessory or physical switch position.</summary>
-    public int SelectedAccessory { get; private set; }
 
     /// <summary>The chosen sword, from 1, on boards with one.</summary>
     public int Sword { get; private set; } = 1;
@@ -116,19 +113,10 @@ public sealed class EmulatorClient : IEmulatorEvents
             case InputActions.SelectorSelect:
                 SelectAccessory(command.Value);
                 break;
+            case InputActions.SelectorDepth:
+                MoveAccessory(command.Value);
+                break;
         }
-    }
-
-    /// <summary>Choose a device's persistent switch position.</summary>
-    public void SelectAccessory(int index)
-    {
-        if (Controls?.Selector is not { } selector || index < 0 || index >= selector.Choices.Length)
-        {
-            return;
-        }
-        _host.SelectAccessory(index);
-        SelectedAccessory = index;
-        Changed?.Invoke();
     }
 
     /// <summary>Swipes a numbered card through the device's barcode reader.</summary>
@@ -341,6 +329,7 @@ public sealed class EmulatorClient : IEmulatorEvents
     private void ResetAccessories()
     {
         SelectedAccessory = 0;
+        AccessoryDepth = 0;
         SwordDepth = 0;
         Sword = 1;
         if (Controls?.Sword is not null)
@@ -387,6 +376,11 @@ public sealed class EmulatorClient : IEmulatorEvents
         }
         if (Controls is null)
         {
+            return;
+        }
+        if (KeyboardMap.SlideFor(code, Controls) is var slide && slide != 0)
+        {
+            HoldSlideKey(slide, down);
             return;
         }
         int input = KeyboardMap.InputFor(code, Controls);
@@ -451,6 +445,7 @@ public sealed class EmulatorClient : IEmulatorEvents
     /// <summary>Release every held input before another game opens.</summary>
     private void ReleaseInputs()
     {
+        ReleaseSlideKeys();
         if (Controls?.TouchScreen is not null)
         {
             _host.SetTouchRegion(0);

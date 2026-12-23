@@ -13,6 +13,6 @@ public sealed class SelectorProfile
     public InputSignal[] Pins { get; init; } = [];
     /// <summary>Choices with distinct values that fit the pins, up to one per contact pattern; the first must use value zero.</summary>
     public SelectorChoice[] Choices { get; init; } = [];
-    /// <summary>Optional bounded quadrature encoder moved with Up and Down while an accessory is selected.</summary>
+    /// <summary>Optional quadrature encoder that reads how far the accessory is pushed in, up to its <see cref="RotaryProfile.MaximumPosition"/>.</summary>
     public RotaryProfile? Encoder { get; init; }
 }

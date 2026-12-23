@@ -28,6 +28,32 @@ public sealed class TouchControlsTests
         Assert.Equal(-1, KeyboardMap.InputFor("ArrowLeft", controls));
     }
 
+    // Sticks in their own colours beside the slot; the chosen one is put away by choosing it again.
+    [Fact]
+    public void SticksAreChosenByColourAndShownAtTheirDepth()
+    {
+        using var context = new BunitContext();
+        HandheldControls controls = Profiles.Catalog().Resolve([], "sumikko-catch");
+        int selected = -1;
+        var view = context.Render<TouchControls>(parameters => parameters
+            .Add(component => component.Controls, controls)
+            .Add(component => component.SelectAccessory, index => selected = index));
+
+        Assert.Empty(view.FindAll("[data-joystick], .direction-pad, .rocker, .accessory-menu"));
+        Assert.True(view.Find("[data-stick='20']").HasAttribute("data-empty"));
+        Assert.Equal(3, view.FindAll(".stick-choice").Select(stick => stick.GetAttribute("style")).Distinct().Count());
+        view.FindAll(".stick-choice")[1].Click();
+        Assert.Equal(2, selected);
+
+        view.Render(parameters => parameters.Add(component => component.SelectedAccessory, 2).Add(component => component.AccessoryDepth, 7));
+        var slider = view.Find("[data-stick]");
+        Assert.False(slider.HasAttribute("data-empty"));
+        Assert.Equal("7", slider.GetAttribute("aria-valuenow"));
+        Assert.Contains("--depth: 7;", slider.GetAttribute("style"));
+        view.Find(".stick-choice[aria-pressed='true']").Click();
+        Assert.Equal(0, selected);
+    }
+
     [Fact]
     public void CoverSwitchOffersPersistentPositionsAlongsideFourButtons()
     {

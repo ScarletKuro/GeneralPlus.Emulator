@@ -108,7 +108,18 @@ public static class KeyboardMap
     /// <summary>Whether a key drives the game: an input to hold, or a one-off action.</summary>
     public static bool IsGameKey(string code, HandheldControls controls)
     {
-        return InputFor(code, controls) >= 0 || CommandFor(code, controls, 0) is not null;
+        return InputFor(code, controls) >= 0 || CommandFor(code, controls, 0) is not null || SlideFor(code, controls) != 0;
+    }
+
+    /// <summary>Which way a held key slides the accessory: 1 in, -1 out, 0 for other keys.</summary>
+    public static int SlideFor(string code, HandheldControls controls)
+    {
+        return (controls.Selector?.Encoder, code) switch
+        {
+            (not null, "ArrowDown") => 1,
+            (not null, "ArrowUp") => -1,
+            _ => 0
+        };
     }
 
     /// <summary>

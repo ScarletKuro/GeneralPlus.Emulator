@@ -46,6 +46,7 @@ second. Unsupported actions and invalid values fail explicitly.
 | `sword.depth` | 0…maximum depth | Set timed insertion target |
 | `sword.hold` | 0 / 1 | Withdraw / fully insert |
 | `selector.select` | 0…choice count−1 | Select an accessory |
+| `selector.depth` | 0…encoder `maximumPosition` | Push the selected accessory in to this depth |
 | `release` | 1 | Release held inputs, cancel motion and hold sword at its current depth |
 
 Optional identity fields are `romSha256`, `bootSha256`, `bootMode` (`independent` or

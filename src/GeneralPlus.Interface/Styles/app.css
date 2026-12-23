@@ -577,6 +577,59 @@
 
     .rotary-button .icon { width: 18px; height: 18px; }
 
+    /* A stick over its slot, dragged in and out, and the sticks to choose from. */
+    .stick-control { display: flex; flex-shrink: 0; align-items: center; gap: 10px; }
+
+    .stick-slider {
+        @apply relative rounded-2xl;
+        width: calc(1.5 * var(--pad-key));
+        height: calc(3.125 * var(--pad-key));
+        cursor: grab;
+        touch-action: none;
+    }
+
+    .stick-slider, .stick-choice { --stick: var(--accent); }
+    .stick-slider svg { @apply pointer-events-none block h-full w-full; overflow: visible; }
+    .stick-slider[data-active] { cursor: grabbing; }
+    .stick-slider[data-empty] { cursor: default; }
+    .stick-slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .stick-device { fill: #232d3f; stroke: #4b607e; stroke-width: 1.5; transition: stroke 120ms; }
+    .stick-slider[data-active] .stick-device { stroke: var(--accent); }
+    .stick-slot { fill: #0b111b; stroke: #4b607e; stroke-width: 1.5; }
+
+    .stick-body {
+        fill: var(--stick);
+        stroke: color-mix(in srgb, var(--stick) 62%, black);
+        stroke-width: 1.5;
+        transform: translateY(calc(var(--depth) / var(--travel) * 78px));
+        transition: transform 90ms ease-out;
+    }
+
+    .stick-slider[data-active] .stick-body { transition: none; }
+    .stick-loop { fill: none; stroke: var(--stick); stroke-width: 3; }
+    .stick-ridges { fill: none; stroke-linecap: round; }
+    .stick-slider[data-empty] .stick-body { fill: none; stroke: var(--muted); stroke-dasharray: 3 3; }
+    /* The shaft starts below the head, which it would show through. */
+    .stick-slider[data-empty] .stick-body rect { y: 44px; height: 70px; }
+    .stick-slider[data-empty] .stick-loop { stroke: var(--muted); stroke-width: 1.5; }
+    .stick-slider[data-empty] .stick-ridges { display: none; }
+
+    .stick-choices { display: grid; gap: 6px; }
+
+    .stick-choice {
+        display: flex; align-items: center; gap: 8px; min-width: 76px; height: 44px; padding: 0 10px;
+        border: 1px solid var(--edge); border-radius: 12px; background: #182332;
+        font-size: .8rem; font-weight: 600; cursor: pointer;
+    }
+
+    .stick-choice .button-key { margin-left: auto; }
+    .stick-choice:hover { background: #1d2a3d; }
+    .stick-choice[aria-pressed=true] { border-color: var(--accent); background: #223149; }
+    .stick-mark { position: relative; width: 14px; height: 26px; flex-shrink: 0; }
+    .stick-mark::before, .stick-mark::after { content: ''; position: absolute; background: var(--stick); }
+    .stick-mark::before { left: 4px; top: 8px; width: 6px; height: 18px; border-radius: 3px; }
+    .stick-mark::after { left: 0; top: 0; width: 14px; height: 14px; border-radius: 50%; }
+
     .joystick {
         @apply relative hidden shrink-0 rounded-full border;
         width: calc(3 * var(--pad-key));
@@ -787,6 +840,8 @@
     }
 
     :is(.controls-overlay, .controls-auto.fullscreen-layout) .joystick[data-active] { opacity: 1; }
+    :is(.controls-overlay, .controls-auto.fullscreen-layout) :is(.stick-slider, .stick-choice) { opacity: var(--touch-opacity); }
+    :is(.controls-overlay, .controls-auto.fullscreen-layout) .stick-slider[data-active] { opacity: 1; }
 
     .boot-screen {
         @apply flex min-h-dvh flex-col items-center justify-center gap-5 text-sm;
@@ -892,6 +947,8 @@
 
     .controls-auto .joystick { opacity: var(--touch-opacity); background: rgb(28 37 53 / 65%); box-shadow: none; }
     .controls-auto .joystick[data-active] { opacity: 1; }
+    .controls-auto :is(.stick-slider, .stick-choice) { opacity: var(--touch-opacity); }
+    .controls-auto .stick-slider[data-active] { opacity: 1; }
 
     .controls-auto .button-key { display: none; }
     .touch-controls { --pad-key: 3rem; --action-key: 3.5rem; }

@@ -22,7 +22,7 @@ internal sealed class DeviceControls : Panel
     private KeyLayout _layout = KeyLayout.Default;
     private GameButton? _toggle;
     private AccessorySlot? _slot;
-    private ListBox? _sticks;
+    private StickControl? _sticks;
     private SwordControl? _sword;
 
     /// <summary>Show the controls of the device <paramref name="client"/> has open.</summary>
@@ -37,7 +37,7 @@ internal sealed class DeviceControls : Panel
         }
         _toggle?.Classes.Set("on", client.SelectedAccessory == 1);
         _slot?.Show(client.SelectedAccessory);
-        _sticks?.SelectedIndex = client.SelectedAccessory;
+        _sticks?.Show(client);
         _sword?.Show(client);
     }
 
@@ -77,8 +77,7 @@ internal sealed class DeviceControls : Panel
         }
         if (controls.Selector is { Encoder: not null } sticks)
         {
-            _sticks = ControlPanel.Choices(1, sticks.Choices.Select(choice => choice.Name), SelectStick);
-            AutomationProperties.SetName(_sticks, sticks.Name);
+            _sticks = new StickControl(sticks);
             beside.Children.Add(_sticks);
         }
         if (controls.Sword is { } sword)
@@ -99,14 +98,6 @@ internal sealed class DeviceControls : Panel
     private static bool HasSlot(HandheldControls controls)
     {
         return controls.Selector is { Encoder: null } selector && selector.Choices.Length != 2;
-    }
-
-    private void SelectStick(int index)
-    {
-        if (_client is { } client && index >= 0 && index != client.SelectedAccessory)
-        {
-            client.SelectAccessory(index);
-        }
     }
 
     private Control Directions(HandheldControls controls)
@@ -272,7 +263,7 @@ internal sealed class DeviceControls : Panel
         {
             buttons.Add(BarcodeButton(reader));
         }
-        return Rows(buttons, controls.HasDirections || HasSlot(controls) || controls.Sword is not null ? Math.Max(2, (buttons.Count + 1) / 2) : buttons.Count);
+        return Rows(buttons, controls.HasDirections || HasSlot(controls) || controls is { Sword: not null } or { Selector.Encoder: not null } ? Math.Max(2, (buttons.Count + 1) / 2) : buttons.Count);
     }
 
     private StackPanel BarcodeButton(BarcodeReaderProfile reader)

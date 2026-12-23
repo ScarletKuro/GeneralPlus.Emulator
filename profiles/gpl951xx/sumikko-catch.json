@@ -15,26 +15,25 @@
       "A": "Move to the next choice",
       "B": "Confirm; hold for power",
       "C": "Cancel",
-      "directions": "Down pushes the tool in, up pulls it out."
+      "accessory": "The screen shows which one to insert: yellow Arm, pink Food or blue Hand",
+      "depth": "Drag it into the device and out again"
     },
     "tips": [
-      "Choose a tool before moving it."
-    ],
-    "missing": [
-      "The tools are experimental."
+      "Choose the stick the game asks for, then push it in; the picture on the screen follows it.",
+      "Choose the same stick again to put it away."
     ]
   },
   "selector": {
-    "name": "Tool",
+    "name": "Stick",
     "pins": [
       { "port": "A", "bit": 3, "activeLow": true },
       { "port": "A", "bit": 4, "activeLow": true }
     ],
     "choices": [
       { "name": "None", "value": 0 },
-      { "name": "Arm", "value": 3 },
-      { "name": "Food", "value": 1 },
-      { "name": "Hand", "value": 2 }
+      { "name": "Arm", "value": 3, "color": "#F2E05C" },
+      { "name": "Food", "value": 1, "color": "#F7A8C4" },
+      { "name": "Hand", "value": 2, "color": "#74C6F0" }
     ],
     "encoder": {
       "pins": [

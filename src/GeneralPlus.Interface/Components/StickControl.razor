@@ -1,0 +1,66 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+
+@* Interchangeable sticks pushed into a slot of the device: the picture shows the chosen one over
+   the slot and is dragged in and out (stick.js); the buttons beside it change the stick. *@
+<div class="stick-control">
+    <div class="stick-slider" data-stick="@Maximum" data-empty="@(Selected == 0)" style="@SliderStyle"
+         role="slider" tabindex="0" aria-orientation="vertical" aria-label="@($"{Selector.Name} depth")"
+         aria-valuemin="0" aria-valuemax="@Maximum" aria-valuenow="@Depth" aria-disabled="@(Selected == 0 ? "true" : "false")"
+         title="@(Selected == 0 ? $"Choose a {Name} first" : $"Drag the {Name} in and out (↓ ↑)")">
+        <svg viewBox="0 0 72 150" aria-hidden="true">
+            <defs><clipPath id="stick-opening"><rect x="-10" y="-10" width="92" height="133" /></clipPath></defs>
+            <rect class="stick-device" x="3" y="122" width="66" height="27" rx="11" />
+            <ellipse class="stick-slot" cx="36" cy="123" rx="15" ry="4" />
+            <g clip-path="url(#stick-opening)">
+                <g class="stick-body">
+                    <circle class="stick-loop" cx="36" cy="7" r="4.5" />
+                    <rect x="27" y="36" width="18" height="78" rx="7" />
+                    <circle cx="36" cy="27" r="17" />
+                    <path class="stick-ridges" d="M32 82 H40 M32 88 H40 M32 94 H40 M32 100 H40" />
+                </g>
+            </g>
+        </svg>
+    </div>
+    <div class="stick-choices" role="group" aria-label="@Selector.Name">
+        @for (int index = 1; index < Selector.Choices.Length; index++)
+        {
+            int choice = index;
+            SelectorChoice item = Selector.Choices[choice];
+            <button type="button" class="stick-choice" style="@Color(item)" aria-pressed="@(Selected == choice ? "true" : "false")"
+                    title="@(Selected == choice ? $"Put the {item.Name} {Name} away ({choice} or 0)" : $"Use the {item.Name} {Name} ({choice})")"
+                    @onclick="() => Select.InvokeAsync(Selected == choice ? 0 : choice)">
+                <span class="stick-mark" aria-hidden="true"></span>
+                <span>@item.Name</span>
+                <kbd class="button-key">@choice</kbd>
+            </button>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>The sticks; the first choice is the empty slot.</summary>
+    [Parameter, EditorRequired]
+    public SelectorProfile Selector { get; set; } = null!;
+
+    [Parameter]
+    public int Selected { get; set; }
+
+    [Parameter]
+    public EventCallback<int> Select { get; set; }
+
+    /// <summary>How far the stick is in, in encoder steps.</summary>
+    [Parameter]
+    public int Depth { get; set; }
+
+    private int Maximum => Selector.Encoder?.MaximumPosition ?? 1;
+
+    private string Name => Selector.Name.ToLowerInvariant();
+
+    private string SliderStyle => $"--depth: {Depth}; --travel: {Maximum}; {Color(Selector.Choices[Selected])}";
+
+    // Sticks without a colour of their own use the interface's accent.
+    private static string Color(SelectorChoice choice)
+    {
+        return choice.Color is { } color ? $"--stick: {color}" : string.Empty;
+    }
+}

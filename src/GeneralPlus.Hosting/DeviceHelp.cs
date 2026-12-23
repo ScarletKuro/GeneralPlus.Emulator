@@ -72,7 +72,6 @@ public sealed class DeviceHelp
             ControlKind.Rotary => ("Handle", "Drag around it to turn."),
             ControlKind.Motion => ("Tilt", "Tilts the device."),
             ControlKind.Finger => ("Directions", "Move the finger while touching."),
-            ControlKind.Selector => ($"Move {_device.Selector?.Name.ToLowerInvariant()}", "Pushes it in and pulls it out."),
             _ when _device.VerticalOnly || _device.HorizontalOnly => ("Rocker", ""),
             _ => ("Direction pad", "Move and choose."),
         };
@@ -102,6 +101,10 @@ public sealed class DeviceHelp
             string choices = string.Join(", ", selector.Choices.Select((choice, index) => $"{index} {choice.Name}"));
             Add("accessory", selector.Name, keyed ? choices : "Choose it with its own button.",
                 keyed ? Digits(0, selector.Choices.Length) : []);
+            if (keyed)
+            {
+                Add("depth", $"Move {selector.Name.ToLowerInvariant()}", "Pushes it in and pulls it out.", "ArrowDown", "ArrowUp");
+            }
         }
         if (_device.Microphone is not null)
         {

@@ -342,7 +342,6 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
                 ControlKind.Lever => $"{keys} Lever",
                 ControlKind.Rotary => $"{keys} Turn",
                 ControlKind.Motion => $"{keys} Tilt",
-                ControlKind.Selector => $"{keys} Move stick",
                 _ => $"{keys} Move"
             });
         }
@@ -370,6 +369,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         }
         if (controls.Selector is { Encoder: not null } sticks)
         {
+            hints.Add($"{Keys.NamesFor("ArrowDown", "ArrowUp")} Move {sticks.Name.ToLowerInvariant()}");
             hints.Add($"0–{sticks.Choices.Length - 1} {sticks.Name}");
         }
         hints.Add($"{Keys.NameFor("Space")} Pause");

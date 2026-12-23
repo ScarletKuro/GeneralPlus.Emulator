@@ -51,6 +51,29 @@ public sealed class EmulatorClientTests
     }
 
     [Fact]
+    public async Task ADraggedStickIsShownWhenLetGoAndStartsOutsideAfterAChange()
+    {
+        var client = new EmulatorClient(_host);
+        await client.OpenAsync([1, 2, 3], Profiles.Catalog(), "sumikko-catch");
+        client.MoveAccessory(5);
+        Assert.Empty(_host.Commands);
+        client.SelectAccessory(1);
+        int changes = 0;
+        client.Changed += () => changes++;
+
+        client.MoveAccessory(5, settled: false);
+        client.MoveAccessory(5, settled: false);
+        client.MoveAccessory(99, settled: false);
+        Assert.Equal(0, changes);
+        client.MoveAccessory(20);
+
+        Assert.Equal(1, changes);
+        Assert.Equal([5, 20], _host.Commands.Select(command => command.Value));
+        client.SelectAccessory(2);
+        Assert.Equal(0, client.AccessoryDepth);
+    }
+
+    [Fact]
     public async Task AnExplicitProfileOpensAnUnknownRomAndCanReturnToAutomatic()
     {
         var catalog = Profiles.Catalog();

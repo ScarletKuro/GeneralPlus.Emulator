@@ -139,48 +139,49 @@ public sealed class AccessoryInputTests
         machine.Bus.Write(0x7865, 4);
         machine.Bus.Write(0x788d, 0x10);
         machine.Bus.Write(0x78a6, 0x33);
-        catchInputs.SetDirection(3, true);
-        Assert.True(catchInputs.Rotary is not null, "The selected accessory has an encoder.");
-        var encoder = catchInputs.Rotary;
         ulong catchCycles = machine.Cycles;
-        encoder.Sample(machine, catchCycles);
+        catchInputs.MoveAccessory(4);
+        RotaryInput? encoder = catchInputs.Rotary;
+        Assert.NotNull(encoder);
+        machine.Bus.Write(0x78a0, 0xffff);
+        Tick(1);
         Assert.True(encoder.Position == 0, "Stick contacts settle before the first movement edge.");
-        catchCycles += Gpl951xx.FrameCycles * 3;
-        for (int step = 0; step < 4; step++)
-        {
-            encoder.Sample(machine, catchCycles);
-            catchCycles += Gpl951xx.TimebaseHz / 120;
-        }
+        Tick(20);
         Assert.True(encoder.Position == 4 && (machine.Bus.Read(0x78a0) & 3) == 3,
             "Pushing a stick drives both quadrature contacts and the firmware's external interrupts.");
+        catchInputs.MoveAccessory(20);
         catchInputs.Release();
-        encoder.Sample(machine, catchCycles);
-        Assert.True(encoder.Position == 4 && catchInputs.SelectedAccessory == 1,
-            "Releasing motion holds the stick's position and preserves the selected tool.");
-        catchInputs.SetDirection(3, true);
-        for (int step = 0; step < 32; step++)
-        {
-            catchCycles += Gpl951xx.TimebaseHz / 120;
-            encoder.Sample(machine, catchCycles);
-        }
-        Assert.True(encoder.Position == 20, "A stick stops at the firmware's twenty-step insertion limit.");
-        catchInputs.SetDirection(3, false);
-        catchInputs.SetDirection(2, true);
-        for (int step = 0; step < 32; step++)
-        {
-            catchCycles += Gpl951xx.TimebaseHz / 120;
-            encoder.Sample(machine, catchCycles);
-        }
-        Assert.True(encoder.Position == 0, "Pulling a stick reverses the encoder and stops when withdrawn.");
+        Tick(16);
+        Assert.True(encoder.Position == 20 && catchInputs.SelectedAccessory == 1,
+            "Releasing held inputs lets the stick reach the depth it was pushed to, and keeps it.");
+        Assert.Throws<ArgumentException>(() => catchInputs.MoveAccessory(21));
+
+        // The next stick waits until the last one is out and the slot was empty for three frames.
         catchInputs.SelectAccessory(2);
+        catchInputs.MoveAccessory(3);
+        Tick(10);
+        Assert.True(encoder.Position == 10 && (machine.Buttons[0] & 0x18) == 0, "The Arm stick is pulled out at its own speed.");
+        Tick(11);
+        Assert.True((machine.Buttons[0] & 0x18) == 0x18, "The slot is empty between two sticks.");
+        Tick(12);
         Assert.True((machine.Buttons[0] & 0x18) == 0x10, "The Food stick reports identity one.");
+        Tick(20);
+        Assert.True(encoder.Position == 3, "The new stick goes on to where it was pushed.");
         catchInputs.SelectAccessory(3);
+        Tick(17);
         Assert.True((machine.Buttons[0] & 0x18) == 8, "The Hand stick reports identity two.");
         catchInputs.SelectAccessory(0);
-        catchInputs.SetDirection(2, false);
-        catchInputs.SetDirection(3, true);
-        encoder.Sample(machine, catchCycles + Gpl951xx.FrameCycles * 4);
-        Assert.True(encoder.Position == 0 && encoder.Direction == 0 && (machine.Buttons[0] & 0x18) == 0x18,
-            "An empty slot releases the identity contacts and cannot generate stick movement.");
+        Tick(1);
+        Assert.True(encoder.Position == 0 && (machine.Buttons[0] & 0x18) == 0x18, "An empty slot releases the identity contacts.");
+        Assert.Throws<ArgumentException>(() => catchInputs.MoveAccessory(1));
+
+        void Tick(int samples)
+        {
+            for (int sample = 0; sample < samples; sample++)
+            {
+                catchCycles += Gpl951xx.TimebaseHz / 120;
+                machine.SampleInputs?.Invoke(catchCycles);
+            }
+        }
     }
 }
