@@ -13,7 +13,10 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     private const int InputCount = 10;
     private readonly IEmulatorHost _host;
     private DeviceProfileCatalog? _catalog;
-    private readonly int[] _inputSources = new int[InputCount];
+    private readonly int[] _presses = new int[InputCount];
+    // The game keys held down. One released by the game no longer counts when it comes up.
+    private readonly HashSet<string> _heldKeys = [];
+    private readonly int[] _keyPresses = new int[InputCount];
 
     /// <summary>Raised when state shown in the interface changes, possibly on another thread.</summary>
     public event Action? Changed;
@@ -318,9 +321,16 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         {
             return;
         }
-        bool wasDown = _inputSources[input] != 0;
-        _inputSources[input] = Math.Max(0, _inputSources[input] + (down ? 1 : -1));
-        bool isDown = _inputSources[input] != 0;
+        Count(_presses, input, down);
+    }
+
+    private bool IsDown(int input) => _presses[input] + _keyPresses[input] != 0;
+
+    private void Count(int[] presses, int input, bool down)
+    {
+        bool wasDown = IsDown(input);
+        presses[input] = Math.Max(0, presses[input] + (down ? 1 : -1));
+        bool isDown = IsDown(input);
         if (isDown != wasDown)
         {
             _host.SetInput(input, isDown);
@@ -388,7 +398,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
             }
             return;
         }
-        if (Controls is null)
+        if (Controls is null || repeat || !(down ? _heldKeys.Add(code) : _heldKeys.Remove(code)))
         {
             return;
         }
@@ -404,7 +414,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         }
         if (KeyboardMap.IsFlip(code, Controls))
         {
-            if (down && !repeat)
+            if (down)
             {
                 Flip(!Flipped);
             }
@@ -413,12 +423,9 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         int input = KeyboardMap.InputFor(code, Controls);
         if (input >= 0)
         {
-            if (!repeat)
-            {
-                SetInput(input, down);
-            }
+            Count(_keyPresses, input, down);
         }
-        else if (down && !repeat && KeyboardMap.CommandFor(code, Controls) is { } command)
+        else if (down && KeyboardMap.CommandFor(code, Controls) is { } command)
         {
             Send(command);
         }
@@ -467,20 +474,22 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         Changed?.Invoke();
     }
 
-    /// <summary>Release every held input before another game opens.</summary>
+    /// <summary>Release every held input, as before another game opens; keys and buttons still down no longer count.</summary>
     private void ReleaseInputs()
     {
         ReleaseSlideKeys();
         ReleaseTilt();
+        _heldKeys.Clear();
         if (Controls?.TouchScreen is not null)
         {
             _host.SetTouchRegion(0);
         }
         for (int input = 0; input < InputCount; input++)
         {
-            if (_inputSources[input] != 0)
+            if (IsDown(input))
             {
-                _inputSources[input] = 0;
+                _presses[input] = 0;
+                _keyPresses[input] = 0;
                 _host.SetInput(input, false);
                 ShowSwordHold(input, down: false);
             }

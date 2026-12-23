@@ -49,6 +49,7 @@ public sealed partial class MotionInput(bool upright)
     /// <param name="machine">The machine whose time the movement follows.</param>
     public void SetTilt(int percent, IAccessoryMachine machine)
     {
+        FollowClock(machine.Cycles);
         int target = Math.Clamp(percent, -MaximumTilt, MaximumTilt) * TiltRange / MaximumTilt;
         _tilt.MoveTo(target, machine.Cycles, machine.CyclesPerSecond);
         _moving = true;
@@ -59,6 +60,7 @@ public sealed partial class MotionInput(bool upright)
     /// <param name="machine">The machine whose time the movement follows.</param>
     public void Flip(bool flipped, IAccessoryMachine machine)
     {
+        FollowClock(machine.Cycles);
         Flipped = flipped;
         _turn.MoveTo(flipped ? -Gravity : Gravity, machine.Cycles, machine.CyclesPerSecond);
         _moving = true;
@@ -69,6 +71,7 @@ public sealed partial class MotionInput(bool upright)
     /// <param name="cycles">Current machine cycle count, marking the start of the gesture.</param>
     public void Gesture(bool throwing, ulong cycles)
     {
+        FollowClock(cycles);
         _gesture = throwing ? 2 : 1;
         _start = cycles;
         _moving = true;
@@ -99,11 +102,7 @@ public sealed partial class MotionInput(bool upright)
     /// <param name="cycles">Current machine cycle count.</param>
     public void Sample(IAccessoryMachine machine, ulong cycles)
     {
-        if (cycles < _lastCycles)
-        {
-            Stop();
-        }
-        _lastCycles = cycles;
+        FollowClock(cycles);
         MotionSensor? sensor = machine.MotionSensor;
         if (sensor is null)
         {
@@ -123,6 +122,18 @@ public sealed partial class MotionInput(bool upright)
         {
             SampleFlat(sensor, elapsed, second);
         }
+    }
+
+    // A settled device is not sampled, so a restarted clock may first show when the next
+    // movement begins; what came before it ends here, and the new movement counts.
+    private void FollowClock(ulong cycles)
+    {
+        if (cycles < _lastCycles)
+        {
+            Stop();
+            _turn = new Swing(_turn.Target, Gravity * 6);
+        }
+        _lastCycles = cycles;
     }
 
     private void SampleFlat(MotionSensor sensor, ulong elapsed, ulong second)

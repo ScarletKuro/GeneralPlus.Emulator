@@ -33,11 +33,15 @@ public sealed class HardButtonInput(FlipProfile profile)
     /// <param name="down">True while the player holds the button.</param>
     public void Hold(IAccessoryMachine machine, bool down)
     {
+        ulong now = machine.Cycles;
+        if (Inside && now < _lastCycles)
+        {
+            Stop(machine);
+        }
         if (down == _held)
         {
             return;
         }
-        ulong now = machine.Cycles;
         _held = down;
         if (down)
         {

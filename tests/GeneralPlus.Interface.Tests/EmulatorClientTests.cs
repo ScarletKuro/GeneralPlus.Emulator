@@ -304,6 +304,32 @@ public sealed class EmulatorClientTests
         Assert.Equal((false, 0), (client.Flipped, client.Tilt));
     }
 
+    // A key held since before the device was turned over no longer counts when it comes up.
+    [Fact]
+    public async Task ReleasingAKeyFromBeforeTurningOverLeavesNewHoldsAlone()
+    {
+        EmulatorClient client = await OpenedAsync("punirunes-punistarz");
+        client.OnKey("KeyV", true, false);
+        client.OnKey("KeyQ", true, false);
+        client.Flip(true);
+        _host.Inputs.Clear();
+        client.SetInput(KeyboardMap.FingerContact, true);
+        client.SetTilt(40);
+        client.OnKey("KeyV", false, false);
+        client.OnKey("KeyQ", false, false);
+        Assert.Equal([(KeyboardMap.FingerContact, true)], _host.Inputs);
+        Assert.Equal(40, client.Tilt);
+        client.SetInput(KeyboardMap.FingerContact, false);
+        Assert.Equal((KeyboardMap.FingerContact, false), _host.Inputs[^1]);
+
+        // The other way round: an old on-screen press does not end a key's hold.
+        client.SetInput(KeyboardMap.FingerContact, true);
+        client.Flip(false);
+        client.OnKey("KeyV", true, false);
+        client.SetInput(KeyboardMap.FingerContact, false);
+        Assert.Equal((KeyboardMap.FingerContact, true), _host.Inputs[^1]);
+    }
+
     // The input Z drives: button A, which every profile has.
     private static int ButtonA(EmulatorClient client)
     {

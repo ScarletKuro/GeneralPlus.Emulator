@@ -92,6 +92,38 @@ public sealed class FlipInputTests
         int Sample(int axis) => (short)(sensor.ReadRegister((byte)(3 + axis * 2)) << 8 | sensor.ReadRegister((byte)(2 + axis * 2)));
     }
 
+    // Switching the device on restarts the machine's time while the settled sensor is not sampled.
+    [Fact]
+    public void TheFirstMovementAfterAClockRestartCounts()
+    {
+        MotionSensor? sensor = _machine.MotionSensor;
+        Assert.NotNull(sensor);
+        sensor.WriteRegister(0x11, 0);
+        _inputs.Flip(true);
+        Run(frames: 60);
+        Assert.Null(_machine.SampleInputs);
+        _machine.Reset();
+        _inputs.SetTilt(-100);
+        Run(frames: 2);
+        // Still upside down: the restart does not turn it again.
+        Assert.True((short)(sensor.ReadRegister(5) << 8 | sensor.ReadRegister(4)) < -0x3000);
+        Run(frames: 13);
+        Assert.InRange((short)(sensor.ReadRegister(3) << 8 | sensor.ReadRegister(2)), 0x2000, 0x3000);
+    }
+
+    [Fact]
+    public void ThePressAfterAClockRestartCounts()
+    {
+        _inputs.Flip(true);
+        _inputs.SetFingerContact(true);
+        Run(frames: 30);
+        _inputs.SetFingerContact(false);
+        _machine.Reset();
+        _inputs.SetFingerContact(true);
+        Run(frames: 10);
+        Assert.Equal((true, true), HardButton());
+    }
+
     [Fact]
     public void OnlySuchADeviceIsTurnedAndItIsNotThrown()
     {

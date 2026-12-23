@@ -4,6 +4,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Hosting;
@@ -24,6 +25,7 @@ internal sealed class DeviceControls : Panel
     private GameButton? _turnOver;
     private FingerPad? _pad;
     private GameButton? _hardButton;
+    private bool _flipped;
     private Decorator? _finger;
     private AccessorySlot? _slot;
     private StickControl? _sticks;
@@ -162,8 +164,25 @@ internal sealed class DeviceControls : Panel
         };
     }
 
+    // The game lets go of everything held when the device is turned over, so the drawings do too.
     private void ShowWayUp(bool flipped)
     {
+        if (flipped != _flipped)
+        {
+            _flipped = flipped;
+            foreach (Visual control in this.GetVisualDescendants().ToArray())
+            {
+                if (control is GameButton button && button != _turnOver)
+                {
+                    button.LetGo();
+                }
+                else if (control is TiltBar bar)
+                {
+                    bar.LetGo();
+                }
+            }
+            _hardButton?.LetGo();
+        }
         _turnOver?.Classes.Set("on", flipped);
         if (_finger is not null)
         {

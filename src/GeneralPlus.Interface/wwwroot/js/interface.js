@@ -305,6 +305,10 @@ function onKey(event, down) {
         tiltBar.release();
     }
     if (handlesKey(event.code)) {
+        // Turning the device over takes the finger out of it, as the on-screen button does.
+        if (event.code === 'KeyF' && down && !event.repeat && document.querySelector('.flip-toggle')) {
+            releaseHeldInputs();
+        }
         invoke('Key', event.code, down, event.repeat);
         if (down) {
             heldKeys.add(event.code);

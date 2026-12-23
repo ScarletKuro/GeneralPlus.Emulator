@@ -66,6 +66,14 @@ internal sealed partial class TiltBar : Control
         }
     }
 
+    /// <summary>Lets go and straightens, as when the device is turned over.</summary>
+    public void LetGo()
+    {
+        _keys.Clear();
+        Release();
+        Lean = 0;
+    }
+
     public override void Render(DrawingContext context)
     {
         using (context.PushTransform(Matrix.CreateTranslation(Width / 2, Height / 2)))

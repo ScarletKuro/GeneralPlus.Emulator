@@ -300,6 +300,17 @@ public sealed class AccessoryTests : WindowTest
             Assert.Single(Shown<GameButton>(), button => button.Classes.Contains("hard"));
             window.MouseUp(middle, MouseButton.Left);
             Assert.Equal(0, window.Player.Client.Tilt);
+            GameButton hard = Shown<GameButton>().Single(button => button.Classes.Contains("hard"));
+            GameButton side = Shown<GameButton>().First(button => button.KeyCode == "KeyZ");
+            window.KeyPressQwerty(PhysicalKey.V, RawInputModifiers.None);
+            window.MouseDown(Center(side, window), MouseButton.Left);
+            Assert.True(hard.Classes.Contains("down") && side.Classes.Contains("down"));
+            window.Player.Client.Flip(false);
+            await Until(() => !hard.Classes.Contains("down") && !side.Classes.Contains("down"));
+            window.MouseUp(Center(side, window), MouseButton.Left);
+            window.KeyReleaseQwerty(PhysicalKey.V, RawInputModifiers.None);
+            window.Player.Client.Flip(true);
+            await Until(() => !Shown<FingerPad>().Any());
             window.Player.Client.Flip(false);
             await Until(() => Shown<FingerPad>().Any());
             window.Close();

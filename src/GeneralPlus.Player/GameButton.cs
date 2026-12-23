@@ -36,6 +36,14 @@ internal sealed class GameButton : Border
     }
 
     /// <inheritdoc/>
+    /// <summary>Lets go, as when the device is turned over under the finger.</summary>
+    public void LetGo()
+    {
+        _keyDown = false;
+        Release();
+        ShowPressed();
+    }
+
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
