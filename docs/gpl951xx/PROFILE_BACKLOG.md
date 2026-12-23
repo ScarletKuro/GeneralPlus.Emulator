@@ -4,9 +4,8 @@ Updated: 2026-12-23. This backlog lists missing profiles, unverified controls an
 
 | State | Sets | Meaning |
 | --- | ---: | --- |
-| Draft profile only | 5 | Three opt-in profiles, excluded from application builds |
-| No profile | 6 | Controls or board configuration still need investigation |
-| Shipped profile with input gaps | 8 | Six profiles with specific missing or experimental controls |
+| No profile | 4 | Controls or board configuration still need investigation |
+| Shipped profile with input gaps | 7 | Five profiles with specific missing or experimental controls |
 
 Counts refer to MAME ROM sets, including revisions of the same game.
 
@@ -15,21 +14,9 @@ Counts refer to MAME ROM sets, including revisions of the same game.
 - [Current MAME driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp): set names, SPI fingerprints, GPIO maps and board configuration. The audited source has SHA256 `1A6190BB3485F606D28F95FEE9BDE5AE2DB40D2E86A5C97D24828E546F356332`. The sibling C++ repository's `reference/generalplus_gpl951xx.cpp` contains the same 42 set IDs.
 - [MDK's legacy driver listing](https://mdk.cab/driver/tvgames%252Fgeneralplus_gpl951xx.cpp) and [new driver listing](https://mdk.cab/driver/handheld%252Fgeneralplus_gpl951xx.cpp), plus individual pages such as [the 2018 Sega set](https://mdk.cab/game/segapet1): cross-check names and revisions. The old/new source paths split the results; neither listing alone is a complete census.
 - [Arcade Italia's driver search](https://adb.arcadeitalia.net/lista_mame.php?arcade_only=0&current_version=0&game_sourcefile=generalplus_gpl951xx.cpp): includes historical entries. Its [pink DICE_V1 `punij1pk` record](https://adb.arcadeitalia.net/dettaglio_mame.php?game_name=punij1pk) ends at MAME 0.288 and is absent from the audited current source. Its dump is `punij1m` except for 168 bytes at 0x6E000–0x6FFFF, so it is not another revision; the Punirunes profile lists it, and it is excluded from the 42-set census.
-- Planet Emulation's [2018](https://www.planetemu.net/en/rom/mame-roms-merged/segapet1), [2019](https://www.planetemu.net/en/rom/mame-roms-merged/segapet2) and [DX](https://www.planetemu.net/en/rom/mame-roms-merged/segaptdx) entries cross-check family names. Its 2019 CRCs (`e223eabf`, `25605da6`) differ from current MAME (`a5f2cd07`, `3776c81a`). Draft fingerprints use current MAME, not those older images.
+- Planet Emulation's [2018](https://www.planetemu.net/en/rom/mame-roms-merged/segapet1), [2019](https://www.planetemu.net/en/rom/mame-roms-merged/segapet2) and [DX](https://www.planetemu.net/en/rom/mame-roms-merged/segaptdx) entries cross-check family names. Its 2019 CRCs (`e223eabf`, `25605da6`) differ from current MAME (`a5f2cd07`, `3776c81a`). The `mocchiri-pet-nyanko` profile lists current MAME's two fingerprints and those of two tested local dumps, which differ from them.
 
 Database button counts describe MAME's configured inputs. A generic `base` map does not mean a toy has no controls, and a reused arcade map does not establish physical buttons or a joystick. MAME's preliminary status is separate from this emulator's compatibility.
-
-## Draft profiles: gameplay remains unverified
-
-These are under `profiles/gpl951xx/drafts/`, outside the family folder the applications load and package. They have no effect on automatic selection unless explicitly copied into a custom profile directory. All pins below are active-low GPIO B.
-
-| Game | MAME sets | Draft profile | Evidence and remaining work |
-| --- | --- | --- | --- |
-| Mocchiri Pet Mocchimaruzu, 2018 | `segapet1`, `segapet1a` | `mocchiri-pet-draft` | MAME maps B2/B3/B4/B5. Verify physical roles, startup and all activities; ADC5 is unspecified. No matching local ROM was available for this audit. |
-| Mocchiri Pet Mocchimaruzu DX | `segaptdx` | `mocchiri-pet-dx-draft` | Same MAME digital map, separate revision fingerprint. Physical roles and ADC5 need verification. No matching local ROM available. |
-| Mocchiri Pet Mocchimaruzu, 2019 | `segapet2`, `segapet2a` | `mocchiri-pet-2019-draft` | MAME labels B2/B3/B4/B5 Left/OK/Right/Cancel. Verify against the device and ROM; ADC5 is unspecified. No matching local ROM available. |
-
-The [official 2018 product announcement](https://www.sega.jp/topics/detail/180926_goods_1/) confirms cheek/nose squeeze controls, but does not establish a role for every MAME pin. Do not copy the newer model's wiring into these drafts.
 
 ## No profile yet
 
@@ -38,7 +25,7 @@ None of these exact dumps was available locally during this audit. Parent/clone 
 | Game or revision | MAME sets | Next verification needed |
 | --- | --- | --- |
 | Pocket Room: Sanrio Characters | `pockrmsr` | Physical controls and accessory requirements; debug map only. |
-| Mocchifuwa Pet, set 2 | `segapet3a` | Compare with tested set 1 before sharing its profile; complete ear-input verification. |
+| Mocchifuwa Pet, set 2 | `segapet3a` | Compare with tested set 1 before sharing its profile; the ears and face of set 1 are verified. |
 | Mazemaze Mix! Puni Tapi-chan | `bubltea` | Three surface buttons plus the straw noted by MAME; identify straw signals and verify button roles. |
 | Sumikko Friend | `smkfrnd` | Check original instructions and all interactive accessories against firmware. The shared `segapet2` map does not verify the device's controls. |
 
@@ -50,21 +37,28 @@ These entries have specific missing or experimental controls. Platform limitatio
 | --- | --- | --- |
 | `monster-ball-gachitto` | `pokgoget` | Monster Ball Go!'s linked mode is missing: it listens to a video to unlock courses. The first Gachitto game has no such mode. |
 | `sumikko-dx` | `smkguras`, `smkgurasa` | Actual device is Water DX. Tilt, shake and upside-down controls are missing. |
-| `mocchifuwa-pet` | `segapet3` | New partial profile: three face inputs; ear controls missing. Boot/setup checked, gameplay remains unverified. |
 | `tamagotchi-smart` | `tamasmrt`, `tamasmrta` | Device linking is missing in the browser. Touch, Home, simulated microphone, movement and removable TamaSma Cards are available. |
 | `punirunes-punitomo` | `punifrnd` | Visitors from Takara Tomy's videos are missing: the microphone would have to receive a tone code around 12 kHz from the soundtrack, for example from an audio file the user opens; the codes and whether video compression keeps them intact are untested. Device linking is missing in the browser. |
 | `scsa-d-ark` | `teriermn` | SCSA D-Ark. Boot and controls verified against firmware, replays and the official manual; card slashing is missing. |
 
 ## Local firmware checks
 
-Mocchifuwa Pet set 1 (`3487C7B42E1B818AC1FE3A9429320519574CA4AC`): sampler `0x07fa79` reads B3 for the nose/OK; `0x07fb71` separately reads B1 and B4. Replays exercised all three pins, confirmed B4 changes the month and B3 advances to the day. B1's role beyond the left-cheek input remains to be checked in gameplay, so its label does not promise a generic decrement action. Another debounced input routine at `0x07fc6d` reads B2/B5; their individual physical roles are unconfirmed and neither is exposed yet. The [official Sega description](https://www.sega.jp/topics/detail/200825_2/) establishes nose, cheeks and ear opening/closing controls. It does not justify treating ear movement as a generic joystick or assuming a motor interface.
+All contacts of the Mocchimaruzu pets are active-low GPIO B inputs. Roles were read from the samplers and checked by replay in setup, the menus, a minigame and the bath:
+
+| Profile | Left cheek | Nose | Right cheek | Other |
+| --- | --- | --- | --- | --- |
+| `mocchiri-pet` | B1, B2 | B3 | B4, B5 | – |
+| `mocchiri-pet-nyanko` | B2 | B3 | B4 | Paws B1, B5 |
+| `mocchifuwa-pet` | B1 | B3 | B4 | Ears B2, B5 |
+
+The hamsters accept either contact of a cheek. The firmware reacts to the ears only when both contacts close, so one button drives the pair. MAME's B2–B5 map does not match these roles.
 
 ## Refreshing the census
 
-The audit script reads local reference source and compares only the main SPI ROM SHA1, excluding secondary EEPROMs. It reports `Shipped`, `Draft` or `Missing`; these are profile-presence states, not gameplay verdicts.
+The audit script reads local reference source and compares only the main SPI ROM SHA1, excluding secondary EEPROMs. It reports `Shipped` or `Missing`; these are profile-presence states, not gameplay verdicts.
 
 ```powershell
-./scripts/audit-profiles.ps1 | Where-Object Status -ne Shipped | Format-Table MameSet, Status, DraftProfile
+./scripts/audit-profiles.ps1 | Where-Object Status -ne Shipped | Format-Table MameSet, Status
 ./scripts/audit-profiles.ps1 -ReferenceSource path/to/generalplus_gpl951xx.cpp -CsvPath artifacts/profile-audit.csv
 ```
 

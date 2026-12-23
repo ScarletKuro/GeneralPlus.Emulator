@@ -23,7 +23,6 @@ function Read-ProfileFingerprints([string] $Directory) {
 }
 
 $shipped = Read-ProfileFingerprints $ProfileDirectory
-$drafts = Read-ProfileFingerprints (Join-Path $ProfileDirectory 'drafts')
 $source = Get-Content -LiteralPath $ReferenceSource -Raw
 $romHashes = @{}
 foreach ($rom in [regex]::Matches($source, 'ROM_START\(\s*(\w+)\s*\)([\s\S]*?)ROM_END')) {
@@ -46,7 +45,6 @@ $rows = @(foreach ($entry in [regex]::Matches($source, '(?m)^CONS\((.+)\)\s*$'))
         throw "No flash fingerprint for $id"
     }
     $status = if ($shipped.ContainsKey($hash)) { 'Shipped' }
-        elseif ($drafts.ContainsKey($hash)) { 'Draft' }
         else { 'Missing' }
     [pscustomobject]@{
         MameSet = $id
@@ -54,7 +52,6 @@ $rows = @(foreach ($entry in [regex]::Matches($source, '(?m)^CONS\((.+)\)\s*$'))
         Sha1 = $hash
         Status = $status
         Profile = $shipped[$hash]
-        DraftProfile = $drafts[$hash]
     }
 })
 

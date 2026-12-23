@@ -1,0 +1,22 @@
+{
+  "id": "mocchiri-pet",
+  "name": "Mocchiri Pet Mocchimaruzu",
+  "romSha1": ["8A1B34D6CDD856685182D19B86C5CB68A006F816", "8501E69DC2B2CDA9E4C289A14D6A16FE832E722C", "B0E639FBD1E2B41934A98FDE8425DED84F1A8159"],
+  "buttons": {
+    "A": [{ "port": "B", "bit": 1, "activeLow": true }, { "port": "B", "bit": 2, "activeLow": true }],
+    "B": [{ "port": "B", "bit": 3, "activeLow": true }],
+    "C": [{ "port": "B", "bit": 4, "activeLow": true }, { "port": "B", "bit": 5, "activeLow": true }]
+  },
+  "labels": { "A": "Left cheek", "B": "Nose", "C": "Right cheek" },
+  "help": {
+    "controls": {
+      "A": "Go back",
+      "B": "Confirm, or open the menu",
+      "C": "Go to the next choice, or change the value"
+    },
+    "tips": [
+      "Squeeze both cheeks together, again and again, to make a hard pet soft.",
+      "If somebody else's pet is already there, start over with the eraser in the gear menu: choose YES both times to erase everything."
+    ]
+  }
+}

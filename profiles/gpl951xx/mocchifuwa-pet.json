@@ -5,16 +5,20 @@
   "buttons": {
     "A": [{ "port": "B", "bit": 1, "activeLow": true }],
     "B": [{ "port": "B", "bit": 3, "activeLow": true }],
-    "C": [{ "port": "B", "bit": 4, "activeLow": true }]
+    "C": [{ "port": "B", "bit": 4, "activeLow": true }],
+    "D": [{ "port": "B", "bit": 2, "activeLow": true }, { "port": "B", "bit": 5, "activeLow": true }]
   },
-  "labels": { "A": "Left cheek", "B": "Nose / OK", "C": "Right cheek / Next" },
+  "labels": { "A": "Left cheek", "B": "Nose", "C": "Right cheek", "D": "Ears" },
   "help": {
     "controls": {
-      "B": "Confirm",
-      "C": "Change the value, or go to the next choice"
+      "A": "Go back",
+      "B": "Confirm, or open the menu",
+      "C": "Go to the next choice, or change the value",
+      "D": "Fold the ears down, which makes a soft pet hard"
     },
-    "missing": [
-      "The ears cannot be touched."
+    "tips": [
+      "Squeeze both cheeks together, again and again, to make a hard pet soft.",
+      "If somebody else's pet is already there, start over with the eraser in the gear menu: choose YES both times to erase everything."
     ]
   }
 }

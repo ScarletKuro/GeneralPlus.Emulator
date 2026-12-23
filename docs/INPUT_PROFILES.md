@@ -4,8 +4,6 @@ Device profiles describe board wiring. The emulator core receives GPIO and perip
 
 Every frontend has `profiles/<family>/*.json` built in. Edit the repository copies and rebuild, or give the desktop app a folder of your own.
 
-`profiles/gpl951xx/drafts/` contains incomplete or untested profiles listed in the [verification backlog](gpl951xx/PROFILE_BACKLOG.md). Drafts are neither loaded nor packaged. To try one, copy the desired draft alongside the other JSON files in the matching family directory under your custom profiles root.
-
 To use profiles from a folder instead of the built-in ones:
 
 ```powershell

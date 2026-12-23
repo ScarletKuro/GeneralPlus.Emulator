@@ -2,7 +2,7 @@
 
 These games have built-in profiles. They are chosen automatically; if your game is not detected, choose its device by tapping the name under **GeneralPlus**. Check the notes below for controls and startup help.
 
-See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverified drafts.
+See the [verification backlog](PROFILE_BACKLOG.md) for missing games and known gaps.
 
 ## Available games and profiles
 
@@ -32,7 +32,9 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Sumikko Catch | `sumikko-catch` | ✅ | ✅ | ✅ |
 | Sumikko Gacha | `sumikko-gacha` | ✅ | ✅ | ✅ |
 | Mecha Nage! Monster Ball | `monster-ball-mecha-nage` | ✅ | ✅ | ✅ |
-| Mocchifuwa Pet Mocchimaruzu (set 1) | `mocchifuwa-pet` | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing |
+| Mocchiri Pet Mocchimaruzu (`segapet1` / `segapet1a`), Peach DX (`segaptdx`) | `mocchiri-pet` | ✅ | ✅ | ✅ |
+| Mocchiri Pet Mocchimaruzu Punitto Nyanko (`segapet2` / `segapet2a`) | `mocchiri-pet-nyanko` | ✅ | ✅ | ✅ |
+| Mocchifuwa Pet Mocchimaruzu (`segapet3`) | `mocchifuwa-pet` | ✅ | ✅ | ✅ |
 | Fuwatcho Uncho (lavender) | `fuwatcho-uncho` | ✅ | ✅ | ✅ |
 | 218-in-1 handheld (pink) | `multi-game-218` | ✅ | ✅ | ✅ |
 | Tamagotchi Smart (two Japanese dumps; English translation 1.4) | `tamagotchi-smart` | ✅ | ⚠️ linking missing | ✅ |
@@ -219,13 +221,21 @@ Checked by replay: calibration, choosing a field with a throw, and all 26 catchi
 
 [Official manuals (Japanese)](https://www.takaratomy.co.jp/support/manual/pokemon/2023022113175.html).
 
-## Mocchifuwa Pet Mocchimaruzu
+## Mocchiri Pet and Mocchifuwa Pet Mocchimaruzu
 
-- **Z / X / C:** Left cheek / Nose-OK / Right cheek-Next.
-- During setup, use **C** to change values and **X** to advance.
-- **Partial support:** ear controls are missing; gameplay is unverified.
+The buttons are the parts of the toy's face you squeeze.
 
-No official manual was found online; see the [press release (PDF, Japanese)](https://www.segatoys.co.jp/company/press_release/pdf/20200825.pdf).
+| Key | Mocchiri Pet, Peach DX | Punitto Nyanko | Mocchifuwa Pet |
+| --- | --- | --- | --- |
+| **Z** | Left cheek: go back | Left cheek: previous choice | Left cheek: go back |
+| **X** | Nose: confirm, open the menu | Nose: confirm, open the menu | Nose: confirm, open the menu |
+| **C** | Right cheek: next choice | Right cheek: next choice | Right cheek: next choice |
+| **V** | – | Paws: go back | Ears: fold them down |
+
+- **Hard and soft:** squeeze both cheeks together, again and again, to make a hard pet soft. On the Mocchifuwa Pet, folding the ears down makes it hard.
+- **Somebody else's pet:** the available dumps already contain one. To start over, use the eraser in the gear menu and choose YES both times.
+
+No official manual was found online; see the press releases (Japanese): [Mocchiri Pet](https://resemom.jp/release/prtimes/20180522/43360.html), [Punitto Nyanko (PDF)](https://www.segatoys.co.jp/company/press_release/pdf/201905281.pdf), [Peach DX (PDF)](https://www.segatoys.co.jp/company/press_release/pdf/20200331.pdf), [Mocchifuwa Pet (PDF)](https://www.segatoys.co.jp/company/press_release/pdf/20200825.pdf).
 
 ## 218-in-1 handheld (pink)
 

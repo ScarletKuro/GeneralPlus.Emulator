@@ -1,0 +1,24 @@
+{
+  "id": "mocchiri-pet-nyanko",
+  "name": "Mocchiri Pet Mocchimaruzu Punitto Nyanko",
+  "romSha1": ["BA510B2AFCE3826F5153F6A606BF9D2D3B1C4399", "6BA67098A38E4EFE7BAB63FF052C98A00E1CDABD", "FA88173361AF7F8CB7651BD7CCB73D7137EB6CF9", "2733F30037551B2E5895EFBB19ED953E81405141"],
+  "buttons": {
+    "A": [{ "port": "B", "bit": 2, "activeLow": true }],
+    "B": [{ "port": "B", "bit": 3, "activeLow": true }],
+    "C": [{ "port": "B", "bit": 4, "activeLow": true }],
+    "D": [{ "port": "B", "bit": 1, "activeLow": true }, { "port": "B", "bit": 5, "activeLow": true }]
+  },
+  "labels": { "A": "Left cheek", "B": "Nose", "C": "Right cheek", "D": "Paws" },
+  "help": {
+    "controls": {
+      "A": "Go to the previous choice, or lower the value",
+      "B": "Confirm, or open the menu",
+      "C": "Go to the next choice, or raise the value",
+      "D": "Go back"
+    },
+    "tips": [
+      "Squeeze both cheeks together, again and again, to make a hard pet soft.",
+      "If somebody else's pet is already there, start over with the eraser in the gear menu: choose YES both times to erase everything."
+    ]
+  }
+}
