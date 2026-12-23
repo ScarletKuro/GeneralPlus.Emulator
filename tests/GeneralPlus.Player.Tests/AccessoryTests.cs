@@ -195,16 +195,46 @@ public sealed class AccessoryTests : WindowTest
         {
             var sides = new List<(int Side, bool Down)>();
             var lever = new SpringLever(35, (side, down) => sides.Add((side, down)));
+            var shown = new List<int>();
+            lever.SideShown += shown.Add;
             var window = new Window { Width = 300, Height = 300, Content = lever };
             window.Show();
-            Point pivot = Place(lever, window).TopLeft + new Point(60, 18);
+            Point pivot = Place(lever, window).TopLeft + new Point(60, 47);
             window.MouseDown(pivot + new Point(0, 50), MouseButton.Left);
             window.MouseMove(pivot + new Point(-40, 40));
             window.MouseMove(pivot + new Point(40, 40));
             window.MouseUp(pivot + new Point(40, 40), MouseButton.Left);
             Assert.Equal([(0, true), (0, false), (1, true), (1, false)], sides);
+            Assert.Equal([0, 1, -1], shown);
+            lever.ShowKey(0, true);
+            lever.ShowKey(0, false);
+            Assert.Equal([0, 1, -1, 0, -1], shown);
+            Assert.Equal(4, sides.Count);
             window.Close();
             return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public Task TheLeverLightsTheSideItHolds()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            MainWindow window = await OpenWindowAsync();
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            await window.Player.Client.SelectProfileAsync("fuwatcho-uncho");
+            await Until(() => window.Buttons.GetVisualDescendants().OfType<SpringLever>().Any());
+            await Task.Delay(100);
+            SpringLever lever = window.Buttons.GetVisualDescendants().OfType<SpringLever>().Single();
+            Point pivot = Place(lever, window).TopLeft + new Point(60, 47);
+            window.MouseDown(pivot + new Point(-60, 40), MouseButton.Left);
+            Assert.Equal(-35, lever.Angle);
+            Assert.Single(window.Buttons.GetVisualDescendants().OfType<TextBlock>(), label => label.Classes.Contains("held"));
+            await CaptureAsync(window, "lever");
+            window.MouseUp(pivot + new Point(-60, 40), MouseButton.Left);
+            await Until(() => lever.Angle == 0);
+            Assert.DoesNotContain(window.Buttons.GetVisualDescendants().OfType<TextBlock>(), label => label.Classes.Contains("held"));
+            window.Close();
         });
     }
 

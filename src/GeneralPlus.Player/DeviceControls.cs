@@ -123,13 +123,17 @@ internal sealed class DeviceControls : Panel
         ToolTip.SetTip(lever, $"Drag left or right and hold ({_layout.NamesFor("ArrowLeft", "ArrowRight")})");
         _keys["ArrowLeft"] = down => lever.ShowKey(0, down);
         _keys["ArrowRight"] = down => lever.ShowKey(1, down);
-        var labels = new Grid
+        TextBlock[] names = [SideLabel(profile.LeftLabel, 0), SideLabel(profile.RightLabel, 1)];
+        lever.SideShown += held =>
         {
-            ColumnDefinitions = new ColumnDefinitions("*,*"),
-            ColumnSpacing = 4,
-            Children = { SideLabel(profile.LeftLabel, 0), SideLabel(profile.RightLabel, 1) }
+            for (int side = 0; side < names.Length; side++)
+            {
+                names[side].Classes.Set("held", side == held);
+            }
         };
-        return new StackPanel { Width = 140, Children = { lever, labels } };
+        var labels = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 4 };
+        labels.Children.AddRange(names);
+        return new StackPanel { Width = 140, Spacing = 2, Children = { lever, labels } };
     }
 
     private static TextBlock SideLabel(string text, int column)

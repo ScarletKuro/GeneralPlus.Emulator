@@ -363,6 +363,9 @@
     <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
   </Style>
+  <Style Selector="TextBlock.slot-detail.held">
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+  </Style>
   <Style Selector="TextBlock.panel-title">
     <Setter Property="FontSize" Value="14" />
     <Setter Property="FontWeight" Value="SemiBold" />

@@ -26,14 +26,7 @@
     }
     @if (Controls.Lever is { } lever)
     {
-        <div class="lever-controls" role="group" aria-label="Flush lever">
-            <span>@lever.LeftLabel</span>
-            <div class="spring-lever" data-lever data-travel="@lever.TravelDegrees"
-                 aria-label="Drag and hold the flush lever; release to return to neutral" title="Drag left or right and hold">
-                <span class="lever-arm"><span></span></span>
-            </div>
-            <span>@lever.RightLabel</span>
-        </div>
+        <LeverControl Lever="lever" />
     }
     else if (Controls.Rotary is { } rotary)
     {
