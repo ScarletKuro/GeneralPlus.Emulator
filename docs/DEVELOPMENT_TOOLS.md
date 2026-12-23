@@ -38,7 +38,9 @@ second. Unsupported actions and invalid values fail explicitly.
 | `finger.contact` | 0 / 1 | Finger contact |
 | `microphone` | 0 / 1 | Silence / profile's simulated microphone level |
 | `microphone.level` | −32768…32767 | Explicit signed ADC sample |
-| `motion.shake`, `motion.throw` | 1 | Start a timed gesture |
+| `motion.shake`, `motion.throw` | 1 | Start a timed gesture; a device with `flip` has no throw |
+| `motion.tilt` | −100…100 | Lean a device with `flip` left (negative) or right, and hold it there |
+| `motion.flip` | 0 / 1 | Turn a device with `flip` the right way up / upside down, which releases its buttons |
 | `rotary.direction` | −1 / 0 / 1 | Turn backwards / stop / forwards; a handle with detents moves by whole clicks |
 | `rotary.speed` | 1–48000 | Contact transitions per emulated second |
 | `rotary.turn` | −48000–48000 | Queue finite signed contact transitions |

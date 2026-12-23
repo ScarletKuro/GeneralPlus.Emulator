@@ -17,6 +17,7 @@ public sealed class InterfaceCallbacks
     [DynamicDependency(nameof(Touch))]
     [DynamicDependency(nameof(Handle))]
     [DynamicDependency(nameof(Slide))]
+    [DynamicDependency(nameof(Tilt))]
     [DynamicDependency(nameof(ScreenMoved))]
     [DynamicDependency(nameof(FullscreenChanged))]
     [DynamicDependency(nameof(Help))]
@@ -59,6 +60,13 @@ public sealed class InterfaceCallbacks
     public void Slide(int depth, bool settled)
     {
         _client.Slide(depth, settled);
+    }
+
+    /// <summary>The device is leaned sideways, from -100 (left) to 100 (right).</summary>
+    [JSInvokable]
+    public void Tilt(int percent)
+    {
+        _client.SetTilt(percent);
     }
 
     /// <summary>The game screen element moved or changed size, in CSS pixels.</summary>

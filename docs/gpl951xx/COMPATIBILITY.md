@@ -15,6 +15,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Kiratto Pri☆Chan Design Palette | `design-palette` | ✅ | ✅ | ✅ |
 | Punirunes | `punirunes` | ✅¹ | ✅¹ | ✅¹ |
 | Punirunes Sanrio Characters | `punirunes-sanrio` | ✅¹ | ✅¹ | ✅¹ |
+| Punirunes Punistarz | `punirunes-punistarz` | ✅¹ | ✅¹ | ✅¹ |
 | Pokémon to Issho! Monster Ball | `monster-ball` | ✅ | ✅ | ✅ |
 | Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` | ✅ | ✅ | ✅ |
 | Kenshi no Michi | `kenshi-no-michi` | ✅ | ✅ | ✅ |
@@ -29,7 +30,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Sumikko Water DX (`smkguras` / `smkgurasa`) | `sumikko-dx` | ⚠️ buttons only; motion missing | ⚠️ buttons only; motion missing | ⚠️ buttons only; motion missing |
 | Sumikko Catch | `sumikko-catch` | ✅ | ✅ | ✅ |
 | Sumikko Gacha | `sumikko-gacha` | ✅ | ✅ | ✅ |
-| Mecha Nage! Monster Ball | `monster-ball-mecha-nage` | ⚠️ motion/capture experimental | ❌ no tilt, shake or throw input | ❌ no tilt, shake or throw input |
+| Mecha Nage! Monster Ball | `monster-ball-mecha-nage` | ⚠️ motion/capture experimental | ⚠️ motion/capture experimental | ⚠️ motion/capture experimental |
 | Mocchifuwa Pet Mocchimaruzu (set 1) | `mocchifuwa-pet` | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing |
 | Fuwatcho Uncho (lavender) | `fuwatcho-uncho` | ✅ | ✅ | ✅ |
 | 218-in-1 handheld (pink) | `multi-game-218` | ✅ | ✅ | ✅ |
@@ -96,6 +97,16 @@ The firmware sampler at `0x02ec4e` reads C4–C8 into bits 0–4 of RAM `0x147b`
 The controls are those of Punirunes. Hold **X** or the middle of the touchpad for about two seconds to switch it on; hold **X** again to switch it off.
 
 [Official manual (PDF, Japanese)](https://www.takaratomy.co.jp/products/punirunes/lineup/pdf/sanrio_manuall.pdf): page 3 shows three buttons (Cancel, OK, Select) and the soft button in the finger hole, and no other accessory. The board differs from the original: every input is active-high, Select is F13 and Cancel F14, and OK and the finger contacts also drive the power key. The firmware samples F8 as well, but driving it changed nothing on the home screen, in the menu or with the finger inside.
+
+## Punirunes Punistarz
+
+- **Z:** Select. **X:** OK. **C:** Cancel. Hold **X** or the middle of the touchpad for about two seconds to switch it on.
+- The **touchpad** works as on Punirunes.
+- **F** or **Turn over** turns the device upside down, where the character visits another room with its own menu. A round hard button takes the touchpad's place: hold it (**V**) and let go to make the character jump.
+- Drag the **Tilt** bar, or hold **Q** or **E**, to lean the device. **B** or **Shake** shakes it: choose the bell in the menu, then shake to call a friend.
+- The phone's own motion sensor is not used; the tilt bar and buttons take its place.
+
+[Official manual (PDF, Japanese)](https://www.takaratomy.co.jp/products/punirunes/lineup/pdf/punisutaru_manual.pdf). Checked by replay: switching on, date and time setup, bathing by rubbing, the bell and a visiting friend, the upside-down room, jumping, and sliding by tilt. The minigames were not all played.
 
 ## Pokémon Monster Ball / Gachitto Get Monster Ball
 

@@ -89,15 +89,22 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     }
 
     /// <summary>
-    /// Start a gesture, choose or move a sword, or choose an accessory. What the
+    /// Move or turn the device, choose or move a sword, or choose an accessory. What the
     /// device does not have is ignored.
     /// </summary>
     public void Send(InputCommand command)
     {
         switch (command.Action)
         {
-            case InputActions.MotionShake or InputActions.MotionThrow when Controls?.Motion is not null && !Paused:
+            case InputActions.MotionShake when Controls?.Motion is not null && !Paused:
+            case InputActions.MotionThrow when Controls is { CanThrow: true } && !Paused:
                 _host.SendInput(command);
+                break;
+            case InputActions.MotionTilt:
+                SetTilt(command.Value);
+                break;
+            case InputActions.MotionFlip:
+                Flip(command.Value == 1);
                 break;
             case InputActions.SwordSelect:
                 SelectSword(command.Value);
@@ -334,6 +341,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     // A device starts with its accessories out, and with the first sword at hand.
     private void ResetAccessories()
     {
+        Flipped = false;
         SelectedAccessory = 0;
         AccessoryDepth = 0;
         SwordDepth = 0;
@@ -387,6 +395,19 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         if (KeyboardMap.SlideFor(code, Controls) is var slide && slide != 0)
         {
             HoldSlideKey(slide, down);
+            return;
+        }
+        if (KeyboardMap.TiltFor(code, Controls) is var tilt && tilt != 0)
+        {
+            HoldTiltKey(tilt, down);
+            return;
+        }
+        if (KeyboardMap.IsFlip(code, Controls))
+        {
+            if (down && !repeat)
+            {
+                Flip(!Flipped);
+            }
             return;
         }
         int input = KeyboardMap.InputFor(code, Controls);
@@ -450,6 +471,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     private void ReleaseInputs()
     {
         ReleaseSlideKeys();
+        ReleaseTilt();
         if (Controls?.TouchScreen is not null)
         {
             _host.SetTouchRegion(0);

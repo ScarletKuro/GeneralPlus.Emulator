@@ -1,0 +1,45 @@
+{
+  "id": "punirunes-punistarz",
+  "name": "Punirunes Punistarz",
+  "romSha1": ["902955764D0B61DECC057EB3AFAF2960CF2134C6"],
+  "buttons": {
+    "A": [{ "type": "gpio", "port": "A", "bit": 1, "activeLow": false }],
+    "B": [{ "type": "powerKey" }, { "type": "gpio", "port": "B", "bit": 3, "activeLow": false }],
+    "C": [{ "type": "gpio", "port": "A", "bit": 2, "activeLow": false }]
+  },
+  "labels": { "A": "Select", "B": "OK", "C": "Cancel" },
+  "help": {
+    "start": "Hold B / OK or the middle of the touchpad for about two seconds to switch the device on.",
+    "controls": {
+      "A": "Move to the next choice",
+      "B": "Confirm; hold to switch on or off",
+      "C": "Go back",
+      "touch": "Your finger inside the device: tap to press, drag to rub. The key only rests it there.",
+      "directions": "On a keyboard, hold the touchpad key and press or rub with these",
+      "press": "Upside down only: hold it and let go to make the character jump.",
+      "tilt": "Slides the character and steers games. Drag further to lean more.",
+      "shake": "Rings the bell that calls friends, once you have chosen it in the menu"
+    },
+    "tips": [
+      "Turn the device over to visit the other room, which has its own menu, games and bell.",
+      "To pet, rub left and right or in circles until hearts appear.",
+      "Hold one side of the pad and let go to make a cheerful character jump that way.",
+      "The device switches itself off after about a minute without input."
+    ]
+  },
+  "finger": {
+    "contact": [{ "type": "gpio", "port": "B", "bit": 1, "activeLow": false }],
+    "directions": {
+      "left": [{ "type": "powerKey" }, { "type": "gpio", "port": "B", "bit": 7, "activeLow": false }],
+      "right": [{ "type": "powerKey" }, { "type": "gpio", "port": "B", "bit": 6, "activeLow": false }],
+      "up": [{ "type": "powerKey" }, { "type": "gpio", "port": "B", "bit": 4, "activeLow": false }],
+      "down": [{ "type": "powerKey" }, { "type": "gpio", "port": "B", "bit": 5, "activeLow": false }]
+    }
+  },
+  "motion": { "sensor": "da217", "address": 39 },
+  "flip": {
+    "contact": [{ "type": "gpio", "port": "B", "bit": 2, "activeLow": false }],
+    "press": [{ "type": "gpio", "port": "A", "bit": 3, "activeLow": false }],
+    "swap": ["A", "C"]
+  }
+}

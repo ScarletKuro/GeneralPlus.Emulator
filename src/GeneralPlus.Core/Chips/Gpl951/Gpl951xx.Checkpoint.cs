@@ -21,19 +21,25 @@ public sealed partial class Gpl951xx
 
     private static ReadOnlySpan<byte> CheckpointMagic => "CHIIRESM"u8;
 
-    // The current layout. Earlier numbers other than the released one were
-    // development layouts; their sessions are rejected rather than misread.
-    private const uint CheckpointVersion = 11;
+    // The current layout, which records the motion sensor's model and connection.
+    private const uint CheckpointVersion = 12;
 
-    // The layout every released build wrote; restore still reads it.
-    internal const uint ReleasedCheckpointVersion = 6;
+    // The first layout holding the LCD bus, microphone conversions and card slot.
+    private const uint CardCheckpointVersion = 10;
+
+    // The first layout ending with the board identity.
+    private const uint BoardCheckpointVersion = 11;
+
+    // The layouts tagged releases wrote (1.0.0-3.0.0, 3.1.0 and 3.2.0-3.4.0), which restore
+    // still reads. Other numbers were development layouts, rejected rather than misread.
+    internal static readonly uint[] ReleasedCheckpointVersions = [6, CardCheckpointVersion, BoardCheckpointVersion];
 
     /// <summary>
     /// The host's identity for the board wiring this machine runs on: straps,
     /// flash chip, display and attached devices. Checkpoints record it, and a
     /// restore sets it to the recorded value, so a host can tell whether a
     /// checkpoint came from the same board; zero when unknown, as for
-    /// checkpoints in the released layout. The emulator gives it no meaning.
+    /// checkpoints written before it was recorded. The emulator gives it no meaning.
     /// </summary>
     public ulong BoardIdentity { get; set; }
 
@@ -65,13 +71,13 @@ public sealed partial class Gpl951xx
         return CreateCheckpoint(CheckpointVersion);
     }
 
-    /// <summary>A checkpoint in a given layout; tests write the released one to check it still restores.</summary>
+    /// <summary>A checkpoint in a given layout; tests write the released ones to check they still restore.</summary>
     internal byte[] CreateCheckpoint(uint version)
     {
         SynchronizePeripherals();
         using var payload = new SessionArchive();
         ArchiveState(payload, version);
-        if (version != ReleasedCheckpointVersion)
+        if (version >= BoardCheckpointVersion)
         {
             payload.U64(BoardIdentity);
         }
@@ -134,7 +140,7 @@ public sealed partial class Gpl951xx
         try
         {
             uint version = CheckpointFile.ReadVersion(file, CheckpointMagic, MaximumCheckpointSize);
-            if (version is not (ReleasedCheckpointVersion or CheckpointVersion))
+            if (version != CheckpointVersion && !ReleasedCheckpointVersions.Contains(version))
             {
                 throw new InvalidDataException("Session version is incompatible.");
             }
@@ -142,7 +148,7 @@ public sealed partial class Gpl951xx
                 PersistenceHash.Compute(Bus.Flash.Data.Span));
             using var input = new SessionArchive(payload);
             ArchiveState(input, version);
-            ulong board = version == ReleasedCheckpointVersion ? 0 : input.U64(0);
+            ulong board = version >= BoardCheckpointVersion ? input.U64(0) : 0;
             if (!input.Finished || _nextFrame <= Cycles || _nextFrame - Cycles > FrameCycles
                 || _nextSample <= Cycles || _nextSample - Cycles > 1000
                 || Rtc.CycleRemainder >= TimebaseHz || !Bus.ValidSessionBanks()
@@ -178,14 +184,14 @@ public sealed partial class Gpl951xx
     }
 
     /// <summary>
-    /// Writes or reads the machine state in the current layout, or reads the
-    /// released one (version 6), which also held four unused reference CPU
-    /// words and lacked the LCD bus, microphone FIFO and card slot.
+    /// Writes or reads the machine state in the current layout or a released
+    /// one. Version 6 also held four unused reference CPU words and lacked the
+    /// LCD bus, microphone FIFO and card slot.
     /// </summary>
     private void ArchiveState(SessionArchive archive, uint version)
     {
-        bool released = version == ReleasedCheckpointVersion;
-        ArchiveMotion(archive);
+        bool first = version < CardCheckpointVersion;
+        ArchiveMotion(archive, version);
         int width = archive.I32(PanelWidth);
         int height = archive.I32(PanelHeight);
         bool externalLcd = archive.Boolean(UsesExternalLcd);
@@ -197,7 +203,7 @@ public sealed partial class Gpl951xx
         }
 
         Cpu.ArchiveRegisters(archive);
-        if (released)
+        if (first)
         {
             // Recompiler scratch words and the cycle budget of the reference CPU.
             archive.U32(0);
@@ -239,7 +245,7 @@ public sealed partial class Gpl951xx
         _cpuClockRemainder = archive.U64(_cpuClockRemainder);
         _cpuClockDenominator = archive.U64(_cpuClockDenominator);
         Waiting = archive.Boolean(Waiting);
-        if (released)
+        if (first)
         {
             if (archive.Reading)
             {

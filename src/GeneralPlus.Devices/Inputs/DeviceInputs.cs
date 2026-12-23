@@ -36,7 +36,8 @@ public sealed partial class DeviceInputs
         _timed = machine as ITimedInputMachine;
         _controls = controls;
         Sword = controls.Sword is { } sword ? new SwordInput(sword) : null;
-        Motion = controls.Motion is not null ? new MotionInput() : null;
+        HardButton = controls.Flip is { } flip ? new HardButtonInput(flip) : null;
+        Motion = controls.Motion is not null ? new MotionInput(upright: controls.Flip is not null) : null;
         Movement = controls.MotionContact is { } contact ? new MotionContactInput(contact) : null;
         Touch = controls.TouchScreen is { } touch ? new TouchInput(touch) : null;
         Barcode = controls.BarcodeReader is { } reader ? new BarcodeInput(reader) : null;
@@ -62,7 +63,7 @@ public sealed partial class DeviceInputs
         {
             return;
         }
-        bool needed = Sword is not null || Motion is not null || Rotary is not null || Touch is not null
+        bool needed = Sword is not null || Motion is { Moving: true } || HardButton is { Inside: true } || Rotary is not null || Touch is not null
             || Movement is not null || Barcode is { Moving: true };
         _timed.SampleInputs = needed ? Sample : null;
     }
@@ -124,8 +125,6 @@ public sealed partial class DeviceInputs
     /// <summary>Active sword encoder, when present.</summary>
     public SwordInput? Sword { get; }
 
-    /// <summary>Active motion model, when present.</summary>
-    public MotionInput? Motion { get; }
     /// <summary>Active capacitive screen contact model, when present.</summary>
     public TouchInput? Touch { get; }
 
@@ -143,7 +142,7 @@ public sealed partial class DeviceInputs
     public void SetButton(int button, bool down)
     {
         Require(button >= 0 && button < _controls.ButtonCount, $"button slot {button}");
-        _controls.SetButton(_pins, button, down);
+        _controls.SetButton(_pins, _controls.ButtonAt(button, Flipped), down);
     }
 
     /// <summary>Presses or releases a direction: 0 left, 1 right, 2 up, 3 down.</summary>
@@ -157,7 +156,7 @@ public sealed partial class DeviceInputs
             _controls.SetDirection(_pins, 0, _directions[0] && !_directions[1]);
             _controls.SetDirection(_pins, 1, _directions[1] && !_directions[0]);
         }
-        else
+        else if (!Flipped)
         {
             _controls.SetDirection(_pins, direction, down);
         }
@@ -176,7 +175,15 @@ public sealed partial class DeviceInputs
     public void SetFingerContact(bool down)
     {
         Require(_controls.Finger is not null, InputActions.FingerContact);
-        _controls.SetButton(_pins, 3, down);
+        if (Flipped)
+        {
+            HardButton?.Hold(Accessories, down);
+            UpdateSampling();
+        }
+        else
+        {
+            _controls.SetButton(_pins, 3, down);
+        }
     }
 
     /// <summary>Makes the microphone hear sound at the profile's level, or silence.</summary>
@@ -201,13 +208,6 @@ public sealed partial class DeviceInputs
         {
             signal.Apply(_pins, level != 0);
         }
-    }
-
-    /// <summary>Starts a shake or throw gesture on the motion sensor.</summary>
-    public void Gesture(bool throwing)
-    {
-        Require(Motion is not null, throwing ? InputActions.MotionThrow : InputActions.MotionShake);
-        Motion.Gesture(throwing, Accessories.Cycles);
     }
 
     /// <summary>Turns the rotary encoder: -1 one way, 1 the other, 0 to stop.</summary>
@@ -294,9 +294,11 @@ public sealed partial class DeviceInputs
         Touch?.Release(Accessories);
         StopBarcode();
         StopMovement();
+        HardButton?.Stop(_pins);
         Motion?.Stop();
         Sword?.Stop();
         Rotary?.Stop();
+        UpdateSampling();
     }
 
     /// <summary>
@@ -310,10 +312,12 @@ public sealed partial class DeviceInputs
         Touch?.Release(Accessories);
         StopBarcode();
         StopMovement();
-        Motion?.Stop();
+        HardButton?.Stop(_pins);
+        Motion?.Reset();
         Rotary?.Reset(Accessories);
         _accessoryDepth = 0;
         _slotEmptyUntil = 0;
+        UpdateSampling();
     }
 
     /// <summary>Applies a stored action, validating it: held actions take 0 or 1.</summary>
@@ -356,6 +360,12 @@ public sealed partial class DeviceInputs
             case InputActions.MotionThrow:
                 Require(value == 1, action);
                 Gesture(action == InputActions.MotionThrow);
+                break;
+            case InputActions.MotionTilt:
+                SetTilt(value);
+                break;
+            case InputActions.MotionFlip:
+                Flip(held);
                 break;
             case InputActions.RotaryDirection:
                 SetRotaryDirection(value);
@@ -432,7 +442,16 @@ public sealed partial class DeviceInputs
             return;
         }
         Sword?.Sample(machine, cycles);
-        Motion?.Sample(machine, cycles);
+        if (Motion is { Moving: true })
+        {
+            Motion.Sample(machine, cycles);
+            UpdateSampling();
+        }
+        if (HardButton is { Inside: true })
+        {
+            HardButton.Sample(machine, cycles);
+            UpdateSampling();
+        }
         SampleAccessory(cycles);
         Rotary?.Sample(machine, cycles);
         Movement?.Sample(machine, cycles);

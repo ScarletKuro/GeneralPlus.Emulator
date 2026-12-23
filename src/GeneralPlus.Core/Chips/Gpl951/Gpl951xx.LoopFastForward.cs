@@ -63,8 +63,8 @@ public sealed partial class Gpl951xx
 
         protected override ulong NextVisibleEdge => machine._nextVisibleEventTime;
 
-        // A motion sensor uses the GPIO pins, so then writes to them have effects.
-        protected override ReadOnlySpan<LatchedPort> LatchedPorts => machine._motionBus is null ? GpioPorts : [];
+        // A motion sensor may use the GPIO pins, so then writes to them have effects.
+        protected override ReadOnlySpan<LatchedPort> LatchedPorts => machine.MotionWiring?.Pins is null ? GpioPorts : [];
 
         protected override bool OperandsKnown => !_changesBank;
 
@@ -146,7 +146,7 @@ public sealed partial class Gpl951xx
                 return true;
             }
             return address == 0x780b // P_WatchDog_Clear
-                || (machine._motionBus is null && address is >= 0x7860 and < 0x7890 && (address & 7) is 0 or 1);
+                || (machine.MotionWiring?.Pins is null && address is >= 0x7860 and < 0x7890 && (address & 7) is 0 or 1);
         }
 
         /// <summary>

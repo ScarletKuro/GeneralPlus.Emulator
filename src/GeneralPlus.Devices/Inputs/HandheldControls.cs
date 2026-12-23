@@ -52,6 +52,12 @@ public sealed class HandheldControls
     /// <summary>The motion sensor, or null.</summary>
     public MotionProfile? Motion => Definition.Motion;
 
+    /// <summary>Whether the device is swung as in a throw; one with a finger inside is not.</summary>
+    public bool CanThrow => Definition is { Motion: not null, Flip: null };
+
+    /// <summary>What turning the device upside down changes, or null when it is only held one way up.</summary>
+    public FlipProfile? Flip => Definition.Flip;
+
     /// <summary>The sword accessory, or null.</summary>
     public SwordProfile? Sword => Definition.Sword;
 
@@ -284,8 +290,7 @@ public sealed class HandheldControls
         machine.Bus.Flash.MemoryType = Definition.Flash.MemoryType;
         if (Definition.Motion is { } motion)
         {
-            machine.ConfigureMotionSensor(motion.Clock.Port![0] - 'A', motion.Clock.Bit!.Value,
-                motion.Data.Port![0] - 'A', motion.Data.Bit!.Value, motion.Address);
+            machine.ConfigureMotionSensor(motion.GetWiring());
         }
         else
         {
@@ -301,6 +306,11 @@ public sealed class HandheldControls
         {
             Apply(machine, contact.Signals, false);
         }
+        if (Definition.Flip is { } flip)
+        {
+            Apply(machine, flip.Contact, false);
+            Apply(machine, flip.Press, false);
+        }
         if (machine is IAccessoryMachine accessories)
         {
             accessories.CapacitiveTouchMask = 0;
@@ -314,6 +324,20 @@ public sealed class HandheldControls
             SetButton(machine, button, false);
             SetDirection(machine, button, false);
         }
+    }
+
+    /// <summary>The button at a place on the device: turned over, the two side buttons have changed places.</summary>
+    /// <param name="index">Button index with the device the right way up.</param>
+    /// <param name="flipped">Whether the device is upside down.</param>
+    public int ButtonAt(int index, bool flipped)
+    {
+        if (!flipped || Flip is not { } flip)
+        {
+            return index;
+        }
+        int first = ButtonIndex(flip.Swap[0]);
+        int second = ButtonIndex(flip.Swap[1]);
+        return index == first ? second : index == second ? first : index;
     }
 
     private void Apply(IInputPins machine, InputSignal[] signals, bool down)

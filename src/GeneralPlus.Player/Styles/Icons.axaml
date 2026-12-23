@@ -31,4 +31,5 @@
   <StreamGeometry x:Key="IconMicrophone">M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Z M5 11a7 7 0 0 0 14 0M12 18v3m-3 0h6</StreamGeometry>
   <StreamGeometry x:Key="IconRotateLeft">M3 10a9 9 0 1 1 2 8M3 4v6h6</StreamGeometry>
   <StreamGeometry x:Key="IconRotateRight">M21 10a9 9 0 1 0-2 8M21 4v6h-6</StreamGeometry>
+  <StreamGeometry x:Key="IconTurnOver">M8 4v16m-4-4 4 4 4-4M16 20V4m-4 4 4-4 4 4</StreamGeometry>
 </ResourceDictionary>

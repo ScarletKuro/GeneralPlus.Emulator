@@ -281,6 +281,29 @@ public sealed class EmulatorClientTests
         Assert.Equal([new InputCommand("motion.shake"), new InputCommand("motion.throw")], _host.Commands);
     }
 
+    // Turning over lets go of everything held; the lean follows its keys and ends with the game's.
+    [Fact]
+    public async Task ADevicePlayedBothWaysUpIsTurnedAndLeaned()
+    {
+        EmulatorClient client = await OpenedAsync("punirunes-punistarz");
+        client.OnKey("KeyE", true, false);
+        client.OnKey("KeyQ", true, false);
+        client.OnKey("KeyE", false, false);
+        client.OnKey("KeyV", true, false);
+        client.OnKey("KeyF", true, false);
+        client.OnKey("KeyF", true, true);
+        client.OnKey("KeyN", true, false);
+
+        Assert.True(client.Flipped);
+        Assert.Equal([new("motion.tilt", 100), new("motion.tilt", 0), new("motion.tilt", -100), new("motion.tilt", 0),
+            new("motion.flip", 1)], _host.Commands);
+        Assert.Equal([(3, true), (3, false)], _host.Inputs);
+        client.SetTilt(140);
+        Assert.Equal(100, client.Tilt);
+        await client.ColdBootAsync();
+        Assert.Equal((false, 0), (client.Flipped, client.Tilt));
+    }
+
     // The input Z drives: button A, which every profile has.
     private static int ButtonA(EmulatorClient client)
     {

@@ -1,0 +1,19 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+
+@* Leans the device sideways while its picture is dragged; let go, it straightens up (tilt.js). *@
+<div class="tilt-control">
+    <div class="tilt-bar" data-tilt role="group" aria-label="Tilt" aria-describedby="tilt-help"
+         title="Drag left or right to tilt the device (Q / E)">
+        <svg viewBox="-66 -22 132 44" aria-hidden="true">
+            <rect class="tilt-track" x="-65" y="-21" width="130" height="42" rx="21" />
+            <path class="tilt-arrow left" d="M-49 -6 L-55 0 L-49 6" />
+            <path class="tilt-arrow right" d="M49 -6 L55 0 L49 6" />
+            <g class="tilt-device">
+                <rect x="-16" y="-14" width="32" height="28" rx="9" />
+                <rect class="tilt-screen" x="-8" y="-8" width="16" height="13" rx="2" />
+            </g>
+        </svg>
+    </div>
+    <span class="tilt-label" aria-hidden="true">Tilt</span>
+    <span id="tilt-help" class="sr-only">Drag left or right to lean the device; let go to straighten it. The Q and E keys do the same.</span>
+</div>

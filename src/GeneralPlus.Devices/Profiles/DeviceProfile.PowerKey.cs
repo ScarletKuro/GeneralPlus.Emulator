@@ -12,6 +12,7 @@ public sealed partial class DeviceProfile
         return Buttons.Values
             .Concat(Directions.Values)
             .Concat(Finger?.Directions.Values ?? Enumerable.Empty<InputSignal[]>())
+            .Concat(Flip is null ? [] : [Flip.Press])
             .Where(signals => signals.Any(signal => signal.Type == "powerKey"));
     }
 }

@@ -17,7 +17,7 @@ public sealed class AccessoryInputTests
         controls.ConfigureHardware(machine);
         Assert.True(machine.MotionSensor is not null && (machine.Buttons[0] & 15) == 0,
             "The motion board connects its sensor and supplies inactive button levels.");
-        var motion = new MotionInput();
+        var motion = new MotionInput(upright: false);
         motion.Sample(machine, 0);
         Assert.True(machine.MotionSensor.ReadRegister(5) == 0x40,
             "A still sensor reports one g at the default two-g scale.");

@@ -28,10 +28,10 @@ public sealed class IndependentBootTests
         var restored = new Gpl951xx(flashImage: game, bootMode: BootMode.Independent);
         Assert.True(restored.TryRestoreCheckpoint(checkpoint, out _) && restored.CreateCheckpoint().AsSpan().SequenceEqual(checkpoint),
             "Independent checkpoints round trip in the native format.");
-        Assert.True(BinaryPrimitives.ReadUInt32LittleEndian(checkpoint.AsSpan(8)) == 11
+        Assert.True(BinaryPrimitives.ReadUInt32LittleEndian(checkpoint.AsSpan(8)) == 12
             && BinaryPrimitives.ReadUInt64LittleEndian(checkpoint.AsSpan(12))
                 == PersistenceHash.Compute(game, 0xc35bda298f01d8ae),
-            "Both BIOS modes share checkpoint version 11 and the supported gpl951.bin fingerprint.");
+            "Both BIOS modes share checkpoint version 12 and the supported gpl951.bin fingerprint.");
         Assert.True(machine.Bus.Memory.AsSpan(0x8000, 4096).IndexOfAnyExcept((ushort)0) < 0,
             "Independent startup has no invented BIOS image or identity marker in memory.");
         var legacyBoot = new byte[MemoryBus.BootRomSize];

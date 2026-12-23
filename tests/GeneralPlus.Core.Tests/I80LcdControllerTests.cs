@@ -70,7 +70,7 @@ public sealed class I80LcdControllerTests
         machine.Render();
         Assert.Equal(0xffff0000u, machine.Pixels[0]);
         byte[] checkpoint = machine.CreateCheckpoint();
-        Assert.Equal(11u, BinaryPrimitives.ReadUInt32LittleEndian(checkpoint.AsSpan(8)));
+        Assert.Equal(12u, BinaryPrimitives.ReadUInt32LittleEndian(checkpoint.AsSpan(8)));
         Gpl951xx restored = SyntheticMachine.Create();
 
         Assert.True(restored.TryRestoreCheckpoint(checkpoint, out string? error), error);
@@ -167,7 +167,7 @@ public sealed class I80LcdControllerTests
         Command(source, 0x11);
         Command(source, 0x29);
         Command(source, 0x2c);
-        byte[] legacy = source.CreateCheckpoint(Gpl951xx.ReleasedCheckpointVersion);
+        byte[] legacy = source.CreateCheckpoint(Gpl951xx.ReleasedCheckpointVersions[0]);
         // One destination is idle; the other has sent half of a pixel.
         Gpl951xx idle = SyntheticMachine.Create();
         idle.ConfigureDisplay(320, 240, externalLcd: true, lcdBusWidth: 8);

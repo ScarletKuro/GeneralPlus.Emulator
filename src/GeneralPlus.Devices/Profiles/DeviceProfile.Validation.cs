@@ -151,12 +151,20 @@ public sealed partial class DeviceProfile
         }
         if (Motion is not null)
         {
-            ValidateSignals([Motion.Clock, Motion.Data]);
-            if (Motion.Sensor != "sh3001" || Motion.Address is < 8 or > 0x77
-                || Motion.Clock.Type != "gpio" || Motion.Data.Type != "gpio"
-                || Motion.Clock.ActiveLow != false || Motion.Data.ActiveLow != false)
+            if (Motion is { Clock: { } clock, Data: { } data })
             {
-                throw new InvalidDataException("Invalid SH3001 sensor or I²C wiring.");
+                ValidateSignals([clock, data]);
+            }
+            _ = Motion.GetWiring();
+        }
+        if (Flip is { } flip)
+        {
+            ValidateSignals(flip.Contact);
+            ValidateSignals(flip.Press);
+            if (Finger is null || Motion is null || flip.Swap is not { Length: 2 }
+                || flip.Swap[0] == flip.Swap[1] || flip.Swap.Any(button => !Buttons.ContainsKey(button)))
+            {
+                throw new InvalidDataException("A device that is turned over needs a finger accessory, a motion sensor and two buttons that change places.");
             }
         }
         if (Rotary is not null)
@@ -215,7 +223,7 @@ public sealed partial class DeviceProfile
             throw new InvalidDataException("A touch screen needs four distinct capacitive channels.");
         }
         if (new[] { TouchScreen is not null, Lever is not null, Finger is not null, Sword is not null,
-            Motion is not null, Rotary is not null, Selector is not null }.Count(value => value) > 1)
+            Motion is not null && Flip is null, Rotary is not null, Selector is not null }.Count(value => value) > 1)
         {
             throw new InvalidDataException("This frontend supports one accessory controller per profile.");
         }
@@ -268,9 +276,13 @@ public sealed partial class DeviceProfile
         {
             allSignals = allSignals.Concat(Sword.IdentityPins).Concat(Sword.EncoderPins);
         }
-        if (Motion is not null)
+        if (Motion is { Clock: { } clock, Data: { } data })
         {
-            allSignals = allSignals.Append(Motion.Clock).Append(Motion.Data);
+            allSignals = allSignals.Append(clock).Append(data);
+        }
+        if (Flip is not null)
+        {
+            allSignals = allSignals.Concat(Flip.Contact).Concat(Flip.Press);
         }
         if (Rotary is not null)
         {

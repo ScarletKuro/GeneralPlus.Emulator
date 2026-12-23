@@ -27,4 +27,9 @@
     <Compile Include="../Shared/SyntheticMachine.cs" Link="SyntheticMachine.cs" />
   </ItemGroup>
 
+  <!-- Checkpoints written by the releases themselves, which restore must keep reading. -->
+  <ItemGroup Label="Released checkpoints">
+    <EmbeddedResource Include="Released/*.gz" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

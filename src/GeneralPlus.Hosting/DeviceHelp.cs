@@ -117,7 +117,16 @@ public sealed class DeviceHelp
         if (_device.Motion is not null)
         {
             Add("shake", "Shake", "Shakes the device.", "KeyB");
+        }
+        if (_device.CanThrow)
+        {
             Add("throw", "Throw", "Swings the device as in a throw.", "KeyN");
+        }
+        if (_device.Flip is not null)
+        {
+            Add("flip", "Turn over", "Turns the device upside down, where the finger reaches a hard button, and back.", "KeyF");
+            Add("press", "Hard button", "Takes the touchpad's place while the device is upside down.", "KeyV");
+            Add("tilt", "Tilt", "Drag left or right to lean the device; let go to straighten it.", "KeyQ", "KeyE");
         }
         if (_device.CardSlot is { } slot)
         {

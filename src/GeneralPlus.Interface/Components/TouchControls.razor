@@ -66,25 +66,42 @@
     }
     else if (Controls.Finger is not null)
     {
-        <div class="finger-pad" data-finger-pad role="group" aria-label="Touchpad" aria-describedby="finger-help"
-             title="Tap to press, drag to rub (V with the arrow keys)">
-            <svg viewBox="-66 -66 132 132" aria-hidden="true">
-                <rect class="finger-surface" x="-65" y="-65" width="130" height="130" rx="30" />
-                <g class="finger-bump">
-                    <circle r="37" />
-                    @for (int dot = 0; dot < 9; dot++)
-                    {
-                        <circle class="finger-dot" cx="@((dot % 3 - 1) * 15)" cy="@((dot / 3 - 1) * 15)" r="2" />
-                    }
-                </g>
-                <path class="finger-side left" d="M-51 -5 L-56 0 L-51 5" />
-                <path class="finger-side right" d="M51 -5 L56 0 L51 5" />
-                <path class="finger-side up" d="M-5 -51 L0 -56 L5 -51" />
-                <path class="finger-side down" d="M-5 51 L0 56 L5 51" />
-                <circle class="finger-tip" r="17" />
-            </svg>
-            <kbd class="button-key">V</kbd>
-            <span id="finger-help" class="sr-only">Tap to press, drag to rub. Hold V and use the arrow keys to do the same.</span>
+        <div class="finger-side-controls">
+            @if (Flipped)
+            {
+                <button type="button" class="game-button hard-button" data-input="@KeyboardMap.FingerContact" data-key="KeyV"
+                        aria-label="Hard button" title="Hold and let go (V)">
+                    <span class="hard-cap" aria-hidden="true"></span>
+                    <kbd class="button-key">V</kbd>
+                </button>
+            }
+            else
+            {
+                <div class="finger-pad" data-finger-pad role="group" aria-label="Touchpad" aria-describedby="finger-help"
+                     title="Tap to press, drag to rub (V with the arrow keys)">
+                    <svg viewBox="-66 -66 132 132" aria-hidden="true">
+                        <rect class="finger-surface" x="-65" y="-65" width="130" height="130" rx="30" />
+                        <g class="finger-bump">
+                            <circle r="37" />
+                            @for (int dot = 0; dot < 9; dot++)
+                            {
+                                <circle class="finger-dot" cx="@((dot % 3 - 1) * 15)" cy="@((dot / 3 - 1) * 15)" r="2" />
+                            }
+                        </g>
+                        <path class="finger-side left" d="M-51 -5 L-56 0 L-51 5" />
+                        <path class="finger-side right" d="M51 -5 L56 0 L51 5" />
+                        <path class="finger-side up" d="M-5 -51 L0 -56 L5 -51" />
+                        <path class="finger-side down" d="M-5 51 L0 56 L5 51" />
+                        <circle class="finger-tip" r="17" />
+                    </svg>
+                    <kbd class="button-key">V</kbd>
+                    <span id="finger-help" class="sr-only">Tap to press, drag to rub. Hold V and use the arrow keys to do the same.</span>
+                </div>
+            }
+            @if (Controls.Flip is not null)
+            {
+                <TiltControl />
+            }
         </div>
     }
     else if (Controls.VerticalOnly || Controls.HorizontalOnly)
@@ -167,6 +184,35 @@
                 <kbd class="button-key">B</kbd>
             </button>
         }
+        @if (Controls.Motion is not null)
+        {
+            <button type="button" class="game-button action-button" data-key="KeyB" aria-label="Shake" title="Shake the device (B)"
+                    @onclick="() => Send.InvokeAsync(new InputCommand(InputActions.MotionShake))">
+                <span class="button-id" aria-hidden="true">↔</span>
+                <span class="button-caption">Shake</span>
+                <kbd class="button-key">B</kbd>
+            </button>
+        }
+        @if (Controls.CanThrow)
+        {
+            <button type="button" class="game-button action-button" data-key="KeyN" aria-label="Throw" title="Swing the device as in a throw (N)"
+                    @onclick="() => Send.InvokeAsync(new InputCommand(InputActions.MotionThrow))">
+                <span class="button-id button-icon"><AppIcon Name="up" /></span>
+                <span class="button-caption">Throw</span>
+                <kbd class="button-key">N</kbd>
+            </button>
+        }
+        @if (Controls.Flip is not null)
+        {
+            <button type="button" class="game-button action-button accessory-toggle flip-toggle" data-key="KeyF"
+                    aria-label="Upside down" aria-pressed="@(Flipped ? "true" : "false")"
+                    title="@(Flipped ? "Turn the device the right way up (F)" : "Turn the device upside down (F)")"
+                    @onclick="() => Send.InvokeAsync(new InputCommand(InputActions.MotionFlip, Flipped ? 0 : 1))">
+                <span class="button-id button-icon"><AppIcon Name="turn-over" /></span>
+                <span class="button-caption">Turn over</span>
+                <kbd class="button-key">F</kbd>
+            </button>
+        }
         @if (Controls.BarcodeReader is { } reader)
         {
             <BarcodeCards Reader="reader" Swipe="SwipeBarcode" />
@@ -208,6 +254,14 @@
 
     [Parameter]
     public EventCallback<int> SwipeBarcode { get; set; }
+
+    /// <summary>Whether the device is upside down, where a hard button takes the touchpad's place.</summary>
+    [Parameter]
+    public bool Flipped { get; set; }
+
+    /// <summary>Receives the gestures and turns the buttons start.</summary>
+    [Parameter]
+    public EventCallback<InputCommand> Send { get; set; }
 
     [Parameter]
     public DeviceMotionStatus MotionStatus { get; set; }

@@ -39,6 +39,12 @@ public static class InputActions
     /// <summary>A throw gesture on the motion sensor; value 1.</summary>
     public const string MotionThrow = "motion.throw";
 
+    /// <summary>Sideways tilt of a device held upright, as the player sees it; value -100 (left) to 100 (right).</summary>
+    public const string MotionTilt = "motion.tilt";
+
+    /// <summary>Held input: turns the device upside down while 1.</summary>
+    public const string MotionFlip = "motion.flip";
+
     /// <summary>Rotary encoder turning: -1, 0 or 1.</summary>
     public const string RotaryDirection = "rotary.direction";
 
@@ -86,6 +92,6 @@ public static class InputActions
     {
         return action.StartsWith(ButtonPrefix, StringComparison.Ordinal)
             || action.StartsWith(DirectionPrefix, StringComparison.Ordinal)
-            || action is FingerContact or Microphone or SwordHold or MotionHold;
+            || action is FingerContact or Microphone or SwordHold or MotionHold or MotionFlip;
     }
 }

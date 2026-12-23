@@ -21,6 +21,10 @@ internal sealed class DeviceControls : Panel
     private HandheldControls? _shown;
     private KeyLayout _layout = KeyLayout.Default;
     private GameButton? _toggle;
+    private GameButton? _turnOver;
+    private FingerPad? _pad;
+    private GameButton? _hardButton;
+    private Decorator? _finger;
     private AccessorySlot? _slot;
     private StickControl? _sticks;
     private SwordControl? _sword;
@@ -36,6 +40,7 @@ internal sealed class DeviceControls : Panel
             Build();
         }
         _toggle?.Classes.Set("on", client.SelectedAccessory == 1);
+        ShowWayUp(client.Flipped);
         _slot?.Show(client.SelectedAccessory);
         _sticks?.Show(client);
         _sword?.Show(client);
@@ -55,6 +60,10 @@ internal sealed class DeviceControls : Panel
         Children.Clear();
         _keys.Clear();
         _toggle = null;
+        _turnOver = null;
+        _pad = null;
+        _hardButton = null;
+        _finger = null;
         _slot = null;
         _sticks = null;
         _sword = null;
@@ -112,12 +121,57 @@ internal sealed class DeviceControls : Panel
         }
         if (controls.Finger is not null)
         {
-            return Touchpad();
+            return Finger(controls);
         }
         return controls.VerticalOnly || controls.HorizontalOnly ? Rocker(controls) : DirectionPad(controls);
     }
 
-    private StackPanel Touchpad()
+    // The touchpad and, for a device played both ways up, the hard button that takes its place and the lean.
+    private StackPanel Finger(HandheldControls controls)
+    {
+        _pad = Touchpad();
+        _finger = new Decorator { Child = _pad };
+        var column = new StackPanel { Spacing = 4, Children = { _finger, new TextBlock { Classes = { "key" }, Text = _layout.NameFor("KeyV") } } };
+        if (controls.Flip is not null)
+        {
+            _hardButton = Button(KeyboardMap.FingerContact, null, "Hard button", "hard");
+            _hardButton.Child = new Border { Classes = { "hard-cap" } };
+            Describe(_hardButton, "Hold and let go", "KeyV");
+            Action<bool> showPad = _keys["KeyV"];
+            _keys["KeyV"] = down =>
+            {
+                showPad(down);
+                _hardButton.ShowKey(down);
+            };
+            column.Children.Add(Tilt());
+        }
+        return column;
+    }
+
+    private StackPanel Tilt()
+    {
+        var bar = new TiltBar(percent => _client?.SetTilt(percent));
+        AutomationProperties.SetName(bar, "Tilt");
+        ToolTip.SetTip(bar, $"Drag left or right to tilt the device ({_layout.NamesFor("KeyQ", "KeyE")})");
+        _keys["KeyQ"] = down => bar.ShowKey(-1, down);
+        _keys["KeyE"] = down => bar.ShowKey(1, down);
+        return new StackPanel
+        {
+            Spacing = 2,
+            Children = { bar, new TextBlock { Classes = { "key" }, Text = $"Tilt  {_layout.NamesFor("KeyQ", "KeyE")}" } }
+        };
+    }
+
+    private void ShowWayUp(bool flipped)
+    {
+        _turnOver?.Classes.Set("on", flipped);
+        if (_finger is not null)
+        {
+            _finger.Child = flipped && _hardButton is not null ? _hardButton : _pad;
+        }
+    }
+
+    private FingerPad Touchpad()
     {
         var pad = new FingerPad((input, down) => _client?.SetInput(input, down));
         AutomationProperties.SetName(pad, "Touchpad");
@@ -126,7 +180,7 @@ internal sealed class DeviceControls : Panel
         {
             _keys[code] = down => pad.ShowKey(code, down);
         }
-        return new StackPanel { Spacing = 4, Children = { pad, new TextBlock { Classes = { "key" }, Text = _layout.NameFor("KeyV") } } };
+        return pad;
     }
 
     private StackPanel Lever(LeverProfile profile)
@@ -266,7 +320,18 @@ internal sealed class DeviceControls : Panel
         if (controls.Motion is not null)
         {
             buttons.Add(Gesture(InputActions.MotionShake, "KeyB", Symbol("↔"), "Shake"));
+        }
+        if (controls.CanThrow)
+        {
             buttons.Add(Gesture(InputActions.MotionThrow, "KeyN", Icon("IconUp", 18), "Throw"));
+        }
+        if (controls.Flip is not null)
+        {
+            _turnOver = new GameButton(TurnOver) { KeyCode = "KeyF", Child = Face(Icon("IconTurnOver", 18), "Turn over") };
+            Describe(_turnOver, "Turn the device upside down or back", "KeyF");
+            _turnOver.Classes.Add("action");
+            _keys["KeyF"] = _turnOver.ShowKey;
+            buttons.Add(WithKey(_turnOver, "KeyF"));
         }
         if (controls.Selector is { Encoder: null, Choices.Length: 2 } selector)
         {
@@ -325,6 +390,14 @@ internal sealed class DeviceControls : Panel
         if (down && _client is { } client)
         {
             client.SelectAccessory(1 - client.SelectedAccessory);
+        }
+    }
+
+    private void TurnOver(bool down)
+    {
+        if (down && _client is { } client)
+        {
+            client.Flip(!client.Flipped);
         }
     }
 

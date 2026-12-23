@@ -1,15 +1,44 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.External;
+
 namespace GeneralPlus.Devices.Profiles;
 
-/// <summary>A motion sensor attached through I²C bit-banged on two GPIO pins.</summary>
+/// <summary>A motion sensor on the chip's I²C controller, or on two GPIO pins that firmware drives as a bus.</summary>
+/// <remarks>The hardware identity in released saves holds this record's text, so new properties must not join it.</remarks>
 public sealed record MotionProfile
 {
-    /// <summary>Sensor model; only <c>sh3001</c> is supported.</summary>
+    /// <summary>Sensor model: <c>sh3001</c> or <c>da217</c>.</summary>
     public string Sensor { get; init; } = "sh3001";
-    /// <summary>The raw GPIO pin carrying the I²C clock; requires <c>activeLow: false</c>.</summary>
-    public required InputSignal Clock { get; init; }
-    /// <summary>The raw GPIO pin carrying the I²C data line; requires <c>activeLow: false</c>.</summary>
-    public required InputSignal Data { get; init; }
+    /// <summary>The raw GPIO pin carrying the I²C clock, with <c>activeLow: false</c>; omitted together with <see cref="Data"/> for the chip's I²C controller.</summary>
+    public InputSignal? Clock { get; init; }
+    /// <summary>The raw GPIO pin carrying the I²C data line, with <c>activeLow: false</c>.</summary>
+    public InputSignal? Data { get; init; }
     /// <summary>Seven-bit I²C address, 0x08–0x77; defaults to 0x36 (54).</summary>
     public byte Address { get; init; } = 0x36;
+
+    /// <summary>The sensor and its connection.</summary>
+    /// <exception cref="InvalidDataException">The model, address or pins are not valid.</exception>
+    internal MotionSensorWiring GetWiring()
+    {
+        MotionSensorModel model = Sensor switch
+        {
+            "sh3001" => MotionSensorModel.Sh3001,
+            "da217" => MotionSensorModel.Da217,
+            _ => throw new InvalidDataException($"Unknown motion sensor '{Sensor}'."),
+        };
+        if (Address is < 8 or > 0x77 || (Clock is null) != (Data is null))
+        {
+            throw new InvalidDataException("A motion sensor needs a 7-bit I²C address, and both bus pins or neither.");
+        }
+        if (Clock is null || Data is null)
+        {
+            return new MotionSensorWiring(model, Address, null);
+        }
+        if (Clock is not { Type: "gpio", ActiveLow: false, Port: { } clockPort, Bit: { } clockBit }
+            || Data is not { Type: "gpio", ActiveLow: false, Port: { } dataPort, Bit: { } dataBit })
+        {
+            throw new InvalidDataException("I²C pins are raw GPIO pins with activeLow false.");
+        }
+        return new MotionSensorWiring(model, Address, new I2cPins(clockPort[0] - 'A', clockBit, dataPort[0] - 'A', dataBit));
+    }
 }

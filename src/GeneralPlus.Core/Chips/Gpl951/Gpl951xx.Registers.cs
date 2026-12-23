@@ -36,6 +36,7 @@ public sealed partial class Gpl951xx : IRegisterClock
         MapSpi0Registers(map);
         MapPwmRegisters(map);
         MapTouchRegisters(map);
+        MapI2cRegisters(map);
     }
 
     private static RegisterTiming TimingOf(uint address)

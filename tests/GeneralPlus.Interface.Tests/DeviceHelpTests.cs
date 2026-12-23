@@ -24,7 +24,7 @@ public sealed class DeviceHelpTests
                     || action == control.Action, $"{device.Id}: {control.Id}");
             }
             // Every key the game uses is explained.
-            Assert.Equal(KeyboardMap.GameKeys(device).Order(), help.Controls.SelectMany(control => control.Keys).Order());
+            Assert.Equal(KeyboardMap.GameKeys(device).Order(), help.Controls.SelectMany(control => control.Keys).Distinct().Order());
         }
     }
 

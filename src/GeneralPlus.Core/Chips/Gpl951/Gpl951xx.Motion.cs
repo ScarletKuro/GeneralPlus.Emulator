@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Core.External;
 
@@ -8,63 +7,49 @@ namespace GeneralPlus.Core.Chips.Gpl951;
 public sealed partial class Gpl951xx
 {
     private I2cRegisterSlave? _motionBus;
-    private int _motionClockPort;
-    private int _motionClockBit;
-    private int _motionDataPort;
-    private int _motionDataBit;
-    private byte _motionAddress;
 
-    /// <summary>The SH3001 six-axis sensor on the board's bit-banged I2C pins, or null when none is fitted.</summary>
-    public Sh3001? MotionSensor { get; private set; }
+    /// <summary>The motion sensor on the board, or null when none is fitted.</summary>
+    public MotionSensor? MotionSensor { get; private set; }
+
+    /// <summary>How the motion sensor is connected, or null when none is fitted.</summary>
+    public MotionSensorWiring? MotionWiring { get; private set; }
 
     /// <summary>
-    /// Fit an SH3001 motion sensor on two GPIO pins used as an I2C bus.
-    /// Repeating the current wiring keeps the existing sensor; new wiring
-    /// replaces it with one in its power-on state.
+    /// Fit a motion sensor. Repeating the current wiring keeps the existing
+    /// sensor; new wiring replaces it with one in its power-on state.
     /// </summary>
-    /// <param name="clockPort">GPIO port (0-5) of the SCL pin.</param>
-    /// <param name="clockBit">Pin number (0-15) of SCL within its port.</param>
-    /// <param name="dataPort">GPIO port (0-5) of the SDA pin.</param>
-    /// <param name="dataBit">Pin number (0-15) of SDA within its port.</param>
-    /// <param name="address">7-bit I2C slave address of the sensor.</param>
-    [MemberNotNull(nameof(MotionSensor), nameof(_motionBus))]
-    public void ConfigureMotionSensor(int clockPort, int clockBit, int dataPort, int dataBit, byte address = 0x36)
+    /// <param name="wiring">The sensor and its connection.</param>
+    public void ConfigureMotionSensor(MotionSensorWiring wiring)
     {
-        if (clockPort is < 0 or > 5 || dataPort is < 0 or > 5 || clockBit is < 0 or > 15
-            || dataBit is < 0 or > 15 || address is < 8 or > 0x77
-            || (clockPort == dataPort && clockBit == dataBit))
+        if (wiring.Address is < 8 or > 0x77 || wiring.Pins is { IsValid: false } || !Enum.IsDefined(wiring.Model))
         {
-            throw new ArgumentOutOfRangeException(nameof(clockPort));
+            throw new ArgumentOutOfRangeException(nameof(wiring));
         }
-        if (MotionSensor is not null && _motionBus is not null && _motionClockPort == clockPort && _motionClockBit == clockBit
-            && _motionDataPort == dataPort && _motionDataBit == dataBit && _motionAddress == address)
+        if (MotionWiring == wiring)
         {
             return;
         }
-        _motionClockPort = clockPort;
-        _motionClockBit = clockBit;
-        _motionDataPort = dataPort;
-        _motionDataBit = dataBit;
-        _motionAddress = address;
-        MotionSensor = new Sh3001();
-        _motionBus = new I2cRegisterSlave(address, MotionSensor.ReadRegister, MotionSensor.WriteRegister);
+        MotionWiring = wiring;
+        MotionSensor = wiring.Model == MotionSensorModel.Da217 ? new Da217() : new Sh3001();
+        ResetMotionBus();
     }
 
-    /// <summary>Remove the motion sensor so its I2C pins carry only the board's input levels.</summary>
+    /// <summary>Remove the motion sensor so its I²C pins carry only the board's input levels.</summary>
     public void DisconnectMotionSensor()
     {
+        MotionWiring = null;
         MotionSensor = null;
         _motionBus = null;
     }
 
     private void UpdateMotionBus(uint address)
     {
-        if (_motionBus is null || address < 0x7860 || address >= 0x7890)
+        if (_motionBus is null || MotionWiring?.Pins is not { } pins || address < 0x7860 || address >= 0x7890)
         {
             return;
         }
-        bool clock = HostPinHigh(_motionClockPort, _motionClockBit);
-        bool data = HostPinHigh(_motionDataPort, _motionDataBit);
+        bool clock = HostPinHigh(pins.ClockPort, pins.ClockBit);
+        bool data = HostPinHigh(pins.DataPort, pins.DataBit);
         _motionBus.Update(clock, data);
     }
 
@@ -78,13 +63,14 @@ public sealed partial class Gpl951xx
 
     private void ResetMotionBus()
     {
-        if (MotionSensor is not null)
+        if (MotionSensor is { } sensor && MotionWiring is { } wiring)
         {
-            _motionBus = new I2cRegisterSlave(_motionAddress, MotionSensor.ReadRegister, MotionSensor.WriteRegister);
+            _motionBus = new I2cRegisterSlave(wiring.Address, sensor.ReadRegister, sensor.WriteRegister);
         }
     }
 
-    private void ArchiveMotion(SessionArchive archive)
+    // Released layouts only know an SH3001 on GPIO pins.
+    private void ArchiveMotion(SessionArchive archive, uint version)
     {
         bool enabled = archive.Boolean(MotionSensor is not null);
         if (!enabled)
@@ -92,13 +78,31 @@ public sealed partial class Gpl951xx
             DisconnectMotionSensor();
             return;
         }
-        int clockPort = archive.I32(_motionClockPort);
-        int clockBit = archive.I32(_motionClockBit);
-        int dataPort = archive.I32(_motionDataPort);
-        int dataBit = archive.I32(_motionDataBit);
-        byte address = archive.U8(_motionAddress);
-        ConfigureMotionSensor(clockPort, clockBit, dataPort, dataBit, address);
-        MotionSensor.Archive(archive);
-        _motionBus.Archive(archive);
+        var model = MotionSensorModel.Sh3001;
+        bool onPins = true;
+        MotionSensorWiring current = MotionWiring.GetValueOrDefault();
+        if (version >= CheckpointVersion)
+        {
+            model = (MotionSensorModel)archive.I32((int)current.Model);
+            onPins = archive.Boolean(current.Pins is not null);
+        }
+        else if (!archive.Reading && current is not { Model: MotionSensorModel.Sh3001, Pins: not null })
+        {
+            throw new NotSupportedException("Released checkpoint layouts hold only an SH3001 on GPIO pins.");
+        }
+        I2cPins? pins = null;
+        if (onPins)
+        {
+            I2cPins wired = current.Pins.GetValueOrDefault();
+            int clockPort = archive.I32(wired.ClockPort);
+            int clockBit = archive.I32(wired.ClockBit);
+            int dataPort = archive.I32(wired.DataPort);
+            int dataBit = archive.I32(wired.DataBit);
+            pins = new I2cPins(clockPort, clockBit, dataPort, dataBit);
+        }
+        byte address = archive.U8(current.Address);
+        ConfigureMotionSensor(new MotionSensorWiring(model, address, pins));
+        MotionSensor?.Archive(archive);
+        _motionBus?.Archive(archive);
     }
 }

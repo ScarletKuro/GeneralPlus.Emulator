@@ -121,6 +121,29 @@ public sealed class TouchControlsTests
         Assert.Equal(["0", "1", "2"], view.FindAll("[data-input]").Select(button => button.GetAttribute("data-input")));
     }
 
+    [Fact]
+    public void UpsideDownAHardButtonTakesTheTouchpadsPlace()
+    {
+        using var context = new BunitContext();
+        HandheldControls controls = Profiles.Catalog().Resolve([], "punirunes-punistarz");
+        var sent = new List<InputCommand>();
+        var view = context.Render<TouchControls>(parameters => parameters
+            .Add(component => component.Controls, controls)
+            .Add(component => component.Send, sent.Add));
+
+        Assert.Single(view.FindAll("[data-finger-pad]"));
+        Assert.Single(view.FindAll("[data-tilt]"));
+        Assert.Empty(view.FindAll("button[aria-label=Throw]"));
+        view.Find("button[aria-label=Shake]").Click();
+        view.Find("button[aria-label='Upside down']").Click();
+        view.Render(parameters => parameters.Add(component => component.Flipped, true));
+        Assert.Empty(view.FindAll("[data-finger-pad]"));
+        Assert.Equal("3", view.Find(".hard-button").GetAttribute("data-input"));
+        Assert.Equal("true", view.Find("button[aria-label='Upside down']").GetAttribute("aria-pressed"));
+        view.Find("button[aria-label='Upside down']").Click();
+        Assert.Equal([new("motion.shake"), new("motion.flip", 1), new("motion.flip", 0)], sent);
+    }
+
     // A barcode reader adds one button beside the four of the board; its panel names a
     // card by its properties and keeps the choice after a swipe.
     [Fact]

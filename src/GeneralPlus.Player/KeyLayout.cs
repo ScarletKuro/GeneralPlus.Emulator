@@ -24,6 +24,9 @@ internal sealed class KeyLayout
         ("KeyB", "Microphone, shake", PhysicalKey.B),
         ("KeyR", "Hold to shake", PhysicalKey.R),
         ("KeyN", "Throw", PhysicalKey.N),
+        ("KeyQ", "Tilt left", PhysicalKey.Q),
+        ("KeyE", "Tilt right", PhysicalKey.E),
+        ("KeyF", "Turn over", PhysicalKey.F),
         ("Space", "Pause", PhysicalKey.Space),
         ("KeyM", "Sound on or off", PhysicalKey.M),
     ];

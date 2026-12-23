@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
+using System.IO.Compression;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.External;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Testing;
 using Xunit;
@@ -9,12 +11,40 @@ namespace GeneralPlus.Core.Tests;
 
 public sealed class CheckpointTests
 {
-    [Fact]
-    public void ReleasedCheckpointsStillRestore()
+    // The files are checkpoints those releases themselves wrote after three frames of the
+    // synthetic program, with a motion sensor fitted: one for each layout ever released.
+    [Theory]
+    [InlineData("3.0.0")]
+    [InlineData("3.1.0")]
+    [InlineData("3.4.0")]
+    public void CheckpointsWrittenByReleasesRestore(string release)
+    {
+        using Stream? file = typeof(CheckpointTests).Assembly.GetManifestResourceStream($"release-{release}.checkpoint.gz");
+        Assert.NotNull(file);
+        using var checkpoint = new MemoryStream();
+        using (var decompressed = new GZipStream(file, CompressionMode.Decompress))
+        {
+            decompressed.CopyTo(checkpoint);
+        }
+        var restored = SyntheticMachine.Create();
+
+        Assert.True(restored.TryRestoreCheckpoint(checkpoint.ToArray(), out string? error), error);
+
+        Assert.Equal(3UL, restored.Frames);
+        Assert.Equal(new MotionSensorWiring(MotionSensorModel.Sh3001, 0x36, new I2cPins(5, 13, 5, 14)), restored.MotionWiring);
+        restored.RunFrame();
+        Assert.Equal(4UL, restored.Frames);
+    }
+
+    public static TheoryData<uint> ReleasedVersions => [.. Gpl951xx.ReleasedCheckpointVersions];
+
+    [Theory]
+    [MemberData(nameof(ReleasedVersions))]
+    public void ReleasedCheckpointsStillRestore(uint version)
     {
         var source = SyntheticMachine.Create();
         source.RunFrame();
-        byte[] released = source.CreateCheckpoint(Gpl951xx.ReleasedCheckpointVersion);
+        byte[] released = source.CreateCheckpoint(version);
         var restored = SyntheticMachine.Create();
 
         Assert.True(restored.TryRestoreCheckpoint(released, out string? error), error);
@@ -31,7 +61,7 @@ public sealed class CheckpointTests
         source.BoardIdentity = 0x1234_5678_9abc_def0;
         source.RunFrame();
         byte[] current = source.CreateCheckpoint();
-        byte[] released = source.CreateCheckpoint(Gpl951xx.ReleasedCheckpointVersion);
+        byte[] released = source.CreateCheckpoint(Gpl951xx.ReleasedCheckpointVersions[0]);
         var restored = SyntheticMachine.Create();
         restored.BoardIdentity = 42;
 

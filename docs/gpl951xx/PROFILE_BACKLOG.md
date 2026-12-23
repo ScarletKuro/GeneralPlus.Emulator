@@ -38,7 +38,6 @@ None of these exact dumps was available locally during this audit. Parent/clone 
 | Game or revision | MAME sets | Next verification needed |
 | --- | --- | --- |
 | Punirunes Punitomo Tsuushin | `punifrnd` | Finger controls plus the link feature noted in MAME. |
-| Punirunes Punistarz | `punistar` | Device instructions and firmware input handlers; MAME has only a debug map. |
 | Pocket Room: Sanrio Characters | `pockrmsr` | Physical controls and accessory requirements; debug map only. |
 | Mocchifuwa Pet, set 2 | `segapet3a` | Compare with tested set 1 before sharing its profile; complete ear-input verification. |
 | Mazemaze Mix! Puni Tapi-chan | `bubltea` | Three surface buttons plus the straw noted by MAME; identify straw signals and verify button roles. |
@@ -50,7 +49,7 @@ These entries have specific missing or experimental controls. Platform limitatio
 
 | Profile | MAME sets matched by SHA1 | Remaining verification or limitation |
 | --- | --- | --- |
-| `monster-ball-mecha-nage` | `pokemech` | Desktop motion/capture remains experimental; other frontends lack these inputs. |
+| `monster-ball-mecha-nage` | `pokemech` | Motion/capture remains experimental. |
 | `sumikko-dx` | `smkguras`, `smkgurasa` | Actual device is Water DX. Tilt, shake and upside-down controls are missing. |
 | `mocchifuwa-pet` | `segapet3` | New partial profile: three face inputs; ear controls missing. Boot/setup checked, gameplay remains unverified. |
 | `tamagotchi-smart` | `tamasmrt`, `tamasmrta` | Device linking is missing in the browser. Touch, Home, simulated microphone, movement and removable TamaSma Cards are available. |

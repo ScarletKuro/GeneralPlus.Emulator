@@ -75,7 +75,7 @@ public static class KeyboardMap
     /// </summary>
     public static string[] GameKeys(HandheldControls controls)
     {
-        return [.. Directions.Keys.Concat(Buttons.Keys).Concat(["KeyB", "KeyR", "KeyN"])
+        return [.. Directions.Keys.Concat(Buttons.Keys).Concat(["KeyB", "KeyR", "KeyN", "KeyQ", "KeyE", "KeyF"])
             .Concat(Enumerable.Range(0, 10).Select(digit => $"Digit{digit}")).Where(code => IsGameKey(code, controls))];
     }
 
@@ -108,7 +108,25 @@ public static class KeyboardMap
     /// <summary>Whether a key drives the game: an input to hold, or a one-off action.</summary>
     public static bool IsGameKey(string code, HandheldControls controls)
     {
-        return InputFor(code, controls) >= 0 || CommandFor(code, controls) is not null || SlideFor(code, controls) != 0;
+        return InputFor(code, controls) >= 0 || CommandFor(code, controls) is not null || SlideFor(code, controls) != 0
+            || TiltFor(code, controls) != 0 || IsFlip(code, controls);
+    }
+
+    /// <summary>The way a held key leans the device: -1 left, 1 right, or 0.</summary>
+    public static int TiltFor(string code, HandheldControls controls)
+    {
+        return code switch
+        {
+            "KeyQ" when controls.Flip is not null => -1,
+            "KeyE" when controls.Flip is not null => 1,
+            _ => 0
+        };
+    }
+
+    /// <summary>Whether a key turns the device over.</summary>
+    public static bool IsFlip(string code, HandheldControls controls)
+    {
+        return code == "KeyF" && controls.Flip is not null;
     }
 
     /// <summary>
@@ -130,9 +148,13 @@ public static class KeyboardMap
     /// <summary>The action a key press starts, or null: a gesture, or choosing a sword or stick by number.</summary>
     public static InputCommand? CommandFor(string code, HandheldControls controls)
     {
-        if (controls.Motion is not null && code is "KeyB" or "KeyN")
+        if (controls.Motion is not null && code == "KeyB")
         {
-            return new InputCommand(code == "KeyB" ? InputActions.MotionShake : InputActions.MotionThrow);
+            return new InputCommand(InputActions.MotionShake);
+        }
+        if (controls.CanThrow && code == "KeyN")
+        {
+            return new InputCommand(InputActions.MotionThrow);
         }
         if (!code.StartsWith("Digit", StringComparison.Ordinal))
         {

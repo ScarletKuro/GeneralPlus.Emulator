@@ -76,7 +76,7 @@ const check = async name => {
     writeFileSync(`${prefix}-${name}.png`, Buffer.from(shot.result.data, 'base64'));
     // Controls inside a scrolling area (a panel's tile list) are reachable by scrolling, so
     // the area itself is checked instead of what is scrolled out of view.
-    const outside = await evaluate(`[...document.querySelectorAll('.touch-controls button, .touch-controls summary')]
+    const outside = await evaluate(`[...document.querySelectorAll('.touch-controls :is(button, summary, [role=group], [role=slider])')]
         .filter(element => element.checkVisibility())
         .map(element => {
             for (let parent = element.parentElement; parent; parent = parent.parentElement) {

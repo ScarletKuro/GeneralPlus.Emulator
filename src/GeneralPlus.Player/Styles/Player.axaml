@@ -323,6 +323,27 @@
     <Setter Property="Margin" Value="0,14,0,0" />
   </Style>
 
+  <!-- Upside down, a hard round button takes the touchpad's place and size. -->
+  <Style Selector="local|GameButton.hard">
+    <Setter Property="Width" Value="132" />
+    <Setter Property="Height" Value="132" />
+    <Setter Property="CornerRadius" Value="30" />
+  </Style>
+  <Style Selector="Border.hard-cap">
+    <Setter Property="Width" Value="82" />
+    <Setter Property="Height" Value="82" />
+    <Setter Property="CornerRadius" Value="41" />
+    <Setter Property="BorderThickness" Value="1.5" />
+    <Setter Property="BorderBrush" Value="#7D94BD" />
+    <Setter Property="Background" Value="#4A6390" />
+    <Setter Property="BoxShadow" Value="0 5 0 0 #0B111B" />
+  </Style>
+  <Style Selector="local|GameButton.hard.down Border.hard-cap">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="BoxShadow" Value="0 1 0 0 #0B111B" />
+    <Setter Property="RenderTransform" Value="translateY(4px)" />
+  </Style>
+
   <Style Selector="local|GameButton.turn">
     <Setter Property="Width" Value="44" />
     <Setter Property="Height" Value="44" />

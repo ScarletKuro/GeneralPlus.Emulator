@@ -279,6 +279,36 @@ public sealed class AccessoryTests : WindowTest
     }
 
     [Fact]
+    public Task TurnedOverTheDeviceShowsAHardButtonAndStillLeans()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            MainWindow window = await OpenWindowAsync();
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            await window.Player.Client.SelectProfileAsync("punirunes-punistarz");
+            await Until(() => Shown<FingerPad>().Any());
+            await Task.Delay(100);
+            await CaptureAsync(window, "upright");
+            TiltBar bar = Shown<TiltBar>().Single();
+            Point middle = Center(bar, window);
+            window.MouseDown(middle, MouseButton.Left);
+            window.MouseMove(middle + new Point(20, 0));
+            Assert.InRange(window.Player.Client.Tilt, 40, 70);
+            window.Player.Client.Flip(true);
+            await Until(() => !Shown<FingerPad>().Any());
+            await CaptureAsync(window, "upside-down");
+            Assert.Single(Shown<GameButton>(), button => button.Classes.Contains("hard"));
+            window.MouseUp(middle, MouseButton.Left);
+            Assert.Equal(0, window.Player.Client.Tilt);
+            window.Player.Client.Flip(false);
+            await Until(() => Shown<FingerPad>().Any());
+            window.Close();
+
+            IEnumerable<T> Shown<T>() => window.Buttons.GetVisualDescendants().OfType<T>();
+        });
+    }
+
+    [Fact]
     public Task TheWheelMovesTheGameOnlyByWholeClicks()
     {
         return OnInterfaceThread(() =>

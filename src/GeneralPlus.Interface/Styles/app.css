@@ -687,6 +687,39 @@
 
     .finger-pad[data-active] .finger-tip { opacity: 1; }
 
+    /* What the finger reaches inside the device, over the lean of the device itself. */
+    .finger-side-controls { display: grid; flex-shrink: 0; justify-items: center; gap: 8px; }
+
+    /* Upside down, a hard round button takes the touchpad's place and size. */
+    .hard-button {
+        position: relative; display: grid; place-items: center;
+        width: calc(3 * var(--pad-key)); height: calc(3 * var(--pad-key)); border-radius: 34px;
+    }
+    .hard-button .button-key { position: absolute; right: 9px; bottom: 7px; }
+    .hard-cap {
+        width: 62%; height: 62%; border: 1.5px solid #7d94bd; border-radius: 50%;
+        background: radial-gradient(circle at 38% 30%, #6c84ae, #33456a);
+        box-shadow: 0 5px 0 #0b111b; transition: transform 70ms, box-shadow 70ms;
+    }
+    .hard-button:is([data-pressed], :active) .hard-cap { transform: translateY(4px); box-shadow: 0 1px 0 #0b111b; border-color: var(--accent); }
+
+    /* The device's picture leans as it is dragged and straightens when let go. */
+    .tilt-control { display: grid; justify-items: center; gap: 1px; }
+    .tilt-bar { width: calc(3 * var(--pad-key)); cursor: grab; touch-action: none; --tilt: 0; }
+    .tilt-bar[data-active] { cursor: grabbing; }
+    .tilt-bar svg { @apply pointer-events-none block h-auto w-full; }
+    .tilt-track { fill: #1b2535; stroke: #4b607e; stroke-width: 1.5; }
+    .tilt-bar[data-active] .tilt-track { stroke: var(--accent); }
+    .tilt-arrow { fill: none; stroke: #61728a; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .tilt-device {
+        fill: #5c7093; stroke: #a7c3ff; stroke-width: 1.5;
+        transform: translateX(calc(var(--tilt) * 37px)) rotate(calc(var(--tilt) * 32deg));
+        transition: transform 110ms ease-out;
+    }
+    .tilt-bar[data-active] .tilt-device { transition: none; }
+    .tilt-screen { fill: #0b111b; stroke: none; }
+    .tilt-label { font-size: .65rem; line-height: 1; color: var(--muted); }
+
     .joystick {
         @apply relative hidden shrink-0 rounded-full border;
         width: calc(3 * var(--pad-key));
@@ -897,8 +930,8 @@
     }
 
     :is(.controls-overlay, .controls-auto.fullscreen-layout) .joystick[data-active] { opacity: 1; }
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) :is(.stick-slider, .stick-choice, .sword-slider, .finger-pad) { opacity: var(--touch-opacity); }
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) :is(.stick-slider, .sword-slider, .finger-pad)[data-active] { opacity: 1; }
+    :is(.controls-overlay, .controls-auto.fullscreen-layout) :is(.stick-slider, .stick-choice, .sword-slider, .finger-pad, .tilt-bar) { opacity: var(--touch-opacity); }
+    :is(.controls-overlay, .controls-auto.fullscreen-layout) :is(.stick-slider, .sword-slider, .finger-pad, .tilt-bar)[data-active] { opacity: 1; }
 
     .boot-screen {
         @apply flex min-h-dvh flex-col items-center justify-center gap-5 text-sm;
@@ -1004,8 +1037,8 @@
 
     .controls-auto .joystick { opacity: var(--touch-opacity); background: rgb(28 37 53 / 65%); box-shadow: none; }
     .controls-auto .joystick[data-active] { opacity: 1; }
-    .controls-auto :is(.stick-slider, .stick-choice, .sword-slider, .finger-pad) { opacity: var(--touch-opacity); }
-    .controls-auto :is(.stick-slider, .sword-slider, .finger-pad)[data-active] { opacity: 1; }
+    .controls-auto :is(.stick-slider, .stick-choice, .sword-slider, .finger-pad, .tilt-bar) { opacity: var(--touch-opacity); }
+    .controls-auto :is(.stick-slider, .sword-slider, .finger-pad, .tilt-bar)[data-active] { opacity: 1; }
     .controls-auto .spring-lever { opacity: var(--touch-opacity); }
     .controls-auto .spring-lever:is([data-active], [data-side]) { opacity: 1; }
 

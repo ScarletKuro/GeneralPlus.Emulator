@@ -53,9 +53,9 @@ public sealed partial class Gpl951xx
     private ushort ReadInputPins(int port)
     {
         ushort levels = Buttons[port];
-        if (_motionBus?.PullDataLow == true && port == _motionDataPort)
+        if (_motionBus?.PullDataLow == true && MotionWiring?.Pins is { } pins && port == pins.DataPort)
         {
-            levels &= (ushort)~(1 << _motionDataBit);
+            levels &= (ushort)~(1 << pins.DataBit);
         }
         if (port == _displaySyncPort)
         {

@@ -71,8 +71,10 @@ public sealed partial class DeviceProfile
     public MicrophoneProfile? Microphone { get; init; }
     /// <summary>Optional sword accessory with identity contacts and an insertion encoder.</summary>
     public SwordProfile? Sword { get; init; }
-    /// <summary>Optional SH3001 motion sensor on GPIO-driven I²C.</summary>
+    /// <summary>Optional motion sensor on an I²C bus; it may accompany a finger accessory.</summary>
     public MotionProfile? Motion { get; init; }
+    /// <summary>For a finger device with a motion sensor that is also played upside down: what turning it over changes.</summary>
+    public FlipProfile? Flip { get; init; }
     /// <summary>Optional two-contact quadrature crank.</summary>
     public RotaryProfile? Rotary { get; init; }
     /// <summary>Optional removable accessory identified by static GPIO contacts.</summary>

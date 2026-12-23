@@ -17,7 +17,7 @@ public interface IAccessoryMachine : ITimedInputMachine
     ushort CapacitiveTouchMask { get; set; }
 
     /// <summary>The board's motion sensor, or null.</summary>
-    Sh3001? MotionSensor { get; }
+    MotionSensor? MotionSensor { get; }
 
     /// <summary>Change one board contact, keeping its level across a processor reset.</summary>
     void SetInputDefault(int port, int bit, bool high);
