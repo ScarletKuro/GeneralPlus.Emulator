@@ -1,0 +1,31 @@
+{
+  "id": "puni-tapi-chan",
+  "name": "Mazemaze Mix! Puni Tapi-chan",
+  "romSha1": ["4A03B4C69035BAA48B146ECEE3912A3B0672B845"],
+  "buttons": {
+    "A": [{ "port": "B", "bit": 5, "activeLow": true }],
+    "B": [{ "port": "B", "bit": 3, "activeLow": true }],
+    "C": [{ "port": "B", "bit": 6, "activeLow": true }]
+  },
+  "labels": { "A": "Select", "B": "OK / Power", "C": "Cancel" },
+  "symbols": { "A": "♥", "B": "●", "C": "♥" },
+  "straw": {
+    "left": [{ "port": "B", "bit": 1, "activeLow": false }],
+    "right": [{ "port": "B", "bit": 2, "activeLow": false }],
+    "push": [{ "port": "B", "bit": 4, "activeLow": true }]
+  },
+  "help": {
+    "start": "Hold OK for two seconds to switch the toy on.",
+    "controls": {
+      "A": "Move to the next choice; hold to change numbers quickly",
+      "B": "Confirm; hold for two seconds to switch on or off",
+      "C": "Go back; on the home screen, show the date and time",
+      "directions": "Drag it from side to side to stir, and straight down to push. Hold it down to suck, let go to stop."
+    },
+    "tips": [
+      "Catching tapioca: stir gently until the mystery tapioca floats into the heart, then push the straw.",
+      "While you suck, let go before the breath bar reaches the red end. Stir to shake off tapioca you do not want.",
+      "The toy switches itself off after about a minute without a button or the straw."
+    ]
+  }
+}

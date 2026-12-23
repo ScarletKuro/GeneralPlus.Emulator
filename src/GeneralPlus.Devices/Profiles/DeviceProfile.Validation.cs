@@ -206,6 +206,16 @@ public sealed partial class DeviceProfile
                 throw new InvalidDataException("Invalid lever travel, labels or competing directions.");
             }
         }
+        if (Straw is { } straw)
+        {
+            ValidateSignals(straw.Left);
+            ValidateSignals(straw.Right);
+            ValidateSignals(straw.Push);
+            if (Directions.Count != 0)
+            {
+                throw new InvalidDataException("A straw takes the place of the directions.");
+            }
+        }
         if (Link is { } link && (link.Timer is not ("A" or "B" or "C" or "D") || link.Level is < 1 or > 32767))
         {
             throw new InvalidDataException("A link needs a PWM timer A-D and a level of 1-32767.");
@@ -224,7 +234,7 @@ public sealed partial class DeviceProfile
         {
             throw new InvalidDataException("A touch screen needs four distinct capacitive channels.");
         }
-        if (new[] { TouchScreen is not null, Lever is not null, Finger is not null, Sword is not null,
+        if (new[] { TouchScreen is not null, Lever is not null, Straw is not null, Finger is not null, Sword is not null,
             Motion is not null && Flip is null, Rotary is not null, Selector is not null }.Count(value => value) > 1)
         {
             throw new InvalidDataException("This frontend supports one accessory controller per profile.");
@@ -257,6 +267,10 @@ public sealed partial class DeviceProfile
         if (Lever is not null)
         {
             allSignals = allSignals.Concat(Lever.Left).Concat(Lever.Right);
+        }
+        if (Straw is not null)
+        {
+            allSignals = allSignals.Concat(Straw.Left).Concat(Straw.Right).Concat(Straw.Push);
         }
         if (BarcodeReader is { } reader)
         {
@@ -339,7 +353,7 @@ public sealed partial class DeviceProfile
                 }
                 if (CardSlot is not null || Link is not null || Finger is not null || Motion is not null
                     || MotionContact is not null || Microphone is not null || Selector is not null || Rotary is not null
-                    || Lever is not null || Sword is not null || TouchScreen is not null
+                    || Lever is not null || Straw is not null || Sword is not null || TouchScreen is not null
                     || Display is not { ExternalLcd: false, Rotation: 0, SyncPin: null })
                 {
                     throw new InvalidDataException("The GPL162xx model supports GPIO buttons, directions, a barcode reader and the internal display only.");

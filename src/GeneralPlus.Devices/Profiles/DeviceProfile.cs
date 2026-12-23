@@ -81,6 +81,8 @@ public sealed partial class DeviceProfile
     public SelectorProfile? Selector { get; init; }
     /// <summary>Optional spring-return lever, controlled by left/right directions.</summary>
     public LeverProfile? Lever { get; init; }
+    /// <summary>Optional straw, stirred with the left/right directions and pushed with down.</summary>
+    public StrawProfile? Straw { get; init; }
     /// <summary>Optional independent movement-switch contacts.</summary>
     public MotionContactProfile? MotionContact { get; init; }
 

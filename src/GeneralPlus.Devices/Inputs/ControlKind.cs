@@ -16,6 +16,8 @@ public enum ControlKind
     TouchScreen,
     /// <summary>A spring-return lever, turned left or right.</summary>
     Lever,
+    /// <summary>A straw, swung left or right and pushed down.</summary>
+    Straw,
     /// <summary>A finger joystick with a contact.</summary>
     Finger,
     /// <summary>A sword accessory inserted into the device.</summary>

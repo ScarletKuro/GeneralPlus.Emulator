@@ -9,6 +9,7 @@ import { TouchJoystick } from './joystick.js';
 import { RotaryWheel } from './rotary.js';
 import { AccessorySlider } from './slider.js';
 import { SpringLever } from './lever.js';
+import { Straw } from './straw.js';
 import { FingerPad } from './fingerpad.js';
 import { TiltBar } from './tilt.js';
 import { TouchScreen } from './touchscreen.js';
@@ -18,6 +19,7 @@ let joystick = null;
 let rotary = null;
 let slider = null;
 let lever = null;
+let straw = null;
 let fingerPad = null;
 let tiltBar = null;
 let touchScreen = null;
@@ -36,6 +38,7 @@ export function start(dotnet) {
     rotary = new RotaryWheel(detents => invoke('Handle', detents));
     slider = new AccessorySlider((depth, settled) => invoke('Slide', depth, settled));
     lever = new SpringLever((input, down) => sendInput(input, down));
+    straw = new Straw((input, down) => sendInput(input, down));
     fingerPad = new FingerPad((input, down) => sendInput(input, down));
     tiltBar = new TiltBar(percent => invoke('Tilt', percent));
     window.addEventListener('keydown', event => onKey(event, true));
@@ -47,6 +50,7 @@ export function start(dotnet) {
         rotary.move(event);
         slider.move(event);
         lever.move(event);
+        straw.move(event);
         fingerPad.move(event);
         tiltBar.move(event);
     });
@@ -301,6 +305,7 @@ function onKey(event, down) {
         rotary.release();
         slider.release();
         lever.release();
+        straw.release();
         fingerPad.release();
         tiltBar.release();
     }
@@ -325,7 +330,7 @@ function onPointerDown(event) {
     if (event.target.closest('.toolbar, .fullscreen-actions, .flip-toggle')) {
         releaseHeldInputs();
     }
-    if (touchScreen.press(event) || lever.press(event) || rotary.press(event) || slider.press(event) || fingerPad.press(event)
+    if (touchScreen.press(event) || lever.press(event) || straw.press(event) || rotary.press(event) || slider.press(event) || fingerPad.press(event)
         || tiltBar.press(event)
         || joystick.press(event)) {
         return;
@@ -347,7 +352,9 @@ function releasePointer(event) {
     rotary.releasePointer(event);
     slider.releasePointer(event);
     lever.releasePointer(event);
+    straw.releasePointer(event);
     lever.updateKeys(heldKeys);
+    straw.updateKeys(heldKeys);
     fingerPad.releasePointer(event);
     fingerPad.updateKeys(heldKeys);
     tiltBar.releasePointer(event);
@@ -365,6 +372,7 @@ function releasePointer(event) {
 
 function updateKeyPressed(code) {
     lever.updateKeys(heldKeys);
+    straw.updateKeys(heldKeys);
     fingerPad.updateKeys(heldKeys);
     tiltBar.updateKeys(heldKeys);
     joystick.updateKeys(heldKeys);
@@ -388,6 +396,7 @@ function updatePressed(button) {
 function releaseHeldInputs() {
     touchScreen?.release();
     lever?.release();
+    straw?.release();
     fingerPad?.release();
     tiltBar?.release();
     rotary?.release();
@@ -398,6 +407,7 @@ function releaseHeldInputs() {
     }
     heldKeys.clear();
     lever?.updateKeys(heldKeys);
+    straw?.updateKeys(heldKeys);
     fingerPad?.updateKeys(heldKeys);
     tiltBar?.updateKeys(heldKeys);
     joystick?.updateKeys(heldKeys);

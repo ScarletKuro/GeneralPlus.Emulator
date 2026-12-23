@@ -46,6 +46,9 @@ public sealed class HandheldControls
     /// <summary>The spring-return lever, or null.</summary>
     public LeverProfile? Lever => Definition.Lever;
 
+    /// <summary>The straw, or null.</summary>
+    public StrawProfile? Straw => Definition.Straw;
+
     /// <summary>The rotating handle, or null.</summary>
     public RotaryProfile? Rotary => Definition.Rotary;
 
@@ -85,8 +88,8 @@ public sealed class HandheldControls
     /// <summary>The barcode reader for swiped cards, or null.</summary>
     public BarcodeReaderProfile? BarcodeReader => Definition.BarcodeReader;
 
-    /// <summary>Whether the directional inputs drive anything: a joystick, finger, lever, motion, a handle or an encoder.</summary>
-    public bool HasDirections => Kind is ControlKind.Joystick or ControlKind.Finger or ControlKind.Lever
+    /// <summary>Whether the directional inputs drive anything: a joystick, finger, lever, straw, motion, a handle or an encoder.</summary>
+    public bool HasDirections => Kind is ControlKind.Joystick or ControlKind.Finger or ControlKind.Lever or ControlKind.Straw
         or ControlKind.Motion or ControlKind.Rotary;
 
     /// <summary>Whether only left and right act: a lever or a rotating handle.</summary>
@@ -100,7 +103,8 @@ public sealed class HandheldControls
     public bool HasDirection(int direction)
     {
         return HasDirections && direction is >= 0 and < 4
-            && !(HorizontalOnly && direction >= 2) && !(VerticalOnly && direction < 2);
+            && !(HorizontalOnly && direction >= 2) && !(VerticalOnly && direction < 2)
+            && !(Kind == ControlKind.Straw && direction == 2);
     }
 
     /// <summary>Wraps a profile, ordering its buttons by ordinal ID to fix their numeric slots.</summary>
@@ -116,6 +120,7 @@ public sealed class HandheldControls
         {
             { TouchScreen: not null } => ControlKind.TouchScreen,
             { Lever: not null } => ControlKind.Lever,
+            { Straw: not null } => ControlKind.Straw,
             { Finger: not null } => ControlKind.Finger,
             { Sword: not null } => ControlKind.Sword,
             { Motion: not null } => ControlKind.Motion,
@@ -232,6 +237,12 @@ public sealed class HandheldControls
                 if (direction < 2)
                 {
                     Apply(machine, direction == 0 ? lever.Left : lever.Right, down);
+                }
+                break;
+            case ControlKind.Straw when Straw is { } straw:
+                if (direction != 2)
+                {
+                    Apply(machine, direction switch { 0 => straw.Left, 1 => straw.Right, _ => straw.Push }, down);
                 }
                 break;
             case ControlKind.Finger when Finger is { } finger:

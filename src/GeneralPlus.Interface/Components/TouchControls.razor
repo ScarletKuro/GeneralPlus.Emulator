@@ -20,6 +20,10 @@
     {
         <LeverControl Lever="lever" />
     }
+    else if (Controls.Straw is not null)
+    {
+        <StrawControl />
+    }
     else if (Controls.Rotary is { } rotary)
     {
         <div class="rotary-controls" role="group" aria-label="Rotating handle" aria-describedby="rotary-help">

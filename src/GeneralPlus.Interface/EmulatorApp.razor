@@ -219,10 +219,11 @@
             <p class="keyboard-hints">
                 @if (currentControls.HasDirections)
                 {
-                    string directionKeys = currentControls.HorizontalOnly ? "←→" : currentControls.VerticalOnly ? "↑↓" : "↑↓←→";
+                    string directionKeys = string.Concat(KeyboardMap.DirectionKeys(currentControls).Select(KeyboardMap.NameFor));
                     string directionLabel = currentControls.Kind switch
                     {
                         ControlKind.Lever => "Lever",
+                        ControlKind.Straw => "Straw",
                         ControlKind.Rotary => "Turn",
                         ControlKind.Finger => "Rub with V",
                         _ => "Move"

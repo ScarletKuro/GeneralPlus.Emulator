@@ -35,6 +35,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and known g
 | Mocchiri Pet Mocchimaruzu (`segapet1` / `segapet1a`), Peach DX (`segaptdx`) | `mocchiri-pet` | ✅ | ✅ | ✅ |
 | Mocchiri Pet Mocchimaruzu Punitto Nyanko (`segapet2` / `segapet2a`) | `mocchiri-pet-nyanko` | ✅ | ✅ | ✅ |
 | Mocchifuwa Pet Mocchimaruzu (`segapet3`) | `mocchifuwa-pet` | ✅ | ✅ | ✅ |
+| Mazemaze Mix! Puni Tapi-chan | `puni-tapi-chan` | ✅ | ✅ | ✅ |
 | Fuwatcho Uncho (lavender) | `fuwatcho-uncho` | ✅ | ✅ | ✅ |
 | 218-in-1 handheld (pink) | `multi-game-218` | ✅ | ✅ | ✅ |
 | Tamagotchi Smart (two Japanese dumps; English translation 1.4) | `tamagotchi-smart` | ✅ | ⚠️ linking missing | ✅ |
@@ -52,7 +53,7 @@ All keys below are the defaults; the desktop app can use others (**Options → K
 | F1 | How to play: the open device's controls and tips |
 | F11 | Fullscreen |
 
-The on-screen motion gesture controls are only in the desktop app. Simulated microphone input, the rotating handle, sliding sticks, swords and flush lever are also available in the browser and Android. Finger contact is available there through **Touch + directions**.
+The on-screen motion gesture controls are only in the desktop app. Simulated microphone input, the rotating handle, sliding sticks, swords, flush lever and straw are also available in the browser and Android. Finger contact is available there through **Touch + directions**.
 
 ## SCSA D-Ark
 
@@ -248,6 +249,21 @@ No official manual was found online; see the press releases (Japanese): [Mocchir
 
 No official manual was found online.
 
+## Mazemaze Mix! Puni Tapi-chan
+
+| Control | Action |
+| --- | --- |
+| Z / Select (left heart) | Next choice; hold to change numbers quickly |
+| X / OK / Power (middle) | Confirm; hold for two seconds to switch on or off |
+| C / Cancel (right heart) | Go back; on the home screen, show the date and time |
+| Straw, or Left / Right | Drag from side to side to stir; each swing is one stir |
+| Straw, or Down | Drag straight down to push; hold to suck, let go to stop |
+
+- To catch tapioca, stir gently until the mystery tapioca floats into the heart, then push the straw. While sucking, let go before the breath bar reaches the red end, and stir to shake off the others.
+- The toy switches itself off after about a minute without input.
+
+[Official manual (Japanese)](https://toy.bandai.co.jp/manuals/pdf.php?id=2517868).
+
 ## Fuwatcho Uncho
 
 - **Z / X:** Cancel / Confirm.
@@ -276,7 +292,7 @@ The screen has four touch regions: upper left, upper right, lower left and lower
 
 Support can vary by ROM revision; the profile list is not a complete-game certification. See [hardware model status](HARDWARE_STATUS.md) for implementation limits, [input configuration](../INPUT_PROFILES.md) for wiring and [development tools](../DEVELOPMENT_TOOLS.md) for reproducing scenarios. Basic Fun and additional handheld ROM fingerprints come from [MAME's GPL951xx driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp).
 
-Frontend columns describe the current input implementations, not completed playthroughs on every platform. Browser and Android use the shared touch interface and `DeviceInputs`: primary buttons, finger contact, direct GPIO directions, simulated microphone input, the rotating handle, sliding sticks, swords and flush lever reach the machine. Motion gesture controls are only in the desktop app.
+Frontend columns describe the current input implementations, not completed playthroughs on every platform. Browser and Android use the shared touch interface and `DeviceInputs`: primary buttons, finger contact, direct GPIO directions, simulated microphone input, the rotating handle, sliding sticks, swords, flush lever and straw reach the machine. Motion gesture controls are only in the desktop app.
 
 Device names identify compatibility only. This independent project is not affiliated with their manufacturers or rights holders and does not distribute commercial ROMs, proprietary BIOS/firmware or game assets.
 

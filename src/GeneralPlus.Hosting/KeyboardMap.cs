@@ -53,6 +53,12 @@ public static class KeyboardMap
         };
     }
 
+    /// <summary>The codes of the direction keys that do something on a board: left, right, up and down.</summary>
+    public static string[] DirectionKeys(HandheldControls controls)
+    {
+        return [.. Directions.Where(key => controls.HasDirection(key.Value - FirstDirection)).Select(key => key.Key)];
+    }
+
     /// <summary>The key shown for a button id, such as "Z" for A.</summary>
     public static string? KeyFor(string buttonId) => CodeFor(buttonId)?[3..];
 

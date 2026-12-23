@@ -343,12 +343,11 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         var hints = new List<string>();
         if (controls.HasDirections)
         {
-            string keys = controls.HorizontalOnly ? Keys.NamesFor("ArrowLeft", "ArrowRight")
-                : controls.VerticalOnly ? Keys.NamesFor("ArrowUp", "ArrowDown")
-                : Keys.NamesFor("ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight");
+            string keys = Keys.NamesFor(KeyboardMap.DirectionKeys(controls));
             hints.Add(controls.Kind switch
             {
                 ControlKind.Lever => $"{keys} Lever",
+                ControlKind.Straw => $"{keys} Straw",
                 ControlKind.Rotary => $"{keys} Turn",
                 ControlKind.Motion => $"{keys} Move",
                 ControlKind.Finger => $"{Keys.NameFor("KeyV")} + {keys} Rub",

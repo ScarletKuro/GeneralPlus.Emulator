@@ -1036,8 +1036,8 @@
     .controls-auto .joystick[data-active] { opacity: 1; }
     .controls-auto :is(.stick-slider, .stick-choice, .sword-slider, .finger-pad, .tilt-bar) { opacity: var(--touch-opacity); }
     .controls-auto :is(.stick-slider, .sword-slider, .finger-pad, .tilt-bar)[data-active] { opacity: 1; }
-    .controls-auto .spring-lever { opacity: var(--touch-opacity); }
-    .controls-auto .spring-lever:is([data-active], [data-side]) { opacity: 1; }
+    .controls-auto :is(.spring-lever, .straw-cup) { opacity: var(--touch-opacity); }
+    .controls-auto :is(.spring-lever, .straw-cup):is([data-active], [data-side], [data-stirring], [data-pushed]) { opacity: 1; }
 
     .controls-auto .button-key { display: none; }
     .touch-controls { --pad-key: 3rem; --action-key: 3.5rem; }
@@ -1168,7 +1168,7 @@
         transition-duration: 0.01ms !important;
     }
 }
-.lever-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 140px; flex-shrink: 0; gap: 2px .25rem; text-align: center; font-size: .75rem; color: #a9b5ca; }
+:is(.lever-controls, .straw-controls) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 140px; flex-shrink: 0; gap: 2px .25rem; text-align: center; font-size: .75rem; color: #a9b5ca; }
 .spring-lever { grid-column: span 2; margin: 0 auto; width: 120px; height: 134px; touch-action: none; user-select: none; cursor: grab; }
 .spring-lever[data-active] { cursor: grabbing; }
 .spring-lever svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
@@ -1180,8 +1180,19 @@
 /* The side held: its arrow and its label. */
 .spring-lever[data-side=left] .lever-arrow:nth-last-child(2), .spring-lever[data-side=right] .lever-arrow:last-child { stroke: var(--accent); }
 .spring-lever[data-side=left] + span, .spring-lever[data-side=right] + span + span { color: var(--accent); }
-:is(.controls-overlay, .controls-auto.fullscreen-layout) .spring-lever { opacity: var(--touch-opacity); }
-:is(.controls-overlay, .controls-auto.fullscreen-layout) .spring-lever:is([data-active], [data-side]) { opacity: 1; }
+:is(.controls-overlay, .controls-auto.fullscreen-layout) :is(.spring-lever, .straw-cup) { opacity: var(--touch-opacity); }
+:is(.controls-overlay, .controls-auto.fullscreen-layout) :is(.spring-lever, .straw-cup):is([data-active], [data-side], [data-stirring], [data-pushed]) { opacity: 1; }
+.straw-cup { grid-column: span 2; margin: 0 auto; width: 120px; height: 134px; touch-action: none; user-select: none; cursor: grab; }
+.straw-cup[data-active] { cursor: grabbing; }
+.straw-cup svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.cup-body { fill: #232d3f; stroke: #4b607e; stroke-width: 1.5; }
+.cup-pearls { fill: #0f1623; }
+.cup-lid { fill: #4b607e; }
+.straw-tube { fill: var(--accent); stroke: #1b212d; stroke-width: 1.5; transform-origin: 60px 63px; transform: rotate(var(--straw-angle, 0deg)) translateY(var(--straw-depth, 0px)); transition: transform 110ms ease-out; }
+.straw-cup[data-active] .straw-tube { transition: none; }
+.straw-arrow { fill: none; stroke: #8d99ad; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.straw-cup[data-stirring] .straw-arrow { stroke: var(--accent); }
+.straw-cup[data-stirring] ~ .straw-stir, .straw-cup[data-pushed] ~ .straw-push { color: var(--accent); }
 .card-menu > summary { position: relative; }
 .card-menu > summary.has-card::after { content: ''; position: absolute; right: 6px; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: #91d6b3; }
 .card-menu .card-panel {

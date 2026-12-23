@@ -1,0 +1,25 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+
+@* A straw in its cup, dragged from side to side to stir and down to push (straw.js). The desktop
+   app's Straw.cs draws the same picture. *@
+<div class="straw-controls" role="group" aria-label="Straw">
+    <div class="straw-cup" data-straw aria-label="Drag from side to side to stir, down to push; release to let go"
+         title="Drag from side to side to stir (← →), down to push (↓)">
+        <svg viewBox="0 0 120 134" aria-hidden="true">
+            <path class="cup-body" d="M22 66 H98 L89 123 Q88 130 81 130 H39 Q32 130 31 123 Z" />
+            <g class="cup-pearls">
+                <circle cx="44" cy="118" r="7" />
+                <circle cx="60" cy="120" r="7" />
+                <circle cx="76" cy="118" r="7" />
+                <circle cx="51" cy="106" r="7" />
+                <circle cx="69" cy="106" r="7" />
+            </g>
+            <rect class="straw-tube" x="53" y="4" width="14" height="96" rx="4" />
+            <path class="cup-lid" d="M20 58 H50 V68 H20 A5 5 0 0 1 20 58 Z M70 58 H100 A5 5 0 0 1 100 68 H70 Z" />
+            <path class="straw-arrow" d="M18 22 L10 30 L18 38" />
+            <path class="straw-arrow" d="M102 22 L110 30 L102 38" />
+        </svg>
+    </div>
+    <span class="straw-stir">Stir</span>
+    <span class="straw-push">Push ↓</span>
+</div>

@@ -63,12 +63,11 @@ public sealed class DeviceHelp
         {
             return;
         }
-        string[] keys = _device.HorizontalOnly ? ["ArrowLeft", "ArrowRight"]
-            : _device.VerticalOnly ? ["ArrowUp", "ArrowDown"]
-            : ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
+        string[] keys = KeyboardMap.DirectionKeys(_device);
         (string name, string usual) = _device.Kind switch
         {
             ControlKind.Lever => ("Lever", "Drag it and hold; it springs back when released."),
+            ControlKind.Straw => ("Straw", "Drag it from side to side to stir, and down to push."),
             ControlKind.Rotary => ("Handle", "Drag around it to turn."),
             ControlKind.Motion => ("Move", "Moves the device in your hand: go to and fro for a shake, around for a circle, and from corner to corner for a shape."),
             ControlKind.Finger => ("Rub", "Rubs with the finger that is on the touchpad."),

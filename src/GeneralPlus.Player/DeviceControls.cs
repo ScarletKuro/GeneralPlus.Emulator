@@ -117,6 +117,10 @@ internal sealed class DeviceControls : Panel
         {
             return Lever(lever);
         }
+        if (controls.Straw is not null)
+        {
+            return StrawCup();
+        }
         if (controls.Rotary is { } rotary)
         {
             return Wheel(controls, rotary);
@@ -223,6 +227,28 @@ internal sealed class DeviceControls : Panel
         var labels = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 4 };
         labels.Children.AddRange(names);
         return new StackPanel { Width = 140, Spacing = 2, Children = { lever, labels } };
+    }
+
+    private StackPanel StrawCup()
+    {
+        var straw = new Straw((direction, down) => _client?.SetInput(KeyboardMap.FirstDirection + direction, down))
+        {
+            HorizontalAlignment = HorizontalAlignment.Center
+        };
+        AutomationProperties.SetName(straw, "Straw");
+        ToolTip.SetTip(straw, $"Drag from side to side to stir ({_layout.NamesFor("ArrowLeft", "ArrowRight")}), down to push ({_layout.NameFor("ArrowDown")})");
+        _keys["ArrowLeft"] = down => straw.ShowKey(0, down);
+        _keys["ArrowRight"] = down => straw.ShowKey(1, down);
+        _keys["ArrowDown"] = down => straw.ShowKey(Straw.Push, down);
+        TextBlock[] names = [SideLabel("Stir", 0), SideLabel("Push ↓", 1)];
+        straw.HeldShown += (stirring, pushed) =>
+        {
+            names[0].Classes.Set("held", stirring);
+            names[1].Classes.Set("held", pushed);
+        };
+        var labels = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 4 };
+        labels.Children.AddRange(names);
+        return new StackPanel { Width = 140, Spacing = 2, Children = { straw, labels } };
     }
 
     private static TextBlock SideLabel(string text, int column)

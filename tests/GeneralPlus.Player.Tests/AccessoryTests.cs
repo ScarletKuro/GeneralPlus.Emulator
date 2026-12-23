@@ -239,6 +239,42 @@ public sealed class AccessoryTests : WindowTest
     }
 
     [Fact]
+    public Task TheStrawStirsSidewaysAndPushesDown()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            var held = new List<(int Direction, bool Down)>();
+            var loose = new Straw((direction, down) => held.Add((direction, down)));
+            var plain = new Window { Width = 300, Height = 300, Content = loose };
+            plain.Show();
+            Point start = Place(loose, plain).Center;
+            plain.MouseDown(start, MouseButton.Left);
+            plain.MouseMove(start + new Point(-30, 5));
+            plain.MouseMove(start + new Point(30, 28));
+            plain.MouseMove(start + new Point(2, 30));
+            plain.MouseUp(start + new Point(2, 30), MouseButton.Left);
+            Assert.Equal([(0, true), (0, false), (1, true), (1, false), (Straw.Push, true), (Straw.Push, false)], held);
+            plain.Close();
+
+            MainWindow window = await OpenWindowAsync();
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            await window.Player.Client.SelectProfileAsync("puni-tapi-chan");
+            await Until(() => window.Buttons.GetVisualDescendants().OfType<Straw>().Any());
+            await Task.Delay(100);
+            Straw straw = window.Buttons.GetVisualDescendants().OfType<Straw>().Single();
+            Point middle = Place(straw, window).Center;
+            window.MouseDown(middle, MouseButton.Left);
+            window.MouseMove(middle + new Point(-40, 0));
+            Assert.Equal(-1, straw.Lean);
+            Assert.Single(window.Buttons.GetVisualDescendants().OfType<TextBlock>(), label => label.Classes.Contains("held"));
+            await CaptureAsync(window, "straw");
+            window.MouseUp(middle, MouseButton.Left);
+            await Until(() => straw.Lean == 0);
+            window.Close();
+        });
+    }
+
+    [Fact]
     public Task TheTouchpadPressesAndLeansTheWayItIsRubbed()
     {
         return OnInterfaceThread(async () =>

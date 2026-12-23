@@ -39,6 +39,7 @@ public sealed partial class DeviceInputs
         HardButton = controls.Flip is { } flip ? new HardButtonInput(flip) : null;
         Motion = controls.Motion is not null ? new MotionInput(upright: controls.Flip is not null) : null;
         Movement = controls.MotionContact is { } contact ? new MotionContactInput(contact) : null;
+        Straw = controls.Straw is { } straw ? new StrawInput(straw) : null;
         Touch = controls.TouchScreen is { } touch ? new TouchInput(touch) : null;
         Barcode = controls.BarcodeReader is { } reader ? new BarcodeInput(reader) : null;
         RotaryProfile? rotary = controls.Rotary ?? controls.Selector?.Encoder;
@@ -63,7 +64,7 @@ public sealed partial class DeviceInputs
         {
             return;
         }
-        bool needed = Sword is not null || Motion is { Moving: true } || HardButton is { Inside: true } || Rotary is not null || Touch is not null
+        bool needed = Sword is not null || Motion is { Moving: true } || HardButton is { Inside: true } || Straw is { Moving: true } || Rotary is not null || Touch is not null
             || Movement is not null || Barcode is { Moving: true };
         _timed.SampleInputs = needed ? Sample : null;
     }
@@ -125,6 +126,9 @@ public sealed partial class DeviceInputs
     /// <summary>Active sword encoder, when present.</summary>
     public SwordInput? Sword { get; }
 
+    /// <summary>The straw's sideways swing, when the board has a straw.</summary>
+    public StrawInput? Straw { get; }
+
     /// <summary>Active capacitive screen contact model, when present.</summary>
     public TouchInput? Touch { get; }
 
@@ -155,6 +159,11 @@ public sealed partial class DeviceInputs
         {
             _controls.SetDirection(_pins, 0, _directions[0] && !_directions[1]);
             _controls.SetDirection(_pins, 1, _directions[1] && !_directions[0]);
+        }
+        else if (Straw is not null && direction < 2)
+        {
+            Straw.Lean(Accessories, direction, down);
+            UpdateSampling();
         }
         else if (!Flipped)
         {
@@ -295,6 +304,7 @@ public sealed partial class DeviceInputs
         StopBarcode();
         StopMovement();
         HardButton?.Stop(_pins);
+        Straw?.Release(_pins);
         Motion?.Stop();
         Sword?.Stop();
         Rotary?.Stop();
@@ -313,6 +323,7 @@ public sealed partial class DeviceInputs
         StopBarcode();
         StopMovement();
         HardButton?.Stop(_pins);
+        Straw?.Release(_pins);
         Motion?.Reset();
         Rotary?.Reset(Accessories);
         _accessoryDepth = 0;
@@ -456,6 +467,11 @@ public sealed partial class DeviceInputs
         if (HardButton is { Inside: true })
         {
             HardButton.Sample(machine, cycles);
+            UpdateSampling();
+        }
+        if (Straw is { Moving: true })
+        {
+            Straw.Sample(machine, cycles);
             UpdateSampling();
         }
         SampleAccessory(cycles);
