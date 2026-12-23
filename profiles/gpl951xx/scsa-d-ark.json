@@ -15,6 +15,53 @@
     "up": [{ "port": "C", "bit": 6, "activeLow": true }],
     "down": [{ "port": "C", "bit": 5, "activeLow": true }]
   },
+  "nfcReader": {
+    "name": "Card",
+    "chipSelect": { "port": "C", "bit": 12, "activeLow": true },
+    "contact": { "port": "B", "bit": 2, "activeLow": true },
+    "cards": [
+      { "number": 1, "name": "Blue Card", "printedName": "ブルーカード", "kind": "Evolution", "included": true },
+      { "number": 2, "name": "Super Evolution Plug-in S", "printedName": "超進化プラグインS", "kind": "Evolution", "included": true },
+      { "number": 3, "name": "Boost Chip", "printedName": "ブーストチップ", "kind": "Items" },
+      { "number": 4, "name": "Heavy Metal", "printedName": "ヘヴィ・メタル", "kind": "Items" },
+      { "number": 5, "name": "Devil Chip", "printedName": "デビルチップ", "kind": "Items" },
+      { "number": 6, "name": "White Wings", "printedName": "白い羽", "kind": "Items" },
+      { "number": 7, "name": "Alias!", "printedName": "エイリアス!", "kind": "Items" },
+      { "number": 8, "name": "Yukiagumon", "printedName": "ユキアグモン", "kind": "Digimon" },
+      { "number": 9, "name": "Training Grips", "printedName": "トレーニングギプス", "kind": "Items", "included": true },
+      { "number": 10, "name": "High Speed Plug-in D", "printedName": "高速プラグインD", "kind": "Plug-ins", "included": true },
+      { "number": 11, "name": "Snimon", "printedName": "スナイモン", "kind": "Digimon" },
+      { "number": 12, "name": "High Speed Plug-in B", "printedName": "高速プラグインB", "kind": "Plug-ins" },
+      { "number": 13, "name": "Evolution Plug-in E", "printedName": "進化プラグインE", "kind": "Evolution" },
+      { "number": 14, "name": "Meramon", "printedName": "メラモン", "kind": "Digimon", "included": true },
+      { "number": 15, "name": "Inflation Space!!", "printedName": "膨張する宇宙!!", "kind": "Items", "included": true },
+      { "number": 16, "name": "High Speed Plug-in H", "printedName": "高速プラグインH", "kind": "Plug-ins" },
+      { "number": 17, "name": "Attack Plug-in A", "printedName": "攻撃プラグインA", "kind": "Plug-ins" },
+      { "number": 18, "name": "MetalGarurumon", "printedName": "メタルガルルモン", "kind": "Digimon" },
+      { "number": 19, "name": "Steel Drill", "printedName": "鋼のドリル", "kind": "Items" },
+      { "number": 20, "name": "Power Charger", "printedName": "パワーチャージャー", "kind": "Items" },
+      { "number": 21, "name": "Strengthen Plug-in W", "printedName": "強化プラグインW", "kind": "Plug-ins" },
+      { "number": 22, "name": "Thor Hammer", "printedName": "トールハンマー", "kind": "Items", "included": true },
+      { "number": 23, "name": "High Speed Plug-in T", "printedName": "高速プラグインT", "kind": "Plug-ins" },
+      { "number": 24, "name": "Defense Plug-in G", "printedName": "防御プラグインG", "kind": "Plug-ins", "included": true },
+      { "number": 25, "name": "Nullify Plug-in P", "printedName": "無効化プラグインP", "kind": "Plug-ins" },
+      { "number": 26, "name": "Strengthen Plug-in O", "printedName": "強化プラグインO", "kind": "Plug-ins" },
+      { "number": 27, "name": "Glimmer of Fate!!", "printedName": "運命の煌めき!!", "kind": "Items" },
+      { "number": 28, "name": "Brave Shield", "printedName": "ブレイブシールド", "kind": "Items", "included": true },
+      { "number": 29, "name": "Yukidarumon", "printedName": "ユキダルモン", "kind": "Digimon", "included": true },
+      { "number": 30, "name": "King Device", "printedName": "キング・デヴァイス", "kind": "Items" },
+      { "number": 31, "name": "LadyDevimon", "printedName": "レディーデビモン", "kind": "Digimon" },
+      { "number": 32, "name": "Queen Device", "printedName": "クィーン・デヴァイス", "kind": "Items" },
+      { "number": 33, "name": "Knight Device", "printedName": "ナイト・デヴァイス", "kind": "Items" },
+      { "number": 34, "name": "Andromon", "printedName": "アンドロモン", "kind": "Digimon" },
+      { "number": 35, "name": "Battle Tomahawk", "printedName": "バトルトマホーク", "kind": "Items" },
+      { "number": 36, "name": "Aero Wing", "printedName": "エアロウイング", "kind": "Items" },
+      { "number": 37, "name": "Shellmon", "printedName": "シェルモン", "kind": "Digimon" },
+      { "number": 38, "name": "Charge Plug-in Q", "printedName": "充填プラグインQ", "kind": "Plug-ins" },
+      { "number": 39, "name": "Grani", "printedName": "グラニ", "kind": "Items" },
+      { "number": 40, "name": "Red Card", "printedName": "レッドカード", "kind": "Items" }
+    ]
+  },
   "labels": { "A": "Home", "B": "Back", "C": "Confirm", "up": "Previous", "down": "Next" },
   "help": {
     "start": "Wait a second after the device starts, then hold Home for a second to switch it on.",
@@ -22,10 +69,8 @@
       "A": "Return home; hold for power",
       "B": "Go back; music on the home screen",
       "C": "Confirm; the partner's voice on the home screen",
-      "directions": "Step through the menus."
-    },
-    "missing": [
-      "Slashing cards."
-    ]
+      "directions": "Step through the menus.",
+      "card": "Choose a card and slash it on the home screen, or on the slash screen that holding Back there opens. A card slashed during music or a sound is ignored."
+    }
   }
 }

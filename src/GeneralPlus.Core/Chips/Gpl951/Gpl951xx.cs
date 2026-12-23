@@ -213,6 +213,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
         _spi0Selected = false;
         RemovableFlash?.Reset();
         _pendingCardBus?.Reset();
+        NfcReader?.Reset();
         Video.Reset();
         Array.Fill(Pixels, 0xff000000u);
         Array.Clear(_timerPhases);

@@ -22,7 +22,7 @@ public sealed partial class Gpl951xx
 
     private static ReadOnlySpan<byte> CheckpointMagic => "CHIIRESM"u8;
 
-    // The current layout, which records the motion sensor's model and connection.
+    // The current layout, which records the motion sensor's model and connection, and the NFC reader.
     private const uint CheckpointVersion = 12;
 
     // The first layout holding the LCD bus, microphone conversions and card slot.
@@ -282,6 +282,7 @@ public sealed partial class Gpl951xx
                 _lcd?.ResetBus();
                 DiscardMicrophoneConversions();
                 EjectRemovableFlash();
+                NfcReader?.Reset();
             }
             return;
         }
@@ -294,6 +295,14 @@ public sealed partial class Gpl951xx
         else if (archive.Reading)
         {
             EjectRemovableFlash();
+        }
+        if (version >= CheckpointVersion)
+        {
+            ArchiveNfcReader(archive);
+        }
+        else if (archive.Reading)
+        {
+            NfcReader?.Reset();
         }
     }
 }

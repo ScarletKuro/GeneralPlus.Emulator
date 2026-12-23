@@ -82,7 +82,7 @@ public sealed class CheckpointTests
         byte[] checkpoint = source.CreateCheckpoint();
         // The same session as an older reading of the registers saved it: an 8 MHz CPU.
         byte[] stale = checkpoint.ToArray();
-        BinaryPrimitives.WriteUInt64LittleEndian(stale.AsSpan(stale.Length - 19), 8_000_000);
+        BinaryPrimitives.WriteUInt64LittleEndian(stale.AsSpan(stale.Length - 20), 8_000_000);
         BinaryPrimitives.WriteUInt64LittleEndian(stale.AsSpan(36),
             PersistenceHash.Compute(stale.AsSpan(Gpl951xx.CheckpointHeaderSize)));
         var current = SyntheticMachine.Create();
@@ -118,7 +118,7 @@ public sealed class CheckpointTests
         byte[] original = machine.CreateCheckpoint();
         byte[] damaged = (byte[])original.Clone();
         // The CPU clock denominator, before the WAIT flag, an empty microphone FIFO, an empty card slot and the board identity.
-        BinaryPrimitives.WriteUInt64LittleEndian(damaged.AsSpan(damaged.Length - 19), 0);
+        BinaryPrimitives.WriteUInt64LittleEndian(damaged.AsSpan(damaged.Length - 20), 0);
         BinaryPrimitives.WriteUInt64LittleEndian(damaged.AsSpan(36),
             PersistenceHash.Compute(damaged.AsSpan(Gpl951xx.CheckpointHeaderSize)));
 

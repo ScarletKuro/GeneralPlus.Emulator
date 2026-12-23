@@ -182,6 +182,52 @@ public sealed class AccessoryTests : WindowTest
     }
 
     [Fact]
+    public Task AnNfcCardIsFoundByNameAndSlashed()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            var reader = new NfcReaderProfile
+            {
+                Cards = [.. Enumerable.Range(1, 30).Select(number => new NfcCardProfile
+                {
+                    Number = number,
+                    Name = $"Card number {number}",
+                    PrintedName = $"カード{number}",
+                    Kind = new[] { "Evolution", "Items", "Digimon", "Plug-ins" }[number % 4],
+                    Included = number > 24
+                })]
+            };
+            var slashed = new List<int>();
+            var cards = new NfcCards(reader, slashed.Add);
+            var anchor = new Button { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Bottom, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center };
+            var window = new Window { Width = 640, Height = 640, Content = anchor };
+            window.Show();
+            cards.Open(anchor);
+            await Task.Delay(50);
+            await CaptureAsync(window, "nfc");
+            // The kinds stand apart, each as wide as its name needs, within the panel.
+            ListBox kinds = window.GetVisualDescendants().OfType<ListBox>().Single(list => list.Classes.Contains("choices"));
+            Avalonia.Rect[] places = [.. kinds.GetVisualDescendants().OfType<ListBoxItem>().Select(item => item.Bounds)];
+            Assert.Equal(5, places.Length);
+            Assert.All(places, place => Assert.True(place.X >= 0 && place.Right <= kinds.Bounds.Width));
+            for (int index = 1; index < places.Length; index++)
+            {
+                Assert.True(places[index].Y > places[index - 1].Y || places[index].X >= places[index - 1].Right + 4);
+            }
+            Button slash = window.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("primary"));
+            window.GetVisualDescendants().OfType<TextBox>().Single().Text = "12";
+            await Task.Delay(50);
+            ListBox found = window.GetVisualDescendants().OfType<ListBox>().Single(list => !list.Classes.Contains("choices"));
+            Assert.Equal(1, found.ItemCount);
+            found.SelectedIndex = 0;
+            slash.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            slash.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal([12, 12], slashed);
+            window.Close();
+        });
+    }
+
+    [Fact]
     public Task ABarcodeCardIsChosenByItsProperties()
     {
         return OnInterfaceThread(async () =>

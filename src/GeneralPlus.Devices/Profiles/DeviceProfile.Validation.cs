@@ -246,6 +246,11 @@ public sealed partial class DeviceProfile
             }
         }
         BarcodeReader?.Validate();
+        NfcReader?.Validate();
+        if (NfcReader is not null && CardSlot is not null)
+        {
+            throw new InvalidDataException("A card slot and an NFC reader share the external SPI bus.");
+        }
         if (TouchScreen is { } touch && (touch.Channels is null || touch.Channels.Length != 4
             || touch.Channels.Any(channel => channel is < 0 or > 15) || touch.Channels.Distinct().Count() != 4))
         {
@@ -293,6 +298,10 @@ public sealed partial class DeviceProfile
         if (BarcodeReader is { } reader)
         {
             allSignals = allSignals.Append(reader.Signal);
+        }
+        if (NfcReader is { } nfc)
+        {
+            allSignals = allSignals.Append(nfc.ChipSelect).Append(nfc.Contact);
         }
         if (Display.SyncPin is { } syncPin)
         {
@@ -373,7 +382,7 @@ public sealed partial class DeviceProfile
                 {
                     throw new InvalidDataException("A GPL162xx board's EEPROM needs two distinct port D pins.");
                 }
-                if (CardSlot is not null || Link is not null || Finger is not null || Motion is not null
+                if (CardSlot is not null || NfcReader is not null || Link is not null || Finger is not null || Motion is not null
                     || MotionContact is not null || Microphone is not null || Selector is not null || Rotary is not null
                     || Lever is not null || Straw is not null || Sword is not null || TouchScreen is not null
                     || Display is not { ExternalLcd: false, Rotation: 0, SyncPin: null })

@@ -157,6 +157,7 @@ public sealed partial class Gpl951xx
         {
             _spi0Command = false;
             _spi0Selected = selected;
+            NfcReader?.Deselect();
         }
     }
 

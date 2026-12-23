@@ -405,26 +405,41 @@ internal sealed class DeviceControls : Panel
         {
             buttons.Add(BarcodeButton(reader));
         }
+        if (controls.NfcReader is { } nfc)
+        {
+            buttons.Add(NfcButton(nfc));
+        }
         return Rows(buttons, controls.HasDirections || HasSlot(controls) || controls is { Sword: not null } or { Selector.Encoder: not null } ? Math.Max(2, (buttons.Count + 1) / 2) : buttons.Count);
     }
 
     private StackPanel BarcodeButton(BarcodeReaderProfile reader)
     {
         var cards = new BarcodeCards(reader, number => _client?.SwipeBarcode(number));
+        return PanelButton(cards.Open, "IconCard", reader.Name, $"Choose and swipe a {reader.Name.ToLowerInvariant()}");
+    }
+
+    private StackPanel NfcButton(NfcReaderProfile reader)
+    {
+        var cards = new NfcCards(reader, number => _client?.Send(new InputCommand(InputActions.NfcSlash, number)));
+        return PanelButton(cards.Open, "IconNfcCard", reader.Name, $"Choose and slash a {reader.Name.ToLowerInvariant()}");
+    }
+
+    private StackPanel PanelButton(Action<Control> open, string icon, string name, string description)
+    {
         GameButton? button = null;
         // Opens on release, and only when let go on the button itself.
         button = new GameButton(down =>
         {
             if (!down && button is { IsPointerOver: true } anchor)
             {
-                cards.Open(anchor);
+                open(anchor);
             }
         })
         {
-            Child = Face(Icon("IconCard", 18), reader.Name)
+            Child = Face(Icon(icon, 18), name)
         };
         button.Classes.Add("action");
-        Describe(button, $"Choose and swipe a {reader.Name.ToLowerInvariant()}", null);
+        Describe(button, description, null);
         return WithKey(button, null);
     }
 

@@ -25,7 +25,7 @@ public sealed partial class DeviceProfile
             ("depth", Sword is not null || Selector?.Encoder is not null),
             ("identity", Sword is not null),
             ("accessory", Selector is not null),
-            ("card", CardSlot is not null || BarcodeReader is not null),
+            ("card", CardSlot is not null || BarcodeReader is not null || NfcReader is not null),
             ("link", Link is not null),
         ];
         return Buttons.Keys.Concat(others.Where(control => control.Present).Select(control => control.Name));

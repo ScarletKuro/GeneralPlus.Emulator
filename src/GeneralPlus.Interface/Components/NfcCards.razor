@@ -1,0 +1,107 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+
+@* The cards of a device with an NFC reader: a button among the others opens a panel that
+   finds a card by name or kind and slashes it. Slashing closes the panel, so the game's
+   answer is in view, and the choice stays for the next slash. *@
+<details class="options-menu barcode-menu" data-keep-open>
+    <summary class="game-button action-button" aria-label="@($"{Reader.Name}: {_chosen?.Name}. Choose and slash")"
+             title="@($"Choose and slash a {Reader.Name.ToLowerInvariant()}")">
+        <span class="button-id button-icon"><AppIcon Name="nfc-card" /></span>
+        <span class="button-caption">@Reader.Name</span>
+    </summary>
+    <section class="options-panel accessory-panel barcode-panel nfc-panel" aria-label="@($"Choose a {Reader.Name.ToLowerInvariant()}")">
+        <div class="nfc-heading">
+            <input type="search" class="nfc-search" placeholder="@($"Search {Reader.Cards.Length} cards")" aria-label="Search cards"
+                   autocomplete="off" spellcheck="false" value="@_search" @oninput="Search" />
+            <button type="button" class="action icon-action" data-close-menu aria-label="Close" title="Close">
+                <AppIcon Name="close" />
+            </button>
+            <div class="nfc-kinds" role="radiogroup" aria-label="Kind">
+                @foreach (string? kind in _kinds)
+                {
+                    <button type="button" role="radio" class="nfc-kind @KindClass(kind)" aria-checked="@(_kind == kind ? "true" : "false")"
+                            @onclick="() => Filter(kind)">@(kind ?? "All")</button>
+                }
+            </div>
+        </div>
+        <div class="nfc-cards" role="radiogroup" aria-label="Cards">
+            @foreach (IGrouping<bool, NfcCardProfile> group in _found.GroupBy(card => card.Included))
+            {
+                <span class="nfc-group" aria-hidden="true">@(group.Key ? "Came with the device" : "Other cards")</span>
+                @foreach (NfcCardProfile card in group)
+                {
+                    <button @key="card.Number" type="button" role="radio" class="nfc-card @KindClass(card.Kind)"
+                            aria-checked="@(_chosen == card ? "true" : "false")" @onclick="() => _chosen = card">
+                        <span>@card.Name</span>
+                        <small lang="ja">@card.PrintedName</small>
+                    </button>
+                }
+            }
+            @if (_found.Count == 0)
+            {
+                <p class="nfc-none">No card matches.</p>
+            }
+        </div>
+        <button type="button" class="action primary barcode-swipe" data-close-menu @onclick="SlashAsync">
+            <AppIcon Name="nfc-card" /><span>Slash @_chosen?.Name</span>
+        </button>
+    </section>
+</details>
+
+@code {
+    private NfcReaderProfile? _shown;
+    private NfcCardProfile? _chosen;
+    private IReadOnlyList<NfcCardProfile> _found = [];
+    private string?[] _kinds = [];
+    private string? _kind;
+    private string? _search;
+
+    [Parameter, EditorRequired]
+    public NfcReaderProfile Reader { get; set; } = null!;
+
+    /// <summary>Raised with the action that slashes the chosen card.</summary>
+    [Parameter]
+    public EventCallback<InputCommand> Send { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_shown, Reader))
+        {
+            return;
+        }
+        _shown = Reader;
+        _kinds = [null, .. Reader.Kinds];
+        _kind = null;
+        _search = null;
+        Find();
+        _chosen = _found[0];
+    }
+
+    // Kinds are told apart by colour, in the order the profile introduces them.
+    private string KindClass(string? kind)
+    {
+        return $"kind-{Array.IndexOf(_kinds, kind)}";
+    }
+
+    private void Filter(string? kind)
+    {
+        _kind = kind;
+        Find();
+    }
+
+    private void Search(ChangeEventArgs change)
+    {
+        _search = change.Value?.ToString();
+        Find();
+    }
+
+    private void Find()
+    {
+        _found = Reader.Find(_search, _kind);
+    }
+
+    private Task SlashAsync()
+    {
+        return _chosen is { } card ? Send.InvokeAsync(new InputCommand(InputActions.NfcSlash, card.Number)) : Task.CompletedTask;
+    }
+}

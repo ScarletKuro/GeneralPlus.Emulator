@@ -100,6 +100,9 @@ public sealed class HandheldControls
     /// <summary>The barcode reader for swiped cards, or null.</summary>
     public BarcodeReaderProfile? BarcodeReader => Definition.BarcodeReader;
 
+    /// <summary>The device's NFC reader and its cards, or null without one.</summary>
+    public NfcReaderProfile? NfcReader => Definition.NfcReader;
+
     /// <summary>Whether the directional inputs drive anything: a joystick, finger, lever, straw, motion, a handle or an encoder.</summary>
     public bool HasDirections => Kind is ControlKind.Joystick or ControlKind.Finger or ControlKind.Lever or ControlKind.Straw
         or ControlKind.Motion or ControlKind.Rotary;
@@ -293,8 +296,16 @@ public sealed class HandheldControls
 
     private void ConfigureGpl951(Gpl951xx machine)
     {
-        InputSignal? select = Definition.CardSlot?.ChipSelect;
-        machine.ConfigureRemovableFlash(select is null ? -1 : select.Port![0] - 'A', select?.Bit ?? 0, select?.ActiveLow ?? true);
+        if (NfcReader is { } reader)
+        {
+            machine.ConfigureNfcReader(reader.ChipSelect.Port![0] - 'A', reader.ChipSelect.Bit ?? 0);
+        }
+        else
+        {
+            machine.DisconnectNfcReader();
+            InputSignal? select = Definition.CardSlot?.ChipSelect;
+            machine.ConfigureRemovableFlash(select is null ? -1 : select.Port![0] - 'A', select?.Bit ?? 0, select?.ActiveLow ?? true);
+        }
         // Only an external LCD has a board-defined size; the internal display's size belongs
         // to the game and to checkpoints, so configuring the board again keeps it.
         if (Definition.Display is { ExternalLcd: true, Width: { } width, Height: { } height })

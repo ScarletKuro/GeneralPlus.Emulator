@@ -112,4 +112,7 @@ public sealed partial class DeviceProfile
 
     /// <summary>Optional reader for cards with a printed barcode; it can accompany any controls.</summary>
     public BarcodeReaderProfile? BarcodeReader { get; init; }
+
+    /// <summary>Optional NFC reader for cards the emulator makes itself; it can accompany any controls.</summary>
+    public NfcReaderProfile? NfcReader { get; init; }
 }

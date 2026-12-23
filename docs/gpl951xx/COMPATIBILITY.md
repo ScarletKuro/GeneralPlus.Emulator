@@ -41,7 +41,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and known g
 | Fuwatcho Uncho (lavender) | `fuwatcho-uncho` | ✅ | ✅ | ✅ |
 | 218-in-1 handheld (pink) | `multi-game-218` | ✅ | ✅ | ✅ |
 | Tamagotchi Smart (two Japanese dumps; English translation 1.4) | `tamagotchi-smart` | ✅ | ⚠️ linking missing | ✅ |
-| SCSA D-Ark | `scsa-d-ark` | ⚠️ card slash missing | ⚠️ card slash missing | ⚠️ card slash missing |
+| SCSA D-Ark | `scsa-d-ark` | ✅ | ✅ | ✅ |
 
 ## New games
 
@@ -77,7 +77,9 @@ The manual's diagrams (pages 2–3) show the layout: A is the small button on th
 | D | Rocker up: Previous | ↑ | Menu / Previous | C6 |
 | E | Rocker down: Next | ↓ | Menu / Next | C5 |
 
-The firmware sampler at `0x02ec4e` reads C4–C8 into bits 0–4 of RAM `0x147b`; B2 supplies a separate sixth input and is not a face button. Replays confirm both selection directions, music, voice, confirm, back and Home. `scenarios/scsa-d-ark-controls.json` reproduces startup and checks each button's sampled mask. Card slashing remains unsupported; some graphics have visible rendering artifacts. Android shares the controls but has not been tested on a device with this ROM.
+**Cards.** Press **Card**, find one of the 40 cards by name or kind, and slash it on the home screen, or on the slash screen that holding Back there opens. The game ignores a card while music, a sound or the last card's animation plays.
+
+The firmware sampler at `0x02ec4e` reads C4–C8 into bits 0–4 of RAM `0x147b`; B2 supplies a separate sixth input and is not a face button. Replays confirm both selection directions, music, voice, confirm, back and Home. `scenarios/scsa-d-ark-controls.json` reproduces startup and checks each button's sampled mask. Some graphics have visible rendering artifacts. Android shares the controls but has not been tested on a device with this ROM.
 
 ## Pixel Stars Dreamhouse
 

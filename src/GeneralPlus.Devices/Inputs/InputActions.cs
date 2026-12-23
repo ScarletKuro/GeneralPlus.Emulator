@@ -16,6 +16,9 @@ public static class InputActions
     /// <summary>Swipes the card with the number given as the value through the barcode reader.</summary>
     public const string BarcodeSwipe = "barcode.swipe";
 
+    /// <summary>Slashes the card with the number given as the value past the NFC reader.</summary>
+    public const string NfcSlash = "nfc.slash";
+
     /// <summary>The finger pad's contact; held, 0 or 1.</summary>
     public const string FingerContact = "finger.contact";
     /// <summary>Capacitive region 1–4, or zero to release.</summary>

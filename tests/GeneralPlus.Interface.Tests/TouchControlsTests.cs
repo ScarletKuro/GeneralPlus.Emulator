@@ -144,6 +144,31 @@ public sealed class TouchControlsTests
         Assert.Equal([new("motion.shake"), new("motion.flip", 1), new("motion.flip", 0)], sent);
     }
 
+    [Fact]
+    public void NfcPanelFindsACardAndSlashesIt()
+    {
+        using var context = new BunitContext();
+        HandheldControls controls = Profiles.Catalog().Resolve([], "scsa-d-ark");
+        var sent = new List<InputCommand>();
+        var view = context.Render<TouchControls>(parameters => parameters
+            .Add(component => component.Controls, controls)
+            .Add(component => component.Send, sent.Add));
+
+        Assert.Equal(40, view.FindAll(".nfc-card").Count);
+        Assert.Equal(["All", "Evolution", "Items", "Digimon", "Plug-ins"], view.FindAll(".nfc-kind").Select(kind => kind.TextContent));
+        view.Find(".barcode-swipe").Click();
+        view.FindAll(".nfc-kind")[3].Click();
+        Assert.Equal(8, view.FindAll(".nfc-card").Count);
+        view.Find(".nfc-search").Input("アンドロ");
+        view.Find(".nfc-card").Click();
+        view.Find(".nfc-search").Input("nothing");
+        Assert.Contains("No card matches", view.Find(".nfc-cards").TextContent);
+        // The choice outlives the filters and a slash.
+        view.Find(".barcode-swipe").Click();
+        view.Find(".barcode-swipe").Click();
+        Assert.Equal([new("nfc.slash", 1), new("nfc.slash", 34), new("nfc.slash", 34)], sent);
+    }
+
     // A barcode reader adds one button beside the four of the board; its panel names a
     // card by its properties and keeps the choice after a swipe.
     [Fact]

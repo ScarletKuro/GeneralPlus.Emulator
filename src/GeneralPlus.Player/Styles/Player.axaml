@@ -435,6 +435,11 @@
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="FontSize" Value="12" />
   </Style>
+  <Style Selector="ListBox.kinds ListBoxItem">
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Padding" Value="11,0" />
+  </Style>
   <Style Selector="ListBox.sticks ListBoxItem">
     <Setter Property="MinHeight" Value="42" />
   </Style>

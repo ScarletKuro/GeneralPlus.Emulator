@@ -141,6 +141,10 @@ public sealed class DeviceHelp
         {
             Add("card", reader.Name, "Choose a card and swipe it.");
         }
+        if (_device.NfcReader is { } cards)
+        {
+            Add("card", cards.Name, "Choose a card and slash it.");
+        }
     }
 
     private void Add(string id, string name, string usual, params string?[] keys)

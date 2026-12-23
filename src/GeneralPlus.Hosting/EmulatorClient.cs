@@ -98,7 +98,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     }
 
     /// <summary>
-    /// Move or turn the device, choose or move a sword, or choose an accessory. What the
+    /// Move or turn the device, choose or move a sword, choose an accessory, or slash a card. What the
     /// device does not have is ignored.
     /// </summary>
     public void Send(InputCommand command)
@@ -107,6 +107,9 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         {
             case InputActions.MotionShake when Controls?.Motion is not null && !Paused:
             case InputActions.MotionThrow or InputActions.MotionJump when Controls is { HandMoved: true } && !Paused:
+                _host.SendInput(command);
+                break;
+            case InputActions.NfcSlash when Controls?.NfcReader?.Card(command.Value) is not null && !Paused:
                 _host.SendInput(command);
                 break;
             case InputActions.MotionTilt:

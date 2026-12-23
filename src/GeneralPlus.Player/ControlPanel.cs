@@ -9,11 +9,16 @@ namespace GeneralPlus.Player;
 /// <summary>The panels that device controls open above themselves.</summary>
 internal static class ControlPanel
 {
-    /// <summary>A panel with a title over its content and actions under it.</summary>
-    public static Flyout Create(TextBlock title, Control content, Control actions)
+    /// <summary>A panel with a title, and filters if any, over its content and actions under it.</summary>
+    public static Flyout Create(TextBlock title, Control content, Control actions, Control? filters = null)
     {
         title.Classes.Add("panel-title");
         var scroller = new ScrollViewer { Content = content, Padding = new Thickness(0, 0, 10, 0) };
+        var heading = new StackPanel { Spacing = 10, Children = { title } };
+        if (filters is not null)
+        {
+            heading.Children.Add(filters);
+        }
         Grid.SetRow(scroller, 1);
         Grid.SetRow(actions, 2);
         return new Flyout
@@ -25,7 +30,7 @@ internal static class ControlPanel
                 RowDefinitions = new RowDefinitions("Auto,*,Auto"),
                 RowSpacing = 12,
                 Margin = new Thickness(8, 0),
-                Children = { title, scroller, actions }
+                Children = { heading, scroller, actions }
             }
         };
     }

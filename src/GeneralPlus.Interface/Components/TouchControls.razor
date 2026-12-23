@@ -231,6 +231,10 @@
         {
             <BarcodeCards Reader="reader" Swipe="SwipeBarcode" />
         }
+        @if (Controls.NfcReader is { } cards)
+        {
+            <NfcCards Reader="cards" Send="Send" />
+        }
         @if (Controls.Sword is not null)
         {
             <button type="button" class="game-button action-button" data-input="@KeyboardMap.SwordHold"

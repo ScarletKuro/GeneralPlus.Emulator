@@ -252,6 +252,10 @@ function onKey(event, down) {
         }
         return;
     }
+    // Typing a name is not playing.
+    if (down && event.code !== 'Escape' && event.target.matches?.('input[type=search]')) {
+        return;
+    }
     // Let modal buttons, Tab and Escape use their native keyboard behaviour.
     if (document.querySelector('dialog[open]')) {
         return;

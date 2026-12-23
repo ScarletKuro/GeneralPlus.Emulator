@@ -106,6 +106,20 @@ The Fuwatcho Uncho sound detector drives active-high F15, sampled by firmware at
 
 `signal` is active over a dark bar. A card's number is 1 plus each field's option index times its `step`; `rotatedBy` shifts a field's options by one place for each option of another field. Loading fails unless the fields give every number from 1 to the card count exactly once. The `barcode.swipe` action takes the card number, and is recorded like other inputs. The interfaces ignore a swipe while the previous card is still passing; in a scenario it is an error. It needs a machine that samples its inputs during a frame (`ITimedInputMachine`).
 
+`nfcReader` declares an NFC reader on the external SPI bus, the contact a card closes in its slot, and the cards the game knows (`gpl951xx/scsa-d-ark.json`):
+
+```json
+"nfcReader": {
+  "chipSelect": { "port": "C", "bit": 12, "activeLow": true },
+  "contact": { "port": "B", "bit": 2, "activeLow": true },
+  "cards": [
+    { "number": 9, "name": "Training Grips", "printedName": "トレーニングギプス", "kind": "Items", "included": true }
+  ]
+}
+```
+
+The interfaces search both names, filter by `kind` and list `included` cards, those that came with the device, first. The `nfc.slash` action takes the card number: the card stays in the slot for half a second. `NfcCardMaker` makes the cards from the secrets in the player's own ROM, which the repository does not contain; the firmware checks them as it does real ones. A board cannot have both a reader and a `cardSlot`, which share the bus.
+
 `cardSlot` declares external SPI flash wiring and a UI label, for example:
 
 ```json

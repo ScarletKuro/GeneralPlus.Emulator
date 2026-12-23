@@ -114,7 +114,7 @@ const panel = async name => {
     if (!fits) {
         problems.push(`${name}: the accessory panel does not fit`);
     }
-    await click('.accessory-heading button');
+    await click('.accessory-panel .icon-action[data-close-menu]');
     await sleep(500);
 };
 

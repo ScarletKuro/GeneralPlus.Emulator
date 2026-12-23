@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices.Profiles;
 
@@ -42,6 +43,7 @@ public sealed partial class DeviceInputs
         Straw = controls.Straw is { } straw ? new StrawInput(straw) : null;
         Touch = controls.TouchScreen is { } touch ? new TouchInput(touch) : null;
         Barcode = controls.BarcodeReader is { } reader ? new BarcodeInput(reader) : null;
+        Nfc = controls.NfcReader is { } slot && machine is Gpl951xx board ? new NfcInput(slot, board) : null;
         RotaryProfile? rotary = controls.Rotary ?? controls.Selector?.Encoder;
         Rotary = rotary is not null ? new RotaryInput(rotary) : null;
         if (controls.Selector?.Encoder is not null)
@@ -65,7 +67,7 @@ public sealed partial class DeviceInputs
             return;
         }
         bool needed = Sword is not null || Motion is { Moving: true } || HardButton is { Inside: true } || Straw is { Moving: true } || Rotary is not null || Touch is not null
-            || Movement is not null || Barcode is { Moving: true };
+            || Movement is not null || Barcode is { Moving: true } || Nfc is { Moving: true };
         _timed.SampleInputs = needed ? Sample : null;
     }
 
@@ -86,6 +88,32 @@ public sealed partial class DeviceInputs
         Barcode.Swipe(number);
         UpdateSampling();
         return true;
+    }
+
+    /// <summary>The NFC reader's slot, or null.</summary>
+    public NfcInput? Nfc { get; }
+
+    /// <summary>Slashes a card past the NFC reader; false while another card is in the slot.</summary>
+    /// <param name="number">The card's number in the profile.</param>
+    public bool TrySlashCard(int number)
+    {
+        Require(Nfc is not null && _controls.NfcReader?.Card(number) is not null, InputActions.NfcSlash);
+        if (Nfc.Moving)
+        {
+            return false;
+        }
+        Nfc.Slash(number);
+        UpdateSampling();
+        return true;
+    }
+
+    private void StopCard()
+    {
+        if (Nfc is { Moving: true })
+        {
+            Nfc.Stop();
+            UpdateSampling();
+        }
     }
 
     private void StopBarcode()
@@ -310,6 +338,7 @@ public sealed partial class DeviceInputs
         }
         Touch?.Release(Accessories);
         StopBarcode();
+        StopCard();
         StopMovement();
         HardButton?.Stop(_pins);
         Straw?.Release(_pins);
@@ -329,6 +358,7 @@ public sealed partial class DeviceInputs
         Sword?.Reset(Accessories);
         Touch?.Release(Accessories);
         StopBarcode();
+        StopCard();
         StopMovement();
         HardButton?.Stop(_pins);
         Straw?.Release(_pins);
@@ -426,6 +456,9 @@ public sealed partial class DeviceInputs
             case InputActions.TouchRegion:
                 SetTouchRegion(value);
                 break;
+            case InputActions.NfcSlash:
+                Require(TrySlashCard(value), action);
+                break;
             case InputActions.BarcodeSwipe:
                 Require(TrySwipeBarcode(value), action);
                 break;
@@ -458,6 +491,14 @@ public sealed partial class DeviceInputs
         {
             Barcode.Sample(_pins, _timed.CyclesPerSecond, cycles);
             if (!Barcode.Moving)
+            {
+                UpdateSampling();
+            }
+        }
+        if (Nfc is { Moving: true })
+        {
+            Nfc.Sample(cycles);
+            if (!Nfc.Moving)
             {
                 UpdateSampling();
             }

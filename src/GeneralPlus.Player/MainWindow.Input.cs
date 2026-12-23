@@ -20,6 +20,10 @@ internal sealed partial class MainWindow
             e.Handled = true;
             return;
         }
+        if (e.Source is TextBox)
+        {
+            return;
+        }
         if (Player.DialogOpen)
         {
             ReleaseKeys();
