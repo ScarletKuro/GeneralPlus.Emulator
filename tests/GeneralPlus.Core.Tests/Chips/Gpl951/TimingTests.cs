@@ -107,6 +107,50 @@ public sealed partial class TimingTests
         Assert.True((machine.Bus.Read(0x7a21) & 0x8000) != 0, "Timer F expires at its own preload.");
     }
 
+    // Firmware measures SYSCLK/256 over ten periods of the 1024 Hz timebase with the gate
+    // held high, and expects 3660 counts at 96 MHz; the crystal gates pass half of them.
+    [Theory]
+    [InlineData(0x2061, 3662)]
+    [InlineData(0x2001, 1831)]
+    [InlineData(0x2011, 1831)]
+    public void ACrystalGateLetsATimerCountHalfOfTheTime(int control, int counts)
+    {
+        Gpl951xx machine = SyntheticMachine.Create();
+        machine.Bus.Write(0x7807, 0x8008);
+        machine.Bus.Write(0x7a00, (ushort)control);
+        machine.Advance(Gpl951xx.TimebaseHz * 10 / 1024);
+        Assert.Equal(counts, machine.Bus.Read(0x7a04));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(12_345_677)]
+    public void AGatedTimerOverflowsAtTheSameTickHoweverTimeAdvances(ulong start)
+    {
+        Gpl951xx batched = Gated();
+        Gpl951xx stepped = Gated();
+        ulong elapsed = 0;
+        while ((stepped.Bus.Read(0x7a08) & 0x8000) == 0)
+        {
+            stepped.Advance(1);
+            elapsed++;
+        }
+        batched.Advance(elapsed - 1);
+        Assert.Equal(0, batched.Bus.Read(0x7a08) & 0x8000);
+        batched.Advance(1);
+        Assert.Equal(0x8000, batched.Bus.Read(0x7a08) & 0x8000);
+
+        Gpl951xx Gated()
+        {
+            Gpl951xx machine = SyntheticMachine.Create();
+            machine.Bus.Write(0x7807, 0x8008);
+            machine.Advance(start);
+            machine.Bus.Write(0x7a0a, 0xffc0);
+            machine.Bus.Write(0x7a08, 0x2001);
+            return machine;
+        }
+    }
+
     [Fact]
     public void TimebaseAssertsIrq7AfterOneSecond()
     {
@@ -195,8 +239,8 @@ public sealed partial class TimingTests
         machine.Bus.Write(0x78f9, unchecked((ushort)-30000));
         machine.Bus.Write(0x78e2, 0xfffe);
         machine.Bus.Write(0x78ea, 0xfffe);
-        machine.Bus.Write(0x78e0, 0x2000);
-        machine.Bus.Write(0x78e8, 0x2000);
+        machine.Bus.Write(0x78e0, 0x2060);
+        machine.Bus.Write(0x78e8, 0x2060);
         machine.Advance(1000);
         Assert.True(sound.Ticks == 1 && machine.Audio[0] == 32767 && machine.Audio[1] == -32768,
             "Connected sound ticks before output mixing, with signed saturation on both channels.");

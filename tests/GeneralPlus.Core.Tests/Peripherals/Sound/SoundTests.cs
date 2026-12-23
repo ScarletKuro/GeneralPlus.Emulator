@@ -107,7 +107,7 @@ public sealed partial class SoundTests
         machine.Bus.Write(0x78f0, 0x2000);
         machine.Bus.Write(0x78f1, 1000);
         machine.Bus.Write(0x78e2, 0xfffe);
-        machine.Bus.Write(0x78e0, 0x2000);
+        machine.Bus.Write(0x78e0, 0x2060);
         machine.Advance(1000);
         Assert.True(machine.Audio[0] == 5064 && machine.Audio[1] == 0,
             "The SoC sums SPG output with timer-clocked DAC output at the sample boundary.");

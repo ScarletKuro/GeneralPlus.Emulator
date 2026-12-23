@@ -78,7 +78,9 @@ public sealed partial class Gpl951xx
         }
         if (((old ^ value) & 0x2000) != 0)
         {
-            _timerPhases[timer] = TimerClock.EdgePhase(value, Cycles, TimebaseHz);
+            ulong gate = TimerGate.RateHz(value);
+            ulong counted = gate == 0 ? Cycles : TimerGate.OpenTicks(gate, Cycles, TimebaseHz);
+            _timerPhases[timer] = TimerClock.EdgePhase(value, counted, TimebaseHz);
         }
         UpdateInterrupts();
         ReportPwmOutput(timer);
@@ -155,6 +157,12 @@ public sealed partial class Gpl951xx
 
             ulong period = TimerPeriod(timer, control);
             ulong frequency = TimerSourceHz(control, ref systemClockHz);
+            ulong gate = TimerGate.RateHz(control);
+            if (gate != 0)
+            {
+                AdvanceGatedTimer(timer, count, end, period, frequency, gate);
+                continue;
+            }
             // The phase stays below the period, under 2^50; the product is
             // below 2^63 while the span is below 2^35 master ticks.
             if (count < 1UL << 35)
@@ -179,6 +187,19 @@ public sealed partial class Gpl951xx
                 _timerPhases[timer] = (ulong)phase;
             }
         }
+    }
+
+    private void AdvanceGatedTimer(int timer, ulong count, ulong end, ulong period, ulong frequency, ulong gate)
+    {
+        ulong open = TimerGate.OpenTicks(gate, end, TimebaseHz);
+        ulong counted = open - TimerGate.OpenTicks(gate, end - count, TimebaseHz);
+        UInt128 phase = _timerPhases[timer] + (UInt128)counted * frequency;
+        while (phase >= period)
+        {
+            phase -= period;
+            TimerTick(timer, TimerGate.TimeOf(gate, open - (ulong)(phase / frequency), TimebaseHz));
+        }
+        _timerPhases[timer] = (ulong)phase;
     }
 
     /// <summary>Master ticks until the next enabled timer overflow that changes anything the CPU can see.</summary>
@@ -213,7 +234,14 @@ public sealed partial class Gpl951xx
                 // phase; the timer overflows on the next advance.
                 return 0;
             }
-            next = Math.Min(next, DivideUp(overflows * period - phase, frequency));
+            ulong ticks = DivideUp(overflows * period - phase, frequency);
+            ulong gate = TimerGate.RateHz(control);
+            if (gate != 0)
+            {
+                ulong open = TimerGate.OpenTicks(gate, Cycles, TimebaseHz);
+                ticks = TimerGate.TimeOf(gate, open + ticks, TimebaseHz) - Cycles;
+            }
+            next = Math.Min(next, ticks);
         }
         return next;
     }
