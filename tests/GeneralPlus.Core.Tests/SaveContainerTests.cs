@@ -113,8 +113,9 @@ public sealed class SaveContainerTests
         session.Machine.RunFrame();
         byte[] checkpoint = session.Machine.CreateCheckpoint();
         session.SaveSession(1000);
+        ulong? boot = SaveOwner.StoredBootIdentity(files.SavePath, File.ReadAllBytes(files.RomPath));
         File.WriteAllBytes(files.SavePath, Released(File.ReadAllBytes(files.SavePath)));
-        byte[] game = SHA256.HashData(File.ReadAllBytes(files.RomPath));
+        byte[] rom = File.ReadAllBytes(files.RomPath);
 
         SpiSession loaded = files.Load(reference);
 
@@ -122,8 +123,34 @@ public sealed class SaveContainerTests
         Assert.Equal(25ul, loaded.OfflineSeconds(1025));
         Assert.True(loaded.RestoreSession(), loaded.LastRestoreError);
         Assert.True(checkpoint.AsSpan().SequenceEqual(loaded.Machine.CreateCheckpoint()));
-        Assert.True(SaveOwner.Matches(files.SavePath, game, 0), "It does not say how it was started.");
-        Assert.False(SaveOwner.Matches(files.SavePath, game, 1));
+        Assert.True(SaveOwner.Matches(files.SavePath, SHA256.HashData(rom)));
+        Assert.Equal(reference, boot != 0);
+        Assert.Equal(boot, SaveOwner.StoredBootIdentity(files.SavePath, rom));
+    }
+
+    /// <summary>The layouts of every release hold the BIOS, which tells how such a save was started.</summary>
+    [Theory]
+    [InlineData(6)]
+    [InlineData(10)]
+    [InlineData(11)]
+    public void AReleasedCheckpointTellsItsBios(uint layout)
+    {
+        using var files = new SaveTestFiles();
+        byte[] rom = File.ReadAllBytes(files.RomPath);
+        SpiSession session = files.Load(reference: true);
+        session.Machine.RunFrame();
+        byte[] rtc = session.Machine.Rtc.ExportPersistentState();
+        ReadOnlySpan<byte> flash = session.Machine.Bus.Flash.Data.Span;
+        session.SaveSession(1000);
+        ulong? expected = SaveOwner.StoredBootIdentity(files.SavePath, rom);
+
+        File.WriteAllBytes(files.SavePath, Released(SpiSession.CreateSave(rom, flash, rtc, session.Machine.CreateCheckpoint(layout), 1000)));
+        Assert.NotNull(expected);
+        Assert.NotEqual(0ul, expected);
+        Assert.Equal(expected, SaveOwner.StoredBootIdentity(files.SavePath, rom));
+
+        File.WriteAllBytes(files.SavePath, Released(SpiSession.CreateSave(rom, flash, rtc, [], 1000)));
+        Assert.Null(SaveOwner.StoredBootIdentity(files.SavePath, rom));
     }
 
     // The version 2 layout: a 72-byte header, then the same payload.

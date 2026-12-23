@@ -61,6 +61,25 @@ public sealed partial class SpiSession
             SHA256.HashData(game), SaveOwner.BootIdentity(bootRom));
     }
 
+    /// <summary>
+    /// The <see cref="SaveOwner.BootIdentity"/> of the BIOS held by a container's checkpoint, or null
+    /// without a readable checkpoint.
+    /// </summary>
+    internal static ulong? CheckpointBootIdentity(byte[] game, byte[] saveContainer)
+    {
+        try
+        {
+            SpiSession session = LoadIndependent(game, saveContainer);
+            return session._checkpoint is { Length: > 0 } checkpoint
+                ? SaveOwner.BootIdentity(session.Machine.ReadCheckpointBootRom(checkpoint))
+                : null;
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or ArgumentException or OverflowException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Opens the identified cartridge with a file-backed save and optional reference boot ROM.</summary>
     public static SpiSession LoadFile(CartridgeFile cartridge, string? bootPath, string? savePath)
     {

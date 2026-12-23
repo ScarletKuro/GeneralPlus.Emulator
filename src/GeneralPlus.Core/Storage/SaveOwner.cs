@@ -13,33 +13,47 @@ public static class SaveOwner
         return bootRom.IsEmpty ? 0 : PersistenceHash.Compute(bootRom);
     }
 
-    /// <summary>
-    /// Whether a file is a save of the game whose ROM file has this SHA-256, started this way; reads
-    /// only its header. A save of release 3.4.0 or earlier does not say how it was started, and
-    /// counts as one without a BIOS.
-    /// </summary>
+    /// <summary>Whether a file is a save of the game whose ROM file has this SHA-256; reads only its header.</summary>
     /// <param name="path">The file to look at.</param>
     /// <param name="sourceHash">SHA-256 of the ROM file as supplied.</param>
-    /// <param name="bootIdentity">The <see cref="BootIdentity"/> of the BIOS the game starts from.</param>
-    public static bool Matches(string path, ReadOnlySpan<byte> sourceHash, ulong bootIdentity)
+    public static bool Matches(string path, ReadOnlySpan<byte> sourceHash)
     {
         Span<byte> header = stackalloc byte[SaveContainer.HeaderSize];
-        using FileStream file = File.OpenRead(path);
-        if (file.ReadAtLeast(header, header.Length, throwOnEndOfStream: false) < header.Length)
+        if (!TryReadHeader(path, header))
         {
             return false;
         }
         int offset = header.StartsWith(SaveContainer.Magic) ? SaveContainer.SourceHashOffset
             : header.StartsWith(Gpl162xxSession.Magic) ? Gpl162xxSession.SourceHashOffset
             : -1;
-        return offset >= 0 && header.Slice(offset, SHA256.HashSizeInBytes).SequenceEqual(sourceHash)
-            && StoredBootIdentity(header) == bootIdentity;
+        return offset >= 0 && header.Slice(offset, SHA256.HashSizeInBytes).SequenceEqual(sourceHash);
     }
 
-    private static ulong StoredBootIdentity(ReadOnlySpan<byte> header)
+    /// <summary>
+    /// The <see cref="BootIdentity"/> a save that <see cref="Matches"/> the game was started from, or
+    /// null when nothing in it depends on that: it then continues whichever way the game starts.
+    /// </summary>
+    /// <remarks>
+    /// The header of a save of release 3.4.0 or earlier does not say, so its checkpoint is decoded
+    /// for the BIOS it holds.
+    /// </remarks>
+    /// <param name="path">The save.</param>
+    /// <param name="rom">The ROM file's contents.</param>
+    public static ulong? StoredBootIdentity(string path, byte[] rom)
     {
+        Span<byte> header = stackalloc byte[SaveContainer.HeaderSize];
+        if (!TryReadHeader(path, header) || !header.StartsWith(SaveContainer.Magic))
+        {
+            return null;
+        }
         return SaveContainer.HoldsBootIdentity(header)
             ? BinaryPrimitives.ReadUInt64LittleEndian(header[SaveContainer.BootIdentityOffset..])
-            : 0;
+            : SpiSession.CheckpointBootIdentity(rom, File.ReadAllBytes(path));
+    }
+
+    private static bool TryReadHeader(string path, Span<byte> header)
+    {
+        using FileStream file = File.OpenRead(path);
+        return file.ReadAtLeast(header, header.Length, throwOnEndOfStream: false) == header.Length;
     }
 }

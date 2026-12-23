@@ -17,7 +17,7 @@ All integers use little-endian byte order. The fixed header is 80 bytes:
 | 40 | 32 | SHA-256 of the original ROM |
 | 72 | 8 | 64-bit FNV-1a hash of the BIOS image the session was started from, or 0 without a BIOS |
 
-Version 2, which release 3.4.0 writes, lacks the last field and is still read. Hosts that keep saves in a folder find a game's save by the ROM and BIOS hashes, not by its name; a version 2 save counts as one without a BIOS. Importing a save works whichever way it was started, and stores it anew for the way the game is started now.
+Version 2, which release 3.4.0 writes, lacks the last field and is still read. Hosts that keep saves in a folder find a game's save by the ROM and BIOS hashes, not by its name; for a version 2 save they take the BIOS from the memory in its checkpoint. A save without a checkpoint, and a GPL162xx save, continues whichever way the game starts. Importing a save works whichever way it was started, and stores it anew for the way the game is started now.
 
 The header is followed by the payload compressed as a raw Deflate stream (RFC 1951) and a 32-byte SHA-256 digest of the entire header and compressed payload. The digest detects corruption; it is not an authenticity signature.
 

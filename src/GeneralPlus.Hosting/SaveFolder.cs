@@ -20,22 +20,34 @@ internal static class SaveFolder
     /// <param name="romName">The ROM's file name.</param>
     /// <param name="rom">The ROM file's contents.</param>
     /// <param name="bootRom">The BIOS the game starts from, which has a save of its own, or null.</param>
-    public static string PathFor(string directory, string romName, ReadOnlySpan<byte> rom, byte[]? bootRom)
+    public static string PathFor(string directory, string romName, byte[] rom, byte[]? bootRom)
     {
         byte[] hash = SHA256.HashData(rom);
         ulong boot = SaveOwner.BootIdentity(bootRom);
         string name = Readable(romName) + (bootRom is null ? "" : BootRomMark);
         string named = Path.Combine(directory, name + Extension);
-        if (File.Exists(named) && SaveOwner.Matches(named, hash, boot))
+        if (File.Exists(named) && SaveOwner.Matches(named, hash) && SaveOwner.StoredBootIdentity(named, rom) == boot)
         {
             return named;
         }
-        FileInfo? own = new DirectoryInfo(directory).EnumerateFiles("*" + Extension)
-            .Where(file => Belongs(file.FullName, hash, boot))
-            .MaxBy(file => file.LastWriteTimeUtc);
-        if (own is not null)
+        string? shared = null;
+        foreach (FileInfo file in new DirectoryInfo(directory).EnumerateFiles("*" + Extension)
+            .Where(file => Belongs(file.FullName, hash))
+            .OrderByDescending(file => file.LastWriteTimeUtc))
         {
-            return own.FullName;
+            ulong? stored = SaveOwner.StoredBootIdentity(file.FullName, rom);
+            if (stored == boot)
+            {
+                return file.FullName;
+            }
+            if (stored is null)
+            {
+                shared ??= file.FullName;
+            }
+        }
+        if (shared is not null)
+        {
+            return shared;
         }
         // Another game's ROM file can have the same name, and so can another BIOS's save.
         for (int number = 2; Path.Exists(named); number++)
@@ -46,11 +58,11 @@ internal static class SaveFolder
     }
 
     // A file that cannot be read now must not keep other games from opening.
-    private static bool Belongs(string path, byte[] hash, ulong boot)
+    private static bool Belongs(string path, byte[] hash)
     {
         try
         {
-            return SaveOwner.Matches(path, hash, boot);
+            return SaveOwner.Matches(path, hash);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

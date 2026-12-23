@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Managed adaptation of Machine::session_state/save_session/restore_session in src/machine.cpp.
+using System.Buffers.Binary;
 using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Core.External;
 using GeneralPlus.Core.Peripherals.Sound;
@@ -123,6 +124,39 @@ public sealed partial class Gpl951xx
         }
     }
 
+    /// <summary>
+    /// The BIOS image a checkpoint holds, or nothing when it was started without one. Decodes the
+    /// checkpoint into this machine, which is not usable afterwards.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The file is not a checkpoint this machine can read.</exception>
+    internal byte[] ReadCheckpointBootRom(ReadOnlySpan<byte> file)
+    {
+        uint version = ReadSupportedVersion(file);
+        using var state = new SessionArchive(file[CheckpointFile.HeaderSize..]);
+        ArchiveState(state, version);
+        ReadOnlySpan<ushort> region = _memory.AsSpan(0x8000, MemoryBus.BootRomSize / sizeof(ushort));
+        if (region.IndexOfAnyExcept((ushort)0) < 0)
+        {
+            return [];
+        }
+        var image = new byte[MemoryBus.BootRomSize];
+        for (int word = 0; word < region.Length; word++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(word * sizeof(ushort)), region[word]);
+        }
+        return image;
+    }
+
+    private static uint ReadSupportedVersion(ReadOnlySpan<byte> file)
+    {
+        uint version = CheckpointFile.ReadVersion(file, CheckpointMagic, MaximumCheckpointSize);
+        if (version != CheckpointVersion && !ReleasedCheckpointVersions.Contains(version))
+        {
+            throw new InvalidDataException("Session version is incompatible.");
+        }
+        return version;
+    }
+
     private bool RestoreCheckpoint(ReadOnlySpan<byte> file, [NotNullWhen(false)] out string? error)
     {
         using var backupArchive = new SessionArchive();
@@ -139,11 +173,7 @@ public sealed partial class Gpl951xx
         error = null;
         try
         {
-            uint version = CheckpointFile.ReadVersion(file, CheckpointMagic, MaximumCheckpointSize);
-            if (version != CheckpointVersion && !ReleasedCheckpointVersions.Contains(version))
-            {
-                throw new InvalidDataException("Session version is incompatible.");
-            }
+            uint version = ReadSupportedVersion(file);
             ReadOnlySpan<byte> payload = CheckpointFile.ReadState(file, _romIdentity,
                 PersistenceHash.Compute(Bus.Flash.Data.Span));
             using var input = new SessionArchive(payload);

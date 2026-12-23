@@ -108,6 +108,29 @@ public sealed class SaveFolderTests : IDisposable
         Assert.True(Open("game.bin", _rom, Bios(2)).Resumed);
     }
 
+    // Release 3.4.0 does not write the BIOS into the header; the running state holds it.
+    [Fact]
+    public void AReleasedBiosSaveStaysWithItsBios()
+    {
+        Save("game.bin", _rom, Bios(1));
+        string path = Path.Combine(_directory, "game.rom.0123456789ab.sav");
+        File.WriteAllBytes(path, Released(File.ReadAllBytes(Path.Combine(_directory, "game (BIOS).sav"))));
+        File.Delete(Path.Combine(_directory, "game (BIOS).sav"));
+
+        Assert.Equal("game.sav", NameFor("game.bin", _rom));
+        Assert.Equal("game (BIOS).sav", NameFor("game.bin", _rom, Bios(2)));
+        Assert.Equal(Path.GetFileName(path), NameFor("game.bin", _rom, Bios(1)));
+        Assert.True(Open("game.bin", _rom, Bios(1)).Resumed);
+    }
+
+    // The version 2 container: a 72-byte header, then the same payload.
+    private static byte[] Released(byte[] container)
+    {
+        byte[] file = [.. container[..72], .. container[80..^32]];
+        BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(8), 2);
+        return [.. file, .. SHA256.HashData(file)];
+    }
+
     // An import takes over the game's save for the way it is started now.
     [Fact]
     public void AnImportFromAnotherBiosIsFoundAgain()
@@ -137,9 +160,9 @@ public sealed class SaveFolderTests : IDisposable
         hash.CopyTo(save, 16);
         string path = Path.Combine(_directory, "nand.sav");
         File.WriteAllBytes(path, save);
-        Assert.True(SaveOwner.Matches(path, hash, 0));
-        Assert.False(SaveOwner.Matches(path, hash, 1));
-        Assert.False(SaveOwner.Matches(path, SHA256.HashData(_rom), 0));
+        Assert.True(SaveOwner.Matches(path, hash));
+        Assert.Null(SaveOwner.StoredBootIdentity(path, _rom));
+        Assert.False(SaveOwner.Matches(path, SHA256.HashData(_rom)));
     }
 
     private string NameFor(string name, byte[] rom, byte[]? bootRom = null)
