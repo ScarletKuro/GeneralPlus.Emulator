@@ -227,9 +227,9 @@ public sealed class TouchControlsTests
         Assert.Contains("Turn over", view.Markup);
         Assert.Contains("Shake", view.Markup);
         Assert.DoesNotContain("Throw", view.Markup);
-        Assert.Equal(["Polar bear, Shirokuma", "Lizard, Tokage"], view.FindAll(".accessory-tile")
+        Assert.Equal(["Polar bear, Shirokuma", "Lizard, Tokage", "Cat, Neko"], view.FindAll(".accessory-tile")
             .Select(tile => tile.GetAttribute("aria-label")));
-        Assert.Equal(3, view.FindAll(".cover-window").Count);
+        Assert.Equal(4, view.FindAll(".cover-window").Count);
         Assert.Empty(view.FindAll(".gem-facets"));
     }
 

@@ -2,6 +2,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.External;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Testing;
 using Xunit;
@@ -69,6 +70,93 @@ public sealed class DeviceSessionTests
         Assert.Equal(25ul, resumed.SpiSession.OfflineSeconds(1025));
         Assert.Throws<ArgumentException>(() => DeviceSession.OpenFile(catalog, "auto", rom, boot, rom));
         Assert.Equal(image, File.ReadAllBytes(rom));
+    }
+
+    // The image keeps the save of the device it was read from; a new game must not start from it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ADumpedSaveIsErasedUntilThePlayerHasTheirOwn(bool inFile)
+    {
+        const int offset = 0x6000;
+        byte[] image = Cartridge();
+        image.AsSpan(offset - 1, 0x2002).Fill(0x5a);
+        byte[] source = [.. image];
+        DeviceProfileCatalog catalog = DumpedSaveProfiles(image, offset);
+        using var directory = new PersistenceTestDirectory();
+        string rom = Path.Combine(directory.Path, "board.bin");
+        string path = Path.Combine(directory.Path, "board.sav");
+        File.WriteAllBytes(rom, image);
+
+        DeviceSession fresh = Open("dumped", null);
+        ReadOnlySpan<byte> flash = fresh.SpiSession.Machine.Bus.Flash.Data.Span;
+        Assert.False(fresh.SpiSession.HasSave);
+        Assert.True(flash.Slice(offset, 0x2000).IndexOfAnyExcept(byte.MaxValue) < 0, "The dumped save is gone.");
+        Assert.Equal(0x5a, flash[offset - 1]);
+        Assert.Equal(0x5a, flash[offset + 0x2000]);
+        Assert.Equal(source, image);
+
+        // What the firmware writes there afterwards belongs to the player and comes back.
+        SpiFlash chip = fresh.SpiSession.Machine.Bus.Flash;
+        chip.Begin(6);
+        chip.Begin(2);
+        chip.Transfer(0);
+        chip.Transfer(offset >> 8);
+        chip.Transfer(0);
+        chip.Transfer(0x21);
+        fresh.SpiSession.Machine.RunFrame();
+        byte[] save = fresh.CreateSaveContainer(1000);
+        DeviceSession resumed = Open("dumped", save);
+        Assert.True(resumed.SpiSession.HasSave);
+        Assert.True(resumed.Resumed);
+        Assert.Equal(0x21, resumed.SpiSession.Machine.Bus.Flash.Data.Span[offset]);
+        Assert.Equal(source, File.ReadAllBytes(rom));
+
+        DeviceSession Open(string profile, byte[]? container)
+        {
+            if (!inFile)
+            {
+                return DeviceSession.Open(image, catalog.Resolve(image, profile), container);
+            }
+            if (container is not null)
+            {
+                File.WriteAllBytes(path, container);
+            }
+            return DeviceSession.OpenFile(catalog, profile, rom, null, path);
+        }
+    }
+
+    // Controls chosen by hand say nothing about what another image holds at that address.
+    [Fact]
+    public void ADumpedSaveIsOnlyErasedInTheImagesTheProfileNames()
+    {
+        const int offset = 0x6000;
+        byte[] named = Cartridge();
+        byte[] other = Cartridge();
+        other.AsSpan(offset, 0x2000).Fill(0x5a);
+        DeviceProfileCatalog catalog = DumpedSaveProfiles(named, offset);
+        DeviceSession session = DeviceSession.Open(other, catalog.Resolve(other, "dumped"), null);
+        Assert.Equal(other, session.SpiSession.Machine.Bus.Flash.Data.ToArray());
+    }
+
+    [Theory]
+    [InlineData(0x6001, 0x1000)]
+    [InlineData(-0x1000, 0x1000)]
+    [InlineData(0x6000, 0)]
+    [InlineData(0x6000, 0x800)]
+    public void ADumpedSaveCoversWholeSectors(int offset, int length)
+    {
+        Assert.Throws<InvalidDataException>(() => DumpedSaveProfiles(Cartridge(), offset, length));
+    }
+
+    private static DeviceProfileCatalog DumpedSaveProfiles(byte[] image, int offset, int length = 0x2000)
+    {
+        string fingerprint = Convert.ToHexString(SHA1.HashData(image));
+        return DeviceProfileCatalog.Load([("gpl951xx/dumped.json", $$$"""
+            {"id":"dumped","name":"Dumped","isDefault":true,"romSha1":["{{{fingerprint}}}"],
+             "dumpedSave":{"offset":{{{offset}}},"length":{{{length}}}},
+             "buttons":{"A":[{"port":"A","bit":0,"activeLow":true}]}}
+            """)]);
     }
 
     [Fact]

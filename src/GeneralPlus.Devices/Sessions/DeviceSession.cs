@@ -78,7 +78,7 @@ public sealed class DeviceSession
         return controls.Family switch
         {
             ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(Gpl162xxSession.OpenFile(cartridge, controls.Cartridge, controls.Definition.Eeprom is not null, savePath), controls)),
-            _ => new DeviceSession(controls, policy, SpiSession.LoadFile(cartridge, bootPath, savePath))
+            _ => new DeviceSession(controls, policy, WithoutDumpedSave(SpiSession.LoadFile(cartridge, bootPath, savePath), cartridge.Contents, controls))
         };
     }
 
@@ -93,7 +93,8 @@ public sealed class DeviceSession
         return controls.Family switch
         {
             ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(new Gpl162xxSession(game, controls.Cartridge, controls.Definition.Eeprom is not null, save), controls)),
-            _ => new DeviceSession(controls, policy, bootRom is null ? SpiSession.LoadIndependent(game, save) : SpiSession.Load(bootRom, game, save))
+            _ => new DeviceSession(controls, policy, WithoutDumpedSave(
+                bootRom is null ? SpiSession.LoadIndependent(game, save) : SpiSession.Load(bootRom, game, save), game, controls))
         };
     }
 
@@ -121,6 +122,19 @@ public sealed class DeviceSession
         if (controls.Definition.Eeprom is { } wiring && session.Eeprom is { } eeprom)
         {
             session.Machine.ConnectEeprom(eeprom, wiring.Clock, wiring.Data);
+        }
+        return session;
+    }
+
+    /// <summary>
+    /// Clears the save an image was dumped with, unless the player already has one. Only the
+    /// images the profile names hold one there, not others opened with the same controls.
+    /// </summary>
+    private static SpiSession WithoutDumpedSave(SpiSession session, ReadOnlySpan<byte> game, HandheldControls controls)
+    {
+        if (controls.Definition.DumpedSave is { } dumped && !session.HasSave && controls.Definition.Identifies(game))
+        {
+            session.EraseFlash(dumped.Offset, dumped.Length);
         }
         return session;
     }

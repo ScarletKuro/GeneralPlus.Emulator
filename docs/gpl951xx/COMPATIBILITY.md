@@ -220,13 +220,13 @@ No official manual was found online; see the [official product page (Japanese)](
 | Arrow keys / Tilt | Tilt the device while held; up lays it on its back |
 | B / Shake | Shake it up and down |
 | F / Turn over | Turn it upside down and back |
-| Cover | Put on the Polar bear or the Lizard, or take the cover off |
+| Cover | Put on the Polar bear, the Lizard or the Cat, or take the cover off |
 
 - Finish the setup with no cover on.
 - Without a cover you visit the room, the town and the minigames. With one, the screen becomes that character's face, which reacts to stroking, tilting, shaking, being turned over and lying down.
 - The cover also decides whose room you return to. The five play games in the room menu and exploring ask for a cover; taking it off ends them.
 - While exploring, shaking counts as walking. The screen stays dark; hold the right button for a moment to look.
-- The cat cover came with the later [Sumikko Friend Plus](https://www.takaratomy.co.jp/products/sumikko/goods/sumikkofriendplus/). This version detects a third cover but shows only a black screen, so it is not offered.
+- The cat cover was sold with the later [Sumikko Friend Plus](https://www.takaratomy.co.jp/products/sumikko/goods/sumikkofriendplus/), but this firmware contains the cat too. It creates a new save for two or three characters according to pin B7, which idles high here and gives three. The dump holds a two-character save of its previous owner, so a new game starts without it.
 
 [Official manual (PDF, Japanese)](https://www.takaratomy.co.jp/products/sumikko/goods/pdf/sumikkofriend_manual.pdf).
 

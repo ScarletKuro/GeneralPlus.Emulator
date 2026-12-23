@@ -20,6 +20,9 @@ public sealed partial class SpiSession : ICartridgeSession
 
     IMachine ICartridgeSession.Machine => Machine;
 
+    /// <summary>Whether the session was loaded from an existing save.</summary>
+    public bool HasSave { get; private set; }
+
     /// <summary>Why the last <see cref="RestoreSession"/> call failed, or <see langword="null"/> if it succeeded or had no checkpoint.</summary>
     public string? LastRestoreError { get; private set; }
 

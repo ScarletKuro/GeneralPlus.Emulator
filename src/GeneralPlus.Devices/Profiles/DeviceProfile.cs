@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Security.Cryptography;
 using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Devices.Profiles;
@@ -31,6 +32,14 @@ public sealed partial class DeviceProfile
     public bool IsDefault { get; init; }
     /// <summary>Case-insensitive 40-digit hexadecimal SHA1 hashes of complete ROM images that select this profile automatically.</summary>
     public string[] RomSha1 { get; init; } = [];
+
+    /// <summary>Whether <see cref="RomSha1"/> lists a complete ROM image.</summary>
+    /// <param name="game">The image, as the ROM file holds it.</param>
+    internal bool Identifies(ReadOnlySpan<byte> game)
+    {
+        return RomSha1.Contains(Convert.ToHexString(SHA1.HashData(game)), StringComparer.OrdinalIgnoreCase);
+    }
+
     /// <summary>
     /// One to four primary buttons keyed by case-sensitive alphanumeric ID,
     /// each driving its signals in array order.
@@ -65,6 +74,8 @@ public sealed partial class DeviceProfile
     public DisplayProfile Display { get; init; } = new();
     /// <summary>JEDEC identity reported by the board's SPI flash chip.</summary>
     public FlashProfile Flash { get; init; } = new();
+    /// <summary>Where the ROM images named by <see cref="RomSha1"/> hold a previous owner's save, for a game that should not start from it.</summary>
+    public DumpedSaveProfile? DumpedSave { get; init; }
     /// <summary>Optional finger accessory with a contact signal and four direction signals.</summary>
     public FingerProfile? Finger { get; init; }
     /// <summary>Optional simulated microphone using ADC samples or sound-detector contacts.</summary>

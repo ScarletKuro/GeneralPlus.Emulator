@@ -109,9 +109,24 @@ public sealed partial class SpiSession
         return session;
     }
 
+    /// <summary>
+    /// Erases part of the flash and restarts the machine, for an image that holds data its
+    /// device wrote. The image stays the reference for saves, which record the change.
+    /// </summary>
+    /// <param name="offset">First byte to erase.</param>
+    /// <param name="length">Number of bytes to erase.</param>
+    public void EraseFlash(int offset, int length)
+    {
+        byte[] flash = Machine.Bus.Flash.Data.ToArray();
+        flash.AsSpan(offset, length).Fill(byte.MaxValue);
+        Machine.Bus.Flash.LoadPersistentImage(flash);
+        Machine.Reset();
+    }
+
     /// <summary>Loads a save's flash, RTC state, checkpoint and timestamp into the new session.</summary>
     private void Apply(SaveContents contents)
     {
+        HasSave = true;
         Machine.Bus.Flash.LoadPersistentImage(contents.Flash);
         Machine.Rtc.ImportPersistentState(contents.Rtc);
         _checkpoint = contents.Checkpoint;

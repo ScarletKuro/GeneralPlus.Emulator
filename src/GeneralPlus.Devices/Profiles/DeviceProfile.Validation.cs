@@ -96,6 +96,11 @@ public sealed partial class DeviceProfile
         {
             throw new InvalidDataException("ROM fingerprints must be 40 hexadecimal SHA1 characters.");
         }
+        DumpedSave?.Validate();
+        if (DumpedSave is not null && (family != ChipFamily.Gpl951xx || RomSha1.Length == 0))
+        {
+            throw new InvalidDataException("A dumped save needs an identified SPI flash image.");
+        }
         if (Microphone is { } microphone)
         {
             if (microphone.Signals is null || microphone.Level == 0

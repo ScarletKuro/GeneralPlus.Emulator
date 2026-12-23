@@ -2,6 +2,7 @@
   "id": "sumikko-friend",
   "name": "Sumikko Gurashi: Sumikko Friend",
   "romSha1": ["C7ABEE0B625C713F22C0FFBC923E0938E503CE55"],
+  "dumpedSave": { "offset": 450560, "length": 8192 },
   "buttons": {
     "A": [{ "type": "gpio", "port": "B", "bit": 1, "activeLow": true }],
     "B": [{ "type": "gpio", "port": "B", "bit": 2, "activeLow": true }],
@@ -37,7 +38,8 @@
     "choices": [
       { "name": "No cover", "value": 0 },
       { "name": "Polar bear", "detail": "Shirokuma", "value": 5, "color": "#F4F1EA" },
-      { "name": "Lizard", "detail": "Tokage", "value": 3, "color": "#8FD3E8" }
+      { "name": "Lizard", "detail": "Tokage", "value": 3, "color": "#8FD3E8" },
+      { "name": "Cat", "detail": "Neko", "value": 6, "color": "#F5DFA0" }
     ]
   }
 }
