@@ -133,7 +133,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     public bool RestartOpen => _restartOpen;
 
     /// <summary>Whether a dialog covers the game.</summary>
-    public bool DialogOpen => _restartOpen || _profilesOpen || _keysOpen || _helpOpen;
+    public bool DialogOpen => _restartOpen || _profilesOpen || _keysOpen || _helpOpen || UnsavedOpen;
 
     /// <summary>Start the emulator.</summary>
     public async Task StartAsync()
@@ -161,7 +161,9 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     }
 
     /// <summary>Open a game, resuming its save.</summary>
-    public async Task OpenRomAsync(string name, byte[] rom)
+    public Task OpenRomAsync(string name, byte[] rom) => OpenRomAsync(name, rom, discardUnsaved: false);
+
+    private async Task OpenRomAsync(string name, byte[] rom, bool discardUnsaved)
     {
         if (_catalog is null)
         {
@@ -176,10 +178,15 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
             {
                 selection = "auto";
             }
-            await Client.OpenAsync(rom, _catalog, selection);
+            bool opened = await Client.OpenAsync(rom, _catalog, selection, discardUnsaved);
+            _message = null;
+            if (!opened)
+            {
+                AskUnsaved("Open without saving", discard => OpenRomAsync(name, rom, discard));
+                return;
+            }
             _romHash = hash;
             _openRom = (name, rom);
-            _message = null;
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException
             or ArgumentException or EmulatorHostException)
@@ -299,6 +306,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         _profilesOpen = false;
         _keysOpen = false;
         _helpOpen = false;
+        _endUnsavedGame = null;
         _choosingKeyFor = null;
         Client.SetPaused(_pausedBefore);
     }

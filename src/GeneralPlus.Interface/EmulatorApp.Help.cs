@@ -16,7 +16,7 @@ public partial class EmulatorApp
 
     private async Task ShowHelpAsync()
     {
-        if (_helpOpen || _profilePickerOpen || _restarting || Client.Controls is null || _interface is null)
+        if (_helpOpen || _profilePickerOpen || _confirming || Client.Controls is null || _interface is null)
         {
             return;
         }

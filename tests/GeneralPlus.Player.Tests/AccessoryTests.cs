@@ -374,16 +374,4 @@ public sealed class AccessoryTests : WindowTest
         MD5.HashData(image.AsSpan(0, 64)).CopyTo(image.AsSpan(64));
         return image;
     }
-
-    private static async Task CaptureAsync(Window window, string name)
-    {
-        await Task.Delay(300);
-        using WriteableBitmap? picture = window.CaptureRenderedFrame();
-        Assert.NotNull(picture);
-        if (Environment.GetEnvironmentVariable("GENERALPLUS_SCREENSHOTS") is { } directory)
-        {
-            Directory.CreateDirectory(Path.Combine(directory, "panels"));
-            picture.Save(Path.Combine(directory, "panels", name + ".png"), new PngBitmapEncoderOptions());
-        }
-    }
 }

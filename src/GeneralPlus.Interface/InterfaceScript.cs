@@ -87,6 +87,26 @@ internal sealed class InterfaceScript(IJSRuntime js) : IAsyncDisposable
         }
     }
 
+    /// <summary>Asks about a running game that could not be saved; script failures keep it open.</summary>
+    public async Task<UnsavedAnswer> AskUnsavedAsync()
+    {
+        try
+        {
+            string? answer = _module is null ? null : await _module.InvokeAsync<string>("showDialog", "unsaved-dialog",
+                ".options-menu:not(.card-menu) > summary");
+            return answer switch
+            {
+                "retry" => UnsavedAnswer.Retry,
+                "discard" => UnsavedAnswer.Discard,
+                _ => UnsavedAnswer.KeepPlaying
+            };
+        }
+        catch (JSException)
+        {
+            return UnsavedAnswer.KeepPlaying;
+        }
+    }
+
     public Task SetJoystickRepeatAsync(bool enabled)
     {
         return InvokeAsync("setJoystickRepeat", enabled);

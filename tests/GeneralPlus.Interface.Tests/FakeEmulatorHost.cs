@@ -136,11 +136,19 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
         return Task.FromResult("Device profile changed.");
     }
 
-    public Task<string> OpenGameAsync(byte[] rom, string profile)
+    /// <summary>How many attempts to save the running game fail.</summary>
+    public int SaveFailures { get; set; }
+
+    public Task<string?> OpenGameAsync(byte[] rom, string profile, bool discardUnsaved = false)
     {
+        if (OpenedRom is not null && SaveFailures > 0 && !discardUnsaved)
+        {
+            SaveFailures--;
+            return Task.FromResult<string?>(null);
+        }
         OpenedRom = rom;
         OpenedProfile = profile;
-        return OpenFailure is null ? Task.FromResult(OpenStatus) : throw new EmulatorHostException(OpenFailure);
+        return OpenFailure is null ? Task.FromResult<string?>(OpenStatus) : throw new EmulatorHostException(OpenFailure);
     }
 
     public Task<string> ImportSaveAsync(byte[] container)

@@ -15,6 +15,7 @@ internal sealed partial class MainWindow : Window
     private readonly PlayerHost? _host;
     private readonly string? _romToOpen;
     private WindowState _stateBeforeFullscreen;
+    private bool _closeUnsaved;
 
     /// <summary>
     /// A window keeping its files in <paramref name="dataDirectory"/>. It starts on opening,
@@ -66,6 +67,24 @@ internal sealed partial class MainWindow : Window
         {
             await OpenRomFileAsync(_romToOpen);
         }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+        // The system ending the session leaves no time for a question.
+        if (e.Cancel || _closeUnsaved || e.CloseReason == WindowCloseReason.OSShutdown || _host is null || _host.TrySave())
+        {
+            return;
+        }
+        e.Cancel = true;
+        Player.AskUnsaved("Close without saving", discard =>
+        {
+            _closeUnsaved = discard;
+            Close();
+            return Task.CompletedTask;
+        });
     }
 
     /// <inheritdoc/>

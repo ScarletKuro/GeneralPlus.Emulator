@@ -313,6 +313,21 @@
         </StackPanel>
       </Border>
 
+      <Border Name="UnsavedDialog" Classes="dialog" IsVisible="{Binding UnsavedOpen}" Padding="24">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="title" Text="Your progress isn’t saved" />
+          <TextBlock TextWrapping="Wrap" FontSize="14" LineHeight="22" Foreground="{StaticResource SoftTextBrush}"
+                     Text="{Binding UnsavedReason}" />
+          <TextBlock TextWrapping="Wrap" FontSize="14" LineHeight="22" Foreground="{StaticResource SoftTextBrush}"
+                     Text="The game is still open. If you go on without saving, everything since the last save is lost." />
+          <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Classes="action" Content="Keep playing" Command="{Binding CloseDialog}" />
+            <Button Classes="action" Content="{Binding DiscardLabel}" Command="{Binding DiscardUnsavedAsync}" />
+            <Button Classes="action primary" Content="Try again" Command="{Binding RetryUnsavedAsync}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
       <Border Name="KeyDialog" Classes="dialog" IsVisible="{Binding KeysOpen}" MaxHeight="640">
         <Grid RowDefinitions="Auto,*,Auto">
           <StackPanel Margin="24,20,24,16" Spacing="8">

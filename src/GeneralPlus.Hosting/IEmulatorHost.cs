@@ -38,8 +38,12 @@ public interface IEmulatorHost
     /// <param name="compiledCode">Whether to run game code compiled where the host can.</param>
     Task<HostStart> StartAsync(IEmulatorEvents events, bool compiledCode);
 
-    /// <summary>Opens a game image, continuing its saved session; returns the status line.</summary>
-    Task<string> OpenGameAsync(byte[] rom, string profile);
+    /// <summary>
+    /// Opens a game image, continuing its saved session; returns the status line. The running game is
+    /// saved first. When that fails it stays open, the status says why, and the result is null,
+    /// unless <paramref name="discardUnsaved"/> gives up its progress since the last save.
+    /// </summary>
+    Task<string?> OpenGameAsync(byte[] rom, string profile, bool discardUnsaved = false);
 
     /// <summary>Selects a profile for the open ROM, restarting when the device changes.</summary>
     Task<string> SelectProfileAsync(string profile);

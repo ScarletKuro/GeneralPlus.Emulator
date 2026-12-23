@@ -132,12 +132,15 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     public bool HasBootRom => BootRom is not null;
 
     /// <inheritdoc/>
-    public Task<string> OpenGameAsync(byte[] rom, string profile)
+    public Task<string?> OpenGameAsync(byte[] rom, string profile, bool discardUnsaved = false)
     {
         byte[]? bootRom = BootRom;
-        return RunAsync(() =>
+        return RunAsync<string?>(() =>
         {
-            SaveSession();
+            if (!SaveSession() && !discardUnsaved)
+            {
+                return null;
+            }
             Attach(OpenSession(rom, null, bootRom, profile));
             _profile = profile;
             return WithCard(_session.StartStatus(), ReconnectCard());
@@ -308,7 +311,16 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
         return Task.FromResult(DeviceMotionStatus.Unavailable);
     }
 
-    /// <summary>Save the open game and end the emulation thread, before the app closes.</summary>
+    /// <summary>
+    /// Save the open game and wait for it; false when that failed, for the reason the status gives.
+    /// Asked before closing, while the player can still decide.
+    /// </summary>
+    public bool TrySave()
+    {
+        return _thread is null || RunAsync(SaveSession).GetAwaiter().GetResult();
+    }
+
+    /// <summary>Save the open game if possible and end the emulation thread, before the app closes.</summary>
     public void Shutdown()
     {
         if (_thread is not { } thread)

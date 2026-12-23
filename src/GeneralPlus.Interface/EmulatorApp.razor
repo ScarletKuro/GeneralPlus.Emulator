@@ -136,7 +136,7 @@
                             <AppIcon Name="@(Client.Muted ? "muted" : "volume")" />@(Client.Muted ? "Unmute" : "Mute")
                         </button>
                         <div class="menu-divider"></div>
-                        <button class="menu-action" @onclick="ColdBootAsync" disabled="@_restarting"
+                        <button class="menu-action" @onclick="ColdBootAsync" disabled="@_confirming"
                                 aria-haspopup="dialog" aria-controls="cold-boot-dialog">
                             <AppIcon Name="rotate-left" />Restart device…
                         </button>
@@ -249,6 +249,20 @@
             </div>
         </form>
     </dialog>
+    <dialog id="unsaved-dialog" class="restart-dialog" aria-labelledby="unsaved-title" aria-describedby="unsaved-description">
+        <form method="dialog">
+            <h2 id="unsaved-title">Your progress isn’t saved</h2>
+            <div id="unsaved-description">
+                <p>@Client.Status</p>
+                <p>The game is still open. If you open the other one without saving, everything since the last save is lost.</p>
+            </div>
+            <div class="dialog-actions">
+                <button class="action" value="cancel">Keep playing</button>
+                <button class="action" value="discard">Open without saving</button>
+                <button class="action primary" value="retry" autofocus>Try again</button>
+            </div>
+        </form>
+    </dialog>
     <ProfilePicker Profiles="@Client.CompatibleProfiles" Selection="@_pendingProfile" SelectionChanged="ProfileSelectionChanged"
                    CurrentSelection="@Client.ProfileSelection" AutomaticName="@Client.AutomaticControls?.Name"
                    AutomaticMatched="Client.AutomaticProfileMatched" RestartsDevice="Client.RestartsDevice(_pendingProfile)"
@@ -275,7 +289,7 @@
     private bool _showFps;
     private bool _repeatJoystick = true;
     private bool _compiledCode = true;
-    private bool _restarting;
+    private bool _confirming;
     // Null until the host has checked whether it can run compiled code.
     private bool? _compiledCodeAvailable;
 
@@ -420,7 +434,17 @@
             {
                 selection = "auto";
             }
-            await Client.OpenAsync(rom, _catalog, selection);
+            bool discard = false;
+            while (!await Client.OpenAsync(rom, _catalog, selection, discard))
+            {
+                UnsavedAnswer answer = await AskUnsavedAsync();
+                if (answer == UnsavedAnswer.KeepPlaying)
+                {
+                    _message = null;
+                    return false;
+                }
+                discard = answer == UnsavedAnswer.Discard;
+            }
             _profileSettingKey = settingKey;
             if (Client.Controls is { } controls && _interface is not null)
             {
@@ -434,6 +458,27 @@
         {
             _message = $"{name} could not be opened: {exception.Message}";
             return false;
+        }
+    }
+
+    // The running game could not be saved before opening another: hold it and ask.
+    private async Task<UnsavedAnswer> AskUnsavedAsync()
+    {
+        if (_interface is null)
+        {
+            return UnsavedAnswer.KeepPlaying;
+        }
+        _confirming = true;
+        bool paused = Client.Paused;
+        Client.SetPaused(true);
+        try
+        {
+            return await _interface.AskUnsavedAsync();
+        }
+        finally
+        {
+            Client.SetPaused(paused);
+            _confirming = false;
         }
     }
 
@@ -478,11 +523,11 @@
 
     private async Task ColdBootAsync()
     {
-        if (_restarting || Client.Controls is null || _interface is null)
+        if (_confirming || Client.Controls is null || _interface is null)
         {
             return;
         }
-        _restarting = true;
+        _confirming = true;
         bool paused = Client.Paused;
         Client.SetPaused(true);
         try
@@ -500,7 +545,7 @@
         finally
         {
             Client.SetPaused(paused);
-            _restarting = false;
+            _confirming = false;
         }
     }
 

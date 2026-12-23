@@ -293,6 +293,31 @@ public sealed class EmulatorAppTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("cancel", 1, false)]
+    [InlineData("discard", 1, true)]
+    [InlineData("retry", 1, true)]
+    [InlineData("retry", 2, true)]
+    public void AGameThatCannotBeSavedIsOnlyReplacedAfterAsking(string answer, int failures, bool opened)
+    {
+        var question = _script.Setup<string>("showDialog", "unsaved-dialog", ".options-menu:not(.card-menu) > summary");
+        question.SetResult(answer);
+        IRenderedComponent<EmulatorApp> app = Started();
+        Open(app, [1, 2, 3, 4]);
+        app.WaitForAssertion(() => Assert.Contains("touch-controls", app.Markup));
+        Assert.Empty(question.Invocations);
+        _host.Paused.Clear();
+        _host.SaveFailures = failures;
+
+        Open(app, [5, 6, 7, 8]);
+
+        app.WaitForAssertion(() => Assert.Equal(failures, question.Invocations.Count));
+        app.WaitForAssertion(() => Assert.Equal(opened ? [5, 6, 7, 8] : [1, 2, 3, 4], _host.OpenedRom));
+        // Each question holds the game and gives it back.
+        Assert.Equal(Enumerable.Repeat(new[] { true, false }, failures).SelectMany(held => held), _host.Paused);
+        Assert.DoesNotContain("Opening ", app.Markup);
+    }
+
     [Fact]
     public void RestartFailureIsShownAndRestoresPlay()
     {

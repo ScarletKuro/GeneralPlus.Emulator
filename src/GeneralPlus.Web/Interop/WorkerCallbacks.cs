@@ -33,11 +33,14 @@ internal static partial class WorkerCallbacks
         return compiler is not null;
     }
 
-    /// <summary>Open a ROM image; returns the status line, or rejects with the reason it could not open.</summary>
+    /// <summary>
+    /// Open a ROM image; returns the status line, null when the running game could not be saved and
+    /// stays open, or rejects with the reason the image could not open.
+    /// </summary>
     [JSExport]
-    public static Task<string> Open(byte[] rom, string profile)
+    public static Task<string?> Open(byte[] rom, string profile, bool discardUnsaved)
     {
-        return Emulator.OpenAsync(rom, profile);
+        return Emulator.OpenAsync(rom, profile, discardUnsaved);
     }
 
     [JSExport]

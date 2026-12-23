@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
 using System.Diagnostics;
+using System.Security.Cryptography;
 using GeneralPlus.Core.Machine;
 using Xunit;
 
@@ -65,6 +66,38 @@ public sealed class LocalEmulatorHostTests : IDisposable
         await Assert.ThrowsAsync<EmulatorHostException>(host.ColdBootAsync);
         Assert.Equal("Started.", await host.OpenGameAsync(Rom(), "auto"));
         host.Shutdown();
+    }
+
+    [Fact]
+    public async Task AGameThatCannotBeSavedStaysOpenUntilItsProgressIsGivenUp()
+    {
+        byte[] rom = Rom();
+        byte[] other = Rom();
+        other[^1] = 0;
+        var output = new TestOutput();
+        var host = new TestHost(output, _directory);
+        await host.StartAsync(output, compiledCode: false);
+        Assert.True(host.TrySave());
+        await host.OpenGameAsync(rom, "auto");
+        // A directory in the save file's place makes writing it fail.
+        string save = Path.Combine(_directory, "saves", Convert.ToHexString(SHA256.HashData(rom)) + ".sav");
+        Directory.CreateDirectory(save);
+
+        Assert.False(host.TrySave());
+        await Assert.ThrowsAsync<EmulatorHostException>(host.ExportSaveAsync);
+        Assert.Null(await host.OpenGameAsync(other, "auto"));
+        int pictures = output.Pictures;
+        await Until(() => output.Pictures > pictures + 3);
+        Directory.Delete(save);
+        Assert.True(host.TrySave());
+        Assert.True(File.Exists(save));
+
+        File.Delete(save);
+        Directory.CreateDirectory(save);
+        Assert.Equal("Started.", await host.OpenGameAsync(other, "auto", discardUnsaved: true));
+        Assert.True(host.TrySave());
+        host.Shutdown();
+        Assert.True(output.Disposed);
     }
 
     [Fact]

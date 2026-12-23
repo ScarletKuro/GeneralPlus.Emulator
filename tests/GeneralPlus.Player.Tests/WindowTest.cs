@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Xunit;
 
@@ -60,6 +62,18 @@ public abstract class WindowTest : IDisposable
         Matrix? transform = visual.TransformToVisual(window);
         Assert.NotNull(transform);
         return new Rect(visual.Bounds.Size).TransformToAABB(transform.Value);
+    }
+
+    protected static async Task CaptureAsync(Window window, string name)
+    {
+        await Task.Delay(300);
+        using WriteableBitmap? picture = window.CaptureRenderedFrame();
+        Assert.NotNull(picture);
+        if (Environment.GetEnvironmentVariable("GENERALPLUS_SCREENSHOTS") is { } directory)
+        {
+            Directory.CreateDirectory(Path.Combine(directory, "panels"));
+            picture.Save(Path.Combine(directory, "panels", name + ".png"), new PngBitmapEncoderOptions());
+        }
     }
 
     protected static byte[] Rom()

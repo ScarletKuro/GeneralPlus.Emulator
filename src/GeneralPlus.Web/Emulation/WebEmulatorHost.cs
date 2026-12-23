@@ -41,9 +41,9 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         }
     }
 
-    public Task<string> OpenGameAsync(byte[] rom, string profile)
+    public Task<string?> OpenGameAsync(byte[] rom, string profile, bool discardUnsaved = false)
     {
-        return Translate(PageBridge.OpenGame(rom, profile));
+        return Translate(PageBridge.OpenGame(rom, profile, discardUnsaved));
     }
 
     public Task<string> SelectProfileAsync(string profile)
@@ -137,7 +137,7 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
     }
 
     // The worker reports failures as errors with a message for the player.
-    private static async Task<string> Translate(Task<string> request)
+    private static async Task<T> Translate<T>(Task<T> request)
     {
         try
         {

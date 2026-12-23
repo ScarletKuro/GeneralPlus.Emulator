@@ -88,14 +88,21 @@ internal sealed partial class WorkerEmulator
         }
     }
 
-    /// <summary>Open a game, saving the previous one first; returns the status line.</summary>
-    public async Task<string> OpenAsync(byte[] rom, string profile)
+    /// <summary>
+    /// Open a game, saving the previous one first; returns the status line. Null when saving failed:
+    /// the previous game then stays open, unless <paramref name="discardUnsaved"/> gives it up.
+    /// </summary>
+    public async Task<string?> OpenAsync(byte[] rom, string profile, bool discardUnsaved)
     {
         HandheldControls controls = _catalog.Resolve(rom, profile);
         await EnterSaveGateAsync();
         try
         {
-            await SaveCoreAsync();
+            bool saved = _session is null || await SaveCoreAsync() is not null;
+            if (!saved && !discardUnsaved)
+            {
+                return null;
+            }
             RetireSession();
             BrowserSession session = await BrowserSession.OpenAsync(rom, controls);
             string? card = await _cards.ReconnectAsync(session.Machine);

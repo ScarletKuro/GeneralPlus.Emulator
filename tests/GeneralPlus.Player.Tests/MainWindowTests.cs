@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Security.Cryptography;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -38,6 +39,69 @@ public sealed class MainWindowTests : WindowTest
             await window.Player.OpenRomAsync("game.bin", Rom());
             Assert.StartsWith("Resumed", window.Player.StatusText, StringComparison.Ordinal);
             window.Close();
+        });
+    }
+
+    [Fact]
+    public Task AGameThatCannotBeSavedKeepsTheWindowOpenUntilThePlayerDecides()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            byte[] other = Rom();
+            other[^1] = 0;
+            string save = Path.Combine(DataDirectory, "saves", Convert.ToHexString(SHA256.HashData(Rom())) + ".sav");
+            bool closed = false;
+            MainWindow window = await OpenWindowAsync();
+            window.Closed += (_, _) => closed = true;
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            // A directory in the save file's place makes writing it fail.
+            Directory.CreateDirectory(save);
+
+            window.Close();
+            Assert.False(closed);
+            Assert.True(window.Player.UnsavedOpen);
+            Assert.True(window.Player.Paused);
+            await Until(() => window.Player.UnsavedReason?.StartsWith("Saving failed", StringComparison.Ordinal) == true);
+            await CaptureAsync(window, "unsaved");
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Assert.False(window.Player.DialogOpen);
+            Assert.False(window.Player.Paused);
+
+            await window.Player.OpenRomAsync("other.bin", other);
+            Assert.True(window.Player.UnsavedOpen);
+            await window.Player.RetryUnsavedAsync();
+            Assert.True(window.Player.UnsavedOpen);
+            await window.Player.DiscardUnsavedAsync();
+            Assert.False(window.Player.DialogOpen);
+            Assert.Equal("Started.", window.Player.StatusText);
+
+            // Back in the first game, closing works once saving does.
+            Directory.Delete(save);
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            Directory.CreateDirectory(save);
+            window.Close();
+            Assert.False(closed);
+            Directory.Delete(save);
+            await window.Player.RetryUnsavedAsync();
+            Assert.True(closed);
+            Assert.True(File.Exists(save));
+        });
+    }
+
+    [Fact]
+    public Task AnUnsavedGameCanBeGivenUpOnClosing()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            bool closed = false;
+            MainWindow window = await OpenWindowAsync();
+            window.Closed += (_, _) => closed = true;
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            Directory.CreateDirectory(Path.Combine(DataDirectory, "saves", Convert.ToHexString(SHA256.HashData(Rom())) + ".sav"));
+            window.Close();
+            Assert.False(closed);
+            await window.Player.DiscardUnsavedAsync();
+            Assert.True(closed);
         });
     }
 

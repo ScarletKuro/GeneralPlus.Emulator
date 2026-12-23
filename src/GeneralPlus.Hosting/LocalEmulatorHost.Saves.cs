@@ -34,9 +34,16 @@ public abstract partial class LocalEmulatorHost
             {
                 throw new EmulatorHostException("The inserted card could not be saved, so the save was not exported.");
             }
-            byte[] saved = session.Save();
-            RestartAutosave();
-            return (saved, session.Controls.Name);
+            try
+            {
+                byte[] saved = session.Save();
+                RestartAutosave();
+                return (saved, session.Controls.Name);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                throw new EmulatorHostException(exception.Message, exception);
+            }
         });
         string fileName = string.Concat(name.Select(
             character => Path.GetInvalidFileNameChars().Contains(character) ? '_' : character)) + ".sav";
@@ -46,28 +53,31 @@ public abstract partial class LocalEmulatorHost
     /// <inheritdoc/>
     public void Save()
     {
-        Post(SaveSession);
+        Post(() => SaveSession());
     }
 
-    private void SaveSession()
+    // False when there is a game that could not be saved; the status then says why.
+    private bool SaveSession()
     {
         if (_session is null)
         {
-            return;
+            return true;
         }
         if (!SaveCard())
         {
-            return;
+            return false;
         }
         try
         {
             _session.Save();
             RestartAutosave();
             ReportSaved(_session);
+            return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             _events?.OnStatus($"Saving failed: {exception.Message}");
+            return false;
         }
     }
 }
