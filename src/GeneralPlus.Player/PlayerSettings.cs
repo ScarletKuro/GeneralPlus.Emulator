@@ -19,6 +19,6 @@ internal sealed record PlayerSettings
     /// <summary>The file of the reference BIOS games start from, or null.</summary>
     public string? BootRom { get; init; }
 
-    /// <summary>Device profiles chosen by hand, by the ROM's SHA-256.</summary>
+    /// <summary>Device profiles chosen by hand, by the ROM's SHA-256; see <see cref="Hosting.RememberedProfile"/>.</summary>
     public Dictionary<string, string> Profiles { get; init; } = [];
 }

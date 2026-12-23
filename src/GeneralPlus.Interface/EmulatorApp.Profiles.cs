@@ -57,7 +57,7 @@ public partial class EmulatorApp
             await Client.SelectProfileAsync(_pendingProfile);
             if (_profileSettingKey is not null)
             {
-                await StoreSettingAsync(_profileSettingKey, Client.ProfileSelection);
+                await StoreSettingAsync(_profileSettingKey, RememberedProfile.Store(Client));
             }
             if (Client.Controls is { } controls)
             {

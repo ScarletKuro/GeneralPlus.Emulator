@@ -173,12 +173,8 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         try
         {
             string hash = Convert.ToHexString(SHA256.HashData(rom));
-            string selection = _settings.Profiles.GetValueOrDefault(hash, "auto");
-            if (_catalog.Profiles.All(profile => profile.Id != selection))
-            {
-                selection = "auto";
-            }
-            bool opened = await Client.OpenAsync(rom, _catalog, selection, discardUnsaved);
+            RememberedProfile remembered = RememberedProfile.Recall(_settings.Profiles.GetValueOrDefault(hash), _catalog, rom);
+            bool opened = await Client.OpenAsync(rom, _catalog, remembered.Selection, discardUnsaved);
             _message = null;
             if (!opened)
             {
@@ -187,6 +183,11 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
             }
             _romHash = hash;
             _openRom = (name, rom);
+            if (remembered.Outdated)
+            {
+                RememberProfile(hash, remembered.Selection);
+            }
+            _message ??= remembered.Notice;
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException
             or ArgumentException or EmulatorHostException)

@@ -14,7 +14,7 @@ dotnet run --project src/GeneralPlus.Player -c Release -- --profiles "D:\Emulato
 
 The loader identifies the cartridge from its boot header; a parallel ROM has none and is recognised by its SHA-1, the profile you select or, without a reference BIOS, valid reset and interrupt vectors. Automatic selection then matches the original dump's SHA-1 against `romSha1` in that family. Unknown revisions use the family default, unknown parallel ROMs the first ROM board. The device profile picker offers the compatible profiles.
 
-A profile chosen by hand is remembered for that ROM only, so it cannot carry its hardware into another game. Selecting a profile with different display, flash, motion hardware or board straps restarts firmware initialization while preserving flash and RTC state. Input-only changes apply immediately. A restored checkpoint with incompatible display dimensions/controller or motion hardware also starts firmware again instead of attaching an uninitialized screen to a running CPU.
+A profile chosen by hand is remembered for that ROM only, so it cannot carry its hardware into another game. A choice made while the ROM was not recognised gives way to automatic selection once a profile lists that ROM, with a notice in the status line; one made over a recognised profile stays. Selecting a profile with different display, flash, motion hardware or board straps restarts firmware initialization while preserving flash and RTC state. Input-only changes apply immediately. A restored checkpoint with incompatible display dimensions/controller or motion hardware also starts firmware again instead of attaching an uninitialized screen to a running CPU.
 
 ## A simple board
 

@@ -438,6 +438,29 @@ public sealed class EmulatorAppTests : IDisposable
         app.WaitForAssertion(() => Assert.Equal("auto", _host.OpenedProfile));
     }
 
+    [Fact]
+    public void ASavedStandInGivesWayToTheRomsNewProfile()
+    {
+        byte[] rom = [1, 2, 3, 4];
+        string setting = "profile:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(rom));
+        string hash = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(rom));
+        const string buttons = "\"buttons\":{\"A\":[{\"port\":\"B\",\"bit\":0,\"activeLow\":true}]}";
+        _host.Catalog = Devices.Profiles.DeviceProfileCatalog.Load(
+        [
+            ("gpl951xx/standin.json", $"{{\"id\":\"standin\",\"name\":\"Stand-in\",\"isDefault\":true,{buttons}}}"),
+            ("gpl951xx/own.json", $"{{\"id\":\"own\",\"name\":\"Own board\",\"romSha1\":[\"{hash}\"],{buttons}}}"),
+        ]);
+        _script.Setup<string?>("loadSetting", setting).SetResult("standin");
+        IRenderedComponent<EmulatorApp> app = Started();
+
+        Open(app, rom);
+
+        app.WaitForAssertion(() => Assert.Contains("This game now has its own device profile: Own board.",
+            app.Find(".status-message").TextContent, StringComparison.Ordinal));
+        Assert.Equal("auto", _host.OpenedProfile);
+        Assert.Contains(_script.Invocations["storeSetting"], invocation => invocation.Arguments.SequenceEqual(new object[] { setting, "auto" }));
+    }
+
     public void Dispose()
     {
         _context.Dispose();

@@ -159,6 +159,42 @@ public sealed class MainWindowTests : WindowTest
     }
 
     [Fact]
+    public Task AStandInProfileGivesWayOnceTheRomHasItsOwn()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            const string buttons = "\"buttons\":{\"A\":[{\"port\":\"B\",\"bit\":0,\"activeLow\":true}]}";
+            string profiles = Path.Combine(DataDirectory, "profiles");
+            string family = Path.Combine(profiles, "gpl951xx");
+            Directory.CreateDirectory(family);
+            File.WriteAllText(Path.Combine(family, "first.json"), $"{{\"id\":\"first\",\"name\":\"First\",\"isDefault\":true,{buttons}}}");
+            File.WriteAllText(Path.Combine(family, "standin.json"), $"{{\"id\":\"standin\",\"name\":\"Stand-in\",{buttons}}}");
+            MainWindow window = await OpenWindowAsync(profiles);
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            window.Player.ShowProfiles();
+            window.Player.PendingProfile = window.Player.ProfileChoices.First(choice => choice.Id == "standin");
+            await window.Player.ApplyProfileAsync();
+            Assert.Equal("Stand-in", window.Player.Subtitle);
+            window.Close();
+
+            string hash = Convert.ToHexString(SHA1.HashData(Rom()));
+            File.WriteAllText(Path.Combine(family, "own.json"), $"{{\"id\":\"own\",\"name\":\"Own board\",\"romSha1\":[\"{hash}\"],{buttons}}}");
+            window = await OpenWindowAsync(profiles);
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            Assert.Equal("Own board", window.Player.Subtitle);
+            Assert.Equal("This game now has its own device profile: Own board.", window.Player.StatusText);
+            window.Close();
+
+            // Said once.
+            window = await OpenWindowAsync(profiles);
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            Assert.Equal("Own board", window.Player.Subtitle);
+            Assert.StartsWith("Resumed", window.Player.StatusText, StringComparison.Ordinal);
+            window.Close();
+        });
+    }
+
+    [Fact]
     public Task ASecondWindowDoesNotTouchTheFirstOnesFiles()
     {
         return OnInterfaceThread(async () =>

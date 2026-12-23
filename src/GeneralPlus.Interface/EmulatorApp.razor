@@ -435,13 +435,9 @@
         {
             _message = $"Opening {name}…";
             string settingKey = ProfileSettingKey(rom);
-            string? selection = await LoadSettingAsync(settingKey);
-            if (selection is null || _catalog.Profiles.All(profile => profile.Id != selection))
-            {
-                selection = "auto";
-            }
+            RememberedProfile remembered = RememberedProfile.Recall(await LoadSettingAsync(settingKey), _catalog, rom);
             bool discard = false;
-            while (!await Client.OpenAsync(rom, _catalog, selection, discard))
+            while (!await Client.OpenAsync(rom, _catalog, remembered.Selection, discard))
             {
                 UnsavedAnswer answer = await AskUnsavedAsync();
                 if (answer == UnsavedAnswer.KeepPlaying)
@@ -452,11 +448,15 @@
                 discard = answer == UnsavedAnswer.Discard;
             }
             _profileSettingKey = settingKey;
+            if (remembered.Outdated)
+            {
+                await StoreSettingAsync(settingKey, remembered.Selection);
+            }
             if (Client.Controls is { } controls && _interface is not null)
             {
                 await _interface.SetGameKeysAsync(KeyboardMap.GameKeys(controls));
             }
-            _message = null;
+            _message = remembered.Notice;
             return true;
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException

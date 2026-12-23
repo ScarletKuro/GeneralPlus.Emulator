@@ -92,11 +92,16 @@ internal sealed partial class PlayerViewModel
         }
         if (_romHash is not null)
         {
-            Remember(_settings with
-            {
-                Profiles = new Dictionary<string, string>(_settings.Profiles) { [_romHash] = choice.Id },
-            });
+            RememberProfile(_romHash, RememberedProfile.Store(Client));
         }
         CloseDialog();
+    }
+
+    private void RememberProfile(string romHash, string stored)
+    {
+        Remember(_settings with
+        {
+            Profiles = new Dictionary<string, string>(_settings.Profiles) { [romHash] = stored },
+        });
     }
 }

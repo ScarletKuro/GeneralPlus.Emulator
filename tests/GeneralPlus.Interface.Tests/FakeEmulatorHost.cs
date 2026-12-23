@@ -115,6 +115,8 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
             : throw new EmulatorHostException(ColdBootFailure);
     }
 
+    public Devices.Profiles.DeviceProfileCatalog Catalog { get; set; } = Profiles.Catalog();
+
     public Task<HostStart> StartAsync(IEmulatorEvents events, bool compiledCode)
     {
         Events = events;
@@ -123,7 +125,7 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
         {
             throw new EmulatorHostException(StartFailure);
         }
-        return Task.FromResult(new HostStart(Profiles.Catalog(), CompiledCodeAvailable, Launch));
+        return Task.FromResult(new HostStart(Catalog, CompiledCodeAvailable, Launch));
     }
 
     public Task<string> SelectProfileAsync(string profile)
