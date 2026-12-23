@@ -92,6 +92,7 @@ For development setup, building, testing and contribution guidelines, see [CONTR
 
 - [MAME](https://github.com/mamedev/mame) and its contributors for the CPU and hardware implementations on which this port is based.
 - [GMMan's punitapichan-notes](https://github.com/GMMan/punitapichan-notes) for GPL951xx hardware and software research.
+- Sunplus and GeneralPlus datasheets, programming guides and driver sources; the [GPL951xx](docs/gpl951xx/HARDWARE_STATUS.md) and [GPL162xx](docs/gpl162xx/HARDWARE_STATUS.md) hardware notes list what each part rests on.
 - [Samuele Voltan's mobigoemu](https://github.com/vs-sr-dev/mobigoemu) for ADPCM36 predictor research.
 - [Avalonia](https://github.com/AvaloniaUI/Avalonia), [SDL](https://github.com/libsdl-org/SDL) and [SDL3-CS](https://github.com/ppy/SDL3-CS) for the desktop app's interface and sound.
 

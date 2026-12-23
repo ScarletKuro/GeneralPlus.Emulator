@@ -10,7 +10,7 @@ public sealed partial class VideoRenderer
 
     /// <summary>
     /// Draws one scanline of a tile page into the line buffer if the page is enabled
-    /// and has the given priority, handling bitmap line mode, vertical compression and row scroll.
+    /// and has the given priority, handling bitmap line mode, compression and row scroll.
     /// </summary>
     /// <param name="clip">Visible area; bounds the bitmap line mode.</param>
     /// <param name="scanline">Screen line being drawn.</param>
@@ -26,6 +26,7 @@ public sealed partial class VideoRenderer
     /// <param name="rowScroll">Per-line horizontal scroll table used when the page enables row scroll.</param>
     /// <param name="high">Optional high words for this page’s tile and attribute map pointers.</param>
     /// <param name="attributeHigh">High attribute register; bit 0 selects the page sizes of 2048 pixels and wider.</param>
+    /// <param name="horizontalScale">Per-line horizontal compression table, for the page that has it.</param>
     private void DrawPage(
         ClipRectangle clip,
         uint scanline,
@@ -37,7 +38,8 @@ public sealed partial class VideoRenderer
         ReadOnlySpan<ushort> palette,
         ReadOnlySpan<ushort> rowScroll,
         ReadOnlySpan<ushort> high = default,
-        ushort attributeHigh = 0)
+        ushort attributeHigh = 0,
+        ReadOnlySpan<ushort> horizontalScale = default)
     {
         uint attributes = map[0];
         uint control = map[1];
@@ -99,7 +101,17 @@ public sealed partial class VideoRenderer
         int realScroll = scroll[0];
         if ((control & 0x10) != 0)
         {
-            realScroll += (short)rowScroll[(int)(logicalLine & 255)];
+            // One entry per screen line: firmware fills only 240 of them for a page whose
+            // vertical compression shows 480 map lines.
+            realScroll += (short)rowScroll[(int)(scanline & 255)];
+        }
+
+        if ((control & 0x20) != 0 && !horizontalScale.IsEmpty)
+        {
+            DrawCompressedLine(clip.MaxX + 1, horizontalScale[(int)(scanline & 255)], realScroll, totalWidth,
+                tileWidth, tileHeight, tileY, tileLine, tileMap, extraMap, attributes, control, graphics,
+                bitsPerPixel, wordsPerRow, wordsPerTile, pagePalette, blendLevel);
+            return;
         }
 
         int upperScroll = realScroll >> (widthShift + 3);
@@ -115,45 +127,58 @@ public sealed partial class VideoRenderer
                 continue;
             }
 
-            uint tileAttributes = attributes;
-            uint tileControl = control;
-            if ((_videoControl & 4) != 0 || (tileControl & 2) == 0)
-            {
-                ushort extra = (tileControl & 4) != 0
-                    ? ReadMemory(extraMap)
-                    : ReadMemory(extraMap + tileAddress / 2);
-                if ((mapX & 1) != 0)
-                {
-                    extra >>= 8;
-                }
-                else
-                {
-                    extra &= 255;
-                }
-
-                if ((_videoControl & 4) != 0)
-                {
-                    tile |= (uint)(extra & 255) << 16;
-                }
-                else
-                {
-                    tileAttributes &= ~0x000cu;
-                    tileAttributes |= (uint)((extra >> 2) & 0x0c);
-                    tileAttributes &= ~0x0f00u;
-                    tileAttributes |= (uint)((extra << 8) & 0x0f00);
-                    tileControl &= ~0x0100u;
-                    tileControl |= (uint)((extra << 2) & 0x0100);
-                }
-            }
-
-            uint paletteOffset = (tileAttributes & 0x0f00) >> 4;
-            paletteOffset = (paletteOffset >> bitsPerPixel) << bitsPerPixel;
+            ReadTileAttributes(extraMap, tileAddress, bitsPerPixel, attributes, control, ref tile,
+                out uint tileAttributes, out uint tileControl, out uint paletteOffset);
             int drawX = x * tileWidth - fineScroll;
             DrawTileStrip(screenWidth, totalWidth - 1,
                 (tileControl & 0x100) != 0, (tileAttributes & 4) != 0,
                 tileHeight, tileWidth, graphics, tile, tileLine, drawX, (tileAttributes & 8) != 0,
                 paletteOffset, bitsPerPixel, wordsPerRow, wordsPerTile, pagePalette, blendLevel);
         }
+    }
+
+    /// <summary>
+    /// A tile's own attributes: its map entry's number extended, or its flips, colour
+    /// and blending, from the extra attribute map where the page uses it.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void ReadTileAttributes(uint extraMap, uint tileAddress, int bitsPerPixel, uint attributes, uint control,
+        ref uint tile, out uint tileAttributes, out uint tileControl, out uint paletteOffset)
+    {
+        tileAttributes = attributes;
+        tileControl = control;
+        if ((_videoControl & 4) != 0 || (control & 2) == 0)
+        {
+            ushort extra = (control & 4) != 0
+                ? ReadMemory(extraMap)
+                : ReadMemory(extraMap + tileAddress / 2);
+            // A map row holds an even number of tiles, so the address has the column's parity.
+            if ((tileAddress & 1) != 0)
+            {
+                extra >>= 8;
+            }
+            else
+            {
+                extra &= 255;
+            }
+
+            if ((_videoControl & 4) != 0)
+            {
+                tile |= (uint)(extra & 255) << 16;
+            }
+            else
+            {
+                tileAttributes &= ~0x000cu;
+                tileAttributes |= (uint)((extra >> 2) & 0x0c);
+                tileAttributes &= ~0x0f00u;
+                tileAttributes |= (uint)((extra << 8) & 0x0f00);
+                tileControl &= ~0x0100u;
+                tileControl |= (uint)((extra << 2) & 0x0100);
+            }
+        }
+
+        paletteOffset = (tileAttributes & 0x0f00) >> 4;
+        paletteOffset = (paletteOffset >> bitsPerPixel) << bitsPerPixel;
     }
 
     // Page size code 0-7: attribute bits 14-15 and, on chips that have the

@@ -22,6 +22,8 @@ public sealed partial class VideoRenderer
     private uint[]? _adjustedColors;
     private static readonly ushort[] NoAttributeHigh = new ushort[4];
     private readonly uint[] _verticalLines = new uint[480];
+    // Covers the tallest page and stays clear of the value that marks lines without one.
+    private const uint MapLineMask = 0xffff;
     private readonly ushort[] _line = new ushort[640];
     private ushort _increment;
     private ushort _compressionStart;
@@ -129,8 +131,8 @@ public sealed partial class VideoRenderer
     }
 
     /// <summary>
-    /// Sets the signed adjustment of the compression rate applied as each source
-    /// line is consumed (register 0x701e, low byte), producing a perspective effect.
+    /// Sets the signed adjustment of the compression rate applied on every screen line
+    /// (register 0x701e, low byte), in units of 1/1024 line, producing a perspective effect.
     /// </summary>
     /// <param name="value">Register value.</param>
     private void SetCompressionStep(ushort value)
@@ -232,7 +234,8 @@ public sealed partial class VideoRenderer
             for (int priority = 0; priority < 4; priority++)
             {
                 DrawPage(clip, y, priority, memory[0x702b], memory[0x7020],
-                    memory.AsSpan(0x7010), memory.AsSpan(0x7012), palette, memory.AsSpan(0x7100), high, attributeHigh[0]);
+                    memory.AsSpan(0x7010), memory.AsSpan(0x7012), palette, memory.AsSpan(0x7100), high, attributeHigh[0],
+                    memory.AsSpan(0x7200));
                 DrawPage(clip, y, priority, memory[0x702c], memory[0x7021],
                     memory.AsSpan(0x7016), memory.AsSpan(0x7018), palette, memory.AsSpan(0x7100), extendedPages ? high[2..] : default, attributeHigh[1]);
                 DrawPage(clip, y, priority, memory[0x702e], memory[0x7023],
@@ -274,17 +277,20 @@ public sealed partial class VideoRenderer
         }
     }
 
+    /// <summary>
+    /// The map line of every screen line under vertical compression. From the start line on,
+    /// the position moves by the rate, in 1/32 map lines, and the rate by the step, in 1/32
+    /// of that, once per screen line; fractions of the rate are cut off.
+    /// </summary>
+    /// <remarks>
+    /// Measured from the SPG290 programming guide (9.9.1): it reproduces every edge in its
+    /// pictures of rate 0 with step +9 and of rate 0x42 with step -9.
+    /// </remarks>
     private void UpdateVerticalLines()
     {
-        int currentLine = 0;
-        int step = _compressionStep & 255;
-        if ((step & 128) != 0)
-        {
-            step -= 256;
-        }
-
-        int increment = _increment << 4;
-        int counter = 0;
+        int step = (sbyte)_compressionStep;
+        int rate = _increment << 5;
+        int position = 0;
         for (int i = 0; i < _verticalLines.Length; i++)
         {
             if (i < _compressionStart)
@@ -292,17 +298,10 @@ public sealed partial class VideoRenderer
                 _verticalLines[i] = uint.MaxValue;
                 continue;
             }
-            // Every screen line maps to a map line; pages wrap it to their own map
-            // height, which is 512 lines on a double-height page. (Stopping at 255
-            // left later lines with entries from an earlier setting.)
-            _verticalLines[i] = (uint)currentLine;
-            counter += increment;
-            while (counter >= 0x200)
-            {
-                currentLine++;
-                increment += step;
-                counter -= 0x200;
-            }
+            // Pages wrap this to their own height, which is 512 lines on a double-height page.
+            _verticalLines[i] = (uint)(position >> 5) & MapLineMask;
+            position += rate >> 5;
+            rate += step;
         }
     }
 

@@ -493,4 +493,95 @@ public sealed class VideoTests
         Assert.Equal(0xffff0000u, pixels[50 * 320 + 10]);
         Assert.Equal(0xff00ff00u, pixels[200 * 320 + 10]);
     }
+
+    // A page 512 pixels square whose left 240 columns hold tile 1 and the rest tile 2, at half
+    // size both ways. A line movement of 80 puts map column 0 at the screen's left edge, so
+    // the halves meet at column 120. Only the 240 screen lines have movement entries.
+    [Fact]
+    public void HorizontalCompressionScalesTheLineAboutItsMiddle()
+    {
+        uint[] pixels = RenderHalves(control: 0x7a, scale: 0x40, movement: 80);
+
+        for (int y = 0; y < 240; y++)
+        {
+            Assert.Equal(0xffff0000u, pixels[y * 240]);
+            Assert.Equal(0xffff0000u, pixels[y * 240 + 119]);
+            Assert.Equal(0xff00ff00u, pixels[y * 240 + 120]);
+            Assert.Equal(0xff00ff00u, pixels[y * 240 + 239]);
+        }
+    }
+
+    [Theory]
+    [InlineData(0x7a, 0x80)]
+    // Without the control bit the table has no effect.
+    [InlineData(0x5a, 0x40)]
+    public void FullScaleKeepsTheLine(ushort control, ushort scale)
+    {
+        uint[] pixels = RenderHalves(control, scale, movement: 80);
+
+        Assert.Equal(0xffff0000u, pixels[159]);
+        Assert.Equal(0xff00ff00u, pixels[160]);
+    }
+
+    private static uint[] RenderHalves(ushort control, ushort scale, ushort movement)
+    {
+        const uint TileMap = 0x1000;
+        const uint Graphics = 0x4000;
+        var video = new VideoRenderer(address => address switch
+        {
+            >= TileMap and < TileMap + 64 * 64 => (ushort)((address - TileMap) % 64 < 30 ? 1 : 2),
+            >= Graphics + 8 and < Graphics + 16 => 0x5555,
+            >= Graphics + 16 and < Graphics + 24 => 0xaaaa,
+            _ => 0,
+        });
+        var memory = new ushort[0x9000];
+        var palette = new ushort[4096];
+        var pixels = new uint[240 * 240];
+        memory[0x7012] = 0x4000;
+        memory[0x7013] = control;
+        memory[0x7014] = (ushort)TileMap;
+        memory[0x7020] = (ushort)(Graphics / 64);
+        memory[0x701c] = 0x40;
+        Array.Fill(memory, movement, 0x7100, 240);
+        Array.Fill(memory, scale, 0x7200, 240);
+        palette[1] = 0x7c00;
+        palette[2] = 0x03e0;
+
+        video.Render(memory, palette, new ushort[4096], pixels, 240, 240);
+        return pixels;
+    }
+
+    // The SPG290 programming guide's pictures (9.9.1) of a road under a changing rate: the
+    // screen lines where map lines 16, 40, 64, ... 232 (the ends of the road's stripes) first show.
+    [Theory]
+    [InlineData(0x00, 0x09, new[] { 63, 98, 123, 144, 162, 179, 194, 207, 220, 232 })]
+    [InlineData(0x42, 0xf7, new[] { 8, 21, 34, 48, 64, 80, 99, 122, 149, 193 })]
+    public void VerticalCompressionStepChangesTheRateOnEveryScreenLine(ushort rate, ushort step, int[] edges)
+    {
+        const uint TileMap = 0x1000;
+        const uint Graphics = 0x4000;
+        // Rows of 8-pixel tiles; those from map line 16 on alternate every 24 lines.
+        var video = new VideoRenderer(address => address switch
+        {
+            >= TileMap and < TileMap + 64 * 32 => (ushort)(((address - TileMap) / 64 + 1) / 3 % 2 + 1),
+            >= Graphics + 8 and < Graphics + 16 => 0x5555,
+            >= Graphics + 16 and < Graphics + 24 => 0xaaaa,
+            _ => 0,
+        });
+        var memory = new ushort[0x9000];
+        var palette = new ushort[4096];
+        var pixels = new uint[320 * 240];
+        memory[0x7013] = 0x4a;
+        memory[0x7014] = (ushort)TileMap;
+        memory[0x7020] = (ushort)(Graphics / 64);
+        memory[0x701c] = rate;
+        memory[0x701e] = step;
+        palette[1] = 0x7c00;
+        palette[2] = 0x03e0;
+
+        video.Render(memory, palette, new ushort[4096], pixels, 320, 240);
+
+        int[] changes = Enumerable.Range(1, 239).Where(y => pixels[y * 320] != pixels[(y - 1) * 320]).ToArray();
+        Assert.Equal(edges, changes.Take(edges.Length));
+    }
 }
