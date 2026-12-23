@@ -33,11 +33,11 @@ internal sealed partial class PlayerViewModel
         }
     }
 
-    /// <summary>What applying the highlighted device does.</summary>
-    public string ProfileHint => _pendingProfile is { } choice && Client.RestartsDevice(choice.Id)
+    /// <summary>A warning when applying the highlighted device restarts it.</summary>
+    public string? ProfileHint => _pendingProfile is { } choice && Client.RestartsDevice(choice.Id)
         ? "Applying this profile restarts the device. In-game saved progress is kept; unsaved changes may be lost. "
             + "Date/time setup may appear again."
-        : "The device stays on the current screen.";
+        : null;
 
     /// <summary>Why the last attempt failed.</summary>
     public string? ProfileError => _profileError;

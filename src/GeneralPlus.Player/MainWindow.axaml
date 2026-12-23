@@ -410,7 +410,8 @@
             </ListBox>
           </Border>
           <StackPanel Grid.Row="2" Margin="24,12,24,20" Spacing="8">
-            <TextBlock Classes="hint" Text="{Binding ProfileHint}" />
+            <TextBlock Classes="hint" Text="{Binding ProfileHint}"
+                       IsVisible="{Binding ProfileHint, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <TextBlock Classes="hint" Foreground="{StaticResource ErrorBrush}" Text="{Binding ProfileError}"
                        IsVisible="{Binding ProfileError, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,8,0,0">

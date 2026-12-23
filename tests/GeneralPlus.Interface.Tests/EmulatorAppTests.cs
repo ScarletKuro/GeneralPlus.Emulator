@@ -364,6 +364,7 @@ public sealed class EmulatorAppTests : IDisposable
         app.WaitForAssertion(() => Assert.Single(app.FindAll(".profile-trigger")));
         app.Find(".profile-trigger").Click();
         var profile = Profiles.Alternate();
+        Assert.Empty(app.FindAll(".profile-change-hint"));
 
         app.Find($".profile-list input[value='{profile.Id}']").Change(true);
 

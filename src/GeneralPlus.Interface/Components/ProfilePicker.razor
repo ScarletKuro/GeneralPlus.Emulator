@@ -25,9 +25,12 @@
         </fieldset>
         </div>
         <div class="profile-dialog-footer">
-            <p class="profile-change-hint" role="status">@(RestartsDevice
-                ? "Applying this profile restarts the device. In-game saved progress is kept; unsaved changes may be lost. Date/time setup may appear again."
-                : "The device stays on the current screen.")</p>
+            <div role="status">
+                @if (RestartsDevice)
+                {
+                    <p class="profile-change-hint">Applying this profile restarts the device. In-game saved progress is kept; unsaved changes may be lost. Date/time setup may appear again.</p>
+                }
+            </div>
             @if (Error is not null)
             {
                 <p class="profile-error" role="alert">@Error</p>

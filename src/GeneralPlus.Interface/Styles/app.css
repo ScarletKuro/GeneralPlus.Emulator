@@ -287,9 +287,9 @@
     .profile-option:has(input:checked) { background: rgb(167 195 255 / 12%); }
     .profile-option input { @apply h-4 w-4 shrink-0; accent-color: var(--accent); }
     .profile-dialog-footer { @apply shrink-0 px-6 pt-3 pb-5; }
-    .profile-change-hint { @apply text-xs leading-relaxed; color: var(--muted); }
-    .profile-dialog-footer .dialog-actions { @apply mt-4; }
-    .profile-error { @apply mt-2 text-xs leading-relaxed; color: #ffb4bc; }
+    .profile-change-hint { @apply mb-4 text-xs leading-relaxed; color: var(--muted); }
+    .profile-dialog-footer .dialog-actions { @apply mt-0; }
+    .profile-error { @apply mb-4 text-xs leading-relaxed; color: #ffb4bc; }
 
     .help-dialog { @apply overflow-hidden p-0; }
     .help-dialog form { @apply flex min-h-0 flex-col; max-height: inherit; }
