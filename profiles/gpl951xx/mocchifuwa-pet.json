@@ -1,7 +1,10 @@
 {
   "id": "mocchifuwa-pet",
   "name": "Mocchifuwa Pet Mocchimaruzu",
-  "romSha1": ["3487C7B42E1B818AC1FE3A9429320519574CA4AC"],
+  "romSha1": [
+    "3487C7B42E1B818AC1FE3A9429320519574CA4AC",
+    "54D8C1C52A30D7B2A21F69439D9FF2EF7B2A606B"
+  ],
   "buttons": {
     "A": [{ "port": "B", "bit": 1, "activeLow": true }],
     "B": [{ "port": "B", "bit": 3, "activeLow": true }],

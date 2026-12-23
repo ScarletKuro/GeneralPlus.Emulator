@@ -34,7 +34,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and known g
 | Mecha Nage! Monster Ball | `monster-ball-mecha-nage` | ✅ | ✅ | ✅ |
 | Mocchiri Pet Mocchimaruzu (`segapet1` / `segapet1a`), Peach DX (`segaptdx`) | `mocchiri-pet` | ✅ | ✅ | ✅ |
 | Mocchiri Pet Mocchimaruzu Punitto Nyanko (`segapet2` / `segapet2a`) | `mocchiri-pet-nyanko` | ✅ | ✅ | ✅ |
-| Mocchifuwa Pet Mocchimaruzu (`segapet3`) | `mocchifuwa-pet` | ✅ | ✅ | ✅ |
+| Mocchifuwa Pet Mocchimaruzu (`segapet3` / `segapet3a`) | `mocchifuwa-pet` | ✅ | ✅ | ✅ |
 | Mazemaze Mix! Puni Tapi-chan | `puni-tapi-chan` | ✅ | ✅ | ✅ |
 | Fuwatcho Uncho (lavender) | `fuwatcho-uncho` | ✅ | ✅ | ✅ |
 | 218-in-1 handheld (pink) | `multi-game-218` | ✅ | ✅ | ✅ |

@@ -4,7 +4,7 @@ Updated: 2026-12-23. This backlog lists missing profiles, unverified controls an
 
 | State | Sets | Meaning |
 | --- | ---: | --- |
-| No profile | 3 | Controls or board configuration still need investigation |
+| No profile | 2 | Controls or board configuration still need investigation |
 | Shipped profile with input gaps | 7 | Five profiles with specific missing or experimental controls |
 
 Counts refer to MAME ROM sets, including revisions of the same game.
@@ -25,7 +25,6 @@ None of these exact dumps was available locally during this audit. Parent/clone 
 | Game or revision | MAME sets | Next verification needed |
 | --- | --- | --- |
 | Pocket Room: Sanrio Characters | `pockrmsr` | Physical controls and accessory requirements; debug map only. |
-| Mocchifuwa Pet, set 2 | `segapet3a` | Compare with tested set 1 before sharing its profile; the ears and face of set 1 are verified. |
 | Sumikko Friend | `smkfrnd` | Check original instructions and all interactive accessories against firmware. The shared `segapet2` map does not verify the device's controls. |
 
 ## Known gaps in shipped profiles
