@@ -324,7 +324,7 @@ internal sealed class DeviceControls : Panel
         }
         if (controls.MotionContact is not null)
         {
-            buttons.Add(Action(KeyboardMap.MotionHold, "KeyR", "Hold to shake", Symbol("↔"), "Shake"));
+            buttons.Add(Action(KeyboardMap.MotionHold, "KeyR", "Hold to shake", Icon("IconShake", 18), "Shake"));
         }
         if (controls.Microphone is not null)
         {
@@ -338,7 +338,7 @@ internal sealed class DeviceControls : Panel
         }
         if (controls.Motion is not null)
         {
-            buttons.Add(Gesture(InputActions.MotionShake, "KeyB", Symbol("↔"), "Shake"));
+            buttons.Add(Gesture(InputActions.MotionShake, "KeyB", Icon("IconShake", 18), "Shake"));
         }
         if (controls.CanThrow)
         {

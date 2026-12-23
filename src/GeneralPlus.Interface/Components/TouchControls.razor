@@ -1,8 +1,8 @@
 @* SPDX-License-Identifier: GPL-2.0-or-later *@
 
-@* A board with a control beside its buttons (directions, an accessory slot or the movement
-   controls) lays it out on the left and the buttons as a grid on the right; only boards with
-   nothing but buttons centre them. *@
+@* A board with a control beside its buttons (directions or an accessory slot) lays it out
+   on the left and the buttons as a grid on the right; only boards with nothing but buttons
+   centre them. *@
 <section class="touch-controls @(Controls.Sword is not null ? "with-sword" : Controls.HasDirections || HasSideControl ? "" : "buttons-only")" aria-label="Game controls">
     @if (Controls.Selector is { Encoder: null } selector && selector.Choices.Length != 2)
     {
@@ -15,18 +15,6 @@
     @if (Controls.Sword is { } sword)
     {
         <SwordControl Sword="sword" Selected="SelectedSword" Select="SelectSword" Depth="SwordDepth" />
-    }
-    @if (Controls.MotionContact is not null)
-    {
-        <div class="movement-controls" role="group" aria-label="Device movement">
-            <button type="button" class="game-button movement-shake" data-input="@KeyboardMap.MotionHold"
-                    data-key="KeyR" aria-label="Hold to shake" title="Hold to shake (R key)">
-                <span aria-hidden="true">↔</span><span>Shake</span><kbd>R</kbd>
-            </button>
-            <button type="button" class="movement-sensor" aria-pressed="@(MotionStatus == DeviceMotionStatus.Enabled ? "true" : "false")"
-                    @onclick="ToggleDeviceMotion">@(MotionStatus == DeviceMotionStatus.Enabled ? "Device motion on" : "Use device motion")</button>
-            <span class="movement-help">@(MotionStatus == DeviceMotionStatus.Enabled ? "Move your device, or hold Shake." : "Hold Shake or R. Enable device motion to use sensors.")</span>
-        </div>
     }
     @if (Controls.Lever is { } lever)
     {
@@ -184,11 +172,22 @@
                 <kbd class="button-key">B</kbd>
             </button>
         }
+        @if (Controls.MotionContact is not null)
+        {
+            bool live = MotionStatus == DeviceMotionStatus.Enabled;
+            <button type="button" class="game-button action-button @(live ? "motion-live" : "")" data-input="@KeyboardMap.MotionHold"
+                    data-key="KeyR" aria-label="Hold to shake" title="@(live ? "Shake your phone, or hold (R)" : "Hold to shake (R)")"
+                    @onclick="AllowMotionAsync">
+                <span class="button-id button-icon"><AppIcon Name="shake" /></span>
+                <span class="button-caption">Shake</span>
+                <kbd class="button-key">R</kbd>
+            </button>
+        }
         @if (Controls.Motion is not null)
         {
             <button type="button" class="game-button action-button" data-key="KeyB" aria-label="Shake" title="Shake the device (B)"
                     @onclick="() => Send.InvokeAsync(new InputCommand(InputActions.MotionShake))">
-                <span class="button-id" aria-hidden="true">↔</span>
+                <span class="button-id button-icon"><AppIcon Name="shake" /></span>
                 <span class="button-caption">Shake</span>
                 <kbd class="button-key">B</kbd>
             </button>
@@ -263,13 +262,19 @@
     [Parameter]
     public EventCallback<InputCommand> Send { get; set; }
 
+    /// <summary>Whether moving the phone shakes the device, which the Shake button then shows.</summary>
     [Parameter]
     public DeviceMotionStatus MotionStatus { get; set; }
 
+    /// <summary>Asks for the motion sensor again; browsers only allow that from a tap.</summary>
     [Parameter]
-    public EventCallback ToggleDeviceMotion { get; set; }
+    public EventCallback AllowMotion { get; set; }
 
-    // An accessory other than a two-position switch, or the movement controls, sit beside the buttons.
-    private bool HasSideControl => Controls.Selector is { } selector && (selector.Encoder is not null || selector.Choices.Length != 2)
-                                   || Controls.MotionContact is not null;
+    private Task AllowMotionAsync()
+    {
+        return MotionStatus == DeviceMotionStatus.PermissionRequired ? AllowMotion.InvokeAsync() : Task.CompletedTask;
+    }
+
+    // An accessory other than a two-position switch sits beside the buttons.
+    private bool HasSideControl => Controls.Selector is { } selector && (selector.Encoder is not null || selector.Choices.Length != 2);
 }

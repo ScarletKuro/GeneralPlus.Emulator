@@ -61,6 +61,12 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     /// <summary>Whether physical movement readings are available and enabled.</summary>
     public DeviceMotionStatus DeviceMotion { get; private set; }
 
+    /// <summary>
+    /// Whether the player wants the host's sensors to move the device. Off until asked for:
+    /// carrying or holding a phone would otherwise count as movement, and sensors cost battery.
+    /// </summary>
+    public bool UseDeviceMotion { get; set; }
+
     /// <summary>Whether emulation is paused.</summary>
     public bool Paused { get; private set; }
 
@@ -160,14 +166,23 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         Changed?.Invoke();
     }
 
-    /// <summary>Switch between physical movement and the always available manual control.</summary>
-    public async Task ToggleDeviceMotionAsync()
+    /// <summary>
+    /// Turns physical movement on or off beside the always available manual control, asking for
+    /// access where needed. <see cref="UseDeviceMotion"/> stays off when no sensor answers.
+    /// </summary>
+    public async Task SetDeviceMotionAsync(bool enabled)
     {
         if (Controls?.MotionContact is not null)
         {
-            DeviceMotion = await _host.SetDeviceMotionEnabledAsync(DeviceMotion != DeviceMotionStatus.Enabled, true);
+            DeviceMotion = await _host.SetDeviceMotionEnabledAsync(enabled, true);
+            UseDeviceMotion = enabled && DeviceMotion == DeviceMotionStatus.Enabled;
             Changed?.Invoke();
         }
+    }
+
+    private async Task StartDeviceMotionAsync(HandheldControls controls)
+    {
+        DeviceMotion = await _host.SetDeviceMotionEnabledAsync(UseDeviceMotion && controls.MotionContact is not null);
     }
 
     /// <summary>
@@ -190,9 +205,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
             Changed?.Invoke();
             return false;
         }
-        // Sensors stay off until the player turns them on: carrying or holding the
-        // device would otherwise count as movement, and they cost battery.
-        DeviceMotion = await _host.SetDeviceMotionEnabledAsync(false);
+        await StartDeviceMotionAsync(controls);
         _catalog = catalog;
         ProfileSelection = profile.Equals("auto", StringComparison.OrdinalIgnoreCase) ? "auto" : controls.Id;
         AutomaticControls = automatic;
@@ -235,7 +248,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         string status = await _host.SelectProfileAsync(profile);
         if (restarted)
         {
-            DeviceMotion = await _host.SetDeviceMotionEnabledAsync(false);
+            await StartDeviceMotionAsync(controls);
         }
         Controls = controls;
         if (restarted)

@@ -19,6 +19,9 @@ internal sealed class NativeDeviceMotion(Action<int> send)
     private bool _accelerometer;
     private int _last = -1;
 
+    /// <summary>Whether the phone has a sensor that shows movement.</summary>
+    public static bool Supported => Gyroscope.Default.IsSupported || Accelerometer.Default.IsSupported;
+
     public bool Enable(bool enabled)
     {
         Stop();

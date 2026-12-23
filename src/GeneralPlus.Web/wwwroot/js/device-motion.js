@@ -10,6 +10,16 @@ function vector(value, names) {
     return names.map(name => Number.isFinite(value[name]) ? value[name] : 0);
 }
 
+async function alreadyGranted(env) {
+    try {
+        const sensors = ['accelerometer', 'gyroscope'];
+        const access = await Promise.all(sensors.map(name => env.navigator.permissions.query({ name })));
+        return access.every(status => status.state === 'granted');
+    } catch {
+        return false; // This browser does not tell.
+    }
+}
+
 export class DeviceMotionSource {
     #environment;
     #send;
@@ -32,7 +42,8 @@ export class DeviceMotionSource {
         const env = this.#environment;
         if (!env.isSecureContext || !env.DeviceMotionEvent) return 0;
         if (typeof env.DeviceMotionEvent.requestPermission === 'function') {
-            if (!requestPermission) return 1;
+            // Without a tap to answer, use access given before but never prompt for it.
+            if (!requestPermission && !await alreadyGranted(env)) return 1;
             try {
                 if (await env.DeviceMotionEvent.requestPermission() !== 'granted') return 0;
             } catch { return 0; }

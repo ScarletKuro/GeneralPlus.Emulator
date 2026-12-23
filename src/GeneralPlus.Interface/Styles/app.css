@@ -437,7 +437,6 @@
         @apply justify-center;
     }
 
-    .movement-controls { display:grid; gap:5px; width:160px; flex-shrink:0; text-align:center; }
     /* A rocker on one axis, such as an up/down pair between face buttons: two joined
        halves, each with its arrow and what it does. */
     .rocker { --rocker-round: calc(var(--action-key) / 2); display: flex; flex-shrink: 0; gap: 3px; }
@@ -517,11 +516,6 @@
         .barcode-options { grid-template-columns: repeat(6, minmax(0, 1fr)); }
         .barcode-option { min-height: 36px; }
     }
-    .movement-shake { display:flex; align-items:center; justify-content:center; gap:9px; min-height:54px; width:100%; border-radius:18px; }
-    .movement-shake > span:first-child { font-size:26px; }
-    .movement-sensor { border:1px solid var(--edge); border-radius:12px; padding:7px; min-height:44px; font-size:12px; }
-    .movement-sensor[aria-pressed=true] { color:#a1e2b9; border-color:#438369; }
-    .movement-help { font-size:11px; line-height:1.35; color:var(--muted); }
 
     .direction-pad {
         @apply grid shrink-0;
@@ -839,6 +833,9 @@
         width: 1.15rem;
         height: 1.15rem;
     }
+
+    /* Moving the phone shakes the device. */
+    .motion-live::after { content: ''; position: absolute; right: 14%; top: 14%; width: 7px; height: 7px; border-radius: 50%; background: #91d6b3; }
 
     .button-caption {
         @apply mt-1 max-w-full px-1 text-[0.6rem] leading-tight;

@@ -245,7 +245,7 @@ No official manual was found online.
 | X / Home button | Home / Back; hold to wake |
 | B key / Mic button | Hold to simulate your voice |
 | R / Shake button | Hold to move continuously; release to stop |
-| Device motion (browser/Android) | Uses gyroscope/accelerometer readings when available; browsers need HTTPS or localhost and may request permission |
+| Shaking the phone (browser/Android) | Turn on **Options → Shake with phone motion**; it is remembered, and a dot on the Shake button shows that it works. Browsers need HTTPS or localhost and may ask for permission |
 | Smartcard icon (top right) | Open card controls to insert, replace or select a saved `.bin`; download through Connect → TamaSma Card in the game |
 | Eject card | Remove the card; downloaded content stays installed |
 | Link icon (Android) | Host on one phone and Join on the other over Bluetooth, then start the game's link (Connect → Tamagotchi Smart) on both |

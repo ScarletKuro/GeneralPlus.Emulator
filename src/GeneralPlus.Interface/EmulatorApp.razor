@@ -100,6 +100,14 @@
                         <input type="checkbox" @bind="_repeatJoystick" @bind:after="SaveJoystickRepeat" />
                     </label>
                     <p class="setting-hint">Turn off for games that need a continuous hold to move.</p>
+                    @if (Client.Controls?.MotionContact is not null)
+                    {
+                        <label class="toggle-setting">
+                            <span>Shake with phone motion</span>
+                            <input type="checkbox" class="motion-setting" @bind:get="@(Client.DeviceMotion == DeviceMotionStatus.Enabled)" @bind:set="SetDeviceMotionAsync" />
+                        </label>
+                        <p class="setting-hint" role="status">@DeviceMotionHint</p>
+                    }
                     <label class="toggle-setting">
                         <span>Show performance</span>
                         <input type="checkbox" @bind="_showFps" @bind:after="SaveShowFps" />
@@ -185,7 +193,7 @@
         </div>
         @if (Client.Controls is { } controls)
         {
-            <TouchControls Controls="controls" MotionStatus="Client.DeviceMotion" ToggleDeviceMotion="Client.ToggleDeviceMotionAsync"
+            <TouchControls Controls="controls" MotionStatus="Client.DeviceMotion" AllowMotion="() => SetDeviceMotionAsync(true)"
                            SelectedAccessory="Client.SelectedAccessory" SelectAccessory="Client.SelectAccessory" AccessoryDepth="Client.AccessoryDepth"
                            SelectedSword="Client.Sword" SelectSword="Client.SelectSword" SwordDepth="Client.SwordDepth"
                            SwipeBarcode="Client.SwipeBarcode" Flipped="Client.Flipped" Send="Client.Send" />
@@ -233,6 +241,10 @@
                 @if (currentControls.Microphone is not null)
                 {
                     <span>·</span> <kbd>B</kbd><span>Microphone</span>
+                }
+                @if (currentControls.MotionContact is not null)
+                {
+                    <span>·</span> <kbd>R</kbd><span>Shake</span>
                 }
                 <span>·</span> <kbd>Space</kbd> Pause
             </p>
@@ -284,6 +296,7 @@
     private const string ControlOpacitySetting = "controlOpacity";
     private const string JoystickRepeatSetting = "joystickRepeat";
     private const string CompiledCodeSetting = "compiledCode";
+    private const string DeviceMotionSetting = "deviceMotion";
     private DeviceProfileCatalog? _catalog;
     private InterfaceScript? _interface;
     private DotNetObjectReference<InterfaceCallbacks>? _callbacks;
@@ -341,6 +354,7 @@
         _showFps = await LoadSettingAsync(ShowFpsSetting) == "true";
         _repeatJoystick = await LoadSettingAsync(JoystickRepeatSetting) != "false";
         _compiledCode = await LoadSettingAsync(CompiledCodeSetting) != "false";
+        Client.UseDeviceMotion = await LoadSettingAsync(DeviceMotionSetting) == "true";
         string? layout = await LoadSettingAsync(ControlLayoutSetting);
         _controlLayout = layout is "below" or "overlay" or "hidden" ? layout : "auto";
         if (int.TryParse(await LoadSettingAsync(ControlOpacitySetting), out int opacity))

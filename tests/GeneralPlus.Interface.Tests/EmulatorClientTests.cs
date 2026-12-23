@@ -391,6 +391,21 @@ public sealed class EmulatorClientTests
     }
 
     [Fact]
+    public async Task WantedMovementSensorsStartOnlyWithABoardThatCanBeShaken()
+    {
+        _host.DeviceMotionResult = DeviceMotionStatus.Enabled;
+        var client = new EmulatorClient(_host) { UseDeviceMotion = true };
+
+        await client.OpenAsync([1, 2, 3], Profiles.Catalog(), "tamagotchi-smart");
+        Assert.Equal((true, false), _host.DeviceMotionChanges[^1]);
+        Assert.Equal(DeviceMotionStatus.Enabled, client.DeviceMotion);
+
+        await client.OpenAsync([1, 2, 3], Profiles.Catalog(), "punirunes");
+        Assert.Equal((false, false), _host.DeviceMotionChanges[^1]);
+        Assert.True(client.UseDeviceMotion);
+    }
+
+    [Fact]
     public async Task MovementSensorsStartOnlyWhenTurnedOnAndManualHoldSurvivesSensorToggling()
     {
         var catalog = DeviceProfileCatalog.Load([("gpl951xx/movement.json", """
@@ -403,14 +418,14 @@ public sealed class EmulatorClientTests
         await client.OpenAsync([1, 2, 3], catalog);
         Assert.Equal(DeviceMotionStatus.Unavailable, client.DeviceMotion);
         Assert.Equal([(false, false)], _host.DeviceMotionChanges);
-        await client.ToggleDeviceMotionAsync();
+        await client.SetDeviceMotionAsync(true);
         Assert.Equal(DeviceMotionStatus.Enabled, client.DeviceMotion);
         Assert.Equal((true, true), _host.DeviceMotionChanges[^1]);
         client.OnKey("KeyR", true, false);
         client.SetInput(9, true);
         client.OnKey("KeyR", false, false);
         Assert.Equal([(9, true)], _host.Inputs);
-        await client.ToggleDeviceMotionAsync();
+        await client.SetDeviceMotionAsync(false);
         Assert.Equal(DeviceMotionStatus.Unavailable, client.DeviceMotion);
         Assert.Equal((false, true), _host.DeviceMotionChanges[^1]);
         client.SetInput(9, false);

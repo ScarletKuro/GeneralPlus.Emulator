@@ -54,6 +54,46 @@ public sealed class EmulatorAppTests : IDisposable
         Assert.Equal("tamagotchi-smart", _host.OpenedProfile);
     }
 
+    [Theory]
+    [InlineData(DeviceMotionStatus.Enabled, "true")]
+    [InlineData(DeviceMotionStatus.Unavailable, "false")]
+    public void PhoneMotionIsAnOptionOfBoardsThatCanBeShakenAndRemembered(DeviceMotionStatus answer, string stored)
+    {
+        _script.Setup<string?>("loadSetting", _ => true).SetResult(null);
+        _host.DeviceMotionResult = answer;
+        IRenderedComponent<EmulatorApp> app = Started();
+        Assert.Empty(app.FindAll(".motion-setting"));
+
+        app.InvokeAsync(() => _context.Services.GetRequiredService<EmulatorClient>()
+            .OpenAsync([1, 2, 3], Profiles.Catalog(), "tamagotchi-smart"));
+        app.WaitForElement(".motion-setting").Change(true);
+
+        bool enabled = answer == DeviceMotionStatus.Enabled;
+        app.WaitForAssertion(() => Assert.Equal(["deviceMotion", stored],
+            _script.Invocations["storeSetting"][^1].Arguments.Take(2)));
+        Assert.Equal(enabled, app.Find(".motion-setting").HasAttribute("checked"));
+        Assert.Equal(enabled ? 1 : 0, app.FindAll(".motion-live").Count);
+        Assert.Equal(!enabled, app.Markup.Contains("No motion sensor answered"));
+    }
+
+    [Fact]
+    public void ATapOnShakeAsksForRememberedPhoneMotionAgain()
+    {
+        _script.Setup<string?>("loadSetting", "deviceMotion").SetResult("true");
+        _host.DeviceMotionResult = DeviceMotionStatus.PermissionRequired;
+        IRenderedComponent<EmulatorApp> app = Started();
+        app.InvokeAsync(() => _context.Services.GetRequiredService<EmulatorClient>()
+            .OpenAsync([1, 2, 3], Profiles.Catalog(), "tamagotchi-smart"));
+        IElement shake = app.WaitForElement("[aria-label='Hold to shake']");
+        Assert.Equal((true, false), _host.DeviceMotionChanges[^1]);
+
+        _host.DeviceMotionResult = DeviceMotionStatus.Enabled;
+        shake.Click();
+        Assert.Equal((true, true), _host.DeviceMotionChanges[^1]);
+        app.WaitForElement(".motion-live").Click();
+        Assert.Equal(2, _host.DeviceMotionChanges.Count);
+    }
+
     [Fact]
     public void CompiledCodeTurnedOffBeforeStartsTheHostWithout()
     {

@@ -15,7 +15,12 @@ internal sealed partial class AndroidEmulatorHost
         return MainThread.InvokeOnMainThreadAsync(() =>
         {
             _motionEnabled = enabled;
-            return RefreshMotionSensors() ? DeviceMotionStatus.Enabled : DeviceMotionStatus.Unavailable;
+            // While paused or behind another window, such as the file picker, the sensors rest
+            // and start again later: that is still on.
+            bool running = RefreshMotionSensors();
+            bool resting = _motionPaused || !_motionForeground;
+            return enabled && (running || resting && NativeDeviceMotion.Supported)
+                ? DeviceMotionStatus.Enabled : DeviceMotionStatus.Unavailable;
         });
     }
 

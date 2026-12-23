@@ -44,10 +44,22 @@ test('permission requires an explicit user gesture and denial leaves manual cont
     let requests = 0;
     const f = fixture(async () => { requests++; return 'denied'; });
     assert.equal(await f.source.enable(false), 1);
+    f.env.navigator = { permissions: { query: async () => ({ state: 'prompt' }) } };
+    assert.equal(await f.source.enable(false), 1);
     assert.equal(requests, 0);
     assert.equal(await f.source.enable(true), 0);
     assert.equal(requests, 1);
     assert.equal(f.sent.at(-1), 0);
+});
+
+test('permission given before starts readings without a gesture', async () => {
+    const f = fixture(async () => 'granted');
+    f.env.navigator = { permissions: { query: async () => ({ state: 'granted' }) } };
+    const ready = f.source.enable(false);
+    await new Promise(resolve => setImmediate(resolve));
+    f.emit({ rotationRate: { beta: 220 } });
+    assert.equal(await ready, 2);
+    f.source.stop();
 });
 
 test('null sensor events do not claim availability; no readings time out', async () => {
