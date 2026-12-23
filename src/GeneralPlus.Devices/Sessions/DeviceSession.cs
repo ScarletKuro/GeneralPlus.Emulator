@@ -132,7 +132,7 @@ public sealed class DeviceSession
     /// </summary>
     private static SpiSession WithoutDumpedSave(SpiSession session, ReadOnlySpan<byte> game, HandheldControls controls)
     {
-        if (controls.Definition.DumpedSave is { } dumped && !session.HasSave && controls.Definition.Identifies(game))
+        if (controls.Definition.DumpedSave is { } dumped && !session.HasSave && controls.Definition.HoldsDumpedSave(game))
         {
             session.EraseFlash(dumped.Offset, dumped.Length);
         }

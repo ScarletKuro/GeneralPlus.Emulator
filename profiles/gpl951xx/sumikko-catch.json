@@ -2,6 +2,7 @@
   "id": "sumikko-catch",
   "name": "Sumikko Catch",
   "romSha1": ["F79862D27152CFF8F96151C672D9762A3897A593"],
+  "dumpedSave": { "offset": 8376320, "length": 12288 },
   "portDefaults": { "A": 24, "E": 65471 },
   "buttons": {
     "A": [{ "port": "A", "bit": 1, "activeLow": false }],

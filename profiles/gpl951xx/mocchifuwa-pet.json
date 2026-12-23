@@ -5,6 +5,7 @@
     "3487C7B42E1B818AC1FE3A9429320519574CA4AC",
     "54D8C1C52A30D7B2A21F69439D9FF2EF7B2A606B"
   ],
+  "dumpedSave": { "offset": 8376320, "length": 8192 },
   "buttons": {
     "A": [{ "port": "B", "bit": 1, "activeLow": true }],
     "B": [{ "port": "B", "bit": 3, "activeLow": true }],
@@ -20,8 +21,7 @@
       "D": "Fold the ears down, which makes a soft pet hard"
     },
     "tips": [
-      "Squeeze both cheeks together, again and again, to make a hard pet soft.",
-      "If somebody else's pet is already there, start over with the eraser in the gear menu: choose YES both times to erase everything."
+      "Squeeze both cheeks together, again and again, to make a hard pet soft."
     ]
   }
 }

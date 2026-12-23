@@ -2,6 +2,7 @@
   "id": "punirunes-punistarz",
   "name": "Punirunes Punistarz",
   "romSha1": ["902955764D0B61DECC057EB3AFAF2960CF2134C6"],
+  "dumpedSave": { "offset": 1105920, "length": 8192 },
   "buttons": {
     "A": [{ "type": "gpio", "port": "A", "bit": 1, "activeLow": false }],
     "B": [{ "type": "powerKey" }, { "type": "gpio", "port": "B", "bit": 3, "activeLow": false }],

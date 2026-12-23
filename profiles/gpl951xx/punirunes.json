@@ -8,6 +8,7 @@
     "109B6FA29693E7622C528D95D2A995D37A1CD8CA",
     "D762634A0442FF231837F9481A1203933C070DF0"
   ],
+  "dumpedSave": { "romSha1": ["BE04D60C88DF52951DD51EAB2F5BF5F1DC2405E8", "10BACFA48B3D02956D804396B652829FF868D947", "109B6FA29693E7622C528D95D2A995D37A1CD8CA"], "offset": 450560, "length": 8192 },
   "buttons": {
     "A": [{ "type": "gpio", "port": "F", "bit": 14, "activeLow": true }],
     "B": [{ "type": "gpio", "port": "F", "bit": 15, "activeLow": true }],

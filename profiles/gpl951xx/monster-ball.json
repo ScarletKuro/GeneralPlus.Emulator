@@ -2,6 +2,7 @@
   "id": "monster-ball",
   "name": "Monster Ball",
   "romSha1": ["A7F16AD7ABFC13C67D8E50F462882A771B6777AB"],
+  "dumpedSave": { "offset": 33472512, "length": 8192 },
   "buttons": {
     "A": [{ "type": "gpio", "port": "A", "bit": 0, "activeLow": false }],
     "B": [{ "type": "gpio", "port": "A", "bit": 1, "activeLow": false }],
@@ -18,6 +19,7 @@
       "microphone": "Tap it where the game asks to tap the ball; hold it to blow or call."
     },
     "tips": [
+      "A new game first says that its data is broken and will be erased. Nothing is lost: press OK to go on.",
       "Closed for a while, the ball goes to sleep; hold OK to open and wake it."
     ]
   },

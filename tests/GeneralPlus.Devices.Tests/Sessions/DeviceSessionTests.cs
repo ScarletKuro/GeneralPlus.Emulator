@@ -139,6 +139,30 @@ public sealed class DeviceSessionTests
         Assert.Equal(other, session.SpiSession.Machine.Bus.Flash.Data.ToArray());
     }
 
+    // Versions of one game share a profile but not necessarily the place of their save.
+    [Fact]
+    public void ADumpedSaveCanBelongToSomeOfTheProfilesImages()
+    {
+        const int offset = 0x6000;
+        byte[] used = Cartridge();
+        used.AsSpan(offset, 0x2000).Fill(0x5a);
+        byte[] other = Cartridge();
+        other.AsSpan(offset, 0x2000).Fill(0xa5);
+        DeviceProfileCatalog catalog = DumpedSaveProfiles([used, other], [used], offset);
+        ReadOnlySpan<byte> erased = DeviceSession.Open(used, catalog.Resolve(used, "auto"), null).SpiSession.Machine.Bus.Flash.Data.Span;
+        Assert.True(erased.Slice(offset, 0x2000).IndexOfAnyExcept(byte.MaxValue) < 0, "The dumped save is gone.");
+        DeviceSession kept = DeviceSession.Open(other, catalog.Resolve(other, "auto"), null);
+        Assert.Equal(other, kept.SpiSession.Machine.Bus.Flash.Data.ToArray());
+    }
+
+    [Fact]
+    public void ADumpedSaveOnlyNamesImagesOfItsProfile()
+    {
+        byte[] stranger = Cartridge();
+        stranger[0x6000] ^= 1;
+        Assert.Throws<InvalidDataException>(() => DumpedSaveProfiles([Cartridge()], [stranger], 0x6000));
+    }
+
     [Theory]
     [InlineData(0x6001, 0x1000)]
     [InlineData(-0x1000, 0x1000)]
@@ -151,12 +175,21 @@ public sealed class DeviceSessionTests
 
     private static DeviceProfileCatalog DumpedSaveProfiles(byte[] image, int offset, int length = 0x2000)
     {
-        string fingerprint = Convert.ToHexString(SHA1.HashData(image));
+        return DumpedSaveProfiles([image], [], offset, length);
+    }
+
+    private static DeviceProfileCatalog DumpedSaveProfiles(byte[][] images, byte[][] used, int offset, int length = 0x2000)
+    {
         return DeviceProfileCatalog.Load([("gpl951xx/dumped.json", $$$"""
-            {"id":"dumped","name":"Dumped","isDefault":true,"romSha1":["{{{fingerprint}}}"],
-             "dumpedSave":{"offset":{{{offset}}},"length":{{{length}}}},
+            {"id":"dumped","name":"Dumped","isDefault":true,"romSha1":[{{{Fingerprints(images)}}}],
+             "dumpedSave":{"romSha1":[{{{Fingerprints(used)}}}],"offset":{{{offset}}},"length":{{{length}}}},
              "buttons":{"A":[{"port":"A","bit":0,"activeLow":true}]}}
             """)]);
+    }
+
+    private static string Fingerprints(byte[][] images)
+    {
+        return string.Join(',', images.Select(image => $"\"{Convert.ToHexString(SHA1.HashData(image))}\""));
     }
 
     [Fact]

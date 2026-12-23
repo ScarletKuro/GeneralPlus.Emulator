@@ -2,6 +2,7 @@
   "id": "punirunes-punitomo",
   "name": "Punirunes Punitomo Tsuushin",
   "romSha1": ["4206393A4458FFCDB63352E743481865532FE8B5"],
+  "dumpedSave": { "offset": 974848, "length": 8192 },
   "buttons": {
     "A": [{ "type": "gpio", "port": "F", "bit": 14, "activeLow": true }],
     "B": [{ "type": "gpio", "port": "F", "bit": 15, "activeLow": true }],

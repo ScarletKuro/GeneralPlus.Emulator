@@ -43,6 +43,10 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and known g
 | Tamagotchi Smart (two Japanese dumps; English translation 1.4) | `tamagotchi-smart` | ✅ | ⚠️ linking missing | ✅ |
 | SCSA D-Ark | `scsa-d-ark` | ⚠️ card slash missing | ⚠️ card slash missing | ⚠️ card slash missing |
 
+## New games
+
+Many dumps were read from used toys and still hold the previous owner's save. For the dumps known to, the emulator leaves that save out of a new game, so the toy starts with its first setup as if new. The ROM file is not changed, and your own save is always used once there is one. To start over later, cold boot is not enough, because it keeps the toy's own save; use the game's reset option.
+
 ## Common controls
 
 All keys below are the defaults; the desktop app can use others (**Options → Keyboard…**). You can also click the on-screen buttons.
@@ -135,6 +139,7 @@ The controls are those of Punirunes. Hold **X** or the middle of the touchpad fo
 - Tap the **B key** or the on-screen **Mic** button where the game asks to tap the ball. Hold it to blow or call.
 - Outside the home screen, holding **OK (X)** goes back.
 - For **Pokémon to Issho!**, hold **OK (X) for about six seconds** on a cold start. Keep holding through initialization.
+- A new game of **Pokémon to Issho!** first says that its data is broken and will be erased (データがこわれているのでしょうきょします), because it starts without the dump's old save. Press **OK (X)** to go on.
 - For **Gachitto / Monster Ball Go!**, hold **OK (X)** to wake it.
 - **Monster Ball Go!**'s linked mode is missing: it unlocks courses from the sound of a video, and the emulator does not use the real microphone.
 - Checked by replay: setup and the first catch on both Gachitto games; on Pokémon to Issho!, a battle and the bath game won with taps, and sleeping and waking with the lid.
@@ -199,7 +204,6 @@ No official manual was found online; see the [official product page (Japanese)](
 - At the end of the setup, choose **Yes** before confirming. **No** returns to editing.
 - Left and Right stay on the side you see them while the device is upside down.
 - Without a button press the device switches itself off after about a minute.
-- The dumps hold a previous owner's neglected game, so a new game starts without it.
 
 [Official manual (PDF, Japanese)](https://www.takaratomy.co.jp/products/sumikko/goods/pdf/sumikkowaterdx_manual.pdf).
 
@@ -266,7 +270,7 @@ The buttons are the parts of the toy's face you squeeze.
 | **V** | – | Paws: go back | Ears: fold them down |
 
 - **Hard and soft:** squeeze both cheeks together, again and again, to make a hard pet soft. On the Mocchifuwa Pet, folding the ears down makes it hard.
-- **Somebody else's pet:** the available dumps already contain one. To start over, use the eraser in the gear menu and choose YES both times.
+- **Starting over:** use the eraser in the gear menu and choose YES both times.
 
 No official manual was found online; see the press releases (Japanese): [Mocchiri Pet](https://resemom.jp/release/prtimes/20180522/43360.html), [Punitto Nyanko (PDF)](https://www.segatoys.co.jp/company/press_release/pdf/201905281.pdf), [Peach DX (PDF)](https://www.segatoys.co.jp/company/press_release/pdf/20200331.pdf), [Mocchifuwa Pet (PDF)](https://www.segatoys.co.jp/company/press_release/pdf/20200825.pdf).
 

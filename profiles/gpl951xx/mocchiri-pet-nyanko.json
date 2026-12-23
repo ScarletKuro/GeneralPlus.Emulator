@@ -2,6 +2,7 @@
   "id": "mocchiri-pet-nyanko",
   "name": "Mocchiri Pet Mocchimaruzu Punitto Nyanko",
   "romSha1": ["BA510B2AFCE3826F5153F6A606BF9D2D3B1C4399", "6BA67098A38E4EFE7BAB63FF052C98A00E1CDABD", "FA88173361AF7F8CB7651BD7CCB73D7137EB6CF9", "2733F30037551B2E5895EFBB19ED953E81405141"],
+  "dumpedSave": { "romSha1": ["FA88173361AF7F8CB7651BD7CCB73D7137EB6CF9"], "offset": 1236992, "length": 4096 },
   "buttons": {
     "A": [{ "port": "B", "bit": 2, "activeLow": true }],
     "B": [{ "port": "B", "bit": 3, "activeLow": true }],
