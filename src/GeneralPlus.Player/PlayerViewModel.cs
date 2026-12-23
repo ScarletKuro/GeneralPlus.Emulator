@@ -350,12 +350,13 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
                 ControlKind.Lever => $"{keys} Lever",
                 ControlKind.Rotary => $"{keys} Turn",
                 ControlKind.Motion => $"{keys} Tilt",
+                ControlKind.Finger => $"{Keys.NameFor("KeyV")} + {keys} Rub",
                 _ => $"{keys} Move"
             });
         }
         IEnumerable<string> buttons = Enumerable.Range(0, controls.ButtonCount)
             .Select(input => KeyboardMap.CodeFor(controls.ButtonId(input))).OfType<string>();
-        hints.Add(string.Join(" ", (controls.Finger is null ? buttons : buttons.Append("KeyV")).Select(Keys.NameFor)) + " Buttons");
+        hints.Add(string.Join(" ", buttons.Select(Keys.NameFor)) + " Buttons");
         if (controls.Microphone is not null)
         {
             hints.Add($"{Keys.NameFor("KeyB")} Microphone");

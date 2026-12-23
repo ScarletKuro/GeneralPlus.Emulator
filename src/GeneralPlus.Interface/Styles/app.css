@@ -650,6 +650,43 @@
     .sword-wrap { fill: var(--wrap); }
     .sword-slits { fill: none; stroke: #0b111b; stroke-width: 3; }
 
+    /* A small touchpad with a soft bump, which leans under the finger. */
+    .finger-pad {
+        @apply relative shrink-0;
+        --finger-x: 0; --finger-y: 0; --lean-x: 0; --lean-y: 0;
+        width: calc(3 * var(--pad-key));
+        height: calc(3 * var(--pad-key));
+        cursor: pointer;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
+    .finger-pad svg { @apply pointer-events-none block h-full w-full; }
+    .finger-pad .button-key { position: absolute; right: 9px; bottom: 7px; pointer-events: none; }
+    .finger-surface { fill: #1b2535; stroke: #4b607e; stroke-width: 1.5; transition: stroke 120ms; }
+    .finger-pad[data-active] .finger-surface { stroke: var(--accent); }
+    .finger-bump { fill: #3a4b68; transform: translate(calc(var(--lean-x) * 5px), calc(var(--lean-y) * 5px)); transition: transform 90ms ease-out; }
+    .finger-bump circle:first-child { stroke: #5c7093; stroke-width: 1.5; transition: r 90ms; }
+    .finger-pad:not([data-sides=""])[data-sides] .finger-bump circle:first-child { r: 40px; }
+    .finger-dot { fill: #61728a; }
+    .finger-side { fill: none; stroke: #61728a; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .finger-pad[data-sides~=left] .finger-side.left,
+    .finger-pad[data-sides~=right] .finger-side.right,
+    .finger-pad[data-sides~=up] .finger-side.up,
+    .finger-pad[data-sides~=down] .finger-side.down { stroke: var(--accent); }
+
+    .finger-tip {
+        fill: rgb(167 195 255 / 40%);
+        stroke: var(--accent);
+        stroke-width: 1.5;
+        opacity: 0;
+        transform: translate(calc(var(--finger-x) * 66px), calc(var(--finger-y) * 66px));
+        transition: opacity 120ms;
+    }
+
+    .finger-pad[data-active] .finger-tip { opacity: 1; }
+
     .joystick {
         @apply relative hidden shrink-0 rounded-full border;
         width: calc(3 * var(--pad-key));
@@ -860,8 +897,8 @@
     }
 
     :is(.controls-overlay, .controls-auto.fullscreen-layout) .joystick[data-active] { opacity: 1; }
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) :is(.stick-slider, .stick-choice, .sword-slider) { opacity: var(--touch-opacity); }
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) :is(.stick-slider, .sword-slider)[data-active] { opacity: 1; }
+    :is(.controls-overlay, .controls-auto.fullscreen-layout) :is(.stick-slider, .stick-choice, .sword-slider, .finger-pad) { opacity: var(--touch-opacity); }
+    :is(.controls-overlay, .controls-auto.fullscreen-layout) :is(.stick-slider, .sword-slider, .finger-pad)[data-active] { opacity: 1; }
 
     .boot-screen {
         @apply flex min-h-dvh flex-col items-center justify-center gap-5 text-sm;
@@ -967,8 +1004,8 @@
 
     .controls-auto .joystick { opacity: var(--touch-opacity); background: rgb(28 37 53 / 65%); box-shadow: none; }
     .controls-auto .joystick[data-active] { opacity: 1; }
-    .controls-auto :is(.stick-slider, .stick-choice, .sword-slider) { opacity: var(--touch-opacity); }
-    .controls-auto :is(.stick-slider, .sword-slider)[data-active] { opacity: 1; }
+    .controls-auto :is(.stick-slider, .stick-choice, .sword-slider, .finger-pad) { opacity: var(--touch-opacity); }
+    .controls-auto :is(.stick-slider, .sword-slider, .finger-pad)[data-active] { opacity: 1; }
     .controls-auto .spring-lever { opacity: var(--touch-opacity); }
     .controls-auto .spring-lever:is([data-active], [data-side]) { opacity: 1; }
 

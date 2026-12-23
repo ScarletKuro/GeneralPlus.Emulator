@@ -239,6 +239,46 @@ public sealed class AccessoryTests : WindowTest
     }
 
     [Fact]
+    public Task TheTouchpadPressesAndLeansTheWayItIsRubbed()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            MainWindow window = await OpenWindowAsync();
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            await window.Player.Client.SelectProfileAsync("punirunes");
+            await Until(() => window.Buttons.GetVisualDescendants().OfType<FingerPad>().Any());
+            await Task.Delay(100);
+            FingerPad shown = window.Buttons.GetVisualDescendants().OfType<FingerPad>().Single();
+            Point middle = Center(shown, window);
+            window.MouseDown(middle + new Point(0, 30), MouseButton.Left);
+            window.MouseMove(middle + new Point(12, 10));
+            await CaptureAsync(window, "touchpad");
+            window.MouseUp(middle, MouseButton.Left);
+            window.Close();
+
+            var inputs = new List<int>();
+            var pad = new FingerPad((input, down) => inputs.Add(down ? input : -input));
+            var plain = new Window { Width = 300, Height = 300, Content = pad };
+            plain.Show();
+            middle = Center(pad, plain);
+            plain.MouseDown(middle, MouseButton.Left);
+            Assert.Equal([3, 4, 5, 6, 7], inputs);
+            inputs.Clear();
+            plain.MouseMove(middle + new Point(0, -14));
+            Assert.Equal([-4, -5, -7], inputs);
+            inputs.Clear();
+            plain.MouseMove(middle);
+            Assert.Equal([-6, 7], inputs);
+            inputs.Clear();
+            plain.MouseUp(middle, MouseButton.Left);
+            Assert.Equal([-7], inputs);
+            await Until(() => inputs.Count == 2);
+            Assert.Equal([-7, -3], inputs);
+            plain.Close();
+        });
+    }
+
+    [Fact]
     public Task TheWheelMovesTheGameOnlyByWholeClicks()
     {
         return OnInterfaceThread(() =>

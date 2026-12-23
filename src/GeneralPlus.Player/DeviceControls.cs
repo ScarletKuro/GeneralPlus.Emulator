@@ -110,7 +110,23 @@ internal sealed class DeviceControls : Panel
         {
             return Wheel(controls, rotary);
         }
+        if (controls.Finger is not null)
+        {
+            return Touchpad();
+        }
         return controls.VerticalOnly || controls.HorizontalOnly ? Rocker(controls) : DirectionPad(controls);
+    }
+
+    private StackPanel Touchpad()
+    {
+        var pad = new FingerPad((input, down) => _client?.SetInput(input, down));
+        AutomationProperties.SetName(pad, "Touchpad");
+        ToolTip.SetTip(pad, $"Tap to press, drag to rub ({_layout.NameFor("KeyV")} with {_layout.NamesFor("ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight")})");
+        foreach (string code in (string[])["KeyV", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"])
+        {
+            _keys[code] = down => pad.ShowKey(code, down);
+        }
+        return new StackPanel { Spacing = 4, Children = { pad, new TextBlock { Classes = { "key" }, Text = _layout.NameFor("KeyV") } } };
     }
 
     private StackPanel Lever(LeverProfile profile)
@@ -242,10 +258,6 @@ internal sealed class DeviceControls : Panel
             // An icon, not a letter: the device's own buttons already use letters such as B.
             buttons.Add(Action(KeyboardMap.Microphone, "KeyB", "Microphone: hold to make a sound",
                 Icon("IconMicrophone", 18), "Mic"));
-        }
-        if (controls.Finger is not null)
-        {
-            buttons.Add(Action(KeyboardMap.FingerContact, "KeyV", "Touch sensor", Symbol(_layout.NameFor("KeyV")), "Touch"));
         }
         if (controls.Sword is not null)
         {

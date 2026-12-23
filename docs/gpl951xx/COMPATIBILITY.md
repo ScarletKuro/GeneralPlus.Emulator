@@ -87,8 +87,8 @@ The firmware sampler at `0x02ec4e` reads C4–C8 into bits 0–4 of RAM `0x147b`
 ## Punirunes
 
 - **Z:** Next. **X:** OK. **C:** Back. Hold **X** to wake it.
-- Hold the **Touch** button or **V** for finger contact and use the **arrow keys** to move it.
-- In the **browser or Android app**, hold **Touch** and use the on-screen directions. A phone can hold Touch with one finger while moving the joystick with another.
+- The **touchpad** is the soft button inside the finger hole. Tap it to press, or drag on it to rub. Pets like rubbing up and down or in circles; sideways only squeezes them.
+- On a keyboard, hold **V** to rest a finger inside and use the **arrow keys** to rub.
 
 ## Pokémon Monster Ball / Gachitto Get Monster Ball
 

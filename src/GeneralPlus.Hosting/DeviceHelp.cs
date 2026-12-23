@@ -71,7 +71,7 @@ public sealed class DeviceHelp
             ControlKind.Lever => ("Lever", "Drag it and hold; it springs back when released."),
             ControlKind.Rotary => ("Handle", "Drag around it to turn."),
             ControlKind.Motion => ("Tilt", "Tilts the device."),
-            ControlKind.Finger => ("Directions", "Move the finger while touching."),
+            ControlKind.Finger => ("Rub", "Rubs with the finger that is on the touchpad."),
             _ when _device.VerticalOnly || _device.HorizontalOnly => ("Rocker", ""),
             _ => ("Direction pad", "Move and choose."),
         };
@@ -86,7 +86,7 @@ public sealed class DeviceHelp
         }
         if (_device.Finger is not null)
         {
-            Add("touch", "Touch", "Hold to touch the sensor.", "KeyV");
+            Add("touch", "Touchpad", "Tap to press, drag to rub. The key only rests a finger on it.", "KeyV");
         }
         if (_device.Sword is { } sword)
         {

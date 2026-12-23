@@ -216,6 +216,7 @@
                     {
                         ControlKind.Lever => "Lever",
                         ControlKind.Rotary => "Turn",
+                        ControlKind.Finger => "Rub with V",
                         _ => "Move"
                     };
                     <kbd>@directionKeys</kbd><span>@directionLabel ·</span>
@@ -228,7 +229,7 @@
                 {
                     <kbd>↓↑</kbd><span>Move ·</span> <kbd>0–@(sticks.Choices.Length - 1)</kbd><span>@sticks.Name ·</span>
                 }
-                <kbd>@keys@(currentControls.Finger is not null ? " V" : string.Empty)</kbd> Buttons
+                <kbd>@keys</kbd> Buttons
                 @if (currentControls.Microphone is not null)
                 {
                     <span>·</span> <kbd>B</kbd><span>Microphone</span>

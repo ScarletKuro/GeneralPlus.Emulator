@@ -14,9 +14,13 @@
       "A": "Move to the next choice",
       "B": "Confirm; hold to wake",
       "C": "Go back",
-      "touch": "Hold to put a finger on the device.",
-      "directions": "Move the finger while Touch is held."
-    }
+      "touch": "Your finger inside the device: tap to press, drag to rub. The key only rests it there.",
+      "directions": "On a keyboard, hold the touchpad key and rub with these"
+    },
+    "tips": [
+      "To pet, rub up and down or in circles until hearts appear. Rubbing only sideways just squeezes.",
+      "Touch the pad once to bring the finger in, then tap or rub."
+    ]
   },
   "finger": {
     "contact": [{ "type": "gpio", "port": "B", "bit": 5, "activeLow": false }],

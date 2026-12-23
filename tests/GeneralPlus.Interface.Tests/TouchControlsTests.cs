@@ -108,6 +108,19 @@ public sealed class TouchControlsTests
         Assert.Empty(view.FindAll("[data-joystick]"));
     }
 
+    // The finger a device senses has one touchpad, in place of directions and a contact button.
+    [Fact]
+    public void AFingerDeviceHasATouchpad()
+    {
+        using var context = new BunitContext();
+        HandheldControls controls = Profiles.Catalog().Resolve([], "punirunes");
+        var view = context.Render<TouchControls>(parameters => parameters.Add(component => component.Controls, controls));
+
+        Assert.Single(view.FindAll("[data-finger-pad]"));
+        Assert.Empty(view.FindAll("[data-joystick], .direction-pad"));
+        Assert.Equal(["0", "1", "2"], view.FindAll("[data-input]").Select(button => button.GetAttribute("data-input")));
+    }
+
     // A barcode reader adds one button beside the four of the board; its panel names a
     // card by its properties and keeps the choice after a swipe.
     [Fact]
