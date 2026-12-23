@@ -1,0 +1,43 @@
+{
+  "id": "sumikko-friend",
+  "name": "Sumikko Gurashi: Sumikko Friend",
+  "romSha1": ["C7ABEE0B625C713F22C0FFBC923E0938E503CE55"],
+  "buttons": {
+    "A": [{ "type": "gpio", "port": "B", "bit": 1, "activeLow": true }],
+    "B": [{ "type": "gpio", "port": "B", "bit": 2, "activeLow": true }],
+    "C": [{ "type": "touch", "bit": 10 }]
+  },
+  "labels": { "A": "Left", "B": "Right", "C": "Head" },
+  "help": {
+    "start": "Set the date, the time and your birthday first, with no cover on.",
+    "controls": {
+      "A": "Go to the next choice; with a cover on, the left hand",
+      "B": "Confirm; hold for three seconds to switch off or on. With a cover on, the right hand",
+      "C": "Go back. With a cover on, tap it again and again to stroke the head",
+      "directions": "Tilts the device while held, for the games. With a cover on, hold up to lay it on its back and let it sleep",
+      "shake": "Shakes it up and down: to dust, to wash in the bath, and to walk when exploring",
+      "flip": "Turns the device upside down and back, which frightens a character with its cover on",
+      "accessory": "Put on a character's cover to see its face and play with it; take it off for the room, town and minigames"
+    },
+    "tips": [
+      "The five games in the room menu and exploring ask for a cover once they start; take it off to finish.",
+      "Without a button press the device switches itself off after about a minute."
+    ]
+  },
+  "motion": { "sensor": "lis3dh", "address": 25 },
+  "lean": { "right": "x", "top": "-y", "front": "-z", "restDegrees": 30 },
+  "selector": {
+    "name": "Cover",
+    "shape": "cover",
+    "pins": [
+      { "type": "gpio", "port": "F", "bit": 8, "activeLow": true },
+      { "type": "gpio", "port": "B", "bit": 3, "activeLow": true },
+      { "type": "gpio", "port": "B", "bit": 4, "activeLow": true }
+    ],
+    "choices": [
+      { "name": "No cover", "value": 0 },
+      { "name": "Polar bear", "detail": "Shirokuma", "value": 5, "color": "#F4F1EA" },
+      { "name": "Lizard", "detail": "Tokage", "value": 3, "color": "#8FD3E8" }
+    ]
+  }
+}

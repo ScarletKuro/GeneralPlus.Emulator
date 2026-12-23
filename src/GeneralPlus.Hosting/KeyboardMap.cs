@@ -133,7 +133,7 @@ public static class KeyboardMap
     /// <summary>Whether a key turns the device over.</summary>
     public static bool IsFlip(string code, HandheldControls controls)
     {
-        return code == "KeyF" && controls.Flip is not null;
+        return code == "KeyF" && controls.TurnsOver;
     }
 
     /// <summary>Whether a key moves the switch with two positions, such as a lid.</summary>

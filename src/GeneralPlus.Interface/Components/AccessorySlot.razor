@@ -6,7 +6,7 @@
     <summary class="accessory-slot @(Selected == 0 ? "is-empty" : "")"
              aria-label="@($"{Selector.Name}: {Describe(Current)}. Change")"
              title="@($"Change {Selector.Name}")">
-        <span class="accessory-gem" style="@GemStyle(Current)" aria-hidden="true"><GemShape /></span>
+        <span class="accessory-gem" style="@GemStyle(Current)" aria-hidden="true"><AccessoryShape Shape="@Selector.Shape" /></span>
         <span class="accessory-text">
             <span class="accessory-slot-name">@Selector.Name</span>
             <strong>@(Selected == 0 ? "None set" : Current.Name)</strong>
@@ -30,7 +30,7 @@
                 SelectorChoice item = Selector.Choices[choice];
                 <button type="button" role="radio" class="accessory-tile" aria-checked="@(Selected == choice ? "true" : "false")"
                         aria-label="@Describe(item)" @onclick="() => Choose(choice)">
-                    <span class="accessory-gem" style="@GemStyle(item)" aria-hidden="true"><GemShape /></span>
+                    <span class="accessory-gem" style="@GemStyle(item)" aria-hidden="true"><AccessoryShape Shape="@Selector.Shape" /></span>
                     <span class="accessory-tile-name">@item.Name</span>
                     @if (item.Detail is { } itemDetail)
                     {

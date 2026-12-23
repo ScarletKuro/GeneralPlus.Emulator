@@ -7,7 +7,7 @@ namespace GeneralPlus.Devices.Profiles;
 /// <remarks>The hardware identity in released saves holds this record's text, so new properties must not join it.</remarks>
 public sealed record MotionProfile
 {
-    /// <summary>Sensor model: <c>sh3001</c> or <c>da217</c>.</summary>
+    /// <summary>Sensor model: <c>sh3001</c>, <c>da217</c> or <c>lis3dh</c>.</summary>
     public string Sensor { get; init; } = "sh3001";
     /// <summary>The raw GPIO pin carrying the I²C clock, with <c>activeLow: false</c>; omitted together with <see cref="Data"/> for the chip's I²C controller.</summary>
     public InputSignal? Clock { get; init; }
@@ -24,6 +24,7 @@ public sealed record MotionProfile
         {
             "sh3001" => MotionSensorModel.Sh3001,
             "da217" => MotionSensorModel.Da217,
+            "lis3dh" => MotionSensorModel.Lis3dh,
             _ => throw new InvalidDataException($"Unknown motion sensor '{Sensor}'."),
         };
         if (Address is < 8 or > 0x77 || (Clock is null) != (Data is null))

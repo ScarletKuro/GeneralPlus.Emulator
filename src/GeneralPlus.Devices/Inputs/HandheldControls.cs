@@ -55,10 +55,16 @@ public sealed class HandheldControls
     /// <summary>The motion sensor, or null.</summary>
     public MotionProfile? Motion => Definition.Motion;
 
-    /// <summary>Whether the whole device is moved in the hand, thrown and jumped with; one with a finger inside is not.</summary>
-    public bool HandMoved => Definition is { Motion: not null, Flip: null };
+    /// <summary>Whether the whole device is moved in the hand, thrown and jumped with; one that is leaned or has a finger inside is not.</summary>
+    public bool HandMoved => Definition is { Motion: not null, Flip: null, Lean: null };
 
-    /// <summary>What turning the device upside down changes, or null when it is only held one way up.</summary>
+    /// <summary>Whether the directions lean the device.</summary>
+    public bool Leaned => Definition.Lean is not null;
+
+    /// <summary>Whether the device can be turned upside down.</summary>
+    public bool TurnsOver => Flip is not null || Leaned;
+
+    /// <summary>What turning the device upside down changes, or null when nothing does.</summary>
     public FlipProfile? Flip => Definition.Flip;
 
     /// <summary>The sword accessory, or null.</summary>

@@ -16,7 +16,7 @@ internal sealed class AccessorySlot : Button
     private const int Columns = 3;
     private readonly SelectorProfile _selector;
     private readonly Action<int> _select;
-    private readonly GemShape _gem = new() { Width = 34, Height = 34 };
+    private readonly AccessoryShape _picture;
     private readonly TextBlock _name = new() { Classes = { "slot-choice" } };
     private readonly TextBlock _detail = new() { Classes = { "slot-detail" } };
     private readonly ListBox _tiles;
@@ -28,9 +28,10 @@ internal sealed class AccessorySlot : Button
     {
         _selector = selector;
         _select = select;
+        _picture = new AccessoryShape(selector.Shape) { Width = 34, Height = 34 };
         Classes.Add("slot");
         // The first choice is the empty slot, which the button below the tiles restores.
-        _tiles = ControlPanel.Tiles(Columns, selector.Choices.Skip(1).Select(Tile), -1);
+        _tiles = ControlPanel.Tiles(Columns, selector.Choices.Skip(1).Select(choice => Tile(choice, selector.Shape)), -1);
         _tiles.SelectionMode = SelectionMode.Single;
         _tiles.SelectionChanged += (_, _) => Choose(_tiles.SelectedIndex + 1);
         _remove = new Button { Classes = { "action" }, Content = $"Remove {selector.Name}" };
@@ -46,7 +47,7 @@ internal sealed class AccessorySlot : Button
         {
             ColumnDefinitions = new ColumnDefinitions("Auto,*"),
             ColumnSpacing = 10,
-            Children = { _gem, text }
+            Children = { _picture, text }
         };
         Show(0);
     }
@@ -63,7 +64,7 @@ internal sealed class AccessorySlot : Button
         }
         _shown = selected;
         SelectorChoice choice = _selector.Choices[selected];
-        _gem.Show(choice.Color, empty: selected == 0);
+        _picture.Show(choice.Color, empty: selected == 0);
         _name.Text = selected == 0 ? "None set" : choice.Name;
         _detail.Text = choice.Detail;
         _detail.IsVisible = selected != 0 && choice.Detail is not null;
@@ -81,14 +82,14 @@ internal sealed class AccessorySlot : Button
         }
     }
 
-    private static StackPanel Tile(SelectorChoice choice)
+    private static StackPanel Tile(SelectorChoice choice, string shape)
     {
-        var gem = new GemShape { Width = 40, Height = 40 };
-        gem.Show(choice.Color, empty: false);
+        var picture = new AccessoryShape(shape) { Width = 40, Height = 40 };
+        picture.Show(choice.Color, empty: false);
         var tile = new StackPanel
         {
             Spacing = 4,
-            Children = { gem, new TextBlock { Text = choice.Name, FontWeight = FontWeight.SemiBold, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap } }
+            Children = { picture, new TextBlock { Text = choice.Name, FontWeight = FontWeight.SemiBold, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap } }
         };
         if (choice.Detail is { } detail)
         {

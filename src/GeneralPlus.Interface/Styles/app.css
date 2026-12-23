@@ -437,6 +437,15 @@
         @apply justify-center;
     }
 
+    /* A slot and a direction control share the left thumb's side, the slot on top. */
+    .touch-controls.slot-above-pad {
+        display: grid; grid-template-columns: auto auto; justify-content: space-between; align-content: center;
+        align-items: center; justify-items: center; row-gap: 10px;
+    }
+    .slot-above-pad > .accessory-menu { grid-area: 1 / 1; }
+    .slot-above-pad > :is(.joystick, .direction-pad) { grid-area: 2 / 1; }
+    .slot-above-pad > :last-child { grid-area: 1 / 2 / span 2; }
+
     /* A rocker on one axis, such as an up/down pair between face buttons: two joined
        halves, each with its arrow and what it does. */
     .rocker { --rocker-round: calc(var(--action-key) / 2); display: flex; flex-shrink: 0; gap: 3px; }
@@ -470,7 +479,9 @@
     .gem-facets { fill: none; stroke: color-mix(in srgb, var(--gem) 60%, white); stroke-width: 1; stroke-linejoin: round; opacity: .75; }
     .gem-shine { fill: none; stroke: white; stroke-width: 1.6; stroke-linecap: round; opacity: .85; }
     .accessory-slot.is-empty .gem-body { fill: none; stroke: var(--muted); stroke-dasharray: 3 2.5; }
-    .accessory-slot.is-empty .gem-facets, .accessory-slot.is-empty .gem-shine { display: none; }
+    .cover-window { fill: #0b111b; }
+    .cover-paws { fill: none; stroke: color-mix(in srgb, var(--gem) 55%, black); stroke-width: 1.2; }
+    .accessory-slot.is-empty :is(.gem-facets, .gem-shine, .cover-window, .cover-paws) { display: none; }
     .accessory-slot:not(.is-empty) .accessory-gem { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--gem) 55%, transparent)); }
     .accessory-panel {
         position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%);
@@ -747,6 +758,10 @@
 
     .joystick[data-active] .joystick-thumb { transition: none; }
 
+    .joystick-label { position: absolute; inset: 0; display: grid; place-items: center; font-size: .75rem; color: #c9d4e7; pointer-events: none; transform: translate(var(--joystick-x, 0px), var(--joystick-y, 0px)); }
+
+    .joystick:has(.joystick-label) .joystick-thumb::after { display: none; }
+
     .joystick-mark {
         @apply pointer-events-none absolute rounded-full;
         background: #61728a;
@@ -765,6 +780,8 @@
 
     .pad-center {
         grid-area: center;
+        display: grid; place-items: center;
+        font-size: .65rem; color: var(--muted);
         background: #1c2432;
         border: 1px solid rgb(255 255 255 / 4%);
         border-radius: 12px;

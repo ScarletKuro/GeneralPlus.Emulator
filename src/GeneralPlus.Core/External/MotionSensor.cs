@@ -48,6 +48,9 @@ public abstract class MotionSensor
     /// <param name="value">Byte written by the firmware.</param>
     public abstract void WriteRegister(byte register, byte value);
 
+    /// <summary>The register that follows one in a transfer of several bytes.</summary>
+    internal virtual byte NextRegister(byte register) => (byte)(register + 1);
+
     internal virtual void Archive(SessionArchive archive)
     {
         archive.Values(_registers);

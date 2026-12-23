@@ -7,8 +7,15 @@ namespace GeneralPlus.Devices.Profiles;
 /// </summary>
 public sealed class SelectorProfile
 {
+    /// <summary>The <see cref="Shape"/> of a jewel.</summary>
+    public const string GemShape = "gem";
+    /// <summary>The <see cref="Shape"/> of a cover that goes over the device and leaves its screen free.</summary>
+    public const string CoverShape = "cover";
+
     /// <summary>Display name of the accessory slot; defaults to <c>Accessory</c>.</summary>
     public string Name { get; init; } = "Accessory";
+    /// <summary>How the accessories are drawn: <c>gem</c> (the default) or <c>cover</c>.</summary>
+    public string Shape { get; init; } = GemShape;
     /// <summary>Up to four GPIO identity contacts, least significant bit first.</summary>
     public InputSignal[] Pins { get; init; } = [];
     /// <summary>Choices with distinct values that fit the pins, up to one per contact pattern; the first must use value zero.</summary>

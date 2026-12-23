@@ -287,6 +287,19 @@ public sealed class EmulatorClientTests
     }
 
     [Fact]
+    public async Task ALeanedDeviceTurnsOverWithItsKeyAndKeepsItsCover()
+    {
+        EmulatorClient client = await OpenedAsync("sumikko-friend");
+        client.SelectAccessory(1);
+        client.OnKey("KeyF", true, false);
+        client.OnKey("KeyF", false, false);
+        Assert.True(client.Flipped);
+        Assert.Equal(1, client.SelectedAccessory);
+        client.OnKey("KeyF", true, false);
+        Assert.False(client.Flipped);
+    }
+
+    [Fact]
     public async Task GesturesStartOncePerPressAndNotWhilePaused()
     {
         EmulatorClient client = await OpenedAsync("monster-ball-mecha-nage");

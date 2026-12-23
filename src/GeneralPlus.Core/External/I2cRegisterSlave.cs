@@ -5,7 +5,7 @@ namespace GeneralPlus.Core.External;
 
 /// <summary>Open-drain I²C slave with an eight-bit register pointer and sequential transfers.</summary>
 internal sealed class I2cRegisterSlave(byte address, Func<byte, byte> read, Action<byte, byte> write,
-    Func<byte, bool>? selectDevice = null, Action<byte>? setPointer = null)
+    Func<byte, bool>? selectDevice = null, Action<byte>? setPointer = null, Func<byte, byte>? nextRegister = null)
 {
     private bool _clock = true;
     private bool _data = true;
@@ -67,7 +67,8 @@ internal sealed class I2cRegisterSlave(byte address, Func<byte, byte> read, Acti
                 }
                 else if (_selected)
                 {
-                    write(_register++, _value);
+                    write(_register, _value);
+                    Advance();
                 }
                 _acknowledge = true;
             }
@@ -139,8 +140,14 @@ internal sealed class I2cRegisterSlave(byte address, Func<byte, byte> read, Acti
     {
         _stage = 4;
         _bits = 0;
-        _value = read(_register++);
+        _value = read(_register);
+        Advance();
         PullDataLow = (_value & 0x80) == 0;
+    }
+
+    private void Advance()
+    {
+        _register = nextRegister?.Invoke(_register) ?? (byte)(_register + 1);
     }
 
     internal void Archive(SessionArchive archive)

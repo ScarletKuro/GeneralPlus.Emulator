@@ -38,7 +38,7 @@ public sealed partial class DeviceInputs
     /// <param name="flipped">True for upside down.</param>
     public void Flip(bool flipped)
     {
-        Require(Motion is not null && _controls.Flip is not null, InputActions.MotionFlip);
+        Require(Motion is not null && _controls.TurnsOver, InputActions.MotionFlip);
         if (Motion.Flipped == flipped)
         {
             return;

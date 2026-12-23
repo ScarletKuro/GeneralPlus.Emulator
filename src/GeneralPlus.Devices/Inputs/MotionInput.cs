@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.External;
+using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Devices;
 
@@ -12,7 +13,8 @@ namespace GeneralPlus.Devices;
 /// Whether the device is held upright, facing the player, so gravity runs along the
 /// sensor's Y axis; otherwise it is moved in the hand, screen up, with gravity along X.
 /// </param>
-public sealed partial class MotionInput(bool upright)
+/// <param name="lean">How a device that the directions lean is held and mounted; null for the others.</param>
+public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
 {
     /// <summary>The largest tilt of an upright device, in percent of its range.</summary>
     public const int MaximumTilt = 100;
@@ -33,13 +35,13 @@ public sealed partial class MotionInput(bool upright)
     private Swing _turn = new(Gravity, Gravity * 6);
     private bool _moving = true;
 
-    /// <summary>Whether an upright device is turned upside down.</summary>
+    /// <summary>Whether an upright or leaned device is turned upside down.</summary>
     public bool Flipped { get; private set; }
 
-    /// <summary>Whether the sensor still needs samples; an upright device that has come to rest needs none.</summary>
-    internal bool Moving => !upright || _moving;
+    /// <summary>Whether the sensor still needs samples; one that is held still needs none.</summary>
+    internal bool Moving => (!upright && _mounting is null) || _moving;
 
-    /// <summary>Holds the hand to one side of its movement, or lets it back to the middle.</summary>
+    /// <summary>Holds the hand to one side of its movement, or lets it back to the middle; a device that is leaned leans that way instead.</summary>
     /// <param name="direction">0 left, 1 right, 2 up, 3 down.</param>
     /// <param name="down">True while the hand is held there.</param>
     /// <param name="machine">The machine whose time the movement follows.</param>
@@ -49,6 +51,11 @@ public sealed partial class MotionInput(bool upright)
         _directions[direction] = down;
         int side = (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);
         int lift = (_directions[2] ? 1 : 0) - (_directions[3] ? 1 : 0);
+        if (_mounting is not null)
+        {
+            Lean(side, lift, machine);
+            return;
+        }
         _hand.MoveTo(side, lift, machine.Cycles);
     }
 
@@ -63,13 +70,18 @@ public sealed partial class MotionInput(bool upright)
         _moving = true;
     }
 
-    /// <summary>Turns an upright device upside down or back.</summary>
+    /// <summary>Turns an upright or leaned device upside down or back.</summary>
     /// <param name="flipped">True for upside down.</param>
     /// <param name="machine">The machine whose time the movement follows.</param>
     public void Flip(bool flipped, IAccessoryMachine machine)
     {
         FollowClock(machine.Cycles);
         Flipped = flipped;
+        if (_mounting is not null)
+        {
+            Lean(0, 0, machine);
+            return;
+        }
         _turn.MoveTo(flipped ? -Gravity : Gravity, machine.Cycles, machine.CyclesPerSecond);
         _moving = true;
     }
@@ -92,14 +104,15 @@ public sealed partial class MotionInput(bool upright)
         _tilt = new Swing(0, TiltRange * 8);
         _moving = true;
         _hand = default;
+        StraightenUp();
         Array.Clear(_directions);
     }
 
     /// <summary>Returns to rest the right way up, as after a cold boot or a restored save.</summary>
     public void Reset()
     {
-        Stop();
         Flipped = false;
+        Stop();
         _turn = new Swing(Gravity, Gravity * 6);
     }
 
@@ -123,7 +136,11 @@ public sealed partial class MotionInput(bool upright)
         {
             _gesture = MotionGesture.None;
         }
-        if (upright)
+        if (_mounting is { } mounting)
+        {
+            SampleLeaned(mounting, sensor, cycles, elapsed, second);
+        }
+        else if (upright)
         {
             SampleUpright(sensor, cycles, elapsed, second);
         }

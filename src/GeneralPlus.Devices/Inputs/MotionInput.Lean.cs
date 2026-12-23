@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.External;
+using GeneralPlus.Core.Machine;
+using GeneralPlus.Devices.Profiles;
+
+namespace GeneralPlus.Devices;
+
+public sealed partial class MotionInput
+{
+    // How far a held direction leans the device sideways or towards the player, in degrees.
+    private const int LeanDegrees = 45;
+    // Leaned back all the way it lies flat, screen up.
+    private const int FlatDegrees = 90;
+    private const int DegreesPerSecond = 300;
+    // A shake swings smoothly, as a hand does: a sensor read a few times a second sees every
+    // strength in between, where a sudden change could leave its range from one read to the next.
+    private const int ShakeStrength = 1500;
+    private const double ShakesPerSecond = 4.5;
+
+    private readonly Mounting? _mounting = lean is null ? null : new Mounting(lean);
+    // How far the device leans to the right, and its top away from the player.
+    private Swing _side = new(0, DegreesPerSecond);
+    private Swing _back = new(lean?.RestDegrees ?? 0, DegreesPerSecond);
+
+    private int RestDegrees => _mounting?.RestDegrees ?? 0;
+
+    private void Lean(int side, int lift, IAccessoryMachine machine)
+    {
+        int back = lift switch
+        {
+            > 0 => FlatDegrees,
+            < 0 => RestDegrees - LeanDegrees,
+            _ => RestDegrees
+        };
+        _side.MoveTo(side * LeanDegrees, machine.Cycles, machine.CyclesPerSecond);
+        _back.MoveTo(Flipped ? back + 180 : back, machine.Cycles, machine.CyclesPerSecond);
+        _moving = true;
+    }
+
+    private void StraightenUp()
+    {
+        _side = new Swing(0, DegreesPerSecond);
+        _back = new Swing(Flipped ? RestDegrees + 180 : RestDegrees, DegreesPerSecond);
+    }
+
+    // At rest a sensor feels one g straight up, which each side of the device shares in as
+    // far as it points that way. A shake runs along the device, from top to bottom.
+    private void SampleLeaned(Mounting mounting, MotionSensor sensor, ulong cycles, ulong elapsed, ulong second)
+    {
+        int side = _side.At(cycles, second);
+        int back = _back.At(cycles, second);
+        _moving = _gesture != MotionGesture.None || side != _side.Target || back != _back.Target;
+        double sideways = side * Math.PI / 180;
+        double backwards = back * Math.PI / 180;
+        int right = -Milli(Math.Sin(sideways));
+        int top = Milli(Math.Cos(sideways) * Math.Cos(backwards));
+        int front = Milli(Math.Cos(sideways) * Math.Sin(backwards));
+        if (_gesture == MotionGesture.Shake)
+        {
+            top += (int)(Math.Sin(2 * Math.PI * ShakesPerSecond * elapsed / second) * ShakeStrength);
+        }
+        Span<int> axes = stackalloc int[3];
+        axes[mounting.Right.Index] = right * mounting.Right.Sign;
+        axes[mounting.Top.Index] = top * mounting.Top.Sign;
+        axes[mounting.Front.Index] = front * mounting.Front.Sign;
+        sensor.SetAcceleration(axes[0], axes[1], axes[2]);
+    }
+
+    private static int Milli(double share) => (int)Math.Round(share * Gravity);
+
+    private sealed class Mounting(LeanProfile profile)
+    {
+        public (int Index, int Sign) Right { get; } = LeanProfile.Axis(profile.Right);
+        public (int Index, int Sign) Top { get; } = LeanProfile.Axis(profile.Top);
+        public (int Index, int Sign) Front { get; } = LeanProfile.Axis(profile.Front);
+        public int RestDegrees { get; } = profile.RestDegrees;
+    }
+}

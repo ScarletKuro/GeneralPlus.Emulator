@@ -1,10 +1,9 @@
 # GPL951xx profile verification backlog
 
-Updated: 2026-12-23. This backlog lists missing profiles, unverified controls and known input gaps. Fully supported games belong in the [compatibility list](COMPATIBILITY.md) and are omitted here.
+Updated: 2026-12-23. Every set in the driver has a profile. This backlog lists unverified controls and known input gaps. Fully supported games belong in the [compatibility list](COMPATIBILITY.md) and are omitted here.
 
 | State | Sets | Meaning |
 | --- | ---: | --- |
-| No profile | 1 | Controls or board configuration still need investigation |
 | Shipped profile with input gaps | 7 | Five profiles with specific missing or experimental controls |
 
 Counts refer to MAME ROM sets, including revisions of the same game.
@@ -17,14 +16,6 @@ Counts refer to MAME ROM sets, including revisions of the same game.
 - Planet Emulation's [2018](https://www.planetemu.net/en/rom/mame-roms-merged/segapet1), [2019](https://www.planetemu.net/en/rom/mame-roms-merged/segapet2) and [DX](https://www.planetemu.net/en/rom/mame-roms-merged/segaptdx) entries cross-check family names. Its 2019 CRCs (`e223eabf`, `25605da6`) differ from current MAME (`a5f2cd07`, `3776c81a`). The `mocchiri-pet-nyanko` profile lists current MAME's two fingerprints and those of two tested local dumps, which differ from them.
 
 Database button counts describe MAME's configured inputs. A generic `base` map does not mean a toy has no controls, and a reused arcade map does not establish physical buttons or a joystick. MAME's preliminary status is separate from this emulator's compatibility.
-
-## No profile yet
-
-Parent/clone relationships alone are insufficient to reuse accessory wiring.
-
-| Game or revision | MAME sets | Next verification needed |
-| --- | --- | --- |
-| Sumikko Friend | `smkfrnd` | Check original instructions and all interactive accessories against firmware. The shared `segapet2` map does not verify the device's controls. |
 
 ## Known gaps in shipped profiles
 

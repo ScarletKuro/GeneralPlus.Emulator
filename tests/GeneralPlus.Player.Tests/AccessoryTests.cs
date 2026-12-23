@@ -155,6 +155,33 @@ public sealed class AccessoryTests : WindowTest
     }
 
     [Fact]
+    public Task ALeanedDeviceWearsACoverAndTurnsOver()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            MainWindow window = await OpenWindowAsync();
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            await window.Player.Client.SelectProfileAsync("sumikko-friend");
+            await Task.Delay(50);
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), text => text is { Text: "Tilt", IsEffectivelyVisible: true });
+            await CaptureAsync(window, "lean");
+            AccessorySlot slot = window.Buttons.GetVisualDescendants().OfType<AccessorySlot>().Single();
+            slot.Flyout?.ShowAt(slot);
+            ListBox tiles = window.GetVisualDescendants().OfType<ListBox>().Single(list => list.Classes.Contains("tiles"));
+            tiles.SelectedIndex = 1;
+            Assert.Equal(2, window.Player.Client.SelectedAccessory);
+            await CaptureAsync(window, "cover");
+            slot.Flyout?.Hide();
+            window.KeyPress(Key.F, RawInputModifiers.None, PhysicalKey.F, "f");
+            Assert.True(window.Player.Client.Flipped);
+            Assert.Equal(2, window.Player.Client.SelectedAccessory);
+            window.Close();
+        });
+    }
+
+    [Fact]
     public Task ABarcodeCardIsChosenByItsProperties()
     {
         return OnInterfaceThread(async () =>

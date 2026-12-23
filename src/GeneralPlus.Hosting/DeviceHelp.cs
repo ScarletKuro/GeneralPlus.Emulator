@@ -69,6 +69,7 @@ public sealed class DeviceHelp
             ControlKind.Lever => ("Lever", "Drag it and hold; it springs back when released."),
             ControlKind.Straw => ("Straw", "Drag it from side to side to stir, and down to push."),
             ControlKind.Rotary => ("Handle", "Drag around it to turn."),
+            ControlKind.Motion when _device.Leaned => ("Tilt", "Leans the device that way while held; up lays it on its back."),
             ControlKind.Motion => ("Move", "Moves the device in your hand: go to and fro for a shake, around for a circle, and from corner to corner for a shape."),
             ControlKind.Finger => ("Rub", "Rubs with the finger that is on the touchpad."),
             _ when _device.VerticalOnly || _device.HorizontalOnly => ("Rocker", ""),
@@ -121,6 +122,10 @@ public sealed class DeviceHelp
         {
             Add("throw", "Throw", "Swings the device as in a throw.", "KeyN");
             Add("jump", "Jump", "Jumps with the device in the hand.", "KeyJ");
+        }
+        if (_device.Leaned)
+        {
+            Add("flip", "Turn over", "Turns the device upside down and back.", "KeyF");
         }
         if (_device.Flip is not null)
         {

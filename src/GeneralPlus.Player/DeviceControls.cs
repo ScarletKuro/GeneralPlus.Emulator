@@ -129,7 +129,11 @@ internal sealed class DeviceControls : Panel
         {
             return Finger(controls);
         }
-        return controls.VerticalOnly || controls.HorizontalOnly ? Rocker(controls) : DirectionPad(controls);
+        if (controls.VerticalOnly || controls.HorizontalOnly)
+        {
+            return Rocker(controls);
+        }
+        return controls.Leaned ? TiltPad(controls) : DirectionPad(controls);
     }
 
     // The touchpad and, for a device played both ways up, the hard button that takes its place and the lean.
@@ -276,6 +280,16 @@ internal sealed class DeviceControls : Panel
         return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, Children = { wheel, buttons } };
     }
 
+    // Its arrows lean the device, which a plain direction pad would not tell.
+    private StackPanel TiltPad(HandheldControls controls)
+    {
+        return new StackPanel
+        {
+            Spacing = 2,
+            Children = { DirectionPad(controls), new TextBlock { Classes = { "key" }, Text = "Tilt" } }
+        };
+    }
+
     private Grid DirectionPad(HandheldControls controls)
     {
         var pad = new Grid
@@ -371,7 +385,7 @@ internal sealed class DeviceControls : Panel
             buttons.Add(Gesture(InputActions.MotionThrow, "KeyN", Icon("IconThrow", 18), "Throw"));
             buttons.Add(Gesture(InputActions.MotionJump, "KeyJ", Icon("IconJump", 18), "Jump"));
         }
-        if (controls.Flip is not null)
+        if (controls.TurnsOver)
         {
             _turnOver = new GameButton(TurnOver) { KeyCode = "KeyF", Child = Face(Icon("IconTurnOver", 18), "Turn over") };
             Describe(_turnOver, "Turn the device upside down or back", "KeyF");

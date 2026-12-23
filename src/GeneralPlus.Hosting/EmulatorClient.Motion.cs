@@ -18,7 +18,7 @@ public sealed partial class EmulatorClient
     /// <summary>Turns the device upside down or back, which lets go of its buttons.</summary>
     public void Flip(bool flipped)
     {
-        if (Controls?.Flip is null || flipped == Flipped)
+        if (Controls is not { TurnsOver: true } || flipped == Flipped)
         {
             return;
         }

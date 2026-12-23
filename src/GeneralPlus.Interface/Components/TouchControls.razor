@@ -3,8 +3,8 @@
 @* A board with a control beside its buttons (directions or an accessory slot) lays it out
    on the left and the buttons as a grid on the right; only boards with nothing but buttons
    centre them. *@
-<section class="touch-controls @(Controls.Sword is not null ? "with-sword" : Controls.HasDirections || HasSideControl ? "" : "buttons-only")" aria-label="Game controls">
-    @if (Controls.Selector is { Encoder: null } selector && selector.Choices.Length != 2)
+<section class="touch-controls @(Controls.Sword is not null ? "with-sword" : HasSlot && Controls.HasDirections ? "slot-above-pad" : Controls.HasDirections || HasSideControl ? "" : "buttons-only")" aria-label="Game controls">
+    @if (HasSlot && Controls.Selector is { } selector)
     {
         <AccessorySlot Selector="selector" Selected="SelectedAccessory" Select="SelectAccessory" />
     }
@@ -119,16 +119,20 @@
     else if (Controls.HasDirections)
     {
         <div class="joystick" data-joystick data-first-input="@KeyboardMap.FirstDirection" role="group"
-             tabindex="0" aria-label="Directional joystick" aria-describedby="joystick-help">
+             tabindex="0" aria-label="@(Controls.Leaned ? "Tilt the device" : "Directional joystick")" aria-describedby="joystick-help">
             <span class="joystick-mark joystick-up" aria-hidden="true"></span>
             <span class="joystick-mark joystick-right" aria-hidden="true"></span>
             <span class="joystick-mark joystick-down" aria-hidden="true"></span>
             <span class="joystick-mark joystick-left" aria-hidden="true"></span>
             <span class="joystick-thumb" aria-hidden="true"></span>
+            @if (Controls.Leaned)
+            {
+                <span class="joystick-label" aria-hidden="true">Tilt</span>
+            }
             <span id="joystick-help" class="sr-only">Drag from the center to choose a direction. Release to stop. Arrow keys also work.</span>
         </div>
-        <div class="direction-pad" aria-label="Directional pad">
-            <span class="pad-center" aria-hidden="true"></span>
+        <div class="direction-pad" aria-label="@(Controls.Leaned ? "Tilt the device" : "Directional pad")">
+            <span class="pad-center" aria-hidden="true">@(Controls.Leaned ? "Tilt" : "")</span>
             <button type="button" class="game-button direction up" data-input="@(KeyboardMap.FirstDirection + 2)"
                     data-key="ArrowUp" aria-label="Up" title="Up (↑)"><AppIcon Name="up" /></button>
             <button type="button" class="game-button direction left" data-input="@KeyboardMap.FirstDirection"
@@ -212,7 +216,7 @@
                 <kbd class="button-key">J</kbd>
             </button>
         }
-        @if (Controls.Flip is not null)
+        @if (Controls.TurnsOver)
         {
             <button type="button" class="game-button action-button accessory-toggle flip-toggle" data-key="KeyF"
                     aria-label="Upside down" aria-pressed="@(Flipped ? "true" : "false")"
@@ -287,5 +291,8 @@
     }
 
     // An accessory other than a two-position switch sits beside the buttons.
-    private bool HasSideControl => Controls.Selector is { } selector && (selector.Encoder is not null || selector.Choices.Length != 2);
+    private bool HasSideControl => HasSlot || Controls.Selector is { Encoder: not null };
+
+    // Accessories that are only set or removed show in a slot.
+    private bool HasSlot => Controls.Selector is { Encoder: null } && Controls.Toggle is null;
 }

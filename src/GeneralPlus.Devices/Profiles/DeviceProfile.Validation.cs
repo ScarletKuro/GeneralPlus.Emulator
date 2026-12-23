@@ -167,6 +167,14 @@ public sealed partial class DeviceProfile
                 throw new InvalidDataException("A device that is turned over needs a finger accessory, a motion sensor and two buttons that change places.");
             }
         }
+        if (Lean is { } lean)
+        {
+            lean.Validate();
+            if (Motion is null || Finger is not null || Flip is not null)
+            {
+                throw new InvalidDataException("A device that is leaned needs a motion sensor and no finger accessory.");
+            }
+        }
         if (Rotary is not null)
         {
             ValidateEncoder(Rotary);
@@ -174,7 +182,8 @@ public sealed partial class DeviceProfile
         if (Selector is not null)
         {
             ValidateSignals(Selector.Pins);
-            if (string.IsNullOrWhiteSpace(Selector.Name) || Selector.Pins.Length > 4
+            if (string.IsNullOrWhiteSpace(Selector.Name) || Selector.Shape is not (SelectorProfile.GemShape or SelectorProfile.CoverShape)
+                || Selector.Pins.Length > 4
                 || Selector.Pins.Any(pin => pin.Type != "gpio") || Selector.Choices is null
                 || Selector.Choices.Length < 1 || Selector.Choices[0]?.Value != 0
                 || Selector.Choices.Any(choice => string.IsNullOrWhiteSpace(choice.Name)
@@ -235,7 +244,8 @@ public sealed partial class DeviceProfile
             throw new InvalidDataException("A touch screen needs four distinct capacitive channels.");
         }
         if (new[] { TouchScreen is not null, Lever is not null, Straw is not null, Finger is not null, Sword is not null,
-            Motion is not null && Flip is null, Rotary is not null, Selector is not null }.Count(value => value) > 1)
+            Motion is not null && Flip is null, Rotary is not null,
+            Selector is not null && (Lean is null || Selector.Encoder is not null) }.Count(value => value) > 1)
         {
             throw new InvalidDataException("This frontend supports one accessory controller per profile.");
         }
@@ -322,7 +332,11 @@ public sealed partial class DeviceProfile
             {
                 throw new InvalidDataException("GPL162xx controls use GPIO ports A through C.");
             }
-            string pin = signal.Type == "powerKey" ? signal.Type : $"{signal.Port}:{signal.Bit}";
+            if (signal.Type == "touch" && TouchScreen is not null)
+            {
+                throw new InvalidDataException("Touch channels belong to either the touch screen or single controls.");
+            }
+            string pin = signal.Type == "gpio" ? $"{signal.Port}:{signal.Bit}" : $"{signal.Type}:{signal.Bit}";
             if (!pins.Add(pin) && !(sharesPowerKey && signal.Type == "powerKey"))
             {
                 throw new InvalidDataException($"More than one input drives '{pin}'.");

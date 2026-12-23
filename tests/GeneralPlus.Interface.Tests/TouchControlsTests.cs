@@ -214,6 +214,25 @@ public sealed class TouchControlsTests
             .Select(button => button.GetAttribute("aria-label")));
     }
 
+    // Such a device is tilted and turned over, not thrown, and wears a cover besides.
+    [Fact]
+    public void ALeanedDeviceIsTiltedTurnedOverAndCovered()
+    {
+        using var context = new BunitContext();
+        var view = context.Render<TouchControls>(parameters => parameters
+            .Add(component => component.Controls, Profiles.Catalog().Resolve([], "sumikko-friend")));
+        Assert.Contains("slot-above-pad", view.Find(".touch-controls").ClassList);
+        Assert.Equal("Tilt the device", view.Find(".joystick").GetAttribute("aria-label"));
+        Assert.Equal("Tilt", view.Find(".pad-center").TextContent);
+        Assert.Contains("Turn over", view.Markup);
+        Assert.Contains("Shake", view.Markup);
+        Assert.DoesNotContain("Throw", view.Markup);
+        Assert.Equal(["Polar bear, Shirokuma", "Lizard, Tokage"], view.FindAll(".accessory-tile")
+            .Select(tile => tile.GetAttribute("aria-label")));
+        Assert.Equal(3, view.FindAll(".cover-window").Count);
+        Assert.Empty(view.FindAll(".gem-facets"));
+    }
+
     [Fact]
     public void MicrophoneHasItsOwnHeldInputAlongsideTheLever()
     {

@@ -30,7 +30,12 @@ public sealed partial class Gpl951xx
             return;
         }
         MotionWiring = wiring;
-        MotionSensor = wiring.Model == MotionSensorModel.Da217 ? new Da217() : new Sh3001();
+        MotionSensor = wiring.Model switch
+        {
+            MotionSensorModel.Da217 => new Da217(),
+            MotionSensorModel.Lis3dh => new Lis3dh(),
+            _ => new Sh3001()
+        };
         ResetMotionBus();
     }
 
@@ -65,7 +70,8 @@ public sealed partial class Gpl951xx
     {
         if (MotionSensor is { } sensor && MotionWiring is { } wiring)
         {
-            _motionBus = new I2cRegisterSlave(wiring.Address, sensor.ReadRegister, sensor.WriteRegister);
+            _motionBus = new I2cRegisterSlave(wiring.Address, sensor.ReadRegister, sensor.WriteRegister,
+                nextRegister: sensor.NextRegister);
         }
     }
 

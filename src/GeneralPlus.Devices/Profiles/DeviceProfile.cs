@@ -75,6 +75,8 @@ public sealed partial class DeviceProfile
     public MotionProfile? Motion { get; init; }
     /// <summary>For a finger device with a motion sensor that is also played upside down: what turning it over changes.</summary>
     public FlipProfile? Flip { get; init; }
+    /// <summary>For a device with a motion sensor that is held in front of the player and leaned: how it is held and its sensor mounted.</summary>
+    public LeanProfile? Lean { get; init; }
     /// <summary>Optional two-contact quadrature crank.</summary>
     public RotaryProfile? Rotary { get; init; }
     /// <summary>Optional removable accessory identified by static GPIO contacts.</summary>

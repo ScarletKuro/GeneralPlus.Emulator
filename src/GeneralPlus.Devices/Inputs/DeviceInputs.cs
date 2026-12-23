@@ -37,7 +37,7 @@ public sealed partial class DeviceInputs
         _controls = controls;
         Sword = controls.Sword is { } sword ? new SwordInput(sword) : null;
         HardButton = controls.Flip is { } flip ? new HardButtonInput(flip) : null;
-        Motion = controls.Motion is not null ? new MotionInput(upright: controls.Flip is not null) : null;
+        Motion = controls.Motion is not null ? new MotionInput(upright: controls.Flip is not null, controls.Definition.Lean) : null;
         Movement = controls.MotionContact is { } contact ? new MotionContactInput(contact) : null;
         Straw = controls.Straw is { } straw ? new StrawInput(straw) : null;
         Touch = controls.TouchScreen is { } touch ? new TouchInput(touch) : null;
@@ -169,7 +169,11 @@ public sealed partial class DeviceInputs
         {
             _controls.SetDirection(_pins, direction, down);
         }
-        Motion?.SetDirection(direction, down, Accessories);
+        if (Motion is not null)
+        {
+            Motion.SetDirection(direction, down, Accessories);
+            UpdateSampling();
+        }
         if (Rotary is not null)
         {
             if (_controls.Rotary is { } rotary)

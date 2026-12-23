@@ -7,5 +7,7 @@ public enum MotionSensorModel
     /// <summary>Senodia SH3001 accelerometer and gyroscope.</summary>
     Sh3001,
     /// <summary>MiraMEMS DA217 accelerometer.</summary>
-    Da217
+    Da217,
+    /// <summary>STMicroelectronics LIS3DH accelerometer, or a part with its registers.</summary>
+    Lis3dh
 }

@@ -349,6 +349,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
                 ControlKind.Lever => $"{keys} Lever",
                 ControlKind.Straw => $"{keys} Straw",
                 ControlKind.Rotary => $"{keys} Turn",
+                ControlKind.Motion when controls.Leaned => $"{keys} Tilt",
                 ControlKind.Motion => $"{keys} Move",
                 ControlKind.Finger => $"{Keys.NameFor("KeyV")} + {keys} Rub",
                 _ => $"{keys} Move"
@@ -377,6 +378,9 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         if (controls.Flip is not null)
         {
             hints.Add($"{Keys.NamesFor("KeyQ", "KeyE")} Tilt");
+        }
+        if (controls.TurnsOver)
+        {
             hints.Add($"{Keys.NameFor("KeyF")} Turn over");
         }
         if (controls.Toggle is { } toggle)
