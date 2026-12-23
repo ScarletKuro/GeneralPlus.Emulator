@@ -35,7 +35,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Tamagotchi Smart (two Japanese dumps; English translation 1.4) | `tamagotchi-smart` | ✅ | ⚠️ linking missing | ✅ |
 | SCSA D-Ark | `scsa-d-ark` | ⚠️ card slash missing | ⚠️ card slash missing | ⚠️ card slash missing |
 
-¹ Hold the **Touch** button while using the direction pad or joystick; with a keyboard, hold **V** and use the arrows.
+¹ The finger sensor is a small **touchpad**; with a keyboard, hold **V** and use the arrows. The European and four Japanese versions are detected; Punirunes Sanrio Characters is a different game without a profile.
 
 ## Common controls
 
@@ -86,7 +86,7 @@ The firmware sampler at `0x02ec4e` reads C4–C8 into bits 0–4 of RAM `0x147b`
 
 ## Punirunes
 
-- **Z:** Next. **X:** OK. **C:** Back. Hold **X** to wake it.
+- **Z:** Next. **X:** OK. **C:** Back. Hold **X** for a few seconds to wake it.
 - The **touchpad** is the soft button inside the finger hole. Tap it to press, or drag on it to rub. Pets like rubbing up and down or in circles; sideways only squeezes them.
 - On a keyboard, hold **V** to rest a finger inside and use the **arrow keys** to rub.
 

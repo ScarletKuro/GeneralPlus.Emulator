@@ -1,12 +1,12 @@
 # GPL951xx profile verification backlog
 
-Updated: 2026-12-19. This backlog lists missing profiles, unverified controls and known input gaps. Fully supported games belong in the [compatibility list](COMPATIBILITY.md) and are omitted here.
+Updated: 2026-12-23. This backlog lists missing profiles, unverified controls and known input gaps. Fully supported games belong in the [compatibility list](COMPATIBILITY.md) and are omitted here.
 
 | State | Sets | Meaning |
 | --- | ---: | --- |
 | Draft profile only | 5 | Three opt-in profiles, excluded from application builds |
-| No profile | 11 | Controls or board configuration still need investigation |
-| Shipped profile with input gaps | 9 | Seven profiles with specific missing or experimental controls |
+| No profile | 7 | Controls or board configuration still need investigation |
+| Shipped profile with input gaps | 7 | Five profiles with specific missing or experimental controls |
 
 Counts refer to MAME ROM sets, including revisions of the same game.
 
@@ -14,7 +14,7 @@ Counts refer to MAME ROM sets, including revisions of the same game.
 
 - [Current MAME driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp): set names, SPI fingerprints, GPIO maps and board configuration. The audited source has SHA256 `1A6190BB3485F606D28F95FEE9BDE5AE2DB40D2E86A5C97D24828E546F356332`. The sibling C++ repository's `reference/generalplus_gpl951xx.cpp` contains the same 42 set IDs.
 - [MDK's legacy driver listing](https://mdk.cab/driver/tvgames%252Fgeneralplus_gpl951xx.cpp) and [new driver listing](https://mdk.cab/driver/handheld%252Fgeneralplus_gpl951xx.cpp), plus individual pages such as [the 2018 Sega set](https://mdk.cab/game/segapet1): cross-check names and revisions. The old/new source paths split the results; neither listing alone is a complete census.
-- [Arcade Italia's driver search](https://adb.arcadeitalia.net/lista_mame.php?arcade_only=0&current_version=0&game_sourcefile=generalplus_gpl951xx.cpp): includes historical entries. Its [pink DICE_V1 `punij1pk` record](https://adb.arcadeitalia.net/dettaglio_mame.php?game_name=punij1pk) ends at MAME 0.288 and is absent from the audited current source. Reconcile its dump fingerprint before counting it as another revision; it is excluded from the 42-set census.
+- [Arcade Italia's driver search](https://adb.arcadeitalia.net/lista_mame.php?arcade_only=0&current_version=0&game_sourcefile=generalplus_gpl951xx.cpp): includes historical entries. Its [pink DICE_V1 `punij1pk` record](https://adb.arcadeitalia.net/dettaglio_mame.php?game_name=punij1pk) ends at MAME 0.288 and is absent from the audited current source. Its dump is `punij1m` except for 168 bytes at 0x6E000–0x6FFFF, so it is not another revision; the Punirunes profile lists it, and it is excluded from the 42-set census.
 - Planet Emulation's [2018](https://www.planetemu.net/en/rom/mame-roms-merged/segapet1), [2019](https://www.planetemu.net/en/rom/mame-roms-merged/segapet2) and [DX](https://www.planetemu.net/en/rom/mame-roms-merged/segaptdx) entries cross-check family names. Its 2019 CRCs (`e223eabf`, `25605da6`) differ from current MAME (`a5f2cd07`, `3776c81a`). Draft fingerprints use current MAME, not those older images.
 
 Database button counts describe MAME's configured inputs. A generic `base` map does not mean a toy has no controls, and a reused arcade map does not establish physical buttons or a joystick. MAME's preliminary status is separate from this emulator's compatibility.
@@ -33,12 +33,11 @@ The [official 2018 product announcement](https://www.sega.jp/topics/detail/18092
 
 ## No profile yet
 
-None of these exact dumps was available locally during this audit. Parent/clone relationships alone are insufficient to reuse accessory wiring.
+Unless a row describes what the image does, none of these exact dumps was available locally during this audit. Parent/clone relationships alone are insufficient to reuse accessory wiring.
 
 | Game or revision | MAME sets | Next verification needed |
 | --- | --- | --- |
-| Punirunes, HXR-1 board | `punirunea` | Physical board and finger sensor wiring. Its assigned arcade input map is a placeholder. |
-| Punirunes, Japanese DICE_V1 and MAIN_V2 boards | `punij1m`, `punij1pu`, `punij2pk` | Confirm three face buttons and finger contact/directions on each board before adding these fingerprints to the European profile. |
+| Punirunes Sanrio Characters (2025), HXR-1 board | `punirunea` | A different game from `punirune`, as its title screen shows. It boots, but its buttons and finger sensor are wired differently; its assigned arcade input map is a placeholder. |
 | Punirunes Punitomo Tsuushin | `punifrnd` | Finger controls plus the link feature noted in MAME. |
 | Punirunes Punistarz | `punistar` | Device instructions and firmware input handlers; MAME has only a debug map. |
 | Pocket Room: Sanrio Characters | `pockrmsr` | Physical controls and accessory requirements; debug map only. |
