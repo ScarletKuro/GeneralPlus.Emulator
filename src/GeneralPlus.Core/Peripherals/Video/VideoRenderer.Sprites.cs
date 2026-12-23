@@ -17,41 +17,6 @@ public sealed partial class VideoRenderer
     private readonly PreparedSprite[] _framePrepared = new PreparedSprite[SpriteCount];
     private readonly int[] _framePreparedStart = new int[Priorities + 1];
 
-    /// <summary>
-    /// Draws one scanline of every enabled sprite of a priority into the line buffer,
-    /// preparing each sprite from sprite RAM on the spot.
-    /// </summary>
-    /// <param name="readFromChipSelect">Read graphics through <see cref="ReadCpu"/> and <see cref="ReadChipSelect"/> instead of the CPU bus.</param>
-    /// <param name="extendedMode">Palette bank mode; 2 ignores the bank bit of <paramref name="paletteBank"/>.</param>
-    /// <param name="paletteBank">Palette bank register; bit 0 offsets sprite colors by 0x100 entries.</param>
-    /// <param name="highResolution">Use the 640x512 sprite coordinate space instead of 320x256.</param>
-    /// <param name="scanline">Screen line being drawn.</param>
-    /// <param name="priority">Priority level, 0 to 3, whose sprites are drawn.</param>
-    /// <param name="graphics">Word address of the sprite graphics segment.</param>
-    /// <param name="palette">Palette RAM of RGB555 colors.</param>
-    /// <param name="sprites">Sprite RAM: four words per sprite, with extended attributes at offset 0x400.</param>
-    public void DrawSprites(
-        bool readFromChipSelect,
-        int extendedMode,
-        uint paletteBank,
-        bool highResolution,
-        uint scanline,
-        int priority,
-        uint graphics,
-        ReadOnlySpan<ushort> palette,
-        ReadOnlySpan<ushort> sprites)
-    {
-        int limit = SpriteLimit();
-        for (int index = 0; index < limit; index++)
-        {
-            if (TryPrepareSprite(extendedMode, paletteBank, highResolution, priority, index * 4, sprites,
-                out PreparedSprite sprite))
-            {
-                DrawSpriteLine(in sprite, readFromChipSelect, scanline, graphics, palette);
-            }
-        }
-    }
-
     /// <summary>Number of sprites the controller draws; zero while sprites are disabled.</summary>
     private int SpriteLimit()
     {
@@ -64,7 +29,7 @@ public sealed partial class VideoRenderer
     }
 
     /// <summary>Prepare every drawable sprite of a frame, by priority in sprite order.</summary>
-    private void PrepareFrameSprites(int extendedMode, uint paletteBank, bool highResolution, ReadOnlySpan<ushort> sprites)
+    private void PrepareFrameSprites(uint paletteBank, ReadOnlySpan<ushort> sprites)
     {
         // Each slot belongs to one priority, so all groups together contain
         // at most SpriteCount sprites. Keep them in consecutive slices.
@@ -75,7 +40,7 @@ public sealed partial class VideoRenderer
             _framePreparedStart[priority] = count;
             for (int index = 0; index < limit; index++)
             {
-                if (TryPrepareSprite(extendedMode, paletteBank, highResolution, priority, index * 4, sprites,
+                if (TryPrepareSprite(paletteBank, priority, index * 4, sprites,
                     out PreparedSprite sprite))
                 {
                     _framePrepared[count++] = sprite;
@@ -86,14 +51,14 @@ public sealed partial class VideoRenderer
     }
 
     /// <summary>Draw one scanline of the frame's prepared sprites of a priority.</summary>
-    private void DrawFrameSprites(int priority, bool readFromChipSelect, uint scanline, uint graphics,
+    private void DrawFrameSprites(int priority, uint scanline, uint graphics,
         ReadOnlySpan<ushort> palette)
     {
         int start = _framePreparedStart[priority];
         ReadOnlySpan<PreparedSprite> prepared = _framePrepared.AsSpan(start, _framePreparedStart[priority + 1] - start);
         foreach (ref readonly PreparedSprite sprite in prepared)
         {
-            DrawSpriteLine(in sprite, readFromChipSelect, scanline, graphics, palette);
+            DrawSpriteLine(in sprite, scanline, graphics, palette);
         }
     }
 
@@ -102,9 +67,7 @@ public sealed partial class VideoRenderer
     /// when the sprite slot is empty or belongs to another priority.
     /// </summary>
     private bool TryPrepareSprite(
-        int extendedMode,
         uint paletteBank,
-        bool highResolution,
         int priority,
         int address,
         ReadOnlySpan<ushort> sprites,
@@ -131,23 +94,21 @@ public sealed partial class VideoRenderer
             return false;
         }
 
-        int screenWidth = highResolution ? 640 : 320;
-        int screenHeight = highResolution ? 512 : 256;
-        // Positions wrap in a 512-line space at low resolution, but a sprite whose
+        const int screenWidth = 320;
+        const int screenHeight = 256;
+        // Positions wrap in a 512-line space but a sprite whose
         // coordinate words carry zoom or rotation has 10-bit coordinates and wraps
         // at 1024: a game parks zoomed furniture of other floors at Y 550 and up,
         // which the device does not show on its 240-line screen.
-        int mask = highResolution || zooms || rotates ? 0x3ff : 0x1ff;
+        int mask = zooms || rotates ? 0x3ff : 0x1ff;
         int tileHeight = 8 << ((attributes & 0xc0) >> 6);
         int tileWidth = 8 << ((attributes & 0x30) >> 4);
         int drawWidth = Math.Max(1, tileWidth * zoom / 32);
         int drawHeight = Math.Max(1, tileHeight * zoom / 32);
         if ((_spriteControl & 2) == 0)
         {
-            int coordinateWidth = SpriteCoordinateWidth > 0 ? SpriteCoordinateWidth : screenWidth;
-            int coordinateHeight = SpriteCoordinateHeight > 0 ? SpriteCoordinateHeight : screenHeight;
-            x = coordinateWidth / 2 + x - drawWidth / 2;
-            y = coordinateHeight / 2 - y - drawHeight / 2;
+            x = _spriteCoordinateWidth / 2 + x - drawWidth / 2;
+            y = screenHeight / 2 - y - drawHeight / 2;
         }
         else
         {
@@ -197,7 +158,7 @@ public sealed partial class VideoRenderer
         }
 
         uint paletteOffset = (uint)((attributes & 0x0f00) >> 4);
-        bool upperPalette = _paletteSelection ? (extra & 0x80) != 0 : (paletteBank & 1) != 0 && extendedMode != 2;
+        bool upperPalette = _paletteSelection ? (extra & 0x80) != 0 : (paletteBank & 1) != 0;
         if (upperPalette)
         {
             paletteOffset |= 0x100;
@@ -261,38 +222,38 @@ public sealed partial class VideoRenderer
     }
 
     /// <summary>Draw the sprite's row on a scanline, if it covers it; sprites wrap vertically.</summary>
-    private void DrawSpriteLine(in PreparedSprite sprite, bool readFromChipSelect, uint scanline, uint graphics,
+    private void DrawSpriteLine(in PreparedSprite sprite, uint scanline, uint graphics,
         ReadOnlySpan<ushort> palette)
     {
         if (sprite.Angle != 0)
         {
-            DrawRotatedSpriteLine(in sprite, readFromChipSelect, scanline, graphics, palette);
+            DrawRotatedSpriteLine(in sprite, scanline, graphics, palette);
             return;
         }
         if (sprite.Zoom != 32)
         {
-            DrawZoomedSpriteLine(in sprite, readFromChipSelect, scanline, graphics, palette);
+            DrawZoomedSpriteLine(in sprite, scanline, graphics, palette);
             return;
         }
         if (sprite.FirstLine < sprite.LastLine)
         {
-            DrawSpriteStrip(in sprite, sprite.FirstLine, sprite.LastLine, readFromChipSelect, scanline, graphics, palette);
+            DrawSpriteStrip(in sprite, sprite.FirstLine, sprite.LastLine, scanline, graphics, palette);
         }
         else
         {
             int wrap = sprite.Mask + 1;
-            DrawSpriteStrip(in sprite, sprite.FirstLine - wrap, sprite.LastLine, readFromChipSelect, scanline, graphics, palette);
-            DrawSpriteStrip(in sprite, sprite.FirstLine, sprite.LastLine + wrap, readFromChipSelect, scanline, graphics, palette);
+            DrawSpriteStrip(in sprite, sprite.FirstLine - wrap, sprite.LastLine, scanline, graphics, palette);
+            DrawSpriteStrip(in sprite, sprite.FirstLine, sprite.LastLine + wrap, scanline, graphics, palette);
         }
     }
 
-    private void DrawSpriteStrip(in PreparedSprite sprite, int first, int last, bool readFromChipSelect, uint scanline,
+    private void DrawSpriteStrip(in PreparedSprite sprite, int first, int last, uint scanline,
         uint graphics, ReadOnlySpan<ushort> palette)
     {
         int line = unchecked((int)scanline - first);
         if (line >= 0 && scanline <= last)
         {
-            DrawTileStrip(readFromChipSelect, sprite.ScreenWidth, sprite.Mask, sprite.Blend, sprite.FlipX,
+            DrawTileStrip(sprite.ScreenWidth, sprite.Mask, sprite.Blend, sprite.FlipX,
                 sprite.TileHeight, sprite.TileWidth, graphics, sprite.Tile, (uint)line, sprite.X, sprite.FlipY,
                 sprite.PaletteOffset, sprite.BitsPerPixel, sprite.WordsPerRow, sprite.WordsPerTile, palette,
                 sprite.BlendLevel);
@@ -304,13 +265,13 @@ public sealed partial class VideoRenderer
     /// at the coordinate space, so a sprite zoomed taller than it covers some
     /// scanlines with more than one row; later rows draw over earlier ones.
     /// </summary>
-    private void DrawZoomedSpriteLine(in PreparedSprite sprite, bool readFromChipSelect, uint scanline, uint graphics,
+    private void DrawZoomedSpriteLine(in PreparedSprite sprite, uint scanline, uint graphics,
         ReadOnlySpan<ushort> palette)
     {
         int space = sprite.Mask + 1;
         for (int line = (int)((scanline - (uint)sprite.FirstLine) & (uint)sprite.Mask); line < sprite.DrawHeight; line += space)
         {
-            DrawZoomedSpriteRow(in sprite, readFromChipSelect, (uint)(line * 32 / sprite.Zoom), graphics, palette);
+            DrawZoomedSpriteRow(in sprite, (uint)(line * 32 / sprite.Zoom), graphics, palette);
         }
     }
 
@@ -336,11 +297,11 @@ public sealed partial class VideoRenderer
     }
 
     /// <summary>One screen row of a zoomed sprite: a source row decoded, then each screen pixel taken from its source column.</summary>
-    private void DrawZoomedSpriteRow(in PreparedSprite sprite, bool readFromChipSelect, uint sourceLine, uint graphics,
+    private void DrawZoomedSpriteRow(in PreparedSprite sprite, uint sourceLine, uint graphics,
         ReadOnlySpan<ushort> palette)
     {
         Span<ushort> row = stackalloc ushort[64];
-        DecodeTileRow(readFromChipSelect, graphics, sprite.Tile, sourceLine, sprite.FlipY, sprite.TileHeight,
+        DecodeTileRow(graphics, sprite.Tile, sourceLine, sprite.FlipY, sprite.TileHeight,
             sprite.TileWidth, sprite.BitsPerPixel, sprite.WordsPerRow, sprite.WordsPerTile, row);
         for (int offset = 0; offset < sprite.DrawWidth; offset++)
         {

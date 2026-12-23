@@ -168,10 +168,6 @@ public sealed class HandheldControls
         return Definition.Labels.GetValueOrDefault(id, id);
     }
 
-    /// <summary>The index of the first button that drives the dedicated power input, or -1 when none does.</summary>
-    public int PowerButton => Array.FindIndex(_buttonIds,
-        id => Definition.Buttons[id].Any(signal => signal.Type == "powerKey"));
-
     /// <summary>The caption of a direction (0 left, 1 right, 2 up, 3 down), such as Previous on a rocker; defaults to its name.</summary>
     public string DirectionLabel(int direction)
     {

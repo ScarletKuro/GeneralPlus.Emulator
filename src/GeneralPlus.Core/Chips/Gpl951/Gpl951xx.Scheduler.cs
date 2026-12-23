@@ -204,12 +204,6 @@ public sealed partial class Gpl951xx : ICpuHost
         Cpu.EventCycleBudget = (long)CpuCyclesUntil(ticks) - Cpu.PendingCycles;
     }
 
-    /// <summary>Master ticks until the earliest edge at which peripheral state can change.</summary>
-    internal ulong TicksUntilNextEvent()
-    {
-        return Math.Min(TicksUntilNextVisibleEvent(), TicksUntilNextSample());
-    }
-
     /// <summary>
     /// Master ticks until the next edge the CPU can observe. Audio sample ticks
     /// change only sound state, which firmware reads through sound registers,
@@ -236,7 +230,7 @@ public sealed partial class Gpl951xx : ICpuHost
         return Math.Max(ticks, 1);
     }
 
-    private ulong TicksUntilNextSample()
+    internal ulong TicksUntilNextSample()
     {
         return _nextSample - Cycles;
     }

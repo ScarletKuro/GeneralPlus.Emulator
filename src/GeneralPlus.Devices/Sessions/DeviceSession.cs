@@ -22,9 +22,6 @@ public sealed class DeviceSession
     /// <summary>Why an existing checkpoint was rejected.</summary>
     public string? LastRestoreError => _session.LastRestoreError;
 
-    /// <summary>Whether the board has a real-time clock that runs while the device is off.</summary>
-    public bool HasClock => _spi is not null;
-
     /// <summary>Elapsed host time recorded by a board with an RTC.</summary>
     public ulong? OfflineSeconds(long now) => _spi?.OfflineSeconds(now);
 

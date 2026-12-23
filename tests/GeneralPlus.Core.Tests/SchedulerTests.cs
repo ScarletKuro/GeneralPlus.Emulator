@@ -129,7 +129,7 @@ public sealed class SchedulerTests
         var machine = SyntheticMachine.Create();
         machine.Advance(10);
 
-        Assert.Equal(990ul, machine.TicksUntilNextEvent());
+        Assert.Equal(990ul, Math.Min(machine.TicksUntilNextVisibleEvent(), machine.TicksUntilNextSample()));
     }
 
     [Fact]

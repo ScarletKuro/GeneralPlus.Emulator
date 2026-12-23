@@ -12,26 +12,31 @@ public sealed partial class VideoRenderingTests
     [Fact]
     public void ColorConversionAndEffectsRespectTransparencyAndReset()
     {
-        var video = new VideoRenderer(_ => 0);
-        ushort[] colors = [0x7c00, 0x03e0, 0x001f, 0x7fff, 0xfc00];
-        var pixels = new uint[colors.Length];
-        video.ConvertColors(colors, pixels);
-        Assert.True(pixels.SequenceEqual(new uint[] {0xff0000, 0x00ff00, 0x0000ff, 0xffffff, 0}),
-            "RGB555 expands to RGB888, and bit 15 marks transparency.");
-        video.SetFade(31);
-        video.ConvertColors(colors, pixels);
-        Assert.True(pixels[0] == 0xe00000 && pixels[3] == 0xe0e0e0,
-            "Fade subtracts from each expanded channel with underflow clamping.");
-        video.SetFade(256);
-        video.ConvertColors(colors, pixels);
-        Assert.True(pixels[0] == 0xff0000, "Fade values retain the reference's eight-bit truncation behavior.");
-        video.SetFade(0);
-        video.SetSaturation(255);
-        video.ConvertColors(colors, pixels);
-        Assert.True(pixels[0] == 0x4c4c4c, "Zero saturation uses the reference's weighted luma and floor rounding.");
-        video.Reset();
-        video.ConvertColors(colors, pixels);
-        Assert.True(pixels[0] == 0xff0000, "Reset invalidates adjusted color lookup tables.");
+        var video = new VideoRenderer(_ => 0x5555);
+        Assert.Equal([0xffff0000, 0xff00ff00, 0xff0000ff, 0xffffffff, 0xff000000],
+            new[] { 0x7c00, 0x03e0, 0x001f, 0x7fff, 0xfc00 }.Select(color => Shown(video, color)));
+        // Fade subtracts from each expanded channel, stops at black and counts only its low byte.
+        Assert.Equal((0xffe00000, 0xffe0e0e0), (Shown(video, 0x7c00, fade: 31), Shown(video, 0x7fff, fade: 31)));
+        Assert.Equal(0xffff0000, Shown(video, 0x7c00, fade: 256));
+        // An adjusted colour table stays with its renderer and ends with the fade.
+        Assert.Equal(0xffe00000, Shown(video, 0x7c00, fade: 31));
+        Assert.Equal(0xffff0000, Shown(new VideoRenderer(_ => 0x5555), 0x7c00));
+        Assert.Equal(0xffff0000, Shown(video, 0x7c00));
+    }
+
+    // The colour a renderer gives an RGB555 value, drawn as one sprite pixel of a frame.
+    private static uint Shown(VideoRenderer video, int color, int fade = 0)
+    {
+        var memory = new ushort[0x9000];
+        var palette = new ushort[4096];
+        var sprites = new ushort[4096];
+        var pixels = new uint[128 * 128];
+        memory[0x7030] = (ushort)fade;
+        memory[0x7042] = 3;
+        palette[1] = (ushort)color;
+        sprites[0] = 1;
+        video.Render(memory, palette, sprites, pixels);
+        return pixels[0];
     }
 
     [Fact]

@@ -220,7 +220,6 @@ public sealed class Gpl162xxSessionTests
 
         var resumed = DeviceSession.Open(image, controls, save, CheckpointPolicy.RequireResume);
         Assert.True(resumed.Resumed);
-        Assert.False(resumed.HasClock);
         Assert.Null(resumed.OfflineSeconds(1000));
         Assert.Equal(2UL, resumed.Machine.Frames);
         Assert.Equal(0xbeef, Assert.IsType<Gpl162xx>(resumed.Machine).Read(0x123456));

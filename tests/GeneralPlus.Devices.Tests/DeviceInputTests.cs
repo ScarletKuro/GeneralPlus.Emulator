@@ -22,7 +22,6 @@ public sealed class DeviceInputTests
         Assert.Null(controls.SlotAction(4));
         Assert.Equal("direction.up", controls.SlotAction(6));
         Assert.Equal(["Previous", "Next"], [controls.DirectionLabel(2), controls.DirectionLabel(3)]);
-        Assert.Equal(0, controls.PowerButton);
 
         ushort idle = machine.Buttons[2];
         inputs.SetDirection(0, true);

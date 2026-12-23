@@ -12,7 +12,6 @@ public sealed partial class VideoRenderer
     /// Draws one scanline of a tile page into the line buffer if the page is enabled
     /// and has the given priority, handling bitmap line mode, vertical compression and row scroll.
     /// </summary>
-    /// <param name="readFromChipSelect">Read graphics through <see cref="ReadCpu"/> and <see cref="ReadChipSelect"/> instead of the CPU bus.</param>
     /// <param name="clip">Visible area; bounds the bitmap line mode.</param>
     /// <param name="scanline">Screen line being drawn.</param>
     /// <param name="priority">Priority level, 0 to 3, the page must have to be drawn.</param>
@@ -27,8 +26,7 @@ public sealed partial class VideoRenderer
     /// <param name="rowScroll">Per-line horizontal scroll table used when the page enables row scroll.</param>
     /// <param name="high">Optional high words for this page’s tile and attribute map pointers.</param>
     /// <param name="attributeHigh">High attribute register; bit 0 selects the page sizes of 2048 pixels and wider.</param>
-    public void DrawPage(
-        bool readFromChipSelect,
+    private void DrawPage(
         ClipRectangle clip,
         uint scanline,
         int priority,
@@ -61,7 +59,7 @@ public sealed partial class VideoRenderer
         ReadOnlySpan<ushort> pagePalette = palette[TextPalette(graphicsHigh)..];
         if ((control & 1) != 0)
         {
-            DrawBitmapLine(readFromChipSelect, clip, scanline, graphics, scroll, map, pagePalette, rowScroll, tileMap, extraMap,
+            DrawBitmapLine(clip, scanline, graphics, scroll, map, pagePalette, rowScroll, tileMap, extraMap,
                 attributeHigh);
             return;
         }
@@ -151,7 +149,7 @@ public sealed partial class VideoRenderer
             uint paletteOffset = (tileAttributes & 0x0f00) >> 4;
             paletteOffset = (paletteOffset >> bitsPerPixel) << bitsPerPixel;
             int drawX = x * tileWidth - fineScroll;
-            DrawTileStrip(readFromChipSelect, screenWidth, totalWidth - 1,
+            DrawTileStrip(screenWidth, totalWidth - 1,
                 (tileControl & 0x100) != 0, (tileAttributes & 4) != 0,
                 tileHeight, tileWidth, graphics, tile, tileLine, drawX, (tileAttributes & 8) != 0,
                 paletteOffset, bitsPerPixel, wordsPerRow, wordsPerTile, pagePalette, blendLevel);
@@ -179,7 +177,6 @@ public sealed partial class VideoRenderer
     }
 
     private void DrawTileStrip(
-        bool readFromChipSelect,
         int screenWidth,
         int drawMask,
         bool blend,
@@ -209,18 +206,7 @@ public sealed partial class VideoRenderer
             bits <<= bitsPerPixel;
             if (availableBits < bitsPerPixel)
             {
-                ushort value;
-                if (!readFromChipSelect)
-                {
-                    value = ReadMemory(address++ & MemoryAddressMask);
-                }
-                else
-                {
-                    uint masked = address & 0x7ffffff;
-                    value = masked < ChipSelectBase ? ReadCpu(masked) : ReadChipSelect(masked - ChipSelectBase);
-                    address++;
-                }
-
+                ushort value = ReadMemory(address++ & MemoryAddressMask);
                 value = (ushort)((value << 8) | (value >> 8));
                 bits |= (uint)value << (bitsPerPixel - availableBits);
                 availableBits += 16;
@@ -261,7 +247,7 @@ public sealed partial class VideoRenderer
     }
 
     /// <summary>Decode one source row of a tile into palette indices, left to right as stored.</summary>
-    private void DecodeTileRow(bool readFromChipSelect, uint graphics, uint tile, uint tileLine, bool flipY,
+    private void DecodeTileRow(uint graphics, uint tile, uint tileLine, bool flipY,
         int tileHeight, int tileWidth, int bitsPerPixel, int wordsPerRow, int wordsPerTile, Span<ushort> row)
     {
         uint yMask = flipY ? (uint)(tileHeight - 1) : 0;
@@ -273,17 +259,7 @@ public sealed partial class VideoRenderer
             bits <<= bitsPerPixel;
             if (availableBits < bitsPerPixel)
             {
-                ushort value;
-                if (!readFromChipSelect)
-                {
-                    value = ReadMemory(address++ & MemoryAddressMask);
-                }
-                else
-                {
-                    uint masked = address & 0x7ffffff;
-                    value = masked < ChipSelectBase ? ReadCpu(masked) : ReadChipSelect(masked - ChipSelectBase);
-                    address++;
-                }
+                ushort value = ReadMemory(address++ & MemoryAddressMask);
                 value = (ushort)((value << 8) | (value >> 8));
                 bits |= (uint)value << (bitsPerPixel - availableBits);
                 availableBits += 16;
@@ -309,7 +285,6 @@ public sealed partial class VideoRenderer
     /// control as for tiles.
     /// </summary>
     private void DrawBitmapLine(
-        bool readFromChipSelect,
         ClipRectangle clip,
         uint scanline,
         uint graphics,
@@ -375,7 +350,7 @@ public sealed partial class VideoRenderer
         {
             while (available < bitsPerPixel)
             {
-                ushort value = ReadGraphics(readFromChipSelect, word++);
+                ushort value = ReadMemory(word++ & MemoryAddressMask);
                 if (!color16)
                 {
                     value = (ushort)((value << 8) | (value >> 8));
@@ -411,15 +386,5 @@ public sealed partial class VideoRenderer
                 available = 0;
             }
         }
-    }
-
-    private ushort ReadGraphics(bool readFromChipSelect, uint address)
-    {
-        if (!readFromChipSelect)
-        {
-            return ReadMemory(address & MemoryAddressMask);
-        }
-        uint masked = address & 0x7ffffff;
-        return masked < ChipSelectBase ? ReadCpu(masked) : ReadChipSelect(masked - ChipSelectBase);
     }
 }

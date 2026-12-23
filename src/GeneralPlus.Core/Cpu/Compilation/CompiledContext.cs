@@ -13,9 +13,6 @@ namespace GeneralPlus.Core.Cpu.Compilation;
 /// </remarks>
 public static class CompiledContext
 {
-    /// <summary>Bytes of an address slot.</summary>
-    public const int AddressSize = 8;
-
     /// <summary>Address of the CPU state; the registers come first.</summary>
     public const uint State = 0;
     /// <summary>Address of RAM and the boot ROM, as words.</summary>

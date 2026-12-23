@@ -23,8 +23,7 @@ public sealed class BoardIdentityTests
     {
         Assert.Equal(Board(0xffff).HardwareIdentity, Board(0xffff).HardwareIdentity);
         Assert.NotEqual(0UL, Board(0xffff).HardwareIdentity);
-        Assert.True(Board(0xffff).HasSameHardware(Board(0xffff)));
-        Assert.False(Board(0xffff).HasSameHardware(Board(0xfffe)));
+        Assert.NotEqual(Board(0xffff).HardwareIdentity, Board(0xfffe).HardwareIdentity);
     }
 
     // Saves record the board identity, so identities must not change between releases:
@@ -48,8 +47,8 @@ public sealed class BoardIdentityTests
         DeviceProfile turned = Board(0xffff, new DisplayProfile { Rotation = 270 });
         DeviceProfile external = Board(0xffff, new DisplayProfile { ExternalLcd = true, Width = 320, Height = 240 });
 
-        Assert.False(upright.HasSameHardware(turned));
-        Assert.False(upright.HasSameHardware(external));
+        Assert.NotEqual(upright.HardwareIdentity, turned.HardwareIdentity);
+        Assert.NotEqual(upright.HardwareIdentity, external.HardwareIdentity);
     }
 
     // Firmware reads straps at boot and keeps them in RAM, so a session saved

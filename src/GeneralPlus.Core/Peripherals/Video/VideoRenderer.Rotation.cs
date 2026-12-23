@@ -15,7 +15,7 @@ public sealed partial class VideoRenderer
     /// rate). The sprite turns about its centre within its own, zoomed, box: corners that
     /// rotate outside the box are not drawn, which is an assumption.
     /// </summary>
-    private void DrawRotatedSpriteLine(in PreparedSprite sprite, bool readFromChipSelect, uint scanline, uint graphics,
+    private void DrawRotatedSpriteLine(in PreparedSprite sprite, uint scanline, uint graphics,
         ReadOnlySpan<ushort> palette)
     {
         int line = (int)((scanline - (uint)sprite.FirstLine) & (uint)sprite.Mask);
@@ -43,7 +43,7 @@ public sealed partial class VideoRenderer
             Span<ushort> source = rows.Slice(row * 64, 64);
             if (!decoded[row])
             {
-                DecodeTileRow(readFromChipSelect, graphics, sprite.Tile, (uint)row, sprite.FlipY, sprite.TileHeight,
+                DecodeTileRow(graphics, sprite.Tile, (uint)row, sprite.FlipY, sprite.TileHeight,
                     sprite.TileWidth, sprite.BitsPerPixel, sprite.WordsPerRow, sprite.WordsPerTile, source);
                 decoded[row] = true;
             }

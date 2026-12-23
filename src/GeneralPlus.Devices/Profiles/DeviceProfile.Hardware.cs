@@ -10,22 +10,10 @@ namespace GeneralPlus.Devices.Profiles;
 public sealed partial class DeviceProfile
 {
     /// <summary>
-    /// Whether <paramref name="other"/> describes the same display, storage,
-    /// motion sensor and port defaults, so switching to it needs no firmware
-    /// restart.
-    /// </summary>
-    /// <param name="other">The profile to compare with.</param>
-    /// <returns><see langword="true"/> when only input wiring differs.</returns>
-    public bool HasSameHardware(DeviceProfile other)
-    {
-        return HardwareIdentity == other.HardwareIdentity;
-    }
-
-    /// <summary>
     /// A stable, non-zero hash of the board configuration: the display
     /// controller (an external LCD with its bus width and panel size, and the sync pin),
-    /// flash chip, motion sensor, card chip select, port defaults and EEPROM wiring. Hosts compare it
-    /// to decide whether switching profiles requires a firmware restart. Display rotation is also
+    /// flash chip, motion sensor, card chip select, port defaults and EEPROM wiring. A checkpoint
+    /// of a board with another identity does not resume. Display rotation is also
     /// included to preserve the identities recorded by release 3.4.0, although it only
     /// affects presentation. Recorded in checkpoints as the machine's
     /// <see cref="IMachine.BoardIdentity"/>.
