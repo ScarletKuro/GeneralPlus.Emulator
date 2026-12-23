@@ -358,13 +358,12 @@ public sealed class EmulatorClient : IEmulatorEvents
         }
     }
 
-    /// <summary>A pointer moved around the rotating handle; holding still sends no movement.</summary>
-    public void TurnRotary(int steps, int transitionsPerSecond)
+    /// <summary>The rotating handle clicked round by whole detents, clockwise positive.</summary>
+    public void TurnHandle(int detents)
     {
-        if (Controls?.Rotary is not null && steps is >= -48000 and <= 48000
-            && transitionsPerSecond is >= 1 and <= 48000)
+        if (Controls?.Rotary is not null && detents is >= -1000 and <= 1000)
         {
-            _host.TurnRotary(steps, transitionsPerSecond);
+            _host.TurnHandle(detents);
         }
     }
 

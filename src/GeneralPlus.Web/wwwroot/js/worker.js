@@ -43,8 +43,8 @@ self.addEventListener('message', event => {
         case 'motionActivity':
             callbacks.SetMotionActivity(message.activity);
             break;
-        case 'rotary':
-            callbacks.TurnRotary(message.steps, message.transitionsPerSecond);
+        case 'handle':
+            callbacks.TurnHandle(message.detents);
             break;
         case 'pause':
             callbacks.SetPaused(message.paused);

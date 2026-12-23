@@ -209,40 +209,76 @@ public sealed class AccessoryTests : WindowTest
     }
 
     [Fact]
-    public Task ATurnOfTheWheelIsATurnOfTheEncoder()
+    public Task TheWheelMovesTheGameOnlyByWholeClicks()
     {
         return OnInterfaceThread(() =>
         {
-            int turned = 0;
-            var wheel = new RotaryWheel(48, (steps, speed) =>
-            {
-                Assert.InRange(speed, 1, 48000);
-                turned += steps;
-            });
+            var clicks = new List<int>();
+            var wheel = new RotaryWheel(5, 4, clicks.Add);
             var window = new Window { Width = 300, Height = 300, Content = wheel };
             window.Show();
-            Point center = Center(wheel, window);
-            window.MouseDown(center + new Point(50, 0), MouseButton.Left);
-            for (int step = 1; step <= 36; step++)
-            {
-                window.MouseMove(center + At(step * 10));
-            }
-            Assert.Equal(48, turned);
-            for (int step = 35; step >= 18; step--)
-            {
-                window.MouseMove(center + At(step * 10));
-            }
-            Assert.Equal(24, turned);
-            window.MouseUp(center + At(180), MouseButton.Left);
+            Point center = Center(wheel, window) + new Point(0, 140 * 2.0 / 120);
+            window.MouseDown(center + At(0), MouseButton.Left);
+            Turn(0, 43);
+            Assert.Empty(clicks);
+            Turn(43, 72);
+            Assert.Equal([1], clicks);
+            // Trembling where it clicked does not click it back.
+            Turn(72, 45);
+            Turn(45, 72);
+            Assert.Equal([1], clicks);
+            Turn(72, 360);
+            Assert.Equal(5, clicks.Sum());
+            Turn(360, 320);
+            window.MouseUp(center + At(320), MouseButton.Left);
+            Assert.Equal(4, clicks.Sum());
             window.MouseMove(center + At(90));
-            Assert.Equal(24, turned);
+            Assert.Equal(4, clicks.Sum());
             window.Close();
             return Task.CompletedTask;
+
+            void Turn(int from, int to)
+            {
+                for (int degrees = from; degrees != to; degrees += Math.Sign(to - from))
+                {
+                    window.MouseMove(center + At(degrees + Math.Sign(to - from)));
+                }
+            }
         });
 
         static Point At(double degrees)
         {
             return new Point(50 * Math.Cos(degrees * Math.PI / 180), 50 * Math.Sin(degrees * Math.PI / 180));
+        }
+    }
+
+    [Fact]
+    public void TheWheelHoldsToADotWhenSlowRunsFreeWhenFastAndRestsOnADot()
+    {
+        var slow = new RotaryGear();
+        slow.Grab();
+        Assert.Equal(0, slow.Turn(0.2, 0));
+        Settle(slow, 1000);
+        Assert.InRange(slow.Shown, 0.01, 0.1);
+
+        var fast = new RotaryGear();
+        fast.Grab();
+        for (int time = 10; time <= 200; time += 10)
+        {
+            fast.Turn(0.11, time);
+        }
+        Settle(fast, 200);
+        Assert.Equal(2.2, fast.Shown, 3);
+        fast.Release();
+        Settle(fast, 1000);
+        Assert.Equal(2, fast.Shown);
+
+        static void Settle(RotaryGear gear, double time)
+        {
+            for (int frame = 0; frame < 60; frame++)
+            {
+                gear.Advance(16, time);
+            }
         }
     }
 

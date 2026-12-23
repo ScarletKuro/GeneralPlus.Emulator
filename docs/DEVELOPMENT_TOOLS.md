@@ -39,7 +39,7 @@ second. Unsupported actions and invalid values fail explicitly.
 | `microphone` | 0 / 1 | Silence / profile's simulated microphone level |
 | `microphone.level` | −32768…32767 | Explicit signed ADC sample |
 | `motion.shake`, `motion.throw` | 1 | Start a timed gesture |
-| `rotary.direction` | −1 / 0 / 1 | Turn backwards / stop / forwards |
+| `rotary.direction` | −1 / 0 / 1 | Turn backwards / stop / forwards; a handle with detents moves by whole clicks |
 | `rotary.speed` | 1–48000 | Contact transitions per emulated second |
 | `rotary.turn` | −48000–48000 | Queue finite signed contact transitions |
 | `sword.select` | 1…identity count | Select while fully withdrawn |

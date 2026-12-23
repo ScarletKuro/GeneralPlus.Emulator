@@ -55,8 +55,8 @@ internal static partial class PageBridge
     [JSImport("setDeviceMotionEnabled", Module)]
     public static partial Task<int> SetDeviceMotionEnabled(bool enabled, bool requestPermission);
 
-    [JSImport("turnRotary", Module)]
-    public static partial void TurnRotary(int steps, int transitionsPerSecond);
+    [JSImport("turnHandle", Module)]
+    public static partial void TurnHandle(int detents);
 
     [JSImport("setPaused", Module)]
     public static partial void SetPaused(bool paused);

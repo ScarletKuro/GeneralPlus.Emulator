@@ -148,16 +148,18 @@ internal sealed class DeviceControls : Panel
         return label;
     }
 
-    // A wheel to drag, and buttons that turn it at the device's own pace.
+    // A wheel to drag, and buttons that click it round at the device's own pace.
     private StackPanel Wheel(HandheldControls controls, RotaryProfile rotary)
     {
-        var wheel = new RotaryWheel(rotary.TransitionsPerRevolution, (steps, speed) => _client?.TurnRotary(steps, speed));
+        var wheel = new RotaryWheel(rotary.DetentsPerRevolution, rotary.DetentsPerSecond, detents => _client?.TurnHandle(detents));
         AutomationProperties.SetName(wheel, "Rotating handle");
         ToolTip.SetTip(wheel, "Drag in a circle to turn the handle");
         var buttons = new StackPanel { Spacing = 12, VerticalAlignment = VerticalAlignment.Center };
         for (int direction = 0; direction < 2; direction++)
         {
+            int side = direction;
             GameButton button = Direction(controls, direction, "turn");
+            button.PressedChanged = down => wheel.ShowKey(side, down);
             button.Child = Icon(direction == 0 ? "IconRotateLeft" : "IconRotateRight", 20);
             buttons.Children.Add(button);
         }

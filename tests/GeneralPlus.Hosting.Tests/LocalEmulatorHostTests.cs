@@ -81,7 +81,7 @@ public sealed class LocalEmulatorHostTests : IDisposable
         long started = Stopwatch.GetTimestamp();
         while (Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(1))
         {
-            host.TurnRotary(1, 100);
+            host.TurnHandle(1);
             await Task.Delay(1, TestContext.Current.CancellationToken);
         }
         double due = Stopwatch.GetElapsedTime(started).TotalSeconds * 30;

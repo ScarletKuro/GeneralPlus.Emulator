@@ -219,9 +219,37 @@ public sealed class DeviceInputTests
         fast.TurnRotary(-12);
         fast.Rotary.Sample(fastMachine, Gpl951xx.TimebaseHz * 3);
         fast.Release();
-        int stopped = fast.Rotary.Position;
-        fast.Rotary.Sample(fastMachine, Gpl951xx.TimebaseHz * 4);
-        Assert.Equal(stopped, fast.Rotary.Position);
+        // Stopped one edge in, the handle still goes on to the next detent and no further.
+        Run(fast.Rotary, fastMachine, 4, 1);
+        Assert.Equal(8, fast.Rotary.Position);
+    }
+
+    [Theory]
+    [InlineData(0.05, 1)]
+    [InlineData(0.45, 1)]
+    [InlineData(0.55, 2)]
+    [InlineData(1.05, 4)]
+    public void AHeldTurningKeyMovesByWholeClicks(double seconds, int clicks)
+    {
+        var machine = TestMachine.Create("sumikko-gacha");
+        var inputs = new DeviceInputs(machine, TestMachine.Controls("sumikko-gacha"));
+        Assert.NotNull(inputs.Rotary);
+        inputs.Apply(new InputCommand("direction.left"));
+        Run(inputs.Rotary, machine, 1, seconds);
+        inputs.Apply(new InputCommand("direction.left", 0));
+        Run(inputs.Rotary, machine, 3, 1);
+        Assert.Equal(-4 * clicks, inputs.Rotary.Position);
+        inputs.TurnHandle(clicks);
+        Run(inputs.Rotary, machine, 5, 1);
+        Assert.Equal(0, inputs.Rotary.Position);
+    }
+
+    private static void Run(RotaryInput rotary, Gpl951xx machine, int start, double seconds)
+    {
+        for (int step = 0; step < seconds * 480; step++)
+        {
+            rotary.Sample(machine, (ulong)start * Gpl951xx.TimebaseHz + (ulong)step * Gpl951xx.TimebaseHz / 480);
+        }
     }
 
     [Fact]

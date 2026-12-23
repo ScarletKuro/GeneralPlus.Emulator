@@ -118,9 +118,9 @@ internal static partial class WorkerCallbacks
     }
 
     [JSExport]
-    public static void TurnRotary(int steps, int transitionsPerSecond)
+    public static void TurnHandle(int detents)
     {
-        _emulator?.TurnRotary(steps, transitionsPerSecond);
+        _emulator?.TurnHandle(detents);
     }
 
     [JSExport]

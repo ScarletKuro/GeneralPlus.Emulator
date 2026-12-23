@@ -78,8 +78,8 @@ public interface IEmulatorHost
         return Task.FromResult(DeviceMotionStatus.Unavailable);
     }
 
-    /// <summary>Turns the handle by a finite number of contact edges at the pointer's measured speed.</summary>
-    void TurnRotary(int steps, int transitionsPerSecond);
+    /// <summary>Clicks the rotating handle round by whole detents, clockwise positive.</summary>
+    void TurnHandle(int detents);
 
     /// <summary>Pauses or resumes emulation.</summary>
     void SetPaused(bool paused);

@@ -260,14 +260,13 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     }
 
     /// <inheritdoc/>
-    public void TurnRotary(int steps, int transitionsPerSecond)
+    public void TurnHandle(int detents)
     {
         Post(() =>
         {
             if (_session?.Controls.Rotary is not null)
             {
-                _session.Inputs.SetRotarySpeed(transitionsPerSecond);
-                _session.Inputs.TurnRotary(steps);
+                _session.Inputs.TurnHandle(detents);
             }
         });
     }

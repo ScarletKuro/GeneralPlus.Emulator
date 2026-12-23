@@ -34,21 +34,33 @@
     else if (Controls.Rotary is { } rotary)
     {
         <div class="rotary-controls" role="group" aria-label="Rotating handle" aria-describedby="rotary-help">
-            <div class="rotary-wheel" data-rotary data-transitions-per-turn="@rotary.TransitionsPerRevolution"
+            <div class="rotary-wheel" data-rotary data-clicked data-sectors="@rotary.DetentsPerRevolution"
+                 data-clicks-per-second="@rotary.DetentsPerSecond"
                  tabindex="0" aria-label="Drag to turn the handle" title="Drag in a circle to turn the handle">
-                <span class="rotary-grip" aria-hidden="true"><span></span></span>
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                    <circle class="rotary-band" cx="60" cy="62" r="48" />
+                    <circle class="rotary-edge" cx="60" cy="62" r="55.5" />
+                    <circle class="rotary-edge" cx="60" cy="62" r="40.5" />
+                    <g class="rotary-dots">
+                        @for (int dot = 0; dot < rotary.DetentsPerRevolution; dot++)
+                        {
+                            <circle cx="60" cy="14" r="3.6" transform="@(FormattableString.Invariant($"rotate({dot * 360.0 / rotary.DetentsPerRevolution} 60 62)"))" />
+                        }
+                    </g>
+                    <path class="rotary-indicator" d="M46 3.5 H74 L60 27 Z" />
+                </svg>
             </div>
             <div class="rotary-buttons">
                 <button type="button" class="game-button rotary-button" data-input="@KeyboardMap.FirstDirection"
-                        data-key="ArrowLeft" aria-label="Turn left" title="Hold to turn left (←)">
+                        data-key="ArrowLeft" aria-label="Turn left" title="Turn left (←); hold to repeat">
                     <AppIcon Name="rotate-left" />
                 </button>
                 <button type="button" class="game-button rotary-button" data-input="@(KeyboardMap.FirstDirection + 1)"
-                        data-key="ArrowRight" aria-label="Turn right" title="Hold to turn right (→)">
+                        data-key="ArrowRight" aria-label="Turn right" title="Turn right (→); hold to repeat">
                     <AppIcon Name="rotate-right" />
                 </button>
             </div>
-            <span id="rotary-help" class="rotary-help">Drag around to turn.<br />Your movement sets the speed.</span>
+            <span id="rotary-help" class="sr-only">Drag around to turn. Each dot is one step. Arrow keys also work.</span>
         </div>
     }
     else if (Controls.VerticalOnly || Controls.HorizontalOnly)

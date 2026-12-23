@@ -111,9 +111,9 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         return (DeviceMotionStatus)await PageBridge.SetDeviceMotionEnabled(enabled, requestPermission);
     }
 
-    public void TurnRotary(int steps, int transitionsPerSecond)
+    public void TurnHandle(int detents)
     {
-        PageBridge.TurnRotary(steps, transitionsPerSecond);
+        PageBridge.TurnHandle(detents);
     }
 
     public void SetPaused(bool paused)

@@ -27,7 +27,7 @@ export function start(dotnet) {
     callbacks = dotnet;
     touchScreen = new TouchScreen(region => invoke('Touch', region));
     joystick = new TouchJoystick((input, down) => sendInput(input, down), gesture);
-    rotary = new RotaryWheel((steps, speed) => invoke('Rotary', steps, speed));
+    rotary = new RotaryWheel(detents => invoke('Handle', detents));
     lever = new SpringLever((input, down) => sendInput(input, down));
     window.addEventListener('keydown', event => onKey(event, true));
     window.addEventListener('keyup', event => onKey(event, false));
@@ -350,6 +350,10 @@ function updatePressed(button) {
     const pressed = heldKeys.has(button.dataset.key)
         || [...heldPointers.values()].includes(button) || [...heldButtonKeys.values()].includes(button);
     button.toggleAttribute('data-pressed', pressed);
+    if (button.classList.contains('rotary-button')) {
+        const [left, right] = [...document.querySelectorAll('.rotary-button')].map(turn => Number(turn.hasAttribute('data-pressed')));
+        rotary.hold(right - left);
+    }
 }
 
 function releaseHeldInputs() {

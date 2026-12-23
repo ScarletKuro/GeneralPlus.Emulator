@@ -319,12 +319,11 @@ internal sealed partial class WorkerEmulator
         _session?.Inputs.TryApply(command);
     }
 
-    public void TurnRotary(int steps, int transitionsPerSecond)
+    public void TurnHandle(int detents)
     {
         if (_session?.Controls.Rotary is not null)
         {
-            _session.Inputs.SetRotarySpeed(transitionsPerSecond);
-            _session.Inputs.TurnRotary(steps);
+            _session.Inputs.TurnHandle(detents);
         }
     }
 

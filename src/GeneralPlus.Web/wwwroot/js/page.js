@@ -176,8 +176,8 @@ export function sendInput(action, value) {
     worker.postMessage({ type: 'command', action, value });
 }
 
-export function turnRotary(steps, transitionsPerSecond) {
-    worker.postMessage({ type: 'rotary', steps, transitionsPerSecond });
+export function turnHandle(detents) {
+    worker.postMessage({ type: 'handle', detents });
 }
 
 export function setPaused(paused) {

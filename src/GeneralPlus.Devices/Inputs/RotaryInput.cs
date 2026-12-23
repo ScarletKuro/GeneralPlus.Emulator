@@ -14,10 +14,26 @@ public sealed class RotaryInput(RotaryProfile profile)
     private ulong _lastCycles;
     private int _pendingSteps;
     private int _pendingRate;
+    private int _pressed;
+    private ulong _nextDetent;
     private readonly Queue<(int Steps, int Rate)> _movements = new();
 
-    /// <summary>Turning direction: positive and negative turn opposite ways, zero holds the current phase.</summary>
-    public int Direction { get; set; }
+    /// <summary>
+    /// Turning direction while held: positive and negative turn opposite ways, zero stops. A handle
+    /// with detents clicks once at once, however short the press, and then repeats.
+    /// </summary>
+    public int Direction
+    {
+        get;
+        set
+        {
+            if (value != 0 && value != field)
+            {
+                _pressed = value;
+            }
+            field = value;
+        }
+    }
 
     /// <summary>Position in encoder steps, starting at zero; bounded when the profile specifies a travel limit.</summary>
     public int Position { get; private set; }
@@ -50,12 +66,45 @@ public sealed class RotaryInput(RotaryProfile profile)
         }
     }
 
-    /// <summary>Stops held and queued movement without changing the contacts.</summary>
+    /// <summary>
+    /// Stops held and queued movement. A handle between two detents still goes on to the next one,
+    /// as it cannot rest there.
+    /// </summary>
     public void Stop()
     {
         Direction = 0;
-        _pendingSteps = 0;
+        _pressed = 0;
         _movements.Clear();
+        int past = Position % profile.TransitionsPerDetent;
+        if (_pendingSteps == 0 || past == 0)
+        {
+            _pendingSteps = 0;
+        }
+        else
+        {
+            int ahead = _pendingSteps > 0 ? profile.TransitionsPerDetent : -profile.TransitionsPerDetent;
+            _pendingSteps = (ahead - past) % profile.TransitionsPerDetent;
+        }
+    }
+
+    // One click for the press, then more while it lasts. The first repeat waits twice as long, so
+    // that an unhurried press is still one click.
+    private void TurnHeldHandle(IAccessoryMachine machine, ulong cycles)
+    {
+        ulong interval = machine.CyclesPerSecond / (ulong)profile.DetentsPerSecond;
+        int direction = _pressed;
+        if (direction != 0)
+        {
+            _nextDetent = cycles + 2 * interval;
+        }
+        else if (Direction != 0 && cycles >= _nextDetent)
+        {
+            direction = Direction;
+            _nextDetent = cycles + interval;
+        }
+        _pressed = 0;
+        _pendingSteps = direction * profile.TransitionsPerDetent;
+        _pendingRate = TransitionsPerSecond;
     }
 
     /// <summary>
@@ -69,13 +118,18 @@ public sealed class RotaryInput(RotaryProfile profile)
         if (cycles < _lastCycles)
         {
             _nextEdge = cycles + machine.CyclesPerSecond / FramesPerSecond * (ulong)profile.EntryFrames;
+            _nextDetent = cycles;
         }
         _lastCycles = cycles;
         if (_pendingSteps == 0 && _movements.Count != 0)
         {
             (_pendingSteps, _pendingRate) = _movements.Dequeue();
         }
-        int movement = _pendingSteps != 0 ? _pendingSteps : Direction;
+        if (_pendingSteps == 0 && profile.TransitionsPerDetent > 1)
+        {
+            TurnHeldHandle(machine, cycles);
+        }
+        int movement = _pendingSteps != 0 || profile.TransitionsPerDetent > 1 ? _pendingSteps : Direction;
         if (movement != 0 && cycles >= _nextEdge)
         {
             int step = movement > 0 ? 1 : -1;
@@ -109,6 +163,8 @@ public sealed class RotaryInput(RotaryProfile profile)
     public void Reset(IAccessoryMachine machine)
     {
         Stop();
+        _pendingSteps = 0;
+        _nextDetent = machine.Cycles;
         Position = 0;
         _phase = 0;
         _nextEdge = machine.Cycles + machine.CyclesPerSecond / FramesPerSecond * (ulong)profile.EntryFrames;

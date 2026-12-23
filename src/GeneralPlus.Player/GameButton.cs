@@ -25,6 +25,9 @@ internal sealed class GameButton : Border
     /// <summary>The key that does the same, as a browser key code.</summary>
     public string? KeyCode { get; init; }
 
+    /// <summary>Called when the button goes down or up, by the pointer or its key.</summary>
+    public Action<bool>? PressedChanged { get; set; }
+
     /// <summary>Show the button down while its key is.</summary>
     public void ShowKey(bool down)
     {
@@ -86,5 +89,13 @@ internal sealed class GameButton : Border
         }
     }
 
-    private void ShowPressed() => Classes.Set("down", _pointer is not null || _keyDown);
+    private void ShowPressed()
+    {
+        bool down = _pointer is not null || _keyDown;
+        if (down != Classes.Contains("down"))
+        {
+            Classes.Set("down", down);
+            PressedChanged?.Invoke(down);
+        }
+    }
 }

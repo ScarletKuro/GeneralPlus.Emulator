@@ -535,35 +535,37 @@
     }
 
     .rotary-wheel {
-        @apply relative rounded-full border;
-        width: calc(2.6 * var(--pad-key));
-        height: calc(2.6 * var(--pad-key));
-        border-color: #627898;
-        background: repeating-conic-gradient(#394b64 0deg 5deg, #25344b 5deg 15deg);
-        box-shadow: inset 0 0 0 8px #172338, inset 0 0 0 10px #536784, 0 4px 8px #070b12;
+        @apply relative rounded-full;
+        width: calc(2.9 * var(--pad-key));
+        height: calc(2.9 * var(--pad-key));
         cursor: grab;
         touch-action: none;
     }
 
-    .rotary-wheel[data-active] { cursor: grabbing; border-color: var(--accent); }
+    .rotary-wheel svg { @apply pointer-events-none block h-full w-full; overflow: visible; }
+    .rotary-wheel[data-active] { cursor: grabbing; }
     .rotary-wheel:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 
-    .rotary-grip {
-        @apply pointer-events-none absolute rounded-full border;
-        inset: 20%;
-        background: linear-gradient(145deg, #7793ba, #344c70);
-        border-color: #91aacd;
-        transform: rotate(var(--rotary-angle, 0rad));
-        box-shadow: 0 4px 8px #070b12;
+    .rotary-band { fill: none; stroke: #232d3f; stroke-width: 15; }
+    .rotary-edge { fill: none; stroke: #4b607e; stroke-width: 1.5; transition: stroke 120ms; }
+    .rotary-wheel[data-active] .rotary-edge { stroke: var(--accent); }
+
+    .rotary-dots {
+        fill: #bad1ff;
+        transform: rotate(var(--rotary-angle, 0deg));
+        transform-origin: 60px 62px;
     }
 
-    .rotary-grip > span {
-        @apply absolute rounded-full;
-        inset: 36% -9%;
-        background: linear-gradient(#a7bddb, #5e7da6);
-        border: 1px solid #bed2ed;
-        box-shadow: 0 3px 4px #172338;
+    .rotary-indicator {
+        fill: rgb(167 195 255 / 0%);
+        stroke: var(--accent);
+        stroke-width: 2;
+        stroke-linejoin: round;
+        transition: fill 90ms;
     }
+
+    /* A dot is under the indicator. */
+    .rotary-wheel[data-clicked] .rotary-indicator { fill: rgb(167 195 255 / 28%); }
 
     .rotary-buttons { @apply flex justify-center gap-5; }
 
@@ -574,7 +576,6 @@
     }
 
     .rotary-button .icon { width: 18px; height: 18px; }
-    .rotary-help { @apply text-center text-[0.6rem]; color: var(--muted); }
 
     .joystick {
         @apply relative hidden shrink-0 rounded-full border;

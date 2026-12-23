@@ -167,7 +167,7 @@ public sealed class TouchControlsTests
     }
 
     [Fact]
-    public void RotaryControlsOfferContinuousTurningWithoutJoystickRepeat()
+    public void TheRotatingHandleShowsADotForEveryClick()
     {
         using var context = new BunitContext();
         HandheldControls controls = Profiles.Catalog().Resolve([], "sumikko-gacha");
@@ -179,8 +179,8 @@ public sealed class TouchControlsTests
         Assert.Equal("5", view.Find("button[aria-label='Turn right']").GetAttribute("data-input"));
         Assert.Equal(3, view.FindAll(".action-button").Count);
         Assert.NotNull(view.Find("button[aria-label='Confirm / Power']"));
-        Assert.NotNull(view.Find("[data-rotary]"));
-        Assert.Contains("Your movement sets the speed", view.Markup);
+        Assert.Equal("5", view.Find("[data-rotary]").GetAttribute("data-sectors"));
+        Assert.Equal(5, view.FindAll(".rotary-dots circle").Count);
         Assert.Equal(["ArrowLeft", "ArrowRight", "KeyZ", "KeyX", "KeyC"], KeyboardMap.GameKeys(controls));
     }
 }

@@ -15,7 +15,7 @@ public sealed class InterfaceCallbacks
     [DynamicDependency(nameof(Key))]
     [DynamicDependency(nameof(Input))]
     [DynamicDependency(nameof(Touch))]
-    [DynamicDependency(nameof(Rotary))]
+    [DynamicDependency(nameof(Handle))]
     [DynamicDependency(nameof(ScreenMoved))]
     [DynamicDependency(nameof(FullscreenChanged))]
     [DynamicDependency(nameof(Help))]
@@ -46,11 +46,11 @@ public sealed class InterfaceCallbacks
         _client.SetTouchRegion(region);
     }
 
-    /// <summary>Mouse or touch movement around the handle.</summary>
+    /// <summary>The handle clicked round by whole detents.</summary>
     [JSInvokable]
-    public void Rotary(int steps, int transitionsPerSecond)
+    public void Handle(int detents)
     {
-        _client.TurnRotary(steps, transitionsPerSecond);
+        _client.TurnHandle(detents);
     }
 
     /// <summary>The game screen element moved or changed size, in CSS pixels.</summary>

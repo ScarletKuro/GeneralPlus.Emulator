@@ -58,7 +58,7 @@ public sealed class AccessoryInputTests
         controls.ConfigureHardware(machine);
         Assert.True(controls.Rotary is not null, "The rotary board declares its encoder.");
         var rotary = new RotaryInput(controls.Rotary);
-        Assert.True(rotary.TransitionsPerSecond == 12, "The handle starts at a gentle menu selection speed.");
+        Assert.True(rotary.TransitionsPerSecond == 120, "The handle clicks at a speed the firmware counts in full.");
         Assert.True(controls.Rotary.Phases.SequenceEqual([0, 2, 3, 1]),
             "Clockwise turning leads on the second contact; counterclockwise turning leads on the first.");
         rotary.SetSpeed(120, machine);
@@ -87,7 +87,7 @@ public sealed class AccessoryInputTests
         Assert.True(rotary.Position == 0, "Reverse turning returns the encoder to its starting position.");
         rotary.Direction = 0;
         rotary.Sample(machine, Gpl951xx.TimebaseHz);
-        Assert.True(Pins() == previous, "Stopping the crank preserves its physical contact position.");
+        Assert.True(Pins() == previous, "Stopping the crank at a detent leaves its contacts there.");
         var limited = new RotaryInput(new RotaryProfile
         {
             Pins = controls.Rotary.Pins,

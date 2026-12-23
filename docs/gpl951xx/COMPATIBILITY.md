@@ -152,7 +152,7 @@ The portrait screen is shown upright (the panel is mounted on its side). Set a *
 ## Sumikko Gacha
 
 - **Z / X / C:** Select / Confirm-Power / Cancel. Hold **X** to start.
-- Drag around the **rotating handle** with a mouse or finger. Turn faster or slower to control its speed. **Left / Right** provide slow keyboard turning.
+- Drag around the **rotating handle** with a mouse or finger. It clicks into each of its five dots, and every click is one step. **Left / Right** make one click a press; hold them to keep turning.
 - At the end of setup, select **Yes** before confirming; **No** returns to editing.
 
 ## Mecha Nage! Monster Ball

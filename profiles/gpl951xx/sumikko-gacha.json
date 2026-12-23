@@ -15,14 +15,17 @@
       "A": "Move to the next choice",
       "B": "Confirm; hold for power",
       "C": "Cancel",
-      "directions": "Drag around it: the faster you go, the faster it turns. Keys turn it slowly."
+      "directions": "Turn it round: it clicks into each dot, and every click is one step. A key press is one click; hold it to keep turning."
     },
     "tips": [
       "At the end of the setup, choose Yes before confirming: No returns to the settings."
     ]
   },
   "rotary": {
-    "transitionsPerSecond": 12,
+    "transitionsPerSecond": 120,
+    "transitionsPerDetent": 4,
+    "detentsPerRevolution": 5,
+    "detentsPerSecond": 4,
     "phases": [0, 2, 3, 1],
     "pins": [
       { "port": "E", "bit": 0, "activeLow": true },

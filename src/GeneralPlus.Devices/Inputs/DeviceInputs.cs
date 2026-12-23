@@ -238,6 +238,15 @@ public sealed class DeviceInputs
         Rotary.TurnBy(steps);
     }
 
+    /// <summary>Clicks the handle round by whole detents, clockwise positive, at the board's own contact speed.</summary>
+    public void TurnHandle(int detents)
+    {
+        RotaryProfile? handle = _controls.Rotary;
+        Require(handle is not null && Rotary is not null && detents is >= -1000 and <= 1000, "handle turn");
+        Rotary.SetSpeed(handle.TransitionsPerSecond, Accessories);
+        Rotary.TurnBy(detents * handle.TransitionsPerDetent);
+    }
+
     /// <summary>
     /// Selects the identity the sword reports on its next insertion. Returns
     /// false, changing nothing, while the sword is inserted or for an unknown identity.

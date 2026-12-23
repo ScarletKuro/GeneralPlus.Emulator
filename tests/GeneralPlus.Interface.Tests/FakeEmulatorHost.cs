@@ -40,7 +40,7 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
 
     public List<(int Input, bool Down)> Inputs { get; } = [];
 
-    public List<(int Steps, int Speed)> RotaryTurns { get; } = [];
+    public List<int> HandleTurns { get; } = [];
 
     public List<(bool Enabled, bool RequestPermission)> DeviceMotionChanges { get; } = [];
 
@@ -166,9 +166,9 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
 
     public List<int> TouchRegions { get; } = [];
 
-    public void TurnRotary(int steps, int transitionsPerSecond)
+    public void TurnHandle(int detents)
     {
-        RotaryTurns.Add((steps, transitionsPerSecond));
+        HandleTurns.Add(detents);
     }
 
     public void SetPaused(bool paused)
