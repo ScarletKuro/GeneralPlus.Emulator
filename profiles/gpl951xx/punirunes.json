@@ -24,17 +24,17 @@
       "directions": "On a keyboard, hold the touchpad key and rub with these"
     },
     "tips": [
-      "To pet, rub up and down or in circles until hearts appear. Rubbing only sideways just squeezes.",
+      "To pet, rub left and right or in circles until hearts appear. Rubbing only up and down just squeezes.",
       "Touch the pad once to bring the finger in, then tap or rub."
     ]
   },
   "finger": {
     "contact": [{ "type": "gpio", "port": "B", "bit": 5, "activeLow": false }],
     "directions": {
-      "left": [{ "type": "gpio", "port": "B", "bit": 1, "activeLow": true }],
-      "right": [{ "type": "gpio", "port": "B", "bit": 2, "activeLow": true }],
-      "up": [{ "type": "gpio", "port": "B", "bit": 3, "activeLow": true }],
-      "down": [{ "type": "gpio", "port": "B", "bit": 4, "activeLow": true }]
+      "left": [{ "type": "gpio", "port": "B", "bit": 4, "activeLow": true }],
+      "right": [{ "type": "gpio", "port": "B", "bit": 3, "activeLow": true }],
+      "up": [{ "type": "gpio", "port": "B", "bit": 1, "activeLow": true }],
+      "down": [{ "type": "gpio", "port": "B", "bit": 2, "activeLow": true }]
     }
   }
 }

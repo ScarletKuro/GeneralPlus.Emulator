@@ -14,6 +14,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Pixel Stars Dreamhouse | `pixel-stars-dreamhouse` | ✅ | ✅ | ✅ |
 | Kiratto Pri☆Chan Design Palette | `design-palette` | ✅ | ✅ | ✅ |
 | Punirunes | `punirunes` | ✅¹ | ✅¹ | ✅¹ |
+| Punirunes Sanrio Characters | `punirunes-sanrio` | ✅¹ | ✅¹ | ✅¹ |
 | Pokémon to Issho! Monster Ball | `monster-ball` | ✅ | ✅ | ✅ |
 | Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` | ✅ | ✅ | ✅ |
 | Kenshi no Michi | `kenshi-no-michi` | ✅ | ✅ | ✅ |
@@ -35,7 +36,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Tamagotchi Smart (two Japanese dumps; English translation 1.4) | `tamagotchi-smart` | ✅ | ⚠️ linking missing | ✅ |
 | SCSA D-Ark | `scsa-d-ark` | ⚠️ card slash missing | ⚠️ card slash missing | ⚠️ card slash missing |
 
-¹ The finger sensor is a small **touchpad**; with a keyboard, hold **V** and use the arrows. The European and four Japanese versions are detected; Punirunes Sanrio Characters is a different game without a profile.
+¹ The finger sensor is a small **touchpad**; with a keyboard, hold **V** and use the arrows. The European and four Japanese versions of Punirunes are detected.
 
 ## Common controls
 
@@ -87,8 +88,14 @@ The firmware sampler at `0x02ec4e` reads C4–C8 into bits 0–4 of RAM `0x147b`
 ## Punirunes
 
 - **Z:** Next. **X:** OK. **C:** Back. Hold **X** for a few seconds to wake it.
-- The **touchpad** is the soft button inside the finger hole. Tap it to press, or drag on it to rub. Pets like rubbing up and down or in circles; sideways only squeezes them.
+- The **touchpad** is the soft button inside the finger hole. Tap it to press, or drag on it to rub. Pets like rubbing left and right or in circles; up and down only squeezes them. Hold one side and let go to make the pet jump that way.
 - On a keyboard, hold **V** to rest a finger inside and use the **arrow keys** to rub.
+
+## Punirunes Sanrio Characters
+
+The controls are those of Punirunes. Hold **X** or the middle of the touchpad for about two seconds to switch it on; hold **X** again to switch it off.
+
+[Official manual (PDF, Japanese)](https://www.takaratomy.co.jp/products/punirunes/lineup/pdf/sanrio_manuall.pdf): page 3 shows three buttons (Cancel, OK, Select) and the soft button in the finger hole, and no other accessory. The board differs from the original: every input is active-high, Select is F13 and Cancel F14, and OK and the finger contacts also drive the power key. The firmware samples F8 as well, but driving it changed nothing on the home screen, in the menu or with the finger inside.
 
 ## Pokémon Monster Ball / Gachitto Get Monster Ball
 

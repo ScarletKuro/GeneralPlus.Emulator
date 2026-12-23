@@ -224,6 +224,15 @@ public sealed partial class DeviceProfile
             throw new InvalidDataException("Finger and sword controls reserve the fourth input slot for their accessory.");
         }
         ValidateHelp();
+        ValidatePins(family);
+    }
+
+    /// <summary>
+    /// Checks that no two inputs drive one pin. Only the power key may be shared, by buttons and
+    /// directions that each drive a pin of their own as well.
+    /// </summary>
+    private void ValidatePins(ChipFamily family)
+    {
         var pins = new HashSet<string>(StringComparer.Ordinal);
         IEnumerable<InputSignal> allSignals = Buttons.Values.SelectMany(signals => signals)
             .Concat(Directions.Values.SelectMany(signals => signals));
@@ -275,6 +284,10 @@ public sealed partial class DeviceProfile
                 allSignals = allSignals.Concat(encoder.Pins);
             }
         }
+        InputSignal[][] powerInputs = [.. PowerKeyInputs()];
+        bool sharesPowerKey = powerInputs.Length > 1
+            && powerInputs.All(signals => signals.Any(signal => signal.Type != "powerKey"))
+            && allSignals.Count(signal => signal.Type == "powerKey") == powerInputs.Length;
         foreach (InputSignal signal in allSignals)
         {
             if (family == ChipFamily.Gpl162xx && (signal.Type != "gpio" || signal.Port![0] > 'C'))
@@ -282,7 +295,7 @@ public sealed partial class DeviceProfile
                 throw new InvalidDataException("GPL162xx controls use GPIO ports A through C.");
             }
             string pin = signal.Type == "powerKey" ? signal.Type : $"{signal.Port}:{signal.Bit}";
-            if (!pins.Add(pin))
+            if (!pins.Add(pin) && !(sharesPowerKey && signal.Type == "powerKey"))
             {
                 throw new InvalidDataException($"More than one input drives '{pin}'.");
             }

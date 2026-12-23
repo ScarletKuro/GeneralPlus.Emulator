@@ -13,8 +13,11 @@ public sealed partial class Gpl951xx
         if (pressed && !PowerKeyPressed && Sleeping)
         {
             // A dedicated power-key edge starts the suspended system from
-            // reset. Flash and battery-backed RTC survive.
+            // reset. Flash and battery-backed RTC survive, and the board keeps
+            // driving the input pins, so held buttons stay held.
+            ushort[] levels = [.. Buttons];
             Reset();
+            levels.CopyTo(Buttons, 0);
         }
         PowerKeyPressed = pressed;
     }

@@ -19,7 +19,7 @@ public sealed class HandheldControlsTests
         Assert.True((machine.Bus.Read(0x7888) & 0x8000) == 0, "Confirm uses port F bit 15.");
         controls.SetButton(machine, 3, true);
         controls.SetDirection(machine, 0, true);
-        Assert.True((machine.Bus.Read(0x7868) & 0x22) == 0x20, "Finger contact and direction use separate polarities.");
+        Assert.True((machine.Bus.Read(0x7868) & 0x3e) == 0x2e, "Finger contact and direction use separate polarities.");
         controls.Release(machine);
         Assert.True((machine.Bus.Read(0x7868) & 0x3e) == 0x1e
             && (machine.Bus.Read(0x7888) & 0xe000) == 0xe000, "Release clears all host inputs.");

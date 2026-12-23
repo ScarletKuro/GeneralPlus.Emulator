@@ -37,6 +37,11 @@ public sealed record InputSignal
         }
     }
 
+    /// <summary>Whether a <c>gpio</c> signal's pin is at its asserted level; false for the power key.</summary>
+    /// <param name="machine">The machine whose input is read.</param>
+    public bool IsAsserted(IInputPins machine) =>
+        Type != "powerKey" && ((machine.Buttons[Port![0] - 'A'] >> Bit!.Value) & 1) != (ActiveLow!.Value ? 1 : 0);
+
     /// <summary>Drives the signal's pin level, or the power key, for the given logical state.</summary>
     /// <param name="machine">The machine whose input is driven.</param>
     /// <param name="active">Whether the signal is asserted, such as a button being pressed.</param>

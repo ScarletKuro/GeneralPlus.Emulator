@@ -21,7 +21,11 @@ public sealed partial class HardwareTests
         Assert.True(machine.Sleeping, "Releasing the power-control strobe suspends the CPU.");
         machine.Rtc.Registers[0x90] = 0x69;
         machine.Advance(100);
+        machine.SetButton(0, down: true, port: 5, firstBit: 15);
         machine.SetPowerKey(true);
+        Assert.True((machine.Bus.Read(0x7888) & 0x8000) == 0,
+            "A button held while the power key restarts the chip stays held: the board drives the pin.");
+        machine.SetButton(0, down: false, port: 5, firstBit: 15);
         Assert.True(machine.Cycles == 0 && machine.Bus.Read(0x100) == 0
             && machine.Rtc.Registers[0x90] == 0x69 && machine.PowerKeyPressed,
             "A power-key edge with power output off restarts the CPU and retains RTC state.");

@@ -5,7 +5,7 @@ Updated: 2026-12-23. This backlog lists missing profiles, unverified controls an
 | State | Sets | Meaning |
 | --- | ---: | --- |
 | Draft profile only | 5 | Three opt-in profiles, excluded from application builds |
-| No profile | 7 | Controls or board configuration still need investigation |
+| No profile | 6 | Controls or board configuration still need investigation |
 | Shipped profile with input gaps | 7 | Five profiles with specific missing or experimental controls |
 
 Counts refer to MAME ROM sets, including revisions of the same game.
@@ -33,11 +33,10 @@ The [official 2018 product announcement](https://www.sega.jp/topics/detail/18092
 
 ## No profile yet
 
-Unless a row describes what the image does, none of these exact dumps was available locally during this audit. Parent/clone relationships alone are insufficient to reuse accessory wiring.
+None of these exact dumps was available locally during this audit. Parent/clone relationships alone are insufficient to reuse accessory wiring.
 
 | Game or revision | MAME sets | Next verification needed |
 | --- | --- | --- |
-| Punirunes Sanrio Characters (2025), HXR-1 board | `punirunea` | A different game from `punirune`, as its title screen shows. It boots, but its buttons and finger sensor are wired differently; its assigned arcade input map is a placeholder. |
 | Punirunes Punitomo Tsuushin | `punifrnd` | Finger controls plus the link feature noted in MAME. |
 | Punirunes Punistarz | `punistar` | Device instructions and firmware input handlers; MAME has only a debug map. |
 | Pocket Room: Sanrio Characters | `pockrmsr` | Physical controls and accessory requirements; debug map only. |

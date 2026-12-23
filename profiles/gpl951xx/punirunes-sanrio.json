@@ -1,0 +1,35 @@
+{
+  "id": "punirunes-sanrio",
+  "name": "Punirunes Sanrio Characters",
+  "romSha1": ["2C81D9A831360882B79B4DAB0966C828DDB5A9E3"],
+  "buttons": {
+    "A": [{ "type": "gpio", "port": "F", "bit": 13, "activeLow": false }],
+    "B": [{ "type": "powerKey" }, { "type": "gpio", "port": "F", "bit": 15, "activeLow": false }],
+    "C": [{ "type": "gpio", "port": "F", "bit": 14, "activeLow": false }]
+  },
+  "labels": { "A": "A / Select", "B": "B / OK", "C": "C / Cancel" },
+  "help": {
+    "start": "Hold B / OK or the middle of the touchpad for about two seconds to switch the device on.",
+    "controls": {
+      "A": "Move to the next choice",
+      "B": "Confirm; hold to switch on or off",
+      "C": "Go back",
+      "touch": "Your finger inside the device: tap to press, drag to rub. The key only rests it there.",
+      "directions": "On a keyboard, hold the touchpad key and press or rub with these"
+    },
+    "tips": [
+      "To pet, rub left and right or in circles until hearts appear. Rubbing only up and down just squeezes.",
+      "Hold one side of the pad and let go to make the character jump that way.",
+      "The device switches itself off after about a minute without input."
+    ]
+  },
+  "finger": {
+    "contact": [{ "type": "gpio", "port": "B", "bit": 5, "activeLow": false }],
+    "directions": {
+      "left": [{ "type": "powerKey" }, { "type": "gpio", "port": "B", "bit": 4, "activeLow": false }],
+      "right": [{ "type": "powerKey" }, { "type": "gpio", "port": "B", "bit": 3, "activeLow": false }],
+      "up": [{ "type": "powerKey" }, { "type": "gpio", "port": "B", "bit": 1, "activeLow": false }],
+      "down": [{ "type": "powerKey" }, { "type": "gpio", "port": "B", "bit": 2, "activeLow": false }]
+    }
+  }
+}

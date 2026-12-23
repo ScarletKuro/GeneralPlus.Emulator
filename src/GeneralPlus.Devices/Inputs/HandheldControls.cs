@@ -11,6 +11,7 @@ public sealed class HandheldControls
 {
     private static readonly string[] DirectionNames = ["left", "right", "up", "down"];
     private readonly string[] _buttonIds;
+    private readonly InputSignal[][] _powerKeyInputs;
 
     /// <summary>The chip the board is built around.</summary>
     public ChipFamily Family { get; }
@@ -101,6 +102,7 @@ public sealed class HandheldControls
         Family = family;
         Definition = definition;
         _buttonIds = definition.Buttons.Keys.Order(StringComparer.Ordinal).ToArray();
+        _powerKeyInputs = [.. definition.PowerKeyInputs()];
         Kind = definition switch
         {
             { TouchScreen: not null } => ControlKind.TouchScreen,
@@ -314,11 +316,28 @@ public sealed class HandheldControls
         }
     }
 
-    private static void Apply(IInputPins machine, InputSignal[] signals, bool down)
+    private void Apply(IInputPins machine, InputSignal[] signals, bool down)
     {
         foreach (InputSignal signal in signals)
         {
+            if (signal.Type == "powerKey" && !down && AnotherInputHoldsPowerKey(machine, signals))
+            {
+                continue;
+            }
             signal.Apply(machine, down);
         }
+    }
+
+    // Inputs that share the power key each drive a pin too, which shows whether they are held.
+    private bool AnotherInputHoldsPowerKey(IInputPins machine, InputSignal[] released)
+    {
+        foreach (InputSignal[] signals in _powerKeyInputs)
+        {
+            if (signals != released && signals.Any(signal => signal.IsAsserted(machine)))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 }
