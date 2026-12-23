@@ -76,14 +76,16 @@ public sealed class LocalSession
             bootRom = null;
         }
         HandheldControls controls = catalog.Resolve(rom, profile, bootRom is not null);
-        string path = SaveFolder.PathFor(saveDirectory, romName, rom, bootRom is not null);
+        string path = SaveFolder.PathFor(saveDirectory, romName, rom, bootRom);
         byte[]? save = importedSave ?? (File.Exists(path) ? File.ReadAllBytes(path) : null);
         DeviceSession opened = DeviceSession.Open(rom, controls, save, bootRom: bootRom);
+        var session = new LocalSession(path, opened, romName, rom, bootRom);
         if (importedSave is not null)
         {
-            Store(path, importedSave);
+            // Saved anew: the import may come from a session that was started another way.
+            session.Save();
         }
-        return new LocalSession(path, opened, romName, rom, bootRom);
+        return session;
     }
 
     /// <summary>Restart with new wiring, retaining the current flash and RTC.</summary>

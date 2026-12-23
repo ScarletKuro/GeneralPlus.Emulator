@@ -223,7 +223,8 @@ public sealed class LegacySaveMigrationTests
     /// <summary>A current container rewritten as version 1: the same payload compressed with Brotli.</summary>
     private static byte[] ToVersion1(byte[] container)
     {
-        const int headerSize = 72;
+        const int headerSize = 80;
+        const int version1HeaderSize = 72;
         const int digestSize = 32;
         using var payload = new MemoryStream();
         using (var input = new MemoryStream(container, headerSize, container.Length - headerSize - digestSize))
@@ -232,7 +233,7 @@ public sealed class LegacySaveMigrationTests
             decoder.CopyTo(payload);
         }
         using var rewritten = new MemoryStream();
-        rewritten.Write(container.AsSpan(0, headerSize));
+        rewritten.Write(container.AsSpan(0, version1HeaderSize));
         using (var encoder = new BrotliStream(rewritten, CompressionLevel.Optimal, leaveOpen: true))
         {
             payload.Position = 0;

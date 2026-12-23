@@ -348,11 +348,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         {
             _host.SetInput(input, isDown);
             ShowSwordHold(input, isDown);
-            if (isDown && SelectedAccessory != 0 && Controls?.Toggle?.ReleasedBy is { } button
-                && Controls.ButtonIndex(button) == input)
-            {
-                SelectAccessory(0);
-            }
+            ShowToggleRelease(input, isDown);
         }
     }
 
@@ -362,6 +358,16 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         if (input == KeyboardMap.SwordHold && Controls?.Sword is { } sword)
         {
             SwordDepth = down ? sword.MaximumDepth : 0;
+            Changed?.Invoke();
+        }
+    }
+
+    // The device itself springs back the switch this button releases.
+    private void ShowToggleRelease(int input, bool down)
+    {
+        if (down && SelectedAccessory != 0 && Controls is { } controls && controls.ReleasesToggle(input))
+        {
+            SelectedAccessory = 0;
             Changed?.Invoke();
         }
     }

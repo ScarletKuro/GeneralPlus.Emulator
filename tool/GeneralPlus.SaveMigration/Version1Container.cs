@@ -9,7 +9,7 @@ namespace GeneralPlus.SaveMigration;
 /// <summary>
 /// Version 1 of the compact save container: the version 2 layout
 /// (docs/SAVE_FORMAT.md) with a Brotli-compressed payload instead of Deflate.
-/// The emulator reads only version 2, and Brotli is unavailable under
+/// The emulator does not read version 1, as Brotli is unavailable under
 /// WebAssembly, so the conversion lives in this tool.
 /// </summary>
 public static class Version1Container
@@ -18,7 +18,7 @@ public static class Version1Container
     private const int DigestSize = 32;
     private const int VersionOffset = 8;
     private const int PayloadLengthOffset = 36;
-    private const int CurrentVersion = 2;
+    private const int ConvertedVersion = 2;
     // Above any real payload: RTC, 32 MiB of flash differences and a checkpoint.
     private const int MaximumPayload = 64 * 1024 * 1024;
     private static ReadOnlySpan<byte> Magic => "GPLSAVE\0"u8;
@@ -77,7 +77,7 @@ public static class Version1Container
             encoder.Write(payload);
         }
         byte[] bytes = converted.ToArray();
-        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(VersionOffset), CurrentVersion);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(VersionOffset), ConvertedVersion);
         byte[] container = [.. bytes, .. SHA256.HashData(bytes)];
 
         // Checks the ROM fingerprint, metadata and contents as the emulator will.

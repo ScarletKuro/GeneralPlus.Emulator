@@ -66,7 +66,7 @@ public static class LegacySaveMigration
             throw new InvalidDataException("Legacy RTC and resume checkpoint disagree; refusing to discard saved clock state.");
         }
         long? hostSeconds = File.Exists(clockPath) ? ReadClock(clockPath, rtc) : null;
-        MigrationOutput.Write(destination, SpiSession.CreateSave(game, flash, rtc, checkpoint, hostSeconds));
+        MigrationOutput.Write(destination, SpiSession.CreateSave(game, flash, rtc, checkpoint, hostSeconds, boot));
     }
 
     private static SpiSession Open(byte[]? boot, byte[] game, byte[]? save)

@@ -6,8 +6,8 @@ namespace GeneralPlus.Hosting;
 
 /// <summary>
 /// Names save files after their ROM file, for people to recognise. The name decides nothing:
-/// each save says inside which game it belongs to, so a renamed ROM or save, or a save copied
-/// in from elsewhere, is still found.
+/// each save says inside which game it belongs to and which BIOS it was started from, so a
+/// renamed ROM or save, or a save copied in from elsewhere, is still found.
 /// </summary>
 internal static class SaveFolder
 {
@@ -19,26 +19,25 @@ internal static class SaveFolder
     /// <param name="directory">The folder of saves, which exists.</param>
     /// <param name="romName">The ROM's file name.</param>
     /// <param name="rom">The ROM file's contents.</param>
-    /// <param name="fromBootRom">Whether the game starts through the reference BIOS, which has a save of its own.</param>
-    public static string PathFor(string directory, string romName, ReadOnlySpan<byte> rom, bool fromBootRom)
+    /// <param name="bootRom">The BIOS the game starts from, which has a save of its own, or null.</param>
+    public static string PathFor(string directory, string romName, ReadOnlySpan<byte> rom, byte[]? bootRom)
     {
         byte[] hash = SHA256.HashData(rom);
-        string mark = fromBootRom ? BootRomMark : "";
-        string name = Readable(romName) + mark;
+        ulong boot = SaveOwner.BootIdentity(bootRom);
+        string name = Readable(romName) + (bootRom is null ? "" : BootRomMark);
         string named = Path.Combine(directory, name + Extension);
-        if (File.Exists(named) && SaveOwner.Matches(named, hash))
+        if (File.Exists(named) && SaveOwner.Matches(named, hash, boot))
         {
             return named;
         }
         FileInfo? own = new DirectoryInfo(directory).EnumerateFiles("*" + Extension)
-            .Where(file => Path.GetFileNameWithoutExtension(file.Name).Contains(BootRomMark, StringComparison.Ordinal) == fromBootRom
-                && Belongs(file.FullName, hash))
+            .Where(file => Belongs(file.FullName, hash, boot))
             .MaxBy(file => file.LastWriteTimeUtc);
         if (own is not null)
         {
             return own.FullName;
         }
-        // Another game's ROM file can have the same name.
+        // Another game's ROM file can have the same name, and so can another BIOS's save.
         for (int number = 2; Path.Exists(named); number++)
         {
             named = Path.Combine(directory, $"{name} ({number}){Extension}");
@@ -47,11 +46,11 @@ internal static class SaveFolder
     }
 
     // A file that cannot be read now must not keep other games from opening.
-    private static bool Belongs(string path, byte[] hash)
+    private static bool Belongs(string path, byte[] hash, ulong boot)
     {
         try
         {
-            return SaveOwner.Matches(path, hash);
+            return SaveOwner.Matches(path, hash, boot);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

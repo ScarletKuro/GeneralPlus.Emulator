@@ -101,6 +101,39 @@ public sealed class SaveContainerTests
         Assert.True(checkpoint.AsSpan().SequenceEqual(resumed.Machine.CreateCheckpoint()));
     }
 
+    /// <summary>Containers of release 3.4.0 end their header with the ROM's hash and must keep loading.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AReleasedContainerStillResumes(bool reference)
+    {
+        using var files = new SaveTestFiles();
+        SpiSession session = files.Load(reference);
+        SaveTestFiles.ProgramFlash(session.Machine, 0x1234, 0x42);
+        session.Machine.RunFrame();
+        byte[] checkpoint = session.Machine.CreateCheckpoint();
+        session.SaveSession(1000);
+        File.WriteAllBytes(files.SavePath, Released(File.ReadAllBytes(files.SavePath)));
+        byte[] game = SHA256.HashData(File.ReadAllBytes(files.RomPath));
+
+        SpiSession loaded = files.Load(reference);
+
+        Assert.Equal((byte)0x42, loaded.Machine.Bus.Flash.Data.Span[0x1234]);
+        Assert.Equal(25ul, loaded.OfflineSeconds(1025));
+        Assert.True(loaded.RestoreSession(), loaded.LastRestoreError);
+        Assert.True(checkpoint.AsSpan().SequenceEqual(loaded.Machine.CreateCheckpoint()));
+        Assert.True(SaveOwner.Matches(files.SavePath, game, 0), "It does not say how it was started.");
+        Assert.False(SaveOwner.Matches(files.SavePath, game, 1));
+    }
+
+    // The version 2 layout: a 72-byte header, then the same payload.
+    private static byte[] Released(byte[] container)
+    {
+        byte[] file = [.. container[..72], .. container[80..^32]];
+        BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(8), 2);
+        return [.. file, .. SHA256.HashData(file)];
+    }
+
     [Fact]
     public void InMemoryContainersForAnotherGameAreRefused()
     {
@@ -155,6 +188,7 @@ public sealed class SaveContainerTests
     [InlineData(8)]
     [InlineData(24)]
     [InlineData(72)]
+    [InlineData(80)]
     public void CorruptContainerIsRejected(int offset)
     {
         using var files = new SaveTestFiles();
@@ -168,7 +202,7 @@ public sealed class SaveContainerTests
 
     [Theory]
     [InlineData(8, 1)]
-    [InlineData(8, 3)]
+    [InlineData(8, 4)]
     [InlineData(16, 512)]
     [InlineData(20, -1)]
     [InlineData(32, int.MaxValue)]
@@ -196,7 +230,7 @@ public sealed class SaveContainerTests
         session.Save(1000);
         byte[] file = File.ReadAllBytes(files.SavePath);
         using var payload = new MemoryStream();
-        using (var input = new MemoryStream(file, 72, file.Length - 72 - 32))
+        using (var input = new MemoryStream(file, 80, file.Length - 80 - 32))
         using (var decoder = new DeflateStream(input, CompressionMode.Decompress))
         {
             decoder.CopyTo(payload);
@@ -204,7 +238,7 @@ public sealed class SaveContainerTests
         byte[] bytes = payload.ToArray();
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(264), sector);
         using var rewritten = new MemoryStream();
-        rewritten.Write(file.AsSpan(0, 72));
+        rewritten.Write(file.AsSpan(0, 80));
         using (var encoder = new DeflateStream(rewritten, CompressionLevel.SmallestSize, leaveOpen: true))
         {
             encoder.Write(bytes);

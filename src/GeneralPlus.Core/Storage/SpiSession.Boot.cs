@@ -51,12 +51,14 @@ public sealed partial class SpiSession
     /// <param name="rtc">Persistent state of the real-time clock.</param>
     /// <param name="checkpoint">Checkpoint of the running machine, or empty.</param>
     /// <param name="hostSeconds">Host time of the save in Unix seconds, or <see langword="null"/> when unknown.</param>
+    /// <param name="bootRom">The BIOS the saved game was started from, or empty.</param>
     /// <remarks>Only sizes are checked here; loading the container validates its contents.</remarks>
     /// <exception cref="InvalidDataException">A part has the wrong size.</exception>
     public static byte[] CreateSave(byte[] game, ReadOnlySpan<byte> flash, ReadOnlySpan<byte> rtc,
-        ReadOnlySpan<byte> checkpoint, long? hostSeconds)
+        ReadOnlySpan<byte> checkpoint, long? hostSeconds, ReadOnlySpan<byte> bootRom = default)
     {
-        return SaveContainer.Encode(SpiImageEncoding.Normalize(game), flash, rtc, checkpoint.ToArray(), hostSeconds, SHA256.HashData(game));
+        return SaveContainer.Encode(SpiImageEncoding.Normalize(game), flash, rtc, checkpoint.ToArray(), hostSeconds,
+            SHA256.HashData(game), SaveOwner.BootIdentity(bootRom));
     }
 
     /// <summary>Opens the identified cartridge with a file-backed save and optional reference boot ROM.</summary>
@@ -97,7 +99,7 @@ public sealed partial class SpiSession
         byte[] sourceHash = SHA256.HashData(sourceImage);
         byte[] gameImage = SpiImageEncoding.Normalize(sourceImage);
         var machine = new Gpl951xx(bootImage, gameImage, bootMode: bootMode);
-        var session = new SpiSession(machine, savePath, gameImage, sourceHash);
+        var session = new SpiSession(machine, savePath, gameImage, sourceHash, SaveOwner.BootIdentity(bootImage));
         if (saveContainer is not null)
         {
             session.Apply(SaveContainer.Read(saveContainer, gameImage, sourceHash));

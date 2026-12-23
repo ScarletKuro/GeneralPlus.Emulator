@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using GeneralPlus.Core.Chips.Gpl951;
@@ -13,22 +14,27 @@ namespace GeneralPlus.Core.Storage;
 /// </summary>
 internal static class SaveContainer
 {
-    private const int Version = 2;
+    private const int Version = 3;
+    // Release 3.4.0 and earlier: without the boot identity at the end of the header.
+    private const int ReleasedVersion = 2;
+    private const int ReleasedHeaderSize = 72;
     private const int SectorSize = 4096;
-    private const int HeaderSize = 72;
+    internal const int HeaderSize = 80;
     private const int DigestSize = 32;
     private const int RtcSize = 264;
     private const int CompressionSlice = 16 * 1024;
     /// <summary>Where the header holds the SHA-256 of the ROM file.</summary>
     internal const int SourceHashOffset = 40;
+    /// <summary>Where the header holds the identity of the BIOS.</summary>
+    internal const int BootIdentityOffset = 72;
 
     internal static ReadOnlySpan<byte> Magic => "GPLSAVE\0"u8;
 
     /// <summary>Encodes a complete container at once.</summary>
     public static byte[] Encode(byte[] original, ReadOnlySpan<byte> flash,
-        ReadOnlySpan<byte> rtc, byte[] checkpoint, long? hostSeconds, byte[] sourceHash)
+        ReadOnlySpan<byte> rtc, byte[] checkpoint, long? hostSeconds, byte[] sourceHash, ulong bootIdentity)
     {
-        return new SaveCapture(Capture(original, flash, rtc, checkpoint, false, hostSeconds, sourceHash)).Finish();
+        return new SaveCapture(Capture(original, flash, rtc, checkpoint, false, hostSeconds, sourceHash, bootIdentity)).Finish();
     }
 
     /// <summary>Copies the changed flash sectors and returns the steps that encode a container from them.</summary>
@@ -39,8 +45,9 @@ internal static class SaveContainer
     /// <param name="hashCheckpoint">Whether the checkpoint still lacks its hashes; the steps then set them.</param>
     /// <param name="hostSeconds">Host time in Unix seconds, if known.</param>
     /// <param name="sourceHash">SHA-256 of the image as supplied.</param>
+    /// <param name="bootIdentity">The <see cref="SaveOwner.BootIdentity"/> of the BIOS the session was started from.</param>
     public static IEnumerable<byte[]?> Capture(byte[] original, ReadOnlySpan<byte> flash,
-        ReadOnlySpan<byte> rtc, byte[] checkpoint, bool hashCheckpoint, long? hostSeconds, byte[] sourceHash)
+        ReadOnlySpan<byte> rtc, byte[] checkpoint, bool hashCheckpoint, long? hostSeconds, byte[] sourceHash, ulong bootIdentity)
     {
         if (flash.Length != original.Length || !SpiFlash.IsSupportedCapacity(original.Length)
             || rtc.Length != RtcSize || checkpoint.Length > Gpl951xx.MaximumCheckpointSize || hostSeconds < 0
@@ -83,6 +90,7 @@ internal static class SaveContainer
         writer.Write(checkpoint.Length);
         writer.Write(checked((int)payload.Length + checkpoint.Length));
         writer.Write(sourceHash);
+        writer.Write(bootIdentity);
         writer.Flush();
         return Encode(header.ToArray(), original, sectors, payload.ToArray(), checkpoint, hashCheckpoint);
     }
@@ -163,7 +171,9 @@ internal static class SaveContainer
         }
         using var input = new MemoryStream(file, writable: false);
         using var reader = new BinaryReader(input);
-        if (!reader.ReadBytes(8).AsSpan().SequenceEqual(Magic) || reader.ReadInt32() != Version)
+        bool known = reader.ReadBytes(8).AsSpan().SequenceEqual(Magic);
+        int version = reader.ReadInt32();
+        if (!known || version is not (Version or ReleasedVersion))
         {
             throw new InvalidDataException("Unsupported save container version.");
         }
@@ -186,8 +196,9 @@ internal static class SaveContainer
             throw new InvalidDataException("Invalid save container metadata.");
         }
 
+        int headerSize = version == ReleasedVersion ? ReleasedHeaderSize : HeaderSize;
         var payload = new byte[payloadLength];
-        using (var compressedInput = new MemoryStream(file, HeaderSize, file.Length - HeaderSize - DigestSize))
+        using (var compressedInput = new MemoryStream(file, headerSize, file.Length - headerSize - DigestSize))
         using (var decompressor = new DeflateStream(compressedInput, CompressionMode.Decompress))
         {
             decompressor.ReadExactly(payload);
@@ -222,10 +233,16 @@ internal static class SaveContainer
     }
 
     /// <summary>Whether a container of this length could hold a save for a flash image of this size.</summary>
+    /// <summary>Whether a file's header is one of these containers' and says which BIOS the session was started from.</summary>
+    internal static bool HoldsBootIdentity(ReadOnlySpan<byte> header)
+    {
+        return header.StartsWith(Magic) && BinaryPrimitives.ReadInt32LittleEndian(header[8..]) > ReleasedVersion;
+    }
+
     private static bool IsPlausibleLength(long length, int originalLength)
     {
         int maximumPayload = RtcSize + originalLength + originalLength / SectorSize * sizeof(int)
             + Gpl951xx.MaximumCheckpointSize;
-        return length >= HeaderSize + DigestSize && length <= HeaderSize + maximumPayload + 65536 + DigestSize;
+        return length >= ReleasedHeaderSize + DigestSize && length <= HeaderSize + maximumPayload + 65536 + DigestSize;
     }
 }

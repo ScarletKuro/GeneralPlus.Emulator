@@ -11,6 +11,7 @@ public sealed partial class SpiSession : ICartridgeSession
     private readonly string? _savePath;
     private readonly byte[] _originalFlash;
     private readonly byte[] _sourceHash;
+    private readonly ulong _bootIdentity;
     private byte[] _checkpoint = [];
     private long? _savedHostSeconds;
     private ulong _savedRtcHash;
@@ -26,12 +27,13 @@ public sealed partial class SpiSession : ICartridgeSession
     /// <summary>Why the last <see cref="RestoreSession"/> call failed, or <see langword="null"/> if it succeeded or had no checkpoint.</summary>
     public string? LastRestoreError { get; private set; }
 
-    private SpiSession(Gpl951xx machine, string? savePath, byte[] originalFlash, byte[] sourceHash)
+    private SpiSession(Gpl951xx machine, string? savePath, byte[] originalFlash, byte[] sourceHash, ulong bootIdentity)
     {
         Machine = machine;
         _savePath = savePath;
         _originalFlash = originalFlash;
         _sourceHash = sourceHash;
+        _bootIdentity = bootIdentity;
     }
 
     /// <summary>Loads a cartridge that boots through the reference boot ROM, applying the save container if it exists.</summary>
@@ -54,7 +56,7 @@ public sealed partial class SpiSession : ICartridgeSession
             return;
         }
         byte[] rtc = Machine.Rtc.ExportPersistentState();
-        AtomicFile.Write(_savePath, SaveContainer.Encode(_originalFlash, Machine.Bus.Flash.Data.Span, rtc, [], hostSeconds, _sourceHash));
+        AtomicFile.Write(_savePath, SaveContainer.Encode(_originalFlash, Machine.Bus.Flash.Data.Span, rtc, [], hostSeconds, _sourceHash, _bootIdentity));
         RecordSaved([], hostSeconds, rtc);
     }
 
@@ -133,7 +135,7 @@ public sealed partial class SpiSession : ICartridgeSession
 
     private IEnumerable<byte[]?> Capture(byte[] rtc, byte[] checkpoint, long hostSeconds)
     {
-        return SaveContainer.Capture(_originalFlash, Machine.Bus.Flash.Data.Span, rtc, checkpoint, true, hostSeconds, _sourceHash);
+        return SaveContainer.Capture(_originalFlash, Machine.Bus.Flash.Data.Span, rtc, checkpoint, true, hostSeconds, _sourceHash, _bootIdentity);
     }
 
     private IEnumerable<byte[]?> KeepCheckpoint(IEnumerable<byte[]?> steps, byte[] checkpoint)

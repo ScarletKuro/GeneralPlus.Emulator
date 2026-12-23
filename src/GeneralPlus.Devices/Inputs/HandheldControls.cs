@@ -76,6 +76,12 @@ public sealed class HandheldControls
     /// <summary>The selector when it is a switch with two positions, such as a lid, or null.</summary>
     public SelectorProfile? Toggle => Selector is { Encoder: null, Choices.Length: 2 } ? Selector : null;
 
+    /// <summary>Whether pressing a button slot puts the <see cref="Toggle"/> back to its first position, as a catch springs a lid open.</summary>
+    public bool ReleasesToggle(int button)
+    {
+        return Toggle?.ReleasedBy is { } id && ButtonIndex(id) == button;
+    }
+
     /// <summary>The touch screen, or null.</summary>
     public TouchScreenProfile? TouchScreen => Definition.TouchScreen;
 

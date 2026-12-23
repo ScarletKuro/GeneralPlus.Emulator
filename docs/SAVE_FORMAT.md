@@ -1,13 +1,13 @@
-# Compact save container, version 2
+# Compact save container, version 3
 
 The `.sav` container is independent of device profiles and game names. It reconstructs flash from the original ROM plus sector differences, and bundles RTC, host timestamp and an optional native resume checkpoint. No per-game save layout is needed.
 
-All integers use little-endian byte order. The fixed header is 72 bytes:
+All integers use little-endian byte order. The fixed header is 80 bytes:
 
 | Offset | Size | Field |
 | --- | --- | --- |
 | 0 | 8 | Magic: `GPLSAVE` followed by a zero byte |
-| 8 | 4 | Format version: 2 |
+| 8 | 4 | Format version: 3 |
 | 12 | 4 | Original ROM length |
 | 16 | 4 | Flash sector size: 4096 |
 | 20 | 4 | Number of changed sectors |
@@ -15,6 +15,9 @@ All integers use little-endian byte order. The fixed header is 72 bytes:
 | 32 | 4 | Native checkpoint length, or zero when absent |
 | 36 | 4 | Uncompressed payload length |
 | 40 | 32 | SHA-256 of the original ROM |
+| 72 | 8 | 64-bit FNV-1a hash of the BIOS image the session was started from, or 0 without a BIOS |
+
+Version 2, which release 3.4.0 writes, lacks the last field and is still read. Hosts that keep saves in a folder find a game's save by the ROM and BIOS hashes, not by its name; a version 2 save counts as one without a BIOS. Importing a save works whichever way it was started, and stores it anew for the way the game is started now.
 
 The header is followed by the payload compressed as a raw Deflate stream (RFC 1951) and a 32-byte SHA-256 digest of the entire header and compressed payload. The digest detects corruption; it is not an authenticity signature.
 
@@ -32,7 +35,7 @@ Loading checks the ROM length and SHA-256, container digest, version, lengths, s
 
 Saving writes the complete container to a uniquely named temporary file, flushes it, then atomically replaces the destination. Flash dirty state and the in-memory time anchor update only after replacement succeeds. `Save` stores flash/RTC/time without a resume checkpoint; `SaveSession` includes the running checkpoint. Disabled saving writes nothing.
 
-Version 1 compressed the same payload with Brotli, which is unavailable under WebAssembly. The emulator reads only version 2: loading a version 1 container or a legacy multi-file save (full flash plus `.rtc`, `.clock` and `.resume` sidecars) fails rather than starting fresh, so the next save cannot replace that progress. The [migration tool](../tool/GeneralPlus.SaveMigration/README.md) converts both to version 2 at a separate destination, preserving the original files. The container is not directly readable by the C++ reference; tests that exchange state with it write and import native sidecars through the migration tool, the only code that reads that layout.
+Version 1 compressed the same payload with Brotli, which is unavailable under WebAssembly. The emulator does not read it: loading a version 1 container or a legacy multi-file save (full flash plus `.rtc`, `.clock` and `.resume` sidecars) fails rather than starting fresh, so the next save cannot replace that progress. The [migration tool](../tool/GeneralPlus.SaveMigration/README.md) converts both at a separate destination, preserving the original files. The container is not directly readable by the C++ reference; tests that exchange state with it write and import native sidecars through the migration tool, the only code that reads that layout.
 
 A card slot holding a card records chip-select wiring and transaction state, the card size, original image SHA-256, UTF-8 filename, NOR command state and pending SPI0 receive bytes. It does not hold the card's contents, which belong to the card rather than the device: a restored machine waits with the card pending, and the host inserts it again from its card library, continuing an interrupted transfer, or ejects it with a message when the library does not have it. A checkpoint taken while a card is pending records it the same way.
 

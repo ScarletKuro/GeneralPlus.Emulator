@@ -78,10 +78,45 @@ public sealed class SaveFolderTests : IDisposable
     public void StartingFromTheBiosHasASaveOfItsOwn()
     {
         Save("game.bin", _rom);
-        Assert.Equal("game (BIOS).sav", NameFor("game.bin", _rom, fromBootRom: true));
-        File.Move(Path.Combine(_directory, "game.sav"), Path.Combine(_directory, "game (BIOS).sav"));
-        Assert.Equal("game (BIOS).sav", NameFor("renamed.bin", _rom, fromBootRom: true));
+        Assert.Equal("game (BIOS).sav", NameFor("game.bin", _rom, Bios(1)));
+        Save("game.bin", _rom, Bios(1));
+        Assert.Equal("game (BIOS).sav", NameFor("renamed.bin", _rom, Bios(1)));
+        Assert.Equal("game.sav", NameFor("renamed.bin", _rom));
+    }
+
+    // The name decides nothing here either: the save says which BIOS it was started from.
+    [Fact]
+    public void ARenamedBiosSaveStaysWithItsBios()
+    {
+        Save("game.bin", _rom, Bios(1));
+        File.Move(Path.Combine(_directory, "game (BIOS).sav"), Path.Combine(_directory, "friend.sav"));
+        Assert.Equal("friend.sav", NameFor("game.bin", _rom, Bios(1)));
         Assert.Equal("game.sav", NameFor("game.bin", _rom));
+        Save("game.bin", _rom);
+        File.Move(Path.Combine(_directory, "game.sav"), Path.Combine(_directory, "other (BIOS).sav"));
+        Assert.Equal("other (BIOS).sav", NameFor("game.bin", _rom));
+    }
+
+    [Fact]
+    public void EveryBiosHasASaveOfItsOwn()
+    {
+        Save("game.bin", _rom, Bios(1));
+        Assert.Equal("game (BIOS) (2).sav", NameFor("game.bin", _rom, Bios(2)));
+        Save("game.bin", _rom, Bios(2));
+        Assert.Equal("game (BIOS).sav", NameFor("game.bin", _rom, Bios(1)));
+        Assert.True(Open("game.bin", _rom, Bios(1)).Resumed);
+        Assert.True(Open("game.bin", _rom, Bios(2)).Resumed);
+    }
+
+    // An import takes over the game's save for the way it is started now.
+    [Fact]
+    public void AnImportFromAnotherBiosIsFoundAgain()
+    {
+        byte[] imported = Save("game.bin", _rom, Bios(1));
+        LocalSession.Open(_directory, "game.bin", _rom, Catalog(), "auto", imported);
+        Assert.Equal("game.sav", NameFor("game.bin", _rom));
+        Assert.True(Open("game.bin", _rom).Session.SpiSession.HasSave);
+        Assert.Equal(2, Directory.GetFiles(_directory).Length);
     }
 
     [Fact]
@@ -102,28 +137,49 @@ public sealed class SaveFolderTests : IDisposable
         hash.CopyTo(save, 16);
         string path = Path.Combine(_directory, "nand.sav");
         File.WriteAllBytes(path, save);
-        Assert.True(SaveOwner.Matches(path, hash));
-        Assert.False(SaveOwner.Matches(path, SHA256.HashData(_rom)));
+        Assert.True(SaveOwner.Matches(path, hash, 0));
+        Assert.False(SaveOwner.Matches(path, hash, 1));
+        Assert.False(SaveOwner.Matches(path, SHA256.HashData(_rom), 0));
     }
 
-    private string NameFor(string name, byte[] rom, bool fromBootRom = false)
+    private string NameFor(string name, byte[] rom, byte[]? bootRom = null)
     {
-        return Path.GetFileName(SaveFolder.PathFor(_directory, name, rom, fromBootRom));
+        return Path.GetFileName(SaveFolder.PathFor(_directory, name, rom, bootRom));
     }
 
-    private LocalSession Open(string name, byte[] rom)
+    private LocalSession Open(string name, byte[] rom, byte[]? bootRom = null)
     {
-        DeviceProfileCatalog catalog = DeviceProfileCatalog.Load([("gpl951xx/board.json", """
+        return LocalSession.Open(_directory, name, rom, Catalog(), "auto", bootRom: bootRom);
+    }
+
+    private static DeviceProfileCatalog Catalog()
+    {
+        return DeviceProfileCatalog.Load([("gpl951xx/board.json", """
             {"id":"board","name":"Board","isDefault":true,"buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
             """)]);
-        return LocalSession.Open(_directory, name, rom, catalog, "auto");
     }
 
-    private void Save(string name, byte[] rom)
+    private byte[] Save(string name, byte[] rom, byte[]? bootRom = null)
     {
-        LocalSession session = Open(name, rom);
+        LocalSession session = Open(name, rom, bootRom);
         Assert.IsType<Gpl951xx>(session.Machine).RunFrame();
-        session.Save();
+        return session.Save();
+    }
+
+    // A boot image that loops in place; the first byte tells them apart.
+    private static byte[] Bios(byte first)
+    {
+        var bios = new byte[MemoryBus.BootRomSize];
+        for (int offset = 2; offset < bios.Length - 32; offset += 2)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(bios.AsSpan(offset), 0xee41);
+        }
+        for (int vector = bios.Length - 32; vector < bios.Length; vector += 2)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(bios.AsSpan(vector), 0x8010);
+        }
+        bios[0] = first;
+        return bios;
     }
 
     // A program that loops in place; the last byte tells the images apart.

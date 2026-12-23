@@ -54,7 +54,14 @@ public sealed class HandheldControlsTests
         inputs.Apply(new InputCommand(InputActions.SelectorSelect, 1));
         controls.Release(machine);
         Assert.True((machine.Buttons[0] & 15) == 8, "A closed lid stays closed when everything held is released.");
+        inputs.Apply(new InputCommand("button.A", 1));
+        Assert.True((machine.Buttons[0] & 15) == 9 && inputs.SelectedAccessory == 1, "Only its own button springs the lid open.");
+        inputs.Apply(new InputCommand("button.B", 1));
+        Assert.True((machine.Buttons[0] & 15) == 3 && inputs.SelectedAccessory == 0, "Confirm springs the lid open.");
+        inputs.Apply(new InputCommand(InputActions.SelectorSelect, 1));
+        Assert.True((machine.Buttons[0] & 15) == 11, "Holding the button does not keep the lid from closing.");
         inputs.Apply(new InputCommand(InputActions.SelectorSelect, 0));
+        controls.Release(machine);
         controls.SetButton(machine, 0, true);
         controls.SetButton(machine, 1, true);
         Assert.True((machine.Buttons[0] & 15) == 3, "Left/confirm use active-high A0/A1.");

@@ -147,6 +147,10 @@ public sealed partial class DeviceInputs
     {
         Require(button >= 0 && button < _controls.ButtonCount, $"button slot {button}");
         _controls.SetButton(_pins, _controls.ButtonAt(button, Flipped), down);
+        if (down && SelectedAccessory > 0 && _controls.ReleasesToggle(button))
+        {
+            SelectAccessory(0);
+        }
     }
 
     /// <summary>Presses or releases a direction: 0 left, 1 right, 2 up, 3 down.</summary>
