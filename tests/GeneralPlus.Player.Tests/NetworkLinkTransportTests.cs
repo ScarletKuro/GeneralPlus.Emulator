@@ -86,11 +86,24 @@ public sealed class NetworkLinkTransportTests
         Assert.Throws<EmulatorHostException>(() => NetworkLinkTransport.Start(host: true, _ => { }, port));
     }
 
+    // The link uses the port for TCP and UDP, and Windows reserves blocks of ports for one alone.
     private static int FreePort()
     {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
+        while (true)
+        {
+            using var listener = new TcpListener(IPAddress.Any, 0);
+            listener.Start();
+            int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            try
+            {
+                using var search = new UdpClient(new IPEndPoint(IPAddress.Any, port));
+                return port;
+            }
+            catch (SocketException)
+            {
+                // Not free for UDP: try the next one.
+            }
+        }
     }
 
     private static async Task Until(Func<bool> condition)
