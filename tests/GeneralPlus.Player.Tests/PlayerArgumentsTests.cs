@@ -14,6 +14,6 @@ public sealed class PlayerArgumentsTests
         Assert.Equal(Path.GetFullPath("boards"), arguments.ProfileDirectory);
         Assert.Equal(Path.GetFullPath("mine"), arguments.DataDirectory);
         Assert.Equal("game.bin", arguments.Rom);
-        Assert.Equal(new PlayerArguments(PlayerData.DefaultDirectory), PlayerArguments.Parse([]));
+        Assert.Equal(new PlayerArguments(PlayerData.FindDirectory()), PlayerArguments.Parse([]));
     }
 }

@@ -22,10 +22,48 @@ internal sealed class PlayerData : IDisposable
         _lock = ownership;
     }
 
-    /// <summary>The current user's folder: local app data, ~/.local/share or ~/Library/Application Support.</summary>
-    public static string DefaultDirectory => Path.Combine(
+    /// <summary>
+    /// The current user's folder, for an app the system does not let write beside itself:
+    /// local app data, ~/.local/share or ~/Library/Application Support.
+    /// </summary>
+    public static string UserDirectory => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create),
         "GeneralPlus");
+
+    /// <summary>The folder beside the app, which moves and is copied with it; the user's own where that cannot be written.</summary>
+    public static string FindDirectory()
+    {
+        string beside = BesideApp(AppContext.BaseDirectory);
+        return CanWrite(beside) ? beside : UserDirectory;
+    }
+
+    /// <summary>The data folder of an app whose executable is in <paramref name="executableDirectory"/>.</summary>
+    internal static string BesideApp(string executableDirectory)
+    {
+        var folder = new DirectoryInfo(Path.TrimEndingDirectorySeparator(executableDirectory));
+        // A macOS app is a folder itself, which updating replaces and whose contents are signed.
+        if (folder is { Name: "MacOS", Parent: { Name: "Contents", Parent: { Extension: ".app", Parent: { } outside } } })
+        {
+            folder = outside;
+        }
+        return Path.Combine(folder.FullName, "GeneralPlusData");
+    }
+
+    /// <summary>Whether files can be made in a folder, which is created if it can be.</summary>
+    internal static bool CanWrite(string directory)
+    {
+        try
+        {
+            System.IO.Directory.CreateDirectory(directory);
+            using var probe = new FileStream(Path.Combine(directory, $".{Guid.NewGuid():N}.tmp"), FileMode.CreateNew,
+                FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>Take the folder. An <see cref="IOException"/> means that another player has it, or it cannot be written.</summary>
     public static PlayerData Open(string directory)

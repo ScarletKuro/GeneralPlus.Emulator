@@ -210,7 +210,9 @@ changes the session. Exports, card changes and leaving the app encode at once.
   its own thread. Emulator events arrive on the emulation thread and
   `InterfaceEvents` passes them to the interface thread. `KeyLayout` maps the player's
   keys to the default ones, which are all that the shared code knows. Settings and saves are
-  in the user's data folder, held by one running window at a time.
+  in a folder beside the app, or the user's data folder where that cannot be written, held
+  by one running window at a time (`PlayerData`). `SaveFolder` names saves after their ROM
+  files and finds them by the image hash in their headers.
 
 All load the same profiles and drive the same machine API.
 

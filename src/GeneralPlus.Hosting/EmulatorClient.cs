@@ -186,11 +186,11 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     }
 
     /// <summary>
-    /// Opens a game; its controls come from <paramref name="catalog"/>, as the host resolves them.
+    /// Opens the game in the ROM file <paramref name="name"/>; its controls come from <paramref name="catalog"/>, as the host resolves them.
     /// False when the running game could not be saved: it stays open, <see cref="Status"/> says why,
     /// and <paramref name="discardUnsaved"/> opens the new one regardless.
     /// </summary>
-    public async Task<bool> OpenAsync(byte[] rom, DeviceProfileCatalog catalog, string profile = "auto", bool discardUnsaved = false)
+    public async Task<bool> OpenAsync(string name, byte[] rom, DeviceProfileCatalog catalog, string profile = "auto", bool discardUnsaved = false)
     {
         bool hasBootRom = _host.HasBootRom && catalog.AcceptsBootRom(rom, profile);
         HandheldControls automatic = catalog.Identify(rom, out bool matched, hasBootRom);
@@ -199,7 +199,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         ReleaseInputs();
         string? error = Error;
         Error = null;
-        if (await _host.OpenGameAsync(rom, profile, discardUnsaved) is not { } status)
+        if (await _host.OpenGameAsync(name, rom, profile, discardUnsaved) is not { } status)
         {
             Error = error;
             Changed?.Invoke();

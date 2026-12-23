@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
-using System.Security.Cryptography;
 using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
@@ -29,6 +28,9 @@ public sealed class LocalSession
     /// <summary>Applies the player's inputs to the machine.</summary>
     public DeviceInputs Inputs { get; private set; }
 
+    /// <summary>The ROM file's name, after which the save is named.</summary>
+    public string RomName { get; }
+
     /// <summary>The original dump.</summary>
     public byte[] Rom { get; }
 
@@ -44,12 +46,13 @@ public sealed class LocalSession
     /// <summary>The reference BIOS the game started from, or null.</summary>
     public byte[]? BootRom { get; }
 
-    private LocalSession(string savePath, DeviceSession opened, byte[] rom, byte[]? bootRom)
+    private LocalSession(string savePath, DeviceSession opened, string romName, byte[] rom, byte[]? bootRom)
     {
         _savePath = savePath;
         Session = opened;
         Controls = opened.Controls;
         Resumed = opened.Resumed;
+        RomName = romName;
         Rom = rom;
         BootRom = bootRom;
         Inputs = new DeviceInputs(Machine, Controls);
@@ -61,11 +64,11 @@ public sealed class LocalSession
     }
 
     /// <summary>
-    /// Opens a game, continuing its stored save or <paramref name="importedSave"/>, which then
+    /// Opens the game in the ROM file <paramref name="romName"/>, continuing its stored save or <paramref name="importedSave"/>, which then
     /// replaces it. It starts through <paramref name="bootRom"/> if it can, and then has a save of
     /// its own: a running session continues only with the BIOS it was started from.
     /// </summary>
-    public static LocalSession Open(string saveDirectory, byte[] rom, DeviceProfileCatalog catalog, string profile,
+    public static LocalSession Open(string saveDirectory, string romName, byte[] rom, DeviceProfileCatalog catalog, string profile,
         byte[]? importedSave = null, byte[]? bootRom = null)
     {
         if (bootRom is not null && !catalog.AcceptsBootRom(rom, profile))
@@ -73,19 +76,14 @@ public sealed class LocalSession
             bootRom = null;
         }
         HandheldControls controls = catalog.Resolve(rom, profile, bootRom is not null);
-        string name = Convert.ToHexString(SHA256.HashData(rom));
-        if (bootRom is not null)
-        {
-            name += $".bios-{Convert.ToHexString(SHA256.HashData(bootRom))[..12]}";
-        }
-        string path = Path.Combine(saveDirectory, name + ".sav");
+        string path = SaveFolder.PathFor(saveDirectory, romName, rom, bootRom is not null);
         byte[]? save = importedSave ?? (File.Exists(path) ? File.ReadAllBytes(path) : null);
         DeviceSession opened = DeviceSession.Open(rom, controls, save, bootRom: bootRom);
         if (importedSave is not null)
         {
             Store(path, importedSave);
         }
-        return new LocalSession(path, opened, rom, bootRom);
+        return new LocalSession(path, opened, romName, rom, bootRom);
     }
 
     /// <summary>Restart with new wiring, retaining the current flash and RTC.</summary>

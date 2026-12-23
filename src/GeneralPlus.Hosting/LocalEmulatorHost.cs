@@ -132,7 +132,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     public bool HasBootRom => BootRom is not null;
 
     /// <inheritdoc/>
-    public Task<string?> OpenGameAsync(byte[] rom, string profile, bool discardUnsaved = false)
+    public Task<string?> OpenGameAsync(string name, byte[] rom, string profile, bool discardUnsaved = false)
     {
         byte[]? bootRom = BootRom;
         return RunAsync<string?>(() =>
@@ -141,7 +141,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
             {
                 return null;
             }
-            Attach(OpenSession(rom, null, bootRom, profile));
+            Attach(OpenSession(name, rom, null, bootRom, profile));
             _profile = profile;
             return WithCard(_session.StartStatus(), ReconnectCard());
         });
@@ -370,11 +370,11 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     private BlockCompiler? ActiveCompiler => _compiledCode ? _compiler : null;
 
     /// <summary>Opens a game, reporting a file that is not one (or a save that does not fit) to the interface.</summary>
-    private LocalSession OpenSession(byte[] rom, byte[]? importedSave, byte[]? bootRom, string? profile = null)
+    private LocalSession OpenSession(string name, byte[] rom, byte[]? importedSave, byte[]? bootRom, string? profile = null)
     {
         try
         {
-            return LocalSession.Open(_saveDirectory, rom, Catalog(), profile ?? _profile, importedSave, bootRom);
+            return LocalSession.Open(_saveDirectory, name, rom, Catalog(), profile ?? _profile, importedSave, bootRom);
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException
             or UnauthorizedAccessException or NotSupportedException)

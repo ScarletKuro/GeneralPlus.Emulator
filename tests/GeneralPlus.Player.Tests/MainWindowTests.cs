@@ -49,7 +49,7 @@ public sealed class MainWindowTests : WindowTest
         {
             byte[] other = Rom();
             other[^1] = 0;
-            string save = Path.Combine(DataDirectory, "saves", Convert.ToHexString(SHA256.HashData(Rom())) + ".sav");
+            string save = Path.Combine(DataDirectory, "saves", "game.sav");
             bool closed = false;
             MainWindow window = await OpenWindowAsync();
             window.Closed += (_, _) => closed = true;
@@ -97,7 +97,7 @@ public sealed class MainWindowTests : WindowTest
             MainWindow window = await OpenWindowAsync();
             window.Closed += (_, _) => closed = true;
             await window.Player.OpenRomAsync("game.bin", Rom());
-            Directory.CreateDirectory(Path.Combine(DataDirectory, "saves", Convert.ToHexString(SHA256.HashData(Rom())) + ".sav"));
+            Directory.CreateDirectory(Path.Combine(DataDirectory, "saves", "game.sav"));
             window.Close();
             Assert.False(closed);
             await window.Player.DiscardUnsavedAsync();

@@ -41,7 +41,7 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         }
     }
 
-    public Task<string?> OpenGameAsync(byte[] rom, string profile, bool discardUnsaved = false)
+    public Task<string?> OpenGameAsync(string name, byte[] rom, string profile, bool discardUnsaved = false)
     {
         return Translate(PageBridge.OpenGame(rom, profile, discardUnsaved));
     }

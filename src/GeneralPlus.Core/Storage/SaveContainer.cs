@@ -19,7 +19,10 @@ internal static class SaveContainer
     private const int DigestSize = 32;
     private const int RtcSize = 264;
     private const int CompressionSlice = 16 * 1024;
-    private static ReadOnlySpan<byte> Magic => "GPLSAVE\0"u8;
+    /// <summary>Where the header holds the SHA-256 of the ROM file.</summary>
+    internal const int SourceHashOffset = 40;
+
+    internal static ReadOnlySpan<byte> Magic => "GPLSAVE\0"u8;
 
     /// <summary>Encodes a complete container at once.</summary>
     public static byte[] Encode(byte[] original, ReadOnlySpan<byte> flash,

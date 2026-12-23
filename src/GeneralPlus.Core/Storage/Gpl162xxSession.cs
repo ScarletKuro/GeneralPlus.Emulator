@@ -21,7 +21,10 @@ public sealed class Gpl162xxSession : ICartridgeSession
     private const int MinimumSaveSize = HeaderSize + DigestSize;
     // Deflate adds a few bytes per block to data it cannot compress.
     private const int MaximumSaveSize = MinimumSaveSize + Ft24c08a.Capacity + sizeof(int) + Gpl162xx.MaximumCheckpointSize + 65536;
-    private static ReadOnlySpan<byte> Magic => "GPLNAND\0"u8;
+    /// <summary>Where the header holds the SHA-256 of the cartridge image.</summary>
+    internal const int SourceHashOffset = 16;
+
+    internal static ReadOnlySpan<byte> Magic => "GPLNAND\0"u8;
     private readonly byte[] _romHash;
     private readonly string? _savePath;
     private readonly byte[] _checkpoint;

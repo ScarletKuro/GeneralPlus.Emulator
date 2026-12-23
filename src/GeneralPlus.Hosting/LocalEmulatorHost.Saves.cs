@@ -18,7 +18,7 @@ public abstract partial class LocalEmulatorHost
             {
                 throw new EmulatorHostException("The inserted card could not be saved, so the save was not imported.");
             }
-            Attach(OpenSession(session.Rom, container, session.BootRom));
+            Attach(OpenSession(session.RomName, session.Rom, container, session.BootRom));
             return WithCard($"Imported the save. {_session.StartStatus()}", ReconnectCard());
         });
     }

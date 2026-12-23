@@ -174,7 +174,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         {
             string hash = Convert.ToHexString(SHA256.HashData(rom));
             RememberedProfile remembered = RememberedProfile.Recall(_settings.Profiles.GetValueOrDefault(hash), _catalog, rom);
-            bool opened = await Client.OpenAsync(rom, _catalog, remembered.Selection, discardUnsaved);
+            bool opened = await Client.OpenAsync(name, rom, _catalog, remembered.Selection, discardUnsaved);
             _message = null;
             if (!opened)
             {

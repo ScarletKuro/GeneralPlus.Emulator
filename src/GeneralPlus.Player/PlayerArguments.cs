@@ -7,26 +7,28 @@ namespace GeneralPlus.Player;
 /// <param name="ProfileDirectory">Device profiles to use instead of the built-in ones.</param>
 internal sealed record PlayerArguments(string DataDirectory, string? Rom = null, string? ProfileDirectory = null)
 {
-    /// <summary>Read the command line; without --data, the user's own folder is used.</summary>
+    /// <summary>Read the command line; without --data, the folder beside the app is used.</summary>
     public static PlayerArguments Parse(IReadOnlyList<string> arguments)
     {
-        var result = new PlayerArguments(PlayerData.DefaultDirectory);
+        string? data = null;
+        string? rom = null;
+        string? profiles = null;
         for (int index = 0; index < arguments.Count; index++)
         {
             bool hasValue = index + 1 < arguments.Count;
             if (arguments[index] == "--data" && hasValue)
             {
-                result = result with { DataDirectory = Path.GetFullPath(arguments[++index]) };
+                data = Path.GetFullPath(arguments[++index]);
             }
             else if (arguments[index] == "--profiles" && hasValue)
             {
-                result = result with { ProfileDirectory = Path.GetFullPath(arguments[++index]) };
+                profiles = Path.GetFullPath(arguments[++index]);
             }
-            else if (result.Rom is null)
+            else
             {
-                result = result with { Rom = arguments[index] };
+                rom ??= arguments[index];
             }
         }
-        return result;
+        return new PlayerArguments(data ?? PlayerData.FindDirectory(), rom, profiles);
     }
 }

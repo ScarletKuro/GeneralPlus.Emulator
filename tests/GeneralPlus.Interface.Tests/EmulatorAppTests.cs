@@ -65,7 +65,7 @@ public sealed class EmulatorAppTests : IDisposable
         Assert.Empty(app.FindAll(".motion-setting"));
 
         app.InvokeAsync(() => _context.Services.GetRequiredService<EmulatorClient>()
-            .OpenAsync([1, 2, 3], Profiles.Catalog(), "tamagotchi-smart"));
+            .OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "tamagotchi-smart"));
         app.WaitForElement(".motion-setting").Change(true);
 
         bool enabled = answer == DeviceMotionStatus.Enabled;
@@ -83,7 +83,7 @@ public sealed class EmulatorAppTests : IDisposable
         _host.DeviceMotionResult = DeviceMotionStatus.PermissionRequired;
         IRenderedComponent<EmulatorApp> app = Started();
         app.InvokeAsync(() => _context.Services.GetRequiredService<EmulatorClient>()
-            .OpenAsync([1, 2, 3], Profiles.Catalog(), "tamagotchi-smart"));
+            .OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "tamagotchi-smart"));
         IElement shake = app.WaitForElement("[aria-label='Hold to shake']");
         Assert.Equal((true, false), _host.DeviceMotionChanges[^1]);
 

@@ -76,7 +76,7 @@ The desktop app can use other keys: **Options → Keyboard…**. Device wiring i
 
 Progress and running sessions are saved automatically, and continue when the same ROM is opened again. Each `.sav` is a single file containing the game's changed storage, the running checkpoint and, on boards with a clock, its state. The original matching ROM is required to load it. **Options → Export save…** and **Import save…** move saves between the desktop, browser and Android versions.
 
-The desktop app keeps settings and saves in `%LOCALAPPDATA%\GeneralPlus` (`~/.local/share/GeneralPlus` on Linux, `~/Library/Application Support/GeneralPlus` on macOS); `--data DIRECTORY` chooses another folder. The Windows app of version 3.4.0 and earlier kept them in a `Saves` folder beside its executable; open the ROM and import its save to continue.
+The desktop app keeps everything in a `GeneralPlusData` folder beside itself: settings, and saves named after their ROM files in `saves`. To move to another computer or a new version, copy that folder along. A save names its game inside, so it can be renamed, and one from somebody else only has to be put in the folder. Where the system does not allow writing beside the app, such as under `Program Files`, the folder is `%LOCALAPPDATA%\GeneralPlus` (`~/.local/share/GeneralPlus` on Linux, `~/Library/Application Support/GeneralPlus` on macOS) and the app says so when it starts. `--data DIRECTORY` chooses another one. Saves of version 3.4.0 and earlier, from the `Saves` folder beside that app, can be copied into `saves` as they are.
 
 Saves in older formats do not load; [save migration](tool/GeneralPlus.SaveMigration/README.md) converts them while keeping the originals.
 

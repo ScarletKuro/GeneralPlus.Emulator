@@ -63,6 +63,11 @@ internal sealed partial class MainWindow : Window
             return;
         }
         await Player.StartAsync();
+        // Not beside the app, where one would look.
+        if (_data.Directory == PlayerData.UserDirectory)
+        {
+            Player.Report($"Settings and saves are in {_data.Directory}.");
+        }
         if (_romToOpen is not null)
         {
             await OpenRomFileAsync(_romToOpen);

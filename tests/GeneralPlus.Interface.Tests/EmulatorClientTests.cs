@@ -14,7 +14,7 @@ public sealed class EmulatorClientTests
     public async Task OnlyCardsOfTheDevicesReaderAreSwiped()
     {
         var client = new EmulatorClient(_host);
-        await client.OpenAsync([1, 2, 3], Profiles.Catalog(), "pixel-stars-dreamhouse");
+        await client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "pixel-stars-dreamhouse");
         client.SwipeBarcode(1);
         Assert.Empty(_host.SwipedCards);
 
@@ -23,7 +23,7 @@ public sealed class EmulatorClientTests
              "buttons":{"A":[{"port":"B","bit":2,"activeLow":true}]},
              "barcodeReader":{"signal":{"port":"B","bit":8,"activeLow":true},"fields":[{"name":"Card","options":["1","2"]}]}}
             """)]);
-        await client.OpenAsync([1, 2, 3], reader);
+        await client.OpenAsync("game.bin", [1, 2, 3], reader);
         client.SwipeBarcode(0);
         client.SwipeBarcode(2);
         client.SwipeBarcode(3);
@@ -36,7 +36,7 @@ public sealed class EmulatorClientTests
         var client = new EmulatorClient(_host);
         client.SelectAccessory(1);
         Assert.Empty(_host.AccessoryChoices);
-        await client.OpenAsync([1, 2, 3], Profiles.Catalog(), "pixel-stars-dreamhouse");
+        await client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "pixel-stars-dreamhouse");
 
         client.SelectAccessory(-1);
         client.SelectAccessory(2);
@@ -54,7 +54,7 @@ public sealed class EmulatorClientTests
     public async Task ADraggedStickIsShownWhenLetGoAndStartsOutsideAfterAChange()
     {
         var client = new EmulatorClient(_host);
-        await client.OpenAsync([1, 2, 3], Profiles.Catalog(), "sumikko-catch");
+        await client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "sumikko-catch");
         client.MoveAccessory(5);
         Assert.Empty(_host.Commands);
         client.SelectAccessory(1);
@@ -79,7 +79,7 @@ public sealed class EmulatorClientTests
         var catalog = Profiles.Catalog();
         var explicitProfile = catalog.Profiles.First(profile => profile != catalog.Fallback && catalog.Fallback.CanSwitchTo(profile) && profile.CardSlot is null);
         var client = new EmulatorClient(_host);
-        await client.OpenAsync([1, 2, 3], catalog, explicitProfile.Id);
+        await client.OpenAsync("game.bin", [1, 2, 3], catalog, explicitProfile.Id);
 
         Assert.Equal(explicitProfile.Id, _host.OpenedProfile);
         Assert.Same(explicitProfile, client.Controls);
@@ -121,7 +121,7 @@ public sealed class EmulatorClientTests
         await client.SelectProfileAsync(client.Controls!.Id);
 
         Assert.Equal("Existing fault", client.Error);
-        await client.OpenAsync([4, 5, 6], Profiles.Catalog());
+        await client.OpenAsync("game.bin", [4, 5, 6], Profiles.Catalog());
         Assert.Equal("auto", client.ProfileSelection);
         Assert.Equal("auto", _host.OpenedProfile);
     }
@@ -185,7 +185,7 @@ public sealed class EmulatorClientTests
         EmulatorClient client = await OpenedAsync();
         client.SetInput(0, true);
 
-        await client.OpenAsync([5, 6, 7, 8], Profiles.Catalog());
+        await client.OpenAsync("game.bin", [5, 6, 7, 8], Profiles.Catalog());
 
         Assert.Equal([(0, true), (0, false)], _host.Inputs);
     }
@@ -388,7 +388,7 @@ public sealed class EmulatorClientTests
             """;
         var catalog = DeviceProfileCatalog.Load([("gpl951xx/board.json", definition)]);
         var client = new EmulatorClient(_host);
-        await client.OpenAsync([1, 2, 3], catalog);
+        await client.OpenAsync("game.bin", [1, 2, 3], catalog);
         Assert.NotNull(client.Controls);
         Assert.Contains("KeyB", KeyboardMap.GameKeys(client.Controls));
         client.OnKey("KeyB", true, false);
@@ -399,7 +399,7 @@ public sealed class EmulatorClientTests
         client.SetInput(KeyboardMap.Microphone, false);
         Assert.Equal([(8, true), (8, false)], _host.Inputs);
         client.OnKey("KeyB", true, false);
-        await client.OpenAsync([4, 5, 6], catalog);
+        await client.OpenAsync("game.bin", [4, 5, 6], catalog);
         Assert.Equal([(8, true), (8, false), (8, true), (8, false)], _host.Inputs);
     }
 
@@ -414,12 +414,12 @@ public sealed class EmulatorClientTests
         var client = new EmulatorClient(_host);
         client.SetTouchRegion(1);
         Assert.Empty(_host.TouchRegions);
-        await client.OpenAsync([1, 2, 3], catalog);
+        await client.OpenAsync("game.bin", [1, 2, 3], catalog);
         client.SetTouchRegion(1);
         client.SetTouchRegion(4);
         client.SetTouchRegion(5);
         client.SetTouchRegion(-1);
-        await client.OpenAsync([4, 5, 6], catalog);
+        await client.OpenAsync("game.bin", [4, 5, 6], catalog);
         Assert.Equal([1, 4, 0], _host.TouchRegions);
     }
 
@@ -429,11 +429,11 @@ public sealed class EmulatorClientTests
         _host.DeviceMotionResult = DeviceMotionStatus.Enabled;
         var client = new EmulatorClient(_host) { UseDeviceMotion = true };
 
-        await client.OpenAsync([1, 2, 3], Profiles.Catalog(), "tamagotchi-smart");
+        await client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "tamagotchi-smart");
         Assert.Equal((true, false), _host.DeviceMotionChanges[^1]);
         Assert.Equal(DeviceMotionStatus.Enabled, client.DeviceMotion);
 
-        await client.OpenAsync([1, 2, 3], Profiles.Catalog(), "punirunes");
+        await client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "punirunes");
         Assert.Equal((false, false), _host.DeviceMotionChanges[^1]);
         Assert.True(client.UseDeviceMotion);
     }
@@ -448,7 +448,7 @@ public sealed class EmulatorClientTests
             """)]);
         _host.DeviceMotionResult = DeviceMotionStatus.Enabled;
         var client = new EmulatorClient(_host);
-        await client.OpenAsync([1, 2, 3], catalog);
+        await client.OpenAsync("game.bin", [1, 2, 3], catalog);
         Assert.Equal(DeviceMotionStatus.Unavailable, client.DeviceMotion);
         Assert.Equal([(false, false)], _host.DeviceMotionChanges);
         await client.SetDeviceMotionAsync(true);
@@ -463,7 +463,7 @@ public sealed class EmulatorClientTests
         Assert.Equal((false, true), _host.DeviceMotionChanges[^1]);
         client.SetInput(9, false);
         Assert.Equal([(9, true), (9, false)], _host.Inputs);
-        await client.OpenAsync([4, 5, 6], Profiles.Catalog());
+        await client.OpenAsync("game.bin", [4, 5, 6], Profiles.Catalog());
         client.OnKey("KeyR", true, false);
         Assert.Equal(2, _host.Inputs.Count);
     }
@@ -478,7 +478,7 @@ public sealed class EmulatorClientTests
             """)]);
         var client = new EmulatorClient(_host);
         _host.CardResult = new([], "hash", "card.bin");
-        await client.OpenAsync([1, 2, 3], catalog);
+        await client.OpenAsync("game.bin", [1, 2, 3], catalog);
         Assert.Equal("card.bin", client.Cards.InsertedName);
         Assert.Equal(Devices.CardOperation.List, _host.CardCommands[^1].Operation);
         await client.ImportSaveAsync([1]);
@@ -486,7 +486,7 @@ public sealed class EmulatorClientTests
         _host.CardResult = new([], null, null);
         await client.CardAsync(new(Devices.CardOperation.Eject));
         Assert.Null(client.Cards.InsertedHash);
-        await client.OpenAsync([4], Profiles.Catalog());
+        await client.OpenAsync("game.bin", [4], Profiles.Catalog());
         Assert.Empty(client.Cards.Cards);
         await Assert.ThrowsAsync<EmulatorHostException>(() => client.CardAsync(new(Devices.CardOperation.Import)));
     }
@@ -494,7 +494,7 @@ public sealed class EmulatorClientTests
     private async Task<EmulatorClient> OpenedAsync(string profile = "auto")
     {
         var client = new EmulatorClient(_host);
-        await client.OpenAsync([1, 2, 3, 4], profile == "auto" ? Profiles.Catalog() : DeviceProfileCatalog.Default, profile);
+        await client.OpenAsync("game.bin", [1, 2, 3, 4], profile == "auto" ? Profiles.Catalog() : DeviceProfileCatalog.Default, profile);
         return client;
     }
 
@@ -502,7 +502,7 @@ public sealed class EmulatorClientTests
     public async Task LinkRequestsReachTheHostAndItsStatusIsShown()
     {
         var client = new EmulatorClient(_host);
-        await client.OpenAsync([1, 2, 3], Profiles.Catalog(), "tamagotchi-smart");
+        await client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "tamagotchi-smart");
 
         await client.LinkAsync(LinkMode.Host);
         Assert.Equal([LinkMode.Host], _host.LinkModes);
@@ -517,7 +517,7 @@ public sealed class EmulatorClientTests
     public async Task DevicesWithoutALinkRefuseToLink()
     {
         var client = new EmulatorClient(_host);
-        await client.OpenAsync([1, 2, 3], Profiles.Catalog(), "pixel-stars-dreamhouse");
+        await client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "pixel-stars-dreamhouse");
 
         await Assert.ThrowsAsync<EmulatorHostException>(() => client.LinkAsync(LinkMode.Join));
         Assert.Empty(_host.LinkModes);

@@ -452,7 +452,7 @@
             string settingKey = ProfileSettingKey(rom);
             RememberedProfile remembered = RememberedProfile.Recall(await LoadSettingAsync(settingKey), _catalog, rom);
             bool discard = false;
-            while (!await Client.OpenAsync(rom, _catalog, remembered.Selection, discard))
+            while (!await Client.OpenAsync(name, rom, _catalog, remembered.Selection, discard))
             {
                 UnsavedAnswer answer = await AskUnsavedAsync();
                 if (answer == UnsavedAnswer.KeepPlaying)

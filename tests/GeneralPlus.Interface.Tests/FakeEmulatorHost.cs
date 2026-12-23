@@ -141,7 +141,7 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
     /// <summary>How many attempts to save the running game fail.</summary>
     public int SaveFailures { get; set; }
 
-    public Task<string?> OpenGameAsync(byte[] rom, string profile, bool discardUnsaved = false)
+    public Task<string?> OpenGameAsync(string name, byte[] rom, string profile, bool discardUnsaved = false)
     {
         if (OpenedRom is not null && SaveFailures > 0 && !discardUnsaved)
         {

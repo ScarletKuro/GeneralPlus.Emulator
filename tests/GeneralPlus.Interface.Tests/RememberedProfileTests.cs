@@ -50,7 +50,7 @@ public sealed class RememberedProfileTests
     private static async Task<string> ChooseAsync(string profile, DeviceProfileCatalog catalog)
     {
         var client = new EmulatorClient(new FakeEmulatorHost());
-        await client.OpenAsync(_rom, catalog);
+        await client.OpenAsync("game.bin", _rom, catalog);
         await client.SelectProfileAsync(profile);
         return RememberedProfile.Store(client);
     }
