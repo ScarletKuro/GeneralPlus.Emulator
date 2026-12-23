@@ -16,6 +16,8 @@ public sealed class LeanProfile
     public string Front { get; init; } = "z";
     /// <summary>How far the top leans back, away from the player, while the device is held at rest: 0–60 degrees.</summary>
     public int RestDegrees { get; init; }
+    /// <summary>Two buttons, one on each side, that firmware reads the other way round once the device is upside down; empty when none do.</summary>
+    public string[] Swap { get; init; } = [];
 
     /// <summary>Checks the resting angle, and that the sides name three axes a real sensor can point that way.</summary>
     /// <exception cref="InvalidDataException">The angle or an axis is not valid.</exception>

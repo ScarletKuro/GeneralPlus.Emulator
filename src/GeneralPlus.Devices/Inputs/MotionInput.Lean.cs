@@ -21,8 +21,11 @@ public sealed partial class MotionInput
     // How far the device leans to the right, and its top away from the player.
     private Swing _side = new(0, DegreesPerSecond);
     private Swing _back = new(lean?.RestDegrees ?? 0, DegreesPerSecond);
+    // How far it is turned over in the hands, with the screen still towards the player.
+    private Swing _over = new(0, DegreesPerSecond);
 
     private int RestDegrees => _mounting?.RestDegrees ?? 0;
+    private int OverDegrees => Flipped ? 180 : 0;
 
     private void Lean(int side, int lift, IAccessoryMachine machine)
     {
@@ -33,14 +36,16 @@ public sealed partial class MotionInput
             _ => RestDegrees
         };
         _side.MoveTo(side * LeanDegrees, machine.Cycles, machine.CyclesPerSecond);
-        _back.MoveTo(Flipped ? back + 180 : back, machine.Cycles, machine.CyclesPerSecond);
+        _back.MoveTo(back, machine.Cycles, machine.CyclesPerSecond);
+        _over.MoveTo(OverDegrees, machine.Cycles, machine.CyclesPerSecond);
         _moving = true;
     }
 
     private void StraightenUp()
     {
         _side = new Swing(0, DegreesPerSecond);
-        _back = new Swing(Flipped ? RestDegrees + 180 : RestDegrees, DegreesPerSecond);
+        _back = new Swing(RestDegrees, DegreesPerSecond);
+        _over = new Swing(OverDegrees, DegreesPerSecond);
     }
 
     // At rest a sensor feels one g straight up, which each side of the device shares in as
@@ -49,11 +54,16 @@ public sealed partial class MotionInput
     {
         int side = _side.At(cycles, second);
         int back = _back.At(cycles, second);
-        _moving = _gesture != MotionGesture.None || side != _side.Target || back != _back.Target;
+        int over = _over.At(cycles, second);
+        _moving = _gesture != MotionGesture.None || side != _side.Target || back != _back.Target || over != _over.Target;
         double sideways = side * Math.PI / 180;
         double backwards = back * Math.PI / 180;
-        int right = -Milli(Math.Sin(sideways));
-        int top = Milli(Math.Cos(sideways) * Math.Cos(backwards));
+        double turned = over * Math.PI / 180;
+        // What the player's right and up share in, then the device's own sides, turned from them.
+        double playerRight = -Math.Sin(sideways);
+        double playerUp = Math.Cos(sideways) * Math.Cos(backwards);
+        int right = Milli(playerRight * Math.Cos(turned) - playerUp * Math.Sin(turned));
+        int top = Milli(playerUp * Math.Cos(turned) + playerRight * Math.Sin(turned));
         int front = Milli(Math.Cos(sideways) * Math.Sin(backwards));
         if (_gesture == MotionGesture.Shake)
         {

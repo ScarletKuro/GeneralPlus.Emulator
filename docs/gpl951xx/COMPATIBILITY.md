@@ -28,7 +28,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and known g
 | Tetris (Basic Fun mini arcade) | `arcade-tetris` | ✅ | ✅ | ✅ |
 | Fix-It Felix Jr. (Basic Fun mini arcade) | `arcade-fix-it-felix` | ✅ | ✅ | ✅ |
 | Where in the World Is Carmen Sandiego? (Basic Fun handheld) | `carmen-sandiego` | ✅ | ✅ | ✅ |
-| Sumikko Water DX (`smkguras` / `smkgurasa`) | `sumikko-dx` | ⚠️ buttons only; motion missing | ⚠️ buttons only; motion missing | ⚠️ buttons only; motion missing |
+| Sumikko Water DX (`smkguras` / `smkgurasa`) | `sumikko-dx` | ✅ | ✅ | ✅ |
 | Sumikko Catch | `sumikko-catch` | ✅ | ✅ | ✅ |
 | Sumikko Gacha | `sumikko-gacha` | ✅ | ✅ | ✅ |
 | Sumikko Friend | `sumikko-friend` | ✅ | ✅ | ✅ |
@@ -186,10 +186,20 @@ No official manual was found online; see the [official product page (Japanese)](
 
 ## Sumikko Water DX
 
-- **Z / X / C / V:** Left / OK-Power / Right / Cancel. Hold **X** to turn off.
-- Use **Z / C** to change setup values, then **X** to advance.
-- At the final confirmation, select **Yes** before confirming. Choosing **No** returns to editing.
-- **Partial support:** tilt, shake and upside-down controls are missing, including switching between land and water modes.
+| Control | Action |
+| --- | --- |
+| Z / Left button | Move left |
+| X / OK button | Confirm, and stroke a character; hold for about three seconds to switch off or on |
+| C / Right button | Move right |
+| V / Cancel button | Go back |
+| Arrow keys / Tilt | Lean the device that way while held |
+| B / Shake | Shake it: cleans a room underwater and catches some characters |
+| F / Turn over | Turn it upside down for the underwater mode, and back for the land mode |
+
+- At the end of the setup, choose **Yes** before confirming. **No** returns to editing.
+- Left and Right stay on the side you see them while the device is upside down.
+- Without a button press the device switches itself off after about a minute.
+- The dumps hold a previous owner's neglected game, so a new game starts without it.
 
 [Official manual (PDF, Japanese)](https://www.takaratomy.co.jp/products/sumikko/goods/pdf/sumikkowaterdx_manual.pdf).
 

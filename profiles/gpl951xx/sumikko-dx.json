@@ -2,6 +2,7 @@
   "id": "sumikko-dx",
   "name": "Sumikko Water DX",
   "romSha1": ["59FADA02E1EA983C56304B27B3F4CB1FBA221CB0", "8C475783EAFBEAEB88D62B145758AD3487410222"],
+  "dumpedSave": { "offset": 8372224, "length": 8192 },
   "buttons": {
     "A": [{ "port": "B", "bit": 1, "activeLow": true }],
     "B": [{ "port": "B", "bit": 4, "activeLow": true }],
@@ -9,18 +10,22 @@
     "D": [{ "port": "B", "bit": 2, "activeLow": true }]
   },
   "labels": { "A": "Left", "B": "OK / Power", "C": "Right", "D": "Cancel" },
+  "motion": { "sensor": "lis3dh", "address": 25 },
+  "lean": { "right": "x", "top": "-y", "front": "-z", "restDegrees": 30, "swap": ["A", "C"] },
   "help": {
     "controls": {
-      "A": "Move left",
-      "B": "Confirm; hold to switch off",
-      "C": "Move right",
-      "D": "Cancel"
+      "A": "Move left; tap fast when a game or the bath asks for it",
+      "B": "Confirm, and stroke a character; hold for about three seconds to switch the device on or off",
+      "C": "Move right; tap fast when a game or the bath asks for it",
+      "D": "Go back",
+      "directions": "Leans the device that way while held, when an arrow asks for it",
+      "shake": "Shakes the device: cleans a room underwater, and catches some characters",
+      "flip": "Turns the device upside down for the underwater mode, and back for the land mode"
     },
     "tips": [
-      "At the end of the setup, choose Yes before confirming: No returns to the settings."
-    ],
-    "missing": [
-      "Tilting, shaking and turning the device upside down, which also switch between land and water."
+      "At the end of the setup, choose Yes before confirming: No returns to the settings.",
+      "Cleaning, the bath, two of the games and some traps ask you to turn the device over; turn it back to finish.",
+      "Without a button press the device switches itself off after about a minute."
     ]
   }
 }

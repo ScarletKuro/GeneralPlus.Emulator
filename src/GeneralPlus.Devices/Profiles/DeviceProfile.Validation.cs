@@ -166,8 +166,7 @@ public sealed partial class DeviceProfile
         {
             ValidateSignals(flip.Contact);
             ValidateSignals(flip.Press);
-            if (Finger is null || Motion is null || flip.Swap is not { Length: 2 }
-                || flip.Swap[0] == flip.Swap[1] || flip.Swap.Any(button => !Buttons.ContainsKey(button)))
+            if (Finger is null || Motion is null || !AreTwoButtons(flip.Swap))
             {
                 throw new InvalidDataException("A device that is turned over needs a finger accessory, a motion sensor and two buttons that change places.");
             }
@@ -178,6 +177,10 @@ public sealed partial class DeviceProfile
             if (Motion is null || Finger is not null || Flip is not null)
             {
                 throw new InvalidDataException("A device that is leaned needs a motion sensor and no finger accessory.");
+            }
+            if (lean.Swap is not { Length: 0 } && !AreTwoButtons(lean.Swap))
+            {
+                throw new InvalidDataException("A leaned device swaps either no buttons or two of its own.");
             }
         }
         if (Rotary is not null)
@@ -385,6 +388,11 @@ public sealed partial class DeviceProfile
             default:
                 throw new ArgumentOutOfRangeException(nameof(family));
         }
+    }
+
+    private bool AreTwoButtons(string[]? names)
+    {
+        return names is [{ } first, { } second] && first != second && Buttons.ContainsKey(first) && Buttons.ContainsKey(second);
     }
 
     // A #RRGGBB colour.

@@ -55,13 +55,49 @@ public sealed class LeanInputTests
     {
         _inputs.Flip(true);
         Run(frames: 60);
-        Assert.Equal((0, 866, 500), Acceleration());
+        // The screen still faces the player, so only the top has changed ends.
+        Assert.Equal((0, 866, -500), Acceleration());
         _inputs.Apply(new InputCommand("release"));
         Run(frames: 5);
-        Assert.Equal((0, 866, 500), Acceleration());
+        Assert.Equal((0, 866, -500), Acceleration());
         _inputs.Flip(false);
         Run(frames: 60);
         Assert.Equal((0, -866, -500), Acceleration());
+    }
+
+    // The player's right is the device's left once it is upside down.
+    [Theory]
+    [InlineData(0, -707)]
+    [InlineData(1, 707)]
+    public void TurnedOverItStillLeansTheWayThePlayerSees(int direction, int x)
+    {
+        _inputs.Flip(true);
+        _inputs.SetDirection(direction, true);
+        Run(frames: 60);
+        Assert.Equal((x, 612, -354), Acceleration());
+    }
+
+    // Port B 1 and 3 are the left and right buttons, 2 cancels; all pull their pin low.
+    [Fact]
+    public void TurnedOverTheNamedButtonsChangePlaces()
+    {
+        Gpl951xx machine = TestMachine.Create("sumikko-dx");
+        var inputs = new DeviceInputs(machine, TestMachine.Controls("sumikko-dx"));
+        Assert.Equal(1 << 1, Pressed(0));
+        Assert.Equal(1 << 2, Pressed(3));
+        inputs.Flip(true);
+        Assert.Equal(1 << 3, Pressed(0));
+        Assert.Equal(1 << 1, Pressed(2));
+        Assert.Equal(1 << 2, Pressed(3));
+
+        int Pressed(int button)
+        {
+            int released = machine.Buttons[1];
+            inputs.SetButton(button, true);
+            int changed = released ^ machine.Buttons[1];
+            inputs.SetButton(button, false);
+            return changed;
+        }
     }
 
     [Fact]
@@ -102,6 +138,10 @@ public sealed class LeanInputTests
     [InlineData("\"restDegrees\": 30", "\"restDegrees\": 61", false)]
     [InlineData("\"right\": \"x\", \"top\": \"-y\"", "\"right\": \"-y\", \"top\": \"x\"", false)]
     [InlineData("\"right\": \"x\", \"top\": \"-y\", \"front\": \"-z\"", "\"right\": \"-y\", \"top\": \"x\", \"front\": \"z\"", true)]
+    [InlineData("\"restDegrees\": 30", "\"restDegrees\": 30, \"swap\": [\"A\", \"B\"]", true)]
+    [InlineData("\"restDegrees\": 30", "\"restDegrees\": 30, \"swap\": [\"A\", \"A\"]", false)]
+    [InlineData("\"restDegrees\": 30", "\"restDegrees\": 30, \"swap\": [\"A\"]", false)]
+    [InlineData("\"restDegrees\": 30", "\"restDegrees\": 30, \"swap\": [\"A\", \"D\"]", false)]
     [InlineData("\"bit\": 10", "\"bit\": 16", false)]
     [InlineData("\"bit\": 10", "\"bit\": 10, \"port\": \"B\"", false)]
     [InlineData("\"shape\": \"cover\"", "\"shape\": \"hat\"", false)]

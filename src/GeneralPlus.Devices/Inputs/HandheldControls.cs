@@ -347,12 +347,12 @@ public sealed class HandheldControls
     /// <param name="flipped">Whether the device is upside down.</param>
     public int ButtonAt(int index, bool flipped)
     {
-        if (!flipped || Flip is not { } flip)
+        if (!flipped || (Flip?.Swap ?? Definition.Lean?.Swap) is not [{ } one, { } other])
         {
             return index;
         }
-        int first = ButtonIndex(flip.Swap[0]);
-        int second = ButtonIndex(flip.Swap[1]);
+        int first = ButtonIndex(one);
+        int second = ButtonIndex(other);
         return index == first ? second : index == second ? first : index;
     }
 

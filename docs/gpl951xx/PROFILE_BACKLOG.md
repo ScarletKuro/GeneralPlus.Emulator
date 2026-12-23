@@ -24,7 +24,6 @@ These entries have specific missing or experimental controls. Platform limitatio
 | Profile | MAME sets matched by SHA1 | Remaining verification or limitation |
 | --- | --- | --- |
 | `monster-ball-gachitto` | `pokgoget` | Monster Ball Go!'s linked mode is missing: it listens to a video to unlock courses. The first Gachitto game has no such mode. |
-| `sumikko-dx` | `smkguras`, `smkgurasa` | Actual device is Water DX. Tilt, shake and upside-down controls are missing. |
 | `tamagotchi-smart` | `tamasmrt`, `tamasmrta` | Device linking is missing in the browser. Touch, Home, simulated microphone, movement and removable TamaSma Cards are available. |
 | `punirunes-punitomo` | `punifrnd` | Visitors from Takara Tomy's videos are missing: the microphone would have to receive a tone code around 12 kHz from the soundtrack, for example from an audio file the user opens; the codes and whether video compression keeps them intact are untested. Device linking is missing in the browser. |
 | `scsa-d-ark` | `teriermn` | SCSA D-Ark. Boot and controls verified against firmware, replays and the official manual; card slashing is missing. |
