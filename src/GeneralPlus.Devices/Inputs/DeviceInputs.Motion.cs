@@ -15,13 +15,12 @@ public sealed partial class DeviceInputs
     // Upside down, the finger reaches the hard button and the side buttons have changed places.
     private bool Flipped => Motion is { Flipped: true };
 
-    /// <summary>Starts a shake or throw gesture on the motion sensor.</summary>
-    /// <param name="throwing">True for a throw, false for a shake.</param>
-    public void Gesture(bool throwing)
+    /// <summary>Starts a gesture on the motion sensor.</summary>
+    /// <param name="gesture">The movement; only a device that is moved in the hand can be thrown or jumped with.</param>
+    public void Gesture(MotionGesture gesture)
     {
-        Require(Motion is not null && (!throwing || _controls.CanThrow),
-            throwing ? InputActions.MotionThrow : InputActions.MotionShake);
-        Motion.Gesture(throwing, Accessories.Cycles);
+        Require(Motion is not null && (gesture == MotionGesture.Shake || _controls.HandMoved), $"{gesture} gesture");
+        Motion.Gesture(gesture, Accessories.Cycles);
         UpdateSampling();
     }
 

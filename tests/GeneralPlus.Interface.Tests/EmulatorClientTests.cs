@@ -268,6 +268,24 @@ public sealed class EmulatorClientTests
         Assert.Equal((1, 0), (client.Sword, client.SwordDepth));
     }
 
+    // A lid stays shut until it is opened or its button springs it open.
+    [Fact]
+    public async Task ALidOpensWithItsKeyOrTheButtonThatReleasesIt()
+    {
+        EmulatorClient client = await OpenedAsync("monster-ball");
+        client.OnKey("KeyF", true, false);
+        client.OnKey("KeyF", false, false);
+        Assert.Equal(1, client.SelectedAccessory);
+        client.OnKey("KeyZ", true, false);
+        Assert.Equal(1, client.SelectedAccessory);
+        client.OnKey("KeyX", true, false);
+        Assert.Equal(0, client.SelectedAccessory);
+        client.OnKey("KeyF", true, false);
+        client.OnKey("KeyF", false, false);
+        client.OnKey("KeyF", true, false);
+        Assert.Equal(0, client.SelectedAccessory);
+    }
+
     [Fact]
     public async Task GesturesStartOncePerPressAndNotWhilePaused()
     {
@@ -276,9 +294,11 @@ public sealed class EmulatorClientTests
         client.OnKey("KeyB", true, true);
         client.OnKey("KeyB", false, false);
         client.OnKey("KeyN", true, false);
+        client.OnKey("KeyJ", true, false);
         client.SetPaused(true);
         client.OnKey("KeyN", true, false);
-        Assert.Equal([new InputCommand("motion.shake"), new InputCommand("motion.throw")], _host.Commands);
+        client.OnKey("KeyJ", true, false);
+        Assert.Equal([new InputCommand("motion.shake"), new InputCommand("motion.throw"), new InputCommand("motion.jump")], _host.Commands);
     }
 
     // Turning over lets go of everything held; the lean follows its keys and ends with the game's.

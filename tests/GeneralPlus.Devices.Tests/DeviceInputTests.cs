@@ -316,9 +316,10 @@ public sealed class DeviceInputTests
                 inputs.Apply(new InputCommand("direction.left"));
                 inputs.Apply(new InputCommand("motion.shake"));
                 machine.RunFrame();
-                if (controls.CanThrow)
+                if (controls.HandMoved)
                 {
                     inputs.Apply(new InputCommand("motion.throw"));
+                    inputs.Apply(new InputCommand("motion.jump"));
                 }
             }
             if (controls.Selector is not null)

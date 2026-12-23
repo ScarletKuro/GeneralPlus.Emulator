@@ -181,7 +181,9 @@ public sealed partial class DeviceProfile
                                                         || choice.Value < 0 || choice.Value >= 1 << Selector.Pins.Length
                                                         || (choice.Detail is not null && string.IsNullOrWhiteSpace(choice.Detail))
                                                         || (choice.Color is not null && !IsColor(choice.Color)))
-                || Selector.Choices.Select(choice => choice.Value).Distinct().Count() != Selector.Choices.Length)
+                || Selector.Choices.Select(choice => choice.Value).Distinct().Count() != Selector.Choices.Length
+                || (Selector.ReleasedBy is { } button
+                    && (Selector.Encoder is not null || Selector.Choices.Length != 2 || !Buttons.ContainsKey(button))))
             {
                 throw new InvalidDataException("Invalid accessory identity contacts or choices.");
             }

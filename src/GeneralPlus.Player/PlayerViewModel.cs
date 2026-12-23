@@ -350,7 +350,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
             {
                 ControlKind.Lever => $"{keys} Lever",
                 ControlKind.Rotary => $"{keys} Turn",
-                ControlKind.Motion => $"{keys} Tilt",
+                ControlKind.Motion => $"{keys} Move",
                 ControlKind.Finger => $"{Keys.NameFor("KeyV")} + {keys} Rub",
                 _ => $"{keys} Move"
             });
@@ -370,14 +370,19 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         {
             hints.Add($"{Keys.NameFor("KeyB")} Shake");
         }
-        if (controls.CanThrow)
+        if (controls.HandMoved)
         {
             hints.Add($"{Keys.NameFor("KeyN")} Throw");
+            hints.Add($"{Keys.NameFor("KeyJ")} Jump");
         }
         if (controls.Flip is not null)
         {
             hints.Add($"{Keys.NamesFor("KeyQ", "KeyE")} Tilt");
             hints.Add($"{Keys.NameFor("KeyF")} Turn over");
+        }
+        if (controls.Toggle is { } toggle)
+        {
+            hints.Add($"{Keys.NameFor("KeyF")} {toggle.Name}");
         }
         if (controls.Sword is { } sword)
         {

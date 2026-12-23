@@ -160,7 +160,7 @@ public sealed partial class DeviceInputs
         {
             _controls.SetDirection(_pins, direction, down);
         }
-        Motion?.SetDirection(direction, down);
+        Motion?.SetDirection(direction, down, Accessories);
         if (Rotary is not null)
         {
             if (_controls.Rotary is { } rotary)
@@ -358,8 +358,14 @@ public sealed partial class DeviceInputs
                 break;
             case InputActions.MotionShake:
             case InputActions.MotionThrow:
+            case InputActions.MotionJump:
                 Require(value == 1, action);
-                Gesture(action == InputActions.MotionThrow);
+                Gesture(action switch
+                {
+                    InputActions.MotionThrow => MotionGesture.Throw,
+                    InputActions.MotionJump => MotionGesture.Jump,
+                    _ => MotionGesture.Shake
+                });
                 break;
             case InputActions.MotionTilt:
                 SetTilt(value);

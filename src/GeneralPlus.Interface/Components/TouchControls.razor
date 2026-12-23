@@ -151,15 +151,16 @@
                 <kbd class="button-key">@(key ?? id)</kbd>
             </button>
         }
-        @if (Controls.Selector is { Encoder: null } toggle && toggle.Choices.Length == 2)
+        @if (Controls.Toggle is { } toggle)
         {
-            <button type="button" class="game-button action-button accessory-toggle"
+            <button type="button" class="game-button action-button accessory-toggle" data-key="KeyF"
                     aria-label="@($"{toggle.Name}: {toggle.Choices[SelectedAccessory].Name}")"
                     aria-pressed="@(SelectedAccessory == 1 ? "true" : "false")"
-                    title="@($"Switch {toggle.Name} to {toggle.Choices[1 - SelectedAccessory].Name}")"
+                    title="@($"Switch {toggle.Name} to {toggle.Choices[1 - SelectedAccessory].Name} (F)")"
                     @onclick="() => SelectAccessory.InvokeAsync(1 - SelectedAccessory)">
                 <span class="button-id button-icon"><AppIcon Name="handheld" /></span>
                 <span class="button-caption">@toggle.Name</span>
+                <kbd class="button-key">F</kbd>
             </button>
         }
         @if (Controls.Microphone is not null)
@@ -192,13 +193,19 @@
                 <kbd class="button-key">B</kbd>
             </button>
         }
-        @if (Controls.CanThrow)
+        @if (Controls.HandMoved)
         {
             <button type="button" class="game-button action-button" data-key="KeyN" aria-label="Throw" title="Swing the device as in a throw (N)"
                     @onclick="() => Send.InvokeAsync(new InputCommand(InputActions.MotionThrow))">
-                <span class="button-id button-icon"><AppIcon Name="up" /></span>
+                <span class="button-id button-icon"><AppIcon Name="throw" /></span>
                 <span class="button-caption">Throw</span>
                 <kbd class="button-key">N</kbd>
+            </button>
+            <button type="button" class="game-button action-button" data-key="KeyJ" aria-label="Jump" title="Jump with the device in your hand (J)"
+                    @onclick="() => Send.InvokeAsync(new InputCommand(InputActions.MotionJump))">
+                <span class="button-id button-icon"><AppIcon Name="jump" /></span>
+                <span class="button-caption">Jump</span>
+                <kbd class="button-key">J</kbd>
             </button>
         }
         @if (Controls.Flip is not null)

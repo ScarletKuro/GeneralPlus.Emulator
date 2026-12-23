@@ -17,6 +17,7 @@ public sealed partial class DeviceProfile
             ("microphone", Microphone is not null),
             ("shake", Motion is not null || MotionContact is not null),
             ("throw", Motion is not null && Flip is null),
+            ("jump", Motion is not null && Flip is null),
             ("tilt", Flip is not null),
             ("flip", Flip is not null),
             ("press", Flip is not null),

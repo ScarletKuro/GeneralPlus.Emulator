@@ -6,7 +6,7 @@ Updated: 2026-12-23. This backlog lists missing profiles, unverified controls an
 | --- | ---: | --- |
 | Draft profile only | 5 | Three opt-in profiles, excluded from application builds |
 | No profile | 6 | Controls or board configuration still need investigation |
-| Shipped profile with input gaps | 7 | Five profiles with specific missing or experimental controls |
+| Shipped profile with input gaps | 8 | Six profiles with specific missing or experimental controls |
 
 Counts refer to MAME ROM sets, including revisions of the same game.
 
@@ -48,7 +48,7 @@ These entries have specific missing or experimental controls. Platform limitatio
 
 | Profile | MAME sets matched by SHA1 | Remaining verification or limitation |
 | --- | --- | --- |
-| `monster-ball-mecha-nage` | `pokemech` | Motion/capture remains experimental. |
+| `monster-ball-gachitto` | `pokgoget` | Monster Ball Go!'s linked mode is missing: it listens to a video to unlock courses. The first Gachitto game has no such mode. |
 | `sumikko-dx` | `smkguras`, `smkgurasa` | Actual device is Water DX. Tilt, shake and upside-down controls are missing. |
 | `mocchifuwa-pet` | `segapet3` | New partial profile: three face inputs; ear controls missing. Boot/setup checked, gameplay remains unverified. |
 | `tamagotchi-smart` | `tamasmrt`, `tamasmrta` | Device linking is missing in the browser. Touch, Home, simulated microphone, movement and removable TamaSma Cards are available. |

@@ -48,9 +48,13 @@ public sealed class HandheldControlsTests
         Assert.True(controls.ButtonCount == 3 && machine.Buttons[1] == released,
             "The board exposes its three physical buttons without a fictional fourth GPIO contact.");
         controls = DeviceProfileCatalog.Default.Resolve([], "monster-ball");
+        var inputs = new DeviceInputs(machine, controls);
         controls.Release(machine);
-        Assert.True((machine.Buttons[0] & 15) == 0,
-            "The board releases all three buttons and the lid input at idle.");
+        Assert.True((machine.Buttons[0] & 15) == 0, "At idle no button is pressed and the lid is open.");
+        inputs.Apply(new InputCommand(InputActions.SelectorSelect, 1));
+        controls.Release(machine);
+        Assert.True((machine.Buttons[0] & 15) == 8, "A closed lid stays closed when everything held is released.");
+        inputs.Apply(new InputCommand(InputActions.SelectorSelect, 0));
         controls.SetButton(machine, 0, true);
         controls.SetButton(machine, 1, true);
         Assert.True((machine.Buttons[0] & 15) == 3, "Left/confirm use active-high A0/A1.");

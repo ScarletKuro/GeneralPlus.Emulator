@@ -106,7 +106,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         switch (command.Action)
         {
             case InputActions.MotionShake when Controls?.Motion is not null && !Paused:
-            case InputActions.MotionThrow when Controls is { CanThrow: true } && !Paused:
+            case InputActions.MotionThrow or InputActions.MotionJump when Controls is { HandMoved: true } && !Paused:
                 _host.SendInput(command);
                 break;
             case InputActions.MotionTilt:
@@ -348,6 +348,11 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         {
             _host.SetInput(input, isDown);
             ShowSwordHold(input, isDown);
+            if (isDown && SelectedAccessory != 0 && Controls?.Toggle?.ReleasedBy is { } button
+                && Controls.ButtonIndex(button) == input)
+            {
+                SelectAccessory(0);
+            }
         }
     }
 
@@ -430,6 +435,14 @@ public sealed partial class EmulatorClient : IEmulatorEvents
             if (down)
             {
                 Flip(!Flipped);
+            }
+            return;
+        }
+        if (KeyboardMap.IsToggle(code, Controls))
+        {
+            if (down)
+            {
+                SelectAccessory(1 - SelectedAccessory);
             }
             return;
         }

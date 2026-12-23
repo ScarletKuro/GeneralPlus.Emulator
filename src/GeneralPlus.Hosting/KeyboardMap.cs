@@ -75,7 +75,7 @@ public static class KeyboardMap
     /// </summary>
     public static string[] GameKeys(HandheldControls controls)
     {
-        return [.. Directions.Keys.Concat(Buttons.Keys).Concat(["KeyB", "KeyR", "KeyN", "KeyQ", "KeyE", "KeyF"])
+        return [.. Directions.Keys.Concat(Buttons.Keys).Concat(["KeyB", "KeyR", "KeyN", "KeyJ", "KeyQ", "KeyE", "KeyF"])
             .Concat(Enumerable.Range(0, 10).Select(digit => $"Digit{digit}")).Where(code => IsGameKey(code, controls))];
     }
 
@@ -109,7 +109,8 @@ public static class KeyboardMap
     public static bool IsGameKey(string code, HandheldControls controls)
     {
         return InputFor(code, controls) >= 0 || CommandFor(code, controls) is not null || SlideFor(code, controls) != 0
-            || TiltFor(code, controls) != 0 || IsFlip(code, controls);
+            || TiltFor(code, controls) != 0 || IsFlip(code, controls)
+            || IsToggle(code, controls);
     }
 
     /// <summary>The way a held key leans the device: -1 left, 1 right, or 0.</summary>
@@ -127,6 +128,12 @@ public static class KeyboardMap
     public static bool IsFlip(string code, HandheldControls controls)
     {
         return code == "KeyF" && controls.Flip is not null;
+    }
+
+    /// <summary>Whether a key moves the switch with two positions, such as a lid.</summary>
+    public static bool IsToggle(string code, HandheldControls controls)
+    {
+        return code == "KeyF" && controls.Toggle is not null;
     }
 
     /// <summary>
@@ -152,9 +159,13 @@ public static class KeyboardMap
         {
             return new InputCommand(InputActions.MotionShake);
         }
-        if (controls.CanThrow && code == "KeyN")
+        if (controls.HandMoved && code == "KeyN")
         {
             return new InputCommand(InputActions.MotionThrow);
+        }
+        if (controls.HandMoved && code == "KeyJ")
+        {
+            return new InputCommand(InputActions.MotionJump);
         }
         if (!code.StartsWith("Digit", StringComparison.Ordinal))
         {

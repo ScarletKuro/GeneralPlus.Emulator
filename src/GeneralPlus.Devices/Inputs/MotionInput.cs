@@ -5,12 +5,12 @@ using GeneralPlus.Core.External;
 namespace GeneralPlus.Devices;
 
 /// <summary>
-/// Host tilt and gesture input translated into approximate acceleration and
+/// Host tilt, hand movement and gestures translated into acceleration and
 /// rotation samples for the board's motion sensor.
 /// </summary>
 /// <param name="upright">
-/// Whether the device is held upright, facing the player, so gravity runs along
-/// the sensor's Y axis; otherwise it lies flat with gravity along Z.
+/// Whether the device is held upright, facing the player, so gravity runs along the
+/// sensor's Y axis; otherwise it is moved in the hand, screen up, with gravity along X.
 /// </param>
 public sealed partial class MotionInput(bool upright)
 {
@@ -20,9 +20,12 @@ public sealed partial class MotionInput(bool upright)
     // Sideways gravity at full tilt, about 37 degrees, which leaves the device clearly the same way up.
     private const int TiltRange = 600;
     private const int Gravity = 1000;
+    // How hard a hand speeds up and slows down in a movement, clearly less than in a throw.
+    private const int HandMovement = 1300;
 
     private readonly bool[] _directions = new bool[4];
-    private int _gesture;
+    private Hand _hand;
+    private MotionGesture _gesture;
     private ulong _start;
     private ulong _lastCycles;
     // Sideways gravity of an upright device, and which way up it is from Gravity to -Gravity.
@@ -36,12 +39,17 @@ public sealed partial class MotionInput(bool upright)
     /// <summary>Whether the sensor still needs samples; an upright device that has come to rest needs none.</summary>
     internal bool Moving => !upright || _moving;
 
-    /// <summary>Holds or releases a tilt direction of a device lying flat.</summary>
+    /// <summary>Holds the hand to one side of its movement, or lets it back to the middle.</summary>
     /// <param name="direction">0 left, 1 right, 2 up, 3 down.</param>
-    /// <param name="down">True while the tilt is held.</param>
-    public void SetDirection(int direction, bool down)
+    /// <param name="down">True while the hand is held there.</param>
+    /// <param name="machine">The machine whose time the movement follows.</param>
+    public void SetDirection(int direction, bool down, IAccessoryMachine machine)
     {
+        FollowClock(machine.Cycles);
         _directions[direction] = down;
+        int side = (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);
+        int lift = (_directions[2] ? 1 : 0) - (_directions[3] ? 1 : 0);
+        _hand.MoveTo(side, lift, machine.Cycles);
     }
 
     /// <summary>Leans an upright device sideways, as the player sees it.</summary>
@@ -66,23 +74,24 @@ public sealed partial class MotionInput(bool upright)
         _moving = true;
     }
 
-    /// <summary>Starts a timed shake or throw sample sequence lasting 0.6 seconds of emulated time.</summary>
-    /// <param name="throwing">True for a throw impulse, false for a side-to-side shake.</param>
+    /// <summary>Starts a timed movement lasting 0.6 seconds of emulated time.</summary>
+    /// <param name="gesture">The movement; an upright device only knows the shake, from side to side.</param>
     /// <param name="cycles">Current machine cycle count, marking the start of the gesture.</param>
-    public void Gesture(bool throwing, ulong cycles)
+    public void Gesture(MotionGesture gesture, ulong cycles)
     {
         FollowClock(cycles);
-        _gesture = throwing ? 2 : 1;
+        _gesture = gesture;
         _start = cycles;
         _moving = true;
     }
 
-    /// <summary>Cancels any gesture and releases every tilt; an upside-down device stays that way.</summary>
+    /// <summary>Cancels any gesture and releases every direction; an upside-down device stays that way.</summary>
     public void Stop()
     {
-        _gesture = 0;
+        _gesture = MotionGesture.None;
         _tilt = new Swing(0, TiltRange * 8);
         _moving = true;
+        _hand = default;
         Array.Clear(_directions);
     }
 
@@ -110,9 +119,9 @@ public sealed partial class MotionInput(bool upright)
         }
         ulong second = machine.CyclesPerSecond;
         ulong elapsed = cycles >= _start ? cycles - _start : 0;
-        if (_gesture != 0 && elapsed >= second * 3 / 5)
+        if (_gesture != MotionGesture.None && elapsed >= second * 3 / 5)
         {
-            _gesture = 0;
+            _gesture = MotionGesture.None;
         }
         if (upright)
         {
@@ -120,7 +129,7 @@ public sealed partial class MotionInput(bool upright)
         }
         else
         {
-            SampleFlat(sensor, elapsed, second);
+            SampleHeld(sensor, cycles, elapsed, second);
         }
     }
 
@@ -136,23 +145,31 @@ public sealed partial class MotionInput(bool upright)
         _lastCycles = cycles;
     }
 
-    private void SampleFlat(MotionSensor sensor, ulong elapsed, ulong second)
+    // The device is held with its screen up, so gravity acts through the screen, on X; Y points
+    // to the player's right and Z away from them. Up and down also lead away from the player
+    // and back, so one circle of the hand turns both upright and level.
+    private void SampleHeld(MotionSensor sensor, ulong cycles, ulong elapsed, ulong second)
     {
-        int x = (_directions[1] ? 1000 : 0) - (_directions[0] ? 1000 : 0);
-        int y = (_directions[2] ? 1000 : 0) - (_directions[3] ? 1000 : 0);
-        int z = x == 0 && y == 0 ? 1000 : 0;
+        (int side, int lift) = _hand.AccelerationAt(cycles, second);
+        int x = Gravity + lift * HandMovement;
+        int y = side * HandMovement;
+        int z = lift * HandMovement / 2;
         int rotation = 0;
-        if (_gesture == 1)
+        switch (_gesture)
         {
-            x = ShakeSide(elapsed, second) * 6000;
-            rotation = x > 0 ? 360 : -360;
-        }
-        else if (_gesture == 2)
-        {
-            bool impulse = elapsed >= second / 5 && elapsed < second * 2 / 5;
-            y = impulse ? 8000 : 0;
-            z = elapsed < second / 5 ? 0 : 1000;
-            rotation = impulse ? 720 : 0;
+            case MotionGesture.Shake:
+                x = Gravity + ShakeSide(elapsed, second) * HandMovement;
+                break;
+            case MotionGesture.Throw when elapsed < second / 10:
+                z = 8 * Gravity;
+                rotation = 720;
+                break;
+            case MotionGesture.Jump:
+                // Pushing off, in the air, and landing.
+                x = elapsed >= second / 10 && elapsed < second * 9 / 20 ? 0 : 2 * Gravity;
+                y = 0;
+                z = 0;
+                break;
         }
         sensor.SetAcceleration(x, y, z);
         sensor.SetRotation(rotation, 0, 0);
@@ -164,8 +181,8 @@ public sealed partial class MotionInput(bool upright)
     {
         int tilt = _tilt.At(cycles, second);
         int turn = _turn.At(cycles, second);
-        _moving = _gesture != 0 || tilt != _tilt.Target || turn != _turn.Target;
-        int x = _gesture == 1 ? ShakeSide(elapsed, second) * 2000 : tilt;
+        _moving = _gesture != MotionGesture.None || tilt != _tilt.Target || turn != _turn.Target;
+        int x = _gesture == MotionGesture.Shake ? ShakeSide(elapsed, second) * 2000 : tilt;
         int gravity = Root(Gravity * Gravity - tilt * tilt);
         int y = gravity * turn / Gravity;
         int z = gravity * Root(Gravity * Gravity - turn * turn) / Gravity;

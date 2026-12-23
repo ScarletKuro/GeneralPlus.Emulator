@@ -18,7 +18,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Punirunes Punistarz | `punirunes-punistarz` | ✅ | ✅ | ✅ |
 | Punirunes Punitomo Tsuushin | `punirunes-punitomo` | ⚠️ visitors from videos missing | ⚠️ linking and visitors from videos missing | ⚠️ visitors from videos missing |
 | Pokémon to Issho! Monster Ball | `monster-ball` | ✅ | ✅ | ✅ |
-| Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` | ✅ | ✅ | ✅ |
+| Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` | ⚠️ Go!'s linked mode missing | ⚠️ Go!'s linked mode missing | ⚠️ Go!'s linked mode missing |
 | Kenshi no Michi | `kenshi-no-michi` | ✅ | ✅ | ✅ |
 | Dig Dug (Basic Fun mini arcade) | `arcade-dig-dug` | ✅ | ✅ | ✅ |
 | Galaga (Basic Fun mini arcade) | `arcade-galaga` | ✅ | ✅ | ✅ |
@@ -31,7 +31,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Sumikko Water DX (`smkguras` / `smkgurasa`) | `sumikko-dx` | ⚠️ buttons only; motion missing | ⚠️ buttons only; motion missing | ⚠️ buttons only; motion missing |
 | Sumikko Catch | `sumikko-catch` | ✅ | ✅ | ✅ |
 | Sumikko Gacha | `sumikko-gacha` | ✅ | ✅ | ✅ |
-| Mecha Nage! Monster Ball | `monster-ball-mecha-nage` | ⚠️ motion/capture experimental | ⚠️ motion/capture experimental | ⚠️ motion/capture experimental |
+| Mecha Nage! Monster Ball | `monster-ball-mecha-nage` | ✅ | ✅ | ✅ |
 | Mocchifuwa Pet Mocchimaruzu (set 1) | `mocchifuwa-pet` | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing | ⚠️ setup checked; ears missing |
 | Fuwatcho Uncho (lavender) | `fuwatcho-uncho` | ✅ | ✅ | ✅ |
 | 218-in-1 handheld (pink) | `multi-game-218` | ✅ | ✅ | ✅ |
@@ -125,10 +125,14 @@ The controls are those of Punirunes. Hold **X** or the middle of the touchpad fo
 ## Pokémon Monster Ball / Gachitto Get Monster Ball
 
 - **Z / X / C:** Left / OK / Right.
-- Hold **V** to close the lid; release it to open the lid.
-- Tap the **B key** or the on-screen **Mic** button for a microphone tap gesture, or hold it for sustained sound.
+- **F** or the **Lid** button closes the ball. **OK (X)** springs it open again, as on the real ball. Catch a Pokémon by closing the ball while the frame is red.
+- Closed for a while, the ball goes to sleep. Hold **OK (X)** to open and wake it.
+- Tap the **B key** or the on-screen **Mic** button where the game asks to tap the ball. Hold it to blow or call.
+- Outside the home screen, holding **OK (X)** goes back.
 - For **Pokémon to Issho!**, hold **OK (X) for about six seconds** on a cold start. Keep holding through initialization.
-- For **Gachitto / Monster Ball Go!**, hold **OK (X)** to wake it. If the game asks you to open the lid, release **V**.
+- For **Gachitto / Monster Ball Go!**, hold **OK (X)** to wake it.
+- **Monster Ball Go!**'s linked mode is missing: it unlocks courses from the sound of a video, and the emulator does not use the real microphone.
+- Checked by replay: setup and the first catch on both Gachitto games; on Pokémon to Issho!, a battle and the bath game won with taps, and sleeping and waking with the lid.
 
 Official manuals (Japanese): [Pokémon to Issho!](https://www.takaratomy.co.jp/support/manual/pokemon/2024110614726.html), [Gachitto Get da ze!](https://www.takaratomy.co.jp/support/manual/pokemon/2023021512784.html), [Monster Ball Go!](https://www.takaratomy.co.jp/support/manual/pokemon/2023021712962.html).
 
@@ -205,8 +209,12 @@ No official manual was found online; see the [official product page (Japanese)](
 
 - **Z / X / C:** Left / OK-Power / Right.
 - Cold startup is slow. **Keep OK (X) held until the strap prompt appears.**
-- Use the **arrow keys / direction pad** to tilt, **B** to shake and **N** to throw.
-- **Early support:** startup and early interaction work, but motion calibration and full capture gameplay are not yet confirmed. Motion gestures are approximate.
+- The **arrow keys / joystick** move the ball in your hand: around for a circle, to and fro for a zigzag, from corner to corner for a shape. **B** shakes it, **N** throws it and **J** jumps with it.
+- Before each catch the game shows the move to copy. Circles need about two turns a second.
+- A save from release 3.4.0 or earlier was calibrated for another way of holding the ball. If moves are not recognised, set the gyro sensor again in the game's settings.
+- The phone's own motion sensor is not used.
+
+Checked by replay: calibration, choosing a field with a throw, and all 26 catching moves with these controls.
 
 [Official manuals (Japanese)](https://www.takaratomy.co.jp/support/manual/pokemon/2023022113175.html).
 

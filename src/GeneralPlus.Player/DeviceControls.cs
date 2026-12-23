@@ -340,9 +340,10 @@ internal sealed class DeviceControls : Panel
         {
             buttons.Add(Gesture(InputActions.MotionShake, "KeyB", Icon("IconShake", 18), "Shake"));
         }
-        if (controls.CanThrow)
+        if (controls.HandMoved)
         {
-            buttons.Add(Gesture(InputActions.MotionThrow, "KeyN", Icon("IconUp", 18), "Throw"));
+            buttons.Add(Gesture(InputActions.MotionThrow, "KeyN", Icon("IconThrow", 18), "Throw"));
+            buttons.Add(Gesture(InputActions.MotionJump, "KeyJ", Icon("IconJump", 18), "Jump"));
         }
         if (controls.Flip is not null)
         {
@@ -352,12 +353,13 @@ internal sealed class DeviceControls : Panel
             _keys["KeyF"] = _turnOver.ShowKey;
             buttons.Add(WithKey(_turnOver, "KeyF"));
         }
-        if (controls.Selector is { Encoder: null, Choices.Length: 2 } selector)
+        if (controls.Toggle is { } selector)
         {
-            _toggle = new GameButton(ToggleAccessory) { Child = Face(Icon("IconHandheld", 18), selector.Name) };
-            Describe(_toggle, $"{selector.Name}: {selector.Choices[0].Name} / {selector.Choices[1].Name}", null);
+            _toggle = new GameButton(ToggleAccessory) { KeyCode = "KeyF", Child = Face(Icon("IconHandheld", 18), selector.Name) };
+            Describe(_toggle, $"{selector.Name}: {selector.Choices[0].Name} / {selector.Choices[1].Name}", "KeyF");
             _toggle.Classes.Add("action");
-            buttons.Add(WithKey(_toggle, null));
+            _keys["KeyF"] = _toggle.ShowKey;
+            buttons.Add(WithKey(_toggle, "KeyF"));
         }
         if (controls.BarcodeReader is { } reader)
         {

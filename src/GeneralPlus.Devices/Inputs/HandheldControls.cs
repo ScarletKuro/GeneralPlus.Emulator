@@ -52,8 +52,8 @@ public sealed class HandheldControls
     /// <summary>The motion sensor, or null.</summary>
     public MotionProfile? Motion => Definition.Motion;
 
-    /// <summary>Whether the device is swung as in a throw; one with a finger inside is not.</summary>
-    public bool CanThrow => Definition is { Motion: not null, Flip: null };
+    /// <summary>Whether the whole device is moved in the hand, thrown and jumped with; one with a finger inside is not.</summary>
+    public bool HandMoved => Definition is { Motion: not null, Flip: null };
 
     /// <summary>What turning the device upside down changes, or null when it is only held one way up.</summary>
     public FlipProfile? Flip => Definition.Flip;
@@ -63,6 +63,9 @@ public sealed class HandheldControls
 
     /// <summary>The accessory selector, or null.</summary>
     public SelectorProfile? Selector => Definition.Selector;
+
+    /// <summary>The selector when it is a switch with two positions, such as a lid, or null.</summary>
+    public SelectorProfile? Toggle => Selector is { Encoder: null, Choices.Length: 2 } ? Selector : null;
 
     /// <summary>The touch screen, or null.</summary>
     public TouchScreenProfile? TouchScreen => Definition.TouchScreen;

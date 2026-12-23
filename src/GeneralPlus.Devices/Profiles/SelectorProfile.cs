@@ -15,4 +15,9 @@ public sealed class SelectorProfile
     public SelectorChoice[] Choices { get; init; } = [];
     /// <summary>Optional quadrature encoder that reads how far the accessory is pushed in, up to its <see cref="RotaryProfile.MaximumPosition"/>.</summary>
     public RotaryProfile? Encoder { get; init; }
+    /// <summary>
+    /// Optional button whose press puts a switch with two positions back to its first, as a
+    /// catch springs a lid open.
+    /// </summary>
+    public string? ReleasedBy { get; init; }
 }

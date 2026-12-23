@@ -14,10 +14,15 @@
     "controls": {
       "A": "Move left",
       "B": "Confirm; hold for power",
-      "C": "Move right"
+      "C": "Move right",
+      "throw": "Swings the ball forwards, to choose a field and to catch.",
+      "shake": "Shakes the ball up and down once.",
+      "jump": "Jumps with the ball in the hand, for Pokémon high up."
     },
-    "missing": [
-      "Motion is approximate: calibration and catching have not been confirmed."
+    "tips": [
+      "Before each catch the game shows a move. Copy it: circles at about two turns a second, zigzags by going left and right, shapes from corner to corner.",
+      "Hold still for a moment before a throw.",
+      "If moves are not recognised in a game saved with an older version, set the gyro sensor again in the game's settings."
     ]
   },
   "motion": {

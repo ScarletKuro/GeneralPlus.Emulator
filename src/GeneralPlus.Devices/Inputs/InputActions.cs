@@ -39,6 +39,9 @@ public static class InputActions
     /// <summary>A throw gesture on the motion sensor; value 1.</summary>
     public const string MotionThrow = "motion.throw";
 
+    /// <summary>A jump with the device on the motion sensor; value 1.</summary>
+    public const string MotionJump = "motion.jump";
+
     /// <summary>Sideways tilt of a device held upright, as the player sees it; value -100 (left) to 100 (right).</summary>
     public const string MotionTilt = "motion.tilt";
 

@@ -19,16 +19,14 @@ public sealed class AccessoryInputTests
             "The motion board connects its sensor and supplies inactive button levels.");
         var motion = new MotionInput(upright: false);
         motion.Sample(machine, 0);
-        Assert.True(machine.MotionSensor.ReadRegister(5) == 0x40,
-            "A still sensor reports one g at the default two-g scale.");
-        motion.Gesture(throwing: true, 0);
-        motion.Sample(machine, Gpl951xx.TimebaseHz / 10);
-        Assert.True(machine.MotionSensor.ReadRegister(5) == 0, "A throw starts with free fall.");
-        motion.Sample(machine, Gpl951xx.TimebaseHz * 3 / 10);
-        Assert.True(machine.MotionSensor.ReadRegister(3) == 0x7f,
+        Assert.True(machine.MotionSensor.ReadRegister(1) == 0x40 && machine.MotionSensor.ReadRegister(5) == 0,
+            "A still sensor reports one g through the screen at the default two-g scale.");
+        motion.Gesture(MotionGesture.Throw, 0);
+        motion.Sample(machine, Gpl951xx.TimebaseHz / 20);
+        Assert.True(machine.MotionSensor.ReadRegister(5) == 0x7f,
             "The forward acceleration pulse saturates at the configured sensor range.");
         motion.Sample(machine, Gpl951xx.TimebaseHz);
-        Assert.True(machine.MotionSensor.ReadRegister(3) == 0 && machine.MotionSensor.ReadRegister(5) == 0x40,
+        Assert.True(machine.MotionSensor.ReadRegister(1) == 0x40 && machine.MotionSensor.ReadRegister(5) == 0,
             "A completed gesture settles without a stuck motion input.");
 
         controls = DeviceProfileCatalog.Default.Resolve([], "sumikko-gacha");
@@ -48,6 +46,23 @@ public sealed class AccessoryInputTests
         Assert.True((machine.Buttons[2] & 0x180) == 0 && !machine.PowerKeyPressed,
             "Select and cancel drive their separate GPIO contacts without pressing power.");
         controls.Release(machine);
+    }
+
+    // A quarter turn of a circle: the hand speeds up to the right, stops there and turns back.
+    [Fact]
+    public void MovingTheHandSpeedsTheDeviceUpAndSlowsItDown()
+    {
+        var machine = SyntheticMachine.Create();
+        DeviceProfileCatalog.Default.Resolve([], "monster-ball-mecha-nage").ConfigureHardware(machine);
+        Assert.NotNull(machine.MotionSensor);
+        var motion = new MotionInput(upright: false);
+        motion.SetDirection(1, true, machine);
+        ulong start = machine.Cycles;
+        motion.Sample(machine, start + Gpl951xx.TimebaseHz / 60);
+        Assert.InRange((sbyte)machine.MotionSensor.ReadRegister(3), (sbyte)1, sbyte.MaxValue);
+        motion.Sample(machine, start + Gpl951xx.TimebaseHz / 5);
+        Assert.InRange((sbyte)machine.MotionSensor.ReadRegister(3), sbyte.MinValue, (sbyte)-1);
+        Assert.Equal(0x40, machine.MotionSensor.ReadRegister(1));
     }
 
     [Fact]

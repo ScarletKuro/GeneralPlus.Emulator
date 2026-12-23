@@ -70,7 +70,7 @@ public sealed class DeviceHelp
         {
             ControlKind.Lever => ("Lever", "Drag it and hold; it springs back when released."),
             ControlKind.Rotary => ("Handle", "Drag around it to turn."),
-            ControlKind.Motion => ("Tilt", "Tilts the device."),
+            ControlKind.Motion => ("Move", "Moves the device in your hand: go to and fro for a shake, around for a circle, and from corner to corner for a shape."),
             ControlKind.Finger => ("Rub", "Rubs with the finger that is on the touchpad."),
             _ when _device.VerticalOnly || _device.HorizontalOnly => ("Rocker", ""),
             _ => ("Direction pad", "Move and choose."),
@@ -100,7 +100,7 @@ public sealed class DeviceHelp
             bool keyed = selector.Encoder is not null;
             string choices = string.Join(", ", selector.Choices.Select((choice, index) => $"{index} {choice.Name}"));
             Add("accessory", selector.Name, keyed ? choices : "Choose it with its own button.",
-                keyed ? Digits(0, selector.Choices.Length) : []);
+                keyed ? Digits(0, selector.Choices.Length) : _device.Toggle is not null ? ["KeyF"] : []);
             if (keyed)
             {
                 Add("depth", $"Move {selector.Name.ToLowerInvariant()}", "Pushes it in and pulls it out.", "ArrowDown", "ArrowUp");
@@ -116,11 +116,12 @@ public sealed class DeviceHelp
         }
         if (_device.Motion is not null)
         {
-            Add("shake", "Shake", "Shakes the device.", "KeyB");
+            Add("shake", "Shake", _device.HandMoved ? "Shakes the device up and down." : "Shakes the device.", "KeyB");
         }
-        if (_device.CanThrow)
+        if (_device.HandMoved)
         {
             Add("throw", "Throw", "Swings the device as in a throw.", "KeyN");
+            Add("jump", "Jump", "Jumps with the device in the hand.", "KeyJ");
         }
         if (_device.Flip is not null)
         {
