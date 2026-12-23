@@ -12,14 +12,13 @@
     "start": "Hold OK to wake the device.",
     "controls": {
       "A": "Move left",
-      "B": "Confirm; hold to wake",
+      "B": "Confirm; hold to go back, or to wake",
       "C": "Move right",
       "accessory": "Closes the ball. OK springs it open again.",
       "microphone": "Tap it where the game asks to tap the ball; hold it to blow or call."
     },
     "tips": [
-      "Catch a Pokémon by closing the lid while the frame is red, then press OK.",
-      "Outside the home screen, holding OK goes back."
+      "Catch a Pokémon by closing the lid while the frame is red, then press OK."
     ],
     "missing": [
       "Monster Ball Go!'s linked mode does not work: it listens to a video, and the emulator does not use the real microphone."

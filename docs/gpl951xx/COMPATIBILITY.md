@@ -210,6 +210,7 @@ No official manual was found online; see the [official product page (Japanese)](
 - **Z / X / C:** Left / OK-Power / Right.
 - Cold startup is slow. **Keep OK (X) held until the strap prompt appears.**
 - The **arrow keys / joystick** move the ball in your hand: around for a circle, to and fro for a zigzag, from corner to corner for a shape. **B** shakes it, **N** throws it and **J** jumps with it.
+- Outside the home screen, holding **OK (X)** goes back.
 - Before each catch the game shows the move to copy. Circles need about two turns a second.
 - A save from release 3.4.0 or earlier was calibrated for another way of holding the ball. If moves are not recognised, set the gyro sensor again in the game's settings.
 - The phone's own motion sensor is not used.

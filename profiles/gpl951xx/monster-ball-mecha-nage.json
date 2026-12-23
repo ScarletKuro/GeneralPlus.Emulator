@@ -13,7 +13,7 @@
     "start": "Starting is slow: keep OK / Power held until the picture about the strap appears.",
     "controls": {
       "A": "Move left",
-      "B": "Confirm; hold for power",
+      "B": "Confirm; hold to go back, or for power on the home screen",
       "C": "Move right",
       "throw": "Swings the ball forwards, to choose a field and to catch.",
       "shake": "Shakes the ball up and down once.",

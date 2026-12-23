@@ -12,14 +12,13 @@
     "start": "The first time, hold OK for about six seconds, until the device has finished setting up.",
     "controls": {
       "A": "Move left",
-      "B": "Confirm; hold to start",
+      "B": "Confirm; hold to go back, or to start",
       "C": "Move right",
       "accessory": "Closes the ball. OK springs it open again.",
       "microphone": "Tap it where the game asks to tap the ball; hold it to blow or call."
     },
     "tips": [
-      "Closed for a while, the ball goes to sleep; hold OK to open and wake it.",
-      "Outside the home screen, holding OK goes back."
+      "Closed for a while, the ball goes to sleep; hold OK to open and wake it."
     ]
   },
   "selector": {
