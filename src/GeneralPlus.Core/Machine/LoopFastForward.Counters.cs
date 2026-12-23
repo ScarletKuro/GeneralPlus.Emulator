@@ -17,6 +17,8 @@ internal abstract partial class LoopFastForward
     private readonly Func<uint, ushort> _peekOperand;
     // The words the last accepted iteration advances, with their steps.
     private readonly List<(uint Address, ushort Step, bool Toggle)> _counters = new();
+    // The register the last accepted iteration counts down, if any.
+    private LoopRegisterCountdown? _countdown;
     // Analysis state reused for every recorded iteration.
     private readonly List<(uint Address, ushort Start)> _changedWords = new();
     private readonly List<LoopChangedWord> _candidateWords = new();
@@ -108,6 +110,19 @@ internal abstract partial class LoopFastForward
     /// step for the skip. Registers it leaves changed must be ones it
     /// overwrites before using.
     /// </summary>
+    /// <summary>Whether the iteration is a delay loop that only counts a register down.</summary>
+    private bool FindRegisterCountdown()
+    {
+        if (_accesses.Count != 0
+            || !LoopRegisterCountdown.TryFind(CollectionsMarshal.AsSpan(_trace), _startState.Registers, out LoopRegisterCountdown countdown))
+        {
+            return false;
+        }
+        _countdown = countdown;
+        _iterationLimit = countdown.IterationLimit;
+        return true;
+    }
+
     private bool FindCounters()
     {
         ReadOnlySpan<LoopAccess> accesses = CollectionsMarshal.AsSpan(_accesses);
@@ -131,6 +146,11 @@ internal abstract partial class LoopFastForward
 
     private void AdvanceCounters(long iterations)
     {
+        if (_countdown is { } countdown)
+        {
+            ref uint register = ref _cpu.State.Registers[countdown.Register];
+            register = (ushort)(register + (ushort)((ulong)iterations * countdown.Step));
+        }
         foreach ((uint address, ushort step, bool toggle) in _counters)
         {
             _memory[address] = toggle

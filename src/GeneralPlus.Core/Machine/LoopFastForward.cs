@@ -44,7 +44,9 @@ namespace GeneralPlus.Core.Machine;
 /// <para>
 /// A delay loop also compares its counter with a limit. Such an iteration
 /// repeats only until the comparison comes out differently, so the skip then
-/// stops one iteration short of that too, and the loop ends by itself.
+/// stops one iteration short of that too, and the loop ends by itself. The same
+/// holds for a delay that touches no memory and counts a register down
+/// (<see cref="LoopRegisterCountdown"/>).
 /// </para>
 /// <para>
 /// The chip decides everything about its hardware by deriving from this class:
@@ -293,6 +295,7 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
         }
         _cpu.WriteProgramCounterRegisters();
         _counters.Clear();
+        _countdown = null;
         _iterationLimit = long.MaxValue;
         _missesComparison = false;
         if (!IterationRepeats())
@@ -360,7 +363,8 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
         }
         return sameState
             ? FindCounterCandidates() && FindCounters()
-            : _cpu.State.MatchesExceptValues(_startState) && FindFewCounterCandidates() && FindCounters();
+            : _cpu.State.MatchesExceptValues(_startState)
+                && (FindRegisterCountdown() || (FindFewCounterCandidates() && FindCounters()));
     }
 
     private void SkipIterations(long iterations)

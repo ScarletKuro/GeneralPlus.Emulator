@@ -535,6 +535,117 @@ public sealed class LoopFastForwardTests
         Assert.Equal(0ul, batched.SkippedLoopInstructions);
     }
 
+    /// <summary>A delay counting a register down, and an outer count of finished delays.</summary>
+    [Theory]
+    [InlineData(0x1b58, 1, 0x4e00)] // jne
+    [InlineData(0x1b58, 1, 0x4e00, 0x5e00)] // a je in the pass, never taken
+    [InlineData(0x0003, 1, 0x4e00)] // too short to skip, but the rounds only count
+    [InlineData(0x0000, 1, 0x4e00)] // wraps: 65536 passes
+    [InlineData(0x9000, 1, 0x7e00)] // jmi: ends at 0x7fff
+    [InlineData(0x2005, 7, 0x1e00)] // jae: ends on a borrow
+    [InlineData(0x9000, 3, 0xae00)] // jle: ends when it wraps to a positive value
+    [InlineData(0x7003, 0x3f, 0x9e00)] // ja
+    public void DelayCountingARegisterDownIsSkippedExactly(int start, int step, int repeat, int within = 0)
+    {
+        // delay: r2 = start
+        // top:   nop; nop; r2 -= step; [jump to the next instruction]; nop; jump-condition top
+        //        r3 = [0x101]; r3 += 1; [0x101] = r3; jmp delay
+        ushort[] inner = within == 0 ? [] : [(ushort)within];
+        ushort[] pass = [0xf165, 0xf165, (ushort)(0x2440 | step), .. inner, 0xf165];
+        ushort[] program =
+        [
+            0x950a, (ushort)start, .. pass, (ushort)(repeat | 0x40 | (pass.Length + 1)),
+            0x9711, 0x0101, 0x0641, 0xd712, 0x0101, (ushort)(0xee40 | (pass.Length + 9))
+        ];
+        // The handler clears the timer interrupt.
+        ushort[] handler = [0x9309, 0xe060, 0xd311, 0x7a00, 0x9a98];
+        Gpl951xx batched = CreateMachine(program, handler);
+
+        AssertSameExecution(batched, CreateMachine(program, handler), frames: 3);
+
+        bool skipsMost = batched.SkippedLoopInstructions > batched.Instructions / 2;
+        if (repeat == 0x4e00)
+        {
+            Assert.True(skipsMost, "Most of a countdown to zero was skipped.");
+        }
+        else
+        {
+            // Another flag may change just before the end, which costs skips but no accuracy.
+            Assert.NotEqual(0ul, batched.SkippedLoopInstructions);
+        }
+    }
+
+    [Theory]
+    [InlineData(0x2441, 0x4e43, 0x9684)] // r3 = r2: the counter copied
+    [InlineData(0x2441, 0x4e43, 0x0641)] // r3 += 1: another register counts
+    [InlineData(0x2441, 0x4e43, 0x2441)] // counted twice
+    [InlineData(0x3441, 0x4e43, 0xf165)] // subtracts a borrow too
+    public void DelayDoingAnythingElseIsNotSkipped(int count, int repeat, int other)
+    {
+        // delay: r2 = 0x1b58; top: other; count; jne top; jmp delay
+        ushort[] program = [0x950a, 0x1b58, (ushort)other, (ushort)count, (ushort)repeat, 0xee46];
+        Gpl951xx batched = CreateMachine(program);
+
+        AssertSameExecution(batched, CreateMachine(program), frames: 2);
+
+        Assert.Equal(0ul, batched.SkippedLoopInstructions);
+    }
+
+    /// <summary>A branch before the subtraction reads the flags of the previous pass.</summary>
+    [Fact]
+    public void DelayBranchingOnThePreviousPassIsNotSkipped()
+    {
+        // delay: r2 = 0x1b58; top: je next; next: r2 -= 1; jne top; jmp delay
+        ushort[] program = [0x950a, 0x1b58, 0x5e00, 0x2441, 0x4e43, 0xee46];
+        Gpl951xx batched = CreateMachine(program);
+
+        AssertSameExecution(batched, CreateMachine(program), frames: 2);
+
+        Assert.Equal(0ul, batched.SkippedLoopInstructions);
+    }
+
+    /// <summary>Random short passes, most of which the analysis must refuse, run as when stepped.</summary>
+    [Fact]
+    public void RandomRegisterDelaysMatchStepping()
+    {
+        var random = new Random(951);
+        ulong skipped = 0;
+        for (int run = 0; run < 150; run++)
+        {
+            ushort start = random.Next(3) == 0 ? (ushort)(0x8000 + random.Next(-3, 4)) : (ushort)random.Next(0x10000);
+            var pass = new List<ushort>();
+            int count = random.Next(1, 5);
+            int counts = random.Next(count);
+            for (int index = 0; index < count; index++)
+            {
+                pass.Add(index == counts ? (ushort)(0x2440 | random.Next(1, 64)) : Filler());
+            }
+            int condition = random.Next(15);
+            ushort[] program =
+            [
+                0x950a, start, .. pass, (ushort)((condition << 12) | 0x0e40 | (pass.Count + 1)),
+                0x9711, 0x0101, 0x0641, 0xd712, 0x0101, (ushort)(0xee40 | (pass.Count + 9))
+            ];
+            ushort[]? handler = random.Next(2) == 0 ? [0x9309, 0xe060, 0xd311, 0x7a00, 0x9a98] : null;
+            Gpl951xx batched = CreateMachine(program, handler);
+
+            AssertSameExecution(batched, CreateMachine(program, handler), frames: 1);
+
+            skipped += batched.SkippedLoopInstructions;
+        }
+        Assert.NotEqual(0ul, skipped);
+
+        // Mostly NOPs; jumps to the next instruction; changes to R2 and R3.
+        ushort Filler() => random.Next(8) switch
+        {
+            0 => (ushort)((random.Next(15) << 12) | 0x0e00),
+            1 => 0x9684,
+            2 => (ushort)(0x0440 | random.Next(1, 4)),
+            3 => 0x0641,
+            _ => 0xf165
+        };
+    }
+
     private static void AssertSameExecution(Gpl951xx batched, Gpl951xx stepped, int frames)
     {
         for (int frame = 1; frame <= frames; frame++)
