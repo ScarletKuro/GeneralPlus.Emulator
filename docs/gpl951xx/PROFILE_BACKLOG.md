@@ -4,7 +4,7 @@ Updated: 2026-12-23. This backlog lists missing profiles, unverified controls an
 
 | State | Sets | Meaning |
 | --- | ---: | --- |
-| No profile | 2 | Controls or board configuration still need investigation |
+| No profile | 1 | Controls or board configuration still need investigation |
 | Shipped profile with input gaps | 7 | Five profiles with specific missing or experimental controls |
 
 Counts refer to MAME ROM sets, including revisions of the same game.
@@ -24,7 +24,6 @@ Parent/clone relationships alone are insufficient to reuse accessory wiring.
 
 | Game or revision | MAME sets | Next verification needed |
 | --- | --- | --- |
-| Pocket Room: Sanrio Characters | `pockrmsr` | Physical controls and accessory requirements; debug map only. |
 | Sumikko Friend | `smkfrnd` | Check original instructions and all interactive accessories against firmware. The shared `segapet2` map does not verify the device's controls. |
 
 ## Known gaps in shipped profiles

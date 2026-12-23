@@ -1,0 +1,33 @@
+{
+  "id": "pocket-room",
+  "name": "Pocket Room Sanrio Characters",
+  "romSha1": ["5E57AAA0598563C08F3B3E4F26447A3902CA51DC"],
+  "buttons": {
+    "A": [{ "port": "B", "bit": 1, "activeLow": true }],
+    "B": [{ "port": "B", "bit": 2, "activeLow": true }],
+    "C": [{ "port": "B", "bit": 3, "activeLow": true }],
+    "D": [{ "port": "B", "bit": 4, "activeLow": true }]
+  },
+  "labels": { "A": "Select", "B": "Heart", "C": "Cancel", "D": "Door" },
+  "symbols": { "A": "▶", "B": "♥", "C": "✕", "D": "♪" },
+  "help": {
+    "controls": {
+      "A": "Go to the next choice, or change the value; hold to change it quickly",
+      "B": "Confirm; hold for three seconds to switch off, or for two to switch on, then let go",
+      "C": "Go back",
+      "D": "Ring the doorbell to see who is in; only works with the lid closed",
+      "accessory": "Open or close the house. Select, Heart and Cancel only work with the lid open."
+    },
+    "tips": [
+      "With the lid closed, the screen goes dark after a while; ring the doorbell or open the lid to wake it."
+    ]
+  },
+  "selector": {
+    "name": "Lid",
+    "pins": [{ "port": "B", "bit": 5, "activeLow": true }],
+    "choices": [
+      { "name": "Open", "value": 0 },
+      { "name": "Closed", "value": 1 }
+    ]
+  }
+}

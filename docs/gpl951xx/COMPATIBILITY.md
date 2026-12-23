@@ -36,6 +36,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and known g
 | Mocchiri Pet Mocchimaruzu Punitto Nyanko (`segapet2` / `segapet2a`) | `mocchiri-pet-nyanko` | ✅ | ✅ | ✅ |
 | Mocchifuwa Pet Mocchimaruzu (`segapet3` / `segapet3a`) | `mocchifuwa-pet` | ✅ | ✅ | ✅ |
 | Mazemaze Mix! Puni Tapi-chan | `puni-tapi-chan` | ✅ | ✅ | ✅ |
+| Pocket Room Sanrio Characters | `pocket-room` | ✅ | ✅ | ✅ |
 | Fuwatcho Uncho (lavender) | `fuwatcho-uncho` | ✅ | ✅ | ✅ |
 | 218-in-1 handheld (pink) | `multi-game-218` | ✅ | ✅ | ✅ |
 | Tamagotchi Smart (two Japanese dumps; English translation 1.4) | `tamagotchi-smart` | ✅ | ⚠️ linking missing | ✅ |
@@ -263,6 +264,21 @@ No official manual was found online.
 - The toy switches itself off after about a minute without input.
 
 [Official manual (Japanese)](https://toy.bandai.co.jp/manuals/pdf.php?id=2517868).
+
+## Pocket Room Sanrio Characters
+
+| Control | Action |
+| --- | --- |
+| Z / Select (left) | Next choice; hold to change numbers quickly |
+| X / Heart (middle) | Confirm; hold for three seconds to switch off, or for two to switch on, then let go |
+| C / Cancel (right) | Go back |
+| V / Door | With the lid closed, ring the doorbell to see who is in |
+| F / Lid | Open or close the house |
+
+- Setup, care and games need the lid open; with it closed, only the doorbell works.
+- Coins for food, clothes and rooms come from the four games in the game center.
+
+[Official manual (PDF, Japanese)](https://toy.bandai.co.jp/manuals/pdf.php?id=2756675).
 
 ## Fuwatcho Uncho
 
