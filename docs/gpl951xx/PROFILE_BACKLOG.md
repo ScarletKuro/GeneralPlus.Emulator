@@ -20,7 +20,7 @@ Database button counts describe MAME's configured inputs. A generic `base` map d
 
 ## No profile yet
 
-None of these exact dumps was available locally during this audit. Parent/clone relationships alone are insufficient to reuse accessory wiring.
+Parent/clone relationships alone are insufficient to reuse accessory wiring.
 
 | Game or revision | MAME sets | Next verification needed |
 | --- | --- | --- |
@@ -39,18 +39,6 @@ These entries have specific missing or experimental controls. Platform limitatio
 | `punirunes-punitomo` | `punifrnd` | Visitors from Takara Tomy's videos are missing: the microphone would have to receive a tone code around 12 kHz from the soundtrack, for example from an audio file the user opens; the codes and whether video compression keeps them intact are untested. Device linking is missing in the browser. |
 | `scsa-d-ark` | `teriermn` | SCSA D-Ark. Boot and controls verified against firmware, replays and the official manual; card slashing is missing. |
 
-## Local firmware checks
-
-All contacts of the Mocchimaruzu pets are active-low GPIO B inputs. Roles were read from the samplers and checked by replay in setup, the menus, a minigame and the bath:
-
-| Profile | Left cheek | Nose | Right cheek | Other |
-| --- | --- | --- | --- | --- |
-| `mocchiri-pet` | B1, B2 | B3 | B4, B5 | – |
-| `mocchiri-pet-nyanko` | B2 | B3 | B4 | Paws B1, B5 |
-| `mocchifuwa-pet` | B1 | B3 | B4 | Ears B2, B5 |
-
-The hamsters accept either contact of a cheek. The firmware reacts to the ears only when both contacts close, so one button drives the pair. MAME's B2–B5 map does not match these roles.
-
 ## Refreshing the census
 
 The audit script reads local reference source and compares only the main SPI ROM SHA1, excluding secondary EEPROMs. It reports `Shipped` or `Missing`; these are profile-presence states, not gameplay verdicts.
@@ -62,4 +50,4 @@ The audit script reads local reference source and compares only the main SPI ROM
 
 To try a draft, copy `profiles/gpl951xx/*.json` into a separate directory, add the desired draft JSON and pass that directory with `--profiles`; it needs no family folder. Retain the single default profile. See [profile configuration](../INPUT_PROFILES.md). Promote a draft only after checking startup, physical control roles and required accessories with ROM replays and original instructions.
 
-Validation includes device-input regression checks, profile catalog loading, automatic selection and setup replays. Draft profiles are excluded from application packaging.
+Validation includes device-input regression checks, profile catalog loading, automatic selection and setup replays.
