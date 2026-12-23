@@ -28,6 +28,30 @@ public sealed class TouchControlsTests
         Assert.Equal(-1, KeyboardMap.InputFor("ArrowLeft", controls));
     }
 
+    // The swords to choose from, the chosen one at its depth, and a button that thrusts it in.
+    [Fact]
+    public void ASwordIsChosenAndShownAtItsDepth()
+    {
+        using var context = new BunitContext();
+        HandheldControls controls = Profiles.Catalog().Resolve([], "kenshi-no-michi");
+        int selected = 0;
+        var view = context.Render<TouchControls>(parameters => parameters
+            .Add(component => component.Controls, controls)
+            .Add(component => component.SelectSword, sword => selected = sword)
+            .Add(component => component.SwordDepth, 9));
+
+        var slider = view.Find("[data-slider='36'][data-axis='x']");
+        Assert.Equal("9", slider.GetAttribute("aria-valuenow"));
+        Assert.Contains("--depth: 9; --travel: 36; --handle: #2B2F45", slider.GetAttribute("style"));
+        Assert.Single(view.FindAll(".sword-guard"));
+        Assert.Equal("KeyV", view.Find("[data-input='3']").GetAttribute("data-key"));
+        view.FindAll(".sword-choice")[2].Click();
+        Assert.Equal(3, selected);
+        view.Render(parameters => parameters.Add(component => component.SelectedSword, 3));
+        Assert.Empty(view.FindAll(".sword-guard"));
+        Assert.Contains("Inosuke", view.Find(".sword-choice[aria-pressed='true']").TextContent);
+    }
+
     // Sticks in their own colours beside the slot; the chosen one is put away by choosing it again.
     [Fact]
     public void SticksAreChosenByColourAndShownAtTheirDepth()
@@ -40,13 +64,13 @@ public sealed class TouchControlsTests
             .Add(component => component.SelectAccessory, index => selected = index));
 
         Assert.Empty(view.FindAll("[data-joystick], .direction-pad, .rocker, .accessory-menu"));
-        Assert.True(view.Find("[data-stick='20']").HasAttribute("data-empty"));
+        Assert.True(view.Find("[data-slider='20']").HasAttribute("data-empty"));
         Assert.Equal(3, view.FindAll(".stick-choice").Select(stick => stick.GetAttribute("style")).Distinct().Count());
         view.FindAll(".stick-choice")[1].Click();
         Assert.Equal(2, selected);
 
         view.Render(parameters => parameters.Add(component => component.SelectedAccessory, 2).Add(component => component.AccessoryDepth, 7));
-        var slider = view.Find("[data-stick]");
+        var slider = view.Find("[data-slider]");
         Assert.False(slider.HasAttribute("data-empty"));
         Assert.Equal("7", slider.GetAttribute("aria-valuenow"));
         Assert.Contains("--depth: 7;", slider.GetAttribute("style"));

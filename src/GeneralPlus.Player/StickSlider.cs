@@ -1,57 +1,30 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using Avalonia;
-using Avalonia.Animation;
-using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 
 namespace GeneralPlus.Player;
 
 /// <summary>
-/// The chosen stick over the device's slot, dragged in and out. It stays where it is let go.
-/// The web interface's StickControl.razor draws the same picture.
+/// The chosen stick over the device's slot, dragged down into it. The web interface's
+/// StickControl.razor draws the same picture.
 /// </summary>
-internal sealed partial class StickSlider : Control
+internal sealed class StickSlider : AccessorySlider
 {
-    // The picture is drawn on a grid of this size, in which the stick moves this far.
-    private const double GridWidth = 72;
-    private const double GridHeight = 150;
-    private const double Travel = 78;
-    private static readonly IBrush Device = Brush.Parse("#232D3F");
-    private static readonly IBrush Slot = Brush.Parse("#0B111B");
-    private static readonly IPen Edge = new Pen(Brush.Parse("#4B607E"), 1.5);
-    private static readonly IPen HeldEdge = new Pen(Brush.Parse("#A7C3FF"), 1.5);
     private static readonly IPen Outline = new Pen(Brush.Parse("#8D99AD"), 1.5, new DashStyle([2, 2], 0));
-    private readonly Transitions _slide = [new DoubleTransition { Property = ShownProperty, Duration = TimeSpan.FromMilliseconds(90) }];
-    private readonly int _maximum;
-    private readonly Action<int, bool> _move;
-    private IPointer? _pointer;
     private Color? _color;
-    private double _startY;
-    private int _startDepth;
-    private int _depth;
-
-    /// <summary>Where the stick is drawn, in steps.</summary>
-    [GeneratedStyledProperty]
-    public partial double Shown { get; set; }
-
-    static StickSlider()
-    {
-        AffectsRender<StickSlider>(ShownProperty);
-    }
 
     /// <summary>
     /// A slider of <paramref name="maximum"/> steps, calling <paramref name="move"/> with a depth
     /// and whether the stick was let go there.
     /// </summary>
     public StickSlider(int maximum, Action<int, bool> move)
+        : base(new Size(72, 150), new Vector(0, 78), maximum, move)
     {
-        _maximum = maximum;
-        _move = move;
-        Width = GridWidth;
-        Height = GridHeight;
-        Transitions = _slide;
     }
+
+    /// <inheritdoc/>
+    protected override bool HasAccessory => _color is not null;
 
     /// <summary>Show a stick of this colour, or an empty slot without one, at a depth.</summary>
     public void Show(Color? color, int depth)
@@ -62,11 +35,7 @@ internal sealed partial class StickSlider : Control
             Cursor = color is null ? null : new Cursor(StandardCursorType.Hand);
             InvalidateVisual();
         }
-        if (_pointer is null)
-        {
-            _depth = depth;
-            Shown = depth;
-        }
+        ShowDepth(depth);
     }
 
     /// <inheritdoc/>
@@ -74,11 +43,10 @@ internal sealed partial class StickSlider : Control
     {
         // The whole picture takes the pointer, not only the stick.
         context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
-        IPen edge = _pointer is null ? Edge : HeldEdge;
-        context.DrawRectangle(Device, edge, new RoundedRect(new Rect(3, 122, 66, 27), 11));
+        context.DrawRectangle(Device, DeviceEdge, new RoundedRect(new Rect(3, 122, 66, 27), 11));
         context.DrawEllipse(Slot, Edge, new Point(36, 123), 15, 4);
-        using (context.PushClip(new Rect(0, -2, GridWidth, 125)))
-        using (context.PushTransform(Matrix.CreateTranslation(0, Shown / _maximum * Travel)))
+        using (context.PushClip(new Rect(0, -2, Width, 125)))
+        using (context.PushTransform(Position))
         {
             DrawStick(context);
         }
@@ -102,68 +70,5 @@ internal sealed partial class StickSlider : Control
     private static Color Darker(Color color)
     {
         return Color.FromRgb((byte)(color.R * 0.62), (byte)(color.G * 0.62), (byte)(color.B * 0.62));
-    }
-
-    /// <inheritdoc/>
-    protected override void OnPointerPressed(PointerPressedEventArgs e)
-    {
-        base.OnPointerPressed(e);
-        if (_pointer is null && _color is not null && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-        {
-            e.Handled = true;
-            _pointer = e.Pointer;
-            e.Pointer.Capture(this);
-            _startY = e.GetPosition(this).Y;
-            _startDepth = _depth;
-            Transitions = null;
-            InvalidateVisual();
-        }
-    }
-
-    /// <inheritdoc/>
-    protected override void OnPointerMoved(PointerEventArgs e)
-    {
-        base.OnPointerMoved(e);
-        if (e.Pointer != _pointer)
-        {
-            return;
-        }
-        Shown = Math.Clamp(_startDepth + (e.GetPosition(this).Y - _startY) / Travel * _maximum, 0, _maximum);
-        int step = (int)Math.Round(Shown);
-        if (step != _depth)
-        {
-            _depth = step;
-            _move(step, false);
-        }
-    }
-
-    /// <inheritdoc/>
-    protected override void OnPointerReleased(PointerReleasedEventArgs e)
-    {
-        base.OnPointerReleased(e);
-        if (e.Pointer == _pointer)
-        {
-            LetGo();
-            e.Pointer.Capture(null);
-        }
-    }
-
-    /// <inheritdoc/>
-    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
-    {
-        base.OnPointerCaptureLost(e);
-        if (e.Pointer == _pointer)
-        {
-            LetGo();
-        }
-    }
-
-    private void LetGo()
-    {
-        _pointer = null;
-        Transitions = _slide;
-        Shown = _depth;
-        InvalidateVisual();
-        _move(_depth, true);
     }
 }

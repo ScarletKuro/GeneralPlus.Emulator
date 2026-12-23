@@ -108,33 +108,31 @@ public static class KeyboardMap
     /// <summary>Whether a key drives the game: an input to hold, or a one-off action.</summary>
     public static bool IsGameKey(string code, HandheldControls controls)
     {
-        return InputFor(code, controls) >= 0 || CommandFor(code, controls, 0) is not null || SlideFor(code, controls) != 0;
+        return InputFor(code, controls) >= 0 || CommandFor(code, controls) is not null || SlideFor(code, controls) != 0;
     }
 
-    /// <summary>Which way a held key slides the accessory: 1 in, -1 out, 0 for other keys.</summary>
+    /// <summary>
+    /// Which way a held key slides the stick or sword: 1 in, -1 out, 0 for other keys. The keys
+    /// point the way it moves on the screen: a stick goes in downwards, a sword to the left.
+    /// </summary>
     public static int SlideFor(string code, HandheldControls controls)
     {
-        return (controls.Selector?.Encoder, code) switch
+        return code switch
         {
-            (not null, "ArrowDown") => 1,
-            (not null, "ArrowUp") => -1,
+            "ArrowDown" when controls.Selector?.Encoder is not null => 1,
+            "ArrowUp" when controls.Selector?.Encoder is not null => -1,
+            "ArrowLeft" when controls.Sword is not null => 1,
+            "ArrowRight" when controls.Sword is not null => -1,
             _ => 0
         };
     }
 
-    /// <summary>
-    /// The action a key press starts, or null: a gesture, choosing a sword or stick by number,
-    /// or moving the sword a step from <paramref name="swordDepth"/>.
-    /// </summary>
-    public static InputCommand? CommandFor(string code, HandheldControls controls, int swordDepth)
+    /// <summary>The action a key press starts, or null: a gesture, or choosing a sword or stick by number.</summary>
+    public static InputCommand? CommandFor(string code, HandheldControls controls)
     {
         if (controls.Motion is not null && code is "KeyB" or "KeyN")
         {
             return new InputCommand(code == "KeyB" ? InputActions.MotionShake : InputActions.MotionThrow);
-        }
-        if (controls.Sword is not null && code is "ArrowUp" or "ArrowDown")
-        {
-            return new InputCommand(InputActions.SwordDepth, swordDepth + (code == "ArrowUp" ? 1 : -1));
         }
         if (!code.StartsWith("Digit", StringComparison.Ordinal))
         {

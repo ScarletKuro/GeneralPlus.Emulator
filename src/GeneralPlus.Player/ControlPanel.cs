@@ -47,10 +47,10 @@ internal static class ControlPanel
         return list;
     }
 
-    /// <summary>Small tiles with a name each, for a choice among a few that stays in view.</summary>
-    public static ListBox Choices(int columns, IEnumerable<string> names, Action<int> choose)
+    /// <summary>Small tiles in a row, for a choice among a few that stays in view.</summary>
+    public static ListBox Choices(IReadOnlyCollection<Control> tiles, Action<int> choose)
     {
-        ListBox list = Tiles(columns, names.Select(name => new TextBlock { Text = name }), 0);
+        ListBox list = Tiles(tiles.Count, tiles, 0);
         list.Classes.Add("choices");
         list.SelectionChanged += (_, _) => choose(list.SelectedIndex);
         return list;

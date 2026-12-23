@@ -630,6 +630,26 @@
     .stick-mark::before { left: 4px; top: 8px; width: 6px; height: 18px; border-radius: 3px; }
     .stick-mark::after { left: 0; top: 0; width: 14px; height: 14px; border-radius: 50%; }
 
+    /* A sword at the device's right side, dragged to the left into it, and the swords to choose from. */
+    .sword-control { display: grid; gap: 6px; flex: 1 1 240px; min-width: 0; max-width: 360px; }
+    .sword-choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+    .sword-choice { justify-content: center; gap: 6px; min-width: 0; padding: 0 4px; font-size: .75rem; }
+    .sword-choice .button-key { margin-left: 0; }
+    .sword-mark { width: 12px; height: 26px; flex-shrink: 0; overflow: visible; }
+    .sword-slider { border-radius: 14px; cursor: grab; touch-action: none; }
+    .sword-slider svg { @apply pointer-events-none block h-auto w-full; overflow: visible; }
+    .sword-slider[data-active] { cursor: grabbing; }
+    .sword-slider[data-active] .stick-device { stroke: var(--accent); }
+    .sword-slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .sword-body { transform: translateX(calc(var(--depth) / var(--travel) * -118px)); transition: transform 90ms ease-out; }
+    .sword-slider[data-active] .sword-body { transition: none; }
+    .sword-blade, .sword-handle, .sword-guard { stroke: var(--muted); stroke-width: 1.2; }
+    .sword-blade { fill: var(--blade); }
+    .sword-handle { fill: var(--handle); }
+    .sword-guard { fill: var(--guard); }
+    .sword-wrap { fill: var(--wrap); }
+    .sword-slits { fill: none; stroke: #0b111b; stroke-width: 3; }
+
     .joystick {
         @apply relative hidden shrink-0 rounded-full border;
         width: calc(3 * var(--pad-key));
@@ -840,8 +860,8 @@
     }
 
     :is(.controls-overlay, .controls-auto.fullscreen-layout) .joystick[data-active] { opacity: 1; }
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) :is(.stick-slider, .stick-choice) { opacity: var(--touch-opacity); }
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) .stick-slider[data-active] { opacity: 1; }
+    :is(.controls-overlay, .controls-auto.fullscreen-layout) :is(.stick-slider, .stick-choice, .sword-slider) { opacity: var(--touch-opacity); }
+    :is(.controls-overlay, .controls-auto.fullscreen-layout) :is(.stick-slider, .sword-slider)[data-active] { opacity: 1; }
 
     .boot-screen {
         @apply flex min-h-dvh flex-col items-center justify-center gap-5 text-sm;
@@ -947,8 +967,8 @@
 
     .controls-auto .joystick { opacity: var(--touch-opacity); background: rgb(28 37 53 / 65%); box-shadow: none; }
     .controls-auto .joystick[data-active] { opacity: 1; }
-    .controls-auto :is(.stick-slider, .stick-choice) { opacity: var(--touch-opacity); }
-    .controls-auto .stick-slider[data-active] { opacity: 1; }
+    .controls-auto :is(.stick-slider, .stick-choice, .sword-slider) { opacity: var(--touch-opacity); }
+    .controls-auto :is(.stick-slider, .sword-slider)[data-active] { opacity: 1; }
     .controls-auto .spring-lever { opacity: var(--touch-opacity); }
     .controls-auto .spring-lever:is([data-active], [data-side]) { opacity: 1; }
 
@@ -1028,6 +1048,19 @@
 /* The controls form their own stacking context below the fullscreen actions; while the
    panel is open it must cover them, or its close button sits under the menu button. */
 .emulator .touch-controls:has(.options-menu[open]) { z-index: 40; }
+
+/* Upright, a sword is as wide as the screen, with its buttons in a row below. */
+@media (orientation: portrait) and (max-width: 640px) {
+    .touch-controls.with-sword { flex-direction: column; align-items: stretch; }
+    .with-sword .sword-control { flex: none; width: 100%; max-width: 420px; margin: 0 auto; }
+    .with-sword .action-buttons { display: flex; justify-content: center; gap: 14px; }
+}
+/* Sideways, it takes the room beside the square game picture and the buttons the other side. */
+@media (orientation: landscape) and (max-height: 600px) {
+    .with-sword .sword-control { flex: none; width: clamp(204px, calc((100vw - 100dvh) / 2 - 24px), 300px); }
+    .with-sword .sword-choices { gap: 4px; }
+    .with-sword .sword-choice { gap: 4px; padding: 0 2px; font-size: .7rem; }
+}
 
 .emulator.fullscreen-layout .fullscreen-actions {
     display: flex;

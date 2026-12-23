@@ -82,7 +82,7 @@ internal sealed class DeviceControls : Panel
         }
         if (controls.Sword is { } sword)
         {
-            _sword = new SwordControl(sword, command => _client?.Send(command));
+            _sword = new SwordControl(sword);
             beside.Children.Add(_sword);
         }
         if (controls.HasDirections)
@@ -249,7 +249,7 @@ internal sealed class DeviceControls : Panel
         }
         if (controls.Sword is not null)
         {
-            buttons.Add(Action(KeyboardMap.SwordHold, "KeyV", "Hold to push the sword all the way in", Icon("IconDown", 18), "Insert"));
+            buttons.Add(Action(KeyboardMap.SwordHold, "KeyV", "Hold to push the sword all the way in", Icon("IconLeft", 18), "Thrust"));
         }
         if (controls.Motion is not null)
         {

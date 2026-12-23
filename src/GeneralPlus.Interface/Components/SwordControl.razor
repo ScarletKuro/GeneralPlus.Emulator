@@ -1,0 +1,68 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+
+@* A sword pushed into the device's right side: the picture is dragged in and out (slider.js), and
+   the buttons above it change the sword. The desktop app's SwordSlider.cs draws the same picture. *@
+<div class="sword-control">
+    <div class="sword-choices" role="group" aria-label="Sword">
+        @for (int index = 0; index < Sword.Identities.Length; index++)
+        {
+            int choice = index + 1;
+            SwordIdentity item = Sword.Identities[index];
+            <button type="button" class="stick-choice sword-choice" style="@Colors(item)" aria-pressed="@(Selected == choice ? "true" : "false")"
+                    title="@($"Use {item.Name}'s sword ({choice})")" @onclick="() => Select.InvokeAsync(choice)">
+                <svg class="sword-mark" viewBox="0 0 12 26" aria-hidden="true">
+                    <rect class="sword-handle" x="1" y="1" width="10" height="24" rx="3" />
+                    <path class="sword-wrap" d="M6 3.5 L9 8 L6 12.5 L3 8 Z M6 13.5 L9 18 L6 22.5 L3 18 Z" />
+                </svg>
+                <span>@item.Name</span>
+                <kbd class="button-key">@choice</kbd>
+            </button>
+        }
+    </div>
+    <div class="sword-slider" data-slider="@Sword.MaximumDepth" data-axis="x" data-travel="-0.5175" style="@SliderStyle"
+         role="slider" tabindex="0" aria-orientation="horizontal" aria-label="Sword depth"
+         aria-valuemin="0" aria-valuemax="@Sword.MaximumDepth" aria-valuenow="@Depth" title="Drag the sword in and out (← →)">
+        <svg viewBox="0 0 228 60" aria-hidden="true">
+            <defs><clipPath id="sword-opening"><rect x="35" y="-10" width="210" height="80" /></clipPath></defs>
+            <rect class="stick-device" x="1" y="3" width="34" height="54" rx="10" />
+            <rect class="stick-slot" x="30" y="19" width="6" height="22" rx="3" />
+            <g clip-path="url(#sword-opening)">
+                <g class="sword-body">
+                    <path class="sword-blade" d="M158 23 H51 L39 32 Q38 37 43 37 H158 Z" />
+                    <path class="sword-slits" d="M64 27 V33 M74 27 V33 M84 27 V33 M94 27 V33 M104 27 V33 M114 27 V33 M124 27 V33 M134 27 V33 M144 27 V33" />
+                    <rect class="sword-handle" x="158" y="22" width="66" height="16" rx="4" />
+                    <path class="sword-wrap" d="M166 30 L171 24.5 L176 30 L171 35.5 Z M178 30 L183 24.5 L188 30 L183 35.5 Z M190 30 L195 24.5 L200 30 L195 35.5 Z M202 30 L207 24.5 L212 30 L207 35.5 Z" />
+                    @if (Current.Guard is not null)
+                    {
+                        <rect class="sword-guard" x="155" y="15" width="7" height="30" rx="3" />
+                    }
+                </g>
+            </g>
+        </svg>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public SwordProfile Sword { get; set; } = null!;
+
+    /// <summary>The chosen sword, from 1.</summary>
+    [Parameter]
+    public int Selected { get; set; } = 1;
+
+    [Parameter]
+    public EventCallback<int> Select { get; set; }
+
+    /// <summary>How far the sword is in, in encoder steps.</summary>
+    [Parameter]
+    public int Depth { get; set; }
+
+    private SwordIdentity Current => Sword.Identities[Selected - 1];
+
+    private string SliderStyle => $"--depth: {Depth}; --travel: {Sword.MaximumDepth}; {Colors(Current)}";
+
+    private static string Colors(SwordIdentity sword)
+    {
+        return $"--handle: {sword.Handle}; --wrap: {sword.Wrap}; --blade: {sword.Blade}; --guard: {sword.Guard ?? sword.Handle}";
+    }
+}

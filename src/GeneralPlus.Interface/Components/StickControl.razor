@@ -1,9 +1,9 @@
 @* SPDX-License-Identifier: GPL-2.0-or-later *@
 
 @* Interchangeable sticks pushed into a slot of the device: the picture shows the chosen one over
-   the slot and is dragged in and out (stick.js); the buttons beside it change the stick. *@
+   the slot and is dragged in and out (slider.js); the buttons beside it change the stick. *@
 <div class="stick-control">
-    <div class="stick-slider" data-stick="@Maximum" data-empty="@(Selected == 0)" style="@SliderStyle"
+    <div class="stick-slider" data-slider="@Maximum" data-axis="y" data-travel="0.52" data-empty="@(Selected == 0)" style="@SliderStyle"
          role="slider" tabindex="0" aria-orientation="vertical" aria-label="@($"{Selector.Name} depth")"
          aria-valuemin="0" aria-valuemax="@Maximum" aria-valuenow="@Depth" aria-disabled="@(Selected == 0 ? "true" : "false")"
          title="@(Selected == 0 ? $"Choose a {Name} first" : $"Drag the {Name} in and out (↓ ↑)")">

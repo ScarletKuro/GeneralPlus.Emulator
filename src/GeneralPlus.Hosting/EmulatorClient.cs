@@ -89,8 +89,8 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     }
 
     /// <summary>
-    /// Start a gesture, choose or move a sword, or choose an accessory. A sword is changed
-    /// only when out; what the device does not have is ignored.
+    /// Start a gesture, choose or move a sword, or choose an accessory. What the
+    /// device does not have is ignored.
     /// </summary>
     public void Send(InputCommand command)
     {
@@ -99,16 +99,11 @@ public sealed partial class EmulatorClient : IEmulatorEvents
             case InputActions.MotionShake or InputActions.MotionThrow when Controls?.Motion is not null && !Paused:
                 _host.SendInput(command);
                 break;
-            case InputActions.SwordSelect when Controls?.Sword is { } sword && SwordDepth == 0
-                && command.Value >= 1 && command.Value <= sword.Identities.Length:
-                Sword = command.Value;
-                _host.SendInput(command);
-                Changed?.Invoke();
+            case InputActions.SwordSelect:
+                SelectSword(command.Value);
                 break;
-            case InputActions.SwordDepth when Controls?.Sword is { } sword:
-                SwordDepth = Math.Clamp(command.Value, 0, sword.MaximumDepth);
-                _host.SendInput(command with { Value = SwordDepth });
-                Changed?.Invoke();
+            case InputActions.SwordDepth:
+                MoveSword(command.Value);
                 break;
             case InputActions.SelectorSelect:
                 SelectAccessory(command.Value);
@@ -402,9 +397,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
                 SetInput(input, down);
             }
         }
-        // Holding a key down keeps moving the sword.
-        else if (down && KeyboardMap.CommandFor(code, Controls, SwordDepth) is { } command
-            && (!repeat || command.Action == InputActions.SwordDepth))
+        else if (down && !repeat && KeyboardMap.CommandFor(code, Controls) is { } command)
         {
             Send(command);
         }

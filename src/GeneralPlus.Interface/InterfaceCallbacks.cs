@@ -16,7 +16,7 @@ public sealed class InterfaceCallbacks
     [DynamicDependency(nameof(Input))]
     [DynamicDependency(nameof(Touch))]
     [DynamicDependency(nameof(Handle))]
-    [DynamicDependency(nameof(Stick))]
+    [DynamicDependency(nameof(Slide))]
     [DynamicDependency(nameof(ScreenMoved))]
     [DynamicDependency(nameof(FullscreenChanged))]
     [DynamicDependency(nameof(Help))]
@@ -54,11 +54,11 @@ public sealed class InterfaceCallbacks
         _client.TurnHandle(detents);
     }
 
-    /// <summary>The stick was dragged to a depth, and let go there when <paramref name="settled"/>.</summary>
+    /// <summary>The stick or sword was dragged to a depth, and let go there when <paramref name="settled"/>.</summary>
     [JSInvokable]
-    public void Stick(int depth, bool settled)
+    public void Slide(int depth, bool settled)
     {
-        _client.MoveAccessory(depth, settled);
+        _client.Slide(depth, settled);
     }
 
     /// <summary>The game screen element moved or changed size, in CSS pixels.</summary>

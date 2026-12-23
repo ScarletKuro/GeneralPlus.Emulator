@@ -129,14 +129,16 @@ public sealed partial class DeviceProfile
             if (Sword.IdentityPins.Length != 2 || Sword.EncoderPins.Length != 2
                                                || Sword.IdentityPins.Concat(Sword.EncoderPins).Any(signal => signal.Type != "gpio") || Sword.Identities.Length is < 1 or > 3
                                                || Sword.Identities.Any(identity => string.IsNullOrWhiteSpace(identity.Name)
-                                                   || identity.Value is < 1 or > 3)
+                                                   || identity.Value is < 1 or > 3
+                                                   || !IsColor(identity.Handle) || !IsColor(identity.Wrap) || !IsColor(identity.Blade)
+                                                   || (identity.Guard is not null && !IsColor(identity.Guard)))
                                                || Sword.Identities.Select(identity => identity.Value).Distinct().Count() != Sword.Identities.Length
                                                || Sword.MaximumDepth is < 1 or > 10000 || Sword.TransitionsPerSecond is < 1 or > 48000
                                                || Sword.EntryFrames is < 1 or > 30
                                                || Sword.Phases.Length != 4 || Sword.Phases[0] != 0
                                                || !Sword.Phases.Order().SequenceEqual([0, 1, 2, 3]))
             {
-                throw new InvalidDataException("Invalid sword pins, identities, depth, timing or encoder phases.");
+                throw new InvalidDataException("Invalid sword pins, identities, colours, depth, timing or encoder phases.");
             }
             for (int index = 0; index < 4; index++)
             {

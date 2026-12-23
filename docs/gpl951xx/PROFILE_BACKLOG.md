@@ -53,7 +53,6 @@ These entries have specific missing or experimental controls. Platform limitatio
 | Profile | MAME sets matched by SHA1 | Remaining verification or limitation |
 | --- | --- | --- |
 | `monster-ball-mecha-nage` | `pokemech` | Desktop motion/capture remains experimental; other frontends lack these inputs. |
-| `kenshi-no-michi` | `kenshino` | Sword controls are desktop-only. |
 | `sumikko-dx` | `smkguras`, `smkgurasa` | Actual device is Water DX. Tilt, shake and upside-down controls are missing. |
 | `mocchifuwa-pet` | `segapet3` | New partial profile: three face inputs; ear controls missing. Boot/setup checked, gameplay remains unverified. |
 | `tamagotchi-smart` | `tamasmrt`, `tamasmrta` | Device linking is missing in the browser. Touch, Home, simulated microphone, movement and removable TamaSma Cards are available. |

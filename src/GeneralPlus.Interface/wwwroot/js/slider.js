@@ -1,34 +1,35 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// How far the drawn stick moves, as a part of its picture's height; the desktop app's
-// StickSlider.cs draws the same picture.
-const Travel = 78 / 150;
-
-// Slides the chosen stick into the device and out again. It stays where it is let go.
-export class StickSlider {
+// Slides a drawn accessory into the device and out again; it stays where it is let go. Its element
+// gives the steps from out to in (data-slider), the axis (data-axis) and how far that moves the
+// picture, as a part of its size on that axis (data-travel, negative towards the left or top).
+export class AccessorySlider {
     #send;
     #element = null;
     #pointer = null;
-    #startY = 0;
+    #horizontal = false;
+    #start = 0;
     #startDepth = 0;
     #travel = 0;
     #maximum = 0;
     #depth = 0;
 
-    // Calls send with a depth in whole steps, and whether the stick was let go there.
+    // Calls send with a depth in whole steps, and whether the accessory was let go there.
     constructor(send) {
         this.#send = send;
     }
 
     press(event) {
-        const element = event.target.closest('[data-stick]');
+        const element = event.target.closest('[data-slider]');
         if (!element) return false;
         event.preventDefault();
         if (event.button !== 0 || this.#pointer !== null || element.hasAttribute('data-empty')) return true;
         this.#element = element;
         this.#pointer = event.pointerId;
-        this.#maximum = Number(element.dataset.stick);
-        this.#travel = element.getBoundingClientRect().height * Travel;
-        this.#startY = event.clientY;
+        this.#maximum = Number(element.dataset.slider);
+        this.#horizontal = element.dataset.axis === 'x';
+        const { width, height } = element.getBoundingClientRect();
+        this.#travel = (this.#horizontal ? width : height) * Number(element.dataset.travel);
+        this.#start = this.#position(event);
         this.#startDepth = this.#depth = Number(element.style.getPropertyValue('--depth'));
         element.setPointerCapture(event.pointerId);
         element.toggleAttribute('data-active', true);
@@ -37,7 +38,7 @@ export class StickSlider {
 
     move(event) {
         if (event.pointerId !== this.#pointer) return;
-        const moved = (event.clientY - this.#startY) / this.#travel * this.#maximum;
+        const moved = (this.#position(event) - this.#start) / this.#travel * this.#maximum;
         const depth = Math.max(0, Math.min(this.#maximum, this.#startDepth + moved));
         this.#element.style.setProperty('--depth', depth);
         const step = Math.round(depth);
@@ -45,6 +46,10 @@ export class StickSlider {
             this.#depth = step;
             this.#send(step, false);
         }
+    }
+
+    #position(event) {
+        return this.#horizontal ? event.clientX : event.clientY;
     }
 
     releasePointer(event) {

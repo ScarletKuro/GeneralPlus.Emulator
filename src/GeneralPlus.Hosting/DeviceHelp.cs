@@ -90,8 +90,8 @@ public sealed class DeviceHelp
         }
         if (_device.Sword is { } sword)
         {
-            Add("insert", "Insert", "Hold to insert the sword; release to withdraw it.", "KeyV");
-            Add("depth", "Depth", "Moves the sword in and out.", "ArrowUp", "ArrowDown");
+            Add("depth", "Move sword", "Pushes it in and pulls it out.", "ArrowLeft", "ArrowRight");
+            Add("insert", "Thrust", "Hold to push the sword all the way in; release to pull it out.", "KeyV");
             Add("identity", "Sword", string.Join(", ", sword.Identities.Select((identity, index) => $"{index + 1} {identity.Name}")),
                 Digits(1, sword.Identities.Length));
         }

@@ -187,6 +187,7 @@
         {
             <TouchControls Controls="controls" MotionStatus="Client.DeviceMotion" ToggleDeviceMotion="Client.ToggleDeviceMotionAsync"
                            SelectedAccessory="Client.SelectedAccessory" SelectAccessory="Client.SelectAccessory" AccessoryDepth="Client.AccessoryDepth"
+                           SelectedSword="Client.Sword" SelectSword="Client.SelectSword" SwordDepth="Client.SwordDepth"
                            SwipeBarcode="Client.SwipeBarcode" />
         }
     </section>
@@ -218,6 +219,10 @@
                         _ => "Move"
                     };
                     <kbd>@directionKeys</kbd><span>@directionLabel ·</span>
+                }
+                @if (currentControls.Sword is { } swords)
+                {
+                    <kbd>←→</kbd><span>Move sword ·</span> <kbd>V</kbd><span>Thrust ·</span> <kbd>1–@swords.Identities.Length</kbd><span>Sword ·</span>
                 }
                 @if (currentControls.Selector is { Encoder: not null } sticks)
                 {

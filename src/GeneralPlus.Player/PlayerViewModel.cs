@@ -371,8 +371,8 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         }
         if (controls.Sword is { } sword)
         {
-            hints.Add($"{Keys.NameFor("KeyV")} Insert");
-            hints.Add($"{Keys.NamesFor("ArrowUp", "ArrowDown")} Move sword");
+            hints.Add($"{Keys.NamesFor("ArrowLeft", "ArrowRight")} Move sword");
+            hints.Add($"{Keys.NameFor("KeyV")} Thrust");
             hints.Add($"1–{sword.Identities.Length} Sword");
         }
         if (controls.Selector is { Encoder: not null } sticks)

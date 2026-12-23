@@ -3,7 +3,7 @@
 @* A board with a control beside its buttons (directions, an accessory slot or the movement
    controls) lays it out on the left and the buttons as a grid on the right; only boards with
    nothing but buttons centre them. *@
-<section class="touch-controls @(Controls.HasDirections || HasSideControl ? "" : "buttons-only")" aria-label="Game controls">
+<section class="touch-controls @(Controls.Sword is not null ? "with-sword" : Controls.HasDirections || HasSideControl ? "" : "buttons-only")" aria-label="Game controls">
     @if (Controls.Selector is { Encoder: null } selector && selector.Choices.Length != 2)
     {
         <AccessorySlot Selector="selector" Selected="SelectedAccessory" Select="SelectAccessory" />
@@ -11,6 +11,10 @@
     @if (Controls.Selector is { Encoder: not null } sticks)
     {
         <StickControl Selector="sticks" Selected="SelectedAccessory" Select="SelectAccessory" Depth="AccessoryDepth" />
+    }
+    @if (Controls.Sword is { } sword)
+    {
+        <SwordControl Sword="sword" Selected="SelectedSword" Select="SelectSword" Depth="SwordDepth" />
     }
     @if (Controls.MotionContact is not null)
     {
@@ -144,6 +148,15 @@
         {
             <BarcodeCards Reader="reader" Swipe="SwipeBarcode" />
         }
+        @if (Controls.Sword is not null)
+        {
+            <button type="button" class="game-button action-button" data-input="@KeyboardMap.SwordHold"
+                    data-key="KeyV" aria-label="Thrust" title="Hold to push the sword all the way in (V)">
+                <span class="button-id button-icon"><AppIcon Name="left" /></span>
+                <span class="button-caption">Thrust</span>
+                <kbd class="button-key">V</kbd>
+            </button>
+        }
         @if (Controls.Finger is not null)
         {
             <button type="button" class="game-button action-button" data-input="@KeyboardMap.FingerContact"
@@ -168,6 +181,16 @@
 
     [Parameter]
     public int AccessoryDepth { get; set; }
+
+    /// <summary>The chosen sword, from 1.</summary>
+    [Parameter]
+    public int SelectedSword { get; set; } = 1;
+
+    [Parameter]
+    public EventCallback<int> SelectSword { get; set; }
+
+    [Parameter]
+    public int SwordDepth { get; set; }
 
     [Parameter]
     public EventCallback<int> SwipeBarcode { get; set; }

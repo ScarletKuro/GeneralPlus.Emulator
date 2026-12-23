@@ -13,10 +13,14 @@
     "controls": {
       "A": "Move left",
       "B": "Confirm; hold for power",
-      "C": "Move right"
+      "C": "Move right",
+      "identity": "The screen shows whose sword to use: Tanjiro, Zenitsu or Inosuke",
+      "depth": "Drag it in and out; the character follows it to the left and right",
+      "insert": "Hold for a quick thrust all the way in; let go to pull it out"
     },
     "tips": [
-      "Withdraw the sword before choosing another one."
+      "To dodge, leave the sword partly in: how deep it is decides where the character stands.",
+      "To strike, thrust the sword in at the right moment. Zenitsu's is held in, then pulled out."
     ]
   },
   "sword": {
@@ -29,9 +33,9 @@
       { "type": "gpio", "port": "F", "bit": 15, "activeLow": false }
     ],
     "identities": [
-      { "name": "Tanjiro", "value": 3 },
-      { "name": "Zenitsu", "value": 1 },
-      { "name": "Inosuke", "value": 2 }
+      { "name": "Tanjiro", "value": 3, "handle": "#2B2F45", "wrap": "#D4483F", "guard": "#4A5068", "blade": "#3D4257" },
+      { "name": "Zenitsu", "value": 1, "handle": "#F4F1E6", "wrap": "#F2C43D", "guard": "#F4F1E6", "blade": "#F6F3E8" },
+      { "name": "Inosuke", "value": 2, "handle": "#D9C7A0", "wrap": "#A88F63", "blade": "#B9C2CE" }
     ],
     "maximumDepth": 36,
     "transitionsPerSecond": 240,

@@ -7,14 +7,14 @@
 // that may only start audio then.
 import { TouchJoystick } from './joystick.js';
 import { RotaryWheel } from './rotary.js';
-import { StickSlider } from './stick.js';
+import { AccessorySlider } from './slider.js';
 import { SpringLever } from './lever.js';
 import { TouchScreen } from './touchscreen.js';
 
 let callbacks = null;
 let joystick = null;
 let rotary = null;
-let stick = null;
+let slider = null;
 let lever = null;
 let touchScreen = null;
 // Key codes the open game uses; Space and M always pause and mute.
@@ -30,7 +30,7 @@ export function start(dotnet) {
     touchScreen = new TouchScreen(region => invoke('Touch', region));
     joystick = new TouchJoystick((input, down) => sendInput(input, down), gesture);
     rotary = new RotaryWheel(detents => invoke('Handle', detents));
-    stick = new StickSlider((depth, settled) => invoke('Stick', depth, settled));
+    slider = new AccessorySlider((depth, settled) => invoke('Slide', depth, settled));
     lever = new SpringLever((input, down) => sendInput(input, down));
     window.addEventListener('keydown', event => onKey(event, true));
     window.addEventListener('keyup', event => onKey(event, false));
@@ -39,7 +39,7 @@ export function start(dotnet) {
         touchScreen.move(event);
         joystick.move(event);
         rotary.move(event);
-        stick.move(event);
+        slider.move(event);
         lever.move(event);
     });
     document.addEventListener('pointerup', releasePointer);
@@ -291,7 +291,7 @@ function onKey(event, down) {
     if (event.code === 'Space' && down && !event.repeat) {
         joystick.release();
         rotary.release();
-        stick.release();
+        slider.release();
         lever.release();
     }
     if (handlesKey(event.code)) {
@@ -310,7 +310,7 @@ function onPointerDown(event) {
     if (event.target.closest('.toolbar, .fullscreen-actions')) {
         releaseHeldInputs();
     }
-    if (touchScreen.press(event) || lever.press(event) || rotary.press(event) || stick.press(event) || joystick.press(event)) {
+    if (touchScreen.press(event) || lever.press(event) || rotary.press(event) || slider.press(event) || joystick.press(event)) {
         return;
     }
     const button = event.target.closest('button[data-input]');
@@ -328,7 +328,7 @@ function onPointerDown(event) {
 function releasePointer(event) {
     touchScreen.releasePointer(event);
     rotary.releasePointer(event);
-    stick.releasePointer(event);
+    slider.releasePointer(event);
     lever.releasePointer(event);
     lever.updateKeys(heldKeys);
     joystick.releasePointer(event);
@@ -366,7 +366,7 @@ function releaseHeldInputs() {
     touchScreen?.release();
     lever?.release();
     rotary?.release();
-    stick?.release();
+    slider?.release();
     joystick?.release();
     for (const code of heldKeys) {
         invoke('Key', code, false, false);

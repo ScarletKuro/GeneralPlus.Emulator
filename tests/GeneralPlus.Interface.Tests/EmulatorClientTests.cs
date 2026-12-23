@@ -238,28 +238,32 @@ public sealed class EmulatorClientTests
     }
 
     [Fact]
-    public async Task ASwordFollowsItsKeysAndIsChangedOnlyWhenOut()
+    public async Task ASwordFollowsItsControlsAndIsPulledOutForAnother()
     {
         EmulatorClient client = await OpenedAsync("kenshi-no-michi");
         Assert.Equal([new InputCommand("sword.select", 1)], _host.Commands);
         _host.Commands.Clear();
 
         client.OnKey("Digit2", true, false);
-        client.OnKey("ArrowDown", true, false);
-        client.OnKey("ArrowUp", true, false);
-        client.OnKey("ArrowUp", true, true);
-        client.OnKey("Digit3", true, false);
-        client.Send(new InputCommand("sword.depth", 1000));
+        client.OnKey("Digit2", true, true);
+        client.Slide(12, settled: false);
+        client.Slide(12);
+        client.Slide(1000);
         client.Send(new InputCommand("motion.throw"));
+        client.OnKey("Digit3", true, false);
 
-        Assert.Equal([new("sword.select", 2), new("sword.depth", 0), new("sword.depth", 1), new("sword.depth", 2),
-            new("sword.depth", 36)], _host.Commands);
-        Assert.Equal((2, 36), (client.Sword, client.SwordDepth));
+        Assert.Equal([new("sword.select", 2), new("sword.depth", 12), new("sword.depth", 36), new("sword.depth", 0),
+            new("sword.select", 3)], _host.Commands);
+        Assert.Equal((3, 0), (client.Sword, client.SwordDepth));
         client.OnKey("KeyV", true, false);
         client.OnKey("KeyV", false, false);
         Assert.Equal([(3, true), (3, false)], _host.Inputs);
         Assert.Equal(0, client.SwordDepth);
-        client.OnKey("ArrowUp", true, false);
+        // The keys point the way the sword moves: to the left is in.
+        client.OnKey("ArrowLeft", true, false);
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+        client.OnKey("ArrowLeft", false, false);
+        Assert.InRange(client.SwordDepth, 2, 30);
         await client.ColdBootAsync();
         Assert.Equal((1, 0), (client.Sword, client.SwordDepth));
     }

@@ -1,67 +1,58 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using GeneralPlus.Devices;
+using Avalonia.Layout;
+using Avalonia.Media;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Hosting;
 
 namespace GeneralPlus.Player;
 
-/// <summary>A sword to push into the device: which one, chosen while it is out, and how deep it is.</summary>
+/// <summary>The swords to choose from, and the chosen one at the device's side, dragged in and out.</summary>
 internal sealed class SwordControl : StackPanel
 {
-    private readonly Action<InputCommand> _send;
+    private readonly SwordProfile _profile;
     private readonly ListBox _swords;
-    private readonly Slider _depth;
-    private int _sword = 1;
-    private int _shownDepth;
+    private readonly SwordSlider _slider;
+    private EmulatorClient? _client;
 
-    /// <summary>The control for <paramref name="profile"/>'s swords, sending what the player does.</summary>
-    public SwordControl(SwordProfile profile, Action<InputCommand> send)
+    /// <summary>The control for <paramref name="profile"/>'s swords.</summary>
+    public SwordControl(SwordProfile profile)
     {
-        _send = send;
-        Width = 270;
-        Spacing = 6;
-        _swords = ControlPanel.Choices(profile.Identities.Length, profile.Identities.Select(identity => identity.Name), Choose);
+        _profile = profile;
+        Spacing = 8;
+        _swords = ControlPanel.Choices([.. profile.Identities.Select((identity, index) => Tile(identity, index + 1))],
+            index => _client?.SelectSword(index + 1));
+        _swords.Classes.Add("sticks");
         AutomationProperties.SetName(_swords, "Sword");
-        // The keys that play the game stay with it, so the slider takes the pointer only.
-        _depth = new Slider { Maximum = profile.MaximumDepth, IsSnapToTickEnabled = true, TickFrequency = 1, Focusable = false };
-        AutomationProperties.SetName(_depth, "Sword depth");
-        ToolTip.SetTip(_depth, "Drag to push the sword in (↑ ↓)");
-        _depth.ValueChanged += (_, _) => Move((int)_depth.Value);
-        var pushedIn = new TextBlock { Classes = { "slot-detail" }, Text = "In" };
-        Grid.SetColumn(pushedIn, 1);
-        var ends = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("*,Auto"),
-            Children = { new TextBlock { Classes = { "slot-detail" }, Text = "Out" }, pushedIn }
-        };
-        Children.AddRange([_swords, _depth, ends]);
+        _slider = new SwordSlider(profile.Identities[0], profile.MaximumDepth, (depth, settled) => _client?.MoveSword(depth, settled));
+        AutomationProperties.SetName(_slider, "Sword depth");
+        ToolTip.SetTip(_slider, "Drag the sword in and out");
+        Children.AddRange([_swords, _slider]);
     }
 
     /// <summary>Show the chosen sword and its depth.</summary>
     public void Show(EmulatorClient client)
     {
-        _sword = client.Sword;
-        _shownDepth = client.SwordDepth;
-        _swords.SelectedIndex = _sword - 1;
-        _swords.IsEnabled = _shownDepth == 0;
-        _depth.Value = _shownDepth;
+        _client = client;
+        _slider.Show(_profile.Identities[client.Sword - 1], client.SwordDepth);
+        _swords.SelectedIndex = client.Sword - 1;
     }
 
-    private void Choose(int index)
+    private static StackPanel Tile(SwordIdentity sword, int number)
     {
-        if (index >= 0 && index + 1 != _sword)
+        return new StackPanel
         {
-            _send(new InputCommand(InputActions.SwordSelect, index + 1));
-        }
-    }
-
-    private void Move(int depth)
-    {
-        if (depth != _shownDepth)
-        {
-            _send(new InputCommand(InputActions.SwordDepth, depth));
-        }
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Spacing = 7,
+            Children =
+            {
+                new SwordMark(sword),
+                new TextBlock { Text = sword.Name, FontSize = 12, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center },
+                new TextBlock { Classes = { "key" }, Text = $"{number}", VerticalAlignment = VerticalAlignment.Center }
+            }
+        };
     }
 }

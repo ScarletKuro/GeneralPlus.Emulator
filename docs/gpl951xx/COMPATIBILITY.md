@@ -16,7 +16,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and unverif
 | Punirunes | `punirunes` | ✅¹ | ✅¹ | ✅¹ |
 | Pokémon to Issho! Monster Ball | `monster-ball` | ✅ | ✅ | ✅ |
 | Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` | ✅ | ✅ | ✅ |
-| Kenshi no Michi | `kenshi-no-michi` | ✅ | ❌ no sword controls | ❌ no sword controls |
+| Kenshi no Michi | `kenshi-no-michi` | ✅ | ✅ | ✅ |
 | Dig Dug (Basic Fun mini arcade) | `arcade-dig-dug` | ✅ | ✅ | ✅ |
 | Galaga (Basic Fun mini arcade) | `arcade-galaga` | ✅ | ✅ | ✅ |
 | Pac-Man (Basic Fun mini arcade) | `arcade-pac-man` | ✅ | ✅ | ✅ |
@@ -49,7 +49,7 @@ All keys below are the defaults; the desktop app can use others (**Options → K
 | F1 | How to play: the open device's controls and tips |
 | F11 | Fullscreen |
 
-The on-screen sword and motion gesture controls are only in the desktop app. Simulated microphone input, the rotating handle, sliding sticks and flush lever are also available in the browser and Android. Finger contact is available there through **Touch + directions**.
+The on-screen motion gesture controls are only in the desktop app. Simulated microphone input, the rotating handle, sliding sticks, swords and flush lever are also available in the browser and Android. Finger contact is available there through **Touch + directions**.
 
 ## SCSA D-Ark
 
@@ -101,9 +101,9 @@ The firmware sampler at `0x02ec4e` reads C4–C8 into bits 0–4 of RAM `0x147b`
 ## Kenshi no Michi
 
 - **Z / X / C:** Left / OK-Power / Right. Hold **X** to power on.
-- With the sword withdrawn, choose **1: Tanjiro**, **2: Zenitsu**, or **3: Inosuke**.
-- Hold **V** to insert the sword; release it to withdraw.
-- Use **Up / Down** or the slider for partial insertion. The on-screen **Insert** button works too.
+- Choose the sword the game shows: **1: Tanjiro**, **2: Zenitsu**, or **3: Inosuke**. One that is in is pulled out first.
+- Drag the sword into the device and out again, or hold **Left** and **Right**. It stays where it is left. In games where the character dodges, it follows the sword: further in is further left.
+- Hold **V** or **Thrust** to push the sword all the way in; release to pull it out.
 
 ## Basic Fun arcade games and Carmen Sandiego
 
@@ -203,7 +203,7 @@ The screen has four touch regions: upper left, upper right, lower left and lower
 
 Support can vary by ROM revision; the profile list is not a complete-game certification. See [hardware model status](HARDWARE_STATUS.md) for implementation limits, [input configuration](../INPUT_PROFILES.md) for wiring and [development tools](../DEVELOPMENT_TOOLS.md) for reproducing scenarios. Basic Fun and additional handheld ROM fingerprints come from [MAME's GPL951xx driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp).
 
-Frontend columns describe the current input implementations, not completed playthroughs on every platform. Browser and Android use the shared touch interface and `DeviceInputs`: primary buttons, finger contact, direct GPIO directions, simulated microphone input, the rotating handle, sliding sticks and flush lever reach the machine. Sword and motion gesture controls are only in the desktop app.
+Frontend columns describe the current input implementations, not completed playthroughs on every platform. Browser and Android use the shared touch interface and `DeviceInputs`: primary buttons, finger contact, direct GPIO directions, simulated microphone input, the rotating handle, sliding sticks, swords and flush lever reach the machine. Motion gesture controls are only in the desktop app.
 
 Device names identify compatibility only. This independent project is not affiliated with their manufacturers or rights holders and does not distribute commercial ROMs, proprietary BIOS/firmware or game assets.
 

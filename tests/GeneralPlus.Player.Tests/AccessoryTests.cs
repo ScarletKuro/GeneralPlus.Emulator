@@ -313,7 +313,7 @@ public sealed class AccessoryTests : WindowTest
     }
 
     [Fact]
-    public Task ASwordIsChosenOutsideAndPushedIn()
+    public Task ASwordIsChosenAndDraggedInAndOut()
     {
         return OnInterfaceThread(async () =>
         {
@@ -323,25 +323,33 @@ public sealed class AccessoryTests : WindowTest
             await Task.Delay(50);
             EmulatorClient client = window.Player.Client;
             ListBox swords = window.Buttons.GetVisualDescendants().OfType<ListBox>().Single();
-            Slider depth = window.Buttons.GetVisualDescendants().OfType<Slider>().Single();
+            SwordSlider slider = window.Buttons.GetVisualDescendants().OfType<SwordSlider>().Single();
+            await CaptureAsync(window, "sword-out");
 
             swords.SelectedIndex = 1;
             Assert.Equal(2, client.Sword);
-            depth.Value = 12;
-            Assert.Equal(12, client.SwordDepth);
-            Assert.False(swords.IsEnabled);
+            // The handle, dragged to the left, goes in by a step for every 4.3 pixels.
+            Point handle = Center(slider, window) + new Point(100, 0);
+            window.MouseDown(handle, MouseButton.Left);
+            window.MouseMove(handle + new Point(-78, 30));
+            Assert.Equal(18, client.SwordDepth);
+            await CaptureAsync(window, "sword-half");
+            window.MouseMove(handle + new Point(-65, -30));
+            window.MouseUp(handle + new Point(-65, -30), MouseButton.Left);
+            Assert.Equal(15, client.SwordDepth);
+
             window.KeyPressQwerty(PhysicalKey.Digit3, RawInputModifiers.None);
-            Assert.Equal(2, client.Sword);
-            window.KeyPressQwerty(PhysicalKey.ArrowUp, RawInputModifiers.None);
-            Assert.Equal(13, depth.Value);
-            window.KeyPressQwerty(PhysicalKey.V, RawInputModifiers.None);
-            Assert.Equal(36, depth.Value);
-            await CaptureAsync(window, "sword");
-            window.KeyReleaseQwerty(PhysicalKey.V, RawInputModifiers.None);
-            Assert.Equal(0, depth.Value);
-            window.KeyReleaseQwerty(PhysicalKey.Digit3, RawInputModifiers.None);
-            window.KeyPressQwerty(PhysicalKey.Digit3, RawInputModifiers.None);
+            Assert.Equal((3, 0), (client.Sword, client.SwordDepth));
             Assert.Equal(2, swords.SelectedIndex);
+            window.KeyPressQwerty(PhysicalKey.V, RawInputModifiers.None);
+            Assert.Equal(36, client.SwordDepth);
+            await CaptureAsync(window, "sword-in");
+            window.KeyReleaseQwerty(PhysicalKey.V, RawInputModifiers.None);
+            Assert.Equal(0, client.SwordDepth);
+            window.KeyPressQwerty(PhysicalKey.ArrowLeft, RawInputModifiers.None);
+            await Task.Delay(200);
+            window.KeyReleaseQwerty(PhysicalKey.ArrowLeft, RawInputModifiers.None);
+            Assert.InRange(client.SwordDepth, 2, 30);
             window.Close();
         });
     }

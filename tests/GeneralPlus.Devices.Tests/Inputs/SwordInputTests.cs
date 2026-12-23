@@ -18,6 +18,7 @@ public sealed class SwordInputTests
         var sword = new SwordInput(profile);
         sword.Reset(machine);
         var identities = new List<int>();
+        ulong empty = 0;
         ulong cycles = 1000;
         Move(6);
         sword.MoveTo(0);
@@ -27,7 +28,9 @@ public sealed class SwordInputTests
         Assert.True(sword.SelectSword(2));
         Move(4);
 
+        // The slot stays empty in between for as long as firmware needs to notice.
         Assert.Equal([3, 0, 1], identities);
+        Assert.InRange(empty, Gpl951xx.FrameCycles * 3, Gpl951xx.FrameCycles * 4);
         Assert.Equal(4, sword.Depth);
 
         void Move(int depth)
@@ -40,6 +43,10 @@ public sealed class SwordInputTests
                 if (identities.Count == 0 || identities[^1] != identity)
                 {
                     identities.Add(identity);
+                }
+                if (identity == 0)
+                {
+                    empty += Gpl951xx.TimebaseHz / 240;
                 }
             }
         }
@@ -58,6 +65,8 @@ public sealed class SwordInputTests
         for (int selection = 1; selection <= 3; selection++)
         {
             Assert.True(sword.SelectSword(selection), "Each sword can be selected while withdrawn.");
+            // The slot is seen empty before another sword goes in.
+            cycles += Gpl951xx.FrameCycles * 3;
             sword.MoveTo(12);
             sword.Sample(machine, cycles);
             Assert.True(((~machine.Buttons[0] >> 3) & 3) == identities[selection - 1],

@@ -11,4 +11,12 @@ public sealed class SwordIdentity
     /// inserted, bit 0 driving the first pin.
     /// </summary>
     public int Value { get; init; }
+    /// <summary>Colour of the handle in the frontends' picture, as <c>#RRGGBB</c>.</summary>
+    public string Handle { get; init; } = "#3A4256";
+    /// <summary>Colour of the pattern on the handle.</summary>
+    public string Wrap { get; init; } = "#A7C3FF";
+    /// <summary>Colour of the guard, or null for a sword without one.</summary>
+    public string? Guard { get; init; }
+    /// <summary>Colour of the blade.</summary>
+    public string Blade { get; init; } = "#C9D3E3";
 }

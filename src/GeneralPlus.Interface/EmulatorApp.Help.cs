@@ -11,8 +11,8 @@ public partial class EmulatorApp
 
     private DeviceHelp? Help => Client.Controls is { } controls ? DeviceHelp.For(controls, Client.CanLink) : null;
 
-    // The touch controls have no sword or gestures.
-    private bool HelpNeedsKeyboard => Client.Controls is { Kind: ControlKind.Sword or ControlKind.Motion };
+    // The touch controls have no gestures.
+    private bool HelpNeedsKeyboard => Client.Controls is { Kind: ControlKind.Motion };
 
     private async Task ShowHelpAsync()
     {

@@ -3,10 +3,10 @@ using GeneralPlus.Devices;
 
 namespace GeneralPlus.Hosting;
 
-// The removable accessory, and the keys that slide one in and out.
+// The removable accessory or the sword, and the keys that slide one in and out.
 public sealed partial class EmulatorClient
 {
-    // All the way in takes two thirds of a second, slow enough to stop halfway.
+    // All the way in takes about a second, slow enough to stop halfway.
     private static readonly TimeSpan SlideInterval = TimeSpan.FromSeconds(1.0 / 30);
     private bool _slideInHeld;
     private bool _slideOutHeld;
@@ -53,6 +53,54 @@ public sealed partial class EmulatorClient
         }
     }
 
+    /// <summary>
+    /// Choose a sword, from 1. One that is in is pulled out first; the device takes the next
+    /// once it is.
+    /// </summary>
+    public void SelectSword(int sword)
+    {
+        if (Controls?.Sword is not { } swords || sword < 1 || sword > swords.Identities.Length || sword == Sword)
+        {
+            return;
+        }
+        MoveSword(0, settled: false);
+        Sword = sword;
+        _host.SendInput(new InputCommand(InputActions.SwordSelect, sword));
+        Changed?.Invoke();
+    }
+
+    /// <summary>Move the sword to a depth, telling the interface once it has <paramref name="settled"/>.</summary>
+    public void MoveSword(int depth, bool settled = true)
+    {
+        if (Controls?.Sword is not { } sword)
+        {
+            return;
+        }
+        depth = Math.Clamp(depth, 0, sword.MaximumDepth);
+        if (depth != SwordDepth)
+        {
+            SwordDepth = depth;
+            _host.SendInput(new InputCommand(InputActions.SwordDepth, depth));
+        }
+        if (settled)
+        {
+            Changed?.Invoke();
+        }
+    }
+
+    /// <summary>Move whichever the device has, the stick or the sword.</summary>
+    public void Slide(int depth, bool settled = true)
+    {
+        if (Controls?.Sword is not null)
+        {
+            MoveSword(depth, settled);
+        }
+        else
+        {
+            MoveAccessory(depth, settled);
+        }
+    }
+
     private void HoldSlideKey(int direction, bool down)
     {
         if (direction > 0)
@@ -81,10 +129,10 @@ public sealed partial class EmulatorClient
         _sliding = true;
         while (_slideInHeld || _slideOutHeld)
         {
-            int depth = AccessoryDepth + (_slideInHeld ? 1 : 0) - (_slideOutHeld ? 1 : 0);
-            if (depth != AccessoryDepth)
+            int step = (_slideInHeld ? 1 : 0) - (_slideOutHeld ? 1 : 0);
+            if (step != 0)
             {
-                MoveAccessory(depth);
+                Slide((Controls?.Sword is null ? AccessoryDepth : SwordDepth) + step);
             }
             await Task.Delay(SlideInterval);
         }

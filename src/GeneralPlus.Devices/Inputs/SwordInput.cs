@@ -14,6 +14,7 @@ public sealed class SwordInput
     public int MaximumDepth => _profile.MaximumDepth;
     private ulong _nextEdge;
     private ulong _lastCycles;
+    private ulong _emptyUntil;
     private bool _present;
     private int _inserted = 1;
 
@@ -71,6 +72,7 @@ public sealed class SwordInput
         _present = false;
         _nextEdge = 0;
         _lastCycles = 0;
+        _emptyUntil = 0;
         ApplyPins(machine);
     }
 
@@ -84,6 +86,7 @@ public sealed class SwordInput
     {
         if (cycles < _lastCycles)
         {
+            _emptyUntil = 0;
             _nextEdge = cycles + machine.CyclesPerSecond / FramesPerSecond * (ulong)_profile.EntryFrames;
             ApplyPins(machine);
         }
@@ -92,12 +95,15 @@ public sealed class SwordInput
         int target = _present && Sword != _inserted ? 0 : TargetDepth;
         if (_present && Depth == 0 && target == 0)
         {
-            _present = false;
-            ApplyPins(machine);
+            Remove(machine, cycles);
             return;
         }
         if (!_present && target > 0)
         {
+            if (Sword != _inserted && cycles < _emptyUntil)
+            {
+                return;
+            }
             _inserted = Sword;
             _present = true;
             ApplyPins(machine);
@@ -114,11 +120,22 @@ public sealed class SwordInput
         Depth += target > Depth ? 1 : -1;
         if (Depth == 0)
         {
-            _present = false;
+            Remove(machine, cycles);
         }
-        ApplyPins(machine);
+        else
+        {
+            ApplyPins(machine);
+        }
         // Timed sensor edges let the actual ROM count depth and direction.
         _nextEdge = cycles + machine.CyclesPerSecond / (ulong)_profile.TransitionsPerSecond;
+    }
+
+    // Firmware takes another sword only after it has seen the slot empty, as when changing by hand.
+    private void Remove(IAccessoryMachine machine, ulong cycles)
+    {
+        _present = false;
+        _emptyUntil = cycles + machine.CyclesPerSecond / FramesPerSecond * (ulong)_profile.EntryFrames;
+        ApplyPins(machine);
     }
 
     private void ApplyPins(IAccessoryMachine machine)
