@@ -125,6 +125,31 @@ public sealed class PhoneMotionTests
         Assert.Null(board.Machine.SampleInputs);
     }
 
+    // There the directions are the finger on the touchpad, which does not move the device.
+    [Fact]
+    public void RubbingTheTouchpadLeavesThePhonesTiltAlone()
+    {
+        Board board = new(Upright);
+        board.Hold(0);
+        board.Hold(0, side: -45);
+        board.Expect(-707, 707, 0);
+        board.Inputs.SetFingerContact(true);
+        for (int direction = 0; direction < 4; direction++)
+        {
+            board.Inputs.SetDirection(direction, true);
+            board.Run(2);
+            board.Reading(0, -45);
+            board.Expect(-707, 707, 0);
+            board.Inputs.SetDirection(direction, false);
+        }
+        // The tilt bar still takes over.
+        board.Inputs.SetTilt(0);
+        board.Expect(-707, 707, 0);
+        board.Inputs.SetTilt(100);
+        board.Run(30);
+        Assert.InRange(board.Felt().X, 100, 1000);
+    }
+
     [Fact]
     public void StraighteningTakesTheCurrentHoldAndLettingGoReturnsToRest()
     {

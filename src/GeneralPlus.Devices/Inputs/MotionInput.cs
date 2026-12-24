@@ -42,11 +42,16 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
     internal bool Moving => (WavedInHand && _phone is null) || _moving;
 
     /// <summary>Holds the hand to one side of its movement, or lets it back to the middle; a device that is leaned leans that way instead.</summary>
+    /// <remarks>An upright device leans with <see cref="SetTilt"/>; its directions are the finger on its touchpad.</remarks>
     /// <param name="direction">0 left, 1 right, 2 up, 3 down.</param>
     /// <param name="down">True while the hand is held there.</param>
     /// <param name="machine">The machine whose time the movement follows.</param>
     public void SetDirection(int direction, bool down, IAccessoryMachine machine)
     {
+        if (upright)
+        {
+            return;
+        }
         FollowClock(machine.Cycles);
         _directions[direction] = down;
         int side = (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);
