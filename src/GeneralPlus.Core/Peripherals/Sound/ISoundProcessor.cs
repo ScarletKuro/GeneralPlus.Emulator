@@ -12,7 +12,7 @@ public interface ISoundProcessor
     /// <summary>Right output sample produced by the most recent <see cref="Tick"/>; the machine adds it to the DAC output.</summary>
     short RightSample { get; }
 
-    /// <summary>Reset the engine's registers when the machine resets.</summary>
+    /// <summary>Return the engine to its power-on state when the machine resets.</summary>
     void Reset();
 
     /// <summary>Advance the engine by one 48 kHz output sample period.</summary>

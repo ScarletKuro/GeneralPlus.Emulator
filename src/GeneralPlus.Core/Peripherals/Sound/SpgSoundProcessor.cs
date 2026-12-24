@@ -60,7 +60,7 @@ public sealed partial class SpgSoundProcessor : ISoundProcessor
         _memory = memory;
     }
 
-    /// <summary>Resets the SPU registers, timers and output phase; decoder history and the last output samples are kept.</summary>
+    /// <summary>Returns the SPU to its power-on state: registers, timers, output phase and samples, and decoder history.</summary>
     public void Reset()
     {
         ResetRegisters();
