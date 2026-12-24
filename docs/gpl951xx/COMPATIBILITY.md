@@ -8,40 +8,42 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and known g
 
 **✅ Supported:** required controls are available. **⚠️ Partial:** a feature is missing or still experimental. **❌ Unavailable:** essential accessory controls are missing, even if the game starts. These labels do not promise every minigame works.
 
-| Game | Profile | Desktop | WASM (browser) | Android |
-| --- | --- | --- | --- | --- |
-| Chiikawa to Issho | `chiikawa` | ✅ | ✅ | ✅ |
-| Pixel Stars Dreamhouse | `pixel-stars-dreamhouse` | ✅ | ✅ | ✅ |
-| Kiratto Pri☆Chan Design Palette | `design-palette` | ✅ | ✅ | ✅ |
-| Punirunes | `punirunes` | ✅ | ✅ | ✅ |
-| Punirunes Sanrio Characters | `punirunes-sanrio` | ✅ | ✅ | ✅ |
-| Punirunes Punistarz | `punirunes-punistarz` | ✅ | ✅ | ✅ |
-| Punirunes Punitomo Tsuushin | `punirunes-punitomo` | ⚠️ visitors from videos missing | ⚠️ linking and visitors from videos missing | ⚠️ visitors from videos missing |
-| Pokémon to Issho! Monster Ball | `monster-ball` | ✅ | ✅ | ✅ |
-| Gachitto Get da ze! Monster Ball / Monster Ball Go! | `monster-ball-gachitto` | ⚠️ Go!'s linked mode missing | ⚠️ Go!'s linked mode missing | ⚠️ Go!'s linked mode missing |
-| Kenshi no Michi | `kenshi-no-michi` | ✅ | ✅ | ✅ |
-| Dig Dug (Basic Fun mini arcade) | `arcade-dig-dug` | ✅ | ✅ | ✅ |
-| Galaga (Basic Fun mini arcade) | `arcade-galaga` | ✅ | ✅ | ✅ |
-| Pac-Man (Basic Fun mini arcade) | `arcade-pac-man` | ✅ | ✅ | ✅ |
-| Ms. Pac-Man (Basic Fun mini arcade) | `arcade-ms-pac-man` | ✅ | ✅ | ✅ |
-| Spy Hunter (Basic Fun mini arcade) | `arcade-spy-hunter` | ✅ | ✅ | ✅ |
-| Tetris (Basic Fun mini arcade) | `arcade-tetris` | ✅ | ✅ | ✅ |
-| Fix-It Felix Jr. (Basic Fun mini arcade) | `arcade-fix-it-felix` | ✅ | ✅ | ✅ |
-| Where in the World Is Carmen Sandiego? (Basic Fun handheld) | `carmen-sandiego` | ✅ | ✅ | ✅ |
-| Sumikko Water DX (`smkguras` / `smkgurasa`) | `sumikko-dx` | ✅ | ✅ | ✅ |
-| Sumikko Catch | `sumikko-catch` | ✅ | ✅ | ✅ |
-| Sumikko Gacha | `sumikko-gacha` | ✅ | ✅ | ✅ |
-| Sumikko Friend | `sumikko-friend` | ✅ | ✅ | ✅ |
-| Mecha Nage! Monster Ball | `monster-ball-mecha-nage` | ✅ | ✅ | ✅ |
-| Mocchiri Pet Mocchimaruzu (`segapet1` / `segapet1a`), Peach DX (`segaptdx`) | `mocchiri-pet` | ✅ | ✅ | ✅ |
-| Mocchiri Pet Mocchimaruzu Punitto Nyanko (`segapet2` / `segapet2a`) | `mocchiri-pet-nyanko` | ✅ | ✅ | ✅ |
-| Mocchifuwa Pet Mocchimaruzu (`segapet3` / `segapet3a`) | `mocchifuwa-pet` | ✅ | ✅ | ✅ |
-| Mazemaze Mix! Puni Tapi-chan | `puni-tapi-chan` | ✅ | ✅ | ✅ |
-| Pocket Room Sanrio Characters | `pocket-room` | ✅ | ✅ | ✅ |
-| Fuwatcho Uncho (lavender) | `fuwatcho-uncho` | ✅ | ✅ | ✅ |
-| 218-in-1 handheld (pink) | `multi-game-218` | ✅ | ✅ | ✅ |
-| Tamagotchi Smart (two Japanese dumps; English translation 1.4) | `tamagotchi-smart` | ✅ | ⚠️ linking missing | ✅ |
-| SCSA D-Ark | `scsa-d-ark` | ✅ | ✅ | ✅ |
+The status holds for the desktop app, the browser and Android alike, except where it says otherwise. Linking, phone motion and similar features depend on the app: see [what each app supports](../../README.md#what-each-app-supports).
+
+| Game | Profile | Status |
+| --- | --- | --- |
+| [Pixel Stars Dreamhouse](#pixel-stars-dreamhouse) | `pixel-stars-dreamhouse` | ✅ |
+| [Chiikawa to Issho](#chiikawa-to-issho) | `chiikawa` | ✅ |
+| [Punirunes](#punirunes) | `punirunes` | ✅ |
+| [Punirunes Sanrio Characters](#punirunes-sanrio-characters) | `punirunes-sanrio` | ✅ |
+| [Punirunes Punistarz](#punirunes-punistarz) | `punirunes-punistarz` | ✅ |
+| [Punirunes Punitomo Tsuushin](#punirunes-punitomo-tsuushin) | `punirunes-punitomo` | ⚠️ visitors from videos missing; no linking in the browser |
+| [Pokémon to Issho! Monster Ball](#pokémon-monster-ball--gachitto-get-monster-ball) | `monster-ball` | ✅ |
+| [Gachitto Get da ze! Monster Ball / Monster Ball Go!](#pokémon-monster-ball--gachitto-get-monster-ball) | `monster-ball-gachitto` | ⚠️ Go!'s linked mode missing |
+| [Kenshi no Michi](#kenshi-no-michi) | `kenshi-no-michi` | ✅ |
+| [Dig Dug](#basic-fun-arcade-games-and-carmen-sandiego) (Basic Fun mini arcade) | `arcade-dig-dug` | ✅ |
+| [Galaga](#basic-fun-arcade-games-and-carmen-sandiego) (Basic Fun mini arcade) | `arcade-galaga` | ✅ |
+| [Pac-Man](#basic-fun-arcade-games-and-carmen-sandiego) (Basic Fun mini arcade) | `arcade-pac-man` | ✅ |
+| [Ms. Pac-Man](#basic-fun-arcade-games-and-carmen-sandiego) (Basic Fun mini arcade) | `arcade-ms-pac-man` | ✅ |
+| [Spy Hunter](#basic-fun-arcade-games-and-carmen-sandiego) (Basic Fun mini arcade) | `arcade-spy-hunter` | ✅ |
+| [Tetris](#basic-fun-arcade-games-and-carmen-sandiego) (Basic Fun mini arcade) | `arcade-tetris` | ✅ |
+| [Fix-It Felix Jr.](#basic-fun-arcade-games-and-carmen-sandiego) (Basic Fun mini arcade) | `arcade-fix-it-felix` | ✅ |
+| [Where in the World Is Carmen Sandiego?](#basic-fun-arcade-games-and-carmen-sandiego) (Basic Fun handheld) | `carmen-sandiego` | ✅ |
+| [Kiratto Pri☆Chan Design Palette](#kiratto-prichan-design-palette) | `design-palette` | ✅ |
+| [Sumikko Water DX](#sumikko-water-dx) (`smkguras` / `smkgurasa`) | `sumikko-dx` | ✅ |
+| [Sumikko Catch](#sumikko-catch) | `sumikko-catch` | ✅ |
+| [Sumikko Gacha](#sumikko-gacha) | `sumikko-gacha` | ✅ |
+| [Sumikko Friend](#sumikko-friend) | `sumikko-friend` | ✅ |
+| [Mecha Nage! Monster Ball](#mecha-nage-monster-ball) | `monster-ball-mecha-nage` | ✅ |
+| [Mocchiri Pet Mocchimaruzu](#mocchiri-pet-and-mocchifuwa-pet-mocchimaruzu) (`segapet1` / `segapet1a`), Peach DX (`segaptdx`) | `mocchiri-pet` | ✅ |
+| [Mocchiri Pet Mocchimaruzu Punitto Nyanko](#mocchiri-pet-and-mocchifuwa-pet-mocchimaruzu) (`segapet2` / `segapet2a`) | `mocchiri-pet-nyanko` | ✅ |
+| [Mocchifuwa Pet Mocchimaruzu](#mocchiri-pet-and-mocchifuwa-pet-mocchimaruzu) (`segapet3` / `segapet3a`) | `mocchifuwa-pet` | ✅ |
+| [218-in-1 handheld (pink)](#218-in-1-handheld-pink) | `multi-game-218` | ✅ |
+| [Mazemaze Mix! Puni Tapi-chan](#mazemaze-mix-puni-tapi-chan) | `puni-tapi-chan` | ✅ |
+| [Pocket Room Sanrio Characters](#pocket-room-sanrio-characters) | `pocket-room` | ✅ |
+| [Fuwatcho Uncho](#fuwatcho-uncho) (lavender) | `fuwatcho-uncho` | ✅ |
+| [Tamagotchi Smart](#tamagotchi-smart) (two Japanese dumps; English translation 1.4) | `tamagotchi-smart` | ✅ (no linking in the browser) |
+| [SCSA D-Ark](#scsa-d-ark) | `scsa-d-ark` | ✅ |
 
 ## New games
 
@@ -59,7 +61,7 @@ All keys below are the defaults; the desktop app can use others (**Options → K
 | F1 | How to play: the open device's controls and tips |
 | F11 | Fullscreen |
 
-The on-screen motion gesture controls are only in the desktop app. Simulated microphone input, the rotating handle, sliding sticks, swords, flush lever and straw are also available in the browser and Android. Finger contact is available there through **Touch + directions**.
+Every device's own controls, such as handles, sticks, swords, levers, touchpads, covers and motion buttons, are on screen in all three apps. Games that listen get a simulated voice from the **Mic** button (**B** key); the real microphone is not used.
 
 ## Phone motion
 
@@ -69,26 +71,6 @@ In the browser and on Android, **Options → Use phone motion** lets the phone's
 - The on-screen controls keep working and take over while they are used.
 - Android keeps the picture from turning with the phone. Browsers can do so only in fullscreen, and some not at all (iPhone): turn on the phone's own rotation lock there.
 - Browsers need HTTPS or localhost.
-
-## SCSA D-Ark
-
-See [Bandai's manual](https://toy.bandai.co.jp/manuals/files/2598151.pdf?ver=sf7ihx), pages 11–18, for the home screen, music player, voice function and menus.
-
-Wait at least one emulated second after a fresh cold boot, then hold **Z for one second** to power on. The first initialization writes a battery-backed startup marker and sleeps; pressing Home after that sleep restarts it with the marker intact. Allow the egg/hatching introduction to finish.
-
-The manual's diagrams (pages 2–3) show the layout: A is the small button on the left of the screen ring; below the screen, B (left) and C (right) flank a rocker whose upper end is D and lower end E. Menus mark the rocker with ^ and v, E stepping forward. The profile keeps that shape: three face buttons and an up/down rocker.
-
-| Manual name | Control | Default key | Action | Active-low GPIO |
-| --- | --- | --- | --- | --- |
-| A | Home | Z | Power / Home; hold to turn off | C4 plus dedicated power input |
-| B | Back | X | Music / Back | C8 |
-| C | Confirm | C | Character voice / Confirm | C7 |
-| D | Rocker up: Previous | ↑ | Menu / Previous | C6 |
-| E | Rocker down: Next | ↓ | Menu / Next | C5 |
-
-**Cards.** Press **Card**, find one of the 40 cards by name or kind, and slash it on the home screen, or on the slash screen that holding Back there opens. The game ignores a card while music, a sound or the last card's animation plays.
-
-The firmware sampler at `0x02ec4e` reads C4–C8 into bits 0–4 of RAM `0x147b`; B2 supplies a separate sixth input and is not a face button. Replays confirm both selection directions, music, voice, confirm, back and Home. `scenarios/scsa-d-ark-controls.json` reproduces startup and checks each button's sampled mask. Some graphics have visible rendering artifacts. Android shares the controls but has not been tested on a device with this ROM.
 
 ## Pixel Stars Dreamhouse
 
@@ -119,7 +101,7 @@ No official manual was found online.
 
 The controls are those of Punirunes. Hold **X** or the middle of the touchpad for about two seconds to switch it on; hold **X** again to switch it off.
 
-[Official manual (PDF, Japanese)](https://www.takaratomy.co.jp/products/punirunes/lineup/pdf/sanrio_manuall.pdf): page 3 shows three buttons (Cancel, OK, Select) and the soft button in the finger hole, and no other accessory. The board differs from the original: every input is active-high, Select is F13 and Cancel F14, and OK and the finger contacts also drive the power key. The firmware samples F8 as well, but driving it changed nothing on the home screen, in the menu or with the finger inside.
+[Official manual (PDF, Japanese)](https://www.takaratomy.co.jp/products/punirunes/lineup/pdf/sanrio_manuall.pdf): page 3 shows three buttons (Cancel, OK, Select) and the soft button in the finger hole, and no other accessory.
 
 ## Punirunes Punistarz
 
@@ -196,7 +178,7 @@ Official Basic Fun manuals (PDF): [Pac-Man](https://basicfun.com/wp-content/uplo
 | C / V | ◀ Left / ▶ Right |
 | Kiratto Jewel | Set or remove a jewel |
 
-The portrait screen is shown upright (the panel is mounted on its side). Set a **Kiratto Jewel**, then choose **Jewel Get** (ジュエルでゲット) from the menu; the character on the jewel hands over its design parts. All 15 jewels the firmware knows are offered, named by their character and, where the game shows it, the part they unlock. Suzu, Rinka, Maria and Emo show no part on the checked dump because its save had already collected them. The firmware's key scan reads B1-B4 as the four buttons and B5-B7 with F8 as the jewel contacts; B0 is an output, so the six B0-B5 buttons MAME lists are four buttons and a jewel contact. MAME's ADC5 is the battery monitor, which the emulator reads as fresh batteries.
+The portrait screen is shown upright (the panel is mounted on its side). Set a **Kiratto Jewel**, then choose **Jewel Get** (ジュエルでゲット) from the menu; the character on the jewel hands over its design parts. All 15 jewels the firmware knows are offered, named by their character and, where the game shows it, the part they unlock. Suzu, Rinka, Maria and Emo show no part on the checked dump because its save had already collected them.
 
 No official manual was found online; see the [official product page (Japanese)](https://www.tv-tokyo.co.jp/anime/prichan/design/).
 
@@ -215,6 +197,7 @@ No official manual was found online; see the [official product page (Japanese)](
 - At the end of the setup, choose **Yes** before confirming. **No** returns to editing.
 - Left and Right stay on the side you see them while the device is upside down.
 - Without a button press the device switches itself off after about a minute.
+- With [phone motion](#phone-motion), tilt, shake or turn over the phone itself.
 
 [Official manual (PDF, Japanese)](https://www.takaratomy.co.jp/products/sumikko/goods/pdf/sumikkowaterdx_manual.pdf).
 
@@ -252,7 +235,7 @@ No official manual was found online; see the [official product page (Japanese)](
 - Without a cover you visit the room, the town and the minigames. With one, the screen becomes that character's face, which reacts to stroking, tilting, shaking, being turned over and lying down.
 - The cover also decides whose room you return to. The five play games in the room menu and exploring ask for a cover; taking it off ends them.
 - While exploring, shaking counts as walking. The screen stays dark; hold the right button for a moment to look.
-- The cat cover was sold with the later [Sumikko Friend Plus](https://www.takaratomy.co.jp/products/sumikko/goods/sumikkofriendplus/), but this firmware contains the cat too. It creates a new save for two or three characters according to pin B7, which idles high here and gives three. The dump holds a two-character save of its previous owner, so a new game starts without it.
+- The cat cover was sold with the later [Sumikko Friend Plus](https://www.takaratomy.co.jp/products/sumikko/goods/sumikkofriendplus/), but this firmware contains the cat too. A new game starts with all three characters.
 
 [Official manual (PDF, Japanese)](https://www.takaratomy.co.jp/products/sumikko/goods/pdf/sumikkofriend_manual.pdf).
 
@@ -346,16 +329,38 @@ No official manual was found online.
 | Shaking the phone (browser/Android) | Turn on **Options → Use phone motion** ([phone motion](#phone-motion)) |
 | Smartcard icon (top right) | Open card controls to insert, replace or select a saved `.bin`; download through Connect → TamaSma Card in the game |
 | Eject card | Remove the card; downloaded content stays installed |
-| Link icon (Android) | Host on one phone and Join on the other over Bluetooth, then start the game's link (Connect → Tamagotchi Smart) on both |
+| Link icon (desktop, Android) | Host on one device and Join on the other, then start the game's link (Connect → Tamagotchi Smart) on both |
 
-The screen has four touch regions: upper left, upper right, lower left and lower right. Only the center physical button works. Device linking works between two emulated devices (verified on one machine); the Android app links two phones over Bluetooth LE; the desktop app links two computers over the network; the browser cannot link. See [Bandai's manual](https://toy.bandai.co.jp/manuals/files/2567016.pdf?ver=tcfy06) and the [translated guide](https://gotchi-garden.blogspot.com/p/tamagotchi-smart-guide.html).
+The screen has four touch regions: upper left, upper right, lower left and lower right. Only the center physical button works. Two phones link over Bluetooth and two computers over the network. See [Bandai's manual](https://toy.bandai.co.jp/manuals/files/2567016.pdf?ver=tcfy06) and the [translated guide](https://gotchi-garden.blogspot.com/p/tamagotchi-smart-guide.html).
+
+## SCSA D-Ark
+
+| Manual name | Control | Key | Action |
+| --- | --- | --- | --- |
+| A | Home | Z | Power / Home; hold to turn off |
+| B | Back | X | Music / Back |
+| C | Confirm | C | Character voice / Confirm |
+| D | Rocker up: Previous | ↑ | Menu / Previous |
+| E | Rocker down: Next | ↓ | Menu / Next |
+
+- Wait at least a second after a fresh cold boot, then hold **Z for one second** to power on. The device prepares its memory and goes to sleep the first time; press Home again to start it. Let the egg and hatching introduction finish.
+- **Cards:** press **Card**, find one of the 40 cards by name or kind, and slash it on the home screen, or on the slash screen that holding Back there opens. The game ignores a card while music, a sound or the last card's animation plays.
+
+[Official manual (Japanese)](https://toy.bandai.co.jp/manuals/files/2598151.pdf?ver=sf7ihx): pages 11–18 explain the home screen, music player, voice function and menus.
 
 <details>
 <summary>Developer notes and references</summary>
 
 Support can vary by ROM revision; the profile list is not a complete-game certification. See [hardware model status](HARDWARE_STATUS.md) for implementation limits, [input configuration](../INPUT_PROFILES.md) for wiring and [development tools](../DEVELOPMENT_TOOLS.md) for reproducing scenarios. Basic Fun and additional handheld ROM fingerprints come from [MAME's GPL951xx driver](https://github.com/mamedev/mame/blob/master/src/mame/handheld/generalplus_gpl951xx.cpp).
 
-Frontend columns describe the current input implementations, not completed playthroughs on every platform. Browser and Android use the shared touch interface and `DeviceInputs`: primary buttons, finger contact, direct GPIO directions, simulated microphone input, the rotating handle, sliding sticks, swords, flush lever and straw reach the machine. Motion gesture controls are only in the desktop app.
+The status describes the current input implementations, not completed playthroughs in every app. All three apps drive the same `DeviceInputs`.
+
+Wiring read from the firmware:
+
+- **SCSA D-Ark:** active-low Home C4 (which also drives the power input), Next C5, Previous C6, Confirm C7 and Back C8. The sampler at `0x02ec4e` reads C4–C8 into bits 0–4 of RAM `0x147b`; B2 supplies a separate sixth input and is not a face button. In the manual's diagrams (pages 2–3) A is the small button on the left of the screen ring, and B and C flank a rocker whose upper end is D and lower end E. Replays confirm both selection directions, music, voice, confirm, back and Home; `scenarios/scsa-d-ark-controls.json` reproduces startup and checks each button's sampled mask. Not tested on an Android device.
+- **Punirunes Sanrio Characters:** unlike on the original board, every input is active-high, Select is F13 and Cancel F14, and OK and the finger contacts also drive the power key. The firmware samples F8 as well, but driving it changed nothing on the home screen, in the menu or with the finger inside.
+- **Kiratto Pri☆Chan Design Palette:** the key scan reads B1–B4 as the four buttons and B5–B7 with F8 as the jewel contacts; B0 is an output, so the six B0–B5 buttons MAME lists are four buttons and a jewel contact. MAME's ADC5 is the battery monitor, which the emulator reads as fresh batteries.
+- **Sumikko Friend:** a new save has two or three characters according to pin B7, which idles high here and gives three. The dump holds a two-character save of its previous owner, so a new game starts without it.
 
 Device names identify compatibility only. This independent project is not affiliated with their manufacturers or rights holders and does not distribute commercial ROMs, proprietary BIOS/firmware or game assets.
 

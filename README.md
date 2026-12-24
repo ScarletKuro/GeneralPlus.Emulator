@@ -16,6 +16,21 @@ This is an independent, unofficial project. It is not affiliated with Generalplu
 
 GPL162xx support is experimental: two devices (BeHero and Gormiti Game Arena) play with sound and resumable saves; browsers on slow phones run busy BeHero scenes below full speed. See its [controls and cards](docs/gpl162xx/COMPATIBILITY.md) and [hardware model status](docs/gpl162xx/HARDWARE_STATUS.md).
 
+## What each app supports
+
+Every supported device can be played in all three apps. These features depend on the app:
+
+| Feature | Desktop | Browser | Android | Devices |
+| --- | --- | --- | --- | --- |
+| Linking two devices | ✅ local network | ❌ | ✅ Bluetooth | Tamagotchi Smart, Punirunes Punitomo |
+| [Phone motion](docs/gpl951xx/COMPATIBILITY.md#phone-motion): tilt, shake, turn or throw the phone itself | ❌ use the on-screen controls | ✅ on phones, over HTTPS or localhost | ✅ | Punirunes Punistarz, Sumikko Friend, Sumikko Water DX, Mecha Nage! Monster Ball; shaking only: Tamagotchi Smart |
+| Voice input | Simulated by a button | Simulated by a button | Simulated by a button | Monster Ball, Gachitto Monster Ball, Fuwatcho Uncho, Tamagotchi Smart |
+| Cards | ✅ | ✅ | ✅ | Tamagotchi Smart, SCSA D-Ark, BeHero |
+| Reading real NFC cards | ❌ | ❌ | ❌ | SCSA D-Ark |
+| Starting from a vendor BIOS | ✅ | ❌ | ❌ | GPL951xx |
+
+Which games run, and how to play them: [GPL951xx](docs/gpl951xx/COMPATIBILITY.md), [GPL162xx](docs/gpl162xx/COMPATIBILITY.md).
+
 ## Desktop app
 
 The [releases](https://github.com/ScarletKuro/GeneralPlus.Emulator/releases) after 3.4.0 have it ready to run, without .NET installed:
@@ -44,7 +59,7 @@ Devices that can link do so over the local network: one player chooses **Link �
 
 [Open the browser emulator](https://ScarletKuro.github.io/GeneralPlus.Emulator/).
 
-`src/GeneralPlus.Web` is a Blazor WebAssembly frontend that runs entirely in the browser. Open a ROM from your disk; it is not uploaded anywhere. It offers independent boot, the on-screen and keyboard controls below, sound and automatic saves, which stay in the browser's IndexedDB storage and resume when the same ROM is opened again. Finger contact uses the Touch button and direction pad. Reference BIOS mode is desktop-only, and motion gestures, swords and stick selection have no on-screen controls in the browser. See [game compatibility](docs/gpl951xx/COMPATIBILITY.md) for Desktop, WASM and Android support.
+`src/GeneralPlus.Web` is a Blazor WebAssembly frontend that runs entirely in the browser. Open a ROM from your disk; it is not uploaded anywhere. It offers independent boot, the on-screen and keyboard controls below, sound and automatic saves, which stay in the browser's IndexedDB storage and resume when the same ROM is opened again.
 
 Publish it for real use: ahead-of-time compilation makes the CPU core an order of magnitude faster than the interpreter that `dotnet run` uses. Publishing requires the `wasm-tools` workload (`dotnet workload install wasm-tools`).
 
