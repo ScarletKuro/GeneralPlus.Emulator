@@ -43,8 +43,10 @@
     <AvaloniaResource Include="Assets/icon.png" />
   </ItemGroup>
 
+  <!-- Beside the app to be edited, and built in for when that folder is missing or damaged. -->
   <ItemGroup Label="Device profiles">
     <EmbeddedResource Include="../../profiles/*/*.json" LogicalName="profile:%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="../../profiles/*/*.json" Link="profiles/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup Label="Content files">

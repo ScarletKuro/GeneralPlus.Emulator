@@ -298,6 +298,7 @@
               <Ellipse Width="6" Height="6" Fill="{StaticResource ErrorBrush}" IsVisible="{Binding Failed}" />
             </Panel>
             <TextBlock Name="StatusLine" Grid.Column="1" Text="{Binding StatusText}" FontSize="11" TextTrimming="CharacterEllipsis"
+                       ToolTip.Tip="{Binding StatusText}"
                        Foreground="{StaticResource SoftTextBrush}" />
           </Grid>
           <TextBlock Grid.Column="1" Text="{Binding KeyboardHints}" FontSize="11" Foreground="{StaticResource MutedBrush}"

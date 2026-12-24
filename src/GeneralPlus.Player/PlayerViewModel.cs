@@ -79,7 +79,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     public bool ToolbarVisible => !Fullscreen || _toolbarVisible;
 
     /// <summary>Whether emulation stopped on a fault.</summary>
-    public bool Failed => Client.Error is not null;
+    public bool Failed => Client.Error is not null || (_host.ProfileProblem is { } problem && _message == problem);
 
     /// <summary>Whether the status bar shows: in fullscreen only to report a fault.</summary>
     public bool StatusVisible => !Fullscreen || Failed;
@@ -146,7 +146,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
             HostStart start = await _host.StartAsync(new InterfaceEvents(Client), _settings.CompiledCode);
             _catalog = start.Profiles;
             _compiledCodeAvailable = start.CompiledCodeAvailable;
-            _message = "Ready when you are. Open a ROM to begin.";
+            _message = _host.ProfileProblem ?? "Ready when you are. Open a ROM to begin.";
             LoadBootRom();
         }
         catch (EmulatorHostException exception)

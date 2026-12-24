@@ -2,9 +2,9 @@
 
 Device profiles describe board wiring. The emulator core receives GPIO and peripheral signals without knowing game names. The keys and on-screen controls of the frontends drive the logical actions a profile wires up.
 
-Every frontend has `profiles/<family>/*.json` built in. Edit the repository copies and rebuild, or give the desktop app a folder of your own.
+The desktop app reads `profiles/<family>/*.json` beside its executable (beside `GeneralPlus.app` on macOS) at startup. Edit those files or add your own, then restart. Unpacking a new version over an old one replaces the files it ships, so give your own profiles other names. If a file has a mistake, the app names it in the status line and uses its built-in copy of the shipped profiles, as it does when the folder is missing. Android and the browser have the profiles built in: edit the repository copies and rebuild.
 
-To use profiles from a folder instead of the built-in ones:
+To use profiles from another folder:
 
 ```powershell
 dotnet run --project src/GeneralPlus.Player -c Release -- --profiles "D:\Emulator\profiles"

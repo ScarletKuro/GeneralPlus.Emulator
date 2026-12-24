@@ -72,7 +72,7 @@ Choose a device profile by tapping the profile name beneath **GeneralPlus**, or 
 
 Additional controls depend on the selected device: press **?** beside its name, or F1, to see them. See [device compatibility and controls](docs/gpl951xx/COMPATIBILITY.md) for profile-specific instructions.
 
-The desktop app can use other keys: **Options → Keyboard…**. Device wiring is defined in `profiles/<chip family>/*.json`, so profiles can be added without changing C# code; see [device profiles](docs/INPUT_PROFILES.md).
+The desktop app can use other keys: **Options → Keyboard…**. Device wiring is defined in `profiles/<chip family>/*.json`; the desktop app reads them from the `profiles` folder beside it, so you can edit or add devices and restart, without building anything; see [device profiles](docs/INPUT_PROFILES.md).
 
 ## Saves
 

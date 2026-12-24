@@ -8,8 +8,9 @@ The default build is one self-contained file that runs game code through the
 JIT recompiler. -NativeAot builds the smaller ahead-of-time version, which
 interprets game code. Neither needs .NET installed.
 
-Windows gets a .zip, Linux a .tar.gz and macOS a zipped GeneralPlus.app, signed
-ad hoc (without an Apple developer identity), named GeneralPlus-jit-* or
+Windows gets a .zip, Linux a .tar.gz and macOS a .zip with GeneralPlus.app, signed
+ad hoc (without an Apple developer identity). Each holds the device profiles in a
+folder beside the app, where they can be edited. The archives are named GeneralPlus-jit-* or
 GeneralPlus-nativeaot-*. Each system builds its own:
 Native AOT cannot compile for another one. -SmokeTest starts the packed app
 with an empty data folder and fails if it does not keep running; on a Linux
@@ -53,12 +54,15 @@ Get-ChildItem $published | Where-Object { $_.Extension -in '.pdb', '.xml', '.dbg
     Remove-Item -Recurse -Force -Confirm:$false
 
 if ($IsMacOS) {
-    $app = Join-Path $work 'GeneralPlus.app'
+    # The device profiles go beside the app: changing files inside breaks its signature.
+    $folder = Join-Path $work $name
+    $app = Join-Path $folder 'GeneralPlus.app'
     $contents = Join-Path $app 'Contents'
     New-Item -ItemType Directory (Join-Path $contents 'Resources') | Out-Null
     Move-Item $published (Join-Path $contents 'MacOS')
     Get-ChildItem (Join-Path $contents 'MacOS') -Filter '*.md' | Move-Item -Destination (Join-Path $contents 'Resources')
     Move-Item (Join-Path $contents 'MacOS/LICENSE') (Join-Path $contents 'Resources')
+    Move-Item (Join-Path $contents 'MacOS/profiles') $folder
     $assets = Join-Path $repository 'src/GeneralPlus.Player/Assets'
     # Apple takes numbers only: no pre-release part or build metadata.
     (Get-Content (Join-Path $assets 'Info.plist') -Raw).Replace('$VERSION', ($Version -split '[-+]')[0]) |
@@ -75,7 +79,7 @@ if ($IsMacOS) {
     if ($LASTEXITCODE -ne 0) { throw 'Signing the app failed.' }
     $executable = Join-Path $contents 'MacOS/GeneralPlus'
     $archive = Join-Path $Output "$name.zip"
-    & ditto -c -k --keepParent $app $archive
+    & ditto -c -k --keepParent $folder $archive
 }
 else {
     $folder = Join-Path $work $name
@@ -92,6 +96,7 @@ else {
     }
 }
 if (-not (Test-Path -LiteralPath $archive)) { throw 'Packing the desktop app failed.' }
+if (-not (Test-Path (Join-Path $folder 'profiles/gpl951xx/*.json'))) { throw 'The device profiles are missing beside the app.' }
 
 if ($SmokeTest) {
     $data = Join-Path $work 'data'

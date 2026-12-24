@@ -40,13 +40,19 @@ internal sealed class PlayerData : IDisposable
     /// <summary>The data folder of an app whose executable is in <paramref name="executableDirectory"/>.</summary>
     internal static string BesideApp(string executableDirectory)
     {
+        return Path.Combine(AppFolder(executableDirectory), "GeneralPlusData");
+    }
+
+    /// <summary>The folder the player sees the app in.</summary>
+    internal static string AppFolder(string executableDirectory)
+    {
         var folder = new DirectoryInfo(Path.TrimEndingDirectorySeparator(executableDirectory));
         // A macOS app is a folder itself, which updating replaces and whose contents are signed.
         if (folder is { Name: "MacOS", Parent: { Name: "Contents", Parent: { Extension: ".app", Parent: { } outside } } })
         {
             folder = outside;
         }
-        return Path.Combine(folder.FullName, "GeneralPlusData");
+        return folder.FullName;
     }
 
     /// <summary>Whether files can be made in a folder, which is created if it can be.</summary>

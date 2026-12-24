@@ -14,11 +14,19 @@ internal sealed partial class PlayerHost(IVideoOutput video, PlayerArguments arg
     /// <summary>Asks where an exported save goes and writes it there; called on the interface thread.</summary>
     public Func<string, byte[], Task>? Exporter { get; set; }
 
+    /// <summary>What is wrong with the profiles beside the app, once started, or null.</summary>
+    public string? ProfileProblem { get; private set; }
+
     /// <inheritdoc/>
     protected override DeviceProfileCatalog LoadProfiles()
     {
-        return arguments.ProfileDirectory is { } directory
-            ? DeviceProfileCatalog.LoadDirectory(directory) : EmbeddedProfiles.Load(typeof(PlayerHost).Assembly);
+        if (arguments.ProfileDirectory is { } directory)
+        {
+            return DeviceProfileCatalog.LoadDirectory(directory);
+        }
+        PlayerProfiles profiles = PlayerProfiles.Load(PlayerProfiles.DefaultDirectory);
+        ProfileProblem = profiles.Problem;
+        return profiles.Catalog;
     }
 
     /// <inheritdoc/>

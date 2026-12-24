@@ -4,7 +4,7 @@ namespace GeneralPlus.Player;
 /// <summary>The command line: "[--data DIR] [--profiles DIR] [ROM]".</summary>
 /// <param name="DataDirectory">Where settings and saves are.</param>
 /// <param name="Rom">A game to open at the start.</param>
-/// <param name="ProfileDirectory">Device profiles to use instead of the built-in ones.</param>
+/// <param name="ProfileDirectory">Device profiles to use instead of those beside the app.</param>
 internal sealed record PlayerArguments(string DataDirectory, string? Rom = null, string? ProfileDirectory = null)
 {
     /// <summary>Read the command line; without --data, the folder beside the app is used.</summary>
