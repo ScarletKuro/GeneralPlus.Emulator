@@ -17,7 +17,7 @@
   </PropertyGroup>
 
   <PropertyGroup Label="Application">
-    <ApplicationTitle>GeneralPlus</ApplicationTitle>
+    <ApplicationTitle>GeneralPlus Emulator</ApplicationTitle>
     <ApplicationId>io.github.scarletkuro.generalplus</ApplicationId>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
