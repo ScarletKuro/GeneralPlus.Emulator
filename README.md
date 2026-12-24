@@ -14,9 +14,22 @@ This is an independent, unofficial project. It is not affiliated with Generalplu
 - Automatic saves that continue where you left, with the game's clock moved on by the time away.
 - Each device's own controls: touch screens, cards, handles, levers, swords, motion and links between two devices.
 
-GPL162xx support is experimental: four devices (BeHero, Gormiti Game Arena, The Amazing Spider-Man and the Masked Menace and Power Rangers to the Rescue) play with sound and resumable saves; browsers on slow phones run busy BeHero scenes below full speed. See its [controls and cards](docs/gpl162xx/COMPATIBILITY.md) and [hardware model status](docs/gpl162xx/HARDWARE_STATUS.md).
+## Compatibility
 
-## Desktop app
+| Chip family | Support | Games and controls | What the emulation covers |
+| --- | --- | --- | --- |
+| GPL951xx | Main target | [Compatibility list](docs/gpl951xx/COMPATIBILITY.md) | [Hardware status](docs/gpl951xx/HARDWARE_STATUS.md) |
+| GPL162xx | Experimental | [Compatibility list](docs/gpl162xx/COMPATIBILITY.md) | [Hardware status](docs/gpl162xx/HARDWARE_STATUS.md) |
+
+Every GPL951xx image tested so far starts. How fully a device works depends mainly on its profile (button wiring) and on its accessory peripherals.
+
+Some peripherals and audio decoding remain incomplete or approximate. Startup and working controls do not guarantee that every minigame or the complete game lifecycle works correctly.
+
+A few features, such as linking and tilting the phone, depend on the app; see [what each app supports](docs/APP_FEATURES.md).
+
+## Getting the emulator
+
+### Desktop
 
 The [releases](https://github.com/ScarletKuro/GeneralPlus.Emulator/releases) after 3.4.0 have it ready to run, without .NET installed:
 
@@ -28,37 +41,21 @@ The [releases](https://github.com/ScarletKuro/GeneralPlus.Emulator/releases) aft
 
 Each also comes as `GeneralPlus-nativeaot-…`, a smaller version that uses less memory but emulates more slowly (the `jit` one compiles game code while it runs); on Linux it needs glibc 2.38 or later. The apps are not signed by a registered developer. Windows may ask for confirmation, and macOS blocks the first start until you choose **Open Anyway** in **System Settings → Privacy & Security**. The app has been tried on Windows; on Linux it has only been started without a sound device, and macOS is untested.
 
-To build it yourself, install the .NET 11 SDK and run `run.cmd` on Windows, or anywhere:
+### Browser
 
-```powershell
-dotnet run --project src/GeneralPlus.Player -c Release -- "D:\Games\game.rom"
-```
+[Open the browser emulator](https://ScarletKuro.github.io/GeneralPlus.Emulator/). It runs entirely in the browser, and saves stay in the browser's own storage.
 
-Choose **Open ROM**, or drop a file on the window. If the device is not recognised, choose it by its name under **GeneralPlus**.
+### Android
 
-Games start without a vendor BIOS. For software that needs its services, **Options → BIOS** takes a boot image you supply. Each way of starting has a save of its own.
+Install `GeneralPlus-VERSION.apk` from the [releases](https://github.com/ScarletKuro/GeneralPlus.Emulator/releases). It needs Android 8.0 or later.
 
-Devices that can link do so over the local network: one player chooses **Link → Host** and the other **Link → Join**, then both start the game's own link. Two windows on one computer can link too, each with its own `--data` folder. The firewall must allow the hosting player's port 47951 (TCP and UDP). The Android app links over Bluetooth, so the two cannot link with each other.
+## Playing
 
-## Browser
+Choose **Open ROM**, or drop a file on the desktop window. The device is recognised from the ROM. If it is not, choose it by tapping the device name under **GeneralPlus**, or through **Options → Device profile**; in fullscreen and on Android, open **Show toolbar** first. The choice is remembered for that ROM. Changing the device restarts the game but keeps its saved progress.
 
-[Open the browser emulator](https://ScarletKuro.github.io/GeneralPlus.Emulator/).
+**Options → Restart device…** cold boots the open device. Saved progress is kept, but changes the game has not written yet may be lost, and it may ask for the date and time again.
 
-`src/GeneralPlus.Web` is a Blazor WebAssembly frontend that runs entirely in the browser. Open a ROM from your disk; it is not uploaded anywhere. It offers independent boot, the on-screen and keyboard controls below, sound and automatic saves, which stay in the browser's IndexedDB storage and resume when the same ROM is opened again.
-
-Publish it for real use: ahead-of-time compilation makes the CPU core an order of magnitude faster than the interpreter that `dotnet run` uses. Publishing requires the `wasm-tools` workload (`dotnet workload install wasm-tools`).
-
-```powershell
-dotnet publish src/GeneralPlus.Web -c Release -o artifacts/web
-```
-
-Serve `artifacts/web/wwwroot` with any static web server.
-
-**Options → Your game → Restart device…** cold boots the open device. The confirmation pauses play and explains that flash progress is kept, changes not yet written by the game may be lost, and date/time setup may appear again. Cancel returns to the current session; restarting retains the previous pause and sound settings.
-
-Choose a device profile by tapping the profile name beneath **GeneralPlus**, or through **Options → Emulation → Device profile**. In fullscreen and Android, open **Show toolbar** first. The scrollable picker lists **Automatic** first, followed by device names. An unknown ROM shows **No matching profile** and uses the default device until an explicit profile is chosen. Apply remembers the choice for that ROM; changing devices restarts the firmware while keeping flash progress. Returning to Automatic or explicitly selecting the already active device keeps the current screen. Save imports and cold boots retain the selected profile.
-
-## Controls
+### Controls
 
 | Input | Action |
 | --- | --- |
@@ -70,9 +67,22 @@ Choose a device profile by tapping the profile name beneath **GeneralPlus**, or 
 | F11 | Fullscreen |
 | M | Mute/unmute |
 
-Additional controls depend on the selected device: press **?** beside its name, or F1, to see them. See [device compatibility and controls](docs/gpl951xx/COMPATIBILITY.md) for profile-specific instructions.
+Each device adds its own controls: press **?** beside its name, or F1, to see them. The desktop app can use other keys: **Options → Keyboard…**.
 
-The desktop app can use other keys: **Options → Keyboard…**. Device wiring is defined in `profiles/<chip family>/*.json`; the desktop app reads them from the `profiles` folder beside it, so you can edit or add devices and restart, without building anything; see [device profiles](docs/INPUT_PROFILES.md).
+### Linking two devices
+
+Devices that can link do so between two copies of the same app: one player chooses **Link → Host** and the other **Link → Join**, then both start the game's own link.
+
+- **Desktop** links over the local network. The firewall must allow the hosting player's port 47951 (TCP and UDP). Two windows on one computer can link too, each with its own `--data` folder.
+- **Android** links over Bluetooth, so it cannot link with the desktop app.
+
+### Starting from a BIOS
+
+Games start without a vendor BIOS. For software that needs its services, **Options → BIOS** in the desktop app takes a boot image you supply. Each way of starting has a save of its own.
+
+### Adding or editing devices
+
+Device wiring is defined in `profiles/<chip family>/*.json`. The desktop app reads them from the `profiles` folder beside it, so you can edit or add devices and restart, without building anything; see [device profiles](docs/INPUT_PROFILES.md).
 
 ## Saves
 
@@ -82,13 +92,21 @@ The desktop app keeps everything in a `GeneralPlusData` folder beside itself: se
 
 Saves in older formats do not load; [save migration](tool/GeneralPlus.SaveMigration/README.md) converts them while keeping the originals.
 
-## Compatibility
+## Building from source
 
-Every GPL951xx image tested so far starts. How fully a device works depends mainly on its profile (button wiring) and on its accessory peripherals; see the [compatibility list](docs/gpl951xx/COMPATIBILITY.md) for per-device status and [hardware status](docs/gpl951xx/HARDWARE_STATUS.md) for what the core models exactly and what it approximates.
+Install the .NET 11 SDK. For the desktop app, run `run.cmd` on Windows, or anywhere:
 
-Some peripherals and audio decoding remain incomplete or approximate. Startup and working controls do not guarantee that every minigame or the complete game lifecycle works correctly.
+```powershell
+dotnet run --project src/GeneralPlus.Player -c Release -- "D:\Games\game.rom"
+```
 
-For development setup, building, testing and contribution guidelines, see [CONTRIBUTING.md](CONTRIBUTING.md).
+The browser version, `src/GeneralPlus.Web`, also needs the `wasm-tools` workload (`dotnet workload install wasm-tools`). Publish it for real use: ahead-of-time compilation makes the CPU core an order of magnitude faster than the interpreter that `dotnet run` uses. Serve `artifacts/web/wwwroot` with any static web server.
+
+```powershell
+dotnet publish src/GeneralPlus.Web -c Release -o artifacts/web
+```
+
+For development setup, testing and contribution guidelines, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 
