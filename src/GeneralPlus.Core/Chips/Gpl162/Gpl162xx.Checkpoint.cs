@@ -11,7 +11,10 @@ public sealed partial class Gpl162xx
     /// <summary>Largest checkpoint, header included, that a restore accepts: all memory used, and room for the rest.</summary>
     public const int MaximumCheckpointSize = 9 * 1024 * 1024;
 
-    private const uint CheckpointVersion = 2;
+    private const uint CheckpointVersion = 3;
+    // Released before layer 3's rotation had a bank of its own (its words are in the line
+    // table's) and before sound channels 16-31 played.
+    internal const uint ReleasedCheckpointVersion = 2;
     // On-chip RAM, registers and vectors end here; the external RAM follows.
     private const int InternalWords = 0x10000;
     private const int DiagnosticPageWords = 0x8000;
@@ -32,10 +35,16 @@ public sealed partial class Gpl162xx
     /// <inheritdoc/>
     public byte[] CreateCheckpoint()
     {
+        return CreateCheckpoint(CheckpointVersion);
+    }
+
+    /// <summary>Creates a checkpoint in the layout of a released version, to test that it still loads.</summary>
+    internal byte[] CreateCheckpoint(uint version)
+    {
         using var state = new SessionArchive();
-        ArchiveState(state);
+        ArchiveState(state, version);
         state.U64(BoardIdentity);
-        return CheckpointFile.Create(CheckpointMagic, CheckpointVersion, _romIdentity, StorageIdentity, state.Written);
+        return CheckpointFile.Create(CheckpointMagic, version, _romIdentity, StorageIdentity, state.Written);
     }
 
     /// <summary>A checkpoint of this moment whose state is still to be hashed with <see cref="CheckpointFile.HashState"/>.</summary>
@@ -86,12 +95,12 @@ public sealed partial class Gpl162xx
         try
         {
             uint version = CheckpointFile.ReadVersion(file, CheckpointMagic, MaximumCheckpointSize);
-            if (version != CheckpointVersion)
+            if (version is not (CheckpointVersion or ReleasedCheckpointVersion))
             {
                 throw new InvalidDataException("Session version is incompatible.");
             }
             using var state = new SessionArchive(CheckpointFile.ReadState(file, _romIdentity, StorageIdentity));
-            ArchiveState(state);
+            ArchiveState(state, version);
             ulong board = state.U64(0);
             if (!state.Finished || !ValidTime() || !_sound.ValidState() || !Cpu.ValidPipeline)
             {
@@ -121,9 +130,9 @@ public sealed partial class Gpl162xx
         }
     }
 
-    private void ArchiveState(SessionArchive archive)
+    private void ArchiveState(SessionArchive archive, uint version = CheckpointVersion)
     {
-        ArchiveInternalState(archive);
+        ArchiveInternalState(archive, version);
         if (!_readOnlyExternal)
         {
             archive.SparseWords(ExternalMemory);
@@ -131,7 +140,7 @@ public sealed partial class Gpl162xx
     }
 
     /// <summary>Everything but external memory, persistent storage and what the host supplies.</summary>
-    private void ArchiveInternalState(SessionArchive archive)
+    private void ArchiveInternalState(SessionArchive archive, uint version = CheckpointVersion)
     {
         Cpu.ArchiveRegisters(archive);
         Cpu.ArchiveInterruptShiftBuffers(archive);
@@ -143,6 +152,14 @@ public sealed partial class Gpl162xx
         archive.SparseWords(_memory.AsSpan(0, InternalWords));
         archive.Values(_palette);
         archive.Values(_sprites);
+        if (version >= CheckpointVersion)
+        {
+            archive.Values(_rotationTable);
+        }
+        else if (archive.Reading)
+        {
+            _memory.AsSpan((int)LineTables, _rotationTable.Length).CopyTo(_rotationTable);
+        }
         _random = archive.U32(_random);
         VerticalBlanks = archive.I64(VerticalBlanks);
         archive.Values(_timerPhases);
@@ -155,6 +172,8 @@ public sealed partial class Gpl162xx
         _nand?.Archive(archive);
         _sound.Archive(archive);
         _sound.ArchiveCompressor(archive, stored: true);
+        _sound.ArchiveUpperChannels(archive, stored: version >= CheckpointVersion,
+            _memory.AsSpan((int)UpperSoundControls, (int)(SoundControlsEnd + 1 - UpperSoundControls)));
         _dacA.Archive(archive);
         _dacB.Archive(archive);
         _soundTime = archive.I64(_soundTime);

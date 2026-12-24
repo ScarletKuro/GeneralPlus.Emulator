@@ -198,7 +198,9 @@ public sealed partial class VideoRenderer
     /// <param name="width">Visible columns, 1 to 640.</param>
     /// <param name="height">Visible scanlines, 1 to 480.</param>
     /// <param name="extendedPages">Enable a fourth tile page, the high attribute registers at 0x70b0–0x70b3 and the high map pointer registers at 0x70b4–0x70bb.</param>
-    public void Render(ushort[] memory, ushort[] palette, ushort[] sprites, Span<uint> pixels, int width = 128, int height = 128, bool extendedPages = false)
+    /// <param name="thirdPageRotation">Cosine and sine of the third tile page, on chips that turn it.</param>
+    public void Render(ushort[] memory, ushort[] palette, ushort[] sprites, Span<uint> pixels, int width = 128, int height = 128, bool extendedPages = false,
+        ReadOnlySpan<ushort> thirdPageRotation = default)
     {
         if (width is < 1 or > 640 || height is < 1 or > 480
             || memory.Length < 0x9000 || palette.Length < 4096 || sprites.Length < 4096 || pixels.Length < width * height)
@@ -239,11 +241,13 @@ public sealed partial class VideoRenderer
                 DrawPage(clip, y, priority, memory[0x702c], memory[0x7021],
                     memory.AsSpan(0x7016), memory.AsSpan(0x7018), palette, memory.AsSpan(0x7100), extendedPages ? high[2..] : default, attributeHigh[1]);
                 DrawPage(clip, y, priority, memory[0x702e], memory[0x7023],
-                    memory.AsSpan(0x7000), memory.AsSpan(0x7004), palette, memory.AsSpan(0x7100), extendedPages ? high[4..] : default, attributeHigh[2]);
+                    memory.AsSpan(0x7000), memory.AsSpan(0x7004), palette, memory.AsSpan(0x7100), extendedPages ? high[4..] : default, attributeHigh[2],
+                    rotation: thirdPageRotation);
                 if (extendedPages)
                 {
                     DrawPage(clip, y, priority, memory[0x702f], memory[0x7024],
-                        memory.AsSpan(0x7008), memory.AsSpan(0x700c), palette, memory.AsSpan(0x7100), high[6..], attributeHigh[3]);
+                        memory.AsSpan(0x7008), memory.AsSpan(0x700c), palette, memory.AsSpan(0x7100), high[6..], attributeHigh[3],
+                        rotation: memory.AsSpan(0x7028, 2));
                 }
                 DrawFrameSprites(priority, y, spriteBase, palette);
             }

@@ -11,9 +11,12 @@ public sealed partial class SpgSoundProcessor
     /// <returns>The stored register value.</returns>
     public ushort ReadRegister(uint offset)
     {
-        // Register storage covers the full mapped window. Read access does
-        // not require the upper channels' unimplemented playback machinery.
+        // Register storage covers the full mapped window, also without upper channels.
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(offset, 0x200u);
+        if (offset >= UpperRegisters && _upper is not null)
+        {
+            return _upper.ReadRegister(offset - UpperRegisters);
+        }
         return m_audio_regs[offset];
     }
 
@@ -23,6 +26,10 @@ public sealed partial class SpgSoundProcessor
     public ushort ReadPhaseRegister(uint offset)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(offset, 0x200u);
+        if (offset >= UpperRegisters && _upper is not null)
+        {
+            return _upper.ReadPhaseRegister(offset - UpperRegisters);
+        }
         return m_audio_phase_regs[offset];
     }
 
@@ -32,8 +39,13 @@ public sealed partial class SpgSoundProcessor
     public void WriteRegister(uint offset, ushort value)
     {
         ValidateRegisterOffset(offset);
-        if (offset >= 0x100)
+        if (offset >= UpperRegisters)
         {
+            if (_upper is not null)
+            {
+                _upper.WriteRegister(offset - UpperRegisters, value);
+                return;
+            }
             m_audio_regs[offset] = value;
             return;
         }
@@ -46,8 +58,13 @@ public sealed partial class SpgSoundProcessor
     public void WritePhaseRegister(uint offset, ushort value)
     {
         ValidateRegisterOffset(offset);
-        if (offset >= 0x100)
+        if (offset >= UpperRegisters)
         {
+            if (_upper is not null)
+            {
+                _upper.WritePhaseRegister(offset - UpperRegisters, value);
+                return;
+            }
             m_audio_phase_regs[offset] = value;
             return;
         }
@@ -64,6 +81,10 @@ public sealed partial class SpgSoundProcessor
             throw new ArgumentOutOfRangeException(nameof(offset));
         }
 
+        if (IsUpperControl(offset))
+        {
+            return _upper!.ReadControl(offset - UpperControls);
+        }
         return m_audio_ctrl_regs[offset];
     }
 
@@ -77,6 +98,11 @@ public sealed partial class SpgSoundProcessor
             throw new ArgumentOutOfRangeException(nameof(offset));
         }
 
+        if (IsUpperControl(offset))
+        {
+            _upper!.WriteControl(offset - UpperControls, value);
+            return;
+        }
         audio_ctrl_w((int)offset, value);
     }
 

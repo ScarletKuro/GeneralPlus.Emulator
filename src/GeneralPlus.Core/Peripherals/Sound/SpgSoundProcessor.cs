@@ -67,16 +67,15 @@ public sealed partial class SpgSoundProcessor : ISoundProcessor
         // history and the last output samples survive until playback updates them.
         ResetRegisters();
         OutputPhase = 0;
+        _upper?.Reset();
     }
 
     /// <summary>Advances the SPU by one 48 kHz host sample clock, running the beat and channel timers and any due 70.3125 kHz mixing steps.</summary>
     public void Tick()
     {
         AdvanceTimer(_beat, -1);
-        for (int channel = 0; channel < 16; channel++)
-        {
-            AdvanceTimer(_channelTimers[channel], channel);
-        }
+        AdvanceChannelTimers();
+        _upper?.AdvanceChannelTimers();
         OutputPhase += 70312.5 / PcmFormat.SampleRate;
         while (OutputPhase >= 1)
         {
@@ -92,7 +91,7 @@ public sealed partial class SpgSoundProcessor : ISoundProcessor
 
     private void m_ch_irq_cb(int state)
     {
-        ChannelInterrupt?.Invoke(state != 0);
+        ChannelInterrupt?.Invoke(state != 0 || _upper?.ChannelInterruptPending == true);
     }
 
     private static uint Bit(int value, int bit)

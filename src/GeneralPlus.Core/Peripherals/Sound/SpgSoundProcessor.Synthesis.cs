@@ -9,84 +9,90 @@ public sealed partial class SpgSoundProcessor
 {
     private void sound_stream_update()
     {
-        for (int i = 0; i < 1; i++)
-        {
-            int left_total = 0;
-            int right_total = 0;
+        int left_total = 0;
+        int right_total = 0;
+        bool interpolate = !IsSet(m_audio_ctrl_regs[AUDIO_CONTROL] & AUDIO_CONTROL_NOINT_MASK);
+        MixChannels(interpolate, ref left_total, ref right_total);
+        _upper?.MixChannels(interpolate, ref left_total, ref right_total);
+        ApplyOutputVolume(left_total, right_total);
+        MixWaveInputs();
+    }
 
-            for (int channel = 0; channel < 16; channel++)
+    private void MixChannels(bool interpolate, ref int left_total, ref int right_total)
+    {
+        if (!AnyChannelPlaying)
+        {
+            return;
+        }
+        for (int channel = 0; channel < 16; channel++)
+        {
+            if (!IsSet(get_channel_status(channel)))
             {
-                if (!IsSet(get_channel_status(channel)))
+                continue;
+            }
+
+            bool playing = advance_channel(channel);
+            if (IsSet(playing))
+            {
+                int sample = (short)(m_audio_regs[(channel << 4) | AUDIO_WAVE_DATA] ^ 0x8000);
+                if (interpolate)
                 {
-                    continue;
+                    int prev_sample = (short)(m_audio_regs[(channel << 4) | AUDIO_WAVE_DATA_PREV] ^ 0x8000);
+                    short lerp_factor = (short)((m_channel_rate_accum[channel] / 70312.5) * 256.0);
+                    prev_sample = (prev_sample * (0x100 - lerp_factor)) >> 8;
+                    sample = (sample * lerp_factor) >> 8;
+                    sample += prev_sample;
                 }
 
-                bool playing = advance_channel(channel);
-                if (IsSet(playing))
+                sample = (sample * (int)get_edd(channel)) >> 7;
+
+                int vol = get_volume(channel);
+                int pan = get_pan(channel);
+
+                int pan_left, pan_right;
+                if (pan < 0x40)
                 {
-                    int sample = (short)(m_audio_regs[(channel << 4) | AUDIO_WAVE_DATA] ^ 0x8000);
-                    if (!(IsSet(m_audio_ctrl_regs[AUDIO_CONTROL] & AUDIO_CONTROL_NOINT_MASK)))
+                    pan_left = 0x7f * vol;
+                    pan_right = pan * 2 * vol;
+                }
+                else
+                {
+                    pan_left = (0x7f - pan) * 2 * vol;
+                    pan_right = 0x7f * vol;
+                }
+
+                left_total += ((short)sample * (short)pan_left) >> 14;
+                right_total += ((short)sample * (short)pan_right) >> 14;
+
+                ushort mask = (ushort)((1 << channel));
+                if (IsSet(m_audio_ctrl_regs[AUDIO_ENV_RAMP_DOWN] & mask))
+                {
+                    if (m_rampdown_frame[channel] > 0)
                     {
-                        int prev_sample = (short)(m_audio_regs[(channel << 4) | AUDIO_WAVE_DATA_PREV] ^ 0x8000);
-                        short lerp_factor = (short)((m_channel_rate_accum[channel] / 70312.5) * 256.0);
-                        prev_sample = (prev_sample * (0x100 - lerp_factor)) >> 8;
-                        sample = (sample * lerp_factor) >> 8;
-                        sample += prev_sample;
+                        m_rampdown_frame[channel]--;
                     }
 
-                    sample = (sample * (int)get_edd(channel)) >> 7;
-
-                    int vol = get_volume(channel);
-                    int pan = get_pan(channel);
-
-                    int pan_left, pan_right;
-                    if (pan < 0x40)
+                    if (m_rampdown_frame[channel] == 0)
                     {
-                        pan_left = 0x7f * vol;
-                        pan_right = pan * 2 * vol;
+
+                        audio_rampdown_tick(channel);
                     }
-                    else
+                }
+                else if (!(IsSet(m_audio_ctrl_regs[AUDIO_CHANNEL_ENV_MODE] & mask)))
+                {
+                    if (m_envclk_frame[channel] > 0)
                     {
-                        pan_left = (0x7f - pan) * 2 * vol;
-                        pan_right = 0x7f * vol;
+                        m_envclk_frame[channel]--;
                     }
 
-                    left_total += ((short)sample * (short)pan_left) >> 14;
-                    right_total += ((short)sample * (short)pan_right) >> 14;
-
-                    ushort mask = (ushort)((1 << channel));
-                    if (IsSet(m_audio_ctrl_regs[AUDIO_ENV_RAMP_DOWN] & mask))
+                    if (m_envclk_frame[channel] == 0)
                     {
-                        if (m_rampdown_frame[channel] > 0)
-                        {
-                            m_rampdown_frame[channel]--;
-                        }
 
-                        if (m_rampdown_frame[channel] == 0)
-                        {
-
-                            audio_rampdown_tick(channel);
-                        }
-                    }
-                    else if (!(IsSet(m_audio_ctrl_regs[AUDIO_CHANNEL_ENV_MODE] & mask)))
-                    {
-                        if (m_envclk_frame[channel] > 0)
-                        {
-                            m_envclk_frame[channel]--;
-                        }
-
-                        if (m_envclk_frame[channel] == 0)
-                        {
-
-                            audio_envelope_tick(channel);
-                            m_envclk_frame[channel] = get_envclk_frame_count(channel);
-                        }
+                        audio_envelope_tick(channel);
+                        m_envclk_frame[channel] = get_envclk_frame_count(channel);
                     }
                 }
             }
-
-            ApplyOutputVolume(left_total, right_total);
-            MixWaveInputs();
         }
     }
 

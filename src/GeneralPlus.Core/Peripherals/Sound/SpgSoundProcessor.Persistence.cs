@@ -59,7 +59,8 @@ public sealed partial class SpgSoundProcessor
             && m_channel_rate_accum.All(phase => phase is >= 0 and < 70312.5)
             && ValidTimer(_beat)
             && _channelTimers.All(ValidTimer)
-            && m_adpcm.All(decoder => decoder.ValidState());
+            && m_adpcm.All(decoder => decoder.ValidState())
+            && _upper?.ValidState() != false;
     }
 
     private static bool ValidTimer(AudioTimer timer)

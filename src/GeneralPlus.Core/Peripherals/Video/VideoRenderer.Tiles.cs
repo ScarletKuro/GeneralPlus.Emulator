@@ -27,6 +27,7 @@ public sealed partial class VideoRenderer
     /// <param name="high">Optional high words for this page’s tile and attribute map pointers.</param>
     /// <param name="attributeHigh">High attribute register; bit 0 selects the page sizes of 2048 pixels and wider.</param>
     /// <param name="horizontalScale">Per-line horizontal compression table, for the page that has it.</param>
+    /// <param name="rotation">Cosine and sine registers, for the pages that turn and zoom.</param>
     private void DrawPage(
         ClipRectangle clip,
         uint scanline,
@@ -39,7 +40,8 @@ public sealed partial class VideoRenderer
         ReadOnlySpan<ushort> rowScroll,
         ReadOnlySpan<ushort> high = default,
         ushort attributeHigh = 0,
-        ReadOnlySpan<ushort> horizontalScale = default)
+        ReadOnlySpan<ushort> horizontalScale = default,
+        ReadOnlySpan<ushort> rotation = default)
     {
         uint attributes = map[0];
         uint control = map[1];
@@ -109,6 +111,14 @@ public sealed partial class VideoRenderer
         {
             DrawCompressedLine(screenWidth, horizontalScale[(int)(scanline & 255)], realScroll, totalWidth,
                 tileWidth, tileHeight, tileY, tileLine, tileMap, extraMap, attributes, control, graphics,
+                bitsPerPixel, wordsPerRow, wordsPerTile, pagePalette, blendLevel);
+            return;
+        }
+
+        if ((control & 0x20) != 0 && !rotation.IsEmpty)
+        {
+            DrawRotatedLine(screenWidth, scanline, scroll, RotationStep(rotation[0]), RotationStep(rotation[1]),
+                totalWidth, yMask, tileWidth, tileHeight, tileMap, extraMap, attributes, control, graphics,
                 bitsPerPixel, wordsPerRow, wordsPerTile, pagePalette, blendLevel);
             return;
         }

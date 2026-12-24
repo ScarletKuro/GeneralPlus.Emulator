@@ -68,7 +68,8 @@ public sealed partial class SpgSoundProcessor
 
     /// <summary>Whether any channel's interrupt flag is set while enabled.</summary>
     public bool ChannelInterruptPending =>
-        (m_audio_ctrl_regs[AUDIO_CHANNEL_FIQ_STATUS] & m_audio_ctrl_regs[AUDIO_CHANNEL_FIQ_ENABLE]) != 0;
+        (m_audio_ctrl_regs[AUDIO_CHANNEL_FIQ_STATUS] & m_audio_ctrl_regs[AUDIO_CHANNEL_FIQ_ENABLE]) != 0
+        || _upper?.ChannelInterruptPending == true;
 
     /// <summary>
     /// Calls to <see cref="Tick"/> before an enabled interrupt can next set its
@@ -76,7 +77,17 @@ public sealed partial class SpgSoundProcessor
     /// </summary>
     public int TicksUntilInterrupt()
     {
-        double seconds = SecondsUntilBeatFlag();
+        double seconds = Math.Min(SecondsUntilBeatFlag(), SecondsUntilChannelInterrupt());
+        if (_upper is not null)
+        {
+            seconds = Math.Min(seconds, _upper.SecondsUntilChannelInterrupt());
+        }
+        return (int)Math.Clamp(seconds * PcmFormat.SampleRate, 1, int.MaxValue);
+    }
+
+    private double SecondsUntilChannelInterrupt()
+    {
+        double seconds = Never;
         int waiting = m_audio_ctrl_regs[AUDIO_CHANNEL_FIQ_ENABLE] & ~m_audio_ctrl_regs[AUDIO_CHANNEL_FIQ_STATUS];
         for (int channel = 0; waiting != 0; channel++, waiting >>= 1)
         {
@@ -85,7 +96,7 @@ public sealed partial class SpgSoundProcessor
                 seconds = Math.Min(seconds, _channelTimers[channel].Remaining);
             }
         }
-        return (int)Math.Clamp(seconds * PcmFormat.SampleRate, 1, int.MaxValue);
+        return seconds;
     }
 
     private double SecondsUntilBeatFlag()

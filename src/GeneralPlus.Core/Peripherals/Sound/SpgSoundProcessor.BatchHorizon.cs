@@ -43,13 +43,10 @@ public sealed partial class SpgSoundProcessor
         // Frames run by `limit` ticks: floor((phase + 375 * limit) / 256).
         long reachable = (phase + FrameStepNumerator * limit) / FrameStepDenominator;
         long first = reachable + 1;
-        ushort status = m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS];
-        for (int channel = 0; channel < 16 && first > 1; channel++)
+        first = FirstObservableFrame(first, statusObserved, read);
+        if (_upper is not null)
         {
-            if (IsSet(status & (1 << channel)))
-            {
-                first = Math.Min(first, FirstObservableFrame(channel, first, statusObserved, read));
-            }
+            first = _upper.FirstObservableFrame(first, statusObserved, read);
         }
         if (first > reachable)
         {
@@ -58,6 +55,20 @@ public sealed partial class SpgSoundProcessor
         // The most ticks whose frames all precede `first`: phase + 375n < 256 * first.
         long ticks = (first * FrameStepDenominator - phase - 1) / FrameStepNumerator;
         return (int)Math.Clamp(ticks, 0, limit);
+    }
+
+    private long FirstObservableFrame(long cap, bool statusObserved, StableWordReader read)
+    {
+        long first = cap;
+        ushort status = m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS];
+        for (int channel = 0; channel < 16 && first > 1; channel++)
+        {
+            if (IsSet(status & (1 << channel)))
+            {
+                first = Math.Min(first, FirstObservableFrame(channel, first, statusObserved, read));
+            }
+        }
+        return first;
     }
 
     /// <summary>

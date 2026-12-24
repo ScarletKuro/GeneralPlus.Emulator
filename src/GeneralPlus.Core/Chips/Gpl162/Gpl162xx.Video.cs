@@ -19,7 +19,7 @@ public sealed partial class Gpl162xx
 
     private uint PaletteIndex(uint address) => ((_memory[0x703a] & 12u) << 6) + address - 0x7300;
 
-    private uint SpriteIndex(uint address) => ((_memory[0x707e] & 3u) << 10) + address - 0x7400;
+    private uint SpriteIndex(uint address) => ((_memory[VideoRamBank] & 3u) << 10) + address - 0x7400;
 
     private void MapVideoRegisters(RegisterMap map)
     {
@@ -30,6 +30,7 @@ public sealed partial class Gpl162xx
             UpdateInterrupts();
         });
         map.MapWrite(0x7072, (_, _, value) => CopySprites(value));
+        MapLineTables(map);
         MapFrameBufferRegisters(map);
         map.MapRead(0x70e0, ReadRandom);
     }
@@ -62,6 +63,7 @@ public sealed partial class Gpl162xx
     /// <summary>Renders the picture the PPU registers describe to an ARGB buffer, also in frame-base mode.</summary>
     public void Render(Span<uint> pixels, int width, int height)
     {
-        _renderer.Render(_memory, _palette, _sprites, pixels, width, height, extendedPages: true);
+        _renderer.Render(_memory, _palette, _sprites, pixels, width, height, extendedPages: true,
+            thirdPageRotation: _rotationTable);
     }
 }

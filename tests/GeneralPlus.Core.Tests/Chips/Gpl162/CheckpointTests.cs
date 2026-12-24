@@ -142,6 +142,38 @@ public sealed class CheckpointTests
         }
     }
 
+    // 0x7100-0x72ff held one set of words in released saves; the bank register now selects two.
+    [Fact]
+    public void AReleasedCheckpointGivesBothVideoBanksItsSharedWords()
+    {
+        Gpl162xx source = BusyChip();
+        source.Write(0x7100, 0x1234);
+        byte[] released = source.CreateCheckpoint(Gpl162xx.ReleasedCheckpointVersion);
+        Gpl162xx restored = Chip();
+
+        Assert.True(restored.TryRestoreCheckpoint(released, out string? error), error);
+
+        Assert.Equal(0x1234, restored.Read(0x7100));
+        restored.Write(0x707e, 1);
+        Assert.Equal(0x1234, restored.Read(0x7100));
+    }
+
+    [Fact]
+    public void TheVideoBanksAreSeparateAndSaved()
+    {
+        Gpl162xx source = BusyChip();
+        source.Write(0x7100, 0x1111);
+        source.Write(0x707e, 1);
+        source.Write(0x7100, 0x2222);
+        Gpl162xx restored = Chip();
+
+        Assert.True(restored.TryRestoreCheckpoint(source.CreateCheckpoint(), out string? error), error);
+
+        Assert.Equal(0x2222, restored.Read(0x7100));
+        restored.Write(0x707e, 0);
+        Assert.Equal(0x1111, restored.Read(0x7100));
+    }
+
     [Fact]
     public void ARejectedCheckpointLeavesTheMachineRunningAsBefore()
     {
@@ -159,7 +191,7 @@ public sealed class CheckpointTests
 
         Rejects([], "incompatible");
         Rejects(Changed(checkpoint, 0), "incompatible");
-        Rejects(Changed(checkpoint, 8), "incompatible");
+        Rejects(Changed(checkpoint, 9), "incompatible"); // version 259
         Rejects(checkpoint[..^1], "length");
         Rejects(Changed(checkpoint, CheckpointFile.HeaderSize + 1000), "checksum");
         Rejects(new byte[Gpl162xx.MaximumCheckpointSize + 1], "maximum");

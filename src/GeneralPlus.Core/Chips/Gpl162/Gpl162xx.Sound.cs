@@ -12,6 +12,10 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 public sealed partial class Gpl162xx
 {
     private const int CyclesPerSample = ClockHz / PcmFormat.SampleRate;
+    // Channels 0-15 from 0x7b80, channels 16-31 from 0x7ba0.
+    private const uint SoundControls = 0x7b80;
+    private const uint UpperSoundControls = 0x7ba0;
+    private const uint SoundControlsEnd = 0x7bbf;
     private const uint DacControlA = 0x78f0;
     private const uint DacControlB = 0x78f8;
     private const int DacData = 1;
@@ -30,9 +34,9 @@ public sealed partial class Gpl162xx
     {
         const RegisterTiming timing = RegisterTiming.ReadsCurrentTime
             | RegisterTiming.WriteCompletesElapsedTime | RegisterTiming.WriteMovesEdges;
-        map.Declare(0x7b80, 0x7b9f, timing);
-        map.MapRead(0x7b80, 0x7b9f, address => _sound.ReadControl(address - 0x7b80));
-        map.MapWrite(0x7b80, 0x7b9f, (address, _, value) => _sound.WriteControl(address - 0x7b80, value));
+        map.Declare(SoundControls, SoundControlsEnd, timing);
+        map.MapRead(SoundControls, SoundControlsEnd, address => _sound.ReadControl(address - SoundControls));
+        map.MapWrite(SoundControls, SoundControlsEnd, (address, _, value) => _sound.WriteControl(address - SoundControls, value));
         map.Declare(0x7c00, 0x7fff, timing);
         map.MapRead(0x7c00, 0x7dff, address => _sound.ReadRegister(address - 0x7c00));
         map.MapWrite(0x7c00, 0x7dff, (address, _, value) => _sound.WriteRegister(address - 0x7c00, value));

@@ -12,8 +12,12 @@ public sealed partial class SpgSoundProcessor
     /// <summary>Called wherever the channel status is assigned: a channel starting or stopping, reset and restore.</summary>
     private void ReportIdle()
     {
-        IdleChanged?.Invoke(m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS] == 0);
+        IdleChanged?.Invoke(Idle);
     }
+
+    private bool AnyChannelPlaying => m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS] != 0;
+
+    private bool Idle => !AnyChannelPlaying && _upper?.AnyChannelPlaying != true;
 
     private void start_channel(int channel)
     {

@@ -37,7 +37,7 @@ public sealed partial class Gpl162xx : CpuBus
         Cpu.MapWritableCode(_memory);
         _loops = new ChipLoopFastForward(this);
         _renderer = new VideoRenderer(_memory) { MemoryAddressMask = MemoryWords - 1 };
-        _sound = new SpgSoundProcessor(_memory);
+        _sound = new SpgSoundProcessor(_memory, hasUpperChannels: true);
         _dma = new DmaController(_memory, channels: 4, ReadForDma, WriteForDma)
         {
             Completed = OnDmaCompleted,

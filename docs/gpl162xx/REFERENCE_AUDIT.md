@@ -4,9 +4,13 @@ Evidence for behaviour that the references do not settle, or settle differently.
 
 **Which chip.** The NAND device's main chip has not been identified: no marking or die has been read. The model is named after the family and has 28K words of internal RAM.
 
-- Against the GPL16238B: its datasheet gives 12K words of RAM, up to 0x2FFF, but the main program sets its stack to 0x6FDF. That rules it out as documented. Firmware also clears registers for 32 sound channels and keeps using the control bank of the upper 16, where the datasheet has 16 channels; a vendor library shared between chips could do that on either.
+- Against the GPL16238B: its datasheet gives 12K words of RAM, up to 0x2FFF, but the main program sets its stack to 0x6FDF. That rules it out as documented. Firmware also drives 32 sound channels, where the datasheet has 16, and one ROM board plays most of its music on the upper 16.
 - For it: firmware's build paths name a `GPL16238B` directory, which could come from an earlier project, and the datasheet's text layers reach 4096 × 4096, the largest size firmware's table lists.
 - MAME [moved the device](https://github.com/mamedev/mame/pull/16696) to its GPL16250VA machine for the RAM, as "a good bet". Its GPL16230A and GPL16240VA have the same RAM and NAND support, and firmware has not been seen using what sets the three apart: 640 × 480 output and 3D sprites.
+
+**Sound channels 16-31.** MAME's GPL162xx notes place these channels' registers at `0x7BA0`, `0x7D00` and `0x7F00`, but it plays only the first 16. The vendor driver treats both halves alike: it repeats each per-channel control register 0x20 words on and each voice bank 0x100 words on, and hands out notes across both.
+
+**Turned text layers.** MAME has no rotation or zoom of text layers. Vendor driver sources and firmware use it on layers 3 and 4, and layer 3's cosine and sine are in the second bank of `0x7100`, selected by `0x707E`.
 
 **Text page sizes.** MAME reads two size bits. Firmware's layer setup writes a third, bit 0 of `0x70B0`-`0x70B3`, and its size table lists eight pages from 512 × 256 to 4096 × 4096; for the upper four it counts tile sizes from 32 pixels. Without the bit, rooms were drawn with large black areas.
 

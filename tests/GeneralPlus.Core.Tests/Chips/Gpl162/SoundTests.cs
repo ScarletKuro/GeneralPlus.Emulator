@@ -306,4 +306,82 @@ public sealed class SoundTests
         Assert.Equal(1, chip.Read(0x7b8f));
         Assert.Equal(0xfffe, chip.Read(0x7b8b));
     }
+
+    // A looped 16-bit tone in RAM, on channel 1 or its counterpart in the upper bank, 17.
+    private static void StartTone(Gpl162xx chip, bool upper)
+    {
+        for (uint word = 0; word < 8; word++)
+        {
+            chip.Write(0x2000 + word, (ushort)(word < 4 ? 0xc000 : 0x4000));
+        }
+        chip.Write(0x2008, 0xffff);
+        uint voice = upper ? 0x7d10u : 0x7c10u;
+        chip.Write(voice, 0x2000);
+        chip.Write(voice + 1, 0x6000);
+        chip.Write(voice + 2, 0x2000);
+        chip.Write(voice + 3, 0x407f);
+        chip.Write(voice + 5, 0x007f);
+        chip.Write(voice + 0x204, 0x4000);
+        uint controls = upper ? 0x7ba0u : 0x7b80u;
+        chip.Write(0x7b81, 0x7f);
+        chip.Write(0x7b8d, 0x0088);
+        chip.Write(controls + 0x15, 0xffff);
+        chip.Write(controls, 2);
+    }
+
+    [Fact]
+    public void ChannelsSixteenToThirtyOneSoundLikeTheFirstSixteen()
+    {
+        Gpl162xx lower = IdleChip();
+        Gpl162xx upper = IdleChip();
+        StartTone(lower, upper: false);
+        StartTone(upper, upper: true);
+
+        lower.RunFrame();
+        upper.RunFrame();
+
+        Assert.Equal(2, upper.Read(0x7baf));
+        Assert.Equal(0, upper.Read(0x7b8f));
+        Assert.Contains(lower.Audio, sample => sample != 0);
+        Assert.Equal(lower.Audio, upper.Audio);
+
+        upper.Write(0x7ba0, 0);
+        Assert.Equal(0, upper.Read(0x7baf));
+        Assert.Equal(2, upper.Read(0x7bab) & 2);
+    }
+
+    [Fact]
+    public void AnUpperChannelRaisesTheChannelInterrupt()
+    {
+        Gpl162xx chip = IdleChip();
+        chip.Write(0x7ba2, 2);
+        StartTone(chip, upper: true);
+
+        RunUntilInterrupt(chip, 1_000_000);
+
+        Assert.Equal(2, chip.Read(0x7ba3));
+    }
+
+    [Fact]
+    public void UpperChannelsPlayOnFromACheckpointAndStopInAReleasedOne()
+    {
+        Gpl162xx source = IdleChip();
+        StartTone(source, upper: true);
+        source.RunFrame();
+        Gpl162xx restored = IdleChip();
+
+        Assert.True(restored.TryRestoreCheckpoint(source.CreateCheckpoint(), out string? error), error);
+        source.RunFrame();
+        restored.RunFrame();
+        Assert.Contains(source.Audio, sample => sample != 0);
+        Assert.Equal(source.Audio, restored.Audio);
+
+        byte[] released = source.CreateCheckpoint(Gpl162xx.ReleasedCheckpointVersion);
+        Assert.True(restored.TryRestoreCheckpoint(released, out error), error);
+        Assert.Equal(0, restored.Read(0x7baf));
+        Assert.Equal(0xffff, restored.Read(0x7bab));
+        StartTone(restored, upper: true);
+        restored.Write(0x7bab, 2);
+        Assert.Equal(2, restored.Read(0x7baf));
+    }
 }
