@@ -12,15 +12,46 @@ public abstract partial class LocalEmulatorHost
         return RunAsync(() =>
         {
             LocalSession session = _session ?? throw new EmulatorHostException("Open the game the save belongs to first.");
-            // The session is not saved first, as the import replaces it; the
-            // card is, since it belongs to the library rather than the session.
-            if (!SaveCard())
-            {
-                throw new EmulatorHostException("The inserted card could not be saved, so the save was not imported.");
-            }
-            Attach(OpenSession(session.RomName, session.Rom, container, session.BootRom));
-            return WithCard($"Imported the save. {_session.StartStatus()}", ReconnectCard());
+            return Import(session, container, "Imported the save");
         });
+    }
+
+    /// <inheritdoc/>
+    public Task<bool> HasPreviousSaveAsync()
+    {
+        return RunAsync(() => _session is { HasPreviousSave: true });
+    }
+
+    /// <inheritdoc/>
+    public Task<string> RestorePreviousSaveAsync()
+    {
+        return RunAsync(() =>
+        {
+            LocalSession session = _session ?? throw new EmulatorHostException("No game is open.");
+            byte[]? previous;
+            try
+            {
+                previous = session.LoadPreviousSave();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                throw new EmulatorHostException(exception.Message, exception);
+            }
+            return Import(session, previous ?? throw new EmulatorHostException("There is no previous save."),
+                "Restored the previous save");
+        });
+    }
+
+    // Continues the game from a save. The running session is kept as the previous save.
+    private string Import(LocalSession session, byte[] container, string done)
+    {
+        // The card belongs to the library rather than the session, so it is saved for itself.
+        if (!SaveCard())
+        {
+            throw new EmulatorHostException("The inserted card could not be saved, so the save was not loaded.");
+        }
+        Attach(OpenSession(session.RomName, session.Rom, session.BootRom, _profile, container, session));
+        return WithCard(ImportStatus.Describe(done, _session.Resumed, _session.StartStatus()), ReconnectCard());
     }
 
     /// <inheritdoc/>

@@ -6,6 +6,10 @@ namespace GeneralPlus.Hosting.Tests;
 /// <summary>A host on one square board that keeps what the machine puts out.</summary>
 internal sealed class TestHost(TestOutput output, string directory) : LocalEmulatorHost(output, directory)
 {
+    public int SaveInterval { get; init; } = 900;
+
+    protected override int FramesPerSave => SaveInterval;
+
     public (string Name, byte[] Container)? Exported { get; private set; }
 
     protected override DeviceProfileCatalog LoadProfiles() => DeviceProfileCatalog.Load([("gpl951xx/board.json", """

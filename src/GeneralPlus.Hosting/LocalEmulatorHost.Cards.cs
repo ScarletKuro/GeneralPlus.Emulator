@@ -17,6 +17,7 @@ public abstract partial class LocalEmulatorHost
             LocalSession session = _session ?? throw new EmulatorHostException("No game is open.");
             CardSlotProfile slot = session.Controls.CardSlot
                 ?? throw new EmulatorHostException("This device has no card slot.");
+            SettleAutosave();
             try
             {
                 CardSlotState result = Cards.ExecuteAsync(session.Machine, slot, command).GetAwaiter().GetResult();
@@ -41,6 +42,7 @@ public abstract partial class LocalEmulatorHost
         {
             return true;
         }
+        SettleAutosave();
         try
         {
             Cards.SaveAsync(_session.Machine).GetAwaiter().GetResult();

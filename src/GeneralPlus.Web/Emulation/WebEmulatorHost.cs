@@ -56,6 +56,16 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         return Translate(PageBridge.ImportSave(container));
     }
 
+    public Task<bool> HasPreviousSaveAsync()
+    {
+        return Translate(PageBridge.HasPreviousSave());
+    }
+
+    public Task<string> RestorePreviousSaveAsync()
+    {
+        return Translate(PageBridge.RestorePreviousSave());
+    }
+
     public Task<string> ColdBootAsync()
     {
         return Translate(PageBridge.ColdBoot());

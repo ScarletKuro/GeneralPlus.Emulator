@@ -172,6 +172,8 @@ internal sealed partial class MainWindow : Window
 
     private void OnMenuExport(object? sender, RoutedEventArgs e) => CloseMenuThen(() => _ = Player.ExportSaveAsync());
 
+    private void OnMenuRestorePrevious(object? sender, RoutedEventArgs e) => CloseMenuThen(() => _ = Player.RestorePreviousSaveAsync());
+
     private void OnMenuImport(object? sender, RoutedEventArgs e) => CloseMenuThen(() => _ = ImportSaveAsync());
 
     private void CloseMenuThen(Action action)

@@ -57,6 +57,18 @@ internal static partial class WorkerCallbacks
     }
 
     [JSExport]
+    public static Task<bool> HasPreviousSave()
+    {
+        return Emulator.HasPreviousSaveAsync();
+    }
+
+    [JSExport]
+    public static Task<string> RestorePreviousSave()
+    {
+        return Emulator.RestorePreviousSaveAsync();
+    }
+
+    [JSExport]
     public static Task<string> ColdBoot()
     {
         return Emulator.ColdBootAsync();

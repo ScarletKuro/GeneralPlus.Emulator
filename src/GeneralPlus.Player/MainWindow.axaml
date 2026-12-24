@@ -267,6 +267,12 @@
                           <TextBlock Text="Import save…" VerticalAlignment="Center" />
                         </StackPanel>
                       </Button>
+                      <Button Classes="line" Click="OnMenuRestorePrevious" IsVisible="{Binding HasPreviousSave}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                          <local:AppIcon Lines="{StaticResource IconUndo}" />
+                          <TextBlock Text="Restore previous save" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
                       <Button Classes="line" Click="OnMenuRestart">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                           <local:AppIcon Lines="{StaticResource IconRestart}" />

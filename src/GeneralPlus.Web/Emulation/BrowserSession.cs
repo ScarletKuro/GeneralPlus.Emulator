@@ -19,6 +19,8 @@ namespace GeneralPlus.Web.Emulation;
 /// </remarks>
 internal sealed class BrowserSession
 {
+    private const string SavePrefix = "save:";
+    private const string PreviousPrefix = "previous:";
     private readonly string _key;
 
     private BrowserSession(string key, DeviceSession opened)
@@ -52,21 +54,30 @@ internal sealed class BrowserSession
     /// <summary>Milliseconds the last save held up emulation, before IndexedDB took the container.</summary>
     public double LastSaveMilliseconds { get; private set; }
 
-    /// <summary>
-    /// Open a game with its save from IndexedDB or, when given, with an
-    /// imported save container, which replaces the stored save once the
-    /// session has loaded it: a container for another game is refused.
-    /// </summary>
-    public static async Task<BrowserSession> OpenAsync(byte[] rom, HandheldControls controls, byte[]? importedSave = null)
+    /// <summary>Open a game with its save from IndexedDB.</summary>
+    public static async Task<BrowserSession> OpenAsync(byte[] rom, HandheldControls controls)
     {
-        string key = "save:" + Convert.ToHexString(SHA256.HashData(rom));
-        byte[]? save = importedSave ?? await LoadStoredSaveAsync(key);
-        DeviceSession opened = DeviceSession.Open(rom, controls, save);
-        if (importedSave is not null)
-        {
-            await WorkerBridge.StoreSave(key, importedSave);
-        }
-        return new BrowserSession(key, opened);
+        string key = Convert.ToHexString(SHA256.HashData(rom));
+        byte[]? save = await LoadStoredSaveAsync(SavePrefix + key);
+        return new BrowserSession(key, DeviceSession.Open(rom, controls, save));
+    }
+
+    /// <summary>
+    /// Open the running game with another save container, which replaces the stored save once the
+    /// session has loaded it: a container for another game is refused. The running session is kept
+    /// as the previous save.
+    /// </summary>
+    public static async Task<BrowserSession> ImportAsync(byte[] rom, HandheldControls controls, byte[] container, BrowserSession replaced)
+    {
+        DeviceSession opened = DeviceSession.Open(rom, controls, container);
+        await WorkerBridge.StoreImportedSave(SavePrefix + replaced._key, container, PreviousPrefix + replaced._key, replaced.Capture());
+        return new BrowserSession(replaced._key, opened);
+    }
+
+    /// <summary>The save the last import replaced, or null when there is none.</summary>
+    public Task<byte[]?> LoadPreviousSaveAsync()
+    {
+        return LoadStoredSaveAsync(PreviousPrefix + _key);
     }
 
     /// <summary>Restart with new wiring, retaining the current flash and RTC.</summary>
@@ -112,7 +123,7 @@ internal sealed class BrowserSession
     /// <summary>Store a captured container in IndexedDB.</summary>
     public Task StoreAsync(byte[] container)
     {
-        return WorkerBridge.StoreSave(_key, container);
+        return WorkerBridge.StoreSave(SavePrefix + _key, container);
     }
 
     private static async Task<byte[]?> LoadStoredSaveAsync(string key)

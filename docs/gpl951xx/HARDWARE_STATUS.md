@@ -46,7 +46,7 @@ Flash instruction fetches recorded from real games were replayed through candida
 | Punirune | 99.96% | under 0.5% | about 0.2% |
 | Mecha Nage! Monster Ball | 99.996% | under 0.1% | under 0.1% |
 
-The model's instruction throughput is therefore at most about 11% higher than hardware's, and only if the cache is direct-mapped. With any set-associative layout the difference is negligible. Flash contention from the PPU, sound processor and DMA, which also read flash, is not included.
+This is a sensitivity estimate, not a bound: it covers four games, the layouts listed and an assumed miss cost, and nothing has been timed on hardware. Within it, the model runs instructions up to about 11% faster than hardware would with a direct-mapped cache, and about as fast with any set-associative one. Flash contention from the PPU, sound processor and DMA, which also read flash, is not included.
 
 ## How the model is checked
 

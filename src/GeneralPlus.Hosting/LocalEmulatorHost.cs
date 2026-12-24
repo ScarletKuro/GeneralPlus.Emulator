@@ -20,8 +20,6 @@ namespace GeneralPlus.Hosting;
 public abstract partial class LocalEmulatorHost : IEmulatorHost
 {
     private const int FramesPerSecond = 30;
-    // As the browser host: every 30 emulated seconds.
-    private const int FramesPerSave = 900;
     private readonly IVideoOutput _video;
     private readonly string _saveDirectory;
     private readonly string _cardDirectory;
@@ -55,6 +53,9 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
         _saveDirectory = Path.Combine(dataDirectory, "saves");
         _cardDirectory = Path.Combine(dataDirectory, "cards");
     }
+
+    /// <summary>Frames between automatic saves: every 30 emulated seconds, as in the browser host.</summary>
+    protected virtual int FramesPerSave => 900;
 
     /// <inheritdoc/>
     public virtual bool FillsScreen => false;
@@ -141,7 +142,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
             {
                 return null;
             }
-            Attach(OpenSession(name, rom, null, bootRom, profile));
+            Attach(OpenSession(name, rom, bootRom, profile));
             _profile = profile;
             return WithCard(_session.StartStatus(), ReconnectCard());
         });
@@ -370,11 +371,11 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     private BlockCompiler? ActiveCompiler => _compiledCode ? _compiler : null;
 
     /// <summary>Opens a game, reporting a file that is not one (or a save that does not fit) to the interface.</summary>
-    private LocalSession OpenSession(string name, byte[] rom, byte[]? importedSave, byte[]? bootRom, string? profile = null)
+    private LocalSession OpenSession(string name, byte[] rom, byte[]? bootRom, string profile, byte[]? importedSave = null, LocalSession? replaced = null)
     {
         try
         {
-            return LocalSession.Open(_saveDirectory, name, rom, Catalog(), profile ?? _profile, importedSave, bootRom);
+            return LocalSession.Open(_saveDirectory, name, rom, Catalog(), profile, importedSave, bootRom, replaced);
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException
             or UnauthorizedAccessException or NotSupportedException)

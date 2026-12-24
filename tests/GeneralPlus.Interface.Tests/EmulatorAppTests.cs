@@ -287,6 +287,23 @@ public sealed class EmulatorAppTests : IDisposable
     }
 
     [Fact]
+    public void ThePreviousSaveIsOfferedOnlyWhereThereIsOne()
+    {
+        IRenderedComponent<EmulatorApp> app = Started();
+        Open(app, [1, 2, 3, 4]);
+        app.WaitForAssertion(() => Assert.Contains("Export save", app.Markup));
+        Assert.DoesNotContain("Restore previous save", app.Markup);
+
+        _host.HasPreviousSave = true;
+        Open(app, [1, 2, 3, 5]);
+        app.WaitForAssertion(() => Assert.Contains("Restore previous save", app.Markup));
+        app.FindAll("button.menu-action").Single(button => button.TextContent.Contains("Restore previous save")).Click();
+
+        app.WaitForAssertion(() => Assert.Equal(1, _host.PreviousSavesRestored));
+        app.WaitForAssertion(() => Assert.Contains("Previous save restored", app.Markup));
+    }
+
+    [Fact]
     public void RestartIsOnlyOfferedForAnOpenGameAndExplainsItsConsequences()
     {
         IRenderedComponent<EmulatorApp> app = Started();

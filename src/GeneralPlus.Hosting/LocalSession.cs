@@ -16,6 +16,12 @@ public sealed class LocalSession
 {
     private readonly string _savePath;
 
+    // Not a .sav file, which would be taken for the game's save.
+    private string PreviousSavePath => _savePath + ".bak";
+
+    /// <summary>Whether the save that the last import replaced is kept.</summary>
+    public bool HasPreviousSave => File.Exists(PreviousSavePath);
+
     /// <summary>The opened device with its storage.</summary>
     public DeviceSession Session { get; }
 
@@ -69,7 +75,7 @@ public sealed class LocalSession
     /// its own: a running session continues only with the BIOS it was started from.
     /// </summary>
     public static LocalSession Open(string saveDirectory, string romName, byte[] rom, DeviceProfileCatalog catalog, string profile,
-        byte[]? importedSave = null, byte[]? bootRom = null)
+        byte[]? importedSave = null, byte[]? bootRom = null, LocalSession? replaced = null)
     {
         if (bootRom is not null && !catalog.AcceptsBootRom(rom, profile))
         {
@@ -82,8 +88,7 @@ public sealed class LocalSession
         var session = new LocalSession(path, opened, romName, rom, bootRom);
         if (importedSave is not null)
         {
-            // Saved anew: the import may come from a session that was started another way.
-            session.Save();
+            session.Import(replaced);
         }
         return session;
     }
@@ -121,7 +126,7 @@ public sealed class LocalSession
     /// <summary>Replace the game's save file with a container.</summary>
     public void Store(byte[] container)
     {
-        Store(_savePath, container);
+        AtomicFile.Write(_savePath, container);
     }
 
     /// <summary>The status line after opening, as the browser host words it.</summary>
@@ -138,12 +143,31 @@ public sealed class LocalSession
             : "Resumed.";
     }
 
-    // Written beside, then moved over the old file, so a crash leaves one or the other.
-    private static void Store(string path, byte[] container)
+    /// <summary>The save the last import replaced, or null when there is none.</summary>
+    public byte[]? LoadPreviousSave()
     {
-        string temporary = path + ".tmp";
-        File.WriteAllBytes(temporary, container);
-        File.Move(temporary, path, overwrite: true);
+        return HasPreviousSave ? File.ReadAllBytes(PreviousSavePath) : null;
+    }
+
+    // Stores an imported save in place of the running session's, which is kept.
+    private void Import(LocalSession? replaced)
+    {
+        byte[]? earlier = LoadPreviousSave();
+        if (replaced is not null)
+        {
+            AtomicFile.Write(PreviousSavePath, replaced.Session.CreateSaveContainer(HostSeconds()));
+        }
+        try
+        {
+            // Saved anew: the import may come from a session that was started another way.
+            Save();
+        }
+        catch (Exception) when (replaced is not null && earlier is not null)
+        {
+            // The import is off. The earlier save may be the only copy, when it was what was being restored.
+            AtomicFile.Write(PreviousSavePath, earlier);
+            throw;
+        }
     }
 
     private static long HostSeconds()

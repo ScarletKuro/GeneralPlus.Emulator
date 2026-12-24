@@ -140,6 +140,10 @@
                             <AppIcon Name="upload" />Import save
                             <InputFile OnChange="ImportSaveAsync" accept="@SaveFiles" aria-label="Import save file" />
                         </label>
+                        @if (Client.HasPreviousSave)
+                        {
+                            <button class="menu-action" @onclick="RestorePreviousSaveAsync"><AppIcon Name="undo" />Restore previous save</button>
+                        }
                         <button class="menu-action menu-sound" @onclick="() => Client.SetMuted(!Client.Muted)">
                             <AppIcon Name="@(Client.Muted ? "muted" : "volume")" />@(Client.Muted ? "Unmute" : "Mute")
                         </button>
@@ -527,6 +531,19 @@
         catch (EmulatorHostException exception)
         {
             _message = $"{name} could not be imported: {exception.Message}";
+        }
+    }
+
+    private async Task RestorePreviousSaveAsync()
+    {
+        try
+        {
+            await Client.RestorePreviousSaveAsync();
+            _message = null;
+        }
+        catch (EmulatorHostException exception)
+        {
+            _message = $"The previous save could not be restored: {exception.Message}";
         }
     }
 

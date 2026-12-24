@@ -27,6 +27,12 @@ internal static partial class PageBridge
     [JSImport("importSave", Module)]
     public static partial Task<string> ImportSave(byte[] container);
 
+    [JSImport("hasPreviousSave", Module)]
+    public static partial Task<bool> HasPreviousSave();
+
+    [JSImport("restorePreviousSave", Module)]
+    public static partial Task<string> RestorePreviousSave();
+
     [JSImport("coldBoot", Module)]
     public static partial Task<string> ColdBoot();
 

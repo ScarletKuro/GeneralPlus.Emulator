@@ -49,8 +49,20 @@ public interface IEmulatorHost
     /// <summary>Selects a profile for the open ROM, restarting when the device changes.</summary>
     Task<string> SelectProfileAsync(string profile);
 
-    /// <summary>Continues the open game from a save container; returns the status line.</summary>
+    /// <summary>
+    /// Continues the open game from a save container; returns the status line. The game as it was
+    /// is kept as its previous save, one per game.
+    /// </summary>
     Task<string> ImportSaveAsync(byte[] container);
+
+    /// <summary>Whether the open game has a previous save, which an import replaced.</summary>
+    Task<bool> HasPreviousSaveAsync();
+
+    /// <summary>
+    /// Continues the open game from its previous save, which the game as it was takes the place of;
+    /// returns the status line.
+    /// </summary>
+    Task<string> RestorePreviousSaveAsync();
 
     /// <summary>Restarts the firmware in place, retaining flash progress and the inserted card.</summary>
     Task<string> ColdBootAsync();

@@ -35,6 +35,11 @@ internal static partial class WorkerBridge
     [JSImport("storeSave", Module)]
     public static partial Task StoreSave(string key, [JSMarshalAs<JSType.MemoryView>] ArraySegment<byte> container);
 
+    /// <summary>Store an imported save together with the one it replaces: both or neither.</summary>
+    [JSImport("storeImportedSave", Module)]
+    public static partial Task StoreImportedSave(string key, [JSMarshalAs<JSType.MemoryView>] ArraySegment<byte> container,
+        string previousKey, [JSMarshalAs<JSType.MemoryView>] ArraySegment<byte> previous);
+
     /// <summary>Hand a save container to the page, which offers it as a download.</summary>
     [JSImport("postSaveFile", Module)]
     public static partial void PostSaveFile([JSMarshalAs<JSType.MemoryView>] Span<byte> container, string fileName);

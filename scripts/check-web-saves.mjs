@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Checks saving in the real web app, in a headless Chromium browser: a game made here is opened,
+// saved and resumed after a reload; a file that is no game leaves it running; an import keeps the
+// save it replaces, which can be restored; and a refused import changes nothing.
+// Usage: node check-web-saves.mjs BROWSER PUBLISHED_WWWROOT
+// Exit code 1 when a check fails.
+import { spawn } from 'node:child_process';
+import { createReadStream, existsSync, mkdtempSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { extname, join, normalize } from 'node:path';
+
+const [browserPath, root] = process.argv.slice(2);
+if (!browserPath || !root) {
+    console.error('Usage: node check-web-saves.mjs BROWSER PUBLISHED_WWWROOT');
+    process.exit(2);
+}
+
+const sleep = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
+    '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
+const server = createServer((request, response) => {
+    const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    const file = join(root, normalize(path === '/' ? '/index.html' : path));
+    if (!existsSync(file) || !statSync(file).isFile()) {
+        response.writeHead(404).end();
+        return;
+    }
+    response.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream' });
+    createReadStream(file).pipe(response);
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const url = `http://127.0.0.1:${server.address().port}/`;
+
+// A program that loops in place; the last byte tells two games apart.
+const work = mkdtempSync(join(tmpdir(), 'web-saves-'));
+const game = join(work, 'game.bin');
+const image = Buffer.alloc(0x100000, 0xff);
+image.write('GP-SPIF-HEADER--0123456789abcdef', 0, 'latin1');
+image.writeUInt32LE(0x9040, 0x7c);
+image.writeUInt16LE(0xee41, 0x80);
+writeFileSync(game, image);
+const noGame = join(work, 'no-game.bin');
+// The size of one, so that it is refused only when it is about to start.
+writeFileSync(noGame, Buffer.alloc(0x100000, 0xff));
+const noSave = join(work, 'no-save.sav');
+writeFileSync(noSave, Buffer.alloc(1000));
+
+const browser = spawn(browserPath, ['--headless=new', '--disable-gpu', '--no-sandbox', '--remote-debugging-port=0',
+    `--user-data-dir=${join(work, 'profile')}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const debugging = await new Promise((resolve, reject) => {
+    let text = '';
+    browser.stderr.on('data', data => {
+        text += data;
+        const address = /DevTools listening on ws:\/\/([^/]+)\//.exec(text);
+        if (address) {
+            resolve(address[1]);
+        }
+    });
+    browser.on('exit', () => reject(new Error(`The browser stopped: ${text}`)));
+});
+const target = (await (await fetch(`http://${debugging}/json/list`)).json()).find(entry => entry.type === 'page');
+const socket = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise(resolve => socket.addEventListener('open', resolve));
+let nextId = 0;
+const pending = new Map();
+socket.addEventListener('message', event => {
+    const message = JSON.parse(event.data);
+    pending.get(message.id)?.(message);
+    pending.delete(message.id);
+});
+const send = (method, params = {}) => new Promise(resolve => {
+    const id = ++nextId;
+    pending.set(id, resolve);
+    socket.send(JSON.stringify({ id, method, params }));
+});
+const evaluate = async expression =>
+    (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result?.result?.value;
+const until = async (what, expression, seconds = 60) => {
+    for (let attempt = 0; attempt < seconds * 5; attempt++) {
+        if (await evaluate(expression)) {
+            return;
+        }
+        await sleep(200);
+    }
+    throw new Error(`${what} did not happen; the page says: ${await evaluate('document.body.innerText')}`);
+};
+const says = text => `document.body.textContent.includes(${JSON.stringify(text)})`;
+const choose = async (selector, file) => {
+    const { result: { root: page } } = await send('DOM.getDocument', { depth: -1 });
+    const { result: { nodeId } } = await send('DOM.querySelector', { nodeId: page.nodeId, selector });
+    await send('DOM.setFileInputFiles', { nodeId, files: [file] });
+};
+const press = text => evaluate(`[...document.querySelectorAll('button.menu-action')]
+    .find(button => button.textContent.includes(${JSON.stringify(text)})).click()`);
+// The stored entry whose key starts with a prefix, as base64, or null.
+const stored = prefix => evaluate(`new Promise((resolve, reject) => {
+    const open = indexedDB.open('GeneralPlus.Emulator', 1);
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+        const request = open.result.transaction('saves').objectStore('saves')
+            .getAll(IDBKeyRange.bound(${JSON.stringify(prefix)}, ${JSON.stringify(prefix)} + '\\uffff'));
+        request.onsuccess = () => {
+            open.result.close();
+            const bytes = request.result[0];
+            resolve(bytes ? btoa(Array.from(bytes, value => String.fromCharCode(value)).join('')) : null);
+        };
+    };
+})`);
+const expect = (condition, what) => {
+    if (!condition) {
+        throw new Error(what);
+    }
+    console.log(`ok  ${what}`);
+};
+const openRom = 'input[type=file]:not([aria-label="Import save file"])';
+const importSave = 'input[aria-label="Import save file"]';
+const start = async () => {
+    await send('Page.navigate', { url });
+    await until('The emulator starting', `!!document.querySelector('input[type=file]:enabled')`);
+    await choose(openRom, game);
+    await until('The game opening', `!!document.querySelector(${JSON.stringify(importSave)})`);
+};
+
+let failure = null;
+try {
+    await send('Page.enable');
+    await send('DOM.enable');
+    await start();
+    await press('Save now');
+    await until('Saving', says('Saved at'));
+    const first = await stored('save:');
+    expect(first !== null, 'a game is saved');
+    expect(await stored('previous:') === null, 'there is no previous save yet');
+
+    await start();
+    await until('Resuming', says('Resumed'));
+    expect(true, 'the game resumes after a reload');
+
+    await choose(openRom, noGame);
+    await until('The refusal', says('no-game.bin could not be opened'));
+    // Opening it saved the old game; only a game still running can be saved again.
+    const refused = await stored('save:');
+    await press('Save now');
+    let kept = refused;
+    for (let attempt = 0; attempt < 50 && kept === refused; attempt++) {
+        await sleep(200);
+        kept = await stored('save:');
+    }
+    expect(kept !== refused, 'a file that is no game leaves the old one running');
+
+    await choose(importSave, noSave);
+    await until('The refusal', says('no-save.sav could not be imported'));
+    expect(await stored('previous:') === null, 'a refused import replaces nothing');
+
+    const save = join(work, 'first.sav');
+    writeFileSync(save, Buffer.from(first, 'base64'));
+    await choose(importSave, save);
+    await until('Importing', says('Imported the save. Resumed'));
+    const previous = await stored('previous:');
+    expect(previous !== null && previous !== first, 'an import keeps the save it replaces');
+
+    await until('The offer', says('Restore previous save'));
+    await press('Restore previous save');
+    await until('Restoring', says('Restored the previous save. Resumed'));
+    expect(await stored('previous:') !== previous, 'the previous save is restored, and the imported one kept');
+} catch (error) {
+    failure = error;
+} finally {
+    socket.close();
+    browser.removeAllListeners('exit');
+    browser.kill();
+    server.close();
+    server.closeAllConnections();
+}
+if (failure !== null) {
+    console.error(`FAILED ${failure.message}`);
+    process.exit(1);
+}
+process.exit(0);

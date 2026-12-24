@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Storage;
 using Xunit;
 
 namespace GeneralPlus.Hosting.Tests;
@@ -66,6 +67,82 @@ public sealed class LocalEmulatorHostTests : IDisposable
         await Assert.ThrowsAsync<EmulatorHostException>(host.ColdBootAsync);
         Assert.Equal("Started.", await host.OpenGameAsync("game.bin", Rom(), "auto"));
         host.Shutdown();
+    }
+
+    [Fact]
+    public async Task AnImportKeepsTheSaveItReplacesAndRestoringSwapsThem()
+    {
+        var output = new TestOutput();
+        var host = new TestHost(output, _directory);
+        await host.StartAsync(output, compiledCode: false);
+        await host.OpenGameAsync("game.bin", Rom(), "auto");
+        await host.ExportSaveAsync();
+        Assert.NotNull(host.Exported);
+        byte[] first = host.Exported.Value.Container;
+        Assert.False(await host.HasPreviousSaveAsync());
+        await Assert.ThrowsAsync<EmulatorHostException>(host.RestorePreviousSaveAsync);
+
+        // A save that is refused leaves the game and its save alone.
+        string save = Path.Combine(_directory, "saves", "game.sav");
+        byte[] stored = File.ReadAllBytes(save);
+        await Assert.ThrowsAsync<EmulatorHostException>(() => host.ImportSaveAsync(new byte[100]));
+        Assert.Equal(stored, File.ReadAllBytes(save));
+        Assert.False(await host.HasPreviousSaveAsync());
+
+        await host.ImportSaveAsync(first);
+        Assert.True(await host.HasPreviousSaveAsync());
+        byte[] previous = File.ReadAllBytes(save + ".bak");
+        Assert.StartsWith("Restored the previous save. Resumed", await host.RestorePreviousSaveAsync(), StringComparison.Ordinal);
+        Assert.True(await host.HasPreviousSaveAsync());
+        Assert.NotEqual(previous, File.ReadAllBytes(save + ".bak"));
+        host.Shutdown();
+        Assert.Single(Directory.GetFiles(Path.Combine(_directory, "saves"), "*.sav"));
+    }
+
+    [Fact]
+    public async Task AnImportThatCannotResumeSaysSo()
+    {
+        byte[] rom = Rom();
+        Directory.CreateDirectory(_directory);
+        string game = Path.Combine(_directory, "game.bin");
+        string progress = Path.Combine(_directory, "progress.sav");
+        File.WriteAllBytes(game, rom);
+        // The game's own storage, without a running session.
+        SpiSession.LoadIndependent(game, progress).Save(0);
+        var output = new TestOutput();
+        var host = new TestHost(output, _directory);
+        await host.StartAsync(output, compiledCode: false);
+        await host.OpenGameAsync("game.bin", rom, "auto");
+
+        string status = await host.ImportSaveAsync(File.ReadAllBytes(progress));
+
+        Assert.Contains("only the game's own progress", status, StringComparison.Ordinal);
+        Assert.True(await host.HasPreviousSaveAsync());
+        host.Shutdown();
+    }
+
+    [Fact]
+    public async Task AutomaticSavesAreWrittenWhileTheGameRunsAndNeverReplaceANewerOne()
+    {
+        var output = new TestOutput();
+        var host = new TestHost(output, _directory) { SaveInterval = 2 };
+        await host.StartAsync(output, compiledCode: false);
+        await host.OpenGameAsync("game.bin", Rom(), "auto");
+        string save = Path.Combine(_directory, "saves", "game.sav");
+        await Until(() => File.Exists(save));
+        for (int round = 0; round < 10; round++)
+        {
+            int pictures = output.Pictures;
+            await Until(() => output.Pictures > pictures + 3);
+            host.SetPaused(true);
+            await host.ExportSaveAsync();
+            Assert.NotNull(host.Exported);
+            await Task.Delay(30, TestContext.Current.CancellationToken);
+            Assert.Equal(host.Exported.Value.Container, File.ReadAllBytes(save));
+            host.SetPaused(false);
+        }
+        host.Shutdown();
+        Assert.Empty(Directory.GetFiles(Path.Combine(_directory, "saves"), "*.tmp"));
     }
 
     [Fact]

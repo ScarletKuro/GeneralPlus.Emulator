@@ -60,6 +60,9 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     /// <summary>The device and how it was chosen.</summary>
     public string ProfileSummary => Client.ProfileSummary;
 
+    /// <summary>Whether an import replaced a save that can be restored.</summary>
+    public bool HasPreviousSave => Client.HasPreviousSave;
+
     /// <summary>Whether the player paused the game.</summary>
     public bool Paused => Client.Paused;
 
@@ -208,6 +211,21 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         catch (EmulatorHostException exception)
         {
             _message = $"{name} could not be imported: {exception.Message}";
+        }
+        Refresh();
+    }
+
+    /// <summary>Go back to the save the last import replaced.</summary>
+    public async Task RestorePreviousSaveAsync()
+    {
+        try
+        {
+            await Client.RestorePreviousSaveAsync();
+            _message = null;
+        }
+        catch (EmulatorHostException exception)
+        {
+            _message = $"The previous save could not be restored: {exception.Message}";
         }
         Refresh();
     }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Devices;
 
@@ -30,20 +31,7 @@ public sealed class CardFileStorage(string directory)
     private Task StoreAsync(string key, byte[] bytes)
     {
         Directory.CreateDirectory(directory);
-        string path = FilePath(key);
-        string temporary = $"{path}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            File.WriteAllBytes(temporary, bytes);
-            File.Move(temporary, path, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(temporary))
-            {
-                File.Delete(temporary);
-            }
-        }
+        AtomicFile.Write(FilePath(key), bytes);
         return Task.CompletedTask;
     }
 

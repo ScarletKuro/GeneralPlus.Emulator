@@ -214,6 +214,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         AutomaticControls = automatic;
         AutomaticProfileMatched = matched;
         Controls = controls;
+        HasPreviousSave = await _host.HasPreviousSaveAsync();
         CompatibleProfiles = [.. catalog.Profiles.Where(controls.CanSwitchTo)];
         ResetAccessories();
         Cards = Controls.CardSlot is null ? new([], null, null)
@@ -294,11 +295,20 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     /// here or written by another frontend. A container for another game is
     /// refused with an <see cref="EmulatorHostException"/>.
     /// </summary>
-    public async Task ImportSaveAsync(byte[] container)
+    public Task ImportSaveAsync(byte[] container) => ReplaceSaveAsync(() => _host.ImportSaveAsync(container));
+
+    /// <summary>Whether an import replaced a save of the open game that can be restored.</summary>
+    public bool HasPreviousSave { get; private set; }
+
+    /// <summary>Go back to the save the last import replaced; doing it again returns to the imported one.</summary>
+    public Task RestorePreviousSaveAsync() => ReplaceSaveAsync(_host.RestorePreviousSaveAsync);
+
+    private async Task ReplaceSaveAsync(Func<Task<string>> replace)
     {
         ReleaseInputs();
         Error = null;
-        Status = await _host.ImportSaveAsync(container);
+        Status = await replace();
+        HasPreviousSave = await _host.HasPreviousSaveAsync();
         ResetAccessories();
         if (Controls?.CardSlot is not null)
         {

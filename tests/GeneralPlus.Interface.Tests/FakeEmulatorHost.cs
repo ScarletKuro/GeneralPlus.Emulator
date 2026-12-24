@@ -156,7 +156,20 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
     public Task<string> ImportSaveAsync(byte[] container)
     {
         ImportedSave = container;
+        HasPreviousSave = true;
         return Task.FromResult("Save imported");
+    }
+
+    public bool HasPreviousSave { get; set; }
+
+    public int PreviousSavesRestored { get; private set; }
+
+    public Task<bool> HasPreviousSaveAsync() => Task.FromResult(HasPreviousSave);
+
+    public Task<string> RestorePreviousSaveAsync()
+    {
+        PreviousSavesRestored++;
+        return Task.FromResult("Previous save restored");
     }
 
     public Task ExportSaveAsync()

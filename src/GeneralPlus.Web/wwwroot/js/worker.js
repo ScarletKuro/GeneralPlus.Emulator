@@ -70,7 +70,7 @@ async function start({ dotnetUrl, canvas, profileNames, profileTexts, compiledCo
         const { dotnet } = await import(dotnetUrl);
         const runtime = await dotnet.create();
         runtime.setModuleImports('worker', {
-            drawFrame, queueAudio, loadSave, bytesOf, storeSave, listSaveKeys, postSaveFile, postStatus, postStopped, postStats
+            drawFrame, queueAudio, loadSave, bytesOf, storeSave, storeImportedSave, listSaveKeys, postSaveFile, postStatus, postStopped, postStats
         });
         runtime.setModuleImports('compiled-code', compiled.compiledCode);
         const exports = await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName);
@@ -104,6 +104,12 @@ async function answer({ id, method, data, profile, discardUnsaved }) {
                 break;
             case 'importSave':
                 result = await callbacks.ImportSave(data);
+                break;
+            case 'hasPreviousSave':
+                result = await callbacks.HasPreviousSave();
+                break;
+            case 'restorePreviousSave':
+                result = await callbacks.RestorePreviousSave();
                 break;
             case 'coldBoot':
                 result = await callbacks.ColdBoot();
@@ -211,14 +217,26 @@ async function listSaveKeys(prefix) {
     });
 }
 
-async function storeSave(key, view) {
-    // The view is only valid until the first await.
-    const bytes = view.slice();
+// The views are only valid until the first await, so they are copied before it.
+function storeSave(key, view) {
+    return storeEntries([[key, view.slice()]]);
+}
+
+function storeImportedSave(key, view, previousKey, previousView) {
+    return storeEntries([[key, view.slice()], [previousKey, previousView.slice()]]);
+}
+
+// One transaction: every entry is stored, or none.
+async function storeEntries(entries) {
     const db = await openDatabase();
     await new Promise((resolve, reject) => {
         const transaction = db.transaction('saves', 'readwrite');
-        transaction.objectStore('saves').put(bytes, key);
+        const saves = transaction.objectStore('saves');
+        for (const [key, bytes] of entries) {
+            saves.put(bytes, key);
+        }
         transaction.oncomplete = () => resolve();
         transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
     });
 }

@@ -94,6 +94,11 @@ jobs:
       - name: Check generated code
         shell: pwsh
         run: ./scripts/check-compiled.ps1
+      # Saving, resuming and importing in the real web app; without AOT, which its small test program does not need.
+      - name: Check browser saves
+        run: |
+          dotnet publish src/GeneralPlus.Web -c Release -p:RunAOTCompilation=false -o artifacts/web-check
+          node scripts/check-web-saves.mjs "$(command -v google-chrome)" artifacts/web-check/wwwroot
 
   # The archives a release offers; the release workflow publishes these.
   desktop:

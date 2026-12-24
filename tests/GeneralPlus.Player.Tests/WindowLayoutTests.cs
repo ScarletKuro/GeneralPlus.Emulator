@@ -33,6 +33,13 @@ public sealed class WindowLayoutTests : WindowTest
             await Task.Delay(game is null ? 100 : 5000);
             await CheckAsync(window, "playing");
 
+            // An import adds the last line the menu can have.
+            string save = Path.Combine(DataDirectory, "saves", "game.sav");
+            window.Player.Client.Save();
+            await Until(() => File.Exists(save));
+            await window.Player.ImportSaveAsync("game.sav", await File.ReadAllBytesAsync(save));
+            Assert.True(window.Player.HasPreviousSave);
+            await CheckAsync(window, "imported");
             window.Options.Flyout?.ShowAt(window.Options);
             await CheckAsync(window, "menu");
             window.Options.Flyout?.Hide();

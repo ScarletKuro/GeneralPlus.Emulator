@@ -144,6 +144,15 @@ export function importSave(container) {
     return request('importSave', container);
 }
 
+// Whether an import replaced a save of the open game, which is kept.
+export function hasPreviousSave() {
+    return request('hasPreviousSave');
+}
+
+export function restorePreviousSave() {
+    return request('restorePreviousSave');
+}
+
 export function coldBoot() {
     return request('coldBoot');
 }

@@ -329,6 +329,17 @@ What to look for:
   are neutral without PGO and under Native AOT and WebAssembly. Which JIT
   decision causes them is not known.
 
+## Browser saves
+
+`scripts/check-web-saves.mjs` runs the published web app in a headless Chromium browser with a small
+game it makes itself, so it needs no ROM: save, reload and resume, open a file that is no game, import
+a save and restore the previous one. CI runs it. AOT is not needed:
+
+```powershell
+dotnet publish src/GeneralPlus.Web -c Release -p:RunAOTCompilation=false -o artifacts/web-check
+node scripts/check-web-saves.mjs BROWSER_EXE artifacts/web-check/wwwroot
+```
+
 ## Check the touch interface on phones
 
 `scripts/check-touch-layout.ps1` checks the shared touch interface for each ROM on a
