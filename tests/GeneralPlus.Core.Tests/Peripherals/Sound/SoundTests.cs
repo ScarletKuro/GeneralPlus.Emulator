@@ -12,8 +12,8 @@ public sealed partial class SoundTests
     {
         var sound = new SpgSoundProcessor(_ => 0);
         SpgSoundState initial = sound.CaptureState();
-        Assert.True(initial.EnvelopeFrames.All(value => value == 0x04040404),
-            "Register reset preserves the reference's envelope-counter byte-fill pattern.");
+        Assert.True(initial.EnvelopeFrames.All(value => value == 4),
+            "Register reset starts the envelope counters at the shortest interval.");
         Assert.True(sound.ReadControl(0x14) == 0x3f && sound.ReadControl(0x15) == 0x3f,
             "Register reset sets reference repeat and envelope-mode defaults.");
         sound.WriteRegister(3, 0xffff);
@@ -40,8 +40,8 @@ public sealed partial class SoundTests
         sound.WriteControl(0x10, 0xc000);
         sound.WriteControl(0x11, 0x4000);
         sound.Tick();
-        Assert.True(sound.LeftSample == 4064 && sound.RightSample == -4064,
-            "Software wave input uses signed centering and reference volume scaling.");
+        Assert.True(sound.LeftSample == 0x4000 && sound.RightSample == -0x4000,
+            "Software wave input uses signed centering and joins the output past its volume.");
         for (int i = 1; i < 1024; i++)
         {
             sound.Tick();
@@ -109,7 +109,7 @@ public sealed partial class SoundTests
         machine.Bus.Write(0x78e2, 0xfffe);
         machine.Bus.Write(0x78e0, 0x2060);
         machine.Advance(1000);
-        Assert.True(machine.Audio[0] == 5064 && machine.Audio[1] == 0,
+        Assert.True(machine.Audio[0] == 0x4000 + 1000 && machine.Audio[1] == 0,
             "The SoC sums SPG output with timer-clocked DAC output at the sample boundary.");
     }
 

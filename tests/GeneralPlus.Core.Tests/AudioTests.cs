@@ -45,24 +45,115 @@ public sealed class AudioTests
         Assert.Equal((ushort)7, sound.ReadPhaseRegister(0));
     }
 
-    // Enabled channels read busy unless left wholly unconfigured: software
-    // mode, zero phase and zero volume, which can neither advance nor sound.
+    // A channel enabled without being set up has a zero envelope, and stops at
+    // its first envelope step; one with a level plays on.
     [Theory]
-    [InlineData(0x1000, 0, 0, true)]
-    [InlineData(0x0000, 0, 0, false)]
-    [InlineData(0x0000, 0x011e, 0, true)]
-    [InlineData(0x0000, 0, 0x0400, true)]
-    public void ChannelStatusReadsIdleOnlyForUnconfiguredChannels(int mode, int panVolume, int phase, bool busy)
+    [InlineData(0, false)]
+    [InlineData(0x7f, true)]
+    public void ChannelWithoutAnEnvelopeLevelStops(int level, bool busy)
     {
-        var sound = new SpgSoundProcessor(_ => 0x1234);
-        sound.WriteRegister(0x01, (ushort)mode);
-        sound.WriteRegister(0x03, (ushort)panVolume);
-        sound.WritePhaseRegister(0x04, (ushort)phase);
+        var sound = new SpgSoundProcessor(_ => 0x7e00);
+        sound.WriteRegister(0x04, 0x7f00);
+        sound.WriteRegister(0x05, (ushort)level);
+        sound.WriteRegister(0x06, 0x00ff);
+        sound.WriteControl(0x15, 0);
         sound.WriteControl(0, 0x0001);
+        Assert.Equal(1, sound.ReadControl(0x0f));
+
+        Run(sound, 5000);
 
         Assert.Equal(busy ? 1 : 0, sound.ReadControl(0x0f));
+        Assert.Equal(busy ? 0 : 1, sound.ReadControl(0x0b));
     }
 
+    // One of sixteen channels at full scale is 1/16, 1/4, 1 or 2 of the range.
+    [Theory]
+    [InlineData(0, 1984, false)]
+    [InlineData(1, 7938, false)]
+    [InlineData(2, 31753, false)]
+    [InlineData(3, 32767, true)]
+    public void VolumeSelectionScalesAChannelAndReportsSaturation(int selection, int expected, bool saturated)
+    {
+        SpgSoundProcessor sound = CreateSteadyChannel((selection << 6) | 0x0200, 0, 0);
+
+        Run(sound, 10);
+
+        Assert.InRange(sound.LeftSample, expected - 2, expected + 2);
+        Assert.Equal(saturated, (sound.ReadControl(0x0d) & 0x8000) != 0);
+    }
+
+    [Fact]
+    public void SaturationIsClearedByWritingOne()
+    {
+        SpgSoundProcessor sound = CreateSteadyChannel(0x02c0, 0, 0);
+        Run(sound, 10);
+        sound.WriteControl(0x0d, 0x0200);
+        Assert.Equal(0x8200, sound.ReadControl(0x0d));
+
+        sound.WriteControl(0x0d, 0x8200);
+
+        Assert.Equal(0x0200, sound.ReadControl(0x0d));
+    }
+
+    // Peak detection, attack within a few milliseconds. The level above the
+    // threshold, in 1/128 of all channels, is divided by the ratio.
+    [Theory]
+    [InlineData(0x8407, 32512)]
+    [InlineData(0x8207, 16256)]
+    [InlineData(0x8200, 40000)]
+    [InlineData(0x8205, 23005)]
+    [InlineData(0xc002, 40000)]
+    public void CompressorHoldsTheMixAtItsRatio(int settings, int expected)
+    {
+        SpgSoundProcessor sound = CreateSteadyChannel(0x0ac0, settings | 8, 0x02ff);
+
+        Run(sound, 2000);
+
+        int limit = Math.Min(expected, short.MaxValue);
+        Assert.InRange(sound.LeftSample, limit - 20, Math.Min(limit + 20, (int)short.MaxValue));
+    }
+
+    // The release time is a sweep over the whole range: 1.5 ms per unit.
+    [Theory]
+    [InlineData(0x0201, 7441)]
+    [InlineData(0x02ff, 2115)]
+    public void CompressorRecoversOverTheReleaseTime(int times, int expected)
+    {
+        SpgSoundProcessor sound = CreateSteadyChannel(0x0ac0, 0x820f, times);
+        Run(sound, 2000);
+        // About an eighth of the level is below the threshold.
+        sound.WriteRegister(0x03, 0x400f);
+
+        Run(sound, 480);
+
+        Assert.InRange(sound.LeftSample, expected - 50, expected + 50);
+    }
+
+    private static SpgSoundProcessor CreateSteadyChannel(int control, int compressor, int times)
+    {
+        var sound = new SpgSoundProcessor(_ => 0);
+        sound.WriteControl(0x01, 0x7f);
+        sound.WriteControl(0x0d, (ushort)control);
+        sound.WriteControl(0x0e, (ushort)compressor);
+        sound.WriteControl(0x1a, (ushort)times);
+        sound.WriteControl(0x15, 0x0001);
+        sound.WriteRegister(0x03, 0x007f);
+        sound.WriteRegister(0x05, 0x007f);
+        sound.WriteRegister(0x0b, 0xffff);
+        sound.WriteRegister(0x09, 0xffff);
+        sound.WriteControl(0, 0x0001);
+        return sound;
+    }
+
+    private static void Run(SpgSoundProcessor sound, int ticks)
+    {
+        for (int tick = 0; tick < ticks; tick++)
+        {
+            sound.Tick();
+        }
+    }
+
+    // The software channel joins the output directly, past the volume settings.
     [Fact]
     public void SoftwareWaveProducesSignedStereoOutput()
     {
@@ -74,8 +165,8 @@ public sealed class AudioTests
 
         sound.Tick();
 
-        Assert.Equal(4064, sound.LeftSample);
-        Assert.Equal(-4064, sound.RightSample);
+        Assert.Equal(0x4000, sound.LeftSample);
+        Assert.Equal(-0x4000, sound.RightSample);
     }
 
     [Fact]

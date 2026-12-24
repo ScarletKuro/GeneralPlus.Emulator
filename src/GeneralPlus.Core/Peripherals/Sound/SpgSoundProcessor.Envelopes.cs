@@ -74,14 +74,6 @@ public sealed partial class SpgSoundProcessor
                         new_edd = target;
                     }
 
-                    if (new_edd == 0)
-                    {
-
-                        m_audio_ctrl_regs[AUDIO_CHANNEL_STOP] =
-                            (ushort)(m_audio_ctrl_regs[AUDIO_CHANNEL_STOP] | ((1 << channel)));
-                        stop_channel(channel);
-                        return true;
-                    }
                 }
                 else
                 {
@@ -94,10 +86,18 @@ public sealed partial class SpgSoundProcessor
                 }
             }
 
+            // A channel stops when its envelope is zero, however it got there: one
+            // enabled without being set up starts at zero and goes no further.
+            if (new_edd == 0)
+            {
+                set_edd(channel, 0);
+                m_audio_ctrl_regs[AUDIO_CHANNEL_STOP] |= (ushort)(1 << channel);
+                stop_channel(channel);
+                return true;
+            }
+
             if (new_edd == target)
             {
-
-                new_edd = target;
 
                 if (IsSet(get_envelope_repeat_bit(channel)))
                 {

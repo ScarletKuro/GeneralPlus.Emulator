@@ -126,10 +126,10 @@ public sealed partial class SpgSoundProcessor : ISoundProcessor
         Array.Clear(m_channel_rate);
         Array.Clear(m_channel_rate_accum);
         Array.Clear(m_rampdown_frame);
-        // C++ uses memset(..., 4, ...), filling every byte rather than each integer.
-        Array.Fill(m_envclk_frame, 0x04040404u);
+        Array.Fill(m_envclk_frame, s_envclk_frame_counts[0]);
         Array.Clear(m_envelope_addr);
         m_audio_curr_beat_base_count = 0;
+        ResetCompressor();
 
         m_audio_ctrl_regs[AUDIO_CHANNEL_REPEAT] = 0x3f;
         m_audio_ctrl_regs[AUDIO_CHANNEL_ENV_MODE] = 0x3f;

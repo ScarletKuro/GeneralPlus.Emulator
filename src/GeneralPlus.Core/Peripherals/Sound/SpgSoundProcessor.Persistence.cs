@@ -53,6 +53,7 @@ public sealed partial class SpgSoundProcessor
     internal bool ValidState()
     {
         return OutputPhase is >= 0 and < 1
+            && ValidCompressorState()
             && m_channel_rate.All(rate => rate is >= 0 and < MaximumChannelRate)
             && m_channel_rate_accum.All(phase => phase is >= 0 and < 70312.5)
             && ValidTimer(_beat)

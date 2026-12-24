@@ -154,6 +154,7 @@ public sealed partial class Gpl162xx
         _dma.Archive(archive);
         _nand?.Archive(archive);
         _sound.Archive(archive);
+        _sound.ArchiveCompressor(archive, stored: true);
         _dacA.Archive(archive);
         _dacB.Archive(archive);
         _soundTime = archive.I64(_soundTime);

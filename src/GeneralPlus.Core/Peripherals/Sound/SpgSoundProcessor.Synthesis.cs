@@ -85,35 +85,23 @@ public sealed partial class SpgSoundProcessor
                 }
             }
 
-            if (IsSet(m_audio_ctrl_regs[AUDIO_WAVE_IN_L]))
-            {
-                left_total += m_audio_ctrl_regs[AUDIO_WAVE_IN_L] - 0x8000;
-            }
+            ApplyOutputVolume(left_total, right_total);
+            MixWaveInputs();
+        }
+    }
 
-            if (IsSet(m_audio_ctrl_regs[AUDIO_WAVE_IN_R]))
-            {
-                right_total += m_audio_ctrl_regs[AUDIO_WAVE_IN_R] - 0x8000;
-            }
-
-            switch (get_vol_sel())
-            {
-            case 0: // 1/16
-                left_total >>= 4;
-                right_total >>= 4;
-                break;
-            case 1: // 1/4
-            case 2: // 1
-            case 3: // 2 // Both x1 and x2 clip like mad even with only 6 voices. Hack it for now.
-                left_total >>= 2;
-                right_total >>= 2;
-                break;
-            }
-
-            int left_final = (short)((left_total * (short)m_audio_ctrl_regs[AUDIO_MAIN_VOLUME]) >> 7);
-            int right_final = (short)((right_total * (short)m_audio_ctrl_regs[AUDIO_MAIN_VOLUME]) >> 7);
-
-            LeftSample = (short)left_final;
-            RightSample = (short)right_final;
+    /// <summary>Adds the software channel, which joins the output directly, past every volume.</summary>
+    private void MixWaveInputs()
+    {
+        ushort left = m_audio_ctrl_regs[AUDIO_WAVE_IN_L];
+        ushort right = m_audio_ctrl_regs[AUDIO_WAVE_IN_R];
+        if (left != 0)
+        {
+            LeftSample = (short)Math.Clamp(LeftSample + left - 0x8000, short.MinValue, short.MaxValue);
+        }
+        if (right != 0)
+        {
+            RightSample = (short)Math.Clamp(RightSample + right - 0x8000, short.MinValue, short.MaxValue);
         }
     }
 

@@ -64,35 +64,7 @@ public sealed partial class SpgSoundProcessor
             throw new ArgumentOutOfRangeException(nameof(offset));
         }
 
-        return offset == AUDIO_CHANNEL_STATUS ? ReadChannelStatus() : m_audio_ctrl_regs[offset];
-    }
-
-    /// <summary>
-    /// Channel status as software reads it: an enabled channel in software
-    /// tone mode with a zero phase increment and zero volume can neither
-    /// advance nor sound, and reads idle; every other enabled channel reads
-    /// busy until it stops.
-    /// </summary>
-    /// <remarks>
-    /// Provisional, from firmware rather than documentation: a game enables all
-    /// sixteen channels at boot, configures only channel 0, and before changing
-    /// scenes waits for channels 0-5 to read idle. Reporting those unconfigured
-    /// channels busy, as the reference does, stalls it for ever. Other games
-    /// enable software-mode channels with zero phase but a set volume and need
-    /// them to read busy; only those wholly unconfigured differ.
-    /// </remarks>
-    private ushort ReadChannelStatus()
-    {
-        ushort status = m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS];
-        for (int channel = 0; channel < 16; channel++)
-        {
-            if (get_tone_mode(channel) == 0 && get_phase(channel) == 0
-                && m_audio_regs[(channel << 4) | AUDIO_PAN_VOL] == 0)
-            {
-                status &= (ushort)~(1 << channel);
-            }
-        }
-        return status;
+        return m_audio_ctrl_regs[offset];
     }
 
     /// <summary>Writes a word to the global control register window, applying channel start/stop, status-clear and interrupt side effects.</summary>
@@ -429,7 +401,7 @@ public sealed partial class SpgSoundProcessor
                 if (IsSet(changed & mask))
                 {
                     m_envclk_frame[channel_bit + channel_offset + 4] =
-                        get_envclk_frame_count(channel_bit + channel_offset);
+                        get_envclk_frame_count(channel_bit + channel_offset + 4);
                 }
             }
             break;
@@ -491,7 +463,8 @@ public sealed partial class SpgSoundProcessor
 
         case AUDIO_CONTROL:
 
-            m_audio_ctrl_regs[offset] = (ushort)(data & AUDIO_CONTROL_MASK);
+            int events = m_audio_ctrl_regs[offset] & ~data & ControlEventFlags;
+            m_audio_ctrl_regs[offset] = (ushort)((data & AUDIO_CONTROL_MASK & ~ControlEventFlags) | events);
             break;
 
         case AUDIO_COMPRESS_CTRL:

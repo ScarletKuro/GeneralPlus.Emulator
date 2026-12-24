@@ -117,8 +117,8 @@ public sealed class CheckpointTests
         var machine = SyntheticMachine.Create();
         byte[] original = machine.CreateCheckpoint();
         byte[] damaged = (byte[])original.Clone();
-        // The CPU clock denominator, before the WAIT flag, an empty microphone FIFO, an empty card slot and the board identity.
-        BinaryPrimitives.WriteUInt64LittleEndian(damaged.AsSpan(damaged.Length - 20), 0);
+        // The CPU clock denominator, before the WAIT flag, an empty microphone FIFO, an empty card slot, the compressor and the board identity.
+        BinaryPrimitives.WriteUInt64LittleEndian(damaged.AsSpan(damaged.Length - 48), 0);
         BinaryPrimitives.WriteUInt64LittleEndian(damaged.AsSpan(36),
             PersistenceHash.Compute(damaged.AsSpan(Gpl951xx.CheckpointHeaderSize)));
 

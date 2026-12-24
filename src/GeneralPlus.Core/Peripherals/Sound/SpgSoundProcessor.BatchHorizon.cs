@@ -156,6 +156,10 @@ public sealed partial class SpgSoundProcessor
                     edd = Math.Min(edd + increment, target);
                 }
             }
+            if (edd == 0)
+            {
+                return frame;
+            }
             if (edd == target)
             {
                 if (!repeat || (ushort)(repeatCount - 1) == 0)

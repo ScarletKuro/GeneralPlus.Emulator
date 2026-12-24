@@ -296,6 +296,7 @@ public sealed partial class Gpl951xx
         {
             EjectRemovableFlash();
         }
+        sound.ArchiveCompressor(archive, stored: version >= CheckpointVersion);
         if (version >= CheckpointVersion)
         {
             ArchiveNfcReader(archive);
