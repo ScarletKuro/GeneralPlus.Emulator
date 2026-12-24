@@ -8,7 +8,7 @@ See the [verification backlog](PROFILE_BACKLOG.md) for missing games and known g
 
 **✅ Supported:** required controls are available. **⚠️ Partial:** a feature is missing or still experimental. **❌ Unavailable:** essential accessory controls are missing, even if the game starts. These labels do not promise every minigame works.
 
-The status holds for the desktop app, the browser and Android alike, except where it says otherwise. Linking, phone motion and similar features depend on the app: see [what each app supports](../../README.md#what-each-app-supports).
+The status holds for the desktop app, the browser and Android alike, except where it says otherwise. Linking, phone motion and similar features depend on the app: see [what each app supports](../APP_FEATURES.md).
 
 | Game | Profile | Status |
 | --- | --- | --- |

@@ -7,7 +7,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [BeHero](#behero) | `behero` | ⚠️ no battle link; busy scenes run below full speed in browsers on slow phones |
 | [Gormiti Game Arena](#gormiti-game-arena) | `gormiti-game-arena` | ✅ |
 
-The status holds for the desktop app, the browser and Android alike, except where it says otherwise. See [what each app supports](../../README.md#what-each-app-supports) for features that depend on the app.
+The status holds for the desktop app, the browser and Android alike, except where it says otherwise. See [what each app supports](../APP_FEATURES.md) for features that depend on the app.
 
 Open the raw NAND dump of BeHero or the ROM image of Gormiti Game Arena. The game is saved automatically and continues where it was left; BeHero's own progress, in the cartridge's EEPROM, is part of the same save.
 

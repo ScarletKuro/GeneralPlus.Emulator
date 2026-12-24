@@ -16,21 +16,6 @@ This is an independent, unofficial project. It is not affiliated with Generalplu
 
 GPL162xx support is experimental: two devices (BeHero and Gormiti Game Arena) play with sound and resumable saves; browsers on slow phones run busy BeHero scenes below full speed. See its [controls and cards](docs/gpl162xx/COMPATIBILITY.md) and [hardware model status](docs/gpl162xx/HARDWARE_STATUS.md).
 
-## What each app supports
-
-Every supported device can be played in all three apps. These features depend on the app:
-
-| Feature | Desktop | Browser | Android | Devices |
-| --- | --- | --- | --- | --- |
-| Linking two devices | ✅ local network | ❌ | ✅ Bluetooth | Tamagotchi Smart, Punirunes Punitomo |
-| [Phone motion](docs/gpl951xx/COMPATIBILITY.md#phone-motion): tilt, shake, turn or throw the phone itself | ❌ use the on-screen controls | ✅ on phones, over HTTPS or localhost | ✅ | Punirunes Punistarz, Sumikko Friend, Sumikko Water DX, Mecha Nage! Monster Ball; shaking only: Tamagotchi Smart |
-| Voice input | Simulated by a button | Simulated by a button | Simulated by a button | Monster Ball, Gachitto Monster Ball, Fuwatcho Uncho, Tamagotchi Smart |
-| Cards | ✅ | ✅ | ✅ | Tamagotchi Smart, SCSA D-Ark, BeHero |
-| Reading real NFC cards | ❌ | ❌ | ❌ | SCSA D-Ark |
-| Starting from a vendor BIOS | ✅ | ❌ | ❌ | GPL951xx |
-
-Which games run, and how to play them: [GPL951xx](docs/gpl951xx/COMPATIBILITY.md), [GPL162xx](docs/gpl162xx/COMPATIBILITY.md).
-
 ## Desktop app
 
 The [releases](https://github.com/ScarletKuro/GeneralPlus.Emulator/releases) after 3.4.0 have it ready to run, without .NET installed:
