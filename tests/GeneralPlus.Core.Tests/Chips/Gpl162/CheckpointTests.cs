@@ -175,6 +175,37 @@ public sealed class CheckpointTests
     }
 
     [Fact]
+    public void ResetClearsBothVideoBanks()
+    {
+        Gpl162xx chip = Chip();
+        chip.Write(0x7100, 0x1111);
+        chip.Write(0x707e, 1);
+        chip.Write(0x7100, 0x2222);
+
+        chip.Reset();
+
+        Assert.Equal(0, chip.Read(0x7100));
+        chip.Write(0x707e, 1);
+        Assert.Equal(0, chip.Read(0x7100));
+    }
+
+    [Fact]
+    public void PeekShowsTheSelectedVideoBank()
+    {
+        Gpl162xx chip = Chip();
+        chip.Write(0x7100, 0x1111);
+        chip.Write(0x72ff, 0x3333);
+        chip.Write(0x707e, 1);
+        chip.Write(0x7100, 0x2222);
+
+        Assert.Equal(0x2222, chip.Peek(0x7100));
+        Assert.Equal(0, chip.Peek(0x72ff));
+        chip.Write(0x707e, 0);
+        Assert.Equal(0x1111, chip.Peek(0x7100));
+        Assert.Equal(0x3333, chip.Peek(0x72ff));
+    }
+
+    [Fact]
     public void ARejectedCheckpointLeavesTheMachineRunningAsBefore()
     {
         byte[] checkpoint = BusyChip().CreateCheckpoint();

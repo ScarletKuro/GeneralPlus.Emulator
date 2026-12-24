@@ -31,6 +31,7 @@ public sealed partial class Gpl162xx
         address &= UnspCpu.ProgramCounterMask;
         return address switch
         {
+            >= LineTables and <= LineTablesEnd => ReadLineTables(address),
             >= 0x7300 and < 0x7400 => _palette[PaletteIndex(address)],
             >= 0x7400 and < 0x7800 => _sprites[SpriteIndex(address)],
             _ => UsesOtherBank(address) ? PeekBanked(address) : _memory[address]

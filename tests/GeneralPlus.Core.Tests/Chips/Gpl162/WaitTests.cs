@@ -57,6 +57,28 @@ public sealed class WaitTests
     }
 
     [Fact]
+    public void AnInterruptDuringTheWaitInstructionLeavesTheCpuRunning()
+    {
+        Gpl162xx chip = Chip(interrupts: true);
+        const uint Program = 0x3000;
+        chip.Write(Program, 0xd319); // [0x780c] = r1
+        chip.Write(Program + 1, 0x780c);
+        chip.Cpu.State.Registers[1] = 0x5005;
+        chip.Cpu.PendingCycles = 1_600_000 - 1; // The vertical blank comes during the store.
+        chip.Cpu.SetProgramCounter(Program);
+        Assert.Equal(0, chip.VerticalBlanks);
+
+        chip.StepInstruction();
+
+        Assert.Equal(1, chip.VerticalBlanks);
+        Assert.Equal(1u, chip.Cpu.State.Irq);
+        Assert.False(chip.Waiting);
+        ulong instructions = chip.Instructions;
+        chip.StepInstruction();
+        Assert.Equal(instructions + 1, chip.Instructions);
+    }
+
+    [Fact]
     public void OnlyTheKeyStopsTheCpu()
     {
         Gpl162xx chip = Chip(interrupts: false);

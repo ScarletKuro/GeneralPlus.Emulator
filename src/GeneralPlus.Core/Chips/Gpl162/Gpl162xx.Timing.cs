@@ -87,13 +87,7 @@ public sealed partial class Gpl162xx : ICpuHost
 
     void ICpuHost.OnCycleBudgetReached() => ProcessEdges();
 
-    void ICpuHost.OnInterruptEntered(int entryCycles)
-    {
-        if (Cpu.PendingCycles >= Cpu.EventCycleBudget)
-        {
-            ProcessEdges();
-        }
-    }
+    void ICpuHost.OnInterruptEntered(int entryCycles) => EnterInterrupt();
 
     void ICpuHost.OnClockChanged() => throw new NotSupportedException("The GPL162xx model runs at one fixed clock.");
 

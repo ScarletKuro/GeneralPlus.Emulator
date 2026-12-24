@@ -44,8 +44,17 @@ public sealed partial class Gpl162xx
         {
             return;
         }
-        _memory[WaitControl] = 0;
         Cpu.PendingCycles += entry;
+        EnterInterrupt();
+    }
+
+    // The interrupt may arrive during the instruction that writes WAIT, before the CPU has stopped.
+    private void EnterInterrupt()
+    {
+        if (Waiting)
+        {
+            _memory[WaitControl] = 0;
+        }
         if (Cpu.PendingCycles >= Cpu.EventCycleBudget)
         {
             ProcessEdges();

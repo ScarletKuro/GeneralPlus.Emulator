@@ -53,6 +53,7 @@ public sealed partial class Gpl162xx : CpuBus
         Array.Clear(_memory);
         Array.Clear(_palette);
         Array.Clear(_sprites);
+        Array.Clear(_rotationTable);
         Array.Fill(Pixels, 0xff000000u);
         _renderer.Reset();
         _nand?.Command(0xff);

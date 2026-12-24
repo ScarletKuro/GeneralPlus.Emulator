@@ -18,8 +18,7 @@ public sealed partial class Gpl162xx
 
     private void MapLineTables(RegisterMap map)
     {
-        map.MapRead(LineTables, LineTablesEnd,
-            address => RotationTableSelected ? _rotationTable[address - LineTables] : _memory[address]);
+        map.MapRead(LineTables, LineTablesEnd, ReadLineTables);
         map.MapWrite(LineTables, LineTablesEnd, (address, old, value) =>
         {
             if (RotationTableSelected)
@@ -28,5 +27,10 @@ public sealed partial class Gpl162xx
                 _rotationTable[address - LineTables] = value;
             }
         });
+    }
+
+    private ushort ReadLineTables(uint address)
+    {
+        return RotationTableSelected ? _rotationTable[address - LineTables] : _memory[address];
     }
 }
