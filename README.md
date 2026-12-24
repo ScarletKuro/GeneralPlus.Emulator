@@ -4,6 +4,8 @@ A C#/.NET 11 emulator for GeneralPlus GPL951xx handheld devices, with experiment
 
 **This emulator does not include or distribute commercial game ROMs, proprietary BIOS/firmware, or game assets. You must provide your own lawfully obtained dumps. ROM downloads are not provided.**
 
+This is an independent, unofficial project. It is not affiliated with Generalplus Technology Inc.; see the [disclaimer](#disclaimer).
+
 ## Features
 
 - Picture, sound, and controls by keyboard, mouse or touch.
@@ -95,6 +97,12 @@ For development setup, building, testing and contribution guidelines, see [CONTR
 - Sunplus and GeneralPlus datasheets, programming guides and driver sources; the [GPL951xx](docs/gpl951xx/HARDWARE_STATUS.md) and [GPL162xx](docs/gpl162xx/HARDWARE_STATUS.md) hardware notes list what each part rests on.
 - [Samuele Voltan's mobigoemu](https://github.com/vs-sr-dev/mobigoemu) for ADPCM36 predictor research.
 - [Avalonia](https://github.com/AvaloniaUI/Avalonia), [SDL](https://github.com/libsdl-org/SDL) and [SDL3-CS](https://github.com/ppy/SDL3-CS) for the desktop app's interface and sound.
+
+## Disclaimer
+
+GeneralPlus.Emulator is an independent open-source project. It is not affiliated with, authorised, sponsored or endorsed by Generalplus Technology Inc., Sunplus Technology Co., Ltd., or the makers, publishers and rights holders of the devices and games it can run.
+
+"GeneralPlus" in the project's name, like the chip, device and game names in the app and its documentation, only says what the emulator is compatible with. All trademarks belong to their respective owners.
 
 ## License
 
