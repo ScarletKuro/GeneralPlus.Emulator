@@ -1,0 +1,32 @@
+{
+  "id": "bejeweled-deluxe",
+  "name": "Bejeweled Deluxe",
+  "help": {
+    "start": "Press A at the title and choose a game: Classic has no clock, Action does.",
+    "controls": {
+      "A": "Pick up a gem; choose in menus",
+      "B": "Show a move, for some of your points",
+      "C": "Options, music and leaving the game",
+      "directions": "Move; with a gem picked up, choose its neighbor"
+    },
+    "tips": [
+      "Pick up a gem with A, move to the one beside it and press A again to swap them.",
+      "A swap counts only if it lines up three or more gems of a kind."
+    ]
+  },
+  "romSha1": ["CB0854674BBAF95D45BA4702B8E9482924E3935B"],
+  "cartridge": "rom",
+  "eeprom": { "port": "B", "clock": 5, "data": 4, "size": 512 },
+  "buttons": {
+    "A": [{ "port": "A", "bit": 5, "activeLow": true }],
+    "B": [{ "port": "A", "bit": 3, "activeLow": true }],
+    "C": [{ "port": "A", "bit": 4, "activeLow": true }]
+  },
+  "labels": { "B": "Hint", "C": "Menu" },
+  "directions": {
+    "up": [{ "port": "A", "bit": 13, "activeLow": true }],
+    "down": [{ "port": "A", "bit": 10, "activeLow": true }],
+    "left": [{ "port": "A", "bit": 12, "activeLow": true }],
+    "right": [{ "port": "A", "bit": 11, "activeLow": true }]
+  }
+}

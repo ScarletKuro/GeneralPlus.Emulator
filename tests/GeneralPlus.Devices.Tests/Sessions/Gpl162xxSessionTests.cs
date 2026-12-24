@@ -112,6 +112,20 @@ public sealed class Gpl162xxSessionTests
         Assert.Throws<NotSupportedException>(() => DeviceSession.Open(image, catalog.Resolve(image, "auto"), null));
     }
 
+    [Fact]
+    public void AnUnknownParallelRomGetsTheDefaultRomBoardWhateverItsName()
+    {
+        string second = RomDefinition.Replace("HASH", new string('0', 40), StringComparison.Ordinal);
+        var catalog = DeviceProfileCatalog.Load([
+            ("gpl162xx/a.json", second.Replace("\"rom\",\"name\"", "\"a\",\"name\"", StringComparison.Ordinal)),
+            ("gpl162xx/b.json", second.Replace("\"rom\",\"name\"", "\"b\",\"isDefault\":true,\"name\"", StringComparison.Ordinal)
+                .Replace(new string('0', 40), new string('1', 40), StringComparison.Ordinal)),
+            ("gpl162xx/nand.json", Definition)]);
+
+        Assert.Equal("b", catalog.Identify(RomImage(), out bool matched).Id);
+        Assert.False(matched);
+    }
+
     [Theory]
     [InlineData(128 * 1024, true)]
     [InlineData(1536 * 1024, true)]

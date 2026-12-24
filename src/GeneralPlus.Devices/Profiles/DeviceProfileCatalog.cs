@@ -104,9 +104,11 @@ public sealed class DeviceProfileCatalog
         }
         foreach (IGrouping<ChipFamily, HandheldControls> family in profiles.GroupBy(profile => profile.Family))
         {
-            if (family.Count(profile => profile.Definition.IsDefault) != 1)
+            HandheldControls[] defaults = [.. family.Where(profile => profile.Definition.IsDefault)];
+            if (defaults.Length == 0 || defaults.DistinctBy(profile => profile.Cartridge).Count() != defaults.Length)
             {
-                throw new InvalidDataException($"Exactly one {family.Key} profile in {set} must set isDefault to true.");
+                throw new InvalidDataException(
+                    $"Exactly one {family.Key} profile in {set} must set isDefault to true, or one for each cartridge type.");
             }
         }
         return new DeviceProfileCatalog(profiles);
@@ -148,7 +150,7 @@ public sealed class DeviceProfileCatalog
     /// Choose the board matching the dump, or a default board for its cartridge
     /// type. A fingerprint never overrides the type the boot header shows. Without
     /// a header and an equal fingerprint, a dump the BIOS does not start can only be
-    /// a parallel ROM, which gets the first such board if it could start.
+    /// a parallel ROM, which gets the default such board, or else the first, if it could start.
     /// </summary>
     /// <param name="game">The original dump.</param>
     /// <param name="matched">Whether a profile lists the dump.</param>
@@ -165,7 +167,8 @@ public sealed class DeviceProfileCatalog
         matched = match is not null;
         if (match is null && format is null && !hasBootRom && Gpl162xx.CanStartFrom(game))
         {
-            match = Profiles.FirstOrDefault(profile => profile.Cartridge == CartridgeFormat.Rom);
+            match = Profiles.Where(profile => profile.Cartridge == CartridgeFormat.Rom)
+                .MaxBy(profile => profile.Definition.IsDefault);
         }
         return match ?? fallback;
     }

@@ -1,6 +1,7 @@
 {
   "id": "gormiti-game-arena",
   "name": "Gormiti Game Arena",
+  "isDefault": true,
   "help": {
     "start": "Press Start to leave the title.",
     "controls": {

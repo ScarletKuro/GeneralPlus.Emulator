@@ -7,6 +7,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [BeHero](#behero) | `behero` | ⚠️ no battle link; busy scenes run below full speed in browsers on slow phones |
 | [Gormiti Game Arena](#gormiti-game-arena) | `gormiti-game-arena` | ✅ |
 | [The Amazing Spider-Man and the Masked Menace](#the-amazing-spider-man-and-the-masked-menace) | `spider-man-masked-menace` | ✅ |
+| [Bejeweled Deluxe](#bejeweled-deluxe) | `bejeweled-deluxe` | ✅ |
 | [Power Rangers to the Rescue](#power-rangers-to-the-rescue) | `power-rangers-to-the-rescue` | ✅ |
 
 The status holds for the desktop app, the browser and Android alike, except where it says otherwise. See [what each app supports](../APP_FEATURES.md) for features that depend on the app.
@@ -72,3 +73,18 @@ A JAKKS Pacific TV game on the same board as the one above.
 Press B and C together to switch between weapon and fists, and A then Up for an uppercut. **Options → Help** in the game shows every move.
 
 The high scores are kept in the game's EEPROM. Tried so far: the menus, options and the first fights of Rescue Mode.
+
+## Bejeweled Deluxe
+
+A JAKKS Pacific TV game.
+
+| Control | Key | In the game |
+| --- | --- | --- |
+| Direction pad | Arrows | Move, choose |
+| A | Z | Pick up a gem, swap it, choose in menus |
+| Hint | X | Shows a move, for some of the points |
+| Menu | C | Options and leaving the game |
+
+Pick up a gem with A, move to its neighbor and press A again to swap the two. Classic has no clock; Action does.
+
+The game's EEPROM keeps the high scores. Changing a setting under Options does not write to it. Tried so far: both modes, hints, the menus and a new high score.
