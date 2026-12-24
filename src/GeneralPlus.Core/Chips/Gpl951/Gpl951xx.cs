@@ -268,6 +268,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
         // The frame boundary is a scheduled event, so peripheral time reaches
         // it exactly when the CPU crosses it.
         Cpu.BeginExecution();
+        UpdateSoundIdle();
         try
         {
             while (Cycles < _nextFrame)

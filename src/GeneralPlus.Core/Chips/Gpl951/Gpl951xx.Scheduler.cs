@@ -65,6 +65,7 @@ public sealed partial class Gpl951xx : ICpuHost
             _debugFrameCompleted = false;
         }
         Cpu.BeginExecution();
+        UpdateSoundIdle();
         try
         {
             if (Waiting || Sleeping)

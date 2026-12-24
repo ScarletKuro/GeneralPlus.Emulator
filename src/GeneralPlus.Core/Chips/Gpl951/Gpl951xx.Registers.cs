@@ -148,9 +148,10 @@ public sealed partial class Gpl951xx : IRegisterClock
     }
 
     /// <summary>
-    /// Tells compiled code whether the sound channel status reads zero. Every
-    /// sound register write, reset and restore calls it, as they can start a
-    /// channel; time only stops channels.
+    /// Tells compiled code whether the sound channel status reads zero. Called
+    /// by everything that can start a channel, sound register writes, reset and
+    /// restore, and when a run starts, as callers may have used <see cref="Sound"/>
+    /// directly; time only stops channels.
     /// </summary>
     private void UpdateSoundIdle()
     {

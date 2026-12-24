@@ -40,13 +40,15 @@ public sealed class ILCompilationTests
 
     /// <summary>
     /// A loop that switches the flash bank and restores it, polls the sound
-    /// status and collects what it read: with a channel playing until its sample
-    /// ends, or none, compiled code reads the same values.
+    /// status and adds up what it read: with a channel playing until its sample
+    /// ends, or none, compiled code reads the same values, also when the
+    /// channel is started on the sound processor instead of through the bus.
     /// </summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void PollingTheBankSwitchAndSoundStatusMatchesInterpretedExecution(bool playing)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void PollingTheBankSwitchAndSoundStatusMatchesInterpretedExecution(bool playing, bool direct)
     {
         ILBlockCompiler? compiler = ILBlockCompiler.Create(TestThreshold);
         Assert.NotNull(compiler);
@@ -60,7 +62,7 @@ public sealed class ILCompilationTests
             0xd2c4,         // [r4] = r1
             0xd512, 0x7810, // [7810] = r2
             0x9311, 0x7b8f, // r1 = [7b8f]
-            0xa311, 0x0301, // r1 |= [0301]
+            0x0311, 0x0301, // r1 += [0301]
             0xd311, 0x0301, // [0301] = r1
             0xee51,         // jmp loop
         ];
@@ -73,8 +75,8 @@ public sealed class ILCompilationTests
         {
             if (playing && frame == 5)
             {
-                StartVoice(compiled);
-                StartVoice(interpreted);
+                StartVoice(compiled, direct);
+                StartVoice(interpreted, direct);
                 Assert.NotEqual(0, compiled.Bus.Read(MemoryBus.SoundStatusRegister));
             }
             compiled.RunFrame();
@@ -154,7 +156,7 @@ public sealed class ILCompilationTests
     }
 
     /// <summary>Plays the empty end of the boot ROM once; the flash after it reads as the end marker.</summary>
-    private static void StartVoice(Gpl951xx machine)
+    private static void StartVoice(Gpl951xx machine, bool direct)
     {
         machine.Bus.Write(0x7c00, 0x8100); // wave address
         machine.Bus.Write(0x7c01, 0x5000); // 16-bit one-shot
@@ -164,6 +166,13 @@ public sealed class ILCompilationTests
         machine.Bus.Write(0x7e04, 0);
         machine.Bus.Write(0x7b81, 0x7f);
         machine.Bus.Write(0x7b95, 0xffff); // manual envelopes
-        machine.Bus.Write(0x7b80, 1);
+        if (direct)
+        {
+            machine.Sound.WriteControl(0, 1);
+        }
+        else
+        {
+            machine.Bus.Write(0x7b80, 1);
+        }
     }
 }
