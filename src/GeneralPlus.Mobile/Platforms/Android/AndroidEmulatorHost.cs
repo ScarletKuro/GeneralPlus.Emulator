@@ -41,7 +41,7 @@ internal sealed partial class AndroidEmulatorHost : LocalEmulatorHost
         _surface.SetBounds(bounds);
     }
 
-    protected override BlockCompiler? CreateCompiler() => ILBlockCompiler.Create();
+    protected override BlockCompiler? CreateCompiler() => ILBlockCompiler.Create(background: true);
 
     protected override IAudioOutput CreateAudio() => new AudioTrackOutput();
 

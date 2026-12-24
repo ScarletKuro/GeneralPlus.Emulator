@@ -16,11 +16,12 @@ namespace GeneralPlus.Compilation.IL;
 /// <remarks>
 /// <para>
 /// Each block is a static method of its own type in a collectible dynamic
-/// assembly. Such methods take part in tiered compilation: the first call
-/// compiles quickly, and the JIT optimizes the blocks that keep running on a
-/// background thread. A dynamic method would be compiled fully optimized on
-/// the emulation thread, about a millisecond and a half per block. Blocks are
-/// grouped into assemblies of <see cref="BlocksPerAssembly"/>, so code that is
+/// assembly. The apps compile beside the emulation (<see cref="Begin"/>), fully
+/// optimized at once: a scene can bring in hundreds of blocks a second, each
+/// milliseconds of work on a phone. Compiled on the emulation thread, as the
+/// checks do, methods take part in tiered compilation instead: the first call
+/// compiles quickly, and the JIT later optimizes the blocks that keep running.
+/// Blocks are grouped into assemblies of <see cref="BlocksPerAssembly"/>, so code that is
 /// released can be unloaded once its whole group is.
 /// </para>
 /// <para>
@@ -29,7 +30,7 @@ namespace GeneralPlus.Compilation.IL;
 /// calls that block on the same context. Handles are therefore positive.
 /// </para>
 /// </remarks>
-public sealed unsafe class ILBlockCompiler : BlockCompiler
+public sealed unsafe partial class ILBlockCompiler : BlockCompiler
 {
     private const int BlocksPerAssembly = 256;
 
@@ -51,8 +52,11 @@ public sealed unsafe class ILBlockCompiler : BlockCompiler
 
     private readonly int _compileThreshold;
 
-    private ILBlockCompiler(int compileThreshold)
+    private readonly bool _background;
+
+    private ILBlockCompiler(int compileThreshold, bool background)
     {
+        _background = background;
         _compileThreshold = compileThreshold;
     }
 
@@ -61,11 +65,12 @@ public sealed unsafe class ILBlockCompiler : BlockCompiler
 
     /// <summary>A compiler, or null where emitted IL would not be JIT-compiled.</summary>
     /// <param name="compileThreshold">Runs before a block is compiled; tests compile sooner to cover more code.</param>
+    /// <param name="background">Whether blocks compile on another thread, so that when they start to run compiled depends on the host's speed.</param>
     [RequiresDynamicCode("Blocks are compiled to IL at run time.")]
-    public static ILBlockCompiler? Create(int compileThreshold = DefaultCompileThreshold)
+    public static ILBlockCompiler? Create(int compileThreshold = DefaultCompileThreshold, bool background = false)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(compileThreshold, 1);
-        return RuntimeFeature.IsDynamicCodeCompiled ? new ILBlockCompiler(compileThreshold) : null;
+        return RuntimeFeature.IsDynamicCodeCompiled ? new ILBlockCompiler(compileThreshold, background) : null;
     }
 
     /// <inheritdoc/>
@@ -79,6 +84,13 @@ public sealed unsafe class ILBlockCompiler : BlockCompiler
     public override int Compile(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, UnspMemoryLayout layout,
         out uint[] cachedRegisters)
     {
+        return Install(Emit(instructions, addresses, bus, layout, out cachedRegisters));
+    }
+
+    [RequiresDynamicCode("Blocks are compiled to IL at run time.")]
+    private MethodInfo Emit(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, UnspMemoryLayout layout,
+        out uint[] cachedRegisters)
+    {
         if (_module is null || _blocksInModule == BlocksPerAssembly)
         {
             AssemblyBuilder assembly = AssemblyBuilder.DefineDynamicAssembly(
@@ -88,12 +100,20 @@ public sealed unsafe class ILBlockCompiler : BlockCompiler
         }
         TypeBuilder type = _module.DefineType("Block" + _types++, TypeAttributes.Public | TypeAttributes.Abstract | TypeAttributes.Sealed);
         MethodBuilder builder = type.DefineMethod("Run", MethodAttributes.Public | MethodAttributes.Static, typeof(int), [typeof(nint)]);
+        if (_background)
+        {
+            builder.SetImplementationFlags(MethodImplAttributes.IL | MethodImplAttributes.AggressiveOptimization);
+        }
         var code = new ILCode(builder.GetILGenerator());
         cachedRegisters = BlockTranslator.Translate(instructions, addresses, bus, layout, code);
         code.Finish();
         MethodInfo method = type.CreateType().GetMethod("Run")!;
         _blocksInModule++;
+        return method;
+    }
 
+    private int Install(MethodInfo method)
+    {
         int handle = _free.Count > 0 ? _free.Pop() : _next++;
         if (handle >= _methods.Length)
         {

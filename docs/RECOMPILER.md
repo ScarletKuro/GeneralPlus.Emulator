@@ -46,6 +46,7 @@ from Node.js unless noted.
 | Between blocks | Chaining: at the end of a block, generated code looks the next address up in the CPU's chain table and, where the run loop would only start that block, sets the context up for it and returns its function negated; the backend's call loop calls it | Returning to C# after every block: a title screen made 58 million block runs per 8 emulated seconds, the interpreted ones averaging 3.6 instructions, and paid the entry cost on each. Links per exit site: every release would have to find and undo the links into a block, where a table slot is simply cleared. |
 | Blocks that gain nothing | Reviewed after 256 compiled runs and interpreted for a while when exits and entry costs outweigh the compiled instructions, then reviewed again | Compiling every eligible block: a title screen with calls and pushes in its hot blocks ran 33% slower compiled. Rejecting for good: loop lengths change between startup and play, so an early verdict can remove the speedup. |
 | IL methods | Static methods in collectible dynamic assemblies, called through function pointers | `DynamicMethod`: never tiered, so the JIT compiles it fully optimized on the emulation thread, about 1.5 ms per block, and most games ran slower. |
+| When IL blocks compile | On another thread, interpreting the block until its code is ready | On the emulation thread: a new scene brings in hundreds of blocks within seconds, and on a low-end phone frames took up to 263 ms. A higher threshold: fewer stalls, not none. Leaving such a phone to interpret: the puzzle game then misses nearly every frame. |
 
 ## How it works
 
@@ -211,12 +212,28 @@ never wrong.
 ### IL
 
 `ILBlockCompiler` emits each block as a static method of its own type in a
-collectible dynamic assembly and calls it through a function pointer. Such
-methods take part in tiered compilation: the first call compiles quickly, and
-the JIT optimizes blocks that keep running on a background thread. Blocks are
+collectible dynamic assembly and calls it through a function pointer. Blocks are
 grouped 256 to an assembly, so released code unloads with its group. A
-compilation still costs far more than in WebAssembly, so IL compiles after 1024
-runs. `Create` returns null unless `RuntimeFeature.IsDynamicCodeCompiled`, so
+compilation costs far more than in WebAssembly, so IL compiles after 1024 runs.
+
+The apps compile beside the emulation (`BlockCompiler.Begin`, `BlockCompilation`):
+one thread translates the waiting blocks and has the JIT compile them fully
+optimized, and the CPU interprets each until it is ready. The emulation thread
+installs the function, so handles and the chain table stay its own, and a block
+discarded meanwhile is never installed. When a block starts to run compiled
+then depends on the host's speed; both ways of running it give the same result.
+The checks and benchmarks compile on the emulation thread instead, so that their
+runs repeat. There the methods take part in tiered compilation: the first call
+compiles quickly and the JIT optimizes the blocks that keep running.
+
+On a low-end phone (Kirin 710F) at 30 frames per second, with the runtime warm:
+
+| Scene | Late frames, emulation thread | Late frames, beside it |
+| --- | --- | --- |
+| Animated scene that brings in 700 blocks | 102 of 270, worst 263 ms | 10 of 270, worst 47 ms |
+| Puzzle game | 17 of 180, worst 207 ms | 4 of 180, worst 37 ms |
+
+`Create` returns null unless `RuntimeFeature.IsDynamicCodeCompiled`, so
 it is unavailable under Native AOT and in WebAssembly.
 
 Desktop JIT, 8 emulated seconds of each gameplay scenario from a fresh machine

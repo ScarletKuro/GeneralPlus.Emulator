@@ -88,6 +88,69 @@ public sealed class CompiledExecutionTests
         Assert.Equal(compiler.Installed, compiler.Released);
     }
 
+    [Fact]
+    public void BlocksCompiledBesideTheEmulationAreInterpretedUntilTheyAreReady()
+    {
+        Gpl951xx compiled = CreateMachine();
+        Gpl951xx interpreted = CreateMachine();
+        var compiler = new ExitingCompiler { Beside = true };
+        compiled.Cpu.BlockCompiler = compiler;
+
+        for (int frame = 0; frame < 20; frame++)
+        {
+            if (frame == 10)
+            {
+                Assert.NotEmpty(compiler.Started);
+                Assert.Equal(0, compiled.Cpu.CompiledBlocks);
+                Assert.Equal(0, compiler.Runs);
+                compiler.Started.ForEach(compilation => compilation.Complete());
+            }
+            compiled.RunFrame();
+            interpreted.RunFrame();
+            Assert.Equal(interpreted.CreateCheckpoint(), compiled.CreateCheckpoint());
+        }
+
+        Assert.True(compiled.Cpu.CompiledBlocks > 0);
+        Assert.True(compiler.Runs > 0);
+    }
+
+    [Fact]
+    public void ABlockWhoseCompilationFailsStaysInterpreted()
+    {
+        Gpl951xx machine = CreateMachine();
+        var compiler = new ExitingCompiler { Beside = true };
+        machine.Cpu.BlockCompiler = compiler;
+        machine.RunFrame();
+        machine.RunFrame();
+        int started = compiler.Started.Count;
+        Assert.True(started > 0);
+
+        compiler.Started.ForEach(compilation => compilation.Complete(failed: true));
+        machine.RunFrame();
+        machine.RunFrame();
+
+        Assert.True(machine.Cpu.UncompilableBlocks > 0);
+        Assert.Equal(0, machine.Cpu.CompiledBlocks);
+        Assert.Equal(started, compiler.Started.Count);
+    }
+
+    [Fact]
+    public void CompilationsOfDiscardedBlocksAreNeverInstalled()
+    {
+        Gpl951xx machine = CreateMachine();
+        var compiler = new ExitingCompiler { Beside = true };
+        machine.Cpu.BlockCompiler = compiler;
+        machine.RunFrame();
+        machine.RunFrame();
+        Assert.NotEmpty(compiler.Started);
+
+        machine.Cpu.BlockCompiler = null;
+        compiler.Started.ForEach(compilation => compilation.Complete());
+        machine.RunFrame();
+
+        Assert.Equal(0, compiler.Installed);
+    }
+
     private static Gpl951xx CreateMachine()
     {
         var boot = new byte[MemoryBus.BootRomSize];
@@ -105,6 +168,11 @@ public sealed class CompiledExecutionTests
     private sealed unsafe class ExitingCompiler : BlockCompiler
     {
         private int _next;
+
+        /// <summary>Whether blocks compile beside the emulation, each until the test completes it.</summary>
+        public bool Beside { get; init; }
+
+        public List<PendingCompilation> Started { get; } = [];
 
         public HashSet<int> Live { get; } = [];
 
@@ -129,6 +197,17 @@ public sealed class CompiledExecutionTests
             return _next++;
         }
 
+        public override BlockCompilation? Begin(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, UnspMemoryLayout layout)
+        {
+            if (!Beside)
+            {
+                return null;
+            }
+            var compilation = new PendingCompilation(() => Compile(instructions, addresses, bus, layout, out _));
+            Started.Add(compilation);
+            return compilation;
+        }
+
         public override void Release(int function)
         {
             Assert.True(Live.Remove(function), $"function {function} released twice or never installed");
@@ -143,6 +222,28 @@ public sealed class CompiledExecutionTests
             *(int*)(block + CompiledContext.ExitIndex) = *(int*)(block + CompiledContext.Start);
             *(int*)(block + CompiledContext.Looped) = 0;
             return (int)CompiledExit.Interpret;
+        }
+    }
+
+    /// <summary>A compilation that ends when the test says so.</summary>
+    private sealed class PendingCompilation(Func<int> install) : BlockCompilation
+    {
+        private bool _completed;
+        private bool _failed;
+
+        public override bool IsCompleted => _completed;
+
+        public void Complete(bool failed = false)
+        {
+            _failed = failed;
+            _completed = true;
+        }
+
+        public override int Install(out uint[] cachedRegisters)
+        {
+            Assert.True(_completed);
+            cachedRegisters = [];
+            return _failed ? throw new InvalidOperationException("The compilation failed.") : install();
         }
     }
 }

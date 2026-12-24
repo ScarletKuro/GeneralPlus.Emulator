@@ -33,7 +33,7 @@ internal sealed partial class PlayerHost(IVideoOutput video, PlayerArguments arg
     protected override BlockCompiler? CreateCompiler()
     {
         // Never true in a Native AOT build, which leaves the compiler out altogether.
-        return RuntimeFeature.IsDynamicCodeCompiled ? ILBlockCompiler.Create() : null;
+        return RuntimeFeature.IsDynamicCodeCompiled ? ILBlockCompiler.Create(background: true) : null;
     }
 
     /// <inheritdoc/>

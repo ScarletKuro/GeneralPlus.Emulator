@@ -77,28 +77,64 @@ public sealed partial class UnspCpu
     [MethodImpl(MethodImplOptions.NoInlining)]
     private void Compile(DecodedBlock block)
     {
+        if (block.Compilation is { } compilation)
+        {
+            if (compilation.IsCompleted)
+            {
+                block.Compilation = null;
+                Install(block, compilation);
+            }
+            return;
+        }
         BlockInstruction[] instructions = CompilerInstructions(block);
         if (!_compiler!.CanCompile(instructions))
         {
-            block.Compiled = DecodedBlock.Uncompilable;
-            UncompilableBlocks++;
+            RejectBlock(block);
             return;
         }
         try
         {
             uint[] addresses = InstructionAddresses(block);
-            int function = _compiler.Compile(instructions, addresses, _bus, Layout, out uint[] cachedRegisters);
             block.Addresses = addresses;
-            block.CachedRegisters = cachedRegisters;
-            block.Compiled = function;
-            AddCompiled(block);
-            CompiledBlocks++;
+            block.Compilation = _compiler.Begin(instructions, addresses, _bus, Layout);
+            if (block.Compilation is null)
+            {
+                int function = _compiler.Compile(instructions, addresses, _bus, Layout, out uint[] cachedRegisters);
+                Install(block, function, cachedRegisters);
+            }
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
-            block.Compiled = DecodedBlock.Uncompilable;
-            UncompilableBlocks++;
+            RejectBlock(block);
         }
+    }
+
+    /// <summary>Takes over a block compiled beside the emulation.</summary>
+    private void Install(DecodedBlock block, BlockCompilation compilation)
+    {
+        try
+        {
+            int function = compilation.Install(out uint[] cachedRegisters);
+            Install(block, function, cachedRegisters);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            RejectBlock(block);
+        }
+    }
+
+    private void Install(DecodedBlock block, int function, uint[] cachedRegisters)
+    {
+        block.CachedRegisters = cachedRegisters;
+        block.Compiled = function;
+        AddCompiled(block);
+        CompiledBlocks++;
+    }
+
+    private void RejectBlock(DecodedBlock block)
+    {
+        block.Compiled = DecodedBlock.Uncompilable;
+        UncompilableBlocks++;
     }
 
     /// <summary>A block's instructions as a <see cref="BlockCompiler"/> receives them.</summary>

@@ -38,6 +38,13 @@ public abstract class BlockCompiler
     public abstract int Compile(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, UnspMemoryLayout layout,
         out uint[] cachedRegisters);
 
+    /// <summary>Starts compiling a block beside the emulation, or returns null where <see cref="Compile"/> is to do it at once.</summary>
+    /// <param name="instructions">The block's instructions, as the decoder resolved them.</param>
+    /// <param name="addresses">Each instruction's address, then the fall-through address.</param>
+    /// <param name="bus">The bus the block runs on; only its register declarations, which do not change, may be read from another thread.</param>
+    /// <param name="layout">Where the chip places the memory compiled code accesses directly.</param>
+    public virtual BlockCompilation? Begin(BlockInstruction[] instructions, uint[] addresses, CpuBus bus, UnspMemoryLayout layout) => null;
+
     /// <summary>Releases a compiled function: its handle may be reused by a later <see cref="Compile"/>.</summary>
     public abstract void Release(int function);
 
