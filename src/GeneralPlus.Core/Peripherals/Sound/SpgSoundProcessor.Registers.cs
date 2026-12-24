@@ -281,12 +281,19 @@ public sealed partial class SpgSoundProcessor
             for (int channel_bit = 0; channel_bit < 16; channel_bit++)
             {
                 ushort mask = (ushort)(1 << channel_bit);
-                if (!(IsSet(changed & mask)))
+                if (!IsSet(data & mask))
                 {
-                    continue;
+                    // Writing 0 sets the stop flag even on a channel that is already off
+                    // (SPG290 guide). Drivers silence a voice and wait for the flag before
+                    // reusing it, or enable all channels again and start notes by clearing
+                    // stop flags alone.
+                    m_audio_ctrl_regs[AUDIO_CHANNEL_STOP] |= mask;
+                    if (IsSet(m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS] & mask))
+                    {
+                        stop_channel(channel_bit);
+                    }
                 }
-
-                if (IsSet(data & mask))
+                else if (IsSet(changed & mask))
                 {
 
                     if (IsSet(m_audio_ctrl_regs[AUDIO_CHANNEL_STOP] & mask))
@@ -298,18 +305,6 @@ public sealed partial class SpgSoundProcessor
                     {
 
                         start_channel(channel_bit);
-                    }
-                }
-                else
-                {
-
-                    if (IsSet(m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS] & mask))
-                    {
-                        // Drivers silence a voice here, then enable all channels again and
-                        // start notes by clearing stop flags alone: without the flag, the
-                        // silenced voice would restart and never become idle.
-                        m_audio_ctrl_regs[AUDIO_CHANNEL_STOP] |= mask;
-                        stop_channel(channel_bit);
                     }
                 }
             }

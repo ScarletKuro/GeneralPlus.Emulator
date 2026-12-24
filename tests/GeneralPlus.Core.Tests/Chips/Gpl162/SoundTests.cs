@@ -282,10 +282,28 @@ public sealed class SoundTests
         chip.Write(0x7b80, 1);
         Assert.Equal(1, chip.Read(0x7b8f));
         chip.Write(0x7b80, 0);
-        Assert.Equal(1, chip.Read(0x7b8b));
+        Assert.Equal(1, chip.Read(0x7b8b) & 1);
         chip.Write(0x7b80, 0xffff);
         Assert.Equal(0, chip.Read(0x7b8f) & 1);
         chip.Write(0x7b8b, 1);
         Assert.Equal(1, chip.Read(0x7b8f) & 1);
+    }
+
+    [Fact]
+    public void DisablingAChannelThatIsAlreadyOffStillSetsItsStopFlag()
+    {
+        var chip = IdleChip();
+        chip.Write(0x7c03, 0x407f);
+        Assert.Equal(0, chip.Read(0x7b8b));
+
+        chip.Write(0x7b80, 0);
+        Assert.Equal(0xffff, chip.Read(0x7b8b));
+
+        // Enabling waits until the flag is cleared.
+        chip.Write(0x7b80, 1);
+        Assert.Equal(0, chip.Read(0x7b8f));
+        chip.Write(0x7b8b, 1);
+        Assert.Equal(1, chip.Read(0x7b8f));
+        Assert.Equal(0xfffe, chip.Read(0x7b8b));
     }
 }

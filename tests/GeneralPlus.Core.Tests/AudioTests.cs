@@ -63,7 +63,7 @@ public sealed class AudioTests
         Run(sound, 5000);
 
         Assert.Equal(busy ? 1 : 0, sound.ReadControl(0x0f));
-        Assert.Equal(busy ? 0 : 1, sound.ReadControl(0x0b));
+        Assert.Equal(busy ? 0 : 1, sound.ReadControl(0x0b) & 1);
     }
 
     // One of sixteen channels at full scale is 1/16, 1/4, 1 or 2 of the range.

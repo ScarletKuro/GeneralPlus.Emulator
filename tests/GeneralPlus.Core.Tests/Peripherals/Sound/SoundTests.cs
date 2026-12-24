@@ -69,11 +69,11 @@ public sealed partial class SoundTests
     {
         var sound = Voice(_ => 0xffff, 0x5000);
         sound.Tick();
-        Assert.True(sound.ReadControl(15) == 0 && sound.ReadControl(11) == 1,
+        Assert.True(sound.ReadControl(15) == 0 && (sound.ReadControl(11) & 1) == 1,
             "One-shot 16-bit PCM terminates on FFFF and sets the stop flag.");
         sound = Voice(_ => 0xffff, 0x9000);
         sound.Tick();
-        Assert.True(sound.ReadControl(15) == 0 && sound.ReadControl(11) == 1,
+        Assert.True(sound.ReadControl(15) == 0 && (sound.ReadControl(11) & 1) == 1,
             "One-shot ADPCM terminates on FFFF and sets the stop flag.");
         sound = Voice(_ => 0, 0x8000);
         sound.WriteRegister(11, 0x1234);
@@ -144,7 +144,7 @@ public sealed partial class SoundTests
         Assert.Equal(1, sound.ReadControl(0x0f));
 
         RunToEnd();
-        Assert.Equal(1, sound.ReadControl(0x0b));
+        Assert.Equal(1, sound.ReadControl(0x0b) & 1);
 
         // The channel stays enabled; clearing the flag is what starts the next note.
         StartNote();
