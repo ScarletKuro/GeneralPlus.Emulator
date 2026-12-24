@@ -28,7 +28,14 @@ public sealed partial class Gpl162xx : ICpuHost
         Cpu.BeginExecution();
         try
         {
-            Cpu.Run(this, observeLoops: false, maximumInstructions: 1);
+            if (Waiting)
+            {
+                AdvanceWaiting();
+            }
+            else
+            {
+                Cpu.Run(this, observeLoops: false, maximumInstructions: 1);
+            }
         }
         finally
         {
@@ -67,7 +74,7 @@ public sealed partial class Gpl162xx : ICpuHost
         {
             VerticalBlanks++;
             _memory[VideoInterruptStatus] |= VerticalBlankFlags;
-            Cpu.StopRequested = (VerticalBlanks & 1) == 0;
+            Cpu.StopRequested |= (VerticalBlanks & 1) == 0;
         }
         ReevaluateEdges();
     }

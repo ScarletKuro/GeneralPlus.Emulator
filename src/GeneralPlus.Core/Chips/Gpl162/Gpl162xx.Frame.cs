@@ -17,9 +17,6 @@ public sealed partial class Gpl162xx
     /// <summary>Always false: power-down is not modelled.</summary>
     public bool Sleeping => false;
 
-    /// <summary>Always false: WAIT is not modelled.</summary>
-    public bool Waiting => false;
-
     /// <inheritdoc/>
     public int PixelWidth => 320;
 
@@ -47,6 +44,11 @@ public sealed partial class Gpl162xx
         {
             while (Frames == start)
             {
+                if (Waiting)
+                {
+                    AdvanceWaiting();
+                    continue;
+                }
                 Cpu.Run(this, observeLoops: true);
             }
         }

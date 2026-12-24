@@ -1,0 +1,35 @@
+{
+  "id": "power-rangers-to-the-rescue",
+  "name": "Power Rangers to the Rescue",
+  "help": {
+    "start": "Press A at the title, choose Rescue Mode and pick a Ranger.",
+    "controls": {
+      "A": "Punch, hold for a flurry; choose in menus",
+      "B": "Kick, hold for a flurry; back in menus",
+      "C": "Jump; with a direction, flip",
+      "D": "Pause",
+      "directions": "Move and choose"
+    },
+    "tips": [
+      "Press B and C together to switch between weapon and fists.",
+      "Press A, then Up for an uppercut.",
+      "Options → Help in the game shows every move."
+    ]
+  },
+  "romSha1": ["D9A7F882932237C50CF5B5DBE4F8168D8916D9F2"],
+  "cartridge": "rom",
+  "eeprom": { "port": "B", "clock": 15, "data": 14, "size": 512 },
+  "buttons": {
+    "A": [{ "port": "B", "bit": 7, "activeLow": true }],
+    "B": [{ "port": "B", "bit": 8, "activeLow": true }],
+    "C": [{ "port": "C", "bit": 11, "activeLow": true }],
+    "D": [{ "port": "A", "bit": 14, "activeLow": true }]
+  },
+  "labels": { "D": "Menu" },
+  "directions": {
+    "up": [{ "port": "A", "bit": 13, "activeLow": true }],
+    "down": [{ "port": "A", "bit": 10, "activeLow": true }],
+    "left": [{ "port": "A", "bit": 12, "activeLow": true }],
+    "right": [{ "port": "A", "bit": 11, "activeLow": true }]
+  }
+}

@@ -7,6 +7,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [BeHero](#behero) | `behero` | ⚠️ no battle link; busy scenes run below full speed in browsers on slow phones |
 | [Gormiti Game Arena](#gormiti-game-arena) | `gormiti-game-arena` | ✅ |
 | [The Amazing Spider-Man and the Masked Menace](#the-amazing-spider-man-and-the-masked-menace) | `spider-man-masked-menace` | ✅ |
+| [Power Rangers to the Rescue](#power-rangers-to-the-rescue) | `power-rangers-to-the-rescue` | ✅ |
 
 The status holds for the desktop app, the browser and Android alike, except where it says otherwise. See [what each app supports](../APP_FEATURES.md) for features that depend on the app.
 
@@ -55,3 +56,19 @@ A JAKKS Pacific TV game.
 Hold Down and jump to drop through a platform. Hold Up and press C to shoot webs both ways. The game teaches the moves one at a time, and a button does nothing in play before its lesson.
 
 The three player profiles and the high scores are kept in the game's EEPROM. Tried so far: the menus, the first lessons and the demonstration fight.
+
+## Power Rangers to the Rescue
+
+A JAKKS Pacific TV game on the same board as the one above.
+
+| Control | Key | In the game |
+| --- | --- | --- |
+| Direction pad | Arrows | Move, choose |
+| A | Z | Punch, hold for a flurry; choose in menus |
+| B | X | Kick, hold for a flurry; back in menus |
+| C | C | Jump; with a direction, flip |
+| Menu | V | Pause |
+
+Press B and C together to switch between weapon and fists, and A then Up for an uppercut. **Options → Help** in the game shows every move.
+
+The high scores are kept in the game's EEPROM. Tried so far: the menus, options and the first fights of Rescue Mode.

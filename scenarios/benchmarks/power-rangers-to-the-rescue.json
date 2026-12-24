@@ -1,0 +1,514 @@
+{
+  "version": 1,
+  "name": "power-rangers-to-the-rescue-fight",
+  "profile": "power-rangers-to-the-rescue",
+  "frames": 3240,
+  "events": [
+    {
+      "frame": 500,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 506,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 900,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 906,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1100,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1106,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1300,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1306,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1500,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1506,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1850,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 2180,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 2200,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2205,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2224,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2229,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2248,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2253,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2272,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2277,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2296,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2301,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2320,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2325,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2344,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2349,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2368,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2373,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2392,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2397,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2416,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2421,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2440,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2445,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2464,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2469,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2488,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2493,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2512,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2517,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2536,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2541,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2560,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2565,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2584,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2589,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2608,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2613,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2632,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2637,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2656,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2661,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2680,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2685,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2704,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2709,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2728,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2733,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2752,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2757,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2776,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2781,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2800,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2805,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2824,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2829,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2848,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2853,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2872,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2877,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2896,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2901,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2920,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2925,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2944,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2949,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2968,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2973,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2992,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2997,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 3016,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 3021,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 3040,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 3045,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 3064,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 3069,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 3088,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 3093,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 3112,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 3117,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 3136,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 3141,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 3160,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 3165,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 3184,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 3189,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 3208,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 3213,
+      "action": "button.A",
+      "value": 0
+    }
+  ],
+  "screenshots": [
+    600,
+    1000,
+    1500,
+    1800,
+    2100,
+    2300,
+    2500,
+    2700,
+    2800,
+    2900,
+    3000,
+    3100,
+    3200,
+    3240
+  ]
+}

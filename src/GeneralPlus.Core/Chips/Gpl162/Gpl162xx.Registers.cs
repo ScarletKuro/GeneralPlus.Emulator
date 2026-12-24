@@ -67,7 +67,7 @@ public sealed partial class Gpl162xx
         map.MapRead(0x780f, static _ => 2); // Running from the PLL.
         map.MapRead(0x7819, address => (ushort)(_memory[address] & ~2)); // Cache flush completes at once.
         map.MapRead(0x7af0, address => BinaryPrimitives.ReverseEndianness(_memory[address]));
-        map.MapWrite(0x780c, (_, _, _) => NoteUnmodelled("CPU WAIT"));
+        MapWaitRegister(map);
         map.MapWrite(0x780d, (_, _, _) => NoteUnmodelled("CPU HALT"));
         map.MapWrite(0x780e, (_, _, _) => NoteUnmodelled("CPU SLEEP"));
     }
