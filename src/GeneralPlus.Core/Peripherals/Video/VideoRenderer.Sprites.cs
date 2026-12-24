@@ -34,6 +34,7 @@ public sealed partial class VideoRenderer
         // Each slot belongs to one priority, so all groups together contain
         // at most SpriteCount sprites. Keep them in consecutive slices.
         int count = 0;
+        BeginRotatedSprites();
         int limit = SpriteLimit();
         for (int priority = 0; priority < Priorities; priority++)
         {
@@ -43,6 +44,10 @@ public sealed partial class VideoRenderer
                 if (TryPrepareSprite(paletteBank, priority, index * 4, sprites,
                     out PreparedSprite sprite))
                 {
+                    if (sprite.Angle != 0)
+                    {
+                        sprite.RotatedSlot = AddRotatedSprite();
+                    }
                     _framePrepared[count++] = sprite;
                 }
             }

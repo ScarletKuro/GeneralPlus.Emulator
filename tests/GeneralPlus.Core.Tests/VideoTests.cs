@@ -427,6 +427,76 @@ public sealed class VideoTests
         }, $"pixel {point} is not on the {edge} edge"));
     }
 
+    // Every pixel of a turned, zoomed and mirrored sprite against the turn worked out for it
+    // alone. The sprite's pixels hold their own column and row, five bits of each.
+    [Theory]
+    [InlineData(1, 32, 0)]
+    [InlineData(7, 20, 4)]
+    [InlineData(19, 36, 8)]
+    [InlineData(37, 44, 12)]
+    [InlineData(48, 32, 4)]
+    [InlineData(63, 5, 0)]
+    public void RotatedSpritesShowTheSourcePixelUnderEachPixel(int angle, int zoomCode, int flips)
+    {
+        const int Size = 32;
+        // 8 bits per pixel, bytes swapped: rows differ in the top bits, columns in the low ones.
+        static int Colour(int column, int row) => ((row & 7) << 5) | (column & 31);
+        var video = new VideoRenderer(address =>
+        {
+            int row = (int)(address / 16) % Size;
+            int column = (int)(address % 16) * 2;
+            return (ushort)(Colour(column, row) | (Colour(column + 1, row) << 8));
+        });
+        var memory = new ushort[0x9000];
+        var palette = new ushort[4096];
+        var sprites = new ushort[4096];
+        var pixels = new uint[320 * 240];
+        for (int i = 0; i < 256; i++)
+        {
+            palette[i] = (ushort)(i + 1);
+        }
+        memory[0x7042] = 0xc3;
+        sprites[0] = 1;
+        sprites[1] = (ushort)((angle << 10) | 100);
+        sprites[2] = (ushort)((zoomCode << 10) | 100);
+        sprites[3] = (ushort)(0x10a3 | flips);
+
+        video.Render(memory, palette, sprites, pixels, 320, 240);
+
+        int zoom = (zoomCode & 32) != 0 ? 32 + (zoomCode & 31) * 8 : zoomCode;
+        int drawn = Size * zoom / 32;
+        int left = 100 - (drawn - Size) / 2;
+        double turn = angle * Math.PI / 32;
+        int compared = 0;
+        for (int y = 0; y < drawn; y++)
+        {
+            for (int x = 0; x < drawn; x++)
+            {
+                double dx = (x + 0.5 - drawn / 2.0) * 32 / zoom;
+                double dy = (y + 0.5 - drawn / 2.0) * 32 / zoom;
+                double column = dx * Math.Cos(turn) + dy * Math.Sin(turn) + Size / 2;
+                double row = dy * Math.Cos(turn) - dx * Math.Sin(turn) + Size / 2;
+                // On the edge between two source pixels either is right.
+                if (Math.Abs(column - Math.Round(column)) < 0.001 || Math.Abs(row - Math.Round(row)) < 0.001)
+                {
+                    continue;
+                }
+                uint expected = 0xff000000u;
+                if (column is > 0 and < Size && row is > 0 and < Size)
+                {
+                    int sourceColumn = (flips & 4) != 0 ? Size - 1 - (int)column : (int)column;
+                    int sourceRow = (flips & 8) != 0 ? Size - 1 - (int)row : (int)row;
+                    int colour = Colour(sourceColumn, sourceRow) + 1;
+                    uint Expand(int value) => (uint)((value << 3) | (value >> 2));
+                    expected |= (Expand(colour >> 5 & 31) << 8) | Expand(colour & 31);
+                }
+                Assert.Equal(expected, pixels[(left + y) * 320 + left + x]);
+                compared++;
+            }
+        }
+        Assert.True(compared > drawn * drawn / 2);
+    }
+
     // A 64x64 sprite at (100, 100), zoomed to 2x: with rotation off it scales
     // about a point 5/8 across (40 pixels up and left), with rotation on about
     // its centre (32); a 32x32 sprite scales about its centre either way.
