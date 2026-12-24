@@ -39,7 +39,8 @@ public sealed partial class Gpl951xx : IAccessoryMachine
     private readonly DmaController _dma;
     private ulong _nextFrame;
     private ulong _nextSample;
-    private uint _rng = 0x951;
+    private const uint RandomSeed = 0x951;
+    private uint _rng = RandomSeed;
     private readonly ulong _romIdentity;
 
     /// <summary>Memory bus with RAM, hardware registers, boot ROM and the SPI flash the CPU and DMA access.</summary>
@@ -232,6 +233,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
         RomInstructions = 0;
         Frames = 0;
         AudioWrites = 0;
+        _rng = RandomSeed;
         _cpuClockRemainder = 0;
         _cpuClockDenominator = CpuClockHz;
         Cpu.PendingCycles = 0;

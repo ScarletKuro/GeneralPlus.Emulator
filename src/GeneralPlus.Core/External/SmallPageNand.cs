@@ -31,6 +31,13 @@ internal sealed class SmallPageNand
 
     internal ReadOnlySpan<byte> Data(int page) => _image.Span.Slice(page * PageSize, DataSize);
 
+    /// <summary>The reset command, with the page address cleared as after power-on.</summary>
+    internal void Reset()
+    {
+        Command(0xff);
+        _page = 0;
+    }
+
     internal void Command(byte command)
     {
         _command = command;

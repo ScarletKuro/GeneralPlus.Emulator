@@ -51,6 +51,7 @@ internal sealed class DacChannel
     public void Reset()
     {
         ClearWords();
+        Array.Clear(_words);
         Control = 0;
         Sample = 0;
         _threshold = 0;

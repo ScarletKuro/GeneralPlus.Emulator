@@ -56,7 +56,7 @@ public sealed partial class Gpl162xx : CpuBus
         Array.Clear(_rotationTable);
         Array.Fill(Pixels, 0xff000000u);
         _renderer.Reset();
-        _nand?.Command(0xff);
+        _nand?.Reset();
         _dma.Reset();
         _dmaInterrupts = 0;
         ResetSound();

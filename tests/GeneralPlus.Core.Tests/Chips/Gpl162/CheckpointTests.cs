@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
+using System.IO.Compression;
 using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Core.External;
 using GeneralPlus.Core.Storage;
@@ -203,6 +204,36 @@ public sealed class CheckpointTests
         chip.Write(0x707e, 0);
         Assert.Equal(0x1111, chip.Peek(0x7100));
         Assert.Equal(0x3333, chip.Peek(0x72ff));
+    }
+
+    // The file is a checkpoint that release itself wrote after three frames, with channel 1 playing a looped tone.
+    [Fact]
+    public void ACheckpointWrittenByAReleaseRestoresAndPlaysOn()
+    {
+        using Stream? file = typeof(CheckpointTests).Assembly
+            .GetManifestResourceStream("release-4.0.0-preview.2.gpl162.checkpoint.gz");
+        Assert.NotNull(file);
+        using var checkpoint = new MemoryStream();
+        using (var decompressed = new GZipStream(file, CompressionMode.Decompress))
+        {
+            decompressed.CopyTo(checkpoint);
+        }
+        var chip = new Gpl162xx(Image()[..528]);
+
+        Assert.True(chip.TryRestoreCheckpoint(checkpoint.ToArray(), out string? error), error);
+
+        Assert.Equal(3ul, chip.Frames);
+        Assert.Equal(0x162ul, chip.BoardIdentity);
+        Assert.Equal(0xbeef, chip.Read(0x130000));
+        Assert.Equal(0x7c00, chip.Read(0x7300));
+        Assert.Equal(0x1234, chip.Read(0x7400));
+        // Both video banks hold what the release kept in one.
+        Assert.Equal(0x4567, chip.Read(0x7101));
+        chip.Write(0x707e, 1);
+        Assert.Equal(0x4567, chip.Read(0x7101));
+        chip.RunFrame();
+        Assert.Equal(4ul, chip.Frames);
+        Assert.Contains(chip.Audio, sample => sample != 0);
     }
 
     [Fact]

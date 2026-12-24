@@ -63,10 +63,15 @@ public sealed partial class SpgSoundProcessor : ISoundProcessor
     /// <summary>Resets the SPU registers, timers and output phase; decoder history and the last output samples are kept.</summary>
     public void Reset()
     {
-        // Match Machine::reset: register reset plus output phase reset. Decoder
-        // history and the last output samples survive until playback updates them.
         ResetRegisters();
         OutputPhase = 0;
+        LeftSample = 0;
+        RightSample = 0;
+        foreach (ImaAdpcm decoder in m_adpcm)
+        {
+            decoder.Reset();
+        }
+        Array.Clear(m_adpcm36_state);
         _upper?.Reset();
     }
 

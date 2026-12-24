@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using GeneralPlus.Core.Chips.Gpl162;
+using Xunit;
+
+namespace GeneralPlus.Core.Tests.Chips.Gpl162;
+
+/// <summary>
+/// Runs short guest programs with the vertical blank interrupt arriving at every cycle
+/// before, during and after them. Single steps and whole frames must agree, and no
+/// interrupt may be lost, repeated or leave the CPU stopped.
+/// </summary>
+public sealed class InterruptBoundaryTests
+{
+    private const uint Program = 0x3000;
+    private const uint BlankHandler = 0x3100;
+    private const uint DmaHandler = 0x3200;
+    private const uint Blanks = 0x100;
+    private const uint Passes = 0x101;
+    private const uint DmaInterrupts = 0x102;
+    private const uint Result = 0x103;
+    private const int VerticalBlank = 1_600_000;
+    private const int LongestProgram = 120;
+
+    // idle: r1 = 0x5005; [0x780c] = r1 (WAIT); jmp idle
+    private static readonly ushort[] Idle = [0x9309, 0x5005, 0xd311, 0x780c, 0xee45];
+
+    private static Gpl162xx Chip(int cyclesToBlank, ushort[] program, Action<Gpl162xx>? prepare)
+    {
+        var image = new byte[528];
+        "PGandnandn"u8.CopyTo(image);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(20), 0x300);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(24), 1);
+        var chip = new Gpl162xx(image);
+        Load(chip, Program, program);
+        // r3 = [Blanks]; r3 += 1; [Blanks] = r3; r3 = 1; [0x7063] = r3; reti
+        Load(chip, BlankHandler, [0x9711, (ushort)Blanks, 0x0641, 0xd713, (ushort)Blanks, 0x970b, 1, 0xd713, 0x7063, 0x9a98]);
+        // The same for DMA channel 0, which 0x7abf acknowledges.
+        Load(chip, DmaHandler,
+            [0x9711, (ushort)DmaInterrupts, 0x0641, 0xd713, (ushort)DmaInterrupts, 0x970b, 1, 0xd713, 0x7abf, 0x9a98]);
+        Load(chip, 0x6ff6, [0xfe80, (ushort)DmaHandler]); // IRQ3
+        Load(chip, 0x6ffa, [0xfe80, (ushort)BlankHandler]); // IRQ5
+        chip.Write(0x7062, 1);
+        prepare?.Invoke(chip);
+        chip.Cpu.State.Registers[0] = 0x6000;
+        chip.Cpu.State.EnableIrq = 1;
+        chip.Cpu.PendingCycles = VerticalBlank - cyclesToBlank;
+        chip.Cpu.SetProgramCounter(Program);
+        return chip;
+    }
+
+    private static void Load(Gpl162xx chip, uint address, ushort[] words)
+    {
+        foreach (ushort word in words)
+        {
+            chip.Write(address++, word);
+        }
+    }
+
+    private static void Sweep(ushort[] program, Action<Gpl162xx> check, Action<Gpl162xx>? prepare = null)
+    {
+        for (int cycles = 1; cycles <= LongestProgram; cycles++)
+        {
+            Gpl162xx running = Chip(cycles, program, prepare);
+            Gpl162xx stepped = Chip(cycles, program, prepare);
+            for (int frame = 0; frame < 2; frame++)
+            {
+                running.RunFrame();
+                ulong start = stepped.Frames;
+                while (stepped.Frames == start)
+                {
+                    stepped.StepInstruction();
+                }
+                Assert.Equal(stepped.CreateDiagnosticState(), running.CreateDiagnosticState());
+                Assert.Equal(stepped.Audio, running.Audio);
+            }
+            // The last blank's handler runs in the next frame.
+            for (int step = 0; step < 100 && !(running.Waiting && running.Cpu.State.PendingInterrupts == 0); step++)
+            {
+                running.StepInstruction();
+            }
+            Assert.True(running.Waiting, $"The program idles, with the blank {cycles} cycles after its start.");
+            Assert.Equal(0u, running.Cpu.State.Irq);
+            check(running);
+        }
+    }
+
+    [Fact]
+    public void EveryInterruptEndsOneWait()
+    {
+        // loop: WAIT; r2 = [Passes]; r2 += 1; [Passes] = r2; jmp loop
+        ushort[] program =
+            [0x9309, 0x5005, 0xd311, 0x780c, 0x9511, (ushort)Passes, 0x0441, 0xd512, (ushort)Passes, 0xee4a];
+
+        Sweep(program, chip =>
+        {
+            Assert.Equal(4, chip.VerticalBlanks);
+            Assert.Equal(4, chip.Read(Blanks));
+            // The first blank may come before or during the WAIT instead of ending it.
+            Assert.InRange(chip.Read(Passes), 3, 4);
+        });
+    }
+
+    [Fact]
+    public void InterruptsStayOutOfACriticalSectionAndAreNotLost()
+    {
+        // int off; r2 = [Blanks]; r2 += 1; [Blanks] = r2; int irq
+        ushort[] program = [0xf140, 0x9511, (ushort)Blanks, 0x0441, 0xd512, (ushort)Blanks, 0xf141, .. Idle];
+
+        Sweep(program, chip => Assert.Equal(chip.VerticalBlanks + 1, chip.Read(Blanks)));
+    }
+
+    [Fact]
+    public void AnInterruptIsTakenOnceWhenItsSourceIsEnabledAroundItsEdge()
+    {
+        // r1 = 1; [0x7062] = r1
+        ushort[] program = [0x9309, 1, 0xd311, 0x7062, .. Idle];
+
+        Sweep(program, chip => Assert.Equal(chip.VerticalBlanks, chip.Read(Blanks)), chip => chip.Write(0x7062, 0));
+    }
+
+    [Fact]
+    public void ADmaTransferCompletingAtTheEdgeKeepsBothInterrupts()
+    {
+        // r1 = 0x0101; [0x7a80] = r1; r1 = 4; [0x7a83] = r1
+        ushort[] program = [0x9309, 0x0101, 0xd311, 0x7a80, 0x9309, 4, 0xd311, 0x7a83, .. Idle];
+
+        Sweep(program, chip =>
+        {
+            Assert.Equal(chip.VerticalBlanks, chip.Read(Blanks));
+            Assert.Equal(1, chip.Read(DmaInterrupts));
+            Assert.Equal(0x1234, chip.Read(0x1103));
+        }, chip =>
+        {
+            chip.Write(0x1003, 0x1234);
+            chip.Write(0x7a81, 0x1000);
+            chip.Write(0x7a82, 0x1100);
+        });
+    }
+
+    [Fact]
+    public void AChannelStartedAtTheEdgeSoundsAndItsStatusReadsBack()
+    {
+        // r1 = 2; [0x7ba0] = r1; r2 = [0x7baf]; [Result] = r2
+        ushort[] program = [0x9309, 2, 0xd311, 0x7ba0, 0x9511, 0x7baf, 0xd512, (ushort)Result, .. Idle];
+
+        Sweep(program, chip =>
+        {
+            Assert.Equal(chip.VerticalBlanks, chip.Read(Blanks));
+            Assert.Equal(2, chip.Read(Result));
+            Assert.Equal(2, chip.Read(0x7baf));
+        }, chip =>
+        {
+            for (uint word = 0; word < 8; word++)
+            {
+                chip.Write(0x2000 + word, (ushort)(word < 4 ? 0xc000 : 0x4000));
+            }
+            chip.Write(0x2008, 0xffff);
+            Load(chip, 0x7d10, [0x2000, 0x6000, 0x2000, 0x407f]);
+            chip.Write(0x7d15, 0x007f);
+            chip.Write(0x7f14, 0x4000);
+            chip.Write(0x7b81, 0x7f);
+            chip.Write(0x7b8d, 0x0088);
+            chip.Write(0x7bb5, 0xffff);
+        });
+    }
+}

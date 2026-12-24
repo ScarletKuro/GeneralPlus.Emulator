@@ -47,11 +47,10 @@ public sealed partial class SoundTests
             sound.Tick();
         }
         Assert.True(sound.OutputPhase == 0, "1024 host sample clocks produce exactly 1500 internal sample clocks.");
-        short previous = sound.LeftSample;
         sound.Reset();
-        Assert.True(sound.LeftSample == previous, "Reset preserves the last output until the next sample tick.");
+        Assert.True(sound.LeftSample == 0 && sound.RightSample == 0, "A reset engine is silent.");
         sound.Tick();
-        Assert.True(sound.LeftSample == 0 && sound.RightSample == 0, "A reset engine becomes silent on its next sample clock.");
+        Assert.True(sound.LeftSample == 0 && sound.RightSample == 0, "A reset engine stays silent.");
 
         bool beatAsserted = false;
         sound.BeatInterrupt = asserted => beatAsserted = asserted;
@@ -65,7 +64,7 @@ public sealed partial class SoundTests
     }
 
     [Fact]
-    public void VoiceTerminationAndDecoderHistorySurviveReset()
+    public void OneShotVoicesTerminateAndResetClearsDecoderHistory()
     {
         var sound = Voice(_ => 0xffff, 0x5000);
         sound.Tick();
@@ -84,8 +83,7 @@ public sealed partial class SoundTests
         int signal = sound.CaptureState().ImaDecoders[0].Signal;
         Assert.True(signal != 0, "Software ADPCM updates the decoder signal.");
         sound.Reset();
-        Assert.True(sound.CaptureState().ImaDecoders[0].Signal == signal,
-            "Register reset does not erase inactive decoder history.");
+        Assert.True(sound.CaptureState().ImaDecoders[0].Signal == 0, "Reset clears the decoder history.");
         SpgSoundState detached = sound.CaptureState();
         detached.ControlRegisters[1] = 0xffff;
         Assert.True(sound.ReadControl(1) == 0, "Diagnostic snapshots do not expose mutable engine arrays.");
