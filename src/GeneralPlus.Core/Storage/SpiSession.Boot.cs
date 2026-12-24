@@ -69,7 +69,8 @@ public sealed partial class SpiSession
     {
         try
         {
-            SpiSession session = LoadIndependent(game, saveContainer);
+            // Never reset, so this also reads the saves of images only a BIOS can start.
+            SpiSession session = Create([], game, null, saveContainer, BootMode.ReferenceRom, reset: false);
             return session._checkpoint is { Length: > 0 } checkpoint
                 ? SaveOwner.BootIdentity(session.Machine.ReadCheckpointBootRom(checkpoint))
                 : null;

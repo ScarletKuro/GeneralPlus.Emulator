@@ -78,7 +78,6 @@ public sealed class LocalEmulatorHostTests : IDisposable
         await host.OpenGameAsync("game.bin", Rom(), "auto");
         await host.ExportSaveAsync();
         Assert.NotNull(host.Exported);
-        byte[] first = host.Exported.Value.Container;
         Assert.False(await host.HasPreviousSaveAsync());
         await Assert.ThrowsAsync<EmulatorHostException>(host.RestorePreviousSaveAsync);
 
@@ -89,12 +88,14 @@ public sealed class LocalEmulatorHostTests : IDisposable
         Assert.Equal(stored, File.ReadAllBytes(save));
         Assert.False(await host.HasPreviousSaveAsync());
 
-        await host.ImportSaveAsync(first);
+        await host.ImportSaveAsync(SaveMarker.Create(Rom(), 0x2222));
         Assert.True(await host.HasPreviousSaveAsync());
-        byte[] previous = File.ReadAllBytes(save + ".bak");
+        Assert.Equal(0x2222, SaveMarker.Read(Rom(), File.ReadAllBytes(save)));
+        Assert.Equal(0, SaveMarker.Read(Rom(), File.ReadAllBytes(save + ".bak")));
+
         Assert.StartsWith("Restored the previous save. Resumed", await host.RestorePreviousSaveAsync(), StringComparison.Ordinal);
-        Assert.True(await host.HasPreviousSaveAsync());
-        Assert.NotEqual(previous, File.ReadAllBytes(save + ".bak"));
+        Assert.Equal(0, SaveMarker.Read(Rom(), File.ReadAllBytes(save)));
+        Assert.Equal(0x2222, SaveMarker.Read(Rom(), File.ReadAllBytes(save + ".bak")));
         host.Shutdown();
         Assert.Single(Directory.GetFiles(Path.Combine(_directory, "saves"), "*.sav"));
     }

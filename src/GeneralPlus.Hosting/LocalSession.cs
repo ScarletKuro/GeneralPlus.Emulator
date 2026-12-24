@@ -12,15 +12,9 @@ namespace GeneralPlus.Hosting;
 /// image: it resumes the saved session where it was and advances the clock
 /// for the time away, as the browser host does.
 /// </summary>
-public sealed class LocalSession
+public sealed partial class LocalSession
 {
     private readonly string _savePath;
-
-    // Not a .sav file, which would be taken for the game's save.
-    private string PreviousSavePath => _savePath + ".bak";
-
-    /// <summary>Whether the save that the last import replaced is kept.</summary>
-    public bool HasPreviousSave => File.Exists(PreviousSavePath);
 
     /// <summary>The opened device with its storage.</summary>
     public DeviceSession Session { get; }
@@ -83,6 +77,7 @@ public sealed class LocalSession
         }
         HandheldControls controls = catalog.Resolve(rom, profile, bootRom is not null);
         string path = SaveFolder.PathFor(saveDirectory, romName, rom, bootRom);
+        FinishImport(path);
         byte[]? save = importedSave ?? (File.Exists(path) ? File.ReadAllBytes(path) : null);
         DeviceSession opened = DeviceSession.Open(rom, controls, save, bootRom: bootRom);
         var session = new LocalSession(path, opened, romName, rom, bootRom);
@@ -141,33 +136,6 @@ public sealed class LocalSession
         return AdvancedSeconds > 0
             ? $"Resumed; the clock advanced {TimeSpan.FromSeconds(AdvancedSeconds):g} for time away."
             : "Resumed.";
-    }
-
-    /// <summary>The save the last import replaced, or null when there is none.</summary>
-    public byte[]? LoadPreviousSave()
-    {
-        return HasPreviousSave ? File.ReadAllBytes(PreviousSavePath) : null;
-    }
-
-    // Stores an imported save in place of the running session's, which is kept.
-    private void Import(LocalSession? replaced)
-    {
-        byte[]? earlier = LoadPreviousSave();
-        if (replaced is not null)
-        {
-            AtomicFile.Write(PreviousSavePath, replaced.Session.CreateSaveContainer(HostSeconds()));
-        }
-        try
-        {
-            // Saved anew: the import may come from a session that was started another way.
-            Save();
-        }
-        catch (Exception) when (replaced is not null && earlier is not null)
-        {
-            // The import is off. The earlier save may be the only copy, when it was what was being restored.
-            AtomicFile.Write(PreviousSavePath, earlier);
-            throw;
-        }
     }
 
     private static long HostSeconds()

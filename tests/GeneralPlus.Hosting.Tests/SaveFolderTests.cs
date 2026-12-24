@@ -109,9 +109,16 @@ public sealed class SaveFolderTests : IDisposable
     }
 
     // Release 3.4.0 does not write the BIOS into the header; the running state holds it.
-    [Fact]
-    public void AReleasedBiosSaveStaysWithItsBios()
+    [Theory]
+    [InlineData(true)]
+    // An image without the SPI header, which only a BIOS can start.
+    [InlineData(false)]
+    public void AReleasedBiosSaveStaysWithItsBios(bool header)
     {
+        if (!header)
+        {
+            _rom.AsSpan(0, 16).Fill(byte.MaxValue);
+        }
         Save("game.bin", _rom, Bios(1));
         string path = Path.Combine(_directory, "game.rom.0123456789ab.sav");
         File.WriteAllBytes(path, Released(File.ReadAllBytes(Path.Combine(_directory, "game (BIOS).sav"))));
