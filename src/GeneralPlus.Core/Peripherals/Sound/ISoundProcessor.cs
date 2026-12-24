@@ -42,11 +42,15 @@ public interface ISoundProcessor
     ushort ReadPhaseRegister(uint offset);
 
     /// <summary>
-    /// Read a global control register in the 0x7b80-0x7b9f bank. The channel
-    /// status (offset 0x0f) has no read side effects, and once zero it stays
-    /// zero until a register is written: channels stop on their own, but only
-    /// a write starts one.
+    /// Told whether the channel status register (control offset 0x0f) reads zero:
+    /// on reset, and before anything can read it after it may have become zero or
+    /// nonzero, whoever caused that. While idle is reported, compiled code takes the
+    /// status as zero without reading it; an engine that never reports is always read.
+    /// Time alone must not start a channel. The machine sets this; other callers must leave it.
     /// </summary>
+    Action<bool>? IdleChanged { get; set; }
+
+    /// <summary>Read a global control register in the 0x7b80-0x7b9f bank; reading the channel status (offset 0x0f) has no side effects.</summary>
     /// <param name="offset">Word offset from 0x7b80.</param>
     ushort ReadControl(uint offset);
 

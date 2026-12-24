@@ -127,35 +127,15 @@ public sealed partial class Gpl951xx : IRegisterClock
     private void MapSoundRegisters(RegisterMap map)
     {
         map.MapRead(0x7b80, 0x7b9f, address => Sound.ReadControl(address - 0x7b80));
-        map.MapWrite(0x7b80, 0x7b9f, (address, _, value) =>
-        {
-            Sound.WriteControl(address - 0x7b80, value);
-            UpdateSoundIdle();
-        });
+        map.MapWrite(0x7b80, 0x7b9f, (address, _, value) => Sound.WriteControl(address - 0x7b80, value));
         map.MapRead(0x7c00, 0x7dff, address => Sound.ReadRegister(address - 0x7c00));
         map.MapWrite(0x7c00, 0x7dff, (address, _, value) =>
         {
             Sound.WriteRegister(address - 0x7c00, value);
-            UpdateSoundIdle();
             AudioWrites++;
         });
         map.MapRead(0x7e00, 0x7fff, address => Sound.ReadPhaseRegister(address - 0x7e00));
-        map.MapWrite(0x7e00, 0x7fff, (address, _, value) =>
-        {
-            Sound.WritePhaseRegister(address - 0x7e00, value);
-            UpdateSoundIdle();
-        });
-    }
-
-    /// <summary>
-    /// Tells compiled code whether the sound channel status reads zero. Called
-    /// by everything that can start a channel, sound register writes, reset and
-    /// restore, and when a run starts, as callers may have used <see cref="Sound"/>
-    /// directly; time only stops channels.
-    /// </summary>
-    private void UpdateSoundIdle()
-    {
-        Bus.IdleReadsZero = Sound.ReadControl(SoundStatusOffset) == 0;
+        map.MapWrite(0x7e00, 0x7fff, (address, _, value) => Sound.WritePhaseRegister(address - 0x7e00, value));
     }
 
     /// <summary>System control, interrupt status, DAC, ADC, RTC and miscellaneous registers.</summary>

@@ -165,6 +165,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
         _romIdentity = PersistenceHash.Compute(flashImage, bootHash);
         _memory = Bus.Memory;
         Sound = sound ?? new SpgSoundProcessor(Bus.ReadDevice);
+        Sound.IdleChanged = idle => Bus.IdleReadsZero = idle;
         Cpu = new UnspCpu(Bus, MemoryLayout);
         // RAM and the XIP flash image have no access side effects; the CPU reads
         // them directly. Flash is mapped as the exact array the bus reads.
@@ -245,7 +246,6 @@ public sealed partial class Gpl951xx : IAccessoryMachine
         _nextSample = 1000;
         Rtc.ResetPhase();
         Sound.Reset();
-        UpdateSoundIdle();
         Audio.Clear();
         _inputDefaults.CopyTo(Buttons, 0);
         Cpu.Reset();
@@ -268,7 +268,6 @@ public sealed partial class Gpl951xx : IAccessoryMachine
         // The frame boundary is a scheduled event, so peripheral time reaches
         // it exactly when the CPU crosses it.
         Cpu.BeginExecution();
-        UpdateSoundIdle();
         try
         {
             while (Cycles < _nextFrame)

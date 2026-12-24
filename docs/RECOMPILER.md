@@ -180,7 +180,7 @@ chained runs cost no entry.
 | --- | --- | --- |
 | Stable read | No `ReadsCurrentTime`: no side effects, the value changes only at edges or register writes | C# evaluates it with `PeekStable` before each call into a cache slot; a call never crosses an edge. Registers the block also stores are not cached. |
 | Plain read | A stable read without a handler | Loaded from the bus's register memory, so it is current after a store in the same call and needs no cache slot. |
-| Zero while idle | The sound channel status: channels stop by themselves, but only a register write starts one | Reads zero without an exit while no channel plays (`CpuBus.IdleReadsZero`, kept as a stored value because every entry reads it); exits otherwise. |
+| Zero while idle | The sound channel status: channels stop by themselves, but only a register write starts one | Reads zero without an exit while no channel plays (`CpuBus.IdleReadsZero`, a stored value because every entry reads it, set by the sound processor whenever its status changes); exits otherwise. |
 | Plain store | No handler and no write timing | Stored directly into the bus's register memory. |
 | Queued write | A handler declared with `MapQueuedWrite`: its effect depends only on the old and new value and a captured register, and changes nothing the CPU can read | Stored directly and (address, old value, value, captured word) appended to a queue, which C# hands to the bus as soon as the call returns; the handler takes runs of writes as a span. The interpreter calls the same handler with one entry. A full queue exits. |
 

@@ -12,6 +12,7 @@ public sealed partial class TimingTests
         public int Ticks { get; private set; }
         public short LeftSample { get; private set; }
         public short RightSample { get; private set; }
+        public Action<bool>? IdleChanged { get; set; }
 
         public void Reset()
         {

@@ -42,13 +42,15 @@ public sealed class ILCompilationTests
     /// A loop that switches the flash bank and restores it, polls the sound
     /// status and adds up what it read: with a channel playing until its sample
     /// ends, or none, compiled code reads the same values, also when the
-    /// channel is started on the sound processor instead of through the bus.
+    /// channel is started on the sound processor instead of through the bus,
+    /// between frames or by the host within one.
     /// </summary>
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public void PollingTheBankSwitchAndSoundStatusMatchesInterpretedExecution(bool playing, bool direct)
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    public void PollingTheBankSwitchAndSoundStatusMatchesInterpretedExecution(bool playing, bool direct, bool duringFrame)
     {
         ILBlockCompiler? compiler = ILBlockCompiler.Create(TestThreshold);
         Assert.NotNull(compiler);
@@ -75,9 +77,21 @@ public sealed class ILCompilationTests
         {
             if (playing && frame == 5)
             {
-                StartVoice(compiled, direct);
-                StartVoice(interpreted, direct);
-                Assert.NotEqual(0, compiled.Bus.Read(MemoryBus.SoundStatusRegister));
+                foreach (Gpl951xx machine in new[] { compiled, interpreted })
+                {
+                    if (duringFrame)
+                    {
+                        machine.SampleInputs = _ =>
+                        {
+                            machine.SampleInputs = null;
+                            StartVoice(machine, direct);
+                        };
+                    }
+                    else
+                    {
+                        StartVoice(machine, direct);
+                    }
+                }
             }
             compiled.RunFrame();
             interpreted.RunFrame();

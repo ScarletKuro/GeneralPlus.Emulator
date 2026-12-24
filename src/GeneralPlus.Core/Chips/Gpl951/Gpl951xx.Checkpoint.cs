@@ -119,7 +119,6 @@ public sealed partial class Gpl951xx
             // an older reading of them resumes at the clock they select now.
             SetCpuClockFrequency(CpuClockHz);
             _loops.Cancel();
-            UpdateSoundIdle();
             UpdateBootRegionState();
             ScheduleNextEvent();
         }

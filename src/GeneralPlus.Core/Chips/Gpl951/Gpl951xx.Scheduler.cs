@@ -65,7 +65,6 @@ public sealed partial class Gpl951xx : ICpuHost
             _debugFrameCompleted = false;
         }
         Cpu.BeginExecution();
-        UpdateSoundIdle();
         try
         {
             if (Waiting || Sleeping)
@@ -283,10 +282,6 @@ public sealed partial class Gpl951xx : ICpuHost
             _nextSample = unchecked(_nextSample + 1000);
         }
         AdvanceTimers(unchecked(Cycles - time), Cycles, FirstDacTimer, 7);
-        if (!Bus.IdleReadsZero)
-        {
-            UpdateSoundIdle(); // The last channel may have stopped.
-        }
 
         UpdateInterrupts();
     }

@@ -16,6 +16,7 @@ public sealed partial class SpgSoundProcessor
         archive.Values(m_audio_regs);
         archive.Values(m_audio_phase_regs);
         archive.Values(m_audio_ctrl_regs);
+        ReportIdle();
         archive.Values(m_sample_shift);
         archive.Values(m_sample_count);
         archive.Values(m_channel_rate);

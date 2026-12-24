@@ -6,6 +6,15 @@ namespace GeneralPlus.Core.Peripherals.Sound;
 
 public sealed partial class SpgSoundProcessor
 {
+    /// <inheritdoc/>
+    public Action<bool>? IdleChanged { get; set; }
+
+    /// <summary>Called wherever the channel status is assigned: a channel starting or stopping, reset and restore.</summary>
+    private void ReportIdle()
+    {
+        IdleChanged?.Invoke(m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS] == 0);
+    }
+
     private void start_channel(int channel)
     {
         if (IsSet(Bit(m_audio_ctrl_regs[AUDIO_CHANNEL_FIQ_ENABLE], channel)))
@@ -18,6 +27,7 @@ public sealed partial class SpgSoundProcessor
         }
 
         m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS] = (ushort)(m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS] | ((1 << channel)));
+        ReportIdle();
         m_envelope_addr[channel] = get_envelope_addr(channel);
         set_envelope_count(channel, get_envelope_load(channel));
 
@@ -34,6 +44,7 @@ public sealed partial class SpgSoundProcessor
     private void stop_channel(int channel)
     {
         m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS] = (ushort)(m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS] & (~(1 << channel)));
+        ReportIdle();
         m_audio_regs[(channel << 4) | AUDIO_MODE] =
             (ushort)(m_audio_regs[(channel << 4) | AUDIO_MODE] & (~AUDIO_ADPCM_MASK));
         m_audio_ctrl_regs[AUDIO_CHANNEL_TONE_RELEASE] =

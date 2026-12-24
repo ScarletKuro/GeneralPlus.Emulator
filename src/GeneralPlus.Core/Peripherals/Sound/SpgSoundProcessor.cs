@@ -120,6 +120,7 @@ public sealed partial class SpgSoundProcessor : ISoundProcessor
         Array.Clear(m_audio_regs);
         Array.Clear(m_audio_phase_regs);
         Array.Clear(m_audio_ctrl_regs);
+        ReportIdle();
 
         Array.Clear(m_sample_shift);
         Array.Clear(m_sample_count);
