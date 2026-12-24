@@ -6,10 +6,11 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | --- | --- | --- |
 | [BeHero](#behero) | `behero` | ⚠️ no battle link; busy scenes run below full speed in browsers on slow phones |
 | [Gormiti Game Arena](#gormiti-game-arena) | `gormiti-game-arena` | ✅ |
+| [The Amazing Spider-Man and the Masked Menace](#the-amazing-spider-man-and-the-masked-menace) | `spider-man-masked-menace` | ✅ |
 
 The status holds for the desktop app, the browser and Android alike, except where it says otherwise. See [what each app supports](../APP_FEATURES.md) for features that depend on the app.
 
-Open the raw NAND dump of BeHero or the ROM image of Gormiti Game Arena. The game is saved automatically and continues where it was left; BeHero's own progress, in the cartridge's EEPROM, is part of the same save.
+Open the raw NAND dump of BeHero or the ROM image of the other games. The game is saved automatically and continues where it was left; progress a game keeps in an EEPROM is part of the same save.
 
 ## BeHero
 
@@ -38,3 +39,19 @@ A card is named by its item, age, guild, series and design: 6 × 6 × 6 cards, e
 | Start | V | Leave the title; pause a fight |
 
 The console keeps no progress of its own. Tried so far: the menus, and fights in the tournament and training modes.
+
+## The Amazing Spider-Man and the Masked Menace
+
+A JAKKS Pacific TV game.
+
+| Control | Key | In the game |
+| --- | --- | --- |
+| Direction pad | Arrows | Move, climb, choose; Down crawls |
+| A | Z | Fight; choose in menus |
+| B | X | Jump, twice for a double jump; choose in menus |
+| C | C | Shoot webs, swing after a jump; back in menus |
+| Menu | V | Pause and show the map |
+
+Hold Down and jump to drop through a platform. Hold Up and press C to shoot webs both ways. The game teaches the moves one at a time, and a button does nothing in play before its lesson.
+
+The three player profiles and the high scores are kept in the game's EEPROM. Tried so far: the menus, the first lessons and the demonstration fight.

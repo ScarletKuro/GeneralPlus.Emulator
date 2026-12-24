@@ -2,12 +2,18 @@
 
 namespace GeneralPlus.Devices.Profiles;
 
-/// <summary>Port D pins connected to a 1 KiB serial EEPROM.</summary>
+/// <summary>A serial EEPROM and the port pins it is wired to.</summary>
 public sealed record EepromProfile
 {
-    /// <summary>Clock bit on port D.</summary>
+    /// <summary>GPIO port of both pins.</summary>
+    public string Port { get; init; } = "D";
+
+    /// <summary>Clock bit on the port.</summary>
     public required int Clock { get; init; }
 
-    /// <summary>Bidirectional data bit on port D.</summary>
+    /// <summary>Bidirectional data bit on the port.</summary>
     public required int Data { get; init; }
+
+    /// <summary>Capacity in bytes: 512 or 1024.</summary>
+    public int Size { get; init; } = 1024;
 }

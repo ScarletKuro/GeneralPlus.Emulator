@@ -28,9 +28,9 @@ public sealed partial class Gpl162xx
     /// </summary>
     private void MapGpioRegisters(RegisterMap map)
     {
-        for (uint port = 0; port < PortCount; port++)
+        for (int port = 0; port < PortCount; port++)
         {
-            uint data = 0x7860 + port * 8;
+            uint data = (uint)PortData(port);
             map.MapRead(data, ReadGpioData);
             map.MapWrite(data, (address, _, value) =>
             {
@@ -40,6 +40,8 @@ public sealed partial class Gpl162xx
             map.MapWrite(data + 1, data + 2, (address, _, _) => UpdatePort(address & ~7u));
         }
     }
+
+    private static int PortData(int port) => 0x7860 + port * 8;
 
     private ushort ReadGpioData(uint address)
     {
@@ -51,7 +53,7 @@ public sealed partial class Gpl162xx
 
     private void UpdatePort(uint data)
     {
-        if (data == SerialPortData)
+        if (data == PortData(_eepromPort))
         {
             UpdateEeprom();
         }

@@ -4,30 +4,32 @@ using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
-// A serial EEPROM on two port D pins, which firmware clocks in software.
+// A serial EEPROM on two pins of one port, which firmware clocks in software.
 public sealed partial class Gpl162xx
 {
-    private const int SerialPort = 3;
-    private const uint SerialPortData = 0x7860 + SerialPort * 8;
-    private Ft24c08a? _eeprom;
+    private SerialEeprom? _eeprom;
+    private int _eepromPort;
     private ushort _eepromClock;
     private ushort _eepromData;
     private bool _eepromDataHigh;
 
     /// <summary>
-    /// Wires an EEPROM to port D. It then drives the data pin; the port's other
-    /// inputs read low and <see cref="Buttons"/> does not reach them.
+    /// Wires an EEPROM to a port. It then drives the data pin; the port's other
+    /// inputs still read <see cref="Buttons"/>.
     /// </summary>
     /// <param name="device">The EEPROM, which keeps its contents across resets.</param>
-    /// <param name="clock">Port D bit of the clock line.</param>
-    /// <param name="data">Port D bit of the bidirectional data line.</param>
-    public void ConnectEeprom(Ft24c08a device, int clock, int data)
+    /// <param name="port">Port of both lines: 0 for A through 3 for D.</param>
+    /// <param name="clock">Port bit of the clock line.</param>
+    /// <param name="data">Port bit of the bidirectional data line.</param>
+    public void ConnectEeprom(SerialEeprom device, int port, int clock, int data)
     {
         ArgumentNullException.ThrowIfNull(device);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)port, (uint)PortCount, nameof(port));
         ArgumentOutOfRangeException.ThrowIfGreaterThan((uint)clock, 15u, nameof(clock));
         ArgumentOutOfRangeException.ThrowIfGreaterThan((uint)data, 15u, nameof(data));
         ArgumentOutOfRangeException.ThrowIfEqual(clock, data);
         _eeprom = device;
+        _eepromPort = port;
         _eepromClock = (ushort)(1 << clock);
         _eepromData = (ushort)(1 << data);
         UpdateEeprom();
@@ -40,18 +42,20 @@ public sealed partial class Gpl162xx
         {
             return;
         }
-        int levels = _memory[SerialPortData + 1] | ~_memory[SerialPortData + 2];
+        int data = PortData(_eepromPort);
+        int levels = _memory[data + 1] | ~_memory[data + 2];
         _eepromDataHigh = _eeprom.Update((levels & _eepromClock) != 0, (levels & _eepromData) != 0);
     }
 
     /// <summary>The levels outside the chip on a port's pins.</summary>
     private ushort ExternalLevels(int port)
     {
-        if (port != SerialPort || _eeprom is null)
+        if (port != _eepromPort || _eeprom is null)
         {
             return Buttons[port];
         }
-        return _eepromDataHigh ? _eepromData : (ushort)0;
+        int others = Buttons[port] & ~_eepromData;
+        return (ushort)(_eepromDataHigh ? others | _eepromData : others);
     }
 
     private void ArchiveEeprom(SessionArchive archive)

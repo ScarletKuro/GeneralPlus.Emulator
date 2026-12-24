@@ -20,7 +20,7 @@ public sealed class Gpl162xxSession : ICartridgeSession
     private const int CompressionSlice = 64 * 1024;
     private const int MinimumSaveSize = HeaderSize + DigestSize;
     // Deflate adds a few bytes per block to data it cannot compress.
-    private const int MaximumSaveSize = MinimumSaveSize + Ft24c08a.Capacity + sizeof(int) + Gpl162xx.MaximumCheckpointSize + 65536;
+    private const int MaximumSaveSize = MinimumSaveSize + SerialEeprom.MaximumSize + sizeof(int) + Gpl162xx.MaximumCheckpointSize + 65536;
     /// <summary>Where the header holds the SHA-256 of the cartridge image.</summary>
     internal const int SourceHashOffset = 16;
 
@@ -35,7 +35,7 @@ public sealed class Gpl162xxSession : ICartridgeSession
     IMachine ICartridgeSession.Machine => Machine;
 
     /// <summary>The board's serial storage, whose pin wiring it supplies; null on a board without.</summary>
-    public Ft24c08a? Eeprom { get; }
+    public SerialEeprom? Eeprom { get; }
 
     private ReadOnlySpan<byte> Storage => Eeprom is null ? default : Eeprom.Contents;
 
@@ -45,34 +45,33 @@ public sealed class Gpl162xxSession : ICartridgeSession
     /// <summary>Starts with a save of the same cartridge, or with erased storage without one.</summary>
     /// <param name="image">The original dump.</param>
     /// <param name="format">What the cartridge boots from: NAND or a ROM.</param>
-    /// <param name="hasEeprom">Whether the board has a serial EEPROM.</param>
+    /// <param name="eepromSize">Bytes in the board's serial EEPROM, or 0 without one.</param>
     /// <param name="save">An existing save, or null.</param>
     /// <exception cref="InvalidDataException">The save is damaged, of another version or for another cartridge.</exception>
-    public Gpl162xxSession(ReadOnlyMemory<byte> image, CartridgeFormat format, bool hasEeprom, byte[]? save)
+    public Gpl162xxSession(ReadOnlyMemory<byte> image, CartridgeFormat format, int eepromSize, byte[]? save)
     {
         Machine = new Gpl162xx(image, format);
         _romHash = SHA256.HashData(image.Span);
         _checkpoint = [];
-        int storageSize = hasEeprom ? Ft24c08a.Capacity : 0;
         if (save is not null)
         {
-            Validate(save, storageSize);
-            _checkpoint = Decompress(save.AsSpan((HeaderSize + storageSize)..^DigestSize));
+            Validate(save, eepromSize);
+            _checkpoint = Decompress(save.AsSpan((HeaderSize + eepromSize)..^DigestSize));
         }
-        if (hasEeprom)
+        if (eepromSize != 0)
         {
-            Eeprom = new Ft24c08a(save is null ? Erased() : save.AsSpan(HeaderSize, storageSize));
+            Eeprom = new SerialEeprom(save is null ? Erased(eepromSize) : save.AsSpan(HeaderSize, eepromSize));
         }
     }
 
-    private Gpl162xxSession(CartridgeFile cartridge, CartridgeFormat format, bool hasEeprom, byte[]? save, string? path)
-        : this(cartridge.Image, format, hasEeprom, save)
+    private Gpl162xxSession(CartridgeFile cartridge, CartridgeFormat format, int eepromSize, byte[]? save, string? path)
+        : this(cartridge.Image, format, eepromSize, save)
     {
         _savePath = path;
     }
 
     /// <summary>Opens the save when it exists, and later saves to the same path.</summary>
-    public static Gpl162xxSession OpenFile(CartridgeFile cartridge, CartridgeFormat format, bool hasEeprom, string? savePath)
+    public static Gpl162xxSession OpenFile(CartridgeFile cartridge, CartridgeFormat format, int eepromSize, string? savePath)
     {
         string? path = string.IsNullOrEmpty(savePath) ? null : Path.GetFullPath(savePath);
         if (path is not null)
@@ -81,14 +80,14 @@ public sealed class Gpl162xxSession : ICartridgeSession
         }
         if (!File.Exists(path))
         {
-            return new Gpl162xxSession(cartridge, format, hasEeprom, null, path);
+            return new Gpl162xxSession(cartridge, format, eepromSize, null, path);
         }
         // Refuse an implausible size before reading it.
         if (new FileInfo(path).Length is < MinimumSaveSize or > MaximumSaveSize)
         {
             throw new InvalidDataException("Invalid save size for this cartridge.");
         }
-        return new Gpl162xxSession(cartridge, format, hasEeprom, File.ReadAllBytes(path), path);
+        return new Gpl162xxSession(cartridge, format, eepromSize, File.ReadAllBytes(path), path);
     }
 
     /// <inheritdoc/>
@@ -133,13 +132,13 @@ public sealed class Gpl162xxSession : ICartridgeSession
         }
     }
 
-    /// <summary>Builds a save of a cartridge from its 1 KiB EEPROM contents; the firmware starts anew with it.</summary>
-    /// <exception cref="InvalidDataException">The contents have another size.</exception>
+    /// <summary>Builds a save of a cartridge from its EEPROM contents; the firmware starts anew with it.</summary>
+    /// <exception cref="InvalidDataException">The contents have a size no board uses.</exception>
     public static byte[] CreateSave(ReadOnlySpan<byte> image, ReadOnlySpan<byte> eeprom)
     {
-        if (eeprom.Length != Ft24c08a.Capacity)
+        if (!SerialEeprom.IsSupportedSize(eeprom.Length))
         {
-            throw new InvalidDataException("Expected a 1024-byte EEPROM image.");
+            throw new InvalidDataException("Expected a 512-byte or 1024-byte EEPROM image.");
         }
         byte[] header = CreateHeader(SHA256.HashData(image), eeprom, 0);
         return [.. header, .. SHA256.HashData(header)];
@@ -229,9 +228,9 @@ public sealed class Gpl162xxSession : ICartridgeSession
         return checkpoint;
     }
 
-    private static byte[] Erased()
+    private static byte[] Erased(int size)
     {
-        var contents = new byte[Ft24c08a.Capacity];
+        var contents = new byte[size];
         Array.Fill(contents, (byte)0xff);
         return contents;
     }

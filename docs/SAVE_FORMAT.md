@@ -51,7 +51,7 @@ GPL162xx boards have a read-only cartridge, NAND or ROM. Their `.sav` holds the 
 | --- | --- | --- |
 | 0 | 8 | Magic: `GPLNAND` followed by a zero byte |
 | 8 | 4 | Format version: 1 |
-| 12 | 4 | EEPROM size, *E*: 1024, or 0 on a board without one |
+| 12 | 4 | EEPROM size, *E*: 512 or 1024, or 0 on a board without one |
 | 16 | 32 | SHA-256 of the original cartridge image |
 | 48 | *E* | EEPROM contents |
 | 48 + *E* | 4 | Uncompressed checkpoint length; absent without a checkpoint |

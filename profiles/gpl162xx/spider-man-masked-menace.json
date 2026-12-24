@@ -1,0 +1,34 @@
+{
+  "id": "spider-man-masked-menace",
+  "name": "The Amazing Spider-Man and the Masked Menace",
+  "help": {
+    "start": "Press A at the title, choose Start and enter three initials.",
+    "controls": {
+      "A": "Fight; choose in menus",
+      "B": "Jump, twice for a double jump; choose in menus",
+      "C": "Shoot webs, or swing after a jump; back in menus",
+      "D": "Pause and show the map",
+      "directions": "Move, climb and choose. Down crawls."
+    },
+    "tips": [
+      "Hold Down and jump to drop through a platform.",
+      "Hold Up and press C to shoot webs both ways."
+    ]
+  },
+  "romSha1": ["6A08760DC6DABC2AEA32E6EB8B1F98E7EDF60791"],
+  "cartridge": "rom",
+  "eeprom": { "port": "B", "clock": 15, "data": 14, "size": 512 },
+  "buttons": {
+    "A": [{ "port": "B", "bit": 7, "activeLow": true }],
+    "B": [{ "port": "B", "bit": 8, "activeLow": true }],
+    "C": [{ "port": "C", "bit": 11, "activeLow": true }],
+    "D": [{ "port": "A", "bit": 14, "activeLow": true }]
+  },
+  "labels": { "D": "Menu" },
+  "directions": {
+    "up": [{ "port": "A", "bit": 13, "activeLow": true }],
+    "down": [{ "port": "A", "bit": 10, "activeLow": true }],
+    "left": [{ "port": "A", "bit": 12, "activeLow": true }],
+    "right": [{ "port": "A", "bit": 11, "activeLow": true }]
+  }
+}

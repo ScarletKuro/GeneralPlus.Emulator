@@ -3,25 +3,38 @@ using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Core.External;
 
-/// <summary>1 KiB I²C EEPROM with two block address bits and 16-byte page writes.</summary>
-public sealed class Ft24c08a
+/// <summary>
+/// A 24C04 (512 bytes) or 24C08 (1 KiB) I²C EEPROM: the low device address bits
+/// select a 256-byte block, and writes wrap within 16-byte pages.
+/// </summary>
+public sealed class SerialEeprom
 {
     /// <summary>Size of the memory in bytes.</summary>
-    public const int Capacity = 1024;
+    /// <summary>The largest supported size in bytes.</summary>
+    public const int MaximumSize = 1024;
+
+    private const int DeviceAddress = 0x50;
+    private const int BlockSize = 256;
+    private const int PageSize = 16;
 
     private readonly byte[] _data;
     private readonly I2cRegisterSlave _bus;
     private int _pointer;
 
     /// <summary>Copies the initial contents. Writes stay in memory.</summary>
-    public Ft24c08a(ReadOnlySpan<byte> image)
+    /// <summary>Whether a device of this many bytes is modelled.</summary>
+    public static bool IsSupportedSize(int size) => size is 512 or MaximumSize;
+
+    /// <param name="image">The contents, whose length selects the device.</param>
+    /// <exception cref="InvalidDataException">No supported device has this size.</exception>
+    public SerialEeprom(ReadOnlySpan<byte> image)
     {
-        if (image.Length != Capacity)
+        if (!IsSupportedSize(image.Length))
         {
-            throw new InvalidDataException("Expected a 1024-byte EEPROM image.");
+            throw new InvalidDataException("Expected a 512-byte or 1024-byte EEPROM image.");
         }
         _data = image.ToArray();
-        _bus = new I2cRegisterSlave(0x50, Read, Write, Select, SetPointer);
+        _bus = new I2cRegisterSlave(DeviceAddress, Read, Write, Select, SetPointer);
     }
 
     /// <summary>Current contents for save export.</summary>
@@ -47,7 +60,7 @@ public sealed class Ft24c08a
         _pointer = archive.I32(_pointer);
         Reads = archive.I64(Reads);
         Writes = archive.I64(Writes);
-        if (_pointer is < 0 or > 1023)
+        if ((uint)_pointer >= _data.Length)
         {
             throw new InvalidDataException("Invalid EEPROM address.");
         }
@@ -55,21 +68,22 @@ public sealed class Ft24c08a
 
     private bool Select(byte address)
     {
-        if (address is < 0x50 or > 0x53)
+        int block = address - DeviceAddress;
+        if ((uint)block >= _data.Length / BlockSize)
         {
             return false;
         }
-        _pointer = ((address & 3) << 8) | (_pointer & 255);
+        _pointer = block * BlockSize + _pointer % BlockSize;
         return true;
     }
 
-    private void SetPointer(byte offset) => _pointer = (_pointer & 0x300) | offset;
+    private void SetPointer(byte offset) => _pointer = _pointer / BlockSize * BlockSize + offset;
 
     private byte Read(byte register)
     {
         Reads++;
         byte value = _data[_pointer];
-        _pointer = (_pointer + 1) & 1023;
+        _pointer = (_pointer + 1) % _data.Length;
         return value;
     }
 
@@ -77,6 +91,6 @@ public sealed class Ft24c08a
     {
         Writes++;
         _data[_pointer] = value;
-        _pointer = (_pointer & ~15) | ((_pointer + 1) & 15);
+        _pointer = _pointer / PageSize * PageSize + (_pointer + 1) % PageSize;
     }
 }

@@ -20,7 +20,7 @@ public sealed partial class Gpl162xx
     public ReadOnlySpan<ushort> Sprites => _sprites;
 
     /// <summary>The connected serial EEPROM, or null.</summary>
-    public Ft24c08a? Eeprom => _eeprom;
+    public SerialEeprom? Eeprom => _eeprom;
 
     /// <summary>The NAND's last command and the page and column it reads next.</summary>
     public (byte Command, int Page, int Column) NandPosition => _nand?.Position ?? default;

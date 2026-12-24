@@ -77,7 +77,7 @@ public sealed class DeviceSession
         RequireBootable(cartridge.Contents, controls, bootPath is not null);
         return controls.Family switch
         {
-            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(Gpl162xxSession.OpenFile(cartridge, controls.Cartridge, controls.Definition.Eeprom is not null, savePath), controls)),
+            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(Gpl162xxSession.OpenFile(cartridge, controls.Cartridge, controls.Definition.Eeprom?.Size ?? 0, savePath), controls)),
             _ => new DeviceSession(controls, policy, WithoutDumpedSave(SpiSession.LoadFile(cartridge, bootPath, savePath), cartridge.Contents, controls))
         };
     }
@@ -92,7 +92,7 @@ public sealed class DeviceSession
         RequireBootable(game, controls, bootRom is not null);
         return controls.Family switch
         {
-            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(new Gpl162xxSession(game, controls.Cartridge, controls.Definition.Eeprom is not null, save), controls)),
+            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(new Gpl162xxSession(game, controls.Cartridge, controls.Definition.Eeprom?.Size ?? 0, save), controls)),
             _ => new DeviceSession(controls, policy, WithoutDumpedSave(
                 bootRom is null ? SpiSession.LoadIndependent(game, save) : SpiSession.Load(bootRom, game, save), game, controls))
         };
@@ -121,7 +121,7 @@ public sealed class DeviceSession
     {
         if (controls.Definition.Eeprom is { } wiring && session.Eeprom is { } eeprom)
         {
-            session.Machine.ConnectEeprom(eeprom, wiring.Clock, wiring.Data);
+            session.Machine.ConnectEeprom(eeprom, wiring.Port[0] - 'A', wiring.Clock, wiring.Data);
         }
         return session;
     }

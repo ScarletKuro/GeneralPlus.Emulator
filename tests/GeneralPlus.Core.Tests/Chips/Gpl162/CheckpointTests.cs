@@ -31,7 +31,7 @@ public sealed class CheckpointTests
         var contents = new byte[1024];
         Array.Fill(contents, fill);
         var chip = new Gpl162xx(image ?? Image());
-        chip.ConnectEeprom(new Ft24c08a(contents), clock: 3, data: 4);
+        chip.ConnectEeprom(new SerialEeprom(contents), port: 3, clock: 3, data: 4);
         return chip;
     }
 

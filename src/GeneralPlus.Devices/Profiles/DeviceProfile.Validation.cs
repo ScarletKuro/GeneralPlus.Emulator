@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.External;
 using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Devices.Profiles;
@@ -343,6 +344,11 @@ public sealed partial class DeviceProfile
         bool sharesPowerKey = powerInputs.Length > 1
             && powerInputs.All(signals => signals.Any(signal => signal.Type != "powerKey"))
             && allSignals.Count(signal => signal.Type == "powerKey") == powerInputs.Length;
+        if (Eeprom is not null)
+        {
+            pins.Add($"{Eeprom.Port}:{Eeprom.Clock}");
+            pins.Add($"{Eeprom.Port}:{Eeprom.Data}");
+        }
         foreach (InputSignal signal in allSignals)
         {
             if (family == ChipFamily.Gpl162xx && (signal.Type != "gpio" || signal.Port![0] > 'C'))
@@ -378,9 +384,10 @@ public sealed partial class DeviceProfile
                     throw new InvalidDataException("The GPL162xx model boots NAND and parallel ROM cartridges only.");
                 }
                 if (Eeprom is not null
-                    && (Eeprom is not { Clock: >= 0 and < 16, Data: >= 0 and < 16 } || Eeprom.Clock == Eeprom.Data))
+                    && (Eeprom is not { Port: "A" or "B" or "C" or "D", Clock: >= 0 and < 16, Data: >= 0 and < 16 }
+                        || Eeprom.Clock == Eeprom.Data || !SerialEeprom.IsSupportedSize(Eeprom.Size)))
                 {
-                    throw new InvalidDataException("A GPL162xx board's EEPROM needs two distinct port D pins.");
+                    throw new InvalidDataException("A GPL162xx board's EEPROM needs two distinct pins of one port and holds 512 or 1024 bytes.");
                 }
                 if (CardSlot is not null || NfcReader is not null || Link is not null || Finger is not null || Motion is not null
                     || MotionContact is not null || Microphone is not null || Selector is not null || Rotary is not null

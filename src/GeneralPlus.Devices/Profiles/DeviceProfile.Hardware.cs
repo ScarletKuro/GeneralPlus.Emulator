@@ -40,7 +40,12 @@ public sealed partial class DeviceProfile
         }
         if (Eeprom is not null)
         {
-            text.Append('|').Append(Eeprom);
+            // Release 4.0.0 knew one wiring port and size and printed only the pins.
+            text.Append(CultureInfo.InvariantCulture, $"|EepromProfile {{ Clock = {Eeprom.Clock}, Data = {Eeprom.Data} }}");
+            if (Eeprom is not { Port: "D", Size: 1024 })
+            {
+                text.Append(CultureInfo.InvariantCulture, $"|{Eeprom.Port}|{Eeprom.Size}");
+            }
         }
         ulong hash = PersistenceHash.Compute(Encoding.UTF8.GetBytes(text.ToString()));
         return hash == 0 ? 1 : hash;

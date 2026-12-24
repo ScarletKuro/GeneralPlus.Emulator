@@ -331,16 +331,65 @@ public sealed class Gpl162xxSessionTests
         Assert.Throws<ArgumentException>(() => Open(rom));
     }
 
+    /// <summary>A smaller EEPROM may share a port with buttons, which stay readable beside its data line.</summary>
+    [Fact]
+    public void AnEepromSharesItsPortWithButtons()
+    {
+        byte[] image = Image();
+        HandheldControls controls = DeviceProfileCatalog.Load([("gpl162xx/nand.json", """
+            {
+              "id":"nand","name":"NAND","isDefault":true,"cartridge":"nand",
+              "eeprom":{"port":"B","clock":15,"data":14,"size":512},
+              "buttons":{"A":[{"port":"B","bit":7,"activeLow":true}]}
+            }
+            """)]).Fallback;
+        var contents = new byte[512];
+        contents[511] = 17;
+        DeviceSession session = DeviceSession.Open(image, controls, Gpl162xxSession.CreateSave(image, contents));
+        Gpl162xx chip = Assert.IsType<Gpl162xx>(session.Machine);
+        Assert.NotNull(chip.Eeprom);
+        Assert.Equal(contents, chip.Eeprom.Contents.ToArray());
+
+        Assert.Equal(0xffff, chip.Read(0x7868));
+        chip.SetButton(7, true, 1, 0);
+        Assert.Equal(0xff7f, chip.Read(0x7868));
+
+        // Start, then address the device: it acknowledges on the data line alone.
+        Lines(chip, true, false);
+        Lines(chip, false, false);
+        for (int bit = 7; bit >= 0; bit--)
+        {
+            bool level = ((0xa0 >> bit) & 1) != 0;
+            Lines(chip, false, level);
+            Lines(chip, true, level);
+            Lines(chip, false, level);
+        }
+        Lines(chip, false, true);
+        Assert.Equal(0x3f7f, chip.Read(0x7868));
+
+        byte[] save = session.CreateSaveContainer(0);
+        Assert.True(DeviceSession.Open(image, controls, save).Resumed);
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, Controls(), save));
+
+        static void Lines(Gpl162xx chip, bool clock, bool data)
+        {
+            chip.Write(0x786a, (ushort)((clock ? 0 : 0x8000) | (data ? 0 : 0x4000)));
+        }
+    }
+
     [Theory]
-    [InlineData("D", 3, 4)]
-    [InlineData("A", 3, 3)]
-    [InlineData("A", -1, 4)]
-    public void InvalidPinAssignmentsAreRejected(string port, int clock, int data)
+    [InlineData("D", 3, 4, "D", 1024)]
+    [InlineData("A", 3, 3, "D", 1024)]
+    [InlineData("A", -1, 4, "D", 1024)]
+    [InlineData("A", 0, 4, "A", 1024)]
+    [InlineData("A", 3, 4, "E", 1024)]
+    [InlineData("A", 3, 4, "D", 256)]
+    public void InvalidPinAssignmentsAreRejected(string port, int clock, int data, string eepromPort, int size)
     {
         var profile = new DeviceProfile
         {
             Id = "nand", Name = "NAND", Cartridge = CartridgeFormat.Nand,
-            Eeprom = new EepromProfile { Clock = clock, Data = data },
+            Eeprom = new EepromProfile { Port = eepromPort, Clock = clock, Data = data, Size = size },
             Buttons = new() { ["A"] = [new InputSignal { Port = port, Bit = 0, ActiveLow = true }] }
         };
         Assert.Throws<InvalidDataException>(() => profile.Validate(ChipFamily.Gpl162xx));

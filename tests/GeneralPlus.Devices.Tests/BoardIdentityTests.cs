@@ -27,12 +27,13 @@ public sealed class BoardIdentityTests
     }
 
     // Saves record the board identity, so identities must not change between releases:
-    // these are the values release 3.4.0 computed: an internal-display board, an
-    // external-LCD board and a sideways board. A change here makes every earlier save cold-boot.
+    // these are the values release 3.4.0 computed for an internal-display board, an
+    // external-LCD board and a sideways board, and 4.0.0 for a board with an EEPROM. A change here makes every earlier save cold-boot.
     [Theory]
     [InlineData("arcade-galaga", 0xdabe6111f1edf94dUL)]
     [InlineData("arcade-tetris", 0xb58b5bda1beb1279UL)]
     [InlineData("design-palette", 0x6cddca4762cdeefeUL)]
+    [InlineData("behero", 4847900978349161023UL)]
     public void HardwareIdentitiesMatchTheReleasedOnes(string profile, ulong identity)
     {
         Assert.Equal(identity, TestMachine.Controls(profile).Definition.HardwareIdentity);

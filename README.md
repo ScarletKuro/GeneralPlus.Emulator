@@ -14,7 +14,7 @@ This is an independent, unofficial project. It is not affiliated with Generalplu
 - Automatic saves that continue where you left, with the game's clock moved on by the time away.
 - Each device's own controls: touch screens, cards, handles, levers, swords, motion and links between two devices.
 
-GPL162xx support is experimental: two devices (BeHero and Gormiti Game Arena) play with sound and resumable saves; browsers on slow phones run busy BeHero scenes below full speed. See its [controls and cards](docs/gpl162xx/COMPATIBILITY.md) and [hardware model status](docs/gpl162xx/HARDWARE_STATUS.md).
+GPL162xx support is experimental: three devices (BeHero, Gormiti Game Arena and The Amazing Spider-Man and the Masked Menace) play with sound and resumable saves; browsers on slow phones run busy BeHero scenes below full speed. See its [controls and cards](docs/gpl162xx/COMPATIBILITY.md) and [hardware model status](docs/gpl162xx/HARDWARE_STATUS.md).
 
 ## Desktop app
 
