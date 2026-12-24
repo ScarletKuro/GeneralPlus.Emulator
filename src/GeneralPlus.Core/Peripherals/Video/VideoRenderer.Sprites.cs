@@ -47,6 +47,7 @@ public sealed partial class VideoRenderer
                     if (sprite.Angle != 0)
                     {
                         sprite.RotatedSlot = AddRotatedSprite();
+                        SetRotatedMargins(ref sprite);
                     }
                     _framePrepared[count++] = sprite;
                 }

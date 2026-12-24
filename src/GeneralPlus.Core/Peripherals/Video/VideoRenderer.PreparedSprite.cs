@@ -24,6 +24,9 @@ public sealed partial class VideoRenderer
         public int DrawHeight;
         // Rotation level 0-63, clockwise in 5.625 degree steps; 0 draws unrotated.
         public int Angle;
+        // How far a rotated sprite reaches beyond its unrotated box on each side.
+        public int MarginX;
+        public int MarginY;
         // Where a rotated sprite keeps its decoded pixels during the frame.
         public int RotatedSlot;
         public uint PaletteOffset;

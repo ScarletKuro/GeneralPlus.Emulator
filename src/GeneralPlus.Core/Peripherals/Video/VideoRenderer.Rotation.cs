@@ -34,18 +34,38 @@ public sealed partial class VideoRenderer
         return slot;
     }
 
+    /// <summary>How far the turned rectangle reaches beyond the unrotated box, in whole pixels.</summary>
+    private static void SetRotatedMargins(ref PreparedSprite sprite)
+    {
+        int sine = Math.Abs(Sine(sprite.Angle));
+        int cosine = Math.Abs(Sine(sprite.Angle + 16));
+        int width = sprite.DrawWidth * cosine + sprite.DrawHeight * sine;
+        int height = sprite.DrawWidth * sine + sprite.DrawHeight * cosine;
+        sprite.MarginX = RotatedMargin(width, sprite.DrawWidth);
+        sprite.MarginY = RotatedMargin(height, sprite.DrawHeight);
+    }
+
+    // Half of what a size in 65536ths of a pixel exceeds a whole size by, rounded up.
+    private static int RotatedMargin(int rotatedSize, int size)
+    {
+        int excess = rotatedSize - (size << 16);
+        return excess <= 0 ? 0 : (excess + 0x1ffff) >> 17;
+    }
+
     /// <summary>
     /// One scanline of a rotated sprite. Sprite control bit 6 enables rotation; the top six
     /// bits of the X word give the level, turning the sprite clockwise by 5.625 degrees a
     /// step (diving enemies in one game face their direction of travel at exactly that
-    /// rate). The sprite turns about its centre within its own, zoomed, box: corners that
-    /// rotate outside the box are not drawn, which is an assumption.
+    /// rate). Mirroring comes first, then the zoomed sprite turns about its centre and shows
+    /// whole, also beyond its unrotated box: firmware builds a climbing figure from 64x32
+    /// sprites turned a quarter, mirrored and not, that only join up this way.
     /// </summary>
     private void DrawRotatedSpriteLine(in PreparedSprite sprite, uint scanline, uint graphics,
         ReadOnlySpan<ushort> palette)
     {
-        int line = (int)((scanline - (uint)sprite.FirstLine) & (uint)sprite.Mask);
-        if (line >= sprite.DrawHeight)
+        int top = sprite.FirstLine - sprite.MarginY;
+        int line = (int)((scanline - (uint)top) & (uint)sprite.Mask) - sprite.MarginY;
+        if (line >= sprite.DrawHeight + sprite.MarginY)
         {
             return;
         }
@@ -53,7 +73,7 @@ public sealed partial class VideoRenderer
         int cosine = Sine(sprite.Angle + 16);
         // Offsets from the box centre in half pixels. The inverse of a clockwise turn on a
         // screen whose y grows downward gives the source position in units of 1/unit pixel.
-        int dx = 1 - sprite.DrawWidth;
+        int dx = 1 - sprite.DrawWidth - 2 * sprite.MarginX;
         int dy = 2 * line + 1 - sprite.DrawHeight;
         int unit = sprite.Zoom << 12;
         int columns = dx * cosine + dy * sine + sprite.TileWidth * (unit >> 1);
@@ -68,7 +88,7 @@ public sealed partial class VideoRenderer
         Span<byte> pixels = _rotatedPixels.AsSpan(start, RotatedTile * RotatedTile);
         ulong decoded = _rotatedRows[sprite.RotatedSlot];
         int flip = sprite.FlipX ? sprite.TileWidth - 1 : 0;
-        for (int offset = 0; offset < sprite.DrawWidth; offset++)
+        for (int offset = -sprite.MarginX; offset < sprite.DrawWidth + sprite.MarginX; offset++)
         {
             if ((uint)column < (uint)sprite.TileWidth && (uint)row < (uint)sprite.TileHeight)
             {
