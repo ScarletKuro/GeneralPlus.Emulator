@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Managed adaptation of src/renderer.cpp. Copyright David Haywood, Ryan Holtz.
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace GeneralPlus.Core.Peripherals.Video;
 
@@ -9,12 +10,11 @@ public sealed partial class VideoRenderer
     private static readonly byte[] BlendLevels = [8, 16, 24, 32];
 
     /// <summary>
-    /// Draws one scanline of a tile page into the line buffer if the page is enabled
-    /// and has the given priority, handling bitmap line mode, compression and row scroll.
+    /// Draws one scanline of an enabled page into the line buffer, handling bitmap line
+    /// mode, compression, rotation and row scroll.
     /// </summary>
     /// <param name="clip">Visible area; bounds the bitmap line mode.</param>
     /// <param name="scanline">Screen line being drawn.</param>
-    /// <param name="priority">Priority level, 0 to 3, the page must have to be drawn.</param>
     /// <param name="graphicsHigh">
     /// High graphics segment register: address bits 16 and up in free-size mode;
     /// bit 15 offsets tile colors by 0x200 palette entries.
@@ -31,7 +31,6 @@ public sealed partial class VideoRenderer
     private void DrawPage(
         ClipRectangle clip,
         uint scanline,
-        int priority,
         ushort graphicsHigh,
         ushort graphicsLow,
         ReadOnlySpan<ushort> scroll,
@@ -45,11 +44,6 @@ public sealed partial class VideoRenderer
     {
         uint attributes = map[0];
         uint control = map[1];
-        if ((control & 8) == 0 || ((attributes & 0x3000) >> 12) != priority)
-        {
-            return;
-        }
-
         uint tileMap = map[2];
         uint extraMap = map[3];
         if (!high.IsEmpty)
@@ -140,10 +134,11 @@ public sealed partial class VideoRenderer
                 out uint tileAttributes, out uint tileControl, out uint paletteOffset);
             int drawX = x * tileWidth - fineScroll;
             // The map column wraps above; screen columns do not.
-            DrawTileStrip(screenWidth, -1,
-                (tileControl & 0x100) != 0, (tileAttributes & 4) != 0,
-                tileHeight, tileWidth, graphics, tile, tileLine, drawX, (tileAttributes & 8) != 0,
-                paletteOffset, bitsPerPixel, wordsPerRow, wordsPerTile, pagePalette, blendLevel);
+            uint row = (tileAttributes & 8) != 0 ? (uint)tileHeight - 1 - tileLine : tileLine;
+            uint address = unchecked(graphics + (uint)wordsPerTile * tile + (uint)wordsPerRow * row);
+            ReadOnlySpan<ushort> colors = pagePalette.Slice((int)paletteOffset, 1 << bitsPerPixel);
+            DrawTileRow(screenWidth, -1, tileWidth, address, drawX, bitsPerPixel, colors,
+                (tileAttributes & 4) != 0, (tileControl & 0x100) != 0, blendLevel);
         }
     }
 
@@ -211,33 +206,106 @@ public sealed partial class VideoRenderer
         return _paletteSelection && (graphicsHigh & 0x4000) != 0 ? palette | 0x100 : palette;
     }
 
-    private void DrawTileStrip(
-        int screenWidth,
-        int drawMask,
-        bool blend,
-        bool flipX,
-        int tileHeight,
-        int tileWidth,
-        uint graphics,
-        uint tile,
-        uint tileLine,
-        int drawX,
-        bool flipY,
-        uint paletteOffset,
-        int bitsPerPixel,
-        int wordsPerRow,
-        int wordsPerTile,
-        ReadOnlySpan<ushort> palette,
+    // Page control bit 3 enables a page; its attribute bits 12-13 are its priority.
+    private static int PagePriority(ushort attributes, ushort control)
+    {
+        return (control & 8) == 0 ? -1 : (attributes >> 12) & 3;
+    }
+
+    /// <summary>Draws one row of a tile or an unscaled sprite.</summary>
+    /// <param name="screenWidth">Visible columns.</param>
+    /// <param name="wrapMask">Mask that wraps columns around the coordinate space; -1 for none.</param>
+    /// <param name="tileWidth">Pixels in the row.</param>
+    /// <param name="address">First word of the row.</param>
+    /// <param name="drawX">Column of the tile's left edge.</param>
+    /// <param name="bitsPerPixel">2, 4, 6 or 8.</param>
+    /// <param name="colors">The palette entries its pixels select from, one for each value.</param>
+    /// <param name="flipX">Whether the row is drawn right to left.</param>
+    /// <param name="blend">Whether opaque pixels mix with the line.</param>
+    /// <param name="blendLevel">Opacity in 32nds.</param>
+    private void DrawTileRow(int screenWidth, int wrapMask, int tileWidth, uint address, int drawX, int bitsPerPixel,
+        ReadOnlySpan<ushort> colors, bool flipX, bool blend, byte blendLevel)
+    {
+        int left = drawX & wrapMask;
+        if (left < 0 || left + tileWidth > screenWidth || bitsPerPixel is not (4 or 8))
+        {
+            DrawPartialTileRow(screenWidth, wrapMask, tileWidth, address, drawX, bitsPerPixel, colors, flipX, blend,
+                blendLevel);
+            return;
+        }
+        Span<ushort> pixels = _line.AsSpan(left, tileWidth);
+        if (bitsPerPixel == 4)
+        {
+            DrawTileRow4(pixels, address, colors, flipX, blend, blendLevel);
+        }
+        else
+        {
+            DrawTileRow8(pixels, address, colors, flipX, blend, blendLevel);
+        }
+    }
+
+    /// <summary>One row of a 16-colour tile that lies wholly on the screen: four pixels a word, the low byte's first.</summary>
+    /// <param name="pixels">The tile's columns of the line buffer.</param>
+    /// <param name="address">First word of the row.</param>
+    /// <param name="colors">The tile's 16 palette entries.</param>
+    /// <param name="flipX">Whether the row is drawn right to left.</param>
+    /// <param name="blend">Whether opaque pixels mix with the line.</param>
+    /// <param name="blendLevel">Opacity in 32nds.</param>
+    private void DrawTileRow4(Span<ushort> pixels, uint address, ReadOnlySpan<ushort> colors, bool flipX, bool blend,
         byte blendLevel)
     {
-        uint yMask = flipY ? (uint)(tileHeight - 1) : 0;
-        uint address = unchecked(graphics + (uint)wordsPerTile * tile + (uint)wordsPerRow * (tileLine ^ yMask));
+        bool skipEmpty = (colors[0] & 0x8000) != 0;
+        int step = flipX ? -1 : 1;
+        ref ushort first = ref MemoryMarshal.GetReference(pixels);
+        // The palette has an entry for each of the 16 values, and the row's
+        // words cover exactly the tile's width: neither needs a bounds check.
+        ref ushort palette = ref MemoryMarshal.GetReference(colors);
+        nint x = flipX ? pixels.Length - 1 : 0;
+        for (int count = pixels.Length; count > 0; count -= 4, x += 4 * step)
+        {
+            uint word = ReadMemory(address++ & MemoryAddressMask);
+            if (word == 0 && skipEmpty)
+            {
+                continue;
+            }
+            Plot(ref Unsafe.Add(ref first, x), Unsafe.Add(ref palette, (nint)((word >> 4) & 15)), blend, blendLevel);
+            Plot(ref Unsafe.Add(ref first, x + step), Unsafe.Add(ref palette, (nint)(word & 15)), blend, blendLevel);
+            Plot(ref Unsafe.Add(ref first, x + 2 * step), Unsafe.Add(ref palette, (nint)(word >> 12)), blend, blendLevel);
+            Plot(ref Unsafe.Add(ref first, x + 3 * step), Unsafe.Add(ref palette, (nint)((word >> 8) & 15)), blend, blendLevel);
+        }
+    }
+
+    /// <summary>As <see cref="DrawTileRow4"/> for a 256-colour tile: two pixels a word, the low byte's first.</summary>
+    private void DrawTileRow8(Span<ushort> pixels, uint address, ReadOnlySpan<ushort> colors, bool flipX, bool blend,
+        byte blendLevel)
+    {
+        bool skipEmpty = (colors[0] & 0x8000) != 0;
+        int step = flipX ? -1 : 1;
+        ref ushort first = ref MemoryMarshal.GetReference(pixels);
+        ref ushort palette = ref MemoryMarshal.GetReference(colors);
+        nint x = flipX ? pixels.Length - 1 : 0;
+        for (int count = pixels.Length; count > 0; count -= 2, x += 2 * step)
+        {
+            uint word = ReadMemory(address++ & MemoryAddressMask);
+            if (word == 0 && skipEmpty)
+            {
+                continue;
+            }
+            Plot(ref Unsafe.Add(ref first, x), Unsafe.Add(ref palette, (nint)(word & 255)), blend, blendLevel);
+            Plot(ref Unsafe.Add(ref first, x + step), Unsafe.Add(ref palette, (nint)(word >> 8)), blend, blendLevel);
+        }
+    }
+
+    /// <summary>As <see cref="DrawTileRow"/>, pixel by pixel: any depth, and rows partly off the screen.</summary>
+    private void DrawPartialTileRow(int screenWidth, int wrapMask, int tileWidth, uint address, int drawX,
+        int bitsPerPixel, ReadOnlySpan<ushort> colors, bool flipX, bool blend, byte blendLevel)
+    {
         uint bits = 0;
         int availableBits = 0;
         int x = flipX ? tileWidth - 1 : 0;
         while (flipX ? x >= 0 : x < tileWidth)
         {
-            int destination = (drawX + x) & drawMask;
+            int destination = (drawX + x) & wrapMask;
             bits <<= bitsPerPixel;
             if (availableBits < bitsPerPixel)
             {
@@ -248,11 +316,11 @@ public sealed partial class VideoRenderer
             }
 
             availableBits -= bitsPerPixel;
-            uint colorIndex = paletteOffset + (bits >> 16);
+            uint colorIndex = bits >> 16;
             bits &= 0xffff;
             if ((uint)destination < (uint)screenWidth)
             {
-                Plot(destination, palette[(int)colorIndex], blend, blendLevel);
+                Plot(destination, colors[(int)colorIndex], blend, blendLevel);
             }
 
             x += flipX ? -1 : 1;
@@ -263,21 +331,28 @@ public sealed partial class VideoRenderer
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void Plot(int destination, ushort color, bool blend, byte blendLevel)
     {
+        Plot(ref _line[destination], color, blend, blendLevel);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void Plot(ref ushort pixel, ushort color, bool blend, byte blendLevel)
+    {
         if ((color & 0x8000) != 0)
         {
             return;
         }
-        if (blend && (_line[destination] & 0x8000) == 0)
+        if (blend)
         {
-            ushort bottom = _line[destination];
-            _line[destination] = (ushort)(
+            // The line never holds a transparent colour.
+            ushort bottom = pixel;
+            pixel = (ushort)(
                 (Mix((bottom >> 10) & 31, (color >> 10) & 31, blendLevel) << 10)
                 | (Mix((bottom >> 5) & 31, (color >> 5) & 31, blendLevel) << 5)
                 | Mix(bottom & 31, color & 31, blendLevel));
         }
         else
         {
-            _line[destination] = color;
+            pixel = color;
         }
     }
 

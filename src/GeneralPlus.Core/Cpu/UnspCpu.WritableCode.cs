@@ -22,7 +22,7 @@ public sealed partial class UnspCpu
     /// <summary>
     /// Map RAM words for direct access and decode blocks from the rest of the
     /// memory, which the owner's bus writes. The owner must report every other
-    /// change with <see cref="OnCodeMemoryChanged"/>.
+    /// change with <see cref="OnCodeMemoryChanged(uint)"/>.
     /// </summary>
     internal void MapWritableCode(ushort[] memory)
     {
@@ -35,6 +35,31 @@ public sealed partial class UnspCpu
     internal void OnCodeMemoryChanged(uint address)
     {
         if (_decodedCodeWords is { } words && ((words[address >> CodeWordShift] >> (int)address) & 1) != 0)
+        {
+            InvalidateDecodedBlocks();
+        }
+    }
+
+    /// <summary>
+    /// A range of memory words changed, as <see cref="OnCodeMemoryChanged(uint)"/>; words
+    /// beyond the CPU's address space hold no code.
+    /// </summary>
+    internal void OnCodeMemoryChanged(uint address, uint count)
+    {
+        uint end = Math.Min(address + count, ProgramCounterMask + 1);
+        if (_decodedCodeWords is not { } words || address >= end)
+        {
+            return;
+        }
+        int first = (int)(address >> CodeWordShift);
+        int last = (int)((end - 1) >> CodeWordShift);
+        ulong firstMask = ulong.MaxValue << (int)address;
+        ulong lastMask = ulong.MaxValue >> (int)(63 - ((end - 1) & 63));
+        bool decoded = first == last
+            ? (words[first] & firstMask & lastMask) != 0
+            : (words[first] & firstMask) != 0 || (words[last] & lastMask) != 0
+                || words.AsSpan(first + 1, last - first - 1).ContainsAnyExcept(0UL);
+        if (decoded)
         {
             InvalidateDecodedBlocks();
         }

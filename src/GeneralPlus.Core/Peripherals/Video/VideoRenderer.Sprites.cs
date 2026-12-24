@@ -259,9 +259,10 @@ public sealed partial class VideoRenderer
         int line = unchecked((int)scanline - first);
         if (line >= 0 && scanline <= last)
         {
-            DrawTileStrip(sprite.ScreenWidth, sprite.Mask, sprite.Blend, sprite.FlipX,
-                sprite.TileHeight, sprite.TileWidth, graphics, sprite.Tile, (uint)line, sprite.X, sprite.FlipY,
-                sprite.PaletteOffset, sprite.BitsPerPixel, sprite.WordsPerRow, sprite.WordsPerTile, palette,
+            int row = sprite.FlipY ? sprite.TileHeight - 1 - line : line;
+            uint address = unchecked(graphics + (uint)sprite.WordsPerTile * sprite.Tile + (uint)(sprite.WordsPerRow * row));
+            DrawTileRow(sprite.ScreenWidth, sprite.Mask, sprite.TileWidth, address, sprite.X, sprite.BitsPerPixel,
+                palette.Slice((int)sprite.PaletteOffset, 1 << sprite.BitsPerPixel), sprite.FlipX, sprite.Blend,
                 sprite.BlendLevel);
         }
     }

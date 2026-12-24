@@ -230,22 +230,35 @@ public sealed partial class VideoRenderer
         ReadOnlySpan<ushort> attributeHigh = extendedPages ? memory.AsSpan(0x70b0, 4) : NoAttributeHigh;
 
         PrepareFrameSprites(memory[0x703a], sprites);
+        int firstPriority = PagePriority(memory[0x7012], memory[0x7013]);
+        int secondPriority = PagePriority(memory[0x7018], memory[0x7019]);
+        int thirdPriority = PagePriority(memory[0x7004], memory[0x7005]);
+        int fourthPriority = extendedPages ? PagePriority(memory[0x700c], memory[0x700d]) : -1;
         for (uint y = 0; y < height; y++)
         {
             BeginLine(clip);
             for (int priority = 0; priority < 4; priority++)
             {
-                DrawPage(clip, y, priority, memory[0x702b], memory[0x7020],
-                    memory.AsSpan(0x7010), memory.AsSpan(0x7012), palette, memory.AsSpan(0x7100), high, attributeHigh[0],
-                    memory.AsSpan(0x7200));
-                DrawPage(clip, y, priority, memory[0x702c], memory[0x7021],
-                    memory.AsSpan(0x7016), memory.AsSpan(0x7018), palette, memory.AsSpan(0x7100), extendedPages ? high[2..] : default, attributeHigh[1]);
-                DrawPage(clip, y, priority, memory[0x702e], memory[0x7023],
-                    memory.AsSpan(0x7000), memory.AsSpan(0x7004), palette, memory.AsSpan(0x7100), extendedPages ? high[4..] : default, attributeHigh[2],
-                    rotation: thirdPageRotation);
-                if (extendedPages)
+                if (firstPriority == priority)
                 {
-                    DrawPage(clip, y, priority, memory[0x702f], memory[0x7024],
+                    DrawPage(clip, y, memory[0x702b], memory[0x7020],
+                        memory.AsSpan(0x7010), memory.AsSpan(0x7012), palette, memory.AsSpan(0x7100), high, attributeHigh[0],
+                        memory.AsSpan(0x7200));
+                }
+                if (secondPriority == priority)
+                {
+                    DrawPage(clip, y, memory[0x702c], memory[0x7021],
+                        memory.AsSpan(0x7016), memory.AsSpan(0x7018), palette, memory.AsSpan(0x7100), extendedPages ? high[2..] : default, attributeHigh[1]);
+                }
+                if (thirdPriority == priority)
+                {
+                    DrawPage(clip, y, memory[0x702e], memory[0x7023],
+                        memory.AsSpan(0x7000), memory.AsSpan(0x7004), palette, memory.AsSpan(0x7100), extendedPages ? high[4..] : default, attributeHigh[2],
+                        rotation: thirdPageRotation);
+                }
+                if (fourthPriority == priority)
+                {
+                    DrawPage(clip, y, memory[0x702f], memory[0x7024],
                         memory.AsSpan(0x7008), memory.AsSpan(0x700c), palette, memory.AsSpan(0x7100), high[6..], attributeHigh[3],
                         rotation: memory.AsSpan(0x7028, 2));
                 }
@@ -264,20 +277,18 @@ public sealed partial class VideoRenderer
     private void BeginLine(ClipRectangle clip)
     {
         UpdateColors();
-        for (int x = clip.MinX; x <= clip.MaxX; x++)
-        {
-            _line[x] = 0;
-        }
+        _line.AsSpan(clip.MinX, clip.MaxX - clip.MinX + 1).Clear();
     }
 
     /// <summary>Converts the composed scanline to opaque pixels with the fade applied.</summary>
     private void ApplyPalette(Span<uint> row, ClipRectangle clip)
     {
-        int destination = 0;
-        for (int x = clip.MinX; x <= clip.MaxX; x++)
+        ReadOnlySpan<ushort> line = _line.AsSpan(clip.MinX, row.Length);
+        uint[] colors = _currentColors;
+        for (int x = 0; x < line.Length; x++)
         {
-            ushort color = (_line[x] & 0x8000) != 0 ? (ushort)0 : _line[x];
-            row[destination++] = _currentColors[color] | Opaque;
+            // The line never holds a transparent colour.
+            row[x] = colors[line[x]] | Opaque;
         }
     }
 

@@ -86,10 +86,7 @@ internal sealed class BenchmarkWorkload
 
     private DeviceSession OpenSession()
     {
-        // A NAND save holds storage only; an SPI save must resume.
-        CheckpointPolicy policy = _save is not null && _controls.Cartridge == CartridgeFormat.Spi
-            ? CheckpointPolicy.RequireResume
-            : CheckpointPolicy.ColdBoot;
+        CheckpointPolicy policy = _save is null ? CheckpointPolicy.ColdBoot : CheckpointPolicy.RequireResume;
         DeviceSession session = DeviceSession.Open(_game, _controls, _save, policy);
         session.SetCompiler(BlockCompiler);
         return session;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Register names from MAME generalplus_gpl162xx_soc_video.cpp, BSD-3-Clause,
 // copyright David Haywood and Ryan Holtz, which does not implement this mode.
-using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.Machine;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
@@ -56,10 +55,7 @@ public sealed partial class Gpl162xx
             uint color = _drawnPixels[i];
             buffer[i] = (ushort)(((color >> 8) & 0xf800) | ((color >> 5) & 0x07e0) | ((color >> 3) & 0x001f));
         }
-        for (uint word = address; word < address + FrameWords && word <= UnspCpu.ProgramCounterMask; word++)
-        {
-            Cpu.OnCodeMemoryChanged(word);
-        }
+        Cpu.OnCodeMemoryChanged(address, FrameWords);
     }
 
     /// <summary>Copies the input buffer to the screen.</summary>

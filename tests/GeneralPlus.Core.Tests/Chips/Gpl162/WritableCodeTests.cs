@@ -101,6 +101,32 @@ public sealed class WritableCodeTests
         Assert.Equal(2, blocks.Read(0x0102));
     }
 
+    /// <summary>
+    /// A blank picture drawn over the program's last word only, its first word only, or all of it.
+    /// </summary>
+    [Theory]
+    [InlineData(External + 9)]
+    [InlineData(External - 320 * 240 + 1)]
+    [InlineData(External - 1000)]
+    public void AFrameBufferDrawnOverDecodedCodeTakesEffect(uint buffer)
+    {
+        Gpl162xx blocks = Chip(External, StoresOne);
+        Gpl162xx stepped = Chip(External, StoresOne);
+        AssertSameExecution(blocks, stepped);
+
+        foreach (Gpl162xx chip in new[] { blocks, stepped })
+        {
+            chip.Write(0x707f, 0xc3);
+            chip.Write(0x707a, (ushort)buffer);
+            chip.Write(0x707b, (ushort)(buffer >> 16));
+            chip.Write(0x707c, 1);
+            // Back to the start of the decoded block, wherever the frame ended.
+            chip.Cpu.SetProgramCounter(External);
+        }
+
+        AssertSameExecution(blocks, stepped);
+    }
+
     /// <summary>A skipped loop counts in the immediate of an instruction the interrupt handler runs.</summary>
     [Fact]
     public void ACounterInsideDecodedCodeTakesEffect()
