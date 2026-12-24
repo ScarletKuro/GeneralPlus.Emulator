@@ -79,8 +79,7 @@ public sealed partial class VideoRenderer
         int pageSize = PageSize(attributes, attributeHigh);
         int totalWidth = PageWidth(pageSize);
         uint yMask = (uint)PageHeight(pageSize) - 1;
-        // Columns beyond the frame are never shown.
-        int screenWidth = Math.Min(pageSize < 2 ? 320 : 640, clip.MaxX + 1);
+        int screenWidth = clip.MaxX + 1;
         // Pages of 2048 pixels and wider count their tile sizes from 32 instead of 8.
         int smallestTile = pageSize < 4 ? 0 : 2;
         int widthShift = smallestTile + (int)((attributes & 0x30) >> 4);
@@ -108,7 +107,7 @@ public sealed partial class VideoRenderer
 
         if ((control & 0x20) != 0 && !horizontalScale.IsEmpty)
         {
-            DrawCompressedLine(clip.MaxX + 1, horizontalScale[(int)(scanline & 255)], realScroll, totalWidth,
+            DrawCompressedLine(screenWidth, horizontalScale[(int)(scanline & 255)], realScroll, totalWidth,
                 tileWidth, tileHeight, tileY, tileLine, tileMap, extraMap, attributes, control, graphics,
                 bitsPerPixel, wordsPerRow, wordsPerTile, pagePalette, blendLevel);
             return;
@@ -130,7 +129,8 @@ public sealed partial class VideoRenderer
             ReadTileAttributes(extraMap, tileAddress, bitsPerPixel, attributes, control, ref tile,
                 out uint tileAttributes, out uint tileControl, out uint paletteOffset);
             int drawX = x * tileWidth - fineScroll;
-            DrawTileStrip(screenWidth, totalWidth - 1,
+            // The map column wraps above; screen columns do not.
+            DrawTileStrip(screenWidth, -1,
                 (tileControl & 0x100) != 0, (tileAttributes & 4) != 0,
                 tileHeight, tileWidth, graphics, tile, tileLine, drawX, (tileAttributes & 8) != 0,
                 paletteOffset, bitsPerPixel, wordsPerRow, wordsPerTile, pagePalette, blendLevel);
@@ -240,7 +240,7 @@ public sealed partial class VideoRenderer
             availableBits -= bitsPerPixel;
             uint colorIndex = paletteOffset + (bits >> 16);
             bits &= 0xffff;
-            if (destination < screenWidth)
+            if ((uint)destination < (uint)screenWidth)
             {
                 Plot(destination, palette[(int)colorIndex], blend, blendLevel);
             }

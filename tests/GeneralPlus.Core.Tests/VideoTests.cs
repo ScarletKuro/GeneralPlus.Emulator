@@ -523,7 +523,23 @@ public sealed class VideoTests
         Assert.Equal(0xff00ff00u, pixels[160]);
     }
 
-    private static uint[] RenderHalves(ushort control, ushort scale, ushort movement)
+    // A page 512 pixels wide on a wider picture: it repeats from column 512, scaled or not.
+    [Theory]
+    [InlineData(480)]
+    [InlineData(640)]
+    public void APageFillsAWidePictureAndRepeats(int width)
+    {
+        uint[] plain = RenderHalves(control: 0x5a, scale: 0x80, movement: 3, width);
+        uint[] scaled = RenderHalves(control: 0x7a, scale: 0x80, movement: 3, width);
+
+        Assert.Equal(plain, scaled);
+        for (int x = 0; x < width; x++)
+        {
+            Assert.Equal((x + 3) % 512 < 240 ? 0xffff0000u : 0xff00ff00u, plain[x]);
+        }
+    }
+
+    private static uint[] RenderHalves(ushort control, ushort scale, ushort movement, int width = 240)
     {
         const uint TileMap = 0x1000;
         const uint Graphics = 0x4000;
@@ -536,7 +552,7 @@ public sealed class VideoTests
         });
         var memory = new ushort[0x9000];
         var palette = new ushort[4096];
-        var pixels = new uint[240 * 240];
+        var pixels = new uint[width * 240];
         memory[0x7012] = 0x4000;
         memory[0x7013] = control;
         memory[0x7014] = (ushort)TileMap;
@@ -547,7 +563,7 @@ public sealed class VideoTests
         palette[1] = 0x7c00;
         palette[2] = 0x03e0;
 
-        video.Render(memory, palette, new ushort[4096], pixels, 240, 240);
+        video.Render(memory, palette, new ushort[4096], pixels, width, 240);
         return pixels;
     }
 
