@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Numerics;
 using GeneralPlus.Core.External;
 using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices.Profiles;
@@ -70,9 +71,7 @@ public sealed partial class MotionInput
             top += (int)(Math.Sin(2 * Math.PI * ShakesPerSecond * elapsed / second) * ShakeStrength);
         }
         Span<int> axes = stackalloc int[3];
-        axes[mounting.Right.Index] = right * mounting.Right.Sign;
-        axes[mounting.Top.Index] = top * mounting.Top.Sign;
-        axes[mounting.Front.Index] = front * mounting.Front.Sign;
+        mounting.Place(new Vector3(right, top, front), axes);
         sensor.SetAcceleration(axes[0], axes[1], axes[2]);
     }
 
@@ -84,5 +83,13 @@ public sealed partial class MotionInput
         public (int Index, int Sign) Top { get; } = LeanProfile.Axis(profile.Top);
         public (int Index, int Sign) Front { get; } = LeanProfile.Axis(profile.Front);
         public int RestDegrees { get; } = profile.RestDegrees;
+
+        /// <summary>Turns a vector along right, top and front into the sensor's X, Y and Z.</summary>
+        public void Place(Vector3 sides, Span<int> axes)
+        {
+            axes[Right.Index] = (int)MathF.Round(sides.X) * Right.Sign;
+            axes[Top.Index] = (int)MathF.Round(sides.Y) * Top.Sign;
+            axes[Front.Index] = (int)MathF.Round(sides.Z) * Front.Sign;
+        }
     }
 }

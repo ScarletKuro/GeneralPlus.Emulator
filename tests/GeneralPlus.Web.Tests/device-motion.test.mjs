@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const source = await readFile(new URL('../../src/GeneralPlus.Web/wwwroot/js/device-motion.js', import.meta.url), 'utf8');
-const { motionActivity, DeviceMotionSource } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+const { motionActivity, phoneReading, DeviceMotionSource } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 
 function fixture(permission) {
-    const listeners = new Map(), timers = new Map(), sent = [];
+    const listeners = new Map(), timers = new Map(), sent = [], readings = [];
     let timerId = 0;
     const env = {
         isSecureContext: true, document: { visibilityState: 'visible' },
@@ -16,7 +16,7 @@ function fixture(permission) {
         setTimeout: (callback, delay) => { timers.set(++timerId, {callback, delay}); return timerId; },
         clearTimeout: id => timers.delete(id)
     };
-    return { env, sent, timers, source: new DeviceMotionSource(value => sent.push(value), env),
+    return { env, sent, readings, timers, source: new DeviceMotionSource(value => sent.push(value), reading => readings.push(reading), env),
         emit: event => listeners.get('devicemotion')?.(event) };
 }
 
@@ -95,5 +95,46 @@ test('gravity at rest is not movement and hidden pages release movement', async 
     f.env.document.visibilityState = 'hidden';
     f.emit({ rotationRate: { alpha:220 } });
     assert.equal(f.sent.at(-1), 0);
+    f.source.stop();
+});
+
+test('readings follow the picture, not the phone, when the page is shown on its side', () => {
+    const upright = phoneReading([0, 9.80665, 0], [1, 2, 3], 0);
+    assert.deepEqual(upright.map(value => value + 0), [0, 1000, 0, 1, 2, 3]);
+    // The phone's top points to the left, so its right side is up.
+    assert.deepEqual(phoneReading([9.80665, 0, 0], [0, 5, 0], 90).map(value => value + 0), [0, 1000, 0, -5, 0, 0]);
+    assert.deepEqual(phoneReading([-9.80665, 0, 0], [0, 0, 0], 270).map(value => value + 0), [0, 1000, 0, 0, 0, 0]);
+});
+
+test('following sends every reading with its time, holds the picture and ends with null', async () => {
+    const f = fixture();
+    const calls = [];
+    f.env.screen = { orientation: { type: 'portrait-primary', angle: 0, lock: async type => { calls.push(type); }, unlock: () => calls.push('unlock') } };
+    const ready = f.source.enable(false, true);
+    f.emit({ timeStamp: 100, rotationRate: { alpha: 5 } });
+    assert.equal(f.readings.length, 0);
+    f.emit({ timeStamp: 100, accelerationIncludingGravity: { x: 0, y: 0, z: 9.80665 }, rotationRate: { alpha: 5, beta: 6, gamma: 7 } });
+    assert.equal(await ready, 2);
+    f.emit({ timeStamp: 116, accelerationIncludingGravity: { x: 0, y: 9.80665, z: 0 } });
+    assert.deepEqual(f.readings, [[0, 0, 1000, 5, 6, 7, 0], [0, 1000, 0, 0, 0, 0, 16]]);
+    f.env.document.visibilityState = 'hidden';
+    f.emit({ timeStamp: 132, accelerationIncludingGravity: { x: 0, y: 9.80665, z: 0 } });
+    assert.equal(f.readings.length, 2);
+    f.source.stop();
+    assert.equal(f.readings.at(-1), null);
+    assert.deepEqual(calls, ['portrait-primary', 'unlock']);
+});
+
+test('a browser that cannot hold the picture still follows, and Safari signs are put right', async () => {
+    const f = fixture();
+    f.env.navigator = { userAgent: 'iPhone' };
+    f.env.screen = { orientation: { type: 'portrait-primary', angle: 0, lock: () => { throw new Error('unsupported'); } } };
+    const ready = f.source.enable(false, true);
+    f.emit({ accelerationIncludingGravity: { x: 0, y: -7, z: -7 } });
+    assert.equal(await ready, 2);
+    assert.ok(f.readings[0][1] > 700 && f.readings[0][2] > 700);
+    // Upside down later on is not taken for another sign.
+    f.emit({ accelerationIncludingGravity: { x: 0, y: 9.80665, z: 0 } });
+    assert.equal(f.readings[1][1], -1000);
     f.source.stop();
 });

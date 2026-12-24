@@ -190,7 +190,13 @@ try {
     await check('landscape');
     await panel('landscape');
     await help('landscape');
+    // Browsers grant fullscreen only to the page in front.
+    await send('Page.bringToFront');
     if (await click('.fullscreen-action')) {
+        await sleep(1000);
+        if (!(await evaluate('!!document.fullscreenElement'))) {
+            problems.push('the browser refused fullscreen, so those layouts were not checked');
+        }
         await check('landscape-full');
         await panel('landscape-full');
         await help('landscape-full');

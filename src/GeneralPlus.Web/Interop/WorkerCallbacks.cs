@@ -133,6 +133,12 @@ internal static partial class WorkerCallbacks
     }
 
     [JSExport]
+    public static void FollowPhone(int right, int top, int front, int aroundRight, int aroundTop, int aroundFront, int milliseconds)
+    {
+        _emulator?.FollowPhone(new PhoneMotion(right, top, front, aroundRight, aroundTop, aroundFront, milliseconds));
+    }
+
+    [JSExport]
     public static void TurnHandle(int detents)
     {
         _emulator?.TurnHandle(detents);

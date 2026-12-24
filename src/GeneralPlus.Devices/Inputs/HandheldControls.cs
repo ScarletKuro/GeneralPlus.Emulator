@@ -61,6 +61,9 @@ public sealed class HandheldControls
     /// <summary>Whether the directions lean the device.</summary>
     public bool Leaned => Definition.Lean is not null;
 
+    /// <summary>Whether moving the player's own phone can move the device.</summary>
+    public bool MovesWithPhone => Motion is not null || MotionContact is not null;
+
     /// <summary>Whether the device can be turned upside down.</summary>
     public bool TurnsOver => Flip is not null || Leaned;
 

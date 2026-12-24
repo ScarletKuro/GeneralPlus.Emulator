@@ -258,7 +258,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     }
 
     /// <inheritdoc/>
-    public void SendInput(InputCommand command)
+    public virtual void SendInput(InputCommand command)
     {
         Post(() => _session?.Inputs.TryApply(command));
     }
@@ -307,7 +307,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     }
 
     /// <inheritdoc/>
-    public virtual Task<DeviceMotionStatus> SetDeviceMotionEnabledAsync(bool enabled, bool requestPermission = false)
+    public virtual Task<DeviceMotionStatus> SetDeviceMotionAsync(DeviceMotionUse use, bool requestPermission = false)
     {
         return Task.FromResult(DeviceMotionStatus.Unavailable);
     }

@@ -22,6 +22,7 @@ internal sealed class GameSurface : IVideoOutput
     private readonly Lock _gate = new();
     private SurfaceView? _view;
     private ScreenBounds _bounds;
+    private bool _turnedOver;
     // Emulation thread only.
     private Bitmap? _frame;
     private int[] _pixels = [];
@@ -40,6 +41,15 @@ internal sealed class GameSurface : IVideoOutput
         lock (_gate)
         {
             _bounds = bounds;
+        }
+    }
+
+    /// <summary>Draws the picture upside down, for a player who holds the phone that way.</summary>
+    public void SetTurnedOver(bool turnedOver)
+    {
+        lock (_gate)
+        {
+            _turnedOver = turnedOver;
         }
     }
 
@@ -76,10 +86,12 @@ internal sealed class GameSurface : IVideoOutput
     {
         SurfaceView? view;
         ScreenBounds bounds;
+        bool turnedOver;
         lock (_gate)
         {
             view = _view;
             bounds = _bounds;
+            turnedOver = _turnedOver;
         }
         ISurfaceHolder? holder = view?.Holder;
         if (holder?.Surface?.IsValid != true || bounds.Width <= 0)
@@ -94,7 +106,12 @@ internal sealed class GameSurface : IVideoOutput
         try
         {
             canvas.DrawColor(Background);
-            canvas.DrawBitmap(frame, null, Fit(bounds, frame.Width, frame.Height), _paint);
+            RectF place = Fit(bounds, frame.Width, frame.Height);
+            if (turnedOver)
+            {
+                canvas.Rotate(180, place.CenterX(), place.CenterY());
+            }
+            canvas.DrawBitmap(frame, null, place, _paint);
         }
         finally
         {

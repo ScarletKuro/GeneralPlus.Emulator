@@ -59,7 +59,7 @@
     else if (Controls.Finger is not null)
     {
         <div class="finger-side-controls">
-            @if (Flipped)
+            @if (UpsideDown)
             {
                 <button type="button" class="game-button hard-button" data-input="@KeyboardMap.FingerContact" data-key="KeyV"
                         aria-label="Hard button" title="Hold and let go (V)">
@@ -92,7 +92,7 @@
             }
             @if (Controls.Flip is not null)
             {
-                <TiltControl />
+                <TiltControl Live="Live" />
             }
         </div>
     }
@@ -118,7 +118,7 @@
     }
     else if (Controls.HasDirections)
     {
-        <div class="joystick" data-joystick data-first-input="@KeyboardMap.FirstDirection" role="group"
+        <div class="joystick @LiveState" data-joystick data-first-input="@KeyboardMap.FirstDirection" role="group"
              tabindex="0" aria-label="@(Controls.Leaned ? "Tilt the device" : "Directional joystick")" aria-describedby="joystick-help">
             <span class="joystick-mark joystick-up" aria-hidden="true"></span>
             <span class="joystick-mark joystick-right" aria-hidden="true"></span>
@@ -131,7 +131,7 @@
             }
             <span id="joystick-help" class="sr-only">Drag from the center to choose a direction. Release to stop. Arrow keys also work.</span>
         </div>
-        <div class="direction-pad" aria-label="@(Controls.Leaned ? "Tilt the device" : "Directional pad")">
+        <div class="direction-pad @LiveState" aria-label="@(Controls.Leaned ? "Tilt the device" : "Directional pad")">
             <span class="pad-center" aria-hidden="true">@(Controls.Leaned ? "Tilt" : "")</span>
             <button type="button" class="game-button direction up" data-input="@(KeyboardMap.FirstDirection + 2)"
                     data-key="ArrowUp" aria-label="Up" title="Up (↑)"><AppIcon Name="up" /></button>
@@ -183,9 +183,8 @@
         }
         @if (Controls.MotionContact is not null)
         {
-            bool live = MotionStatus == DeviceMotionStatus.Enabled;
-            <button type="button" class="game-button action-button @(live ? "motion-live" : "")" data-input="@KeyboardMap.MotionHold"
-                    data-key="KeyR" aria-label="Hold to shake" title="@(live ? "Shake your phone, or hold (R)" : "Hold to shake (R)")"
+            <button type="button" class="game-button action-button @ShakeState" data-input="@KeyboardMap.MotionHold"
+                    data-key="KeyR" aria-label="Hold to shake" title="@(Live ? "Shake your phone, or hold (R)" : "Hold to shake (R)")"
                     @onclick="AllowMotionAsync">
                 <span class="button-id button-icon"><AppIcon Name="shake" /></span>
                 <span class="button-caption">Shake</span>
@@ -194,8 +193,8 @@
         }
         @if (Controls.Motion is not null)
         {
-            <button type="button" class="game-button action-button" data-key="KeyB" aria-label="Shake" title="Shake the device (B)"
-                    @onclick="() => Send.InvokeAsync(new InputCommand(InputActions.MotionShake))">
+            <button type="button" class="game-button action-button @ShakeState" data-key="KeyB" aria-label="Shake"
+                    title="@(Live ? "Shake your phone, or tap (B)" : "Shake the device (B)")" @onclick="ShakeAsync">
                 <span class="button-id button-icon"><AppIcon Name="shake" /></span>
                 <span class="button-caption">Shake</span>
                 <kbd class="button-key">B</kbd>
@@ -203,13 +202,13 @@
         }
         @if (Controls.HandMoved)
         {
-            <button type="button" class="game-button action-button" data-key="KeyN" aria-label="Throw" title="Swing the device as in a throw (N)"
+            <button type="button" class="game-button action-button @LiveState" data-key="KeyN" aria-label="Throw" title="Swing the device as in a throw (N)"
                     @onclick="() => Send.InvokeAsync(new InputCommand(InputActions.MotionThrow))">
                 <span class="button-id button-icon"><AppIcon Name="throw" /></span>
                 <span class="button-caption">Throw</span>
                 <kbd class="button-key">N</kbd>
             </button>
-            <button type="button" class="game-button action-button" data-key="KeyJ" aria-label="Jump" title="Jump with the device in your hand (J)"
+            <button type="button" class="game-button action-button @LiveState" data-key="KeyJ" aria-label="Jump" title="Jump with the device in your hand (J)"
                     @onclick="() => Send.InvokeAsync(new InputCommand(InputActions.MotionJump))">
                 <span class="button-id button-icon"><AppIcon Name="jump" /></span>
                 <span class="button-caption">Jump</span>
@@ -218,7 +217,7 @@
         }
         @if (Controls.TurnsOver)
         {
-            <button type="button" class="game-button action-button accessory-toggle flip-toggle" data-key="KeyF"
+            <button type="button" class="game-button action-button accessory-toggle flip-toggle @LiveState" data-key="KeyF"
                     aria-label="Upside down" aria-pressed="@(Flipped ? "true" : "false")"
                     title="@(Flipped ? "Turn the device the right way up (F)" : "Turn the device upside down (F)")"
                     @onclick="() => Send.InvokeAsync(new InputCommand(InputActions.MotionFlip, Flipped ? 0 : 1))">
@@ -273,21 +272,43 @@
     [Parameter]
     public EventCallback<int> SwipeBarcode { get; set; }
 
-    /// <summary>Whether the device is upside down, where a hard button takes the touchpad's place.</summary>
+    /// <summary>Whether the Turn over button has turned the device upside down.</summary>
     [Parameter]
     public bool Flipped { get; set; }
+
+    /// <summary>Whether the device is upside down, by the button or by the phone, where a hard button takes the touchpad's place.</summary>
+    [Parameter]
+    public bool UpsideDown { get; set; }
 
     /// <summary>Receives the gestures and turns the buttons start.</summary>
     [Parameter]
     public EventCallback<InputCommand> Send { get; set; }
 
-    /// <summary>Whether moving the phone shakes the device, which the Shake button then shows.</summary>
+    /// <summary>Whether moving the phone moves the device, which the motion controls then show.</summary>
     [Parameter]
     public DeviceMotionStatus MotionStatus { get; set; }
 
     /// <summary>Asks for the motion sensor again; browsers only allow that from a tap.</summary>
     [Parameter]
     public EventCallback AllowMotion { get; set; }
+
+    private bool Live => MotionStatus == DeviceMotionStatus.Enabled;
+
+    // The directions of a device without a motion sensor are not the phone's.
+    private string LiveState => Live && Controls.Motion is not null ? "motion-live" : "";
+
+    private string ShakeState => MotionStatus switch
+    {
+        DeviceMotionStatus.Enabled => "motion-live",
+        DeviceMotionStatus.PermissionRequired => "motion-waiting",
+        _ => ""
+    };
+
+    private async Task ShakeAsync()
+    {
+        await Send.InvokeAsync(new InputCommand(InputActions.MotionShake));
+        await AllowMotionAsync();
+    }
 
     private Task AllowMotionAsync()
     {

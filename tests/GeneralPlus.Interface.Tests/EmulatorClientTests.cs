@@ -430,11 +430,14 @@ public sealed class EmulatorClientTests
         var client = new EmulatorClient(_host) { UseDeviceMotion = true };
 
         await client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "tamagotchi-smart");
-        Assert.Equal((true, false), _host.DeviceMotionChanges[^1]);
+        Assert.Equal((DeviceMotionUse.Shake, false), _host.DeviceMotionChanges[^1]);
         Assert.Equal(DeviceMotionStatus.Enabled, client.DeviceMotion);
 
+        await client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "sumikko-dx");
+        Assert.Equal((DeviceMotionUse.Follow, false), _host.DeviceMotionChanges[^1]);
+
         await client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "punirunes");
-        Assert.Equal((false, false), _host.DeviceMotionChanges[^1]);
+        Assert.Equal((DeviceMotionUse.None, false), _host.DeviceMotionChanges[^1]);
         Assert.True(client.UseDeviceMotion);
     }
 
@@ -450,17 +453,17 @@ public sealed class EmulatorClientTests
         var client = new EmulatorClient(_host);
         await client.OpenAsync("game.bin", [1, 2, 3], catalog);
         Assert.Equal(DeviceMotionStatus.Unavailable, client.DeviceMotion);
-        Assert.Equal([(false, false)], _host.DeviceMotionChanges);
+        Assert.Equal([(DeviceMotionUse.None, false)], _host.DeviceMotionChanges);
         await client.SetDeviceMotionAsync(true);
         Assert.Equal(DeviceMotionStatus.Enabled, client.DeviceMotion);
-        Assert.Equal((true, true), _host.DeviceMotionChanges[^1]);
+        Assert.Equal((DeviceMotionUse.Shake, true), _host.DeviceMotionChanges[^1]);
         client.OnKey("KeyR", true, false);
         client.SetInput(9, true);
         client.OnKey("KeyR", false, false);
         Assert.Equal([(9, true)], _host.Inputs);
         await client.SetDeviceMotionAsync(false);
         Assert.Equal(DeviceMotionStatus.Unavailable, client.DeviceMotion);
-        Assert.Equal((false, true), _host.DeviceMotionChanges[^1]);
+        Assert.Equal((DeviceMotionUse.None, true), _host.DeviceMotionChanges[^1]);
         client.SetInput(9, false);
         Assert.Equal([(9, true), (9, false)], _host.Inputs);
         await client.OpenAsync("game.bin", [4, 5, 6], Profiles.Catalog());

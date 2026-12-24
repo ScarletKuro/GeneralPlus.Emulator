@@ -40,6 +40,7 @@ internal sealed partial class WorkerEmulator
     private string _profile = "auto";
     private bool _paused;
     private bool _muted;
+    private bool _turnedOver;
     private bool _stopped;
     // Saves, card operations and session changes each capture and commit in
     // turn, so an older checkpoint never lands after a newer one.
@@ -349,6 +350,27 @@ internal sealed partial class WorkerEmulator
     public void SendInput(InputCommand command)
     {
         _session?.Inputs.TryApply(command);
+        ReportTurnedOver();
+    }
+
+    /// <summary>Moves the device as the player's phone moves.</summary>
+    public void FollowPhone(PhoneMotion reading)
+    {
+        if (_session?.Controls.Motion is not null)
+        {
+            _session.Inputs.FollowPhone(reading);
+            ReportTurnedOver();
+        }
+    }
+
+    private void ReportTurnedOver()
+    {
+        bool turnedOver = _session?.Inputs.TurnedOver ?? false;
+        if (turnedOver != _turnedOver)
+        {
+            _turnedOver = turnedOver;
+            WorkerBridge.PostTurnedOver(turnedOver);
+        }
     }
 
     public void TurnHandle(int detents)

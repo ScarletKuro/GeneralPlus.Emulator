@@ -350,6 +350,8 @@
         image-rendering: pixelated;
     }
 
+    /* The player holds the phone upside down. */
+    .screen canvas.turned-over { transform: rotate(180deg); }
     .screen canvas[data-touchscreen] { touch-action: none; cursor: pointer; }
     .is-idle .screen canvas {
         @apply invisible;
@@ -556,7 +558,7 @@
     }
 
     .direction-pad {
-        @apply grid shrink-0;
+        @apply relative grid shrink-0;
         grid-template-areas: ". up ." "left center right" ". down .";
         grid-template-columns: repeat(3, var(--pad-key));
         grid-template-rows: repeat(3, var(--pad-key));
@@ -737,7 +739,7 @@
 
     /* The device's picture leans as it is dragged and straightens when let go. */
     .tilt-control { display: grid; justify-items: center; gap: 1px; }
-    .tilt-bar { width: calc(3 * var(--pad-key)); cursor: grab; touch-action: none; --tilt: 0; }
+    .tilt-bar { position: relative; width: calc(3 * var(--pad-key)); cursor: grab; touch-action: none; --tilt: 0; }
     .tilt-bar[data-active] { cursor: grabbing; }
     .tilt-bar svg { @apply pointer-events-none block h-auto w-full; }
     .tilt-track { fill: #1b2535; stroke: #4b607e; stroke-width: 1.5; }
@@ -878,8 +880,10 @@
         height: 1.15rem;
     }
 
-    /* Moving the phone shakes the device. */
-    .motion-live::after { content: ''; position: absolute; right: 14%; top: 14%; width: 7px; height: 7px; border-radius: 50%; background: #91d6b3; }
+    /* Moving the phone does this too. */
+    :is(.motion-live, .motion-waiting)::after { content: ''; position: absolute; right: 14%; top: 14%; width: 7px; height: 7px; border-radius: 50%; background: #91d6b3; pointer-events: none; }
+    /* The browser wants a tap before it allows the sensor again. */
+    .motion-waiting::after { background: #f0c674; }
 
     .button-caption {
         @apply mt-1 max-w-full px-1 text-[0.6rem] leading-tight;

@@ -115,6 +115,9 @@ public sealed partial class EmulatorClient : IEmulatorEvents
             case InputActions.MotionTilt:
                 SetTilt(command.Value);
                 break;
+            case InputActions.MotionPhone when Controls?.Motion is not null && DeviceMotion == DeviceMotionStatus.Enabled:
+                _host.SendInput(command);
+                break;
             case InputActions.MotionFlip:
                 Flip(command.Value == 1);
                 break;
@@ -175,9 +178,9 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     /// </summary>
     public async Task SetDeviceMotionAsync(bool enabled)
     {
-        if (Controls?.MotionContact is not null)
+        if (Controls is { MovesWithPhone: true } controls)
         {
-            DeviceMotion = await _host.SetDeviceMotionEnabledAsync(enabled, true);
+            DeviceMotion = await _host.SetDeviceMotionAsync(enabled ? UseFor(controls) : DeviceMotionUse.None, true);
             UseDeviceMotion = enabled && DeviceMotion == DeviceMotionStatus.Enabled;
             Changed?.Invoke();
         }
@@ -185,7 +188,13 @@ public sealed partial class EmulatorClient : IEmulatorEvents
 
     private async Task StartDeviceMotionAsync(HandheldControls controls)
     {
-        DeviceMotion = await _host.SetDeviceMotionEnabledAsync(UseDeviceMotion && controls.MotionContact is not null);
+        DeviceMotion = await _host.SetDeviceMotionAsync(UseDeviceMotion ? UseFor(controls) : DeviceMotionUse.None);
+    }
+
+    private static DeviceMotionUse UseFor(HandheldControls controls)
+    {
+        return controls.Motion is not null ? DeviceMotionUse.Follow
+            : controls.MotionContact is not null ? DeviceMotionUse.Shake : DeviceMotionUse.None;
     }
 
     /// <summary>
@@ -498,6 +507,12 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     void IEmulatorEvents.OnLinkStatus(LinkStatus status)
     {
         Link = status;
+        Changed?.Invoke();
+    }
+
+    void IEmulatorEvents.OnTurnedOver(bool turnedOver)
+    {
+        TurnedOver = turnedOver;
         Changed?.Invoke();
     }
 

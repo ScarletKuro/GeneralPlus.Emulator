@@ -2,11 +2,14 @@
 using System.Diagnostics;
 using System.Numerics;
 using GeneralPlus.Devices;
+using GeneralPlus.Hosting;
 
 namespace GeneralPlus.Mobile;
 
 /// <summary>Phone gyroscope and accelerometer readings, independent of WebView sensor support.</summary>
-internal sealed class NativeDeviceMotion(Action<int> send)
+/// <param name="send">Receives how strongly the phone moves, for <see cref="DeviceMotionUse.Shake"/>.</param>
+/// <param name="sendReading">Receives every reading, for <see cref="DeviceMotionUse.Follow"/>.</param>
+internal sealed class NativeDeviceMotion(Action<int> send, Action<PhoneMotion> sendReading)
 {
     private readonly Lock _gate = new();
     private Timer? _timer;
@@ -18,16 +21,40 @@ internal sealed class NativeDeviceMotion(Action<int> send)
     private bool _gyro;
     private bool _accelerometer;
     private int _last = -1;
+    private bool _following;
+    private Vector3 _turning;
+    // How the picture stands on the phone, whose sensors report along its own sides.
+    private Quaternion _toScreen = Quaternion.Identity;
 
     /// <summary>Whether the phone has a sensor that shows movement.</summary>
-    public static bool Supported => Gyroscope.Default.IsSupported || Accelerometer.Default.IsSupported;
+    public static bool CanServe(DeviceMotionUse use)
+    {
+        return use switch
+        {
+            DeviceMotionUse.Follow => Accelerometer.Default.IsSupported,
+            DeviceMotionUse.Shake => Gyroscope.Default.IsSupported || Accelerometer.Default.IsSupported,
+            _ => false
+        };
+    }
 
-    public bool Enable(bool enabled)
+    public bool Enable(DeviceMotionUse use)
     {
         Stop();
-        if (!enabled)
+        if (!CanServe(use))
         {
             return false;
+        }
+        if (use == DeviceMotionUse.Follow)
+        {
+            float quarters = DeviceDisplay.Current.MainDisplayInfo.Rotation switch
+            {
+                DisplayRotation.Rotation90 => 1,
+                DisplayRotation.Rotation180 => 2,
+                DisplayRotation.Rotation270 => 3,
+                _ => 0
+            };
+            _toScreen = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, quarters * MathF.PI / 2);
+            _following = true;
         }
         try
         {
@@ -57,6 +84,10 @@ internal sealed class NativeDeviceMotion(Action<int> send)
         {
             Accelerometer.Default.ReadingChanged -= AccelerationChanged;
         }
+        if (_following)
+        {
+            return _accelerometer;
+        }
         if (_gyro || _accelerometer)
         {
             _timer = new Timer(Sample, null, 0, 50);
@@ -69,7 +100,8 @@ internal sealed class NativeDeviceMotion(Action<int> send)
     {
         lock (_gate)
         {
-            _rotation = args.Reading.AngularVelocity.Length() * 180 / Math.PI;
+            _turning = args.Reading.AngularVelocity * (180 / MathF.PI);
+            _rotation = _turning.Length();
             _rotationAt = Stopwatch.GetTimestamp();
         }
     }
@@ -79,10 +111,27 @@ internal sealed class NativeDeviceMotion(Action<int> send)
         lock (_gate)
         {
             Vector3 reading = args.Reading.Acceleration;
+            if (_following)
+            {
+                Follow(reading);
+                return;
+            }
             _gravity = _gravity is { } previous ? previous * .8f + reading * .2f : reading;
             _acceleration = Vector3.Distance(reading, _gravity.Value) * 9.80665;
             _accelerationAt = Stopwatch.GetTimestamp();
         }
+    }
+
+    private void Follow(Vector3 acceleration)
+    {
+        long now = Stopwatch.GetTimestamp();
+        double elapsed = _accelerationAt == 0 ? 0 : Stopwatch.GetElapsedTime(_accelerationAt, now).TotalMilliseconds;
+        _accelerationAt = now;
+        bool turning = _rotationAt != 0 && Stopwatch.GetElapsedTime(_rotationAt, now).TotalMilliseconds < 300;
+        Vector3 felt = Vector3.Transform(acceleration, _toScreen) * 1000;
+        Vector3 around = turning ? Vector3.Transform(_turning, _toScreen) : Vector3.Zero;
+        sendReading(new PhoneMotion((int)felt.X, (int)felt.Y, (int)felt.Z, (int)around.X, (int)around.Y, (int)around.Z,
+            (int)Math.Min(elapsed, 1000)));
     }
 
     private void Sample(object? state)
@@ -114,6 +163,7 @@ internal sealed class NativeDeviceMotion(Action<int> send)
             _rotationAt = 0;
             _accelerationAt = 0;
             _last = 0;
+            _following = false;
             send(0);
         }
         if (_gyro)

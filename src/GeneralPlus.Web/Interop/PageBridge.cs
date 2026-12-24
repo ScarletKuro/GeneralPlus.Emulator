@@ -58,8 +58,8 @@ internal static partial class PageBridge
     [JSImport("sendInput", Module)]
     public static partial void SendInput(string action, int value);
 
-    [JSImport("setDeviceMotionEnabled", Module)]
-    public static partial Task<int> SetDeviceMotionEnabled(bool enabled, bool requestPermission);
+    [JSImport("setDeviceMotion", Module)]
+    public static partial Task<int> SetDeviceMotion(int use, bool requestPermission);
 
     [JSImport("turnHandle", Module)]
     public static partial void TurnHandle(int detents);

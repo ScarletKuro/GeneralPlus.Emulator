@@ -12,6 +12,12 @@ public sealed partial class EmulatorClient
     /// <summary>Whether the device is turned upside down, on boards played both ways up.</summary>
     public bool Flipped { get; private set; }
 
+    /// <summary>Whether the player holds the phone itself upside down, so the picture is turned for them.</summary>
+    public bool TurnedOver { get; private set; }
+
+    /// <summary>Whether the device ends up upside down, by the button or by the phone.</summary>
+    public bool UpsideDown => Flipped != TurnedOver;
+
     /// <summary>How far the device leans, from -100 (left) to 100 (right).</summary>
     public int Tilt { get; private set; }
 

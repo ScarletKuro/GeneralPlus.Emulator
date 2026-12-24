@@ -42,7 +42,7 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
 
     public List<int> HandleTurns { get; } = [];
 
-    public List<(bool Enabled, bool RequestPermission)> DeviceMotionChanges { get; } = [];
+    public List<(DeviceMotionUse Use, bool RequestPermission)> DeviceMotionChanges { get; } = [];
 
     public DeviceMotionStatus DeviceMotionResult { get; set; }
 
@@ -101,10 +101,10 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
         return Task.FromResult(CardResult);
     }
 
-    public Task<DeviceMotionStatus> SetDeviceMotionEnabledAsync(bool enabled, bool requestPermission = false)
+    public Task<DeviceMotionStatus> SetDeviceMotionAsync(DeviceMotionUse use, bool requestPermission = false)
     {
-        DeviceMotionChanges.Add((enabled, requestPermission));
-        return Task.FromResult(enabled ? DeviceMotionResult : DeviceMotionStatus.Unavailable);
+        DeviceMotionChanges.Add((use, requestPermission));
+        return Task.FromResult(use != DeviceMotionUse.None ? DeviceMotionResult : DeviceMotionStatus.Unavailable);
     }
 
     public Task<string> ColdBootAsync()

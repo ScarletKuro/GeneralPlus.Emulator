@@ -53,6 +53,9 @@ internal static partial class WorkerBridge
     public static partial void PostStopped(string reason);
 
     /// <summary>The last second's frame rate, frame times and garbage-collection figures.</summary>
+    [JSImport("postTurnedOver", Module)]
+    public static partial void PostTurnedOver(bool turnedOver);
+
     [JSImport("postStats", Module)]
     public static partial void PostStats(double framesPerSecond, double averageFrameTime, double worstFrameTime, double worstGap,
         int collections, double allocatedKilobytes);

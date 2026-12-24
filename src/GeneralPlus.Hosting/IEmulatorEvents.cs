@@ -19,6 +19,11 @@ public interface IEmulatorEvents
     {
     }
 
+    /// <summary>The player turned the phone itself upside down, or back, while it moves the device.</summary>
+    void OnTurnedOver(bool turnedOver)
+    {
+    }
+
     /// <summary>
     /// The display's size changed: the game sets it when it programs the display
     /// controller, so it is known only once frames arrive.

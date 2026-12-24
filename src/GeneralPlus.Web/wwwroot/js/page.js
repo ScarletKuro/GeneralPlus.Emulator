@@ -11,6 +11,12 @@ import { DeviceMotionSource } from './device-motion.js';
 let motionPaused = false;
 const deviceMotion = new DeviceMotionSource(activity => {
     worker?.postMessage({ type: 'motionActivity', activity: motionPaused ? 0 : activity });
+}, reading => {
+    if (reading === null) {
+        sendInput('motion.phone', 0);
+    } else if (!motionPaused) {
+        worker?.postMessage({ type: 'phoneMotion', reading });
+    }
 });
 let callbacks = null;
 let worker = null;
@@ -96,6 +102,9 @@ function onWorkerMessage(event) {
             break;
         case 'screen':
             callbacks.ScreenSize(message.width, message.height);
+            break;
+        case 'turnedOver':
+            callbacks.TurnedOver(message.turnedOver);
             break;
         case 'stats':
             callbacks.Stats(message.framesPerSecond, message.averageFrameTime, message.worstFrameTime, message.worstGap,
@@ -183,7 +192,7 @@ export function swipeBarcode(number) {
 }
 
 export function sendInput(action, value) {
-    worker.postMessage({ type: 'command', action, value });
+    worker?.postMessage({ type: 'command', action, value });
 }
 
 export function turnHandle(detents) {
@@ -197,12 +206,13 @@ export function setPaused(paused) {
     worker.postMessage({ type: 'pause', paused });
 }
 
-export async function setDeviceMotionEnabled(enabled, requestPermission) {
-    if (!enabled) {
+// use: 0 rests, 1 reports how strongly the phone moves, 2 reports every reading (DeviceMotionUse).
+export async function setDeviceMotion(use, requestPermission) {
+    if (use === 0) {
         deviceMotion.stop();
         return 0;
     }
-    return await deviceMotion.enable(requestPermission);
+    return await deviceMotion.enable(requestPermission, use === 2);
 }
 
 export function setMuted(muted) {

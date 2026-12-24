@@ -15,6 +15,49 @@ public sealed partial class DeviceInputs
     // Upside down, the finger reaches the hard button and the side buttons have changed places.
     private bool Flipped => Motion is { Flipped: true };
 
+    // On a phone that is itself upside down the buttons really are on the other side, so only the finger's place changes.
+    private bool UpsideDown => Motion is not null && Motion.Flipped != Motion.TurnedOver;
+
+    /// <summary>Whether the player holds the phone upside down, so the picture has to be turned for them.</summary>
+    public bool TurnedOver => Motion is { TurnedOver: true };
+
+    /// <summary>Moves the device as the player's phone moves, until <see cref="InputActions.MotionPhone"/> ends it.</summary>
+    /// <param name="reading">The phone's sensors.</param>
+    public void FollowPhone(PhoneMotion reading)
+    {
+        Require(Motion is not null, "phone motion");
+        bool turnedOver = Motion.TurnedOver;
+        Motion.FollowPhone(reading, Accessories);
+        ReleaseFingerWhenTurned(turnedOver);
+    }
+
+    /// <summary>Takes the way the phone is held now for the resting position, or stops following it.</summary>
+    /// <param name="straighten">True to keep following it.</param>
+    public void SetPhone(bool straighten)
+    {
+        Require(Motion is not null, InputActions.MotionPhone);
+        if (straighten)
+        {
+            Motion.StraightenPhone();
+            return;
+        }
+        bool turnedOver = Motion.TurnedOver;
+        Motion.LetGoOfPhone();
+        ReleaseFingerWhenTurned(turnedOver);
+        UpdateSampling();
+    }
+
+    // The finger leaves the touchpad or the hard button, whichever it was on.
+    private void ReleaseFingerWhenTurned(bool before)
+    {
+        if (HardButton is not null && TurnedOver != before)
+        {
+            _controls.Release(_pins);
+            HardButton.Stop(_pins);
+            UpdateSampling();
+        }
+    }
+
     /// <summary>Starts a gesture on the motion sensor.</summary>
     /// <param name="gesture">The movement; only a device that is moved in the hand can be thrown or jumped with.</param>
     public void Gesture(MotionGesture gesture)

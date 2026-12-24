@@ -197,7 +197,7 @@ public sealed partial class DeviceInputs
             Straw.Lean(Accessories, direction, down);
             UpdateSampling();
         }
-        else if (!Flipped)
+        else if (!UpsideDown)
         {
             _controls.SetDirection(_pins, direction, down);
         }
@@ -220,7 +220,7 @@ public sealed partial class DeviceInputs
     public void SetFingerContact(bool down)
     {
         Require(_controls.Finger is not null, InputActions.FingerContact);
-        if (Flipped)
+        if (UpsideDown)
         {
             HardButton?.Hold(Accessories, down);
             UpdateSampling();
@@ -418,6 +418,10 @@ public sealed partial class DeviceInputs
                 break;
             case InputActions.MotionTilt:
                 SetTilt(value);
+                break;
+            case InputActions.MotionPhone:
+                Require(value is 0 or 1, action);
+                SetPhone(held);
                 break;
             case InputActions.MotionFlip:
                 Flip(held);

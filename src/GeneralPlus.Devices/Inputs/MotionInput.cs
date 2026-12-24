@@ -39,7 +39,7 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
     public bool Flipped { get; private set; }
 
     /// <summary>Whether the sensor still needs samples; one that is held still needs none.</summary>
-    internal bool Moving => (!upright && _mounting is null) || _moving;
+    internal bool Moving => (WavedInHand && _phone is null) || _moving;
 
     /// <summary>Holds the hand to one side of its movement, or lets it back to the middle; a device that is leaned leans that way instead.</summary>
     /// <param name="direction">0 left, 1 right, 2 up, 3 down.</param>
@@ -57,6 +57,7 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
             return;
         }
         _hand.MoveTo(side, lift, machine.Cycles);
+        _moving = true;
     }
 
     /// <summary>Leans an upright device sideways, as the player sees it.</summary>
@@ -136,7 +137,13 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
         {
             _gesture = MotionGesture.None;
         }
-        if (_mounting is { } mounting)
+        if (_phone is not null && !MovedFromScreen)
+        {
+            // Its next reading moves the device again.
+            _moving = false;
+            SamplePhone(_phone, sensor);
+        }
+        else if (_mounting is { } mounting)
         {
             SampleLeaned(mounting, sensor, cycles, elapsed, second);
         }

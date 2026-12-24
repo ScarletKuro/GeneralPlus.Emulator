@@ -89,8 +89,10 @@ public interface IEmulatorHost
     /// <summary>Apply a one-off action, such as a gesture or a sword's depth; an action the board cannot take is ignored.</summary>
     void SendInput(Devices.InputCommand command);
 
-    /// <summary>Enable physical movement sensors, optionally requesting browser permission after a user gesture.</summary>
-    Task<DeviceMotionStatus> SetDeviceMotionEnabledAsync(bool enabled, bool requestPermission = false)
+    /// <summary>Starts or stops moving the open device with the host's own motion sensors.</summary>
+    /// <param name="use">What the open device can feel, or none to stop.</param>
+    /// <param name="requestPermission">Whether to ask for access to the sensors, which browsers allow only from a tap.</param>
+    Task<DeviceMotionStatus> SetDeviceMotionAsync(DeviceMotionUse use, bool requestPermission = false)
     {
         return Task.FromResult(DeviceMotionStatus.Unavailable);
     }

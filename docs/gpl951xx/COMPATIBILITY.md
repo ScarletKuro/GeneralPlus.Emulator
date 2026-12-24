@@ -61,6 +61,15 @@ All keys below are the defaults; the desktop app can use others (**Options → K
 
 The on-screen motion gesture controls are only in the desktop app. Simulated microphone input, the rotating handle, sliding sticks, swords, flush lever and straw are also available in the browser and Android. Finger contact is available there through **Touch + directions**.
 
+## Phone motion
+
+In the browser and on Android, **Options → Use phone motion** lets the phone's own movement work these devices: Punirunes Punistarz, Sumikko Friend, Sumikko Water DX, Mecha Nage! Monster Ball and Tamagotchi Smart. The choice is remembered, and a green dot marks each control that the phone works. An amber dot on Shake means the browser wants a tap there before it shares its sensors again.
+
+- The way the phone is held when this is turned on counts as straight. **Use this position as straight** in the options sets it again.
+- The on-screen controls keep working and take over while they are used.
+- Android keeps the picture from turning with the phone. Browsers can do so only in fullscreen, and some not at all (iPhone): turn on the phone's own rotation lock there.
+- Browsers need HTTPS or localhost.
+
 ## SCSA D-Ark
 
 See [Bandai's manual](https://toy.bandai.co.jp/manuals/files/2598151.pdf?ver=sf7ihx), pages 11–18, for the home screen, music player, voice function and menus.
@@ -118,7 +127,7 @@ The controls are those of Punirunes. Hold **X** or the middle of the touchpad fo
 - The **touchpad** works as on Punirunes.
 - **F** or **Turn over** turns the device upside down, where the character visits another room with its own menu. A round hard button takes the touchpad's place: hold it (**V**) and let go to make the character jump.
 - Drag the **Tilt** bar, or hold **Q** or **E**, to lean the device. **B** or **Shake** shakes it: choose the bell in the menu, then shake to call a friend.
-- The phone's own motion sensor is not used; the tilt bar and buttons take its place.
+- With [phone motion](#phone-motion), lean, shake or turn over the phone itself.
 
 [Official manual (PDF, Japanese)](https://www.takaratomy.co.jp/products/punirunes/lineup/pdf/punisutaru_manual.pdf). Checked by replay: switching on, date and time setup, bathing by rubbing, the bell and a visiting friend, the upside-down room, jumping, and sliding by tilt. The minigames were not all played.
 
@@ -239,6 +248,7 @@ No official manual was found online; see the [official product page (Japanese)](
 | Cover | Put on the Polar bear, the Lizard or the Cat, or take the cover off |
 
 - Finish the setup with no cover on.
+- With [phone motion](#phone-motion), tilt, shake or turn over the phone itself.
 - Without a cover you visit the room, the town and the minigames. With one, the screen becomes that character's face, which reacts to stroking, tilting, shaking, being turned over and lying down.
 - The cover also decides whose room you return to. The five play games in the room menu and exploring ask for a cover; taking it off ends them.
 - While exploring, shaking counts as walking. The screen stays dark; hold the right button for a moment to look.
@@ -254,7 +264,7 @@ No official manual was found online; see the [official product page (Japanese)](
 - Outside the home screen, holding **OK (X)** goes back.
 - Before each catch the game shows the move to copy. Circles need about two turns a second.
 - A save from release 3.4.0 or earlier was calibrated for another way of holding the ball. If moves are not recognised, set the gyro sensor again in the game's settings.
-- The phone's own motion sensor is not used.
+- With [phone motion](#phone-motion), throw, shake and move the phone itself. Throws need a firm swing (about 4 g in a simulated check), so hold it tightly.
 
 Checked by replay: calibration, choosing a field with a throw, and all 26 catching moves with these controls.
 
@@ -333,7 +343,7 @@ No official manual was found online.
 | X / Home button | Home / Back; hold to wake |
 | B key / Mic button | Hold to simulate your voice |
 | R / Shake button | Hold to move continuously; release to stop |
-| Shaking the phone (browser/Android) | Turn on **Options → Shake with phone motion**; it is remembered, and a dot on the Shake button shows that it works. Browsers need HTTPS or localhost and may ask for permission |
+| Shaking the phone (browser/Android) | Turn on **Options → Use phone motion** ([phone motion](#phone-motion)) |
 | Smartcard icon (top right) | Open card controls to insert, replace or select a saved `.bin`; download through Connect → TamaSma Card in the game |
 | Eject card | Remove the card; downloaded content stays installed |
 | Link icon (Android) | Host on one phone and Join on the other over Bluetooth, then start the game's link (Connect → Tamagotchi Smart) on both |

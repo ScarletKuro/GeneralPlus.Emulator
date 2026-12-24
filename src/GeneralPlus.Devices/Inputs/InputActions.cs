@@ -51,6 +51,9 @@ public static class InputActions
     /// <summary>Held input: turns the device upside down while 1.</summary>
     public const string MotionFlip = "motion.flip";
 
+    /// <summary>While the host's own phone moves the device: 1 takes the way it is held now for straight, 0 stops following it.</summary>
+    public const string MotionPhone = "motion.phone";
+
     /// <summary>Rotary encoder turning: -1, 0 or 1.</summary>
     public const string RotaryDirection = "rotary.direction";
 

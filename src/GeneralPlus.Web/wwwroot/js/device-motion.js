@@ -20,6 +20,24 @@ async function alreadyGranted(env) {
     }
 }
 
+// One reading along the sides of the screen as the page is shown: acceleration with gravity in
+// milli-g (a phone at rest reads 1000 upwards) and rotation in degrees per second, each to the
+// right, to the top and out of the screen. The sensors report along the phone's own sides.
+export function phoneReading(acceleration, rotation, screenAngle) {
+    const angle = screenAngle * Math.PI / 180;
+    const cosine = Math.cos(angle), sine = Math.sin(angle);
+    const onScreen = ([x, y, z], scale) => [x * cosine - y * sine, x * sine + y * cosine, z].map(value => Math.round(value * scale));
+    return [...onScreen(acceleration, 1000 / 9.80665), ...onScreen(rotation, 1)];
+}
+
+// Safari has reported acceleration with the opposite sign to other browsers. Nobody starts to play
+// looking at a screen that faces down with its top down, so the first reading tells.
+function isSafariOnTouch(env) {
+    const navigator = env.navigator;
+    return /iPhone|iPad|iPod/.test(navigator?.userAgent ?? '')
+        || /Macintosh/.test(navigator?.userAgent ?? '') && navigator.maxTouchPoints > 1;
+}
+
 export class DeviceMotionSource {
     #environment;
     #send;
@@ -30,13 +48,19 @@ export class DeviceMotionSource {
     #stale = null;
     #resolve = null;
     #generation = 0;
+    #sendReading;
+    #following = false;
+    #lastReadingAt = null;
+    #sign = null;
+    #lockScreen = null;
 
-    constructor(send, environment = window) {
+    constructor(send, sendReading, environment = window) {
         this.#send = send;
+        this.#sendReading = sendReading;
         this.#environment = environment;
     }
 
-    async enable(requestPermission) {
+    async enable(requestPermission, following = false) {
         this.stop();
         const generation = this.#generation;
         const env = this.#environment;
@@ -49,6 +73,8 @@ export class DeviceMotionSource {
             } catch { return 0; }
         }
         if (generation !== this.#generation) return 0;
+        this.#following = following;
+        if (following) this.#keepPicture();
         return new Promise(resolve => {
             this.#resolve = resolve;
             this.#listener = event => this.#reading(event);
@@ -68,6 +94,43 @@ export class DeviceMotionSource {
         this.#resolve?.(0);
         this.#resolve = null;
         this.#output(0);
+        if (this.#following) {
+            this.#following = false;
+            this.#lastReadingAt = null;
+            this.#sign = null;
+            env.document?.removeEventListener?.('fullscreenchange', this.#lockScreen);
+            env.screen?.orientation?.unlock?.();
+            this.#sendReading(null);
+        }
+    }
+
+    // The picture must not turn with the phone. Most browsers can only hold it in fullscreen.
+    #keepPicture() {
+        const env = this.#environment;
+        this.#lockScreen = () => {
+            const orientation = env.screen?.orientation;
+            try {
+                orientation?.lock?.(orientation.type)?.catch(() => {});
+            } catch { /* The player can lock the phone's own rotation. */ }
+        };
+        env.document?.addEventListener?.('fullscreenchange', this.#lockScreen);
+        this.#lockScreen();
+    }
+
+    #follow(event) {
+        const env = this.#environment;
+        const measured = vector(event.accelerationIncludingGravity, ['x', 'y', 'z']);
+        if (!measured) return false;
+        const rotation = vector(event.rotationRate, ['alpha', 'beta', 'gamma']) ?? [0, 0, 0];
+        const angle = env.screen?.orientation?.angle ?? env.orientation ?? 0;
+        let reading = phoneReading(measured, rotation, angle);
+        this.#sign ??= isSafariOnTouch(env) && reading[1] + reading[2] < 0 ? -1 : 1;
+        if (this.#sign < 0) reading = phoneReading(measured.map(value => -value), rotation, angle);
+        const now = event.timeStamp ?? 0;
+        const elapsed = this.#lastReadingAt === null ? 0 : Math.round(Math.max(0, Math.min(1000, now - this.#lastReadingAt)));
+        this.#lastReadingAt = now;
+        this.#sendReading([...reading, elapsed]);
+        return true;
     }
 
     reset() {
@@ -88,6 +151,14 @@ export class DeviceMotionSource {
         if (env.document?.visibilityState === 'hidden') {
             this.#gravity = null;
             this.#output(0);
+            return;
+        }
+        if (this.#following) {
+            if (this.#follow(event)) {
+                env.clearTimeout(this.#timer);
+                this.#resolve?.(2);
+                this.#resolve = null;
+            }
             return;
         }
         const rotation = vector(event.rotationRate, ['alpha', 'beta', 'gamma']);

@@ -100,13 +100,19 @@
                         <input type="checkbox" @bind="_repeatJoystick" @bind:after="SaveJoystickRepeat" />
                     </label>
                     <p class="setting-hint">Turn off for games that need a continuous hold to move.</p>
-                    @if (Client.Controls?.MotionContact is not null)
+                    @if (Client.Controls is { MovesWithPhone: true } movable)
                     {
                         <label class="toggle-setting">
-                            <span>Shake with phone motion</span>
+                            <span>Use phone motion</span>
                             <input type="checkbox" class="motion-setting" @bind:get="@(Client.DeviceMotion == DeviceMotionStatus.Enabled)" @bind:set="SetDeviceMotionAsync" />
                         </label>
                         <p class="setting-hint" role="status">@DeviceMotionHint</p>
+                        @if (movable.Motion is not null && Client.DeviceMotion == DeviceMotionStatus.Enabled)
+                        {
+                            <button class="menu-action straighten" @onclick="() => Client.Send(new InputCommand(InputActions.MotionPhone))">
+                                <AppIcon Name="handheld" />Use this position as straight
+                            </button>
+                        }
                     }
                     <label class="toggle-setting">
                         <span>Show performance</span>
@@ -163,7 +169,7 @@
 
     <section class="play-area" aria-label="Emulator display and controls">
         <div class="screen" @onpointerdown="HideFullscreenToolbar">
-            <canvas id="@IEmulatorHost.ScreenElementId" width="320" height="240" aria-label="Game display"
+            <canvas id="@IEmulatorHost.ScreenElementId" class="@(Client.TurnedOver ? "turned-over" : null)" width="320" height="240" aria-label="Game display"
                     data-touchscreen="@(Client.Controls?.TouchScreen is not null ? "" : null)"
                     data-touch-aspect="@Client.ScreenAspect.ToString(CultureInfo.InvariantCulture)"></canvas>
             @if (Client.Controls is null)
@@ -200,7 +206,7 @@
             <TouchControls Controls="controls" MotionStatus="Client.DeviceMotion" AllowMotion="() => SetDeviceMotionAsync(true)"
                            SelectedAccessory="Client.SelectedAccessory" SelectAccessory="Client.SelectAccessory" AccessoryDepth="Client.AccessoryDepth"
                            SelectedSword="Client.Sword" SelectSword="Client.SelectSword" SwordDepth="Client.SwordDepth"
-                           SwipeBarcode="Client.SwipeBarcode" Flipped="Client.Flipped" Send="Client.Send" />
+                           SwipeBarcode="Client.SwipeBarcode" Flipped="Client.Flipped" UpsideDown="Client.UpsideDown" Send="Client.Send" />
         }
     </section>
 

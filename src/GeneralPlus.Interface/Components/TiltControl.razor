@@ -2,7 +2,7 @@
 
 @* Leans the device sideways while its picture is dragged; let go, it straightens up (tilt.js). *@
 <div class="tilt-control">
-    <div class="tilt-bar" data-tilt role="group" aria-label="Tilt" aria-describedby="tilt-help"
+    <div class="tilt-bar @(Live ? "motion-live" : "")" data-tilt role="group" aria-label="Tilt" aria-describedby="tilt-help"
          title="Drag left or right to tilt the device (Q / E)">
         <svg viewBox="-66 -22 132 44" aria-hidden="true">
             <rect class="tilt-track" x="-65" y="-21" width="130" height="42" rx="21" />
@@ -17,3 +17,9 @@
     <span class="tilt-label" aria-hidden="true">Tilt</span>
     <span id="tilt-help" class="sr-only">Drag left or right to lean the device; let go to straighten it. The Q and E keys do the same.</span>
 </div>
+
+@code {
+    /// <summary>Whether leaning the phone leans the device too.</summary>
+    [Parameter]
+    public bool Live { get; set; }
+}

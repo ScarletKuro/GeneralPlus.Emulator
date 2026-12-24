@@ -84,14 +84,41 @@ public sealed class EmulatorAppTests : IDisposable
         IRenderedComponent<EmulatorApp> app = Started();
         app.InvokeAsync(() => _context.Services.GetRequiredService<EmulatorClient>()
             .OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "tamagotchi-smart"));
-        IElement shake = app.WaitForElement("[aria-label='Hold to shake']");
-        Assert.Equal((true, false), _host.DeviceMotionChanges[^1]);
+        IElement shake = app.WaitForElement("[aria-label='Hold to shake'].motion-waiting");
+        Assert.Equal((DeviceMotionUse.Shake, false), _host.DeviceMotionChanges[^1]);
 
         _host.DeviceMotionResult = DeviceMotionStatus.Enabled;
         shake.Click();
-        Assert.Equal((true, true), _host.DeviceMotionChanges[^1]);
+        Assert.Equal((DeviceMotionUse.Shake, true), _host.DeviceMotionChanges[^1]);
         app.WaitForElement(".motion-live").Click();
         Assert.Equal(2, _host.DeviceMotionChanges.Count);
+    }
+
+    [Fact]
+    public void EveryControlThePhoneWorksShowsItAndThePictureTurnsWithThePlayer()
+    {
+        _script.Setup<string?>("loadSetting", _ => true).SetResult(null);
+        _host.DeviceMotionResult = DeviceMotionStatus.Enabled;
+        IRenderedComponent<EmulatorApp> app = Started();
+        EmulatorClient client = _context.Services.GetRequiredService<EmulatorClient>();
+        app.InvokeAsync(() => client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "punirunes-punistarz"));
+        app.WaitForElement(".motion-setting");
+        Assert.Empty(app.FindAll(".motion-live, .straighten"));
+        app.Find(".motion-setting").Change(true);
+
+        app.WaitForAssertion(() => Assert.Equal(3, app.FindAll(".motion-live").Count));
+        Assert.Equal((DeviceMotionUse.Follow, true), _host.DeviceMotionChanges[^1]);
+        app.Find(".straighten").Click();
+        Assert.Contains(new InputCommand(InputActions.MotionPhone), _host.Commands);
+
+        Assert.NotEmpty(app.FindAll(".finger-pad"));
+        app.InvokeAsync(() => ((IEmulatorEvents)client).OnTurnedOver(true));
+        app.WaitForElement("canvas.turned-over");
+        Assert.NotEmpty(app.FindAll(".hard-button"));
+        // The button turns the device over again, which is the right way up.
+        app.Find(".flip-toggle").Click();
+        app.WaitForAssertion(() => Assert.NotEmpty(app.FindAll(".finger-pad")));
+        Assert.NotEmpty(app.FindAll("canvas.turned-over"));
     }
 
     [Fact]

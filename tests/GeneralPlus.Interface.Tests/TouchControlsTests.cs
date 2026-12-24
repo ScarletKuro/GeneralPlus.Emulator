@@ -136,7 +136,7 @@ public sealed class TouchControlsTests
         Assert.Empty(view.FindAll("button[aria-label=Throw]"));
         view.Find("button[aria-label=Shake]").Click();
         view.Find("button[aria-label='Upside down']").Click();
-        view.Render(parameters => parameters.Add(component => component.Flipped, true));
+        view.Render(parameters => parameters.Add(component => component.Flipped, true).Add(component => component.UpsideDown, true));
         Assert.Empty(view.FindAll("[data-finger-pad]"));
         Assert.Equal("3", view.Find(".hard-button").GetAttribute("data-input"));
         Assert.Equal("true", view.Find("button[aria-label='Upside down']").GetAttribute("aria-pressed"));

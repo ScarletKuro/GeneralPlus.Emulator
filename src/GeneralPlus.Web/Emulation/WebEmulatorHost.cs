@@ -116,9 +116,9 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         PageBridge.SendInput(command.Action, command.Value);
     }
 
-    public async Task<DeviceMotionStatus> SetDeviceMotionEnabledAsync(bool enabled, bool requestPermission = false)
+    public async Task<DeviceMotionStatus> SetDeviceMotionAsync(DeviceMotionUse use, bool requestPermission = false)
     {
-        return (DeviceMotionStatus)await PageBridge.SetDeviceMotionEnabled(enabled, requestPermission);
+        return (DeviceMotionStatus)await PageBridge.SetDeviceMotion((int)use, requestPermission);
     }
 
     public void TurnHandle(int detents)

@@ -30,6 +30,12 @@ internal static partial class PageCallbacks
     }
 
     [JSExport]
+    public static void TurnedOver(bool turnedOver)
+    {
+        Events?.OnTurnedOver(turnedOver);
+    }
+
+    [JSExport]
     public static void Stats(double framesPerSecond, double averageFrameTime, double worstFrameTime, double worstGap, int collections,
         double allocatedKilobytes)
     {
