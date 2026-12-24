@@ -3,7 +3,7 @@ namespace GeneralPlus.Core.Cpu.Compilation;
 
 /// <summary>
 /// A block being compiled beside the emulation (<see cref="BlockCompiler.Begin"/>). The CPU
-/// interprets the block until it is ready, and drops the compilation if the block is
+/// interprets the block until it is ready, and abandons the compilation if the block is
 /// discarded first.
 /// </summary>
 public abstract class BlockCompilation
@@ -15,4 +15,7 @@ public abstract class BlockCompilation
     /// <param name="cachedRegisters">The stable registers whose values the CPU supplies per call, by cache slot.</param>
     /// <exception cref="Exception">The compilation failed: the CPU then interprets the block.</exception>
     public abstract int Install(out uint[] cachedRegisters);
+
+    /// <summary>The block was discarded: the result is never installed, so work not yet started should be skipped.</summary>
+    public abstract void Abandon();
 }

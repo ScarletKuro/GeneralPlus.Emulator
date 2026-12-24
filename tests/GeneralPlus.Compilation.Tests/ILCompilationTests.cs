@@ -2,6 +2,8 @@
 using GeneralPlus.Compilation.IL;
 using GeneralPlus.CompilationCheck;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Cpu;
+using GeneralPlus.Core.Cpu.Compilation;
 using Xunit;
 
 namespace GeneralPlus.Compilation.Tests;
@@ -121,6 +123,34 @@ public sealed class ILCompilationTests
 
         Assert.Equal(10, compiledFrames);
         compiled.Cpu.BlockCompiler = null;
+    }
+
+    [Fact]
+    public void AbandonedCompilationsAreSkipped()
+    {
+        ILBlockCompiler? compiler = ILBlockCompiler.Create(TestThreshold, background: true);
+        Assert.NotNull(compiler);
+        BlockInstruction[] block = [new(BlockInstructionKind.AluDirect16, 0x9311, 0x7810, 0, 1, 0, false)]; // r1 = [7810]
+        uint[] addresses = [0x8000, 0x8002];
+        UnspMemoryLayout layout = Gpl951xx.MemoryLayout;
+        using var held = new TranslationBus(open: false);
+        using var skipped = new TranslationBus(open: true);
+        using var last = new TranslationBus(open: true);
+
+        BlockCompilation? running = compiler.Begin(block, addresses, held, layout);
+        BlockCompilation? abandoned = compiler.Begin(block, addresses, skipped, layout);
+        BlockCompilation? wanted = compiler.Begin(block, addresses, last, layout);
+        Assert.NotNull(running);
+        Assert.NotNull(abandoned);
+        Assert.NotNull(wanted);
+        abandoned.Abandon();
+        held.Open();
+
+        Assert.True(SpinWait.SpinUntil(() => wanted.IsCompleted, TimeSpan.FromSeconds(30)));
+        Assert.True(running.IsCompleted);
+        Assert.True(last.Translated);
+        Assert.False(skipped.Translated);
+        Assert.False(abandoned.IsCompleted);
     }
 
     /// <summary>Plays the empty end of the boot ROM once; the flash after it reads as the end marker.</summary>

@@ -85,6 +85,7 @@ public sealed partial class UnspCpu
     internal void InvalidateDecodedBlocks()
     {
         ReleaseAllCompiled();
+        AbandonAllCompilations();
         Array.Clear(_blockCache);
         Array.Clear(_olderBlocks);
         Array.Clear(_decodedFlashSectors);
@@ -167,6 +168,10 @@ public sealed partial class UnspCpu
             if (block is { Compiled: >= 0 })
             {
                 ReleaseCompiled(block);
+            }
+            else if (block is { Compilation: not null })
+            {
+                AbandonCompilation(block);
             }
             block = DecodeBlock(pc);
         }

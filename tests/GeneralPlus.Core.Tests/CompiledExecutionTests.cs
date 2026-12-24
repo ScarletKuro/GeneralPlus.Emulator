@@ -143,12 +143,45 @@ public sealed class CompiledExecutionTests
         machine.RunFrame();
         machine.RunFrame();
         Assert.NotEmpty(compiler.Started);
+        Assert.DoesNotContain(compiler.Started, compilation => compilation.Abandoned);
 
         machine.Cpu.BlockCompiler = null;
+        Assert.All(compiler.Started, compilation => Assert.True(compilation.Abandoned));
         compiler.Started.ForEach(compilation => compilation.Complete());
         machine.RunFrame();
 
         Assert.Equal(0, compiler.Installed);
+    }
+
+    /// <summary>Three loops whose blocks share one two-way set of the block cache, so each visit evicts one.</summary>
+    [Fact]
+    public void CompilationsOfEvictedBlocksAreAbandoned()
+    {
+        const int Spacing = 0x10000;
+        var boot = new byte[MemoryBus.BootRomSize];
+        BinaryPrimitives.WriteUInt16LittleEndian(boot, 0xfe83); // goto 0x30000
+        BinaryPrimitives.WriteUInt16LittleEndian(boot.AsSpan(boot.Length - 2), 0x8000);
+        var flash = new byte[0x100000];
+        for (int loop = 0; loop < 3; loop++)
+        {
+            // r3 = 0x100; r4 = 0x300; loop: [r4++] = r1; r3 -= 1; jne loop; goto the next loop
+            ushort[] code = [0x9709, 0x0100, 0x9909, 0x0300, 0xd2d4, 0x2641, 0x4e43, (ushort)(0xfe83 + (loop + 1) % 3), 0x0000];
+            for (int index = 0; index < code.Length; index++)
+            {
+                BinaryPrimitives.WriteUInt16LittleEndian(flash.AsSpan((int)(0x30000 - Gpl951xx.MemoryLayout.FlashStart + loop * Spacing + index) * 2), code[index]);
+            }
+        }
+        var machine = new Gpl951xx(boot, flash);
+        machine.Bus.Write(0x7807, 0x8009); // 96 MHz PLL / 2 = 48 MHz.
+        var compiler = new ExitingCompiler { Beside = true };
+        machine.Cpu.BlockCompiler = compiler;
+
+        machine.RunFrame();
+        machine.RunFrame();
+
+        Assert.Contains(compiler.Started, compilation => compilation.Abandoned);
+        int waiting = compiler.Started.Count(compilation => !compilation.Abandoned);
+        Assert.True(waiting < compiler.Started.Count / 2, $"{waiting} of {compiler.Started.Count} compilations still wait");
     }
 
     private static Gpl951xx CreateMachine()
@@ -232,6 +265,14 @@ public sealed class CompiledExecutionTests
         private bool _failed;
 
         public override bool IsCompleted => _completed;
+
+        public bool Abandoned { get; private set; }
+
+        public override void Abandon()
+        {
+            Assert.False(Abandoned);
+            Abandoned = true;
+        }
 
         public void Complete(bool failed = false)
         {

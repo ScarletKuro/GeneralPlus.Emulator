@@ -19,6 +19,8 @@ public sealed partial class UnspCpu
     private const int MaximumRestShift = 8;
 
     private BlockCompiler? _compiler;
+    // Compilations beside the emulation whose blocks still wait for them.
+    private readonly HashSet<BlockCompilation> _compilations = [];
     // The compiler's CompileThreshold, read once: the interpreter checks it on every block run.
     private int _compileThreshold;
 
@@ -82,6 +84,7 @@ public sealed partial class UnspCpu
             if (compilation.IsCompleted)
             {
                 block.Compilation = null;
+                _compilations.Remove(compilation);
                 Install(block, compilation);
             }
             return;
@@ -101,6 +104,10 @@ public sealed partial class UnspCpu
             {
                 int function = _compiler.Compile(instructions, addresses, _bus, Layout, out uint[] cachedRegisters);
                 Install(block, function, cachedRegisters);
+            }
+            else
+            {
+                _compilations.Add(block.Compilation);
             }
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
@@ -160,6 +167,25 @@ public sealed partial class UnspCpu
             _compiler!.Release(block.Compiled);
             block.Compiled = DecodedBlock.NotCompiled;
         }
+    }
+
+    /// <summary>Gives up the compilation of a block that is being discarded.</summary>
+    private void AbandonCompilation(DecodedBlock block)
+    {
+        BlockCompilation compilation = block.Compilation!;
+        block.Compilation = null;
+        _compilations.Remove(compilation);
+        compilation.Abandon();
+    }
+
+    /// <summary>Gives up every compilation still waited for, before the decoded blocks are discarded.</summary>
+    private void AbandonAllCompilations()
+    {
+        foreach (BlockCompilation compilation in _compilations)
+        {
+            compilation.Abandon();
+        }
+        _compilations.Clear();
     }
 
     /// <summary>Releases the functions of every compiled block, before the decoded blocks are discarded.</summary>

@@ -7,7 +7,7 @@ using GeneralPlus.Core.Cpu.Compilation;
 
 namespace GeneralPlus.Compilation.IL;
 
-// Compiling beside the emulation: one block at a time, in the order they were asked for.
+// Compiling beside the emulation: one block at a time, in the order they were asked for, skipping abandoned ones.
 public sealed unsafe partial class ILBlockCompiler
 {
     private readonly Queue<Compilation> _waiting = new();
@@ -57,12 +57,22 @@ public sealed unsafe partial class ILBlockCompiler
         private uint[] _cachedRegisters = [];
         private Exception? _failure;
         private volatile bool _completed;
+        private volatile bool _abandoned;
 
         public override bool IsCompleted => _completed;
+
+        public override void Abandon()
+        {
+            _abandoned = true;
+        }
 
         [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Instances exist only through Create, which requires dynamic code.")]
         public void Run()
         {
+            if (_abandoned)
+            {
+                return;
+            }
             try
             {
                 _method = compiler.Emit(instructions, addresses, bus, layout, out _cachedRegisters);
