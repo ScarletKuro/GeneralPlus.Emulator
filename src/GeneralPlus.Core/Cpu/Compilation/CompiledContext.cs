@@ -114,6 +114,9 @@ public static class CompiledContext
     /// <summary>Slots at <see cref="Cache"/>: a block caches at most this many stable registers.</summary>
     public const int CacheSlots = 8;
 
+    /// <summary>1 when <see cref="CompiledRegisterAccess.ZeroWhileIdle"/> registers read zero for this call.</summary>
+    public const uint IdleReadsZero = 220;
+
     /// <summary>Entries the queued-write buffer holds.</summary>
     public const int QueueCapacity = 512;
     /// <summary>Bytes of one queued-write entry.</summary>

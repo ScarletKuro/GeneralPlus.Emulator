@@ -9,6 +9,8 @@ public sealed partial class Gpl951xx
 {
     // The flash bank later reads use.
     private const uint BankSwitchRegister = 0x7810;
+    // The sound channel status in the sound processor's control bank.
+    private const uint SoundStatusOffset = MemoryBus.SoundStatusRegister - 0x7b80;
 
     private readonly ChipLoopFastForward _loops;
 
@@ -40,10 +42,7 @@ public sealed partial class Gpl951xx
     private sealed class ChipLoopFastForward(Gpl951xx machine)
         : LoopFastForward(machine.Cpu, machine._memory, MemoryLayout.BootRomStart, new LoopValueFlow(MemoryLayout, MemoryLayout.BootRomStart))
     {
-        // The sound channel status register, its offset in the control bank
-        // and master ticks per audio sample.
-        private const uint SoundStatusRegister = 0x7b8f;
-        private const uint SoundStatusOffset = SoundStatusRegister - 0x7b80;
+        // Master ticks per audio sample.
         private const ulong SampleTicks = 1000;
 
         // GPIO ports A-F: eight words each, the data register first, its output
@@ -121,7 +120,7 @@ public sealed partial class Gpl951xx
 
         protected override bool RepeatsRegisterRead(uint address)
         {
-            if (address == SoundStatusRegister)
+            if (address == MemoryBus.SoundStatusRegister)
             {
                 // Bounded separately: see SoundBatchEdge.
                 _readsSoundStatus = true;

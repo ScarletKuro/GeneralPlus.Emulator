@@ -245,6 +245,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
         _nextSample = 1000;
         Rtc.ResetPhase();
         Sound.Reset();
+        UpdateSoundIdle();
         Audio.Clear();
         _inputDefaults.CopyTo(Buttons, 0);
         Cpu.Reset();

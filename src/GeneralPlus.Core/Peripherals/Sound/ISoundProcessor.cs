@@ -41,7 +41,12 @@ public interface ISoundProcessor
     /// <param name="offset">Word offset from 0x7e00.</param>
     ushort ReadPhaseRegister(uint offset);
 
-    /// <summary>Read a global control register in the 0x7b80-0x7b9f bank.</summary>
+    /// <summary>
+    /// Read a global control register in the 0x7b80-0x7b9f bank. The channel
+    /// status (offset 0x0f) has no read side effects, and once zero it stays
+    /// zero until a register is written: channels stop on their own, but only
+    /// a write starts one.
+    /// </summary>
     /// <param name="offset">Word offset from 0x7b80.</param>
     ushort ReadControl(uint offset);
 

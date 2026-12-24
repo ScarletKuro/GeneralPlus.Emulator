@@ -36,6 +36,58 @@ public sealed class ILCompilationTests
         Assert.Equal(0, RandomizedPrograms.Run(compiler));
     }
 
+    /// <summary>
+    /// A loop that switches the flash bank and restores it, polls the sound
+    /// status and collects what it read: with a channel playing until its sample
+    /// ends, or none, compiled code reads the same values.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PollingTheBankSwitchAndSoundStatusMatchesInterpretedExecution(bool playing)
+    {
+        ILBlockCompiler? compiler = ILBlockCompiler.Create(TestThreshold);
+        Assert.NotNull(compiler);
+        ushort[] program =
+        [
+            0x9909, 0x0300, // r4 = 0x300
+            0x9511, 0x7810, // loop: r2 = [7810]
+            0x9642,         // r3 = 2
+            0xd713, 0x7810, // [7810] = r3
+            0x9311, 0x7810, // r1 = [7810]
+            0xd2c4,         // [r4] = r1
+            0xd512, 0x7810, // [7810] = r2
+            0x9311, 0x7b8f, // r1 = [7b8f]
+            0xa311, 0x0301, // r1 |= [0301]
+            0xd311, 0x0301, // [0301] = r1
+            0xee51,         // jmp loop
+        ];
+        Gpl951xx compiled = RegressionPrograms.CreateMachine(program);
+        Gpl951xx interpreted = RegressionPrograms.CreateMachine(program);
+        compiled.Cpu.BlockCompiler = compiler;
+        bool stopped = false;
+
+        for (int frame = 0; frame < 30; frame++)
+        {
+            if (playing && frame == 5)
+            {
+                StartVoice(compiled);
+                StartVoice(interpreted);
+                Assert.NotEqual(0, compiled.Bus.Read(MemoryBus.SoundStatusRegister));
+            }
+            compiled.RunFrame();
+            interpreted.RunFrame();
+            Assert.Equal(interpreted.CreateCheckpoint(), compiled.CreateCheckpoint());
+            stopped |= frame > 5 && compiled.Bus.Read(MemoryBus.SoundStatusRegister) == 0;
+        }
+
+        Assert.True(compiled.Cpu.CompiledBlocks > 0);
+        Assert.Equal(2, compiled.Bus.Read(0x300));
+        Assert.True(stopped);
+        Assert.Equal(playing, compiled.Bus.Read(0x301) != 0);
+        compiled.Cpu.BlockCompiler = null;
+    }
+
     [Fact]
     public void BlocksCompiledBesideTheEmulationMatchInterpretedExecution()
     {
@@ -69,5 +121,19 @@ public sealed class ILCompilationTests
 
         Assert.Equal(10, compiledFrames);
         compiled.Cpu.BlockCompiler = null;
+    }
+
+    /// <summary>Plays the empty end of the boot ROM once; the flash after it reads as the end marker.</summary>
+    private static void StartVoice(Gpl951xx machine)
+    {
+        machine.Bus.Write(0x7c00, 0x8100); // wave address
+        machine.Bus.Write(0x7c01, 0x5000); // 16-bit one-shot
+        machine.Bus.Write(0x7c03, 0x407f);
+        machine.Bus.Write(0x7c05, 0x007f);
+        machine.Bus.Write(0x7e00, 2); // phase 0x20000: 70312.5 samples per second
+        machine.Bus.Write(0x7e04, 0);
+        machine.Bus.Write(0x7b81, 0x7f);
+        machine.Bus.Write(0x7b95, 0xffff); // manual envelopes
+        machine.Bus.Write(0x7b80, 1);
     }
 }

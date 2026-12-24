@@ -13,7 +13,6 @@ public enum CompiledRegisterAccess
     /// <summary>
     /// Reads have no side effects and the value changes only at peripheral
     /// edges or register writes, so one value holds for a compiled call.
-    /// Without a reader the value is the stored word.
     /// </summary>
     StableRead = 1,
     /// <summary>A write only stores the word: no handler, no timing.</summary>
@@ -24,4 +23,14 @@ public enum CompiledRegisterAccess
     /// register, and changes nothing the CPU can read.
     /// </summary>
     QueuedWrite = 4,
+    /// <summary>
+    /// A <see cref="StableRead"/> that returns the stored word: no handler, so
+    /// it is current even after a store in the same call.
+    /// </summary>
+    PlainRead = 8,
+    /// <summary>
+    /// Reads have no side effects and give zero while <see cref="CpuBus.IdleReadsZero"/>
+    /// holds, whatever time passes; only a register write that returns to C# can end that.
+    /// </summary>
+    ZeroWhileIdle = 16,
 }

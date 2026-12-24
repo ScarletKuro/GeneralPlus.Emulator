@@ -166,7 +166,7 @@ entry stalls from the hazards the block leaves, and returns the next function
 negated; the backend's call loop runs it. On a title screen, chaining cut entries
 from C# from 23 million to 2.4 million per 8 emulated seconds.
 
-Blocks that read stable registers are not chain targets: C# fills their cache
+Blocks that cache stable registers are not chain targets: C# fills their cache
 per call for the block it enters. A resting block (see the review) stays in the
 table: taking it out was measured slower, up to a third on some games, because
 chained runs cost no entry.
@@ -179,6 +179,8 @@ chained runs cost no entry.
 | Class | Declared property | Compiled handling |
 | --- | --- | --- |
 | Stable read | No `ReadsCurrentTime`: no side effects, the value changes only at edges or register writes | C# evaluates it with `PeekStable` before each call into a cache slot; a call never crosses an edge. Registers the block also stores are not cached. |
+| Plain read | A stable read without a handler | Loaded from the bus's register memory, so it is current after a store in the same call and needs no cache slot. |
+| Zero while idle | The sound channel status: channels stop by themselves, but only a register write starts one | Reads zero without an exit while no channel plays (`CpuBus.IdleReadsZero`, kept as a stored value because every entry reads it); exits otherwise. |
 | Plain store | No handler and no write timing | Stored directly into the bus's register memory. |
 | Queued write | A handler declared with `MapQueuedWrite`: its effect depends only on the old and new value and a captured register, and changes nothing the CPU can read | Stored directly and (address, old value, value, captured word) appended to a queue, which C# hands to the bus as soon as the call returns; the handler takes runs of writes as a span. The interpreter calls the same handler with one entry. A full queue exits. |
 
@@ -280,7 +282,7 @@ still takes Native AOT 4.9 s for 8 emulated seconds on a desktop processor.
   generated code cannot stop mid-block at an edge. Each chain step stores and
   reloads the registers and context; cheaper steps or larger compiled regions
   are the next gains.
-- Blocks that read stable registers are not chain targets.
+- Blocks that cache stable registers are not chain targets.
 - Chaining paths for a one-instruction block ending without a branch, or a
   block starting with a flushing instruction, do not occur in the verified
   games; they follow the CPU's formulas but no check exercises them.

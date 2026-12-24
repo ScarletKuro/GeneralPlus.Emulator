@@ -289,6 +289,7 @@ public sealed partial class UnspCpu
                 *(nint*)(context + CompiledContext.ShiftBuffer) = (nint)Unsafe.AsPointer(ref ShiftContext);
                 if (fastPaths)
                 {
+                    *(int*)(context + CompiledContext.IdleReadsZero) = _bus.IdleReadsZero ? 1 : 0;
                     // Stable registers hold their value for the call, which ends before the next edge.
                     uint[] cached = current.CachedRegisters!;
                     for (int slot = 0; slot < cached.Length; slot++)

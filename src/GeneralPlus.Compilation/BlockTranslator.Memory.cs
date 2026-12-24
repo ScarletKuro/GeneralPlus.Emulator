@@ -109,7 +109,8 @@ public sealed partial class BlockTranslator
 
     /// <summary>
     /// A read of a fixed address: RAM, boot ROM and flash as any direct read;
-    /// a stable register from the per-call cache; anything else exits.
+    /// a plain register from its stored word; another stable register from the
+    /// per-call cache; one that is zero while idle as zero then; anything else exits.
     /// </summary>
     private void EmitConstantRead(int index, uint address, int destination)
     {
@@ -120,7 +121,26 @@ public sealed partial class BlockTranslator
             EmitDirectRead(index, destination);
             return;
         }
-        bool stable = (_bus.CompiledAccess(address) & CompiledRegisterAccess.StableRead) != 0;
+        CompiledRegisterAccess access = _bus.CompiledAccess(address);
+        if ((access & CompiledRegisterAccess.PlainRead) != 0)
+        {
+            GateFastPaths(index);
+            _code.LocalGet(_ram).I32Const((int)(address * 2)).Op(StackOp.I32Add).I32Load16U().LocalSet(destination);
+            return;
+        }
+        if ((access & CompiledRegisterAccess.ZeroWhileIdle) != 0)
+        {
+            GateFastPaths(index);
+            Load(CompiledContext.IdleReadsZero);
+            _code.Op(StackOp.I32Eqz).If();
+            _depth++;
+            ExitInterpret(index);
+            _code.Op(StackOp.End);
+            _depth--;
+            _code.I32Const(0).LocalSet(destination);
+            return;
+        }
+        bool stable = (access & CompiledRegisterAccess.StableRead) != 0;
         int slot = _cached.IndexOf(address);
         if (!stable || _storedRegisters.Contains(address) || (slot < 0 && _cached.Count == CompiledContext.CacheSlots))
         {

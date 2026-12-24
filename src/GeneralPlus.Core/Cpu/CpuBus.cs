@@ -31,6 +31,12 @@ public abstract class CpuBus
     /// <summary>How compiled code may access the register at <paramref name="address"/>; see <see cref="CompiledRegisterAccess"/>.</summary>
     public virtual CompiledRegisterAccess CompiledAccess(uint address) => CompiledRegisterAccess.None;
 
+    /// <summary>
+    /// Whether every <see cref="CompiledRegisterAccess.ZeroWhileIdle"/> register reads zero until the
+    /// next register write. A stored value, as it is read on every entry to compiled code; false is always correct.
+    /// </summary>
+    public bool IdleReadsZero { get; protected internal set; }
+
     /// <summary>For a <see cref="CompiledRegisterAccess.QueuedWrite"/> register: the register whose word its effect captures.</summary>
     public virtual uint QueuedWriteCapture(uint address) => throw new NotSupportedException();
 

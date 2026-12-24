@@ -14,9 +14,16 @@ public sealed partial class MemoryBus
     /// <inheritdoc/>
     public override bool Observed => AccessObserver is not null || RegisterAccessed is not null;
 
+    /// <summary>The sound channel status, one bit per playing channel.</summary>
+    internal const uint SoundStatusRegister = 0x7b8f;
+
     /// <inheritdoc/>
     public override CompiledRegisterAccess CompiledAccess(uint address)
     {
+        if (address == SoundStatusRegister)
+        {
+            return CompiledRegisterAccess.ZeroWhileIdle;
+        }
         // Hardware registers only: the palette and sprite windows are banked.
         if (address - RegisterMap.First > RegisterMap.Last - RegisterMap.First || address is >= 0x7300 and < 0x7800)
         {
@@ -31,6 +38,10 @@ public sealed partial class MemoryBus
         if ((register.Timing & RegisterTiming.ReadsCurrentTime) == 0)
         {
             access |= CompiledRegisterAccess.StableRead;
+            if (register.Reader is null)
+            {
+                access |= CompiledRegisterAccess.PlainRead;
+            }
         }
         if ((register.Timing & (RegisterTiming.WriteCompletesElapsedTime | RegisterTiming.WriteMovesEdges)) == 0)
         {
