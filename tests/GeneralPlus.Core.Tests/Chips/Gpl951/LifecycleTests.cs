@@ -31,6 +31,20 @@ public sealed class LifecycleTests
         return machine;
     }
 
+    [Theory]
+    [InlineData(0x70e0)]
+    [InlineData(0x70e1)]
+    public void RandomWordsChangeOnEachReadAndRepeatAfterReset(uint register)
+    {
+        Gpl951xx machine = Machine();
+        ushort[] Words() => Enumerable.Range(0, 8).Select(_ => machine.Bus.Read(register)).ToArray();
+        ushort[] words = Words();
+        Assert.All(words, word => Assert.True(word < 0x8000));
+        Assert.True(words.Distinct().Count() > 1);
+        machine.Reset();
+        Assert.Equal(words, Words());
+    }
+
     private static void AssertSameFuture(Gpl951xx expected, Gpl951xx actual)
     {
         Assert.Equal(expected.CreateCheckpoint(), actual.CreateCheckpoint());

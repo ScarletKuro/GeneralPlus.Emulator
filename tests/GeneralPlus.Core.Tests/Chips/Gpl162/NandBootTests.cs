@@ -221,11 +221,13 @@ public sealed class NandBootTests
         Assert.Empty(chip.UnmodelledFeatures);
     }
 
-    [Fact]
-    public void RandomWordsChangeOnEachReadAndRepeatAfterReset()
+    [Theory]
+    [InlineData(0x70e0)]
+    [InlineData(0x70e1)]
+    public void RandomWordsChangeOnEachReadAndRepeatAfterReset(uint register)
     {
         var chip = new Gpl162xx(Image());
-        ushort[] Words() => Enumerable.Range(0, 8).Select(_ => chip.Read(0x70e0)).ToArray();
+        ushort[] Words() => Enumerable.Range(0, 8).Select(_ => chip.Read(register)).ToArray();
         ushort[] words = Words();
         Assert.All(words, word => Assert.True(word < 0x8000));
         Assert.True(words.Distinct().Count() > 1);

@@ -11,6 +11,8 @@ public sealed partial class Gpl162xx
     private const uint VideoInterruptStatus = 0x7063;
     private const ushort VerticalBlankFlags = 0x0801;
     private const ushort SpriteTransferFlag = 0x0004;
+    private const uint RandomNumber0 = 0x70e0;
+    private const uint RandomNumber1 = 0x70e1;
     private const uint RandomSeed = 0x12345678;
     private readonly ushort[] _palette = new ushort[4096];
     private readonly ushort[] _sprites = new ushort[4096];
@@ -32,10 +34,10 @@ public sealed partial class Gpl162xx
         map.MapWrite(0x7072, (_, _, value) => CopySprites(value));
         MapLineTables(map);
         MapFrameBufferRegisters(map);
-        map.MapRead(0x70e0, ReadRandom);
+        map.MapRead(RandomNumber0, RandomNumber1, ReadRandom);
     }
 
-    /// <summary>A pseudo-random word on each read; bit 15 is always clear.</summary>
+    /// <summary>A pseudo-random word on each read of either register; bit 15 is always clear.</summary>
     private ushort ReadRandom(uint address)
     {
         _random ^= _random << 13;

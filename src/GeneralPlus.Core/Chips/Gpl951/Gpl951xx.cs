@@ -42,6 +42,8 @@ public sealed partial class Gpl951xx : IAccessoryMachine
     private const ulong SampleTicks = 1000;
     private ulong _nextSample;
     private ulong _inputsRestUntil;
+    private const uint RandomNumber0 = 0x70e0;
+    private const uint RandomNumber1 = 0x70e1;
     private const uint RandomSeed = 0x951;
     private uint _rng = RandomSeed;
     private readonly ulong _romIdentity;
