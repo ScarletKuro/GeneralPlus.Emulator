@@ -8,6 +8,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [Gormiti Game Arena](#gormiti-game-arena) | `gormiti-game-arena` | ✅ |
 | [The Amazing Spider-Man and the Masked Menace](#the-amazing-spider-man-and-the-masked-menace) | `spider-man-masked-menace` | ✅ |
 | [Beijue 16 Bit Handheld Games (220-in-1)](#beijue-16-bit-handheld-games-220-in-1) | `beijue-220-in-1` | ✅ |
+| [BornKid 16 Bit Handheld Games (100-in-1)](#bornkid-16-bit-handheld-games-100-in-1) | `bornkid-100-in-1` | ✅ |
 | [Bejeweled Deluxe](#bejeweled-deluxe) | `bejeweled-deluxe` | ✅ |
 | [Power Rangers to the Rescue](#power-rangers-to-the-rescue) | `power-rangers-to-the-rescue` | ✅ |
 
@@ -89,6 +90,19 @@ The main menu holds 19 games. **Mini Game**, at the end of its row, opens the ot
 The console keeps no progress of its own. Tried so far: every one of the 220 games was started from the menu and run for some seconds with a few button presses, and X-Racer III was driven for most of a minute. None was played to its end.
 
 **Cat's Guide** ignores about half the presses on its Level 1 screen: it looks for a new press only at every second display field. Press Start again until the level begins.
+
+## BornKid 16 Bit Handheld Games (100-in-1)
+
+| Control | Key | In the game |
+| --- | --- | --- |
+| Direction pad | Arrows | Move, choose |
+| A | Z | Choose; the main action in most games |
+| B | X | Back in menus; a second action in some games |
+| Start | C | Start a game that says Press Start; pause, resume or leave most others |
+
+Model GB-10X. The main menu holds 15 games; **85 in 1 Mini Games**, at the end of its row, opens the rest in six lists.
+
+Tried so far: every one of the 100 games was started from the menu and run for some seconds with a few button presses, and Speed Rider was driven for a quarter of a minute. None was played to its end.
 
 ## Bejeweled Deluxe
 

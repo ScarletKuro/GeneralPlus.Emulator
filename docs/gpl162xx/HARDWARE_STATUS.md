@@ -34,7 +34,7 @@ Sources, in the order this project trusts them: observed firmware behaviour (wha
 | Serial EEPROM | 24C04 and 24C08 protocol; wired to two pins of any port | Firmware reads; protocol tests | Writes take effect at once, without the write-cycle delay |
 | Controls | Firmware: directions A8-A11, buttons A12-A15, active low | Firmware's key test and menus | - |
 | Barcode reader | Firmware: output IOB8, enable IOB7 | Firmware's barcode test and equipment page; waveform and interrupt tests | The speed of a real swipe, and edges while the interrupt is disabled. The enable pin does not blank the emulated reader |
-| Board oscillator | Firmware of the multi-game board: it wants a pin low for two seconds while two outputs are high, then ten changes in 1.1 to 2.8 seconds, and stops for good otherwise | Pin, reset and saved-state tests; firmware accepts it | The real rate: the model changes the pin every 200 ms, the middle of what firmware accepts |
+| Board oscillator | Firmware of two multi-game boards. One wants a pin low for two seconds while two outputs are high, then ten changes in 1.1 to 2.8 seconds; the other, on other pins, wants three to eight changes in 0.7 seconds. Both stop for good otherwise | Pin, reset and saved-state tests; firmware accepts it | The real rate: the model changes the pin every 200 ms, which both accept |
 | Infrared link | - | - | Not modelled: battles between two consoles are unavailable |
 
 The model lists the hardware firmware switches on that it lacks (`Gpl162xx.UnmodelledFeatures`), which the debugger's `peripherals` command prints; it covers timers and power-down, not every register above.
