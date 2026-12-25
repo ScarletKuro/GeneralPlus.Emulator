@@ -175,7 +175,7 @@ public sealed class AccessoryTests : WindowTest
             tiles.SelectedIndex = 1;
             Assert.Equal(2, window.Player.Client.SelectedAccessory);
             await CaptureAsync(window, "cover");
-            // The arrows move among the tiles instead of leaning the device.
+            // The arrows move among the tiles.
             tiles.ContainerFromIndex(1)?.Focus();
             window.KeyPress(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, null);
             window.KeyRelease(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, null);
