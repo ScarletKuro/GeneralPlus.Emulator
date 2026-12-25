@@ -59,6 +59,19 @@ public sealed class LoopFastForwardTests
         Assert.True(batched.SkippedLoopInstructions > 0, "A far goto back closes a loop like a relative jump.");
     }
 
+    [Fact]
+    public void LoopClosedByAProgramCounterLoadIsSkippedExactly()
+    {
+        // wait: r1 = [0x100]; cmp r1, 0; pc = wait
+        ushort[] program = [0x9311, 0x0100, 0x4240, 0x9f0f, 0x8000];
+        Gpl951xx batched = CreateMachine(program);
+        Gpl951xx stepped = CreateMachine(program);
+
+        AssertSameExecution(batched, stepped, frames: 2);
+
+        Assert.True(batched.SkippedLoopInstructions > 0, "Loading the program counter closes a loop like a jump.");
+    }
+
     /// <summary>An inner loop counts down to the same value every pass, so the outer pass repeats.</summary>
     [Fact]
     public void LoopWithAnInnerLoopIsSkippedWhenThePassRepeats()

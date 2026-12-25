@@ -37,12 +37,18 @@ public sealed partial class UnspCpu
         return handlers;
     }
 
+    private const ushort LoadProgramCounterOpcode = 0x9f0f;
+
     private static unsafe delegate*<UnspCpu, ushort, uint, uint> SelectHandler(ushort opcode)
     {
         if (opcode == 0xff80)
         {
             // The extension word selects the operation; see ExtendedHandlers.
             return &Extended;
+        }
+        if (opcode == LoadProgramCounterOpcode)
+        {
+            return &LoadProgramCounter;
         }
         InstructionForm form = ClassifyInstruction(opcode);
         if (UsesProgramCounterRegisters(opcode))

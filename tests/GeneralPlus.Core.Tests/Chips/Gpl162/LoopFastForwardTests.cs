@@ -80,6 +80,27 @@ public sealed class LoopFastForwardTests
     }
 
     [Fact]
+    public void WaitClosedByAProgramCounterLoadIsSkippedExactly()
+    {
+        // wait: r1 = [0x100]; cmp r1, 0; je again
+        //       r1 = 0; [0x100] = r1; r2 = [0x101]; r2 += 1; [0x101] = r2
+        // again: pc = wait
+        ushort[] program =
+        [
+            0x9311, 0x0100, 0x4240, 0x5e09,
+            0x9309, 0x0000, 0xd311, 0x0100,
+            0x9511, 0x0101, 0x0441, 0xd512, 0x0101,
+            0x9f0f, unchecked((ushort)(Program + 3))
+        ];
+        Gpl162xx batched = Chip(program);
+
+        AssertSameExecution(batched, Chip(program), frames: 4);
+
+        Assert.True(batched.Read(0x0101) >= 7, "The interrupt released the wait twice per frame.");
+        Assert.True(batched.SkippedLoopInstructions > batched.Instructions / 2, "Most of the wait was skipped.");
+    }
+
+    [Fact]
     public void WaitThatReadsARegisterIsNotSkipped()
     {
         // wait: r1 = [timer E count]; r1 = [0x100]; cmp r1, 0; je wait

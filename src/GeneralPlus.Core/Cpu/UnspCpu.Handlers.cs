@@ -63,6 +63,18 @@ public sealed partial class UnspCpu
         return cpu.RegisterProgramCounter;
     }
 
+    /// <summary>pc = imm16, which compilers use for jumps too far for a relative one.</summary>
+    private static uint LoadProgramCounter(UnspCpu cpu, ushort op, uint pc)
+    {
+        uint target = RemainingOnRegisters(cpu, op, pc);
+        // Loops also close with it; only loop observation reads this.
+        if (target < pc)
+        {
+            cpu._instructionAccess |= AccessBackwardBranch;
+        }
+        return target;
+    }
+
     private static uint ControlGroup0OnRegisters(UnspCpu cpu, ushort op, uint pc)
     {
         cpu.SetRegisterProgramCounter(pc);
