@@ -201,6 +201,26 @@ public sealed class EmulatorClientTests
     }
 
     [Fact]
+    public async Task TheVolumeEndsAMuteAndASilentGameIsHeardAgain()
+    {
+        EmulatorClient client = await OpenedAsync();
+        client.ToggleSound();
+        Assert.True(client.Silent);
+
+        client.SetVolume(50);
+        Assert.False(client.Silent);
+        Assert.Equal([true, false], _host.Muted);
+
+        client.SetVolume(-5);
+        Assert.Equal(0, client.Volume);
+        Assert.True(client.Silent);
+        client.OnKey("KeyM", true, false);
+        Assert.False(client.Silent);
+        Assert.Equal(50, client.Volume);
+        Assert.Equal([0.25f, 0, 0.25f], _host.Volumes);
+    }
+
+    [Fact]
     public async Task OpeningAnotherGameReleasesHeldInputs()
     {
         EmulatorClient client = await OpenedAsync();

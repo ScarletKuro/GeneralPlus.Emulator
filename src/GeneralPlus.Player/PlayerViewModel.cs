@@ -66,9 +66,6 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     /// <summary>Whether the resume button is shown; a stopped game cannot resume.</summary>
     public bool ShowResume => Playing && !DialogOpen && Client is { Paused: true, Error: null };
 
-    /// <summary>Whether sound is off.</summary>
-    public bool Muted => Client.Muted;
-
     /// <summary>Whether the window fills the screen.</summary>
     public bool Fullscreen => Client.Fullscreen;
 
@@ -143,6 +140,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
             HostStart start = await _host.StartAsync(new InterfaceEvents(Client), _settings.CompiledCode);
             _catalog = start.Profiles;
             _compiledCodeAvailable = start.CompiledCodeAvailable;
+            Client.SetVolume(_settings.Volume);
             _message = _host.ProfileProblem ?? "Ready when you are. Open a ROM to begin.";
             LoadBootRom();
         }
@@ -255,9 +253,6 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
             Client.SetPaused(!Client.Paused);
         }
     }
-
-    /// <summary>Turn sound off or on.</summary>
-    public void ToggleMuted() => Client.SetMuted(!Client.Muted);
 
     /// <summary>Show or hide the toolbar in fullscreen.</summary>
     public void ToggleToolbar()

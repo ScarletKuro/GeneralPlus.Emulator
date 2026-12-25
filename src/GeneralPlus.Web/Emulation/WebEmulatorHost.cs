@@ -131,6 +131,11 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         PageBridge.SetMuted(muted);
     }
 
+    public void SetVolume(float gain)
+    {
+        PageBridge.SetVolume(gain);
+    }
+
     public void Save()
     {
         PageBridge.Save();

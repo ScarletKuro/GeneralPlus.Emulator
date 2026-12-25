@@ -96,6 +96,7 @@ internal sealed partial class MainWindow : Window
     /// <inheritdoc/>
     protected override void OnClosed(EventArgs e)
     {
+        Player.RememberVolume();
         // Saves the game and waits for it: the process may end right after.
         _host?.CloseLink();
         _host?.Shutdown();

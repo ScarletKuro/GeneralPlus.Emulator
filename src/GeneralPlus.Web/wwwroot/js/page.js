@@ -21,6 +21,7 @@ const deviceMotion = new DeviceMotionSource(activity => {
 let callbacks = null;
 let worker = null;
 let audio = null;
+let volume = null;
 // Requests awaiting the worker's reply, by id.
 const pendingRequests = new Map();
 let lastRequest = 0;
@@ -72,7 +73,8 @@ async function startAudio() {
     audio = new AudioContext({ sampleRate: SampleRate });
     await audio.audioWorklet.addModule(new URL('audio-processor.js', import.meta.url));
     const node = new AudioWorkletNode(audio, 'emulator-audio', { numberOfInputs: 0, outputChannelCount: [1] });
-    node.connect(audio.destination);
+    volume = new GainNode(audio);
+    node.connect(volume).connect(audio.destination);
     const channel = new MessageChannel();
     node.port.postMessage({ port: channel.port1 }, [channel.port1]);
     worker.postMessage({ type: 'audio', port: channel.port2 }, [channel.port2]);
@@ -220,6 +222,11 @@ export function setMuted(muted) {
             audio.resume();
         }
     }
+}
+
+// Moves to the new amplitude over a few milliseconds, so that the change does not click.
+export function setVolume(gain) {
+    volume?.gain.setTargetAtTime(gain, audio.currentTime, 0.015);
 }
 
 export function setCompiledCode(enabled) {

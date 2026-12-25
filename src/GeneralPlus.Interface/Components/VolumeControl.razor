@@ -1,0 +1,36 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+
+<div class="volume-control @(Client.Silent ? "is-silent" : "")">
+    <button class="action icon-action" data-keep-menu @onclick="ToggleAsync" aria-label="@(Client.Silent ? "Unmute" : "Mute")" title="Mute / unmute (M)">
+        <AppIcon Name="@Icon(Client)" />
+    </button>
+    <input type="range" min="0" max="100" step="5" aria-label="Volume" aria-valuetext="@($"{Client.Volume}%")"
+           value="@Client.Volume" @oninput="Move" @onchange="Changed" />
+    <output>@Client.Volume%</output>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public EmulatorClient Client { get; set; } = null!;
+
+    /// <summary>Raised when a new volume is settled on, to remember it.</summary>
+    [Parameter]
+    public EventCallback Changed { get; set; }
+
+    /// <summary>The speaker as loud as the sound is.</summary>
+    public static string Icon(EmulatorClient client) => client.Silent ? "muted" : client.Volume < 50 ? "volume-low" : "volume";
+
+    private void Move(ChangeEventArgs change)
+    {
+        if (int.TryParse(change.Value as string, out int percent))
+        {
+            Client.SetVolume(percent);
+        }
+    }
+
+    private Task ToggleAsync()
+    {
+        Client.ToggleSound();
+        return Changed.InvokeAsync();
+    }
+}

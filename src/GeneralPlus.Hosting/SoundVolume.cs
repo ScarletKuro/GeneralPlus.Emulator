@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+namespace GeneralPlus.Hosting;
+
+/// <summary>Scales a host's sound to the chosen volume.</summary>
+internal sealed class SoundVolume
+{
+    private float _applied = 1;
+
+    /// <summary>The amplitude to play at, from 0 for silence to 1 for the device's own level.</summary>
+    public float Gain { get; set; } = 1;
+
+    /// <summary>Scales a frame of sound, moving to a new gain across it so that the change does not click.</summary>
+    public void Apply(Span<short> samples)
+    {
+        float from = _applied;
+        _applied = Gain;
+        if (from == 1 && Gain == 1)
+        {
+            return;
+        }
+        float step = (Gain - from) / samples.Length;
+        for (int index = 0; index < samples.Length; index++)
+        {
+            samples[index] = (short)(samples[index] * (from + step * (index + 1)));
+        }
+    }
+}

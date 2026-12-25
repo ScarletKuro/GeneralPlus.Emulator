@@ -73,6 +73,12 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     /// <summary>Whether the sound is off.</summary>
     public bool Muted { get; private set; }
 
+    /// <summary>The volume in percent; 100 is the device's own level.</summary>
+    public int Volume { get; private set; } = 100;
+
+    /// <summary>Whether nothing is heard: muted, or turned all the way down.</summary>
+    public bool Silent => Muted || Volume == 0;
+
     /// <summary>Whether the interface fills the screen.</summary>
     public bool Fullscreen { get; private set; }
 
@@ -289,6 +295,32 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         Changed?.Invoke();
     }
 
+    /// <summary>Sets the volume in percent. Turning it up or down also ends a mute.</summary>
+    public void SetVolume(int percent)
+    {
+        Volume = Math.Clamp(percent, 0, 100);
+        // Loudness is heard on a curve: the square spreads the change evenly over the slider.
+        float level = Volume / 100f;
+        _host.SetVolume(level * level);
+        if (Muted)
+        {
+            SetMuted(false);
+            return;
+        }
+        Changed?.Invoke();
+    }
+
+    /// <summary>Mutes, or makes the sound heard again, also when it was turned all the way down.</summary>
+    public void ToggleSound()
+    {
+        if (Volume == 0)
+        {
+            SetVolume(50);
+            return;
+        }
+        SetMuted(!Muted);
+    }
+
     /// <summary>Saves the open game now.</summary>
     public void Save() => _host.Save();
 
@@ -432,7 +464,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
                 }
                 else
                 {
-                    SetMuted(!Muted);
+                    ToggleSound();
                 }
             }
             return;

@@ -50,6 +50,8 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
 
     public List<bool> Muted { get; } = [];
 
+    public List<float> Volumes { get; } = [];
+
     public List<bool> CompiledCode { get; } = [];
 
     public int Saves { get; private set; }
@@ -195,6 +197,11 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
     public void SetMuted(bool muted)
     {
         Muted.Add(muted);
+    }
+
+    public void SetVolume(float gain)
+    {
+        Volumes.Add(gain);
     }
 
     public void Save()

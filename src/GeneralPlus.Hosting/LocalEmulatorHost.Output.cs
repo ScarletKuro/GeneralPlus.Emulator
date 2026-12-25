@@ -8,6 +8,7 @@ namespace GeneralPlus.Hosting;
 // Sound and picture of each frame; emulation thread only.
 public abstract partial class LocalEmulatorHost
 {
+    private readonly SoundVolume _volume = new();
     private IAudioOutput? _audio;
     private bool _playing;
     private short[] _mono = [];
@@ -52,6 +53,7 @@ public abstract partial class LocalEmulatorHost
         }
         Span<short> mono = _mono.AsSpan(0, frames);
         AudioOutput.MixMono(stereo, mono);
+        _volume.Apply(mono);
         _audio?.Write(mono);
     }
 

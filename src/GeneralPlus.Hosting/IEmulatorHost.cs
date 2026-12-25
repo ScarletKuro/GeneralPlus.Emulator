@@ -102,6 +102,9 @@ public interface IEmulatorHost
     /// <summary>Silences or restores the sound.</summary>
     void SetMuted(bool muted);
 
+    /// <summary>Sets the amplitude sound plays at, from 0 for silence to 1 for the device's own level.</summary>
+    void SetVolume(float gain);
+
     /// <summary>Saves the open game now.</summary>
     void Save();
 

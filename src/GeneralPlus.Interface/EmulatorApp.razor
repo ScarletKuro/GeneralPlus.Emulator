@@ -56,10 +56,14 @@
                 <button class="action icon-action" @onclick="TogglePaused" aria-label="@(Client.Paused ? "Resume" : "Pause")" title="Pause / resume (Space)">
                     <AppIcon Name="@(Client.Paused ? "play" : "pause")" />
                 </button>
-                <button class="action icon-action sound-action" @onclick="() => Client.SetMuted(!Client.Muted)"
-                        aria-label="@(Client.Muted ? "Unmute" : "Mute")" title="Sound (M)">
-                    <AppIcon Name="@(Client.Muted ? "muted" : "volume")" />
-                </button>
+                <details class="options-menu card-menu sound-menu" data-keep-open>
+                    <summary class="action icon-action" aria-label="Volume" title="Volume (M mutes)">
+                        <AppIcon Name="@VolumeControl.Icon(Client)" />
+                    </summary>
+                    <div class="options-panel sound-panel">
+                        <VolumeControl Client="Client" Changed="SaveVolume" />
+                    </div>
+                </details>
             }
             @if (_fullscreenAvailable && !Host.FillsScreen)
             {
@@ -79,6 +83,14 @@
             <details class="options-menu">
                 <summary class="action icon-action" aria-label="Options" title="Options"><AppIcon Name="settings" /></summary>
                 <div class="options-panel">
+                    @if (Client.Controls is not null)
+                    {
+                        <div class="menu-sound">
+                            <p class="menu-heading">Sound</p>
+                            <VolumeControl Client="Client" Changed="SaveVolume" />
+                            <div class="menu-divider"></div>
+                        </div>
+                    }
                     <p class="menu-heading">Display & controls</p>
                     <label class="setting" for="control-layout">
                         <span>Touch controls</span>
@@ -150,9 +162,6 @@
                         {
                             <button class="menu-action" @onclick="RestorePreviousSaveAsync"><AppIcon Name="undo" />Restore previous save</button>
                         }
-                        <button class="menu-action menu-sound" @onclick="() => Client.SetMuted(!Client.Muted)">
-                            <AppIcon Name="@(Client.Muted ? "muted" : "volume")" />@(Client.Muted ? "Unmute" : "Mute")
-                        </button>
                         <div class="menu-divider"></div>
                         <button class="menu-action" @onclick="ColdBootAsync" disabled="@_confirming"
                                 aria-haspopup="dialog" aria-controls="cold-boot-dialog">
@@ -311,6 +320,7 @@
     private const string JoystickRepeatSetting = "joystickRepeat";
     private const string CompiledCodeSetting = "compiledCode";
     private const string DeviceMotionSetting = "deviceMotion";
+    private const string VolumeSetting = "volume";
     private DeviceProfileCatalog? _catalog;
     private InterfaceScript? _interface;
     private DotNetObjectReference<InterfaceCallbacks>? _callbacks;
@@ -382,6 +392,10 @@
             HostStart start = await Host.StartAsync(Client, _compiledCode);
             _catalog = start.Profiles;
             _compiledCodeAvailable = start.CompiledCodeAvailable;
+            if (int.TryParse(await LoadSettingAsync(VolumeSetting), out int volume))
+            {
+                Client.SetVolume(volume);
+            }
             _message = "Ready when you are. Open a ROM to begin.";
             if (start.Launch is { } launch)
             {
@@ -617,6 +631,11 @@
     private Task SaveControlOpacity()
     {
         return StoreSettingAsync(ControlOpacitySetting, _controlOpacity.ToString());
+    }
+
+    private Task SaveVolume()
+    {
+        return StoreSettingAsync(VolumeSetting, Client.Volume.ToString(CultureInfo.InvariantCulture));
     }
 
     private Task SaveShowFps()

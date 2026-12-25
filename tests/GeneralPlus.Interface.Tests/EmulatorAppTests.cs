@@ -270,11 +270,27 @@ public sealed class EmulatorAppTests : IDisposable
         app.WaitForAssertion(() => Assert.Contains("touch-controls", app.Markup));
 
         app.Find("button[aria-label=Pause]").Click();
-        app.Find("button[aria-label=Mute]").Click();
+        app.Find(".sound-panel button[aria-label=Mute]").Click();
 
         Assert.Equal([true], _host.Paused);
         Assert.Equal([true], _host.Muted);
         Assert.Contains("Resume game", app.Markup);
+    }
+
+    [Fact]
+    public void TheVolumeIsSetWithTheSliderAndRemembered()
+    {
+        _script.Setup<string?>("loadSetting", "volume").SetResult("30");
+        IRenderedComponent<EmulatorApp> app = Started();
+        Open(app, [1, 2, 3, 4]);
+        app.WaitForAssertion(() => Assert.Equal("30%", app.Find(".sound-panel output").TextContent));
+
+        app.Find(".sound-panel input[type=range]").Input("80");
+        Assert.Equal("80%", app.Find(".menu-sound output").TextContent);
+        Assert.Equal(0.64f, _host.Volumes[^1], 0.001f);
+
+        app.Find(".sound-panel input[type=range]").Change("80");
+        Assert.Contains(_script.Invocations["storeSetting"], call => call.Arguments is ["volume", "80"]);
     }
 
     [Fact]

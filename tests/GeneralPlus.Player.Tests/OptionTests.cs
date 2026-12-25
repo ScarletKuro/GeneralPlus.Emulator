@@ -14,6 +14,32 @@ namespace GeneralPlus.Player.Tests;
 public sealed class OptionTests : WindowTest
 {
     [Fact]
+    public Task TheVolumeIsSetWithTheSliderAndRemembered()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            MainWindow window = await OpenWindowAsync();
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            window.Sound.Flyout?.ShowAt(window.Sound);
+            await Task.Delay(50);
+            Slider level = window.GetVisualDescendants().OfType<Slider>().Single();
+            Assert.Equal(100, level.Value);
+            window.Player.Client.SetMuted(true);
+
+            level.Value = 30;
+            Assert.Equal(30, window.Player.Client.Volume);
+            Assert.False(window.Player.Client.Muted);
+            await CaptureAsync(window, "volume");
+            window.Sound.Flyout?.Hide();
+            window.Close();
+
+            window = await OpenWindowAsync();
+            Assert.Equal(30, window.Player.Client.Volume);
+            window.Close();
+        });
+    }
+
+    [Fact]
     public Task AChosenKeyPlaysAndIsRemembered()
     {
         return OnInterfaceThread(async () =>

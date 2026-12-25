@@ -82,7 +82,7 @@ export function start(dotnet) {
         for (const menu of document.querySelectorAll('.options-menu[open]')) {
             const closeButton = event.target.closest('[data-close-menu]');
             if (!menu.contains(event.target) || closeButton
-                || (!menu.hasAttribute('data-keep-open') && event.target.closest('button, .file-action'))) {
+                || (!menu.hasAttribute('data-keep-open') && event.target.closest('button:not([data-keep-menu]), .file-action'))) {
                 menu.open = false;
                 if (closeButton && menu.contains(closeButton)) menu.querySelector('summary')?.focus();
             }
@@ -261,6 +261,10 @@ function onKey(event, down) {
             event.preventDefault();
             event.target.blur();
         }
+        return;
+    }
+    // The arrows move a slider in use.
+    if (down && event.target.matches?.('input[type=range]') && /^(Arrow|Page|Home$|End$)/.test(event.code)) {
         return;
     }
     if (moveChoice(event, down)) {

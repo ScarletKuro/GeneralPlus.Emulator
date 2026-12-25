@@ -151,6 +151,10 @@
     <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
   </Style>
 
+  <Style Selector="FlyoutPresenter.volume">
+    <Setter Property="Padding" Value="8" />
+  </Style>
+
   <!-- Dialogs over the game. -->
   <Style Selector="Border.dialog">
     <Setter Property="MaxWidth" Value="448" />

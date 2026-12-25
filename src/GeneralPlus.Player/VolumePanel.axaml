@@ -1,0 +1,31 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:GeneralPlus.Player"
+             x:Class="GeneralPlus.Player.VolumePanel"
+             x:ClassModifier="internal"
+             x:DataType="local:PlayerViewModel">
+  <UserControl.Resources>
+    <!-- The theme's slider in the player's colours. -->
+    <SolidColorBrush x:Key="SliderTrackValueFill" Color="#A7C3FF" />
+    <SolidColorBrush x:Key="SliderThumbBackground" Color="#A7C3FF" />
+    <SolidColorBrush x:Key="SliderTrackFill" Color="#3A4458" />
+    <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#A7C3FF" />
+    <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#A7C3FF" />
+    <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#3A4458" />
+    <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#A7C3FF" />
+    <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#A7C3FF" />
+    <SolidColorBrush x:Key="SliderTrackFillPressed" Color="#3A4458" />
+  </UserControl.Resources>
+  <Grid ColumnDefinitions="Auto,*,40" ColumnSpacing="12" Margin="4,0,8,0">
+    <Button Name="Mute" Classes="action icon" Command="{Binding ToggleSound}"
+            ToolTip.Tip="Mute / unmute (M)" AutomationProperties.Name="Mute or unmute">
+      <local:SoundIcon />
+    </Button>
+    <Slider Name="Level" Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+            SmallChange="5" LargeChange="10" VerticalAlignment="Center" Value="{Binding Volume}"
+            AutomationProperties.Name="Volume" />
+    <TextBlock Grid.Column="2" Text="{Binding Volume, StringFormat={}{0}%}" FontSize="12" TextAlignment="Right"
+               VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}" />
+  </Grid>
+</UserControl>

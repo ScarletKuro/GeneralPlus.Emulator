@@ -56,7 +56,7 @@ All keys below are the defaults; the desktop app can use others (**Options → K
 | Key | Action |
 | --- | --- |
 | Space | Pause or resume the emulator |
-| M | Mute or unmute |
+| M | Mute or unmute; the speaker button has a volume slider |
 | Ctrl+O, Ctrl+S | Open a ROM, save now (desktop) |
 | F1 | How to play: the open device's controls and tips |
 | F11 | Fullscreen |

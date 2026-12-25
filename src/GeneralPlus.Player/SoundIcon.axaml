@@ -1,0 +1,13 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:GeneralPlus.Player"
+             x:Class="GeneralPlus.Player.SoundIcon"
+             x:ClassModifier="internal"
+             x:DataType="local:PlayerViewModel">
+  <Panel>
+    <local:AppIcon Lines="{StaticResource IconVolume}" IsVisible="{Binding SoundHigh}" />
+    <local:AppIcon Lines="{StaticResource IconVolumeLow}" IsVisible="{Binding SoundLow}" />
+    <local:AppIcon Lines="{StaticResource IconMuted}" IsVisible="{Binding Silent}" />
+  </Panel>
+</UserControl>

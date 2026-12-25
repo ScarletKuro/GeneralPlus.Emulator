@@ -65,7 +65,7 @@ Choose **Open ROM**, or drop a file on the desktop window. The device is recogni
 | Ctrl+S | Save now (desktop) |
 | F1 | How to play: the open device's controls and tips |
 | F11 | Fullscreen |
-| M | Mute/unmute |
+| M | Mute/unmute; the speaker button has a volume slider |
 
 Each device adds its own controls: press **?** beside its name, or F1, to see them. The desktop app can use other keys: **Options → Keyboard…**.
 

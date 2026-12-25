@@ -144,12 +144,14 @@
                 <local:AppIcon Lines="{StaticResource IconPlay}" IsVisible="{Binding Paused}" />
               </Panel>
             </Button>
-            <Button Classes="action icon" Command="{Binding ToggleMuted}" IsVisible="{Binding Playing}"
-                    ToolTip.Tip="Sound (M)" AutomationProperties.Name="Sound">
-              <Panel>
-                <local:AppIcon Lines="{StaticResource IconVolume}" IsVisible="{Binding !Muted}" />
-                <local:AppIcon Lines="{StaticResource IconMuted}" IsVisible="{Binding Muted}" />
-              </Panel>
+            <Button Name="Sound" Classes="action icon" IsVisible="{Binding Playing}"
+                    ToolTip.Tip="Volume (M mutes)" AutomationProperties.Name="Volume">
+              <local:SoundIcon />
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="options volume">
+                  <local:VolumePanel />
+                </Flyout>
+              </Button.Flyout>
             </Button>
             <Button Classes="action icon" Click="OnToggleFullscreen" IsVisible="{Binding !Fullscreen}"
                     ToolTip.Tip="Fullscreen (F11)" AutomationProperties.Name="Fullscreen">

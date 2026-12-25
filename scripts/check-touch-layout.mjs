@@ -119,6 +119,37 @@ const panel = async name => {
     await sleep(500);
 };
 
+// The volume is behind the toolbar's speaker, or in the options where there is no room for that.
+const sound = async name => {
+    const folded = !(await evaluate('document.querySelector(".toolbar").checkVisibility({ visibilityProperty: true, opacityProperty: true })'));
+    if (folded) {
+        await click('[aria-controls=emulator-toolbar]');
+        await sleep(500);
+    }
+    const speaker = await evaluate('document.querySelector(".sound-menu").checkVisibility()');
+    const menu = speaker ? '.sound-menu' : '.options-menu:not(.card-menu)';
+    await click(`${menu} > summary`);
+    await check(`${name}-sound`);
+    const works = await evaluate(`(() => {
+        const control = document.querySelector('${menu} .volume-control');
+        const inside = [control, ...control.children].every(element => {
+            const r = element.getBoundingClientRect();
+            return r.width > 0 && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5;
+        });
+        const slider = control.querySelector('input');
+        const r = slider.getBoundingClientRect();
+        return inside && r.width >= 100 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === slider;
+    })()`);
+    if (!works) {
+        problems.push(`${name}: the volume slider does not fit or is covered`);
+    }
+    await click(`${menu} > summary`);
+    if (folded) {
+        await click('[aria-controls=emulator-toolbar]');
+    }
+    await sleep(500);
+};
+
 // The help dialog opens beside the device's name, which fullscreen keeps in its toolbar.
 const help = async name => {
     const folded = !(await evaluate('document.querySelector(".help-trigger").checkVisibility()'));
@@ -237,6 +268,7 @@ try {
 
     await check('portrait');
     await panel('portrait');
+    await sound('portrait');
     await help('portrait');
     await cards('portrait', 280, cardKeys);
     // Searching brings up the phone's keyboard, which leaves about half the height.
@@ -247,6 +279,7 @@ try {
     await send('Emulation.setDeviceMetricsOverride', landscape);
     await check('landscape');
     await panel('landscape');
+    await sound('landscape');
     await help('landscape');
     await cards('landscape', 200);
     // A computer's window, large and as small as browsers allow, used with a mouse.
@@ -274,11 +307,13 @@ try {
         }
         await check('landscape-full');
         await panel('landscape-full');
+        await sound('landscape-full');
         await help('landscape-full');
         await cards('landscape-full', 200);
         await send('Emulation.setDeviceMetricsOverride', portrait);
         await check('portrait-full');
         await panel('portrait-full');
+        await sound('portrait-full');
         await help('portrait-full');
         await cards('portrait-full', 280);
     } else {

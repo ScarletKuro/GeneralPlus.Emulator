@@ -67,6 +67,9 @@ internal static partial class PageBridge
     [JSImport("setMuted", Module)]
     public static partial void SetMuted(bool muted);
 
+    [JSImport("setVolume", Module)]
+    public static partial void SetVolume(float gain);
+
     [JSImport("save", Module)]
     public static partial void Save();
 

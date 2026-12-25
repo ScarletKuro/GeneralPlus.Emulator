@@ -334,6 +334,12 @@
         @apply hidden;
     }
 
+    .options-panel.sound-panel { width: 17rem; padding: 10px 14px 10px 10px; }
+    .volume-control { display: grid; grid-template-columns: auto minmax(0, 1fr) 2.6rem; align-items: center; gap: 12px; }
+    .volume-control input { @apply h-11 w-full cursor-pointer; accent-color: var(--accent); }
+    .volume-control output { font-size: .75rem; font-variant-numeric: tabular-nums; text-align: right; color: var(--accent); }
+    .volume-control.is-silent :is(input, output) { opacity: .5; }
+
     .play-area {
         @apply relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] border;
         border-color: var(--edge);
@@ -1054,8 +1060,8 @@
     .brand h1 { font-size: 1rem; }
     .toolbar-actions { width: 100%; }
     .toolbar-actions > .primary { flex: 1; }
-    .sound-action { display: none; }
-    .menu-sound { display: flex; }
+    .sound-menu { display: none; }
+    .menu-sound { display: block; }
     .play-area { border-radius: 20px; }
     .empty-state { gap: 14px; }
     .empty-icon { width: 64px; height: 64px; border-radius: 20px; }
