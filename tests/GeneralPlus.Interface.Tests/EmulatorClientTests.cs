@@ -29,9 +29,26 @@ public sealed class EmulatorClientTests
         {
             client.Send(new InputCommand(InputActions.BarcodeSwipe, value));
         }
-        client.SetPaused(true);
-        client.Send(new InputCommand(InputActions.BarcodeSwipe, 1));
         Assert.Equal([new InputCommand(InputActions.BarcodeSwipe, 5)], _host.Commands);
+    }
+
+    [Theory]
+    [InlineData("behero", InputActions.BarcodeSwipe)]
+    [InlineData("scsa-d-ark", InputActions.NfcSlash)]
+    public async Task ACardResumesAPausedGame(string profile, string action)
+    {
+        var client = new EmulatorClient(_host);
+        await client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), profile);
+        client.SetPaused(true);
+        client.Send(new InputCommand(action, 10000));
+        Assert.True(client.Paused);
+        Assert.Empty(_host.Commands);
+
+        client.Send(new InputCommand(action, 1));
+
+        Assert.False(client.Paused);
+        Assert.False(_host.Paused[^1]);
+        Assert.Equal([new InputCommand(action, 1)], _host.Commands);
     }
 
     [Fact]

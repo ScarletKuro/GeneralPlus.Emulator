@@ -77,21 +77,25 @@ public sealed class EmulatorAppTests : IDisposable
     }
 
     [Theory]
-    [InlineData("swipe", 1)]
-    [InlineData("cancel", 0)]
-    public void TheGameWaitsWhileACardIsChosenAndThenSeesTheSwipe(string answer, int swipes)
+    [InlineData("swipe", false, 1)]
+    [InlineData("swipe", true, 1)]
+    [InlineData("cancel", false, 0)]
+    [InlineData("cancel", true, 0)]
+    public void TheGameWaitsWhileACardIsChosenAndASwipeResumesIt(string answer, bool paused, int swipes)
     {
         var dialog = _script.Setup<string>("showDialog", "card-dialog", ".card-trigger");
         IRenderedComponent<EmulatorApp> app = Started();
         EmulatorClient client = _context.Services.GetRequiredService<EmulatorClient>();
         app.InvokeAsync(() => client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "behero"));
-        app.WaitForElement(".card-trigger").Click();
+        app.WaitForElement(".card-trigger");
+        app.InvokeAsync(() => client.SetPaused(paused));
+        app.Find(".card-trigger").Click();
         app.Find("#card-dialog .nfc-search").Input("134");
         Assert.True(client.Paused);
 
         dialog.SetResult(answer);
 
-        app.WaitForAssertion(() => Assert.False(client.Paused));
+        app.WaitForAssertion(() => Assert.Equal(paused && swipes == 0, client.Paused));
         Assert.Equal(Enumerable.Repeat(new InputCommand("barcode.swipe", 134), swipes), _host.Commands);
     }
 

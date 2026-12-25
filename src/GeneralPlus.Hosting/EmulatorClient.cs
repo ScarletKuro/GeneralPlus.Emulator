@@ -99,7 +99,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
 
     /// <summary>
     /// Move or turn the device, choose or move a sword, choose an accessory, or swipe or slash a card.
-    /// What the device does not have is ignored.
+    /// What the device does not have is ignored. A card resumes a paused game, which then reads it.
     /// </summary>
     public void Send(InputCommand command)
     {
@@ -109,10 +109,9 @@ public sealed partial class EmulatorClient : IEmulatorEvents
             case InputActions.MotionThrow or InputActions.MotionJump when Controls is { HandMoved: true } && !Paused:
                 _host.SendInput(command);
                 break;
-            case InputActions.NfcSlash when Controls?.NfcReader?.Card(command.Value) is not null && !Paused:
-                _host.SendInput(command);
-                break;
-            case InputActions.BarcodeSwipe when Controls?.BarcodeReader?.HasCard(command.Value) == true && !Paused:
+            case InputActions.NfcSlash when Controls?.NfcReader?.Card(command.Value) is not null:
+            case InputActions.BarcodeSwipe when Controls?.BarcodeReader?.HasCard(command.Value) == true:
+                SetPaused(false);
                 _host.SendInput(command);
                 break;
             case InputActions.MotionTilt:

@@ -314,6 +314,8 @@ public sealed class AccessoryTests : WindowTest
             Assert.False(window.Player.CardsOpen);
             Assert.False(window.Player.Client.Paused);
 
+            // Swiping also resumes a game that was already paused.
+            window.Player.Client.SetPaused(true);
             Open();
             Button swipe = window.CardChoice.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("primary"));
             swipe.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
