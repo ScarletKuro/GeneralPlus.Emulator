@@ -587,11 +587,12 @@
     @media (min-width: 640px), (orientation: landscape) and (max-height: 560px) {
         .card-dialog form {
             column-gap: 14px;
-            grid-template-columns: minmax(0, 1fr) minmax(210px, 38%); grid-template-rows: auto auto minmax(min-content, 1fr) auto;
+            grid-template-columns: minmax(0, 1fr) minmax(210px, 38%); grid-template-rows: auto auto auto minmax(0, 1fr) auto;
         }
         .card-dialog .barcode-heading { grid-column: 1 / -1; }
-        .card-dialog .nfc-cards { grid-area: 2 / 1 / 5 / 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .card-dialog :is(.barcode-pieces, .barcode-info, .barcode-swipe) { grid-column: 2; }
+        .card-dialog .nfc-cards { grid-area: 2 / 1 / 6 / 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .card-dialog :is(.barcode-pieces, .barcode-info) { grid-column: 2; }
+        .card-dialog .barcode-swipe { grid-area: 5 / 2; }
     }
 
     .direction-pad {

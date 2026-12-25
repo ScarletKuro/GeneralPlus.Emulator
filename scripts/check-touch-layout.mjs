@@ -161,10 +161,12 @@ const cards = async (name, listHeight, inspect = null) => {
         const list = dialog.querySelector('.nfc-cards').getBoundingClientRect();
         return dialog.open && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5
             && swipe.top >= r.top && swipe.bottom <= r.bottom && dialog.scrollWidth <= dialog.clientWidth
-            && Math.min(list.bottom, r.bottom) - list.top >= ${listHeight};
+            && Math.min(list.bottom, r.bottom) - list.top >= ${listHeight}
+            // Only the list scrolls, unless the screen is too short for the rest.
+            && (innerHeight < 500 && innerWidth < 640 || dialog.scrollHeight <= dialog.clientHeight + 1);
     })()`);
     if (!fits) {
-        problems.push(`${name}: the card dialog did not open, or its list or button is cut off`);
+        problems.push(`${name}: the card dialog did not open, or its list or button is cut off, or more than its list scrolls`);
     }
     await inspect?.();
     await click('#card-dialog button[value=cancel]');
@@ -193,6 +195,8 @@ const cardKeys = async () => {
     if (await evaluate('document.querySelector(".barcode-info strong")?.textContent') !== name || !(await evaluate('document.querySelector("#card-dialog").open'))) {
         problems.push(`searching for "${name}" does not choose it`);
     }
+    // The other states need the whole list.
+    await evaluate('(() => { const search = document.querySelector("#card-dialog input"); search.value = ""; search.dispatchEvent(new Event("input", { bubbles: true })); })()');
 };
 
 const portrait = { width: +width, height: +height, deviceScaleFactor: 2, mobile: true,
@@ -245,6 +249,14 @@ try {
     await panel('landscape');
     await help('landscape');
     await cards('landscape', 200);
+    // A computer's window, where the dialog is wide and tall.
+    if (await evaluate('!!document.querySelector(".card-trigger")')) {
+        await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+        await sleep(500);
+        await cards('desktop', 400);
+        await send('Emulation.setDeviceMetricsOverride', landscape);
+        await sleep(500);
+    }
     // Browsers grant fullscreen only to the page in front.
     await send('Page.bringToFront');
     if (await click('.fullscreen-action')) {
