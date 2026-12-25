@@ -42,9 +42,11 @@ public sealed class InputLatch
         _frameTaken = now;
         if (_pending.Count == 0 && _postponed == 0)
         {
+            Array.Clear(_earliest);
             return [];
         }
         var changes = new List<InputChange>();
+        // Releases that wait until the press they end has lasted a frame.
         uint released = _postponed;
         uint pressed = 0;
         _postponed = 0;
@@ -58,9 +60,13 @@ public sealed class InputLatch
                 {
                     _postponed |= bit;
                 }
+                else if (position < _earliest[input])
+                {
+                    released |= bit;
+                }
                 else
                 {
-                    Insert(changes, new InputChange(input, false, Math.Max(position, _earliest[input])));
+                    Insert(changes, new InputChange(input, false, position));
                 }
             }
             else if ((_postponed & bit) != 0)
