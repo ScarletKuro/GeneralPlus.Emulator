@@ -249,11 +249,19 @@ try {
     await panel('landscape');
     await help('landscape');
     await cards('landscape', 200);
-    // A computer's window, where the dialog is wide and tall.
+    // A computer's window, large and as small as browsers allow, used with a mouse.
     if (await evaluate('!!document.querySelector(".card-trigger")')) {
-        await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
-        await sleep(500);
-        await cards('desktop', 400);
+        await send('Emulation.setTouchEmulationEnabled', { enabled: false });
+        for (const [name, width, height, listHeight] of [['desktop', 1280, 800, 400], ['desktop-narrow', 500, 800, 200], ['desktop-small', 600, 520, 150]]) {
+            await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+            await sleep(500);
+            await cards(name, listHeight, async () => {
+                if (await evaluate('(() => { const kinds = document.querySelector("#card-dialog .nfc-kinds"); return kinds.scrollWidth > kinds.clientWidth || kinds.lastElementChild.getBoundingClientRect().right > kinds.closest("dialog").getBoundingClientRect().right; })()')) {
+                    problems.push(`${name}: some kinds are out of a mouse's reach`);
+                }
+            });
+        }
+        await send('Emulation.setTouchEmulationEnabled', { enabled: true });
         await send('Emulation.setDeviceMetricsOverride', landscape);
         await sleep(500);
     }

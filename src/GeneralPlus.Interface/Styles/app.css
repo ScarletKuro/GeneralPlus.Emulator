@@ -578,10 +578,16 @@
         .nfc-heading > .icon-action { grid-area: 1 / 3; }
         .nfc-heading.barcode-heading { grid-template-columns: minmax(80px, 1fr) auto auto auto; gap: 6px; }
         .barcode-heading .barcode-age { grid-area: 1 / 3; }
+        .barcode-heading .nfc-kinds { min-width: 0; overflow-x: auto; scrollbar-width: none; }
         .barcode-heading .nfc-kind { padding: 0 6px; }
         .barcode-heading .nfc-search { padding: 0 8px; }
         .barcode-heading > .icon-action { grid-area: 1 / 4; }
         .nfc-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    /* A finger swipes a row that is too long; for a mouse it wraps. */
+    @media (hover: hover) and (pointer: fine) and (max-width: 799px) {
+        .barcode-heading .nfc-kinds { grid-area: 2 / 1 / 3 / -1; flex-wrap: wrap; }
+        .barcode-heading .nfc-kind { flex-grow: 0; }
     }
     /* With width to spare, the sets fill the height and the chosen one stands beside them. */
     @media (min-width: 640px), (orientation: landscape) and (max-height: 560px) {
