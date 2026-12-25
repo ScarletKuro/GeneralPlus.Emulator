@@ -2,6 +2,7 @@
 // Sprite transfer and video interrupts derived from MAME generalplus_gpl162xx_soc_video.cpp,
 // BSD-3-Clause, copyright David Haywood and Ryan Holtz.
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Peripherals;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
@@ -11,13 +12,10 @@ public sealed partial class Gpl162xx
     private const uint VideoInterruptStatus = 0x7063;
     private const ushort VerticalBlankFlags = 0x0801;
     private const ushort SpriteTransferFlag = 0x0004;
-    private const uint RandomNumber0 = 0x70e0;
-    private const uint RandomNumber1 = 0x70e1;
-    private const uint RandomSeed = 0x12345678;
     private readonly ushort[] _palette = new ushort[4096];
     private readonly ushort[] _sprites = new ushort[4096];
 
-    private uint _random = RandomSeed;
+    private readonly RandomNumberGenerator _random = new(0x12345678);
 
     private uint PaletteIndex(uint address) => ((_memory[0x703a] & 12u) << 6) + address - 0x7300;
 
@@ -34,16 +32,7 @@ public sealed partial class Gpl162xx
         map.MapWrite(0x7072, (_, _, value) => CopySprites(value));
         MapLineTables(map);
         MapFrameBufferRegisters(map);
-        map.MapRead(RandomNumber0, RandomNumber1, ReadRandom);
-    }
-
-    /// <summary>A pseudo-random word on each read of either register; bit 15 is always clear.</summary>
-    private ushort ReadRandom(uint address)
-    {
-        _random ^= _random << 13;
-        _random ^= _random >> 17;
-        _random ^= _random << 5;
-        return (ushort)(_random & 0x7fff);
+        _random.Map(map);
     }
 
     private void CopySprites(ushort count)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Managed adaptation of src/machine.cpp. GPL951xx reference copyright David Haywood.
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Peripherals;
 
 namespace GeneralPlus.Core.Chips.Gpl951;
 
@@ -67,7 +68,7 @@ public sealed partial class Gpl951xx : IRegisterClock
         for (uint address = 0x7000; address < 0x8000; address++)
         {
             table[address - 0x7000] = !IsTimerCounter(address)
-                && address is not (RandomNumber0 or RandomNumber1) // random number generator advances on read
+                && !RandomNumberGenerator.IsRegister(address) // random number generator advances on read
                 && address != 0x79b4 // microphone data read consumes a sample
                 && address is not (0x7944 or 0x7ac9) // receive FIFO reads consume data
                 && address is not (0x78f2 or 0x78fa) // DAC FIFO counts fall at overflows that are no edges
@@ -147,7 +148,7 @@ public sealed partial class Gpl951xx : IRegisterClock
     /// <summary>System control, interrupt status, DAC, ADC, RTC and miscellaneous registers.</summary>
     private void MapSystemRegisters(RegisterMap map)
     {
-        map.MapRead(RandomNumber0, RandomNumber1, ReadRandom);
+        _random.Map(map);
         map.MapRead(0x7802, _ => PowerKeyPressed ? (ushort)1 : (ushort)0);
         map.MapRead(0x780f, static _ => 2);
         map.MapRead(0x7818, static _ => 0);
@@ -231,15 +232,6 @@ public sealed partial class Gpl951xx : IRegisterClock
             }
         });
         map.MapWrite(0x7af0, (address, _, value) => _memory[address] = (ushort)((value >> 8) | (value << 8)));
-    }
-
-    /// <summary>A pseudo-random word on each read of either register; bit 15 is always clear.</summary>
-    private ushort ReadRandom(uint address)
-    {
-        _rng ^= _rng << 13;
-        _rng ^= _rng >> 17;
-        _rng ^= _rng << 5;
-        return (ushort)(_rng & 0x7fff);
     }
 
     private void WriteSystemControl(uint address, ushort old, ushort value)

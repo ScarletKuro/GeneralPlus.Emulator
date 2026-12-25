@@ -61,7 +61,7 @@ public sealed partial class Gpl162xx : CpuBus
         _dma.Reset();
         _dmaInterrupts = 0;
         ResetSound();
-        _random = RandomSeed;
+        _random.Reset();
         _unmodelled.Clear();
         Array.Clear(_timerPhases);
         Array.Clear(_timebasePhases);

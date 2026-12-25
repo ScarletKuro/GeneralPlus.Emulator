@@ -4,6 +4,7 @@
 using System.Runtime.InteropServices;
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Peripherals;
 using GeneralPlus.Core.Peripherals.Dma;
 using GeneralPlus.Core.Peripherals.Sound;
 using GeneralPlus.Core.Peripherals.Video;
@@ -42,10 +43,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
     private const ulong SampleTicks = 1000;
     private ulong _nextSample;
     private ulong _inputsRestUntil;
-    private const uint RandomNumber0 = 0x70e0;
-    private const uint RandomNumber1 = 0x70e1;
-    private const uint RandomSeed = 0x951;
-    private uint _rng = RandomSeed;
+    private readonly RandomNumberGenerator _random = new(0x951);
     private readonly ulong _romIdentity;
 
     /// <summary>Memory bus with RAM, hardware registers, boot ROM and the SPI flash the CPU and DMA access.</summary>
@@ -250,7 +248,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
         RomInstructions = 0;
         Frames = 0;
         AudioWrites = 0;
-        _rng = RandomSeed;
+        _random.Reset();
         _cpuClockRemainder = 0;
         _cpuClockDenominator = CpuClockHz;
         Cpu.PendingCycles = 0;
