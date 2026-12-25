@@ -135,6 +135,24 @@ internal sealed class DebugText(DebugLabels labels)
         }
     }
 
+    /// <summary>Registers firmware read that only return a stored word.</summary>
+    public string Coverage(RegisterCoverage coverage)
+    {
+        UnansweredRead[] unanswered = coverage.Unanswered();
+        uint[] readBack = coverage.ReadBack();
+        var text = new StringBuilder("unanswered reads");
+        if (unanswered.Length == 0)
+        {
+            text.Append(" none");
+        }
+        foreach (UnansweredRead read in unanswered)
+        {
+            text.Append(Invariant($"\n  [{Address(read.Address)}] {read.Reads} reads, first in frame {read.FirstFrame}"));
+        }
+        text.Append("\nread back only ").Append(readBack.Length == 0 ? "none" : string.Join(' ', readBack.Select(Address)));
+        return text.ToString();
+    }
+
     /// <summary>Words in rows of eight; with <paramref name="skipZeroRows"/>, all-zero rows are left out.</summary>
     public string Memory(uint address, ushort[] words, bool skipZeroRows = false)
     {

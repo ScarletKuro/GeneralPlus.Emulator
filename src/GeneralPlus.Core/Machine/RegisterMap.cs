@@ -13,9 +13,10 @@ namespace GeneralPlus.Core.Machine;
 /// one register access is one table lookup and at most one handler call.
 /// </para>
 /// <para>
-/// Accesses to undeclared registers fail, so missing hardware is reported
-/// instead of silently reading memory. Palette and sprite RAM (0x7300-0x77ff)
-/// are memory windows handled by the bus, not registers.
+/// The chips declare the whole space, so a register the model does not know
+/// reads as memory without any report; the debugger lists such reads. Palette
+/// and sprite RAM (0x7300-0x77ff) are memory windows handled by the bus, not
+/// registers.
 /// </para>
 /// </remarks>
 public sealed partial class RegisterMap
@@ -102,6 +103,15 @@ public sealed partial class RegisterMap
     public bool IsDeclared(uint address)
     {
         return address - First < (uint)_entries.Length && _entries[address - First].Declared;
+    }
+
+    /// <summary>Whether reading or writing a declared register does more than access its stored word.</summary>
+    /// <param name="address">Register word address.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The register is not declared.</exception>
+    public bool HasHandler(uint address)
+    {
+        ref Entry entry = ref DeclaredEntry(address);
+        return entry.Reader is not null || entry.Writer is not null || entry.QueuedWriter is not null;
     }
 
     /// <summary>The timing a declared register was declared with.</summary>

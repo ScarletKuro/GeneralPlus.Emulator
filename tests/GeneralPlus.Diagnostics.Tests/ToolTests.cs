@@ -97,6 +97,7 @@ public sealed class ToolTests
         Assert.Contains("W[000200]=0001", output);
         Assert.Contains("nand command ff page 0 column 0, 0 bytes read\neeprom 0 bytes read, 0 written\n", output);
         Assert.Contains("not modelled none used", output);
+        Assert.Contains("unanswered reads none\nread back only none", output);
         Assert.Contains("profile 1 frames, ", output);
         Assert.DoesNotContain("rtc", output);
         Assert.True(File.Exists(picture));

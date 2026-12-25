@@ -15,6 +15,9 @@ public sealed partial class Gpl162xx
     private const uint DmaInterruptStatus = 0x7abf;
     private readonly RegisterMap _registers = new();
 
+    /// <summary>The hardware registers the chip declares.</summary>
+    public RegisterMap Registers => _registers;
+
     private void DeclareRegisters()
     {
         _registers.Declare(RegisterMap.First, 0x72ff, RegisterTiming.None);

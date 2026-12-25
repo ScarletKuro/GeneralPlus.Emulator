@@ -45,6 +45,14 @@ internal static class MachineInspector
         _ => throw Unsupported()
     };
 
+    /// <summary>The chip's hardware registers.</summary>
+    public static RegisterMap Registers(IMachine machine) => machine switch
+    {
+        Gpl951xx chip => chip.Bus.Registers,
+        Gpl162xx chip => chip.Registers,
+        _ => throw Unsupported()
+    };
+
     /// <summary>Exchanges the hardware register observer, returning the previous one.</summary>
     public static Action<uint, ushort, bool>? ExchangeObserver(IMachine machine, Action<uint, ushort, bool>? observer)
     {

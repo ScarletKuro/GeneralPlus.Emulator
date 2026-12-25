@@ -20,6 +20,9 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
 
     private readonly DebugText _text = new(labels);
 
+    // Attached for the whole session: a gap shows only if every earlier write was seen.
+    private readonly RegisterCoverage _coverage = new(session.Machine);
+
     public DebugSession Debugger { get; } = new(session.Machine, session.Controls);
 
     /// <summary>The chip whose external SPI slot takes cards.</summary>
@@ -72,7 +75,7 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
             case "peripherals":
                 const int count = (int)(RegisterMap.Last - RegisterMap.First + 1);
                 return _text.Memory(RegisterMap.First, Debugger.ReadMemory(RegisterMap.First, count), skipZeroRows: true)
-                    + "\n" + DebugText.Devices(machine);
+                    + "\n" + DebugText.Devices(machine) + "\n" + _text.Coverage(_coverage);
             case "disasm":
                 return _text.Disassembly(Debugger.Disassemble(request.Address is null ? machine.Cpu.ProgramCounter : Address(), request.Count));
             case "backtrace":
