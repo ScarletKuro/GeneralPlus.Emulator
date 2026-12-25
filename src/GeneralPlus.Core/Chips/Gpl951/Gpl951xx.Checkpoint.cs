@@ -267,7 +267,7 @@ public sealed partial class Gpl951xx
         Bus.Spi.ArchiveReceiveFifo(archive);
         Bus.Flash.ArchiveCommand(archive);
         archive.Values(_dma.Latched);
-        _random.Archive(archive);
+        _random.Archive(archive, stored: version >= CheckpointVersion);
         Bus.ArchiveVideoStorage(archive);
         sound.Archive(archive);
         Cpu.ArchiveInterruptShiftBuffers(archive);

@@ -165,7 +165,7 @@ public sealed partial class Gpl162xx
         {
             _memory.AsSpan((int)LineTables, _rotationTable.Length).CopyTo(_rotationTable);
         }
-        _random.Archive(archive);
+        _random.Archive(archive, stored: version >= CheckpointVersion);
         VerticalBlanks = archive.I64(VerticalBlanks);
         archive.Values(_timerPhases);
         archive.Values(_timebasePhases);

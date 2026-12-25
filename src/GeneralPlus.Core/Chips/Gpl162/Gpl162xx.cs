@@ -5,6 +5,7 @@ using System.Buffers.Binary;
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.External;
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Peripherals;
 using GeneralPlus.Core.Peripherals.Dma;
 using GeneralPlus.Core.Peripherals.Sound;
 using GeneralPlus.Core.Peripherals.Video;
@@ -37,6 +38,7 @@ public sealed partial class Gpl162xx : CpuBus
         Cpu = new UnspCpu(this, Layout);
         Cpu.MapWritableCode(_memory);
         _loops = new ChipLoopFastForward(this);
+        _random = new RandomNumberGenerator(_memory);
         _renderer = new VideoRenderer(_memory) { MemoryAddressMask = (uint)_memory.Length - 1 };
         _sound = new SpgSoundProcessor(_memory, hasUpperChannels: true);
         _dma = new DmaController(_memory, channels: 4, ReadForDma, WriteForDma)

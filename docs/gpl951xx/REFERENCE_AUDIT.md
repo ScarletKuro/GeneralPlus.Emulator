@@ -68,7 +68,7 @@ The debugger's list of unanswered reads was run on every game of both chip famil
 The [GPL32900A programming guide](https://github.com/GMMan/punitapichan-notes/blob/master/docs/other_guides/GPL32900AV01_pro.pdf) documents a later ARM chip whose picture and sound units keep this chip's registers, each at four times its offset here. It names several that the headers only list, and is evidence for a sibling chip, not a measurement of this one:
 
 - Horizontal blank interrupt, not modelled: with bit 15 of `P_HB_Ctrl` (`0x7073`) set, the PPU stops before the line in bits 0-9 and raises bit 14 of the PPU interrupt status (`0x7063`); writing 1 to `P_HB_GO` (`0x7074`) lets it go on. The Tamagotchi Smart's interrupt handler fits: on bit 14 it adds 1 to `P_HB_Ctrl` and sets bit 15.
-- Random numbers: both registers step a 15-bit generator, x^15 + x^14 + 1, from different defaults, 0x1418 and 0x1658, and can be written. The model still uses a sequence of its own and ignores writes. The guide does not say what makes them step.
+- Random numbers: 0x70E0 and 0x70E1 step separate 15-bit generators, x^15 + x^14 + 1, from different defaults, 0x1418 and 0x1658, and can be written. The model does the same (`RandomNumberGenerator`) and, like MAME's SPG2xx model, steps on each read; the guide does not say what makes the hardware step.
 - Sprite zoom: its table gives all 64 codes the sizes used here.
 - Sprite rotation: 5.625 degrees a step, as used here.
 - `0x7BB1` and `0x7BBD` are not in its sound register list either.

@@ -43,7 +43,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
     private const ulong SampleTicks = 1000;
     private ulong _nextSample;
     private ulong _inputsRestUntil;
-    private readonly RandomNumberGenerator _random = new(0x951);
+    private readonly RandomNumberGenerator _random;
     private readonly ulong _romIdentity;
 
     /// <summary>Memory bus with RAM, hardware registers, boot ROM and the SPI flash the CPU and DMA access.</summary>
@@ -180,6 +180,8 @@ public sealed partial class Gpl951xx : IAccessoryMachine
             : PersistenceHash.Compute(bootRom);
         _romIdentity = PersistenceHash.Compute(flashImage, bootHash);
         _memory = Bus.Memory;
+        _random = new RandomNumberGenerator(_memory);
+        _random.Reset();
         Sound = sound ?? new SpgSoundProcessor(Bus.ReadDevice);
         Sound.IdleChanged = idle => Bus.IdleReadsZero = idle;
         Cpu = new UnspCpu(Bus, MemoryLayout);

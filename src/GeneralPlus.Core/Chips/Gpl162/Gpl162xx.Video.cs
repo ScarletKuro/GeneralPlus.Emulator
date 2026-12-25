@@ -15,7 +15,7 @@ public sealed partial class Gpl162xx
     private readonly ushort[] _palette = new ushort[4096];
     private readonly ushort[] _sprites = new ushort[4096];
 
-    private readonly RandomNumberGenerator _random = new(0x12345678);
+    private readonly RandomNumberGenerator _random;
 
     private uint PaletteIndex(uint address) => ((_memory[0x703a] & 12u) << 6) + address - 0x7300;
 
