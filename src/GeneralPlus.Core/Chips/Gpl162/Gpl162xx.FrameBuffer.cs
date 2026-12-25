@@ -44,6 +44,10 @@ public sealed partial class Gpl162xx
         {
             NoteUnmodelled("frame buffer format");
         }
+        if (_horizontalBlank.Enabled)
+        {
+            NoteUnmodelled("horizontal blank while drawing a frame buffer");
+        }
         Span<ushort> buffer = FrameBuffer(OutputBufferAddress, out uint address);
         if (buffer.IsEmpty || _readOnlyExternal)
         {

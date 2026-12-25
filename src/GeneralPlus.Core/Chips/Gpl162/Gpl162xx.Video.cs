@@ -33,6 +33,7 @@ public sealed partial class Gpl162xx
         MapLineTables(map);
         MapFrameBufferRegisters(map);
         _random.Map(map);
+        _horizontalBlank.Map(map);
     }
 
     private void CopySprites(ushort count)
@@ -54,7 +55,12 @@ public sealed partial class Gpl162xx
     /// <summary>Renders the picture the PPU registers describe to an ARGB buffer, also in frame-base mode.</summary>
     public void Render(Span<uint> pixels, int width, int height)
     {
+        Render(pixels, width, height, 0, height);
+    }
+
+    private void Render(Span<uint> pixels, int width, int height, int firstLine, int endLine)
+    {
         _renderer.Render(_memory, _palette, _sprites, pixels, width, height, extendedPages: true,
-            thirdPageRotation: _rotationTable);
+            thirdPageRotation: _rotationTable, firstLine, endLine);
     }
 }

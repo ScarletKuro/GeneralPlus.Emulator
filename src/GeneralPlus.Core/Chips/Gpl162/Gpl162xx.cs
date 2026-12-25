@@ -39,6 +39,7 @@ public sealed partial class Gpl162xx : CpuBus
         Cpu.MapWritableCode(_memory);
         _loops = new ChipLoopFastForward(this);
         _random = new RandomNumberGenerator(_memory);
+        _horizontalBlank = new HorizontalBlank(_memory);
         _renderer = new VideoRenderer(_memory) { MemoryAddressMask = (uint)_memory.Length - 1 };
         _sound = new SpgSoundProcessor(_memory, hasUpperChannels: true);
         _dma = new DmaController(_memory, channels: 4, ReadForDma, WriteForDma)
@@ -69,6 +70,8 @@ public sealed partial class Gpl162xx : CpuBus
         Array.Clear(_timebasePhases);
         _timerTime = 0;
         VerticalBlanks = 0;
+        _horizontalBlankTime = 0;
+        _horizontalBlank.DiscardPicture();
         DmaTransfers = 0;
         NandReads = 0;
         _steppedFrame = false;

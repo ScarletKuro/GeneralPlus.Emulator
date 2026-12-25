@@ -201,6 +201,7 @@ public sealed partial class Gpl951xx
             BoardIdentity = board;
             Audio.Clear();
             Video.Reset();
+            _horizontalBlank.DiscardPicture();
             return true;
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or ArgumentException or OverflowException)

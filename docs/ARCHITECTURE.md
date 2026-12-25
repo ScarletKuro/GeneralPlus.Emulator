@@ -87,7 +87,7 @@ Core's folders follow who owns the code, each its own namespace:
 | --- | --- |
 | `Cpu/` | The µ'nSP 2.0 core and the compiler contract; knows no chip. |
 | `Machine/` | Chip-independent machine plumbing: the contracts hosts and accessories use (`IMachine`, `IInputPins`, `IAccessoryMachine`, and `ITimedInputMachine` for inputs that change within a frame), the audio output format (`PcmFormat`), the register map and its timing, register handlers, bus observers. |
-| `Peripherals`: `Video`, `Sound`, `Dma`, `Timers` | On-chip blocks that several GeneralPlus chips share: the video renderer, the SPG sound engine, the system DMA controller, the timer and timebase clock selection, and the random number generator. |
+| `Peripherals`: `Video`, `Sound`, `Dma`, `Timers` | On-chip blocks that several GeneralPlus chips share: the video renderer and horizontal blank interrupt, the SPG sound engine, the system DMA controller, the timer and timebase clock selection, and the random number generator. |
 | `External/` | Parts a board attaches outside the chip: SPI NOR flash, small-page NAND, serial EEPROM, the SH3001 and DA217 motion sensors, I²C slaves, the I80 LCD controller. |
 | `Chips/Gpl951/` | One chip's integration (named apart from its `Gpl951xx` class so the namespace and type never collide): `Gpl951xx` and its partial files, its bus and register declarations, memory layout, boot, RTC and SPI flash controller. |
 | `Chips/Gpl162/` | The experimental GPL162xx: NAND and ROM boot, word bus with its bank window, register declarations, GPIO, timers, interrupts, sound output and video integration. |

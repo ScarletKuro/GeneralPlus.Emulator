@@ -199,13 +199,25 @@ public sealed partial class VideoRenderer
     /// <param name="height">Visible scanlines, 1 to 480.</param>
     /// <param name="extendedPages">Enable a fourth tile page, the high attribute registers at 0x70b0–0x70b3 and the high map pointer registers at 0x70b4–0x70bb.</param>
     /// <param name="thirdPageRotation">Cosine and sine of the third tile page, on chips that turn it.</param>
+    /// <param name="firstLine">The first line to draw; those above it keep their pixels.</param>
+    /// <param name="endLine">The line to stop before, or -1 to draw to the bottom.</param>
     public void Render(ushort[] memory, ushort[] palette, ushort[] sprites, Span<uint> pixels, int width = 128, int height = 128, bool extendedPages = false,
-        ReadOnlySpan<ushort> thirdPageRotation = default)
+        ReadOnlySpan<ushort> thirdPageRotation = default, int firstLine = 0, int endLine = -1)
     {
         if (width is < 1 or > 640 || height is < 1 or > 480
             || memory.Length < 0x9000 || palette.Length < 4096 || sprites.Length < 4096 || pixels.Length < width * height)
         {
             throw new ArgumentException("The renderer requires complete memory, video buffers and a supported frame size.");
+        }
+        if (endLine < 0)
+        {
+            endLine = height;
+        }
+        ArgumentOutOfRangeException.ThrowIfNegative(firstLine);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(endLine, height);
+        if (firstLine >= endLine)
+        {
+            return;
         }
 
         SetCompressionIncrement(memory[0x701c]);
@@ -234,7 +246,7 @@ public sealed partial class VideoRenderer
         int secondPriority = PagePriority(memory[0x7018], memory[0x7019]);
         int thirdPriority = PagePriority(memory[0x7004], memory[0x7005]);
         int fourthPriority = extendedPages ? PagePriority(memory[0x700c], memory[0x700d]) : -1;
-        for (uint y = 0; y < height; y++)
+        for (uint y = (uint)firstLine; y < endLine; y++)
         {
             BeginLine(clip);
             for (int priority = 0; priority < 4; priority++)

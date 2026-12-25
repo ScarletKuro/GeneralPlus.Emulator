@@ -181,6 +181,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
         _romIdentity = PersistenceHash.Compute(flashImage, bootHash);
         _memory = Bus.Memory;
         _random = new RandomNumberGenerator(_memory);
+        _horizontalBlank = new HorizontalBlank(_memory);
         _random.Reset();
         Sound = sound ?? new SpgSoundProcessor(Bus.ReadDevice);
         Sound.IdleChanged = idle => Bus.IdleReadsZero = idle;
@@ -251,6 +252,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
         Frames = 0;
         AudioWrites = 0;
         _random.Reset();
+        _horizontalBlank.DiscardPicture();
         _cpuClockRemainder = 0;
         _cpuClockDenominator = CpuClockHz;
         Cpu.PendingCycles = 0;
@@ -316,6 +318,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
     private void CompleteFrame()
     {
         UpdateInterrupts();
+        _horizontalBlank.CompletePicture();
         Render();
         RenderFrame?.Invoke();
         Frames++;
@@ -350,7 +353,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
         else
         {
             FollowDisplayController();
-            Video.Render(Bus.Memory, Bus.Palette, Bus.Sprites, PanelPixels, PanelWidth, PanelHeight);
+            Render(_horizontalBlank.DrawnLines, PanelHeight);
         }
         if (_displayRotation != 0)
         {

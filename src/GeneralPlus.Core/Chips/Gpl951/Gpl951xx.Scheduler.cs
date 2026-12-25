@@ -223,6 +223,7 @@ public sealed partial class Gpl951xx : ICpuHost
             ticks = Math.Min(ticks, TicksUntilInputChange());
         }
         ticks = Math.Min(ticks, NextDisplayEdge() - Cycles);
+        ticks = Math.Min(ticks, NextHorizontalBlank(Cycles) - Cycles);
         ticks = Math.Min(ticks, TicksUntilTimerEdge());
         ticks = Math.Min(ticks, TicksUntilTimebaseEdge());
         ticks = Math.Min(ticks, Rtc.CyclesUntilFlagEdge());
@@ -270,6 +271,7 @@ public sealed partial class Gpl951xx : ICpuHost
         ulong count = unchecked(Cycles - previous);
         _peripheralTime = Cycles;
         AdvanceDisplayTiming(previous);
+        AdvanceHorizontalBlank(previous);
         if (Rtc.AdvanceCycles(count, Sleeping))
         {
             Wake();

@@ -117,6 +117,7 @@ public sealed partial class Gpl951xx
     {
         PanelWidth = width;
         PanelHeight = height;
+        _horizontalBlank.DiscardPicture();
         bool sideways = _displayRotation is 90 or 270;
         PixelWidth = sideways ? height : width;
         PixelHeight = sideways ? width : height;

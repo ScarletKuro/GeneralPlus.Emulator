@@ -53,6 +53,7 @@ public sealed partial class Gpl162xx
         {
             Cpu.EndExecution();
         }
+        _horizontalBlank.CompletePicture();
         Render();
     }
 
@@ -69,7 +70,7 @@ public sealed partial class Gpl162xx
         }
         else
         {
-            Render(Pixels, PixelWidth, PixelHeight);
+            Render(Pixels, PixelWidth, PixelHeight, _horizontalBlank.DrawnLines, PixelHeight);
         }
     }
 }

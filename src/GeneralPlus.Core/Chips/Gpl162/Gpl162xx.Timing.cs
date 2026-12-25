@@ -43,6 +43,7 @@ public sealed partial class Gpl162xx : ICpuHost
         }
         if (Frames != frame)
         {
+            _horizontalBlank.CompletePicture();
             Render();
             _steppedFrame = true;
         }
@@ -62,11 +63,13 @@ public sealed partial class Gpl162xx : ICpuHost
         {
             next = Math.Min(next, _timerTime + timer);
         }
+        next = Math.Min(next, NextHorizontalBlank());
         Cpu.EventCycleBudget = Math.Min(next, NextSoundEdge());
     }
 
     private void AdvancePeripherals()
     {
+        AdvanceHorizontalBlank();
         if (Sleeping)
         {
             AdvanceAsleep();
@@ -87,7 +90,13 @@ public sealed partial class Gpl162xx : ICpuHost
             {
                 _memory[VideoInterruptStatus] |= VerticalBlankFlags;
             }
-            Cpu.StopRequested |= (VerticalBlanks & 1) == 0;
+            bool frameEnds = (VerticalBlanks & 1) == 0;
+            if (!frameEnds)
+            {
+                // Only the second field is shown.
+                _horizontalBlank.DiscardPicture();
+            }
+            Cpu.StopRequested |= frameEnds;
         }
         ReevaluateEdges();
     }

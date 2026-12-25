@@ -149,6 +149,7 @@ public sealed partial class Gpl951xx : IRegisterClock
     private void MapSystemRegisters(RegisterMap map)
     {
         _random.Map(map);
+        _horizontalBlank.Map(map);
         map.MapRead(0x7802, _ => PowerKeyPressed ? (ushort)1 : (ushort)0);
         map.MapRead(0x780f, static _ => 2);
         map.MapRead(0x7818, static _ => 0);

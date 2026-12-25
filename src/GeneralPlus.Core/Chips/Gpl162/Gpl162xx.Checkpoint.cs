@@ -112,6 +112,8 @@ public sealed partial class Gpl162xx
             _steppedFrame = false;
             _unmodelled.Clear();
             _renderer.Reset();
+            _horizontalBlank.DiscardPicture();
+            _horizontalBlankTime = Cpu.PendingCycles;
             // The visible frame is a function of the restored state.
             Render();
             error = null;
