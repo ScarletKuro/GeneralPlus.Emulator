@@ -10,9 +10,9 @@ public sealed partial class Gpl162xx
     private const ushort SleepKey = 0xa00a;
 
     /// <summary>
-    /// Whether firmware has switched the chip off until a reset. Time passes for the host,
-    /// with a dark screen and no sound. The control word holds the key meanwhile, so saves
-    /// carry the state.
+    /// Whether firmware has switched the chip off until a reset. The CPU and the peripherals
+    /// stand still; time passes only for the host, with a dark screen and no sound. The
+    /// control word holds the key meanwhile, so saves carry the state.
     /// </summary>
     public bool Sleeping => _memory[SleepControl] == SleepKey;
 
@@ -29,10 +29,20 @@ public sealed partial class Gpl162xx
         }
         AdvancePeripherals();
         _memory[SleepControl] = SleepKey;
-        _sound.Reset();
-        _dacA.Reset();
-        _dacB.Reset();
         ReevaluateEdges();
         Cpu.StopRequested = true;
+    }
+
+    /// <summary>Lets time pass for the host alone: silent samples, and input it moves by the clock.</summary>
+    private void AdvanceAsleep()
+    {
+        _timerTime = Cpu.PendingCycles;
+        while (_soundTime + CyclesPerSample <= Cpu.PendingCycles)
+        {
+            _soundTime += CyclesPerSample;
+            SampleInputs?.Invoke((ulong)_soundTime);
+            Audio.Add(0);
+            Audio.Add(0);
+        }
     }
 }

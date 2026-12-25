@@ -9,6 +9,7 @@ namespace GeneralPlus.Core.Tests.Chips.Gpl162;
 public sealed class SleepTests
 {
     private const uint Dark = 0xff000000;
+    private const int SoundControls = 0x7b80;
 
     /// <summary>A machine that switches itself off with its first instructions, or keeps running.</summary>
     private static Gpl162xx Chip(bool sleeps)
@@ -55,6 +56,41 @@ public sealed class SleepTests
         Assert.All(chip.Audio, sample => Assert.Equal(0, sample));
         Assert.All(chip.Pixels, pixel => Assert.Equal(Dark, pixel));
         Assert.Empty(chip.UnmodelledFeatures);
+    }
+
+    [Fact]
+    public void SleepStopsTheClocksOfRunningPeripherals()
+    {
+        Gpl162xx chip = Chip(sleeps: true);
+        chip.Write(0x78c2, 0xff00); // timer A overflows many times a frame
+        chip.Write(0x78c0, 0x6060);
+        chip.Write(0x78b2, 0x600f); // timebase C at its fastest
+        chip.Write(0x78f0, 0x2c01); // DAC A at a fixed rate
+        chip.Write(0x78f1, 0x1234);
+        chip.Write(0x78f1, 0x2345);
+        while (!chip.Sleeping)
+        {
+            chip.StepInstruction();
+        }
+        ushort[] entry = PeripheralState(chip);
+        Assert.Equal(0, chip.Read(0x78c0) & 0x8000);
+
+        for (int frame = 0; frame < 3; frame++)
+        {
+            chip.RunFrame();
+        }
+
+        Assert.Equal(entry, PeripheralState(chip));
+        Assert.All(chip.Audio, sample => Assert.Equal(0, sample));
+    }
+
+    /// <summary>Video, interrupt, timebase, timer and DAC registers, and the sound channels' controls.</summary>
+    private static ushort[] PeripheralState(Gpl162xx chip)
+    {
+        uint[] registers = [0x7063, 0x78a0, 0x78a1, 0x78a3, 0x78b0, 0x78b1, 0x78b2,
+            .. Enumerable.Range(0x78c0, 0x30).Select(address => (uint)address), 0x78f0, 0x78f2, 0x78f8, 0x78fa,
+            .. Enumerable.Range(SoundControls, 0x40).Select(address => (uint)address)];
+        return [.. registers.Select(chip.Read)];
     }
 
     [Fact]

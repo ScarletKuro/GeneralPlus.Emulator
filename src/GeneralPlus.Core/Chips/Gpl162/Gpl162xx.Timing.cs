@@ -52,6 +52,11 @@ public sealed partial class Gpl162xx : ICpuHost
     private void ScheduleNextEdge()
     {
         long next = (VerticalBlanks + 1) * FramePeriod;
+        if (Sleeping)
+        {
+            Cpu.EventCycleBudget = next;
+            return;
+        }
         long timer = CyclesUntilTimerEdge();
         if (timer != long.MaxValue)
         {
@@ -62,6 +67,11 @@ public sealed partial class Gpl162xx : ICpuHost
 
     private void AdvancePeripherals()
     {
+        if (Sleeping)
+        {
+            AdvanceAsleep();
+            return;
+        }
         AdvanceTimers();
         AdvanceSound();
         SampleExternalInterrupt();
@@ -73,7 +83,10 @@ public sealed partial class Gpl162xx : ICpuHost
         if (Cpu.PendingCycles >= (VerticalBlanks + 1) * FramePeriod)
         {
             VerticalBlanks++;
-            _memory[VideoInterruptStatus] |= VerticalBlankFlags;
+            if (!Sleeping)
+            {
+                _memory[VideoInterruptStatus] |= VerticalBlankFlags;
+            }
             Cpu.StopRequested |= (VerticalBlanks & 1) == 0;
         }
         ReevaluateEdges();
