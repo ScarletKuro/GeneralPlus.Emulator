@@ -18,19 +18,13 @@ public sealed partial class Gpl162xx
 
     private void MapSleepRegister(RegisterMap map)
     {
+        map.Declare(SleepControl, SleepControl, RegisterTiming.WriteCompletesElapsedTime | RegisterTiming.WriteMovesEdges);
         map.MapWrite(SleepControl, WriteSleepControl);
     }
 
     private void WriteSleepControl(uint address, ushort old, ushort value)
     {
-        if (value != SleepKey)
-        {
-            return;
-        }
-        AdvancePeripherals();
-        _memory[SleepControl] = SleepKey;
-        ReevaluateEdges();
-        Cpu.StopRequested = true;
+        Cpu.StopRequested |= value == SleepKey;
     }
 
     /// <summary>Lets time pass for the host alone: silent samples, and input it moves by the clock.</summary>

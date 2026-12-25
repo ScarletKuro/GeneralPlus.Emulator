@@ -84,6 +84,27 @@ public sealed class SleepTests
         Assert.All(chip.Audio, sample => Assert.Equal(0, sample));
     }
 
+    // Firmware runs for some cycles before the write that stops the clocks.
+    [Fact]
+    public void PeripheralsKeepTheTimeThatPassedBeforeSleep()
+    {
+        Gpl162xx awake = Chip(sleeps: true);
+        Gpl162xx asleep = Chip(sleeps: true);
+        foreach (Gpl162xx chip in (Gpl162xx[])[awake, asleep])
+        {
+            chip.Write(0x78c2, 0xff00); // timer A
+            chip.Write(0x78c0, 0x6060);
+            chip.StepInstruction();
+        }
+        ushort count = awake.Read(0x78c4);
+        Assert.True(count > 0xff00);
+
+        asleep.StepInstruction();
+
+        Assert.True(asleep.Sleeping);
+        Assert.InRange(asleep.Read(0x78c4), count, count + asleep.Cycles - awake.Cycles);
+    }
+
     /// <summary>Video, interrupt, timebase, timer and DAC registers, and the sound channels' controls.</summary>
     private static ushort[] PeripheralState(Gpl162xx chip)
     {
