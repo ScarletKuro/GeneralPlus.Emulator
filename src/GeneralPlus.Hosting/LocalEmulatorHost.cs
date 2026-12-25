@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Devices;
@@ -43,7 +44,6 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     private long _backgroundSince;
     private double _awayRemainder;
     private Thread? _thread;
-    private uint _appliedInputs;
     private int _framesSinceSave;
 
     /// <summary>A host keeping saves and cards in folders under <paramref name="dataDirectory"/>.</summary>
@@ -167,7 +167,6 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
             {
                 _inputs.Clear();
             }
-            _appliedInputs = 0;
             RestartAutosave();
             _stopped = false;
             DiscardAudio();
@@ -196,7 +195,6 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
                 {
                     _inputs.Clear();
                 }
-                _appliedInputs = 0;
                 RestartAutosave();
                 _stopped = false;
                 DiscardAudio();
@@ -217,7 +215,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
         }
         lock (_gate)
         {
-            _inputs.Set(input, down);
+            _inputs.Set(input, down, Stopwatch.GetTimestamp());
         }
     }
 
@@ -399,7 +397,6 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
         session.Session.SetCompiler(ActiveCompiler);
         _session = session;
         _stopped = false;
-        _appliedInputs = 0;
         RestartAutosave();
         lock (_gate)
         {

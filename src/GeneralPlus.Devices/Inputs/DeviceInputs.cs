@@ -65,7 +65,7 @@ public sealed partial class DeviceInputs
         {
             return;
         }
-        bool needed = Sword is not null || Motion is { Moving: true } || HardButton is { Inside: true } || Straw is { Moving: true } || Rotary is { Moving: true } || AccessoryMoving || Touch is not null
+        bool needed = _scheduled.Count != 0 || Sword is not null || Motion is { Moving: true } || HardButton is { Inside: true } || Straw is { Moving: true } || Rotary is { Moving: true } || AccessoryMoving || Touch is not null
             || Movement is not null || Barcode is { Moving: true } || Nfc is { Moving: true };
         Action<ulong>? sample = needed ? _sample : null;
         if (_timed.SampleInputs != sample)
@@ -91,6 +91,10 @@ public sealed partial class DeviceInputs
         next = Math.Min(next, Math.Min(Straw?.NextChange ?? ulong.MaxValue, Touch?.NextChange ?? ulong.MaxValue));
         next = Math.Min(next, Math.Min(Movement?.NextChange ?? ulong.MaxValue, Barcode?.NextChange ?? ulong.MaxValue));
         next = Math.Min(next, Nfc?.NextChange ?? ulong.MaxValue);
+        if (_scheduled.TryPeek(out (int Slot, bool Down, ulong Time) change))
+        {
+            next = Math.Min(next, change.Time);
+        }
         if (Rotary is { Moving: true } || AccessoryMoving)
         {
             next = Math.Min(next, NextAccessoryChange());
@@ -368,6 +372,7 @@ public sealed partial class DeviceInputs
     /// <summary>Releases held inputs and cancels motion, holding a sword at its current depth.</summary>
     public void Release()
     {
+        _scheduled.Clear();
         Array.Clear(_directions);
         _controls.Release(_pins);
         if (_accessories is { } accessories)
@@ -393,6 +398,7 @@ public sealed partial class DeviceInputs
     /// </summary>
     public void ResetHostModels()
     {
+        _scheduled.Clear();
         Sword?.Reset(Accessories);
         Touch?.Release(Accessories);
         StopBarcode();
@@ -529,6 +535,7 @@ public sealed partial class DeviceInputs
 
     private void Sample(ulong cycles)
     {
+        ApplyScheduled(cycles);
         if (Barcode is not null && _timed is not null)
         {
             Barcode.Sample(_pins, _timed.CyclesPerSecond, cycles);

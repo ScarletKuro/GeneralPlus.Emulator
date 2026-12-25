@@ -33,7 +33,6 @@ internal sealed partial class WorkerEmulator
     private bool _compiledCode;
     private readonly FramePacer _pacer = new();
     private readonly InputLatch _inputs = new();
-    private uint _appliedInputs;
     private BrowserSession? _session;
     // The open game's ROM file, to reopen it with an imported save.
     private byte[]? _rom;
@@ -187,7 +186,6 @@ internal sealed partial class WorkerEmulator
                 await _cards.SaveAsync(session.Machine);
                 session.SelectProfile(controls);
                 _inputs.Clear();
-                _appliedInputs = 0;
                 _framesSinceSave = 0;
                 _stopped = false;
                 _pacer.Reset();
@@ -221,7 +219,6 @@ internal sealed partial class WorkerEmulator
             }
             session.Inputs.Release();
             _inputs.Clear();
-            _appliedInputs = 0;
             _framesSinceSave = 0;
             _stopped = false;
             _pacer.Reset();
@@ -267,7 +264,6 @@ internal sealed partial class WorkerEmulator
         _rom = rom;
         _stopped = false;
         _inputs.Clear();
-        _appliedInputs = 0;
         _framesSinceSave = 0;
         _pacer.Reset();
         _speedStarted = double.NaN;
@@ -306,12 +302,16 @@ internal sealed partial class WorkerEmulator
         _muted = muted;
     }
 
-    /// <summary>Press or release an input (a HandheldControls index); it applies from the next frame.</summary>
-    public void SetInput(int input, bool down)
+    /// <summary>Press or release an input (a HandheldControls index); it applies during the next frame.</summary>
+    /// <param name="input">The input's index.</param>
+    /// <param name="down">True for a press.</param>
+    /// <param name="age">Milliseconds since it happened: a running frame delays the page's messages.</param>
+    public void SetInput(int input, bool down, double age)
     {
         if (input is >= 0 and < 32)
         {
-            _inputs.Set(input, down);
+            long delay = (long)(Math.Max(age, 0) * Stopwatch.Frequency / 1000);
+            _inputs.Set(input, down, Stopwatch.GetTimestamp() - delay);
         }
     }
 
@@ -450,6 +450,7 @@ internal sealed partial class WorkerEmulator
             long started = Stopwatch.GetTimestamp();
             ApplyInputs(_session.Inputs);
             _session.Machine.RunFrame();
+            _session.Inputs.FinishFrame();
             QueueAudio(_session.Machine);
             Present(_session.Machine);
             RecordFrameTime(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
@@ -473,19 +474,13 @@ internal sealed partial class WorkerEmulator
         MeasureSpeed(now);
     }
 
-    /// <summary>Set the buttons whose state changed since the last frame.</summary>
+    /// <summary>Pass on the buttons that changed since the last frame.</summary>
     private void ApplyInputs(DeviceInputs inputs)
     {
-        uint state = _inputs.TakeFrameState();
-        uint changed = state ^ _appliedInputs;
-        for (int input = 0; changed != 0; input++, changed >>= 1)
+        foreach (InputChange change in _inputs.TakeFrame(Stopwatch.GetTimestamp()))
         {
-            if ((changed & 1) != 0)
-            {
-                inputs.SetSlot(input, (state & (1u << input)) != 0);
-            }
+            inputs.ScheduleSlot(change.Input, change.Down, change.Position);
         }
-        _appliedInputs = state;
     }
 
     private void RecordFrameTime(double milliseconds)

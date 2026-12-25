@@ -121,6 +121,9 @@ checkpoints. Each host controls offline time and save storage.
 Every interactive host (desktop, browser and Android) goes through
 `DeviceInputs`, which translates held buttons, directions and accessory gestures
 into GPIO levels and timed accessory signals; see [input configuration](INPUT_PROFILES.md).
+The apps apply a press or release at the point of the next frame that matches when it
+happened (`InputLatch`, `DeviceInputs.ScheduleSlot`), so buttons change at any moment of
+a frame, as on the device; replays and the debugger change them between frames.
 
 ## The machine
 

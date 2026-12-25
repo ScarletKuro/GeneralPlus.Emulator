@@ -176,7 +176,7 @@ export function card(command) {
 }
 
 export function setInput(input, down) {
-    worker.postMessage({ type: 'input', input, down });
+    worker.postMessage({ type: 'input', input, down, at: performance.timeOrigin + performance.now() });
 }
 
 export function setTouchRegion(region) {

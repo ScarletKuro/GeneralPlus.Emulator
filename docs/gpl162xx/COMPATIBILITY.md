@@ -7,7 +7,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [BeHero](#behero) | `behero` | ⚠️ no battle link; busy scenes run below full speed in browsers on slow phones |
 | [Gormiti Game Arena](#gormiti-game-arena) | `gormiti-game-arena` | ✅ |
 | [The Amazing Spider-Man and the Masked Menace](#the-amazing-spider-man-and-the-masked-menace) | `spider-man-masked-menace` | ✅ |
-| [Beijue 16 Bit Handheld Games (220-in-1)](#beijue-16-bit-handheld-games-220-in-1) | `beijue-220-in-1` | ⚠️ one of the 220 games, Cat's Guide, does not start |
+| [Beijue 16 Bit Handheld Games (220-in-1)](#beijue-16-bit-handheld-games-220-in-1) | `beijue-220-in-1` | ✅ |
 | [Bejeweled Deluxe](#bejeweled-deluxe) | `bejeweled-deluxe` | ✅ |
 | [Power Rangers to the Rescue](#power-rangers-to-the-rescue) | `power-rangers-to-the-rescue` | ✅ |
 
@@ -88,7 +88,7 @@ The main menu holds 19 games. **Mini Game**, at the end of its row, opens the ot
 
 The console keeps no progress of its own. Tried so far: every one of the 220 games was started from the menu and run for some seconds with a few button presses, and X-Racer III was driven for most of a minute. None was played to its end.
 
-**Cat's Guide** stays on its Level 1 screen. It looks for a new press only at every second display field, and the apps pass on buttons once per two fields, always at the other one.
+**Cat's Guide** ignores about half the presses on its Level 1 screen: it looks for a new press only at every second display field. Press Start again until the level begins.
 
 ## Bejeweled Deluxe
 

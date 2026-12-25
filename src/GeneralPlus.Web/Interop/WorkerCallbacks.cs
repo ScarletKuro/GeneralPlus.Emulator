@@ -97,9 +97,9 @@ internal static partial class WorkerCallbacks
     }
 
     [JSExport]
-    public static void SetInput(int input, bool down)
+    public static void SetInput(int input, bool down, double age)
     {
-        _emulator?.SetInput(input, down);
+        _emulator?.SetInput(input, down, age);
     }
 
     [JSExport]

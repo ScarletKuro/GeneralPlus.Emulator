@@ -29,7 +29,8 @@ self.addEventListener('message', event => {
             answer(message);
             break;
         case 'input':
-            callbacks.SetInput(message.input, message.down);
+            // Page and worker clocks start at different times.
+            callbacks.SetInput(message.input, message.down, performance.timeOrigin + performance.now() - message.at);
             break;
         case 'touch':
             callbacks.SetTouchRegion(message.region);

@@ -95,6 +95,7 @@ public abstract partial class LocalEmulatorHost
             {
                 ApplyInputs(_session.Inputs);
                 _session.Machine.RunFrame();
+                _session.Inputs.FinishFrame();
                 _linkPort?.Poll();
             }
             catch (Exception exception)
@@ -136,19 +137,14 @@ public abstract partial class LocalEmulatorHost
 
     private void ApplyInputs(DeviceInputs deviceInputs)
     {
-        uint inputs;
+        IReadOnlyList<InputChange> changes;
         lock (_gate)
         {
-            inputs = _inputs.TakeFrameState();
+            changes = _inputs.TakeFrame(Stopwatch.GetTimestamp());
         }
-        uint changed = inputs ^ _appliedInputs;
-        for (int input = 0; changed != 0; input++, changed >>= 1)
+        foreach (InputChange change in changes)
         {
-            if ((changed & 1) != 0)
-            {
-                deviceInputs.SetSlot(input, (inputs & (1u << input)) != 0);
-            }
+            deviceInputs.ScheduleSlot(change.Input, change.Down, change.Position);
         }
-        _appliedInputs = inputs;
     }
 }
