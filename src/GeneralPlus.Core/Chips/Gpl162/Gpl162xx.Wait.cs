@@ -28,10 +28,16 @@ public sealed partial class Gpl162xx
         }
     }
 
-    /// <summary>Move to the next peripheral edge while the CPU waits, and wake it if it takes an interrupt.</summary>
-    private void AdvanceWaiting()
+    /// <summary>Move to the next peripheral edge while the CPU is stopped; a waiting one wakes if it takes an interrupt.</summary>
+    private void AdvanceStopped()
     {
         _loops.Cancel();
+        if (Sleeping)
+        {
+            Cpu.PendingCycles = Math.Max(Cpu.PendingCycles, Cpu.EventCycleBudget);
+            ProcessEdges();
+            return;
+        }
         // An interrupt may already be pending when WAIT is written.
         int entry = Cpu.SampleInterrupts(ignoreReturnDelay: true);
         if (entry == 0)

@@ -18,6 +18,8 @@ public sealed partial class Gpl162xx
     private const uint ExternalEnd = 0x440000;
     // A power of two beyond it, as the renderer needs; the words after the end stay zero.
     private const uint MemoryWords = 0x800000;
+    // The same for ROMs in parts, which can have 16 MiB each.
+    private const uint BankedMemoryWords = 0x1000000;
     private const uint BankWindowStart = 0x200000;
     private const uint BankSwitch = 0x7810;
     private const ushort BankMask = 0x3f;
@@ -26,6 +28,8 @@ public sealed partial class Gpl162xx
     // External memory and its mirror hold a ROM: writes have no effect.
     private readonly bool _readOnlyExternal;
 
+    private uint _externalWords = ExternalEnd - ExternalStart;
+
     private bool UsesOtherBank(uint address)
         => address >= BankWindowStart && (_memory[BankSwitch] & BankMask) != DirectBank;
 
@@ -33,7 +37,7 @@ public sealed partial class Gpl162xx
     private uint BankedAddress(uint address)
         => address - BankWindowStart + (uint)(_memory[BankSwitch] & BankMask) * BankWindowStart;
 
-    private static bool IsExternal(uint physical) => physical is >= ExternalStart and < ExternalEnd;
+    private bool IsExternal(uint physical) => physical >= ExternalStart && physical < ExternalStart + _externalWords;
 
     /// <summary>Reads through the window while it does not show the memory that follows the direct part.</summary>
     private ushort ReadBanked(uint address)

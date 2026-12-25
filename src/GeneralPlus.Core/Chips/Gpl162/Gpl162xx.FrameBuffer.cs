@@ -79,7 +79,7 @@ public sealed partial class Gpl162xx
     private Span<ushort> FrameBuffer(uint register, out uint address)
     {
         address = ((_memory[register + 1] & 0x7ffu) << 16) | _memory[register];
-        if (address >= ExternalStart && address + FrameWords <= ExternalEnd)
+        if (address >= ExternalStart && address + FrameWords <= ExternalStart + _externalWords)
         {
             return _memory.AsSpan((int)address, FrameWords);
         }

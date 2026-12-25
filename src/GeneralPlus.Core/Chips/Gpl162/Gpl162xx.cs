@@ -20,7 +20,7 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 public sealed partial class Gpl162xx : CpuBus
 {
     private static readonly UnspMemoryLayout Layout = new(0x7000, 0xf000, 0x10000, ExternalStart, BankWindowStart - ExternalStart, 0xfff7);
-    private readonly ushort[] _memory = new ushort[MemoryWords];
+    private readonly ushort[] _memory;
     private readonly SmallPageNand? _nand;
     private readonly ReadOnlyMemory<byte> _image;
     private readonly DmaController _dma;
@@ -30,13 +30,14 @@ public sealed partial class Gpl162xx : CpuBus
     public Gpl162xx(ReadOnlyMemory<byte> image, CartridgeFormat format = CartridgeFormat.Nand)
     {
         _image = image;
+        _memory = new ushort[format == CartridgeFormat.Rom && image.Length > SmallestRomBank ? BankedMemoryWords : MemoryWords];
         _nand = format == CartridgeFormat.Nand ? new SmallPageNand(image) : null;
         _readOnlyExternal = _nand is null;
         _romIdentity = PersistenceHash.Compute(image.Span);
         Cpu = new UnspCpu(this, Layout);
         Cpu.MapWritableCode(_memory);
         _loops = new ChipLoopFastForward(this);
-        _renderer = new VideoRenderer(_memory) { MemoryAddressMask = MemoryWords - 1 };
+        _renderer = new VideoRenderer(_memory) { MemoryAddressMask = (uint)_memory.Length - 1 };
         _sound = new SpgSoundProcessor(_memory, hasUpperChannels: true);
         _dma = new DmaController(_memory, channels: 4, ReadForDma, WriteForDma)
         {

@@ -18,22 +18,23 @@ public sealed partial class Gpl162xx
     // Without an internal ROM, the CPU sees these words of the external one, reset vector included.
     private const int RomMirrorStart = 0x8000;
     private const int RomMirrorEnd = 0x10000;
-    // What the external bus reaches at once; larger ROMs consist of parts of this size.
-    private const int MaximumRomBankSize = 8 * 1024 * 1024;
+    // Larger ROMs consist of parts, each as much as the external bus shows at once.
+    private const int SmallestRomBank = 8 * 1024 * 1024;
+    private const int LargestRomBank = 16 * 1024 * 1024;
     private const int MaximumRomBanks = 16;
 
     /// <summary>The largest parallel ROM a board can connect, in bytes.</summary>
-    public const int MaximumRomSize = MaximumRomBanks * MaximumRomBankSize;
+    public const int MaximumRomSize = MaximumRomBanks * SmallestRomBank;
 
     private const int ResetVector = 0xfff7;
 
     /// <summary>
     /// Whether a ROM of this many bytes holds the vectors and fits the external bus, at
-    /// once or in up to 16 parts of 8 MiB.
+    /// once or in parts; a larger one is a multiple of 8 MiB, up to 128 MiB.
     /// </summary>
-    public static bool IsSupportedRomSize(long size) => size <= MaximumRomBankSize
+    public static bool IsSupportedRomSize(long size) => size <= SmallestRomBank
         ? size >= 2 * RomMirrorEnd && size % 2 == 0
-        : size <= MaximumRomSize && size % MaximumRomBankSize == 0;
+        : size <= MaximumRomSize && size % SmallestRomBank == 0;
 
     /// <summary>
     /// Whether the chip could start from this ROM: its reset vector leads into the
@@ -62,11 +63,11 @@ public sealed partial class Gpl162xx
     {
         if (!IsSupportedRomSize(image.Length))
         {
-            throw new InvalidDataException("Expected a ROM image from 128 KiB to 8 MiB, or up to 16 parts of 8 MiB.");
+            throw new InvalidDataException("Expected a ROM image from 128 KiB to 8 MiB, or a multiple of 8 MiB up to 128 MiB.");
         }
         // Words are little-endian in the image, as on every supported host.
-        ReadOnlySpan<byte> bank = image.Length <= MaximumRomBankSize
-            ? image : image.Slice(_romBank * MaximumRomBankSize, MaximumRomBankSize);
+        ReadOnlySpan<byte> bank = image.Length <= SmallestRomBank
+            ? image : image.Slice(_romBank * _romBankSize, _romBankSize);
         ReadOnlySpan<ushort> words = MemoryMarshal.Cast<byte, ushort>(bank);
         words[RomMirrorStart..RomMirrorEnd].CopyTo(_memory.AsSpan(RomMirrorStart));
         words.CopyTo(_memory.AsSpan((int)ExternalStart));

@@ -14,9 +14,6 @@ public sealed partial class Gpl162xx
     /// <inheritdoc/>
     public ulong Instructions => Cpu.InstructionCount;
 
-    /// <summary>Always false: power-down is not modelled.</summary>
-    public bool Sleeping => false;
-
     /// <inheritdoc/>
     public int PixelWidth => 320;
 
@@ -44,9 +41,9 @@ public sealed partial class Gpl162xx
         {
             while (Frames == start)
             {
-                if (Waiting)
+                if (Waiting || Sleeping)
                 {
-                    AdvanceWaiting();
+                    AdvanceStopped();
                     continue;
                 }
                 Cpu.Run(this, observeLoops: true);
@@ -62,7 +59,11 @@ public sealed partial class Gpl162xx
     /// <inheritdoc/>
     public void Render()
     {
-        if ((_memory[VideoControl] & FrameBase) != 0)
+        if (Sleeping)
+        {
+            Array.Fill(Pixels, 0xff000000u);
+        }
+        else if ((_memory[VideoControl] & FrameBase) != 0)
         {
             ShowFrameBuffer();
         }

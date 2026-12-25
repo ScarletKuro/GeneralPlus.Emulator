@@ -28,9 +28,9 @@ public sealed partial class Gpl162xx : ICpuHost
         Cpu.BeginExecution();
         try
         {
-            if (Waiting)
+            if (Waiting || Sleeping)
             {
-                AdvanceWaiting();
+                AdvanceStopped();
             }
             else
             {

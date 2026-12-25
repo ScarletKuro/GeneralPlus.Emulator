@@ -8,7 +8,7 @@ namespace GeneralPlus.Devices.Profiles;
 public sealed partial class DeviceProfile
 {
     /// <summary>
-    /// The pins driving the address lines of a ROM larger than 8 MiB, lowest line first;
+    /// The pins driving the top address lines of a ROM larger than 8 MiB, lowest line first;
     /// empty on boards whose ROM the chip reaches directly.
     /// </summary>
     public PinProfile[] RomBankPins { get; init; } = [];

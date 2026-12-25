@@ -10,14 +10,18 @@ public sealed partial class Gpl162xx
 {
     private PortPin[] _romBankPins = [];
     private int _romBank;
+    private int _romBankSize = SmallestRomBank;
 
-    /// <summary>The 8 MiB part of the ROM the external bus shows.</summary>
+    /// <summary>The part of the ROM the external bus shows.</summary>
     public int RomBank => _romBank;
 
-    /// <summary>How many parts of 8 MiB a ROM larger than that has; 1 for others.</summary>
-    public int RomBankCount => _readOnlyExternal ? Math.Max(1, _image.Length / MaximumRomBankSize) : 1;
+    /// <summary>How many parts a ROM larger than 8 MiB has; 1 for others.</summary>
+    public int RomBankCount => _readOnlyExternal ? Math.Max(1, _image.Length / _romBankSize) : 1;
 
-    /// <summary>Wires the ROM's address lines above the external bus to pins.</summary>
+    /// <summary>
+    /// Wires the ROM's top address lines to pins. The chip drives the others, so the size of
+    /// a part follows from their number: 8 or 16 MiB.
+    /// </summary>
     /// <param name="pins">The pins, lowest address line first.</param>
     public void ConnectRomBanks(params ReadOnlySpan<PortPin> pins)
     {
@@ -29,7 +33,15 @@ public sealed partial class Gpl162xx
         {
             CheckPin(pin, nameof(pins));
         }
+        bool large = _image.Length >> pins.Length >= LargestRomBank && _image.Length % LargestRomBank == 0;
+        int size = large ? LargestRomBank : SmallestRomBank;
         _romBankPins = pins.ToArray();
+        if (size != _romBankSize)
+        {
+            _romBankSize = size;
+            _externalWords = (uint)size / 2;
+            LoadRom(_image.Span);
+        }
         UpdateRomBank();
     }
 

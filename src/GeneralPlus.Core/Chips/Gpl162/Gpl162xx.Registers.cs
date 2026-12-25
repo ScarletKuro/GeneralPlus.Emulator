@@ -69,7 +69,7 @@ public sealed partial class Gpl162xx
         map.MapRead(0x7af0, address => BinaryPrimitives.ReverseEndianness(_memory[address]));
         MapWaitRegister(map);
         map.MapWrite(0x780d, (_, _, _) => NoteUnmodelled("CPU HALT"));
-        map.MapWrite(0x780e, (_, _, _) => NoteUnmodelled("CPU SLEEP"));
+        MapSleepRegister(map);
     }
 
     private void MapNandRegisters(RegisterMap map)

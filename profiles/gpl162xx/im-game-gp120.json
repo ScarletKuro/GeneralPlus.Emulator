@@ -1,0 +1,37 @@
+{
+  "id": "im-game-gp120",
+  "name": "I'm Game! GP120 (120-in-1)",
+  "help": {
+    "start": "Press A at the title, then choose a sport with Left and Right and press A. Mini Game, one step Left of Tennis, opens the other 108 games in six lists.",
+    "controls": {
+      "A": "Choose; the main action in most games",
+      "B": "Back in menus; a second action in some games",
+      "C": "Pause, resume or leave a game",
+      "directions": "Move and choose"
+    },
+    "tips": [
+      "In games with a pointer, move it with the directions and click with A.",
+      "Like the real console, it switches itself off after about seven minutes without a button press. Choose Restart device to switch it on again."
+    ]
+  },
+  "romSha1": ["852F4C0AAED682AA8FF5B8CD52313EA2D3D920A1"],
+  "cartridge": "rom",
+  "romBankPins": [
+    { "port": "D", "bit": 15 },
+    { "port": "D", "bit": 1 },
+    { "port": "D", "bit": 2 }
+  ],
+  "portDefaults": { "B": 65439 },
+  "buttons": {
+    "A": [{ "port": "C", "bit": 9, "activeLow": true }],
+    "B": [{ "port": "C", "bit": 10, "activeLow": true }],
+    "C": [{ "port": "C", "bit": 11, "activeLow": true }]
+  },
+  "labels": { "C": "Menu" },
+  "directions": {
+    "up": [{ "port": "C", "bit": 5, "activeLow": true }],
+    "down": [{ "port": "C", "bit": 6, "activeLow": true }],
+    "left": [{ "port": "C", "bit": 7, "activeLow": true }],
+    "right": [{ "port": "C", "bit": 8, "activeLow": true }]
+  }
+}

@@ -9,6 +9,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [The Amazing Spider-Man and the Masked Menace](#the-amazing-spider-man-and-the-masked-menace) | `spider-man-masked-menace` | ✅ |
 | [Beijue 16 Bit Handheld Games (220-in-1)](#beijue-16-bit-handheld-games-220-in-1) | `beijue-220-in-1` | ✅ |
 | [BornKid 16 Bit Handheld Games (100-in-1)](#bornkid-16-bit-handheld-games-100-in-1) | `bornkid-100-in-1` | ✅ |
+| [I'm Game! GP120 (120-in-1)](#im-game-gp120-120-in-1) | `im-game-gp120` | ✅ |
 | [Bejeweled Deluxe](#bejeweled-deluxe) | `bejeweled-deluxe` | ✅ |
 | [Power Rangers to the Rescue](#power-rangers-to-the-rescue) | `power-rangers-to-the-rescue` | ✅ |
 
@@ -103,6 +104,23 @@ The console keeps no progress of its own. Tried so far: every one of the 220 gam
 Model GB-10X. The main menu holds 15 games; **85 in 1 Mini Games**, at the end of its row, opens the rest in six lists.
 
 Tried so far: every one of the 100 games was started from the menu and run for some seconds with a few button presses, and Speed Rider was driven for a quarter of a minute. None was played to its end.
+
+## I'm Game! GP120 (120-in-1)
+
+[Manual](https://www.manualslib.com/manual/807770/I-M-Game-Gp120.html)
+
+| Control | Key | In the game |
+| --- | --- | --- |
+| Direction pad | Arrows | Move, choose |
+| A | Z | Choose; the main action in most games |
+| B | X | Back in menus; a second action in some games |
+| Menu | C | Pause, resume or leave a game |
+
+The main menu holds 12 sports. **Mini Game**, one step Left of Tennis, opens the other 108 games in six lists. Games with a pointer move it with the directions and click with A.
+
+After about seven minutes without a button press the console switches itself off, as the firmware does on the real one: the screen goes dark. **Restart device** switches it on again.
+
+Tried so far: every one of the 120 games was started from the menu and run for some seconds with a few button presses, and Rally was driven for a quarter of a minute. None was played to its end.
 
 ## Bejeweled Deluxe
 
