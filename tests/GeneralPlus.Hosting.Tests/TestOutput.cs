@@ -8,6 +8,8 @@ internal sealed class TestOutput : IVideoOutput, IAudioOutput, IEmulatorEvents
     private volatile bool _playing;
     private volatile int _samples;
     private volatile bool _disposed;
+    private volatile int _loudest;
+    private volatile int _discards;
     private volatile string? _stopped;
     private volatile string? _size;
 
@@ -17,6 +19,15 @@ internal sealed class TestOutput : IVideoOutput, IAudioOutput, IEmulatorEvents
 
     /// <summary>Samples in the last frame of sound.</summary>
     public int Samples => _samples;
+
+    /// <summary>The largest amplitude written since it was last set.</summary>
+    public int Loudest
+    {
+        get => _loudest;
+        set => _loudest = value;
+    }
+
+    public int Discards => _discards;
 
     public bool Disposed => _disposed;
 
@@ -36,11 +47,16 @@ internal sealed class TestOutput : IVideoOutput, IAudioOutput, IEmulatorEvents
 
     public void Pause() => _playing = false;
 
-    public void Discard()
-    {
-    }
+    public void Discard() => Interlocked.Increment(ref _discards);
 
-    public void Write(ReadOnlySpan<short> samples) => _samples = samples.Length;
+    public void Write(ReadOnlySpan<short> samples)
+    {
+        foreach (short sample in samples)
+        {
+            _loudest = Math.Max(_loudest, Math.Abs((int)sample));
+        }
+        _samples = samples.Length;
+    }
 
     public void Dispose() => _disposed = true;
 

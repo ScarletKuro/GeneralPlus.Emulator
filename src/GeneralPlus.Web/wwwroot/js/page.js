@@ -8,6 +8,7 @@
 
 const SampleRate = 48000;
 import { DeviceMotionSource } from './device-motion.js';
+import { setOutputGain } from './output-volume.js';
 let motionPaused = false;
 const deviceMotion = new DeviceMotionSource(activity => {
     worker?.postMessage({ type: 'motionActivity', activity: motionPaused ? 0 : activity });
@@ -22,6 +23,7 @@ let callbacks = null;
 let worker = null;
 let audio = null;
 let volume = null;
+let audioMuted = false;
 // Requests awaiting the worker's reply, by id.
 const pendingRequests = new Map();
 let lastRequest = 0;
@@ -116,7 +118,7 @@ function onWorkerMessage(event) {
 }
 
 function resumeAudio() {
-    if (audio !== null && audio.state === 'suspended') {
+    if (audio !== null && !audioMuted && audio.state === 'suspended') {
         audio.resume();
     }
 }
@@ -214,6 +216,7 @@ export async function setDeviceMotion(use, requestPermission) {
 }
 
 export function setMuted(muted) {
+    audioMuted = muted;
     worker.postMessage({ type: 'mute', muted });
     if (audio !== null) {
         if (muted) {
@@ -224,9 +227,10 @@ export function setMuted(muted) {
     }
 }
 
-// Moves to the new amplitude over a few milliseconds, so that the change does not click.
 export function setVolume(gain) {
-    volume?.gain.setTargetAtTime(gain, audio.currentTime, 0.015);
+    if (volume !== null) {
+        setOutputGain(audio, volume.gain, gain);
+    }
 }
 
 export function setCompiledCode(enabled) {

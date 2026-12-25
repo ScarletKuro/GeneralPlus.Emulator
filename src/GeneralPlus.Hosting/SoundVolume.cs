@@ -4,11 +4,17 @@ namespace GeneralPlus.Hosting;
 /// <summary>Scales a host's sound to the chosen volume.</summary>
 internal sealed class SoundVolume
 {
-    // The gain the last frame ended at; none before the first frame, which has nothing to fade from.
+    // The gain the last frame ended at; none after silence, which leaves nothing to fade from.
     private float? _applied;
 
     /// <summary>The amplitude to play at, from 0 for silence to 1 for the device's own level.</summary>
     public float Gain { get; set; } = 1;
+
+    /// <summary>Playing stopped: the next frame starts at the gain chosen by then.</summary>
+    public void Rest()
+    {
+        _applied = null;
+    }
 
     /// <summary>Scales a frame of sound, moving to a new gain across it so that the change does not click.</summary>
     public void Apply(Span<short> samples)

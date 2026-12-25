@@ -200,6 +200,50 @@ public sealed class LocalEmulatorHostTests : IDisposable
         host.Shutdown();
     }
 
+    /// <summary>Silence chosen while nothing plays holds from the first sample on, without a fade from the old volume.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AVolumeChosenWhilePausedOrMutedHoldsFromTheFirstSample(bool pause)
+    {
+        var output = new TestOutput();
+        var host = new TestHost(output, _directory);
+        await host.StartAsync(output, compiledCode: false);
+        await host.OpenGameAsync("game.bin", LoudRom(), "auto");
+        await Until(() => output.Loudest > 0x1000);
+
+        async Task Frames(int count)
+        {
+            int pictures = output.Pictures;
+            await Until(() => output.Pictures >= pictures + count);
+        }
+
+        if (pause)
+        {
+            host.SetPaused(true);
+            await Until(() => !output.Playing);
+        }
+        else
+        {
+            host.SetMuted(true);
+            await Frames(3);
+        }
+        int discards = output.Discards;
+        host.SetVolume(0);
+        output.Loudest = 0;
+        host.SetPaused(false);
+        host.SetMuted(false);
+        await Frames(3);
+
+        Assert.Equal(0, output.Loudest);
+        // Sound queued before the pause was still to play at the old volume.
+        Assert.Equal(pause ? discards + 1 : discards, output.Discards);
+        host.SetVolume(1);
+        await Until(() => output.Loudest > 0x1000);
+        host.Shutdown();
+        Assert.Null(output.Stopped);
+    }
+
     private static async Task Until(Func<bool> condition)
     {
         for (int attempt = 0; attempt < 500 && !condition(); attempt++)
@@ -207,6 +251,27 @@ public sealed class LocalEmulatorHostTests : IDisposable
             await Task.Delay(10, TestContext.Current.CancellationToken);
         }
         Assert.True(condition());
+    }
+
+    // A program that puts a steady level on the first DAC and then loops in place.
+    private static byte[] LoudRom()
+    {
+        byte[] rom = Rom();
+        // r1 = value; [register] = r1, for the DAC's control and data and the timer that plays it
+        ushort[] program =
+        [
+            0x9309, 0x2800, 0xd311, 0x78f0,
+            0x9309, 0x4000, 0xd311, 0x78f1,
+            0xd311, 0x78f1,
+            0x9309, 0xf448, 0xd311, 0x78e2,
+            0x9309, 0x2060, 0xd311, 0x78e0,
+            0xee41
+        ];
+        for (int index = 0; index < program.Length; index++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(rom.AsSpan(0x80 + index * 2), program[index]);
+        }
+        return rom;
     }
 
     // A program that loops in place.

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Devices;
 
 namespace GeneralPlus.Hosting;
@@ -51,6 +52,10 @@ public abstract partial class LocalEmulatorHost
         }
     }
 
+    // No frame runs until a command changes this.
+    [MemberNotNullWhen(false, nameof(_session))]
+    private bool Resting => _session is null || _paused || _stopped || _background;
+
     private void Run()
     {
         _audio = CreateAudio();
@@ -67,7 +72,7 @@ public abstract partial class LocalEmulatorHost
                 _audio = null;
                 return;
             }
-            if (_session is null || _paused || _stopped || _background)
+            if (Resting)
             {
                 SetPlaying(false);
                 statistics.Restart();

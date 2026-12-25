@@ -276,7 +276,19 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     /// <inheritdoc/>
     public void SetVolume(float gain)
     {
-        Post(() => _volume.Gain = gain);
+        Post(() =>
+        {
+            if (_volume.Gain == gain)
+            {
+                return;
+            }
+            _volume.Gain = gain;
+            if (Resting)
+            {
+                // What was queued before the pause has the old volume.
+                DiscardAudio();
+            }
+        });
     }
 
     /// <inheritdoc/>
