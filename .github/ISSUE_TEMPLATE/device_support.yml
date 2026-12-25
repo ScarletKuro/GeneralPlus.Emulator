@@ -1,7 +1,7 @@
 name: Game or device support
 description: A game is not recognised, does not start, or lacks its own controls.
 title: "[Device] "
-labels: [enhancement]
+labels: ["device support"]
 body:
   - type: markdown
     attributes:
