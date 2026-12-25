@@ -1,0 +1,129 @@
+name: Bug report
+description: A game or the emulator does something wrong, runs slowly, crashes or loses progress.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not attach or link ROMs or BIOS files.** The game's name is enough.
+        Please report one problem per issue, and try the latest version first if you can.
+  - type: dropdown
+    id: app
+    attributes:
+      label: App
+      description: The desktop app comes as two downloads; the file name says "jit" or "nativeaot".
+      options:
+        - Browser
+        - Android
+        - Windows (jit)
+        - Windows (nativeaot)
+        - Linux (jit)
+        - Linux (nativeaot)
+        - macOS (jit)
+        - macOS (nativeaot)
+        - Built from source
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release, from the name of the downloaded file, or the "Build" code the app shows.
+      placeholder: 4.0.0-preview.2, or Build a621057
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Your device
+      description: Phone or computer model and system version, and the browser if you use one.
+      placeholder: OnePlus Nord CE 2 Lite, Android 14, Chrome 143
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game
+      description: Its name, with the region or version if there are several. Write "none" if the problem is not in a game.
+      placeholder: Sumikko Gacha (Japan)
+    validations:
+      required: true
+  - type: input
+    id: profile
+    attributes:
+      label: Device profile
+      description: Only if you chose one yourself, or if the name under "GeneralPlus" is not the right device.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of problem
+      multiple: true
+      options:
+        - Picture
+        - Sound
+        - Controls or accessories
+        - Slow or uneven speed
+        - Game freezes or does not start
+        - App crashes or shows an error
+        - Saves
+        - Linking two devices
+        - App interface
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from opening the game or from the attached save, and say which buttons you press.
+      placeholder: |
+        1. Import the attached save
+        2. Choose the first place on the map with B
+        3. Hold the right turn button
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happens, and what should happen instead
+      description: If you know it from the real toy or a video of one, please say so. Include the full text of any error.
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Sometimes
+        - Only once so far
+    validations:
+      required: true
+  - type: textarea
+    id: save
+    attributes:
+      label: Save file
+      description: |
+        A save made just before the problem helps the most: **Options → Export save**. GitHub does not accept `.sav` files, so put it in a `.zip` and drop that here.
+        A save holds your progress, including names you entered in the game. It does not contain the ROM.
+  - type: textarea
+    id: pictures
+    attributes:
+      label: Screenshots or video
+      description: |
+        Drop them here. A photo or video of the real toy showing the same scene is very useful for picture and sound problems.
+        For speed problems, turn on **Options → Show performance** so that the numbers are in the picture.
+  - type: input
+    id: worked
+    attributes:
+      label: Last version that worked
+      description: If it worked before, which version was that?
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before sending
+      options:
+        - label: I looked for an existing issue about this problem.
+          required: true
+        - label: I have not attached or linked a ROM or BIOS.
+          required: true

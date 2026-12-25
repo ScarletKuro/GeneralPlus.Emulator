@@ -1,0 +1,57 @@
+name: Game or device support
+description: A game is not recognised, does not start, or lacks its own controls.
+title: "[Device] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not attach or link ROMs or BIOS files.** Check the compatibility lists first: [GPL951xx](https://github.com/ScarletKuro/GeneralPlus.Emulator/blob/master/docs/gpl951xx/COMPATIBILITY.md), [GPL162xx](https://github.com/ScarletKuro/GeneralPlus.Emulator/blob/master/docs/gpl162xx/COMPATIBILITY.md).
+        If a supported game misbehaves, use the bug report instead.
+  - type: input
+    id: game
+    attributes:
+      label: Game or toy
+      description: Name, maker, region and year, as far as you know them.
+    validations:
+      required: true
+  - type: input
+    id: chip
+    attributes:
+      label: Chip
+      description: If you know it, and how you know, such as a photo of the board or another project's notes.
+      placeholder: GPL95101, printed on the chip
+  - type: input
+    id: hash
+    attributes:
+      label: SHA-1 of your dump
+      description: |
+        Identifies the exact version without sharing the file. Windows: `Get-FileHash game.bin -Algorithm SHA1`; Linux: `sha1sum game.bin`; macOS: `shasum game.bin`.
+  - type: textarea
+    id: today
+    attributes:
+      label: What happens in the emulator now
+      description: Say which app, version and device profile you tried. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: controls
+    attributes:
+      label: Controls and accessories
+      description: Buttons, wheels, sensors, cards or anything else the toy has, and what each does.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Manual, photos and videos
+      description: Links to the official manual, pictures of the toy or its board, and videos of it running.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before sending
+      options:
+        - label: I looked for an existing issue about this game.
+          required: true
+        - label: I have not attached or linked a ROM or BIOS.
+          required: true
