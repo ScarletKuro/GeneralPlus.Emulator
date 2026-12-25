@@ -41,7 +41,7 @@ parameters given explicitly still apply.
 Interference only makes runs slower, so each build's time is its fastest
 run. Noise is the larger of the two builds' spreads, from the fastest run to
 the median one; a change within it is marked as noise. Prints these per game
-and runtime, a total per runtime, and checks that both builds reach the same
+and runtime as each finishes and again in a table, a total per runtime, and checks that both builds reach the same
 state. Exits 2 if any state differs: a performance change must not change
 emulation.
 
@@ -291,7 +291,7 @@ $results = foreach ($target in $Runtime) {
         $change = ($newMs - $baseMs) / $baseMs
         $same = $states['base'] -eq $states['new']
         $different = $different -or -not $same
-        [pscustomobject]@{
+        $row = [pscustomobject]@{
             Runtime = $target
             Game = $workload.Name
             Seconds = $timedSeconds
@@ -301,6 +301,9 @@ $results = foreach ($target in $Runtime) {
             Noise = '{0:0.0}%' -f (100.0 * $noise)
             State = $same ? 'same' : 'DIFFERENT'
         }
+        # A long comparison shows each game as it finishes; the table follows at the end.
+        Write-Host ("{0} {1}: {2} -> {3} ms ({4}), state {5}" -f $row.Runtime, $row.Game, $row.BaselineMs, $row.WorkingTreeMs, $row.Change, $row.State)
+        $row
     }
     if ($workloads.Count -gt 1) {
         [pscustomobject]@{
