@@ -169,33 +169,34 @@ public sealed class TouchControlsTests
         Assert.Equal([new("nfc.slash", 1), new("nfc.slash", 34), new("nfc.slash", 34)], sent);
     }
 
-    // A barcode reader adds one button beside the four of the board; its panel names a
-    // card by its properties and keeps the choice after a swipe.
+    // A barcode reader adds one button beside the four of the board; its panel finds a set by
+    // name, guild or age, and the choice stays after a swipe.
     [Fact]
     public void CardPanelSwipesTheCardItsChoicesName()
     {
         using var context = new BunitContext();
         HandheldControls controls = Profiles.Catalog().Resolve([], "behero");
-        var swiped = new List<int>();
+        var sent = new List<InputCommand>();
         var view = context.Render<TouchControls>(parameters => parameters
             .Add(component => component.Controls, controls)
-            .Add(component => component.SwipeBarcode, swiped.Add));
+            .Add(component => component.Send, sent.Add));
 
         Assert.Equal(["A", "B", "C", "Book"], view.FindAll(".action-button[data-input]").Select(button => button.GetAttribute("aria-label")));
-        Assert.Equal(["Item", "Age", "Guild", "Series", "Design"],
-            view.FindAll(".barcode-field").Select(field => field.GetAttribute("aria-label")));
-        void Choose(string field, string option) => view.FindAll($".barcode-field[aria-label='{field}'] .barcode-option")
-            .Single(button => button.TextContent == option).Click();
+        Assert.Equal(144, view.FindAll(".nfc-card").Count);
+        view.Find(".barcode-swipe").Click();
+        view.FindAll(".nfc-kind").Single(kind => kind.TextContent == "Knight").Click();
+        Assert.Equal(24, view.FindAll(".nfc-card").Count);
+        view.Find(".barcode-age").Change("Lost");
+        Assert.Equal(4, view.FindAll(".nfc-card").Count);
+        view.Find(".nfc-search").Input("sallet of the tortoise");
+        view.Find(".nfc-card").Click();
+        view.FindAll(".barcode-piece")[5].Click();
+        Assert.Equal("Spirit of the Tortoise", view.Find(".barcode-set strong").TextContent);
+        view.Find(".barcode-swipe").Click();
+        view.Find(".nfc-search").Input("nothing");
+        Assert.Contains("No card matches", view.Find(".nfc-cards").TextContent);
 
-        view.Find(".barcode-swipe").Click();
-        Choose("Item", "Sidekick");
-        Choose("Age", "Nightmare");
-        Choose("Series", "2");
-        view.Find(".barcode-swipe").Click();
-        view.Find(".barcode-swipe").Click();
-        // Sidekicks are the sixth block of twelve, whose first card is of the last age.
-        Assert.Equal([1, 1 + 5 * 12 + 432, 1 + 5 * 12 + 432], swiped);
-        Assert.Contains("Sidekick · Nightmare · Guild 1 · Series 2 · Design 1", view.Find(".accessory-heading").TextContent);
+        Assert.Equal([new InputCommand("barcode.swipe", 1), new InputCommand("barcode.swipe", 134)], sent);
     }
 
     // An accessory with many identities gets a slot showing what is set and a panel of

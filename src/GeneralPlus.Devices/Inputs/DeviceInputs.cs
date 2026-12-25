@@ -111,7 +111,7 @@ public sealed partial class DeviceInputs
     /// </summary>
     public bool TrySwipeBarcode(int number)
     {
-        Require(Barcode is not null && number >= 1 && number <= _controls.BarcodeReader?.CardCount, InputActions.BarcodeSwipe);
+        Require(Barcode is not null && _controls.BarcodeReader?.HasCard(number) == true, InputActions.BarcodeSwipe);
         if (Barcode.Moving)
         {
             return false;

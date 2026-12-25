@@ -14,15 +14,30 @@ public sealed class BarcodeInputTests
           "buttons":{"A":[{"port":"A","bit":12,"activeLow":true}]},
           "barcodeReader":{
             "signal":{"port":"B","bit":8,"activeLow":true},
-            "fields":[FIELDS]
+            CARDS
           }
         }
         """;
 
-    private static BarcodeReaderProfile Reader(string fields)
+    // Two sets of two cards.
+    private const string Cards = """
+        "items":["Helmet","Shoes"],"stats":["Attack","Speed"],
+        "kinds":[{"name":"Knight","color":"#0000FF","power":"Stun"},{"name":"Ninja","color":"#FF0000"}],
+        "sets":[
+          {"name":"the Tortoise","kind":"Knight","age":"Lost","cards":[
+            {"number":1,"name":"Sallet","stats":[2,0],"ownAgeStats":[3,1]},{"number":4,"name":"Sabatons","stats":[1,0],"ownAgeStats":[1,2]}]},
+          {"name":"Sand","kind":"Ninja","age":"Golden","cards":[
+            {"number":2,"name":"Mask","stats":[0,1],"ownAgeStats":[0,2]},{"number":3,"name":"Treads","stats":[0,3],"ownAgeStats":[0,4]}]}]
+        """;
+
+    private static HandheldControls Device(string cards)
     {
-        BarcodeReaderProfile? reader = DeviceProfileCatalog
-            .Load([("gpl162xx/reader.json", Board.Replace("FIELDS", fields, StringComparison.Ordinal))]).Fallback.BarcodeReader;
+        return DeviceProfileCatalog.Load([("gpl162xx/reader.json", Board.Replace("CARDS", cards, StringComparison.Ordinal))]).Fallback;
+    }
+
+    private static BarcodeReaderProfile Reader(string cards)
+    {
+        BarcodeReaderProfile? reader = Device(cards).BarcodeReader;
         Assert.NotNull(reader);
         return reader;
     }
@@ -63,7 +78,7 @@ public sealed class BarcodeInputTests
     {
         // EAN "L" digit patterns: light, dark, light, dark.
         string[] patterns = ["3211", "2221", "2122", "1411", "1132", "1231", "1114", "1312", "1213", "3112"];
-        List<int> widths = Swipe(Reader("""{"name":"Card","options":["1"]}"""), number);
+        List<int> widths = Swipe(Reader(Cards), number);
 
         // A light margin, then the start guard. The last digit ends in a dark bar.
         Assert.Equal(1 + 3 + 6 * 4, widths.Count);
@@ -74,27 +89,49 @@ public sealed class BarcodeInputTests
     }
 
     [Fact]
-    public void RotatedFieldStartsOneOptionLaterForEachOptionOfItsRotor()
+    public void SetsAreFoundByAnyOfTheirCardsKindAndAge()
     {
-        BarcodeReaderProfile reader = Reader("""
-            {"name":"Item","options":["a","b","c"],"step":3},
-            {"name":"Age","options":["x","y","z"],"rotatedBy":"Item"}
-            """);
-        Assert.Equal(9, reader.CardCount);
-        Assert.Equal([1, 2, 3], Enumerable.Range(0, 3).Select(age => reader.CardNumber([0, age])));
-        Assert.Equal([6, 4, 5], Enumerable.Range(0, 3).Select(age => reader.CardNumber([1, age])));
-        Assert.Equal([8, 9, 7], Enumerable.Range(0, 3).Select(age => reader.CardNumber([2, age])));
+        BarcodeReaderProfile reader = Reader(Cards);
+        Assert.Equal(["Lost", "Golden"], reader.Ages);
+        Assert.Equal(["The Tortoise", "Sand"], reader.Find(" ", null, null).Select(set => set.Title));
+        Assert.Equal("Sand", Assert.Single(reader.Find("treads of s", null, null)).Title);
+        Assert.Equal("Sand", Assert.Single(reader.Find(null, "Ninja", null)).Title);
+        Assert.Equal("The Tortoise", Assert.Single(reader.Find(null, null, "Lost")).Title);
+        Assert.Empty(reader.Find("tortoise", "Ninja", null));
+        Assert.True(reader.HasCard(4));
+        Assert.False(reader.HasCard(5));
+
+        BarcodeSetProfile set = reader.Sets[0];
+        Assert.Equal("Sallet of the Tortoise", set.FullName(set.Cards[0]));
+        Assert.Equal("2 / 0", set.Cards[0].StatLine);
+        Assert.Equal("Stun · Attack / Speed: 3 / 0, in the Lost age 4 / 3", reader.Describe(set));
+    }
+
+    [Fact]
+    public void ConsoleCardsAreNumberedWithoutGapsAndListedByItem()
+    {
+        BarcodeReaderProfile? reader = TestMachine.Controls("behero").BarcodeReader;
+        Assert.NotNull(reader);
+        Assert.Equal(Enumerable.Range(1, 864), reader.Sets.SelectMany(set => set.Cards).Select(card => card.Number).Order());
+        // Numbers run through twelve cards of each item within a guild.
+        Assert.All(reader.Sets, set => Assert.Equal(Enumerable.Range(0, 6), set.Cards.Select(card => (card.Number - 1) % 72 / 12)));
+        Assert.Equal(["Sallet", "Sword", "Shield", "Breastplate", "Sabatons", "Spirit"],
+            reader.Sets.Single(set => set.Name == "the Tortoise").Cards.Select(card => card.Name));
     }
 
     [Theory]
-    [InlineData("""{"name":"A","options":["1","2"]},{"name":"B","options":["1","2"]}""")]
-    [InlineData("""{"name":"A","options":["1","2"],"step":3}""")]
-    [InlineData("""{"name":"A","options":["1","2"],"rotatedBy":"A"}""")]
-    [InlineData("""{"name":"A","options":["1"]},{"name":"A","options":["1"]}""")]
-    [InlineData("""{"name":"A","options":[]}""")]
-    public void FieldsThatDoNotNameEveryCardOnceAreRejected(string fields)
+    [InlineData("\"number\":4", "\"number\":1")]
+    [InlineData("\"number\":4", "\"number\":0")]
+    [InlineData("\"kind\":\"Ninja\"", "\"kind\":\"Wizard\"")]
+    [InlineData("\"stats\":[1,0]", "\"stats\":[1]")]
+    [InlineData("\"ownAgeStats\":[1,2]", "\"ownAgeStats\":[]")]
+    [InlineData("\"name\":\"Mask\"", "\"name\":\"\"")]
+    [InlineData("[\"Helmet\",\"Shoes\"]", "[\"Helmet\"]")]
+    [InlineData("#FF0000", "red")]
+    public void IncompleteCardsAreRejected(string part, string broken)
     {
-        Assert.Throws<InvalidDataException>(() => Reader(fields));
+        Assert.Contains(part, Cards, StringComparison.Ordinal);
+        Assert.Throws<InvalidDataException>(() => Reader(Cards.Replace(part, broken, StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -102,9 +139,7 @@ public sealed class BarcodeInputTests
     {
         var machine = new PinsMachine();
         machine.Buttons[1] = 0x100;
-        HandheldControls controls = DeviceProfileCatalog.Load([("gpl162xx/reader.json",
-            Board.Replace("FIELDS", """{"name":"Card","options":["1","2"]}""", StringComparison.Ordinal))]).Fallback;
-        var inputs = new DeviceInputs(machine, controls);
+        var inputs = new DeviceInputs(machine, Device(Cards));
         Assert.Null(machine.SampleInputs);
 
         inputs.Apply(new InputCommand(InputActions.BarcodeSwipe, 2));
@@ -119,6 +154,6 @@ public sealed class BarcodeInputTests
         inputs.Release();
         Assert.Null(machine.SampleInputs);
         Assert.Equal(0x100, machine.Buttons[1] & 0x100);
-        Assert.ThrowsAny<Exception>(() => inputs.Apply(new InputCommand(InputActions.BarcodeSwipe, 3)));
+        Assert.ThrowsAny<Exception>(() => inputs.Apply(new InputCommand(InputActions.BarcodeSwipe, 5)));
     }
 }

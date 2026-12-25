@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 namespace GeneralPlus.Devices.Profiles;
 
-/// <summary>
-/// A slot that reads the barcode of a card swiped through it, on one pin.
-/// Cards are numbered from 1, and the fields together name every number.
-/// </summary>
+/// <summary>A slot that reads the barcode of a card swiped through it, on one pin, and the cards the game knows.</summary>
 public sealed class BarcodeReaderProfile
 {
     /// <summary>Largest number the printed four-digit code can hold.</summary>
@@ -16,79 +13,95 @@ public sealed class BarcodeReaderProfile
     /// <summary>The reader's output, active over a dark bar.</summary>
     public InputSignal Signal { get; init; } = null!;
 
-    /// <summary>The properties that together identify a card, in the order they are offered.</summary>
-    public BarcodeField[] Fields { get; init; } = [];
+    /// <summary>What the cards of a set are, in the order each set lists them.</summary>
+    public string[] Items { get; init; } = [];
 
-    /// <summary>Number of different cards.</summary>
-    public int CardCount => Fields.Aggregate(1, (count, property) => count * property.Options.Length);
+    /// <summary>What the numbers of a card count, such as attack; may be empty.</summary>
+    public string[] Stats { get; init; } = [];
 
-    /// <summary>The number of the card with the given option of each field.</summary>
-    /// <param name="options">One option index per field.</param>
-    public int CardNumber(IReadOnlyList<int> options)
+    /// <summary>The groups that sets belong to, in the order they are offered.</summary>
+    public BarcodeKindProfile[] Kinds { get; init; } = [];
+
+    /// <summary>The cards, in sets that belong together.</summary>
+    public BarcodeSetProfile[] Sets { get; init; } = [];
+
+    /// <summary>The ages the sets are from, in the order the sets introduce them.</summary>
+    public IEnumerable<string> Ages => Sets.Select(set => set.Age).Where(age => age.Length != 0).Distinct();
+
+    /// <summary>Whether a card has this number.</summary>
+    public bool HasCard(int number)
     {
-        int number = 1;
-        for (int index = 0; index < Fields.Length; index++)
+        return Array.Exists(Sets, set => Array.Exists(set.Cards, card => card.Number == number));
+    }
+
+    /// <summary>The group of a set.</summary>
+    public BarcodeKindProfile KindOf(BarcodeSetProfile set)
+    {
+        return Array.Find(Kinds, kind => kind.Name == set.Kind)!;
+    }
+
+    /// <summary>Lists the sets to choose from.</summary>
+    /// <param name="search">Part of the full name of one of the set's cards; blank for every set.</param>
+    /// <param name="kind">Name of one of <see cref="Kinds"/>, or null for all.</param>
+    /// <param name="age">One of <see cref="Ages"/>, or null for all.</param>
+    public IReadOnlyList<BarcodeSetProfile> Find(string? search, string? kind, string? age)
+    {
+        string text = search?.Trim() ?? "";
+        return [.. Sets.Where(set => (kind is null || set.Kind == kind) && (age is null || set.Age == age)
+            && Array.Exists(set.Cards, card => set.FullName(card).Contains(text, StringComparison.OrdinalIgnoreCase)))];
+    }
+
+    /// <summary>What a whole set adds, in its own age and elsewhere, and the power it gives.</summary>
+    public string Describe(BarcodeSetProfile set)
+    {
+        string power = KindOf(set).Power;
+        if (Stats.Length == 0)
         {
-            BarcodeField field = Fields[index];
-            int position = options[index];
-            if (field.RotatedBy is { } name)
-            {
-                int turned = options[Array.FindIndex(Fields, other => other.Name == name)];
-                position = (position - turned % field.Options.Length + field.Options.Length) % field.Options.Length;
-            }
-            number += position * field.Step;
+            return power;
         }
-        return number;
+        string Total(Func<BarcodeCardProfile, int[]> stats) => string.Join(" / ",
+            Stats.Select((_, stat) => set.Cards.Sum(card => stats(card)[stat])));
+        string total = $"{string.Join(" / ", Stats)}: {Total(card => card.Stats)}";
+        if (set.Age.Length != 0)
+        {
+            total += $", in the {set.Age} age {Total(card => card.OwnAgeStats)}";
+        }
+        return power.Length == 0 ? total : $"{power} · {total}";
     }
 
     internal void Validate()
     {
-        if (Signal is null || Fields is null || Fields.Length is < 1 or > 6 || string.IsNullOrWhiteSpace(Name)
-            || Fields.Any(field => field is null || string.IsNullOrWhiteSpace(field.Name)
-                || field.Step is < 1 or > LargestCard
-                || field.Options is null || field.Options.Length is < 1 or > 100
-                || field.Options.Any(string.IsNullOrWhiteSpace))
-            || Fields.DistinctBy(field => field.Name).Count() != Fields.Length)
+        if (Signal is null || string.IsNullOrWhiteSpace(Name) || Items is not { Length: > 0 } || Stats is null
+            || Items.Concat(Stats).Any(string.IsNullOrWhiteSpace))
         {
-            throw new InvalidDataException("A barcode reader needs a name, a signal and one to six differently named fields with options.");
+            throw new InvalidDataException("A barcode reader needs a name, a signal and names for the items of a set.");
         }
         Signal.Validate();
         if (Signal.Type != "gpio")
         {
             throw new InvalidDataException("A barcode reader needs a GPIO signal.");
         }
-        for (int index = 0; index < Fields.Length; index++)
+        if (Kinds is not { Length: > 0 } || Kinds.Any(kind => kind is not { Power: not null } || string.IsNullOrWhiteSpace(kind.Name) || !kind.HasColor)
+            || Kinds.DistinctBy(kind => kind.Name).Count() != Kinds.Length)
         {
-            if (Fields[index].RotatedBy is { } name && !Fields.Take(index).Any(field => field.Name == name))
-            {
-                throw new InvalidDataException($"Barcode field '{Fields[index].Name}' is rotated by '{name}', which is not an earlier field.");
-            }
+            throw new InvalidDataException("A barcode reader needs differently named kinds, each with a #RRGGBB color.");
         }
-        if (Fields.Aggregate(1L, (count, field) => count * field.Options.Length) > LargestCard)
+        if (Sets is not { Length: > 0 } || !Array.TrueForAll(Sets, IsComplete))
         {
-            throw new InvalidDataException($"A barcode holds card numbers up to {LargestCard}.");
+            throw new InvalidDataException("Each barcode set needs a name, one of the reader's kinds, and one named card per item with every stat.");
         }
-        ValidateNumbering();
+        if (Sets.SelectMany(set => set.Cards).DistinctBy(card => card.Number).Count() != Sets.Length * Items.Length)
+        {
+            throw new InvalidDataException("Each barcode card needs its own number.");
+        }
     }
 
-    // Every combination of options must name its own card, without gaps.
-    private void ValidateNumbering()
+    private bool IsComplete(BarcodeSetProfile set)
     {
-        var used = new bool[CardCount];
-        int[] options = new int[Fields.Length];
-        for (int combination = 0; combination < used.Length; combination++)
-        {
-            int rest = combination;
-            for (int field = 0; field < Fields.Length; field++)
-            {
-                (rest, options[field]) = Math.DivRem(rest, Fields[field].Options.Length);
-            }
-            int number = CardNumber(options);
-            if (number > used.Length || used[number - 1])
-            {
-                throw new InvalidDataException($"The barcode fields do not number the {used.Length} cards from 1 without gaps.");
-            }
-            used[number - 1] = true;
-        }
+        return set is { Age: not null, Cards: not null } && !string.IsNullOrWhiteSpace(set.Name)
+            && Array.Exists(Kinds, kind => kind.Name == set.Kind)
+            && set.Cards.Length == Items.Length
+            && Array.TrueForAll(set.Cards, card => card is { Number: >= 1 and <= LargestCard } && !string.IsNullOrWhiteSpace(card.Name)
+                && card.Stats?.Length == Stats.Length && card.OwnAgeStats?.Length == (set.Age.Length == 0 ? 0 : Stats.Length));
     }
 }

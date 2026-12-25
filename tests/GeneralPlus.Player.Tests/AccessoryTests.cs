@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
+using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Hosting;
 using Xunit;
@@ -228,35 +229,46 @@ public sealed class AccessoryTests : WindowTest
     }
 
     [Fact]
-    public Task ABarcodeCardIsChosenByItsProperties()
+    public Task ABarcodeCardIsFoundByItsSetAndSwiped()
     {
         return OnInterfaceThread(async () =>
         {
+            string[] items = ["Helmet", "Weapon", "Shield", "Armor", "Shoes", "Sidekick"];
             var reader = new BarcodeReaderProfile
             {
-                Name = "Battle card",
-                Fields =
-                [
-                    new BarcodeField { Name = "Side", Options = ["Hero", "Rival"], Step = 1 },
-                    new BarcodeField { Name = "Edge", Options = ["Upper", "Lower"], Step = 2 },
-                    new BarcodeField { Name = "Number", Options = ["1", "2", "3", "4", "5"], Step = 4 },
-                ]
+                Items = items,
+                Stats = ["Attack", "Defence", "Speed"],
+                Kinds = [new BarcodeKindProfile { Name = "Knight", Color = "#5AA9FF", Power = "Stun" }, new BarcodeKindProfile { Name = "Adventurer", Color = "#5BD6A0" }],
+                Sets = [.. Enumerable.Range(0, 12).Select(set => new BarcodeSetProfile
+                {
+                    Name = $"the number {set}",
+                    Kind = set % 2 == 0 ? "Knight" : "Adventurer",
+                    Age = set < 6 ? "Lost" : "Enchanted",
+                    Cards = [.. items.Select((item, index) => new BarcodeCardProfile
+                    {
+                        Number = 1 + set * 6 + index, Name = item, Stats = [index, 3, 1], OwnAgeStats = [index + 1, 3, 2]
+                    })]
+                })]
             };
-            var swiped = new List<int>();
-            var cards = new BarcodeCards(reader, swiped.Add);
+            var sent = new List<InputCommand>();
+            var cards = new BarcodeCards(reader, sent.Add);
             var anchor = new Button { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Bottom, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center };
-            var window = new Window { Width = 640, Height = 560, Content = anchor };
+            var window = new Window { Width = 640, Height = 720, Content = anchor };
             window.Show();
             cards.Open(anchor);
             await Task.Delay(50);
-            ListBox[] fields = [.. window.GetVisualDescendants().OfType<ListBox>()];
-            Assert.Equal(3, fields.Length);
-            fields[1].SelectedIndex = 1;
-            fields[2].SelectedIndex = 3;
+            window.GetVisualDescendants().OfType<ComboBox>().Single().SelectedIndex = 2;
+            window.GetVisualDescendants().OfType<TextBox>().Single(box => box.PlaceholderText == "Search cards").Text = "number 9";
+            await Task.Delay(50);
+            ListBox[] lists = [.. window.GetVisualDescendants().OfType<ListBox>().Where(list => !list.Classes.Contains("choices"))];
+            Assert.Equal([1, 6], lists.Select(list => list.ItemCount));
+            lists[0].SelectedIndex = 0;
+            window.GetVisualDescendants().OfType<TextBox>().Single(box => box.PlaceholderText == "Search cards").Text = "";
+            await Task.Delay(50);
+            window.GetVisualDescendants().OfType<ListBox>().Last().SelectedIndex = 2;
             await CaptureAsync(window, "barcode");
-            Button swipe = window.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("primary"));
-            swipe.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert.Equal([15], swiped);
+            window.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("primary")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal([new InputCommand("barcode.swipe", 57)], sent);
             window.Close();
         });
     }

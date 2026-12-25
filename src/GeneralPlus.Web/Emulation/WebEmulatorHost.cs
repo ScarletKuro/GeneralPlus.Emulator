@@ -106,11 +106,6 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         PageBridge.SelectAccessory(index);
     }
 
-    public void SwipeBarcode(int number)
-    {
-        PageBridge.SwipeBarcode(number);
-    }
-
     public void SendInput(InputCommand command)
     {
         PageBridge.SendInput(command.Action, command.Value);

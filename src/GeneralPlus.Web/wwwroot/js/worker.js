@@ -38,9 +38,6 @@ self.addEventListener('message', event => {
         case 'accessory':
             callbacks.SelectAccessory(message.index);
             break;
-        case 'barcode':
-            callbacks.SwipeBarcode(message.number);
-            break;
         case 'command':
             if (message.action === 'motion.phone') {
                 phoneReading = null;

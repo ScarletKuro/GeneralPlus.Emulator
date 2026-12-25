@@ -52,9 +52,6 @@ internal static partial class PageBridge
     [JSImport("selectAccessory", Module)]
     public static partial void SelectAccessory(int index);
 
-    [JSImport("swipeBarcode", Module)]
-    public static partial void SwipeBarcode(int number);
-
     [JSImport("sendInput", Module)]
     public static partial void SendInput(string action, int value);
 

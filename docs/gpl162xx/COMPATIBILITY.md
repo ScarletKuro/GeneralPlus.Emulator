@@ -27,9 +27,11 @@ Open the raw NAND dump of BeHero or the ROM image of the other games. The game i
 | C | C | Hint |
 | X | V | Open the book |
 
-**Cards.** The console reads the barcode of a card swept through its slot. Press **Card**, choose the card, and swipe it while the book's equipment page is open. The game switches the reader off for about four seconds after each card, so a card swiped sooner is not read.
+**Cards.** The console reads the barcode of a card swept through its slot. Press **Card**, choose a card, and swipe it while the book's equipment page is open. The game switches the reader off for about four seconds after each card, so a card swiped sooner is not read.
 
-A card is named by its item, age, guild, series and design: 6 × 6 × 6 cards, each in two series of two designs, 864 in all. Guilds are numbered because the order of their names has not been established.
+The 864 cards form 144 sets of six: helmet, weapon, shield, armor, shoes and sidekick. A set belongs to one of six guilds and one of six ages, and its cards share a name, such as Sallet and Sword of the Tortoise. The panel finds sets by name, guild and age and shows what each card adds to attack, defence and speed. Cards are stronger in their own age, and a full set gives its guild's power: Extra Attack (Warrior), Stun (Knight), Heal (Magician), Leech (Alchemist), Critical Hit (Adventurer) or Combo Attack (Ninja).
+
+The game speaks the names but never writes them, so they are written here as heard. A few spellings are uncertain: Elusia, Havoc, the Dragon Chamber and the Crystal Conch.
 
 **Not available:** battles between two consoles, which use infrared.
 

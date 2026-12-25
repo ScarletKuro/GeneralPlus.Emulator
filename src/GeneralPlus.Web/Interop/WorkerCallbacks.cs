@@ -115,12 +115,6 @@ internal static partial class WorkerCallbacks
     }
 
     [JSExport]
-    public static void SwipeBarcode(int number)
-    {
-        _emulator?.SwipeBarcode(number);
-    }
-
-    [JSExport]
     public static void SendInput(string action, int value)
     {
         _emulator?.SendInput(new InputCommand(action, value));

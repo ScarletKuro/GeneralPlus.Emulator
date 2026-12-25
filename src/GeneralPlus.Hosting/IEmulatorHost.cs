@@ -82,10 +82,6 @@ public interface IEmulatorHost
     /// <summary>Select a persistent accessory or switch position from the device profile.</summary>
     void SelectAccessory(int index);
 
-    /// <summary>Swipes a card through the device's barcode reader; ignored while another card is passing.</summary>
-    /// <param name="number">The card's number in the reader profile, from 1.</param>
-    void SwipeBarcode(int number);
-
     /// <summary>Apply a one-off action, such as a gesture or a sword's depth; an action the board cannot take is ignored.</summary>
     void SendInput(Devices.InputCommand command);
 

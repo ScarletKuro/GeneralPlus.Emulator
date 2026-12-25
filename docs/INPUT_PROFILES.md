@@ -93,20 +93,27 @@ The Fuwatcho Uncho sound detector drives active-high F15, sampled by firmware at
 
 ## Removable cards
 
-`barcodeReader` declares a reader for printed cards and how they are numbered (`gpl162xx/behero.json`):
+`barcodeReader` declares a reader for printed cards and the cards the game knows, in sets (`gpl162xx/behero.json`):
 
 ```json
 "barcodeReader": {
   "name": "Card",
   "signal": { "port": "B", "bit": 8, "activeLow": true },
-  "fields": [
-    { "name": "Item", "options": ["Helmet", "Weapon"], "step": 2 },
-    { "name": "Age", "options": ["Lost", "Golden"], "step": 1, "rotatedBy": "Item" }
+  "items": ["Helmet", "Weapon"],
+  "stats": ["Attack", "Speed"],
+  "kinds": [{ "name": "Knight", "color": "#5AA9FF", "power": "Stun" }],
+  "sets": [
+    { "name": "the Tortoise", "kind": "Knight", "age": "Lost", "cards": [
+      { "number": 73, "name": "Sallet", "stats": [5, 0], "ownAgeStats": [6, 1] },
+      { "number": 90, "name": "Sword", "stats": [4, 0], "ownAgeStats": [5, 2] }
+    ] }
   ]
 }
 ```
 
-`signal` is active over a dark bar. A card's number is 1 plus each field's option index times its `step`; `rotatedBy` shifts a field's options by one place for each option of another field. Loading fails unless the fields give every number from 1 to the card count exactly once. The `barcode.swipe` action takes the card number, and is recorded like other inputs. The interfaces ignore a swipe while the previous card is still passing; in a scenario it is an error. It needs a machine that samples its inputs during a frame (`ITimedInputMachine`).
+`signal` is active over a dark bar. Each set belongs to one of the `kinds` and has one card per entry of `items`, in that order; a card's full name is its `name`, "of" and the set's. `stats` name what the numbers of a card count, `ownAgeStats` are its numbers in the set's own `age`; stats, ages and a kind's `power` are optional. The interfaces search full names and filter by kind and age.
+
+The `barcode.swipe` action takes a card number from 1 to 9999. The interfaces ignore a swipe while the previous card is still passing; in a scenario it is an error. The reader needs a machine that samples its inputs during a frame (`ITimedInputMachine`).
 
 `nfcReader` declares an NFC reader on the external SPI bus, the contact a card closes in its slot, and the cards the game knows (`gpl951xx/scsa-d-ark.json`):
 

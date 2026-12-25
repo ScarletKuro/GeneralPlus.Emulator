@@ -1,95 +1,168 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Layout;
+using Avalonia.Media;
+using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Player;
 
 /// <summary>
-/// The panel that picks a card for the device's barcode reader by its properties and swipes
-/// it. Swiping closes the panel, so that the game's answer is in view; the choice stays.
+/// The panel that finds a set of cards for the device's barcode reader by name, kind or age and
+/// swipes one of its cards. Swiping closes the panel, so that the game's answer
+/// is in view; the choice stays.
 /// </summary>
 internal sealed class BarcodeCards
 {
+    private const int Columns = 2;
     private readonly BarcodeReaderProfile _reader;
-    private readonly int[] _options;
-    private readonly TextBlock _title = new();
-    private readonly TextBlock _action = new() { VerticalAlignment = VerticalAlignment.Center };
+    private readonly Action<InputCommand> _send;
+    private readonly TextBox _search = new() { PlaceholderText = "Search cards" };
+    private readonly ComboBox _age = new() { SelectedIndex = 0 };
+    private readonly ContentControl _sets = new();
+    private readonly ContentControl _pieces = new();
+    private readonly TextBlock _name = new() { FontWeight = FontWeight.SemiBold };
+    private readonly TextBlock _summary = new()
+    {
+        Classes = { "slot-detail" }, TextWrapping = TextWrapping.Wrap, MaxWidth = 380, HorizontalAlignment = HorizontalAlignment.Left
+    };
     private readonly Flyout _panel;
+    private BarcodeSetProfile _set;
+    private int _item;
+    private string? _kind;
 
-    /// <summary>The cards of <paramref name="reader"/>, calling <paramref name="swipe"/> with a card's number.</summary>
-    public BarcodeCards(BarcodeReaderProfile reader, Action<int> swipe)
+    /// <summary>The cards of <paramref name="reader"/>, passing the action that swipes the choice to <paramref name="send"/>.</summary>
+    public BarcodeCards(BarcodeReaderProfile reader, Action<InputCommand> send)
     {
         _reader = reader;
-        _options = new int[reader.Fields.Length];
-        var button = new Button
-        {
-            Classes = { "action", "primary" },
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Content = _action
-        };
-        _panel = ControlPanel.Create(_title, Fields(), button);
-        button.Click += (_, _) =>
-        {
-            _panel.Hide();
-            swipe(reader.CardNumber(_options));
-        };
+        _send = send;
+        _set = reader.Sets[0];
+        _search.TextChanged += (_, _) => ShowSets();
+        _panel = ControlPanel.Create(new TextBlock { Text = $"Choose a {reader.Name.ToLowerInvariant()}" }, _sets, Choice(), Filters());
+        ShowSets();
         ShowChoice();
     }
 
     /// <summary>Open the panel at a control.</summary>
     public void Open(Control anchor) => _panel.ShowAt(anchor);
 
-    // Properties with two options share a line; the others have their own.
-    private Grid Fields()
+    // The filters stay in view while the sets scroll.
+    private StackPanel Filters()
     {
-        var fields = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 14, RowSpacing = 10 };
-        int row = -1;
-        int column = 1;
-        for (int index = 0; index < _reader.Fields.Length; index++)
+        string[] ages = [.. _reader.Ages];
+        _age.ItemsSource = ages.Prepend("All ages");
+        _age.SelectedIndex = 0;
+        _age.IsVisible = ages.Length > 1;
+        _age.SelectionChanged += (_, _) => ShowSets();
+        ListBox kinds = ControlPanel.Choices([.. _reader.Kinds.Select(kind => kind.Name).Prepend("All").Select(kind => new TextBlock { Text = kind })], index =>
         {
-            bool half = _reader.Fields[index].Options.Length <= 2;
-            column = half && column == 0 ? 1 : 0;
-            if (column == 0)
-            {
-                row++;
-                fields.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            }
-            Control field = Field(index);
-            Grid.SetRow(field, row);
-            Grid.SetColumn(field, column);
-            Grid.SetColumnSpan(field, half ? 1 : 2);
-            fields.Children.Add(field);
-            if (!half)
-            {
-                column = 1;
-            }
+            _kind = index > 0 ? _reader.Kinds[index - 1].Name : null;
+            ShowSets();
+        });
+        kinds.ItemsPanel = new FuncTemplate<Panel?>(() => new WrapPanel { ItemSpacing = 6, LineSpacing = 6 });
+        kinds.Classes.Add("kinds");
+        kinds.MaxWidth = 360;
+        Grid.SetColumn(_age, 1);
+        var first = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 8, Children = { _search, _age } };
+        return new StackPanel { Spacing = 8, Children = { first, kinds } };
+    }
+
+    private StackPanel Choice()
+    {
+        var swipe = new Button
+        {
+            Classes = { "action", "primary" },
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Content = new TextBlock { Text = $"Swipe {_reader.Name.ToLowerInvariant()}", VerticalAlignment = VerticalAlignment.Center }
+        };
+        swipe.Click += (_, _) =>
+        {
+            _panel.Hide();
+            _send(new InputCommand(InputActions.BarcodeSwipe, _set.Cards[_item].Number));
+        };
+        return new StackPanel { Spacing = 8, Children = { _pieces, _name, _summary, swipe } };
+    }
+
+    private void ShowSets()
+    {
+        IReadOnlyList<BarcodeSetProfile> found = _reader.Find(_search.Text, _kind, _age.SelectedIndex > 0 ? (string?)_age.SelectedItem : null);
+        if (found.Count == 0)
+        {
+            _sets.Content = new TextBlock { Classes = { "slot-detail" }, Text = "No card matches." };
+            return;
         }
-        return fields;
+        BarcodeSetProfile[] sets = [.. found];
+        ListBox list = ControlPanel.Tiles(Columns, sets.Select(SetTile), -1);
+        // The chosen set may be filtered out.
+        list.SelectionMode = SelectionMode.Single;
+        list.SelectedIndex = Array.IndexOf(sets, _set);
+        list.SelectionChanged += (_, _) =>
+        {
+            if (list.SelectedIndex >= 0)
+            {
+                _set = sets[list.SelectedIndex];
+                ShowChoice();
+            }
+        };
+        _sets.Content = list;
     }
 
-    private StackPanel Field(int index)
+    private Grid SetTile(BarcodeSetProfile set)
     {
-        BarcodeField field = _reader.Fields[index];
-        ListBox options = ControlPanel.Tiles(Math.Min(3, field.Options.Length),
-            field.Options.Select(option => new TextBlock { Text = option }), 0);
-        options.SelectionChanged += (_, _) =>
+        var names = new StackPanel
         {
-            _options[index] = Math.Max(0, options.SelectedIndex);
-            ShowChoice();
+            Children =
+            {
+                new TextBlock { Text = set.Title, TextTrimming = TextTrimming.CharacterEllipsis },
+                new TextBlock { Classes = { "slot-detail" }, Text = set.Age.Length == 0 ? set.Kind : $"{set.Kind}, {set.Age}" }
+            }
         };
-        return new StackPanel
+        Grid.SetColumn(names, 1);
+        return new Grid
         {
-            Spacing = 5,
-            Children = { new TextBlock { Classes = { "slot-detail" }, Text = field.Name }, options }
+            Width = 160,
+            ColumnDefinitions = new ColumnDefinitions("4,*"),
+            ColumnSpacing = 8,
+            Children =
+            {
+                new Border { CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(Color.Parse(_reader.KindOf(set).Color)) },
+                names
+            }
         };
     }
 
-    // Named properties identify a card at a glance; numbered ones need their label.
     private void ShowChoice()
     {
-        _title.Text = string.Join(" · ", _reader.Fields.Zip(_options, (field, option) =>
-            char.IsDigit(field.Options[option][0]) ? $"{field.Name} {field.Options[option]}" : field.Options[option]));
-        _action.Text = $"Swipe {_reader.Name.ToLowerInvariant()} {_reader.CardNumber(_options)}";
+        ListBox pieces = ControlPanel.Tiles(Math.Min(3, _set.Cards.Length), _set.Cards.Select(PieceTile), _item);
+        pieces.SelectionChanged += (_, _) =>
+        {
+            _item = Math.Max(0, pieces.SelectedIndex);
+            ShowName();
+        };
+        _pieces.Content = pieces;
+        _summary.Text = _reader.Describe(_set);
+        ShowName();
+    }
+
+    private StackPanel PieceTile(BarcodeCardProfile card, int item)
+    {
+        var tile = new StackPanel
+        {
+            Width = 100,
+            Children =
+            {
+                new TextBlock { Text = card.Name, HorizontalAlignment = HorizontalAlignment.Center },
+                new TextBlock { Classes = { "slot-detail" }, Text = card.StatLine, HorizontalAlignment = HorizontalAlignment.Center }
+            }
+        };
+        ToolTip.SetTip(tile, $"{_reader.Items[item]}: {_set.FullName(card)}");
+        return tile;
+    }
+
+    private void ShowName()
+    {
+        _name.Text = _set.FullName(_set.Cards[_item]);
     }
 }

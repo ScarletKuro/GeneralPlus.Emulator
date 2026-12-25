@@ -11,7 +11,8 @@
       "card": "Swipe a card while the book's equipment page is open."
     },
     "tips": [
-      "Wait about four seconds between two cards: the game switches the reader off after each one."
+      "Wait about four seconds between two cards: the game switches the reader off after each one.",
+      "The six cards of a set together give the power of its guild. Cards are stronger in the age they are from."
     ],
     "missing": [
       "Battles between two consoles, which use infrared."
@@ -39,12 +40,1169 @@
   "barcodeReader": {
     "name": "Card",
     "signal": { "port": "B", "bit": 8, "activeLow": true },
-    "fields": [
-      { "name": "Item", "options": ["Helmet", "Weapon", "Shield", "Armor", "Shoes", "Sidekick"], "step": 12 },
-      { "name": "Age", "options": ["Lost", "Golden", "Enchanted", "Frozen", "New", "Nightmare"], "rotatedBy": "Item" },
-      { "name": "Guild", "options": ["1", "2", "3", "4", "5", "6"], "step": 72 },
-      { "name": "Series", "options": ["1", "2"], "step": 432 },
-      { "name": "Design", "options": ["1", "2"], "step": 6 }
+    "items": ["Helmet", "Weapon", "Shield", "Armor", "Shoes", "Sidekick"],
+    "stats": ["Attack", "Defence", "Speed"],
+    "kinds": [
+      { "name": "Warrior", "color": "#A9B4C2", "power": "Extra Attack" },
+      { "name": "Knight", "color": "#5AA9FF", "power": "Stun" },
+      { "name": "Magician", "color": "#B892FF", "power": "Heal" },
+      { "name": "Alchemist", "color": "#FF9D5C", "power": "Leech" },
+      { "name": "Adventurer", "color": "#5BD6A0", "power": "Critical Hit" },
+      { "name": "Ninja", "color": "#FF6B6B", "power": "Combo Attack" }
+    ],
+    "sets": [
+      { "name": "Horns", "kind": "Warrior", "age": "Lost", "cards": [
+        { "number": 1, "name": "Helm", "stats": [2, 0, 3], "ownAgeStats": [3, 0, 4] },
+        { "number": 18, "name": "Axe", "stats": [4, 1, 1], "ownAgeStats": [5, 1, 3] },
+        { "number": 29, "name": "Guard", "stats": [2, 2, 1], "ownAgeStats": [3, 3, 1] },
+        { "number": 40, "name": "Armor", "stats": [3, 5, 0], "ownAgeStats": [4, 6, 2] },
+        { "number": 51, "name": "Boots", "stats": [3, 2, 1], "ownAgeStats": [5, 2, 2] },
+        { "number": 62, "name": "Companion", "stats": [4, 1, 0], "ownAgeStats": [5, 1, 1] }
+      ] },
+      { "name": "the Deadly Hand", "kind": "Warrior", "age": "Lost", "cards": [
+        { "number": 7, "name": "Helm", "stats": [2, 2, 2], "ownAgeStats": [3, 2, 4] },
+        { "number": 24, "name": "Club", "stats": [6, 0, 2], "ownAgeStats": [8, 1, 3] },
+        { "number": 35, "name": "Guard", "stats": [1, 5, 2], "ownAgeStats": [1, 8, 3] },
+        { "number": 46, "name": "Armor", "stats": [2, 2, 1], "ownAgeStats": [2, 3, 2] },
+        { "number": 57, "name": "Boots", "stats": [1, 2, 2], "ownAgeStats": [1, 3, 3] },
+        { "number": 68, "name": "Companion", "stats": [3, 1, 2], "ownAgeStats": [5, 1, 3] }
+      ] },
+      { "name": "Unyielding Horn", "kind": "Warrior", "age": "Lost", "cards": [
+        { "number": 433, "name": "Helm", "stats": [3, 0, 4], "ownAgeStats": [4, 1, 4] },
+        { "number": 450, "name": "Club", "stats": [6, 1, 1], "ownAgeStats": [6, 1, 4] },
+        { "number": 461, "name": "Guard", "stats": [3, 3, 1], "ownAgeStats": [4, 4, 1] },
+        { "number": 472, "name": "Armor", "stats": [4, 6, 0], "ownAgeStats": [5, 8, 1] },
+        { "number": 483, "name": "Boots", "stats": [4, 3, 1], "ownAgeStats": [6, 3, 2] },
+        { "number": 494, "name": "Companion", "stats": [6, 1, 0], "ownAgeStats": [6, 2, 1] }
+      ] },
+      { "name": "the Cursed Hand", "kind": "Warrior", "age": "Lost", "cards": [
+        { "number": 439, "name": "Helm", "stats": [3, 2, 3], "ownAgeStats": [4, 2, 5] },
+        { "number": 456, "name": "Club", "stats": [7, 0, 3], "ownAgeStats": [9, 1, 4] },
+        { "number": 467, "name": "Guard", "stats": [1, 6, 3], "ownAgeStats": [1, 9, 4] },
+        { "number": 478, "name": "Armor", "stats": [3, 3, 1], "ownAgeStats": [3, 4, 2] },
+        { "number": 489, "name": "Boots", "stats": [1, 3, 3], "ownAgeStats": [1, 4, 4] },
+        { "number": 500, "name": "Companion", "stats": [4, 1, 3], "ownAgeStats": [6, 1, 4] }
+      ] },
+      { "name": "Eternal Embers", "kind": "Warrior", "age": "Golden", "cards": [
+        { "number": 2, "name": "Helm", "stats": [3, 1, 2], "ownAgeStats": [4, 2, 3] },
+        { "number": 13, "name": "Blade", "stats": [5, 0, 0], "ownAgeStats": [6, 0, 1] },
+        { "number": 30, "name": "Guard", "stats": [1, 4, 1], "ownAgeStats": [1, 5, 3] },
+        { "number": 41, "name": "Armor", "stats": [3, 4, 1], "ownAgeStats": [4, 6, 2] },
+        { "number": 52, "name": "Boots", "stats": [4, 2, 2], "ownAgeStats": [6, 3, 3] },
+        { "number": 63, "name": "Companion", "stats": [3, 0, 2], "ownAgeStats": [4, 0, 3] }
+      ] },
+      { "name": "Dawn", "kind": "Warrior", "age": "Golden", "cards": [
+        { "number": 8, "name": "Helm", "stats": [1, 3, 1], "ownAgeStats": [1, 4, 2] },
+        { "number": 19, "name": "Club", "stats": [4, 0, 2], "ownAgeStats": [6, 0, 3] },
+        { "number": 36, "name": "Guard", "stats": [2, 4, 2], "ownAgeStats": [3, 6, 3] },
+        { "number": 47, "name": "Armor", "stats": [1, 3, 1], "ownAgeStats": [1, 4, 2] },
+        { "number": 58, "name": "Boots", "stats": [3, 1, 1], "ownAgeStats": [4, 1, 2] },
+        { "number": 69, "name": "Companion", "stats": [2, 2, 2], "ownAgeStats": [3, 3, 3] }
+      ] },
+      { "name": "the Undying Flame", "kind": "Warrior", "age": "Golden", "cards": [
+        { "number": 434, "name": "Helm", "stats": [4, 1, 3], "ownAgeStats": [5, 2, 4] },
+        { "number": 445, "name": "Club", "stats": [7, 0, 0], "ownAgeStats": [8, 0, 1] },
+        { "number": 462, "name": "Guard", "stats": [1, 6, 1], "ownAgeStats": [1, 6, 4] },
+        { "number": 473, "name": "Armor", "stats": [4, 5, 1], "ownAgeStats": [5, 7, 2] },
+        { "number": 484, "name": "Boots", "stats": [5, 2, 3], "ownAgeStats": [8, 2, 4] },
+        { "number": 495, "name": "Companion", "stats": [4, 0, 3], "ownAgeStats": [5, 0, 4] }
+      ] },
+      { "name": "Twilight", "kind": "Warrior", "age": "Golden", "cards": [
+        { "number": 440, "name": "Helm", "stats": [2, 4, 1], "ownAgeStats": [2, 5, 2] },
+        { "number": 451, "name": "Club", "stats": [5, 0, 3], "ownAgeStats": [7, 0, 4] },
+        { "number": 468, "name": "Guard", "stats": [3, 4, 3], "ownAgeStats": [4, 6, 4] },
+        { "number": 479, "name": "Armor", "stats": [2, 4, 1], "ownAgeStats": [2, 5, 2] },
+        { "number": 490, "name": "Boots", "stats": [4, 1, 2], "ownAgeStats": [6, 1, 2] },
+        { "number": 501, "name": "Companion", "stats": [3, 2, 3], "ownAgeStats": [4, 4, 4] }
+      ] },
+      { "name": "Shadows", "kind": "Warrior", "age": "Enchanted", "cards": [
+        { "number": 3, "name": "Helm", "stats": [2, 1, 3], "ownAgeStats": [3, 2, 4] },
+        { "number": 14, "name": "Blade", "stats": [4, 0, 1], "ownAgeStats": [5, 0, 2] },
+        { "number": 25, "name": "Guard", "stats": [0, 4, 1], "ownAgeStats": [0, 5, 2] },
+        { "number": 42, "name": "Armor", "stats": [0, 4, 2], "ownAgeStats": [0, 5, 4] },
+        { "number": 53, "name": "Boots", "stats": [1, 3, 1], "ownAgeStats": [1, 4, 2] },
+        { "number": 64, "name": "Companion", "stats": [8, 0, 0], "ownAgeStats": [9, 1, 2] }
+      ] },
+      { "name": "the Crying Maiden", "kind": "Warrior", "age": "Enchanted", "cards": [
+        { "number": 9, "name": "Helm", "stats": [2, 2, 1], "ownAgeStats": [3, 2, 2] },
+        { "number": 20, "name": "Axe", "stats": [5, 0, 2], "ownAgeStats": [7, 0, 2] },
+        { "number": 31, "name": "Guard", "stats": [1, 5, 0], "ownAgeStats": [1, 6, 2] },
+        { "number": 48, "name": "Armor", "stats": [2, 4, 2], "ownAgeStats": [3, 6, 3] },
+        { "number": 59, "name": "Boots", "stats": [5, 2, 1], "ownAgeStats": [7, 3, 2] },
+        { "number": 70, "name": "Companion", "stats": [5, 0, 0], "ownAgeStats": [5, 1, 1] }
+      ] },
+      { "name": "Screeching Shadows", "kind": "Warrior", "age": "Enchanted", "cards": [
+        { "number": 435, "name": "Helm", "stats": [3, 1, 4], "ownAgeStats": [4, 2, 5] },
+        { "number": 446, "name": "Axe", "stats": [6, 0, 1], "ownAgeStats": [7, 0, 2] },
+        { "number": 457, "name": "Guard", "stats": [0, 6, 1], "ownAgeStats": [1, 6, 2] },
+        { "number": 474, "name": "Armor", "stats": [1, 5, 2], "ownAgeStats": [0, 6, 5] },
+        { "number": 485, "name": "Boots", "stats": [2, 4, 1], "ownAgeStats": [2, 5, 2] },
+        { "number": 496, "name": "Companion", "stats": [10, 0, 0], "ownAgeStats": [12, 1, 1] }
+      ] },
+      { "name": "the Maiden Warrior", "kind": "Warrior", "age": "Enchanted", "cards": [
+        { "number": 441, "name": "Helm", "stats": [3, 3, 1], "ownAgeStats": [4, 3, 2] },
+        { "number": 452, "name": "Axe", "stats": [7, 0, 1], "ownAgeStats": [9, 0, 2] },
+        { "number": 463, "name": "Guard", "stats": [1, 7, 0], "ownAgeStats": [1, 8, 2] },
+        { "number": 480, "name": "Armor", "stats": [3, 4, 3], "ownAgeStats": [4, 6, 4] },
+        { "number": 491, "name": "Boots", "stats": [6, 3, 1], "ownAgeStats": [8, 4, 2] },
+        { "number": 502, "name": "Companion", "stats": [7, 0, 0], "ownAgeStats": [7, 1, 1] }
+      ] },
+      { "name": "Odysseus", "kind": "Warrior", "age": "Frozen", "cards": [
+        { "number": 4, "name": "Helm", "stats": [3, 4, 1], "ownAgeStats": [4, 6, 2] },
+        { "number": 15, "name": "Axe", "stats": [2, 1, 2], "ownAgeStats": [3, 1, 3] },
+        { "number": 26, "name": "Guard", "stats": [2, 3, 1], "ownAgeStats": [3, 4, 2] },
+        { "number": 37, "name": "Armor", "stats": [1, 4, 0], "ownAgeStats": [1, 5, 1] },
+        { "number": 54, "name": "Boots", "stats": [3, 1, 2], "ownAgeStats": [4, 1, 4] },
+        { "number": 65, "name": "Companion", "stats": [7, 1, 0], "ownAgeStats": [8, 2, 2] }
+      ] },
+      { "name": "Elusia", "kind": "Warrior", "age": "Frozen", "cards": [
+        { "number": 10, "name": "Helm", "stats": [1, 2, 2], "ownAgeStats": [1, 3, 3] },
+        { "number": 21, "name": "Club", "stats": [6, 0, 0], "ownAgeStats": [8, 0, 1] },
+        { "number": 32, "name": "Guard", "stats": [1, 4, 0], "ownAgeStats": [1, 5, 1] },
+        { "number": 43, "name": "Armor", "stats": [1, 4, 1], "ownAgeStats": [1, 5, 3] },
+        { "number": 60, "name": "Boots", "stats": [3, 2, 3], "ownAgeStats": [5, 3, 4] },
+        { "number": 71, "name": "Companion", "stats": [2, 1, 2], "ownAgeStats": [3, 1, 3] }
+      ] },
+      { "name": "Heroes", "kind": "Warrior", "age": "Frozen", "cards": [
+        { "number": 436, "name": "Helm", "stats": [4, 5, 1], "ownAgeStats": [5, 7, 2] },
+        { "number": 447, "name": "Axe", "stats": [3, 1, 3], "ownAgeStats": [4, 1, 4] },
+        { "number": 458, "name": "Guard", "stats": [3, 4, 1], "ownAgeStats": [4, 5, 2] },
+        { "number": 469, "name": "Armor", "stats": [1, 6, 0], "ownAgeStats": [2, 6, 1] },
+        { "number": 486, "name": "Boots", "stats": [4, 1, 3], "ownAgeStats": [5, 1, 5] },
+        { "number": 497, "name": "Companion", "stats": [9, 1, 0], "ownAgeStats": [11, 2, 1] }
+      ] },
+      { "name": "Elusia's Fallen", "kind": "Warrior", "age": "Frozen", "cards": [
+        { "number": 442, "name": "Helm", "stats": [1, 3, 3], "ownAgeStats": [1, 4, 4] },
+        { "number": 453, "name": "Axe", "stats": [8, 0, 0], "ownAgeStats": [10, 0, 1] },
+        { "number": 464, "name": "Guard", "stats": [1, 6, 0], "ownAgeStats": [2, 6, 1] },
+        { "number": 475, "name": "Armor", "stats": [1, 6, 1], "ownAgeStats": [1, 6, 4] },
+        { "number": 492, "name": "Boots", "stats": [3, 3, 4], "ownAgeStats": [5, 4, 5] },
+        { "number": 503, "name": "Companion", "stats": [3, 1, 3], "ownAgeStats": [4, 1, 4] }
+      ] },
+      { "name": "Silver", "kind": "Warrior", "age": "New", "cards": [
+        { "number": 5, "name": "Helm", "stats": [2, 1, 2], "ownAgeStats": [3, 1, 3] },
+        { "number": 16, "name": "Blade", "stats": [8, 0, 0], "ownAgeStats": [10, 1, 1] },
+        { "number": 27, "name": "Guard", "stats": [1, 4, 1], "ownAgeStats": [2, 5, 2] },
+        { "number": 38, "name": "Armor", "stats": [2, 3, 0], "ownAgeStats": [2, 4, 1] },
+        { "number": 49, "name": "Boots", "stats": [2, 0, 3], "ownAgeStats": [3, 0, 4] },
+        { "number": 66, "name": "Companion", "stats": [4, 0, 2], "ownAgeStats": [5, 0, 4] }
+      ] },
+      { "name": "the Painted Maiden", "kind": "Warrior", "age": "New", "cards": [
+        { "number": 11, "name": "Helm", "stats": [3, 3, 2], "ownAgeStats": [4, 5, 3] },
+        { "number": 22, "name": "Blade", "stats": [3, 1, 1], "ownAgeStats": [5, 1, 1] },
+        { "number": 33, "name": "Guard", "stats": [1, 3, 1], "ownAgeStats": [1, 4, 2] },
+        { "number": 44, "name": "Armor", "stats": [1, 3, 2], "ownAgeStats": [2, 4, 3] },
+        { "number": 55, "name": "Boots", "stats": [2, 2, 2], "ownAgeStats": [3, 2, 4] },
+        { "number": 72, "name": "Companion", "stats": [6, 1, 1], "ownAgeStats": [7, 2, 3] }
+      ] },
+      { "name": "Platinum", "kind": "Warrior", "age": "New", "cards": [
+        { "number": 437, "name": "Helm", "stats": [3, 1, 3], "ownAgeStats": [4, 1, 4] },
+        { "number": 448, "name": "Blade", "stats": [10, 0, 0], "ownAgeStats": [12, 1, 1] },
+        { "number": 459, "name": "Guard", "stats": [1, 6, 1], "ownAgeStats": [3, 6, 2] },
+        { "number": 470, "name": "Armor", "stats": [3, 4, 0], "ownAgeStats": [3, 5, 1] },
+        { "number": 481, "name": "Boots", "stats": [3, 0, 4], "ownAgeStats": [4, 0, 5] },
+        { "number": 498, "name": "Companion", "stats": [6, 0, 2], "ownAgeStats": [6, 0, 5] }
+      ] },
+      { "name": "the False Maiden", "kind": "Warrior", "age": "New", "cards": [
+        { "number": 443, "name": "Helm", "stats": [4, 3, 3], "ownAgeStats": [5, 5, 4] },
+        { "number": 454, "name": "Blade", "stats": [5, 1, 1], "ownAgeStats": [6, 1, 2] },
+        { "number": 465, "name": "Guard", "stats": [2, 4, 1], "ownAgeStats": [2, 5, 2] },
+        { "number": 476, "name": "Armor", "stats": [1, 4, 3], "ownAgeStats": [2, 5, 4] },
+        { "number": 487, "name": "Boots", "stats": [3, 2, 3], "ownAgeStats": [4, 2, 5] },
+        { "number": 504, "name": "Companion", "stats": [8, 1, 1], "ownAgeStats": [10, 2, 2] }
+      ] },
+      { "name": "Peril", "kind": "Warrior", "age": "Nightmare", "cards": [
+        { "number": 6, "name": "Helm", "stats": [3, 1, 2], "ownAgeStats": [4, 1, 4] },
+        { "number": 17, "name": "Axe", "stats": [7, 0, 1], "ownAgeStats": [9, 1, 2] },
+        { "number": 28, "name": "Guard", "stats": [2, 5, 1], "ownAgeStats": [3, 6, 3] },
+        { "number": 39, "name": "Armor", "stats": [3, 2, 0], "ownAgeStats": [4, 2, 1] },
+        { "number": 50, "name": "Boots", "stats": [4, 1, 1], "ownAgeStats": [6, 1, 2] },
+        { "number": 61, "name": "Companion", "stats": [3, 1, 1], "ownAgeStats": [4, 1, 2] }
+      ] },
+      { "name": "Lost Souls", "kind": "Warrior", "age": "Nightmare", "cards": [
+        { "number": 12, "name": "Helm", "stats": [4, 2, 2], "ownAgeStats": [6, 2, 4] },
+        { "number": 23, "name": "Club", "stats": [3, 0, 2], "ownAgeStats": [4, 0, 3] },
+        { "number": 34, "name": "Guard", "stats": [1, 2, 2], "ownAgeStats": [1, 3, 3] },
+        { "number": 45, "name": "Armor", "stats": [2, 3, 1], "ownAgeStats": [3, 4, 2] },
+        { "number": 56, "name": "Boots", "stats": [2, 1, 2], "ownAgeStats": [3, 1, 3] },
+        { "number": 67, "name": "Companion", "stats": [4, 1, 1], "ownAgeStats": [5, 1, 3] }
+      ] },
+      { "name": "Corruption", "kind": "Warrior", "age": "Nightmare", "cards": [
+        { "number": 438, "name": "Helm", "stats": [4, 1, 3], "ownAgeStats": [5, 1, 5] },
+        { "number": 449, "name": "Blade", "stats": [9, 0, 1], "ownAgeStats": [11, 1, 2] },
+        { "number": 460, "name": "Guard", "stats": [3, 6, 1], "ownAgeStats": [4, 8, 2] },
+        { "number": 471, "name": "Armor", "stats": [4, 3, 0], "ownAgeStats": [5, 3, 1] },
+        { "number": 482, "name": "Boots", "stats": [6, 1, 1], "ownAgeStats": [8, 1, 2] },
+        { "number": 493, "name": "Companion", "stats": [5, 1, 1], "ownAgeStats": [5, 2, 2] }
+      ] },
+      { "name": "Demonic Souls", "kind": "Warrior", "age": "Nightmare", "cards": [
+        { "number": 444, "name": "Helm", "stats": [6, 1, 3], "ownAgeStats": [8, 2, 4] },
+        { "number": 455, "name": "Blade", "stats": [4, 0, 3], "ownAgeStats": [5, 0, 4] },
+        { "number": 466, "name": "Guard", "stats": [1, 3, 3], "ownAgeStats": [1, 4, 4] },
+        { "number": 477, "name": "Armor", "stats": [3, 4, 1], "ownAgeStats": [4, 5, 2] },
+        { "number": 488, "name": "Boots", "stats": [3, 1, 3], "ownAgeStats": [4, 1, 4] },
+        { "number": 499, "name": "Companion", "stats": [6, 1, 1], "ownAgeStats": [6, 1, 4] }
+      ] },
+      { "name": "the Tortoise", "kind": "Knight", "age": "Lost", "cards": [
+        { "number": 73, "name": "Sallet", "stats": [5, 0, 0], "ownAgeStats": [6, 0, 1] },
+        { "number": 90, "name": "Sword", "stats": [4, 2, 0], "ownAgeStats": [5, 2, 2] },
+        { "number": 101, "name": "Shield", "stats": [2, 3, 0], "ownAgeStats": [3, 4, 0] },
+        { "number": 112, "name": "Breastplate", "stats": [2, 6, 0], "ownAgeStats": [3, 8, 1] },
+        { "number": 123, "name": "Sabatons", "stats": [3, 3, 0], "ownAgeStats": [5, 3, 1] },
+        { "number": 134, "name": "Spirit", "stats": [4, 1, 0], "ownAgeStats": [5, 2, 0] }
+      ] },
+      { "name": "the Flaming Skull", "kind": "Knight", "age": "Lost", "cards": [
+        { "number": 79, "name": "Sallet", "stats": [2, 3, 1], "ownAgeStats": [3, 3, 3] },
+        { "number": 96, "name": "Spear", "stats": [6, 1, 1], "ownAgeStats": [8, 2, 2] },
+        { "number": 107, "name": "Shield", "stats": [1, 6, 1], "ownAgeStats": [1, 9, 2] },
+        { "number": 118, "name": "Breastplate", "stats": [2, 3, 0], "ownAgeStats": [2, 4, 1] },
+        { "number": 129, "name": "Sabatons", "stats": [1, 3, 1], "ownAgeStats": [1, 4, 2] },
+        { "number": 140, "name": "Spirit", "stats": [3, 2, 1], "ownAgeStats": [5, 2, 2] }
+      ] },
+      { "name": "the Giant Tortoise", "kind": "Knight", "age": "Lost", "cards": [
+        { "number": 505, "name": "Sallet", "stats": [7, 0, 0], "ownAgeStats": [8, 0, 1] },
+        { "number": 522, "name": "Sword", "stats": [5, 3, 0], "ownAgeStats": [6, 3, 2] },
+        { "number": 533, "name": "Shield", "stats": [3, 4, 0], "ownAgeStats": [4, 5, 0] },
+        { "number": 544, "name": "Breastplate", "stats": [3, 7, 0], "ownAgeStats": [4, 9, 1] },
+        { "number": 555, "name": "Sabatons", "stats": [4, 4, 0], "ownAgeStats": [6, 4, 1] },
+        { "number": 566, "name": "Spirit", "stats": [6, 1, 0], "ownAgeStats": [6, 2, 0] }
+      ] },
+      { "name": "the Charred Skull", "kind": "Knight", "age": "Lost", "cards": [
+        { "number": 511, "name": "Sallet", "stats": [3, 4, 1], "ownAgeStats": [4, 5, 2] },
+        { "number": 528, "name": "Sword", "stats": [8, 2, 0], "ownAgeStats": [10, 2, 2] },
+        { "number": 539, "name": "Shield", "stats": [1, 8, 1], "ownAgeStats": [1, 11, 2] },
+        { "number": 550, "name": "Breastplate", "stats": [3, 4, 0], "ownAgeStats": [3, 5, 1] },
+        { "number": 561, "name": "Sabatons", "stats": [2, 4, 1], "ownAgeStats": [2, 5, 2] },
+        { "number": 572, "name": "Spirit", "stats": [4, 3, 1], "ownAgeStats": [6, 3, 2] }
+      ] },
+      { "name": "the Hidden Crescent", "kind": "Knight", "age": "Golden", "cards": [
+        { "number": 74, "name": "Sallet", "stats": [3, 2, 1], "ownAgeStats": [4, 3, 2] },
+        { "number": 85, "name": "Spear", "stats": [5, 0, 0], "ownAgeStats": [6, 1, 0] },
+        { "number": 102, "name": "Shield", "stats": [1, 5, 0], "ownAgeStats": [1, 6, 2] },
+        { "number": 113, "name": "Breastplate", "stats": [3, 5, 0], "ownAgeStats": [4, 7, 1] },
+        { "number": 124, "name": "Sabatons", "stats": [4, 3, 1], "ownAgeStats": [6, 4, 2] },
+        { "number": 135, "name": "Spirit", "stats": [3, 1, 1], "ownAgeStats": [4, 1, 2] }
+      ] },
+      { "name": "the Waning Eclipse", "kind": "Knight", "age": "Golden", "cards": [
+        { "number": 80, "name": "Sallet", "stats": [1, 3, 1], "ownAgeStats": [1, 4, 2] },
+        { "number": 91, "name": "Cudgel", "stats": [4, 1, 1], "ownAgeStats": [6, 1, 2] },
+        { "number": 108, "name": "Shield", "stats": [2, 5, 1], "ownAgeStats": [3, 7, 2] },
+        { "number": 119, "name": "Breastplate", "stats": [1, 4, 0], "ownAgeStats": [1, 5, 1] },
+        { "number": 130, "name": "Sabatons", "stats": [3, 2, 0], "ownAgeStats": [4, 2, 1] },
+        { "number": 141, "name": "Spirit", "stats": [2, 3, 1], "ownAgeStats": [3, 4, 2] }
+      ] },
+      { "name": "the Flaming Crescent", "kind": "Knight", "age": "Golden", "cards": [
+        { "number": 506, "name": "Sallet", "stats": [4, 3, 1], "ownAgeStats": [5, 4, 2] },
+        { "number": 517, "name": "Sword", "stats": [7, 0, 0], "ownAgeStats": [8, 1, 0] },
+        { "number": 534, "name": "Shield", "stats": [2, 7, 0], "ownAgeStats": [1, 8, 2] },
+        { "number": 545, "name": "Breastplate", "stats": [4, 6, 0], "ownAgeStats": [5, 8, 1] },
+        { "number": 556, "name": "Sabatons", "stats": [5, 4, 1], "ownAgeStats": [8, 4, 2] },
+        { "number": 567, "name": "Spirit", "stats": [4, 2, 1], "ownAgeStats": [5, 1, 2] }
+      ] },
+      { "name": "the Ephemeral Eclipse", "kind": "Knight", "age": "Golden", "cards": [
+        { "number": 512, "name": "Sallet", "stats": [2, 4, 1], "ownAgeStats": [2, 5, 2] },
+        { "number": 523, "name": "Sword", "stats": [6, 1, 1], "ownAgeStats": [8, 1, 2] },
+        { "number": 540, "name": "Shield", "stats": [3, 6, 1], "ownAgeStats": [4, 8, 2] },
+        { "number": 551, "name": "Breastplate", "stats": [1, 6, 0], "ownAgeStats": [2, 6, 1] },
+        { "number": 562, "name": "Sabatons", "stats": [4, 3, 0], "ownAgeStats": [5, 3, 1] },
+        { "number": 573, "name": "Spirit", "stats": [3, 4, 1], "ownAgeStats": [4, 5, 2] }
+      ] },
+      { "name": "the Dragon Rider", "kind": "Knight", "age": "Enchanted", "cards": [
+        { "number": 75, "name": "Sallet", "stats": [2, 4, 0], "ownAgeStats": [3, 5, 1] },
+        { "number": 86, "name": "Sword", "stats": [4, 1, 0], "ownAgeStats": [5, 1, 1] },
+        { "number": 97, "name": "Shield", "stats": [0, 4, 1], "ownAgeStats": [0, 6, 1] },
+        { "number": 114, "name": "Breastplate", "stats": [0, 5, 1], "ownAgeStats": [0, 6, 3] },
+        { "number": 125, "name": "Sabatons", "stats": [1, 4, 0], "ownAgeStats": [1, 5, 1] },
+        { "number": 136, "name": "Spirit", "stats": [7, 1, 0], "ownAgeStats": [9, 2, 1] }
+      ] },
+      { "name": "the Living Woods", "kind": "Knight", "age": "Enchanted", "cards": [
+        { "number": 81, "name": "Sallet", "stats": [3, 2, 0], "ownAgeStats": [4, 2, 1] },
+        { "number": 92, "name": "Spear", "stats": [5, 1, 0], "ownAgeStats": [7, 1, 1] },
+        { "number": 103, "name": "Shield", "stats": [0, 6, 0], "ownAgeStats": [1, 7, 1] },
+        { "number": 120, "name": "Breastplate", "stats": [2, 5, 1], "ownAgeStats": [3, 7, 2] },
+        { "number": 131, "name": "Sabatons", "stats": [5, 3, 0], "ownAgeStats": [7, 4, 1] },
+        { "number": 142, "name": "Spirit", "stats": [5, 0, 0], "ownAgeStats": [5, 1, 1] }
+      ] },
+      { "name": "the Dragon Chamber", "kind": "Knight", "age": "Enchanted", "cards": [
+        { "number": 507, "name": "Sallet", "stats": [3, 5, 0], "ownAgeStats": [4, 6, 1] },
+        { "number": 518, "name": "Spear", "stats": [6, 1, 0], "ownAgeStats": [7, 1, 1] },
+        { "number": 529, "name": "Shield", "stats": [0, 6, 1], "ownAgeStats": [0, 8, 1] },
+        { "number": 546, "name": "Breastplate", "stats": [0, 7, 1], "ownAgeStats": [0, 9, 2] },
+        { "number": 557, "name": "Sabatons", "stats": [1, 6, 0], "ownAgeStats": [2, 6, 1] },
+        { "number": 568, "name": "Spirit", "stats": [9, 1, 0], "ownAgeStats": [11, 2, 1] }
+      ] },
+      { "name": "the Dryads", "kind": "Knight", "age": "Enchanted", "cards": [
+        { "number": 513, "name": "Sallet", "stats": [4, 3, 0], "ownAgeStats": [5, 3, 1] },
+        { "number": 524, "name": "Spear", "stats": [7, 1, 0], "ownAgeStats": [9, 1, 1] },
+        { "number": 535, "name": "Shield", "stats": [0, 9, 0], "ownAgeStats": [1, 9, 1] },
+        { "number": 552, "name": "Breastplate", "stats": [3, 6, 1], "ownAgeStats": [4, 8, 2] },
+        { "number": 563, "name": "Sabatons", "stats": [7, 3, 0], "ownAgeStats": [9, 4, 1] },
+        { "number": 574, "name": "Spirit", "stats": [7, 0, 0], "ownAgeStats": [6, 1, 1] }
+      ] },
+      { "name": "the Elven Circle", "kind": "Knight", "age": "Frozen", "cards": [
+        { "number": 76, "name": "Sallet", "stats": [3, 2, 3], "ownAgeStats": [4, 3, 5] },
+        { "number": 87, "name": "Cudgel", "stats": [2, 2, 1], "ownAgeStats": [3, 2, 2] },
+        { "number": 98, "name": "Shield", "stats": [2, 4, 0], "ownAgeStats": [3, 5, 1] },
+        { "number": 109, "name": "Breastplate", "stats": [1, 4, 0], "ownAgeStats": [1, 6, 0] },
+        { "number": 126, "name": "Sabatons", "stats": [3, 2, 1], "ownAgeStats": [4, 2, 3] },
+        { "number": 137, "name": "Spirit", "stats": [6, 2, 0], "ownAgeStats": [8, 3, 1] }
+      ] },
+      { "name": "the Sunken Hand", "kind": "Knight", "age": "Frozen", "cards": [
+        { "number": 82, "name": "Sallet", "stats": [4, 1, 0], "ownAgeStats": [5, 1, 1] },
+        { "number": 93, "name": "Sword", "stats": [6, 0, 0], "ownAgeStats": [8, 1, 0] },
+        { "number": 104, "name": "Shield", "stats": [0, 5, 0], "ownAgeStats": [1, 6, 0] },
+        { "number": 115, "name": "Breastplate", "stats": [1, 5, 0], "ownAgeStats": [1, 6, 2] },
+        { "number": 132, "name": "Sabatons", "stats": [3, 3, 2], "ownAgeStats": [5, 4, 3] },
+        { "number": 143, "name": "Spirit", "stats": [2, 2, 1], "ownAgeStats": [3, 2, 2] }
+      ] },
+      { "name": "the Elven Host", "kind": "Knight", "age": "Frozen", "cards": [
+        { "number": 508, "name": "Sallet", "stats": [3, 3, 4], "ownAgeStats": [5, 4, 5] },
+        { "number": 519, "name": "Spear", "stats": [3, 3, 1], "ownAgeStats": [4, 3, 2] },
+        { "number": 530, "name": "Shield", "stats": [3, 6, 0], "ownAgeStats": [4, 6, 1] },
+        { "number": 541, "name": "Breastplate", "stats": [1, 6, 0], "ownAgeStats": [1, 8, 0] },
+        { "number": 558, "name": "Sabatons", "stats": [4, 3, 1], "ownAgeStats": [6, 3, 2] },
+        { "number": 569, "name": "Spirit", "stats": [8, 2, 0], "ownAgeStats": [9, 4, 1] }
+      ] },
+      { "name": "the Sunken Vessel", "kind": "Knight", "age": "Frozen", "cards": [
+        { "number": 514, "name": "Sallet", "stats": [6, 1, 0], "ownAgeStats": [6, 2, 1] },
+        { "number": 525, "name": "Spear", "stats": [8, 0, 0], "ownAgeStats": [10, 1, 0] },
+        { "number": 536, "name": "Shield", "stats": [0, 7, 0], "ownAgeStats": [1, 8, 0] },
+        { "number": 547, "name": "Breastplate", "stats": [1, 7, 0], "ownAgeStats": [1, 8, 2] },
+        { "number": 564, "name": "Sabatons", "stats": [4, 4, 2], "ownAgeStats": [6, 5, 3] },
+        { "number": 575, "name": "Spirit", "stats": [3, 3, 1], "ownAgeStats": [4, 2, 2] }
+      ] },
+      { "name": "Steel", "kind": "Knight", "age": "New", "cards": [
+        { "number": 77, "name": "Sallet", "stats": [2, 3, 0], "ownAgeStats": [3, 3, 1] },
+        { "number": 88, "name": "Cudgel", "stats": [8, 0, 0], "ownAgeStats": [10, 2, 0] },
+        { "number": 99, "name": "Shield", "stats": [1, 5, 0], "ownAgeStats": [2, 6, 1] },
+        { "number": 110, "name": "Breastplate", "stats": [1, 3, 1], "ownAgeStats": [2, 4, 1] },
+        { "number": 121, "name": "Sabatons", "stats": [2, 1, 2], "ownAgeStats": [3, 1, 3] },
+        { "number": 138, "name": "Spirit", "stats": [4, 1, 1], "ownAgeStats": [5, 1, 3] }
+      ] },
+      { "name": "Titanium", "kind": "Knight", "age": "New", "cards": [
+        { "number": 83, "name": "Sallet", "stats": [3, 3, 2], "ownAgeStats": [5, 4, 3] },
+        { "number": 94, "name": "Spear", "stats": [3, 2, 0], "ownAgeStats": [5, 2, 0] },
+        { "number": 105, "name": "Shield", "stats": [1, 4, 0], "ownAgeStats": [1, 5, 1] },
+        { "number": 116, "name": "Breastplate", "stats": [1, 4, 1], "ownAgeStats": [2, 5, 2] },
+        { "number": 127, "name": "Sabatons", "stats": [2, 3, 1], "ownAgeStats": [3, 3, 3] },
+        { "number": 144, "name": "Spirit", "stats": [5, 2, 1], "ownAgeStats": [7, 3, 2] }
+      ] },
+      { "name": "Flaming Steel", "kind": "Knight", "age": "New", "cards": [
+        { "number": 509, "name": "Sallet", "stats": [3, 4, 0], "ownAgeStats": [4, 4, 1] },
+        { "number": 520, "name": "Cudgel", "stats": [10, 0, 0], "ownAgeStats": [13, 1, 0] },
+        { "number": 531, "name": "Shield", "stats": [1, 7, 1], "ownAgeStats": [2, 8, 1] },
+        { "number": 542, "name": "Breastplate", "stats": [2, 4, 1], "ownAgeStats": [2, 5, 2] },
+        { "number": 553, "name": "Sabatons", "stats": [3, 1, 3], "ownAgeStats": [4, 1, 4] },
+        { "number": 570, "name": "Spirit", "stats": [6, 1, 1], "ownAgeStats": [6, 1, 4] }
+      ] },
+      { "name": "Titanium Doom", "kind": "Knight", "age": "New", "cards": [
+        { "number": 515, "name": "Sallet", "stats": [4, 3, 3], "ownAgeStats": [5, 5, 4] },
+        { "number": 526, "name": "Cudgel", "stats": [4, 3, 0], "ownAgeStats": [6, 3, 0] },
+        { "number": 537, "name": "Shield", "stats": [1, 6, 0], "ownAgeStats": [1, 7, 1] },
+        { "number": 548, "name": "Breastplate", "stats": [1, 6, 1], "ownAgeStats": [2, 7, 2] },
+        { "number": 559, "name": "Sabatons", "stats": [3, 4, 1], "ownAgeStats": [4, 5, 2] },
+        { "number": 576, "name": "Spirit", "stats": [7, 2, 1], "ownAgeStats": [8, 4, 2] }
+      ] },
+      { "name": "Good Intentions", "kind": "Knight", "age": "Nightmare", "cards": [
+        { "number": 78, "name": "Sallet", "stats": [3, 3, 0], "ownAgeStats": [4, 3, 2] },
+        { "number": 89, "name": "Cudgel", "stats": [7, 1, 0], "ownAgeStats": [9, 2, 1] },
+        { "number": 100, "name": "Shield", "stats": [2, 6, 0], "ownAgeStats": [3, 7, 2] },
+        { "number": 111, "name": "Breastplate", "stats": [3, 2, 0], "ownAgeStats": [4, 3, 0] },
+        { "number": 122, "name": "Sabatons", "stats": [4, 2, 0], "ownAgeStats": [6, 2, 1] },
+        { "number": 133, "name": "Spirit", "stats": [3, 2, 0], "ownAgeStats": [4, 2, 1] }
+      ] },
+      { "name": "Doom", "kind": "Knight", "age": "Nightmare", "cards": [
+        { "number": 84, "name": "Sallet", "stats": [4, 2, 2], "ownAgeStats": [6, 3, 3] },
+        { "number": 95, "name": "Sword", "stats": [3, 1, 1], "ownAgeStats": [4, 1, 2] },
+        { "number": 106, "name": "Shield", "stats": [1, 3, 1], "ownAgeStats": [1, 4, 2] },
+        { "number": 117, "name": "Breastplate", "stats": [2, 4, 0], "ownAgeStats": [3, 5, 1] },
+        { "number": 128, "name": "Sabatons", "stats": [2, 2, 1], "ownAgeStats": [3, 2, 2] },
+        { "number": 139, "name": "Spirit", "stats": [4, 2, 0], "ownAgeStats": [5, 2, 2] }
+      ] },
+      { "name": "Triumph", "kind": "Knight", "age": "Nightmare", "cards": [
+        { "number": 510, "name": "Sallet", "stats": [4, 4, 0], "ownAgeStats": [5, 4, 2] },
+        { "number": 521, "name": "Cudgel", "stats": [8, 1, 1], "ownAgeStats": [11, 2, 1] },
+        { "number": 532, "name": "Shield", "stats": [3, 7, 0], "ownAgeStats": [4, 9, 1] },
+        { "number": 543, "name": "Breastplate", "stats": [4, 3, 0], "ownAgeStats": [5, 4, 0] },
+        { "number": 554, "name": "Sabatons", "stats": [5, 3, 0], "ownAgeStats": [8, 2, 1] },
+        { "number": 565, "name": "Spirit", "stats": [4, 3, 0], "ownAgeStats": [5, 2, 1] }
+      ] },
+      { "name": "Death", "kind": "Knight", "age": "Nightmare", "cards": [
+        { "number": 516, "name": "Sallet", "stats": [5, 3, 2], "ownAgeStats": [7, 4, 3] },
+        { "number": 527, "name": "Cudgel", "stats": [4, 1, 2], "ownAgeStats": [5, 2, 2] },
+        { "number": 538, "name": "Shield", "stats": [2, 4, 1], "ownAgeStats": [2, 5, 2] },
+        { "number": 549, "name": "Breastplate", "stats": [4, 4, 0], "ownAgeStats": [4, 6, 1] },
+        { "number": 560, "name": "Sabatons", "stats": [3, 3, 1], "ownAgeStats": [4, 3, 2] },
+        { "number": 571, "name": "Spirit", "stats": [5, 3, 0], "ownAgeStats": [7, 3, 1] }
+      ] },
+      { "name": "Nature", "kind": "Magician", "age": "Lost", "cards": [
+        { "number": 145, "name": "Crown", "stats": [4, 1, 0], "ownAgeStats": [5, 1, 1] },
+        { "number": 162, "name": "Staff", "stats": [3, 3, 0], "ownAgeStats": [4, 3, 2] },
+        { "number": 173, "name": "Protector", "stats": [1, 4, 0], "ownAgeStats": [2, 5, 0] },
+        { "number": 184, "name": "Cloak", "stats": [1, 7, 0], "ownAgeStats": [2, 9, 1] },
+        { "number": 195, "name": "Moccasins", "stats": [2, 4, 0], "ownAgeStats": [4, 4, 1] },
+        { "number": 206, "name": "Creature", "stats": [3, 2, 0], "ownAgeStats": [4, 3, 0] }
+      ] },
+      { "name": "the Wild Eagle", "kind": "Magician", "age": "Lost", "cards": [
+        { "number": 151, "name": "Crown", "stats": [1, 4, 1], "ownAgeStats": [2, 4, 3] },
+        { "number": 168, "name": "Staff", "stats": [5, 2, 1], "ownAgeStats": [7, 3, 2] },
+        { "number": 179, "name": "Protector", "stats": [0, 7, 1], "ownAgeStats": [0, 10, 2] },
+        { "number": 190, "name": "Cloak", "stats": [1, 4, 0], "ownAgeStats": [1, 5, 1] },
+        { "number": 201, "name": "Moccasins", "stats": [0, 4, 1], "ownAgeStats": [0, 5, 2] },
+        { "number": 212, "name": "Creature", "stats": [2, 3, 1], "ownAgeStats": [4, 3, 2] }
+      ] },
+      { "name": "Nature's Hope", "kind": "Magician", "age": "Lost", "cards": [
+        { "number": 577, "name": "Crown", "stats": [6, 1, 0], "ownAgeStats": [6, 2, 1] },
+        { "number": 594, "name": "Staff", "stats": [4, 4, 0], "ownAgeStats": [5, 4, 2] },
+        { "number": 605, "name": "Protector", "stats": [1, 6, 0], "ownAgeStats": [2, 7, 0] },
+        { "number": 616, "name": "Cloak", "stats": [1, 9, 0], "ownAgeStats": [2, 11, 1] },
+        { "number": 627, "name": "Moccasins", "stats": [3, 5, 0], "ownAgeStats": [5, 5, 1] },
+        { "number": 638, "name": "Creature", "stats": [4, 3, 0], "ownAgeStats": [5, 4, 0] }
+      ] },
+      { "name": "the Feathered Priestess", "kind": "Magician", "age": "Lost", "cards": [
+        { "number": 583, "name": "Crown", "stats": [1, 6, 1], "ownAgeStats": [2, 5, 4] },
+        { "number": 600, "name": "Staff", "stats": [6, 3, 1], "ownAgeStats": [8, 4, 2] },
+        { "number": 611, "name": "Protector", "stats": [0, 9, 1], "ownAgeStats": [0, 12, 2] },
+        { "number": 622, "name": "Cloak", "stats": [1, 6, 0], "ownAgeStats": [1, 7, 1] },
+        { "number": 633, "name": "Moccasins", "stats": [0, 6, 1], "ownAgeStats": [0, 7, 2] },
+        { "number": 644, "name": "Creature", "stats": [3, 4, 1], "ownAgeStats": [5, 4, 2] }
+      ] },
+      { "name": "Fortune", "kind": "Magician", "age": "Golden", "cards": [
+        { "number": 146, "name": "Crown", "stats": [2, 3, 1], "ownAgeStats": [3, 4, 2] },
+        { "number": 157, "name": "Staff", "stats": [4, 1, 0], "ownAgeStats": [5, 2, 0] },
+        { "number": 174, "name": "Protector", "stats": [0, 6, 0], "ownAgeStats": [0, 8, 1] },
+        { "number": 185, "name": "Cloak", "stats": [2, 6, 0], "ownAgeStats": [3, 8, 1] },
+        { "number": 196, "name": "Moccasins", "stats": [3, 4, 1], "ownAgeStats": [5, 5, 2] },
+        { "number": 207, "name": "Creature", "stats": [2, 2, 1], "ownAgeStats": [3, 2, 2] }
+      ] },
+      { "name": "Mirages", "kind": "Magician", "age": "Golden", "cards": [
+        { "number": 152, "name": "Crown", "stats": [0, 4, 1], "ownAgeStats": [0, 5, 2] },
+        { "number": 163, "name": "Staff", "stats": [3, 2, 1], "ownAgeStats": [5, 2, 2] },
+        { "number": 180, "name": "Protector", "stats": [1, 6, 1], "ownAgeStats": [2, 8, 2] },
+        { "number": 191, "name": "Cloak", "stats": [0, 5, 0], "ownAgeStats": [0, 6, 1] },
+        { "number": 202, "name": "Moccasins", "stats": [2, 3, 0], "ownAgeStats": [3, 3, 1] },
+        { "number": 213, "name": "Creature", "stats": [1, 4, 1], "ownAgeStats": [2, 5, 2] }
+      ] },
+      { "name": "Fate", "kind": "Magician", "age": "Golden", "cards": [
+        { "number": 578, "name": "Crown", "stats": [3, 4, 1], "ownAgeStats": [4, 5, 2] },
+        { "number": 589, "name": "Staff", "stats": [6, 1, 0], "ownAgeStats": [6, 2, 1] },
+        { "number": 606, "name": "Protector", "stats": [0, 8, 0], "ownAgeStats": [0, 10, 1] },
+        { "number": 617, "name": "Cloak", "stats": [3, 7, 0], "ownAgeStats": [4, 9, 1] },
+        { "number": 628, "name": "Moccasins", "stats": [3, 6, 1], "ownAgeStats": [4, 8, 2] },
+        { "number": 639, "name": "Creature", "stats": [3, 3, 1], "ownAgeStats": [4, 2, 2] }
+      ] },
+      { "name": "Illusion", "kind": "Magician", "age": "Golden", "cards": [
+        { "number": 584, "name": "Crown", "stats": [0, 6, 1], "ownAgeStats": [0, 7, 2] },
+        { "number": 595, "name": "Staff", "stats": [4, 3, 1], "ownAgeStats": [6, 3, 2] },
+        { "number": 612, "name": "Protector", "stats": [1, 8, 1], "ownAgeStats": [2, 10, 2] },
+        { "number": 623, "name": "Cloak", "stats": [0, 7, 0], "ownAgeStats": [0, 8, 1] },
+        { "number": 634, "name": "Moccasins", "stats": [3, 4, 0], "ownAgeStats": [3, 5, 1] },
+        { "number": 645, "name": "Creature", "stats": [1, 6, 1], "ownAgeStats": [2, 7, 2] }
+      ] },
+      { "name": "Darkness", "kind": "Magician", "age": "Enchanted", "cards": [
+        { "number": 147, "name": "Crown", "stats": [1, 5, 0], "ownAgeStats": [2, 6, 1] },
+        { "number": 158, "name": "Orb", "stats": [3, 2, 0], "ownAgeStats": [4, 2, 1] },
+        { "number": 169, "name": "Protector", "stats": [1, 3, 1], "ownAgeStats": [1, 4, 2] },
+        { "number": 186, "name": "Cloak", "stats": [0, 4, 2], "ownAgeStats": [0, 6, 3] },
+        { "number": 197, "name": "Moccasins", "stats": [0, 5, 0], "ownAgeStats": [0, 6, 1] },
+        { "number": 208, "name": "Creature", "stats": [6, 2, 0], "ownAgeStats": [8, 3, 1] }
+      ] },
+      { "name": "Meditation", "kind": "Magician", "age": "Enchanted", "cards": [
+        { "number": 153, "name": "Crown", "stats": [2, 3, 0], "ownAgeStats": [3, 3, 1] },
+        { "number": 164, "name": "Orb", "stats": [4, 2, 0], "ownAgeStats": [6, 2, 1] },
+        { "number": 175, "name": "Protector", "stats": [0, 5, 1], "ownAgeStats": [0, 7, 2] },
+        { "number": 192, "name": "Cloak", "stats": [1, 6, 1], "ownAgeStats": [2, 8, 2] },
+        { "number": 203, "name": "Moccasins", "stats": [4, 4, 0], "ownAgeStats": [6, 5, 1] },
+        { "number": 214, "name": "Creature", "stats": [4, 1, 0], "ownAgeStats": [4, 2, 1] }
+      ] },
+      { "name": "the Sorcerer", "kind": "Magician", "age": "Enchanted", "cards": [
+        { "number": 579, "name": "Crown", "stats": [1, 7, 0], "ownAgeStats": [2, 8, 1] },
+        { "number": 590, "name": "Orb", "stats": [4, 3, 0], "ownAgeStats": [5, 3, 1] },
+        { "number": 601, "name": "Protector", "stats": [2, 4, 1], "ownAgeStats": [1, 6, 2] },
+        { "number": 618, "name": "Cloak", "stats": [0, 5, 3], "ownAgeStats": [0, 7, 4] },
+        { "number": 629, "name": "Moccasins", "stats": [0, 7, 0], "ownAgeStats": [0, 8, 1] },
+        { "number": 640, "name": "Creature", "stats": [7, 3, 0], "ownAgeStats": [9, 4, 1] }
+      ] },
+      { "name": "Destiny", "kind": "Magician", "age": "Enchanted", "cards": [
+        { "number": 585, "name": "Crown", "stats": [3, 4, 0], "ownAgeStats": [4, 4, 1] },
+        { "number": 596, "name": "Orb", "stats": [5, 3, 0], "ownAgeStats": [8, 2, 1] },
+        { "number": 607, "name": "Protector", "stats": [0, 7, 1], "ownAgeStats": [0, 9, 2] },
+        { "number": 624, "name": "Cloak", "stats": [1, 8, 1], "ownAgeStats": [2, 10, 2] },
+        { "number": 635, "name": "Moccasins", "stats": [4, 6, 0], "ownAgeStats": [7, 6, 1] },
+        { "number": 646, "name": "Creature", "stats": [6, 1, 0], "ownAgeStats": [5, 2, 1] }
+      ] },
+      { "name": "the Crystal Conch", "kind": "Magician", "age": "Frozen", "cards": [
+        { "number": 148, "name": "Crown", "stats": [2, 3, 3], "ownAgeStats": [3, 4, 5] },
+        { "number": 159, "name": "Staff", "stats": [1, 3, 1], "ownAgeStats": [2, 3, 2] },
+        { "number": 170, "name": "Protector", "stats": [1, 5, 0], "ownAgeStats": [2, 6, 1] },
+        { "number": 181, "name": "Cloak", "stats": [0, 5, 0], "ownAgeStats": [0, 7, 0] },
+        { "number": 198, "name": "Moccasins", "stats": [2, 3, 1], "ownAgeStats": [3, 3, 3] },
+        { "number": 209, "name": "Creature", "stats": [5, 3, 0], "ownAgeStats": [7, 4, 1] }
+      ] },
+      { "name": "Frozen Tears", "kind": "Magician", "age": "Frozen", "cards": [
+        { "number": 154, "name": "Crown", "stats": [3, 2, 0], "ownAgeStats": [4, 2, 1] },
+        { "number": 165, "name": "Orb", "stats": [5, 1, 0], "ownAgeStats": [7, 2, 0] },
+        { "number": 176, "name": "Protector", "stats": [1, 4, 0], "ownAgeStats": [1, 5, 1] },
+        { "number": 187, "name": "Cloak", "stats": [0, 6, 0], "ownAgeStats": [0, 7, 2] },
+        { "number": 204, "name": "Moccasins", "stats": [2, 4, 2], "ownAgeStats": [4, 5, 3] },
+        { "number": 215, "name": "Creature", "stats": [1, 3, 1], "ownAgeStats": [2, 3, 2] }
+      ] },
+      { "name": "Shifting Shell", "kind": "Magician", "age": "Frozen", "cards": [
+        { "number": 580, "name": "Crown", "stats": [3, 4, 3], "ownAgeStats": [4, 5, 5] },
+        { "number": 591, "name": "Orb", "stats": [2, 4, 1], "ownAgeStats": [2, 5, 2] },
+        { "number": 602, "name": "Protector", "stats": [2, 6, 0], "ownAgeStats": [2, 8, 1] },
+        { "number": 613, "name": "Cloak", "stats": [0, 7, 0], "ownAgeStats": [0, 9, 0] },
+        { "number": 630, "name": "Moccasins", "stats": [3, 4, 1], "ownAgeStats": [4, 5, 2] },
+        { "number": 641, "name": "Creature", "stats": [6, 4, 0], "ownAgeStats": [8, 5, 1] }
+      ] },
+      { "name": "Frozen Dreams", "kind": "Magician", "age": "Frozen", "cards": [
+        { "number": 586, "name": "Crown", "stats": [4, 3, 0], "ownAgeStats": [5, 3, 1] },
+        { "number": 597, "name": "Orb", "stats": [7, 1, 0], "ownAgeStats": [9, 2, 0] },
+        { "number": 608, "name": "Protector", "stats": [1, 6, 0], "ownAgeStats": [1, 7, 1] },
+        { "number": 619, "name": "Cloak", "stats": [0, 8, 0], "ownAgeStats": [0, 9, 2] },
+        { "number": 636, "name": "Moccasins", "stats": [2, 6, 2], "ownAgeStats": [3, 8, 3] },
+        { "number": 647, "name": "Creature", "stats": [2, 4, 1], "ownAgeStats": [2, 4, 2] }
+      ] },
+      { "name": "Entrapment", "kind": "Magician", "age": "New", "cards": [
+        { "number": 149, "name": "Crown", "stats": [1, 4, 0], "ownAgeStats": [2, 4, 1] },
+        { "number": 160, "name": "Wand", "stats": [7, 1, 0], "ownAgeStats": [9, 3, 0] },
+        { "number": 171, "name": "Protector", "stats": [0, 6, 0], "ownAgeStats": [1, 7, 1] },
+        { "number": 182, "name": "Cloak", "stats": [0, 4, 1], "ownAgeStats": [1, 5, 1] },
+        { "number": 193, "name": "Moccasins", "stats": [1, 2, 2], "ownAgeStats": [2, 2, 3] },
+        { "number": 210, "name": "Creature", "stats": [3, 2, 1], "ownAgeStats": [4, 2, 3] }
+      ] },
+      { "name": "Delusion", "kind": "Magician", "age": "New", "cards": [
+        { "number": 155, "name": "Crown", "stats": [2, 4, 2], "ownAgeStats": [4, 5, 3] },
+        { "number": 166, "name": "Wand", "stats": [2, 3, 0], "ownAgeStats": [4, 3, 0] },
+        { "number": 177, "name": "Protector", "stats": [0, 5, 0], "ownAgeStats": [0, 6, 1] },
+        { "number": 188, "name": "Cloak", "stats": [0, 5, 1], "ownAgeStats": [1, 6, 2] },
+        { "number": 199, "name": "Moccasins", "stats": [1, 4, 1], "ownAgeStats": [2, 4, 3] },
+        { "number": 216, "name": "Creature", "stats": [4, 3, 1], "ownAgeStats": [6, 4, 2] }
+      ] },
+      { "name": "Intrigue", "kind": "Magician", "age": "New", "cards": [
+        { "number": 581, "name": "Crown", "stats": [1, 6, 0], "ownAgeStats": [2, 6, 1] },
+        { "number": 592, "name": "Wand", "stats": [9, 1, 0], "ownAgeStats": [12, 2, 0] },
+        { "number": 603, "name": "Protector", "stats": [3, 5, 0], "ownAgeStats": [1, 9, 1] },
+        { "number": 614, "name": "Cloak", "stats": [0, 6, 1], "ownAgeStats": [2, 6, 1] },
+        { "number": 625, "name": "Moccasins", "stats": [1, 3, 3], "ownAgeStats": [2, 3, 4] },
+        { "number": 642, "name": "Creature", "stats": [4, 3, 1], "ownAgeStats": [5, 2, 4] }
+      ] },
+      { "name": "Hallucination", "kind": "Magician", "age": "New", "cards": [
+        { "number": 587, "name": "Crown", "stats": [2, 6, 2], "ownAgeStats": [5, 6, 3] },
+        { "number": 598, "name": "Wand", "stats": [3, 4, 0], "ownAgeStats": [5, 3, 1] },
+        { "number": 609, "name": "Protector", "stats": [0, 7, 0], "ownAgeStats": [0, 8, 1] },
+        { "number": 620, "name": "Cloak", "stats": [0, 7, 1], "ownAgeStats": [1, 8, 2] },
+        { "number": 631, "name": "Moccasins", "stats": [1, 6, 1], "ownAgeStats": [2, 5, 4] },
+        { "number": 648, "name": "Creature", "stats": [5, 4, 1], "ownAgeStats": [7, 5, 2] }
+      ] },
+      { "name": "the Dark Magus", "kind": "Magician", "age": "Nightmare", "cards": [
+        { "number": 150, "name": "Crown", "stats": [2, 4, 0], "ownAgeStats": [3, 4, 2] },
+        { "number": 161, "name": "Wand", "stats": [6, 2, 0], "ownAgeStats": [8, 3, 1] },
+        { "number": 172, "name": "Protector", "stats": [1, 7, 0], "ownAgeStats": [2, 8, 2] },
+        { "number": 183, "name": "Cloak", "stats": [2, 3, 0], "ownAgeStats": [3, 4, 0] },
+        { "number": 194, "name": "Moccasins", "stats": [3, 3, 0], "ownAgeStats": [5, 3, 1] },
+        { "number": 205, "name": "Creature", "stats": [2, 3, 0], "ownAgeStats": [3, 3, 1] }
+      ] },
+      { "name": "Miasma", "kind": "Magician", "age": "Nightmare", "cards": [
+        { "number": 156, "name": "Crown", "stats": [3, 3, 2], "ownAgeStats": [5, 4, 3] },
+        { "number": 167, "name": "Wand", "stats": [2, 2, 1], "ownAgeStats": [3, 2, 2] },
+        { "number": 178, "name": "Protector", "stats": [0, 4, 1], "ownAgeStats": [0, 5, 2] },
+        { "number": 189, "name": "Cloak", "stats": [1, 5, 0], "ownAgeStats": [2, 6, 1] },
+        { "number": 200, "name": "Moccasins", "stats": [1, 3, 1], "ownAgeStats": [2, 3, 2] },
+        { "number": 211, "name": "Creature", "stats": [3, 3, 0], "ownAgeStats": [4, 3, 2] }
+      ] },
+      { "name": "the Necromancer", "kind": "Magician", "age": "Nightmare", "cards": [
+        { "number": 582, "name": "Crown", "stats": [2, 6, 0], "ownAgeStats": [4, 5, 2] },
+        { "number": 593, "name": "Wand", "stats": [7, 3, 0], "ownAgeStats": [9, 4, 1] },
+        { "number": 604, "name": "Protector", "stats": [1, 9, 0], "ownAgeStats": [2, 10, 2] },
+        { "number": 615, "name": "Cloak", "stats": [3, 4, 0], "ownAgeStats": [4, 5, 0] },
+        { "number": 626, "name": "Moccasins", "stats": [4, 4, 0], "ownAgeStats": [6, 4, 1] },
+        { "number": 637, "name": "Creature", "stats": [3, 4, 0], "ownAgeStats": [4, 4, 1] }
+      ] },
+      { "name": "Obscurity", "kind": "Magician", "age": "Nightmare", "cards": [
+        { "number": 588, "name": "Crown", "stats": [4, 4, 2], "ownAgeStats": [6, 5, 3] },
+        { "number": 599, "name": "Wand", "stats": [3, 3, 1], "ownAgeStats": [4, 3, 2] },
+        { "number": 610, "name": "Protector", "stats": [0, 6, 1], "ownAgeStats": [0, 7, 2] },
+        { "number": 621, "name": "Cloak", "stats": [1, 7, 0], "ownAgeStats": [2, 8, 1] },
+        { "number": 632, "name": "Moccasins", "stats": [2, 4, 1], "ownAgeStats": [2, 5, 2] },
+        { "number": 643, "name": "Creature", "stats": [4, 4, 0], "ownAgeStats": [5, 4, 2] }
+      ] },
+      { "name": "the Forest", "kind": "Alchemist", "age": "Lost", "cards": [
+        { "number": 217, "name": "Shades", "stats": [3, 1, 1], "ownAgeStats": [4, 1, 2] },
+        { "number": 234, "name": "Legend", "stats": [2, 3, 1], "ownAgeStats": [3, 3, 3] },
+        { "number": 245, "name": "Defense", "stats": [0, 4, 1], "ownAgeStats": [1, 5, 1] },
+        { "number": 256, "name": "Jerkin", "stats": [0, 7, 1], "ownAgeStats": [1, 9, 2] },
+        { "number": 267, "name": "Shoes", "stats": [1, 4, 1], "ownAgeStats": [3, 4, 2] },
+        { "number": 278, "name": "Fiend", "stats": [2, 2, 1], "ownAgeStats": [3, 3, 1] }
+      ] },
+      { "name": "Fury", "kind": "Alchemist", "age": "Lost", "cards": [
+        { "number": 223, "name": "Shades", "stats": [0, 4, 2], "ownAgeStats": [1, 4, 4] },
+        { "number": 240, "name": "Detonator", "stats": [4, 2, 2], "ownAgeStats": [6, 3, 3] },
+        { "number": 251, "name": "Defense", "stats": [0, 8, 1], "ownAgeStats": [0, 10, 2] },
+        { "number": 262, "name": "Jerkin", "stats": [0, 4, 1], "ownAgeStats": [0, 5, 2] },
+        { "number": 273, "name": "Shoes", "stats": [0, 4, 2], "ownAgeStats": [0, 5, 2] },
+        { "number": 284, "name": "Fiend", "stats": [1, 3, 2], "ownAgeStats": [3, 3, 3] }
+      ] },
+      { "name": "the Forest Lord", "kind": "Alchemist", "age": "Lost", "cards": [
+        { "number": 649, "name": "Shades", "stats": [4, 1, 2], "ownAgeStats": [5, 2, 2] },
+        { "number": 666, "name": "Detonator", "stats": [3, 4, 1], "ownAgeStats": [4, 4, 3] },
+        { "number": 677, "name": "Defense", "stats": [0, 6, 1], "ownAgeStats": [1, 6, 2] },
+        { "number": 688, "name": "Jerkin", "stats": [0, 9, 1], "ownAgeStats": [1, 11, 2] },
+        { "number": 699, "name": "Shoes", "stats": [1, 6, 2], "ownAgeStats": [4, 5, 2] },
+        { "number": 710, "name": "Fiend", "stats": [3, 3, 1], "ownAgeStats": [4, 4, 1] }
+      ] },
+      { "name": "Madness", "kind": "Alchemist", "age": "Lost", "cards": [
+        { "number": 655, "name": "Shades", "stats": [0, 5, 3], "ownAgeStats": [1, 5, 5] },
+        { "number": 672, "name": "Detonator", "stats": [5, 3, 2], "ownAgeStats": [6, 4, 4] },
+        { "number": 683, "name": "Defense", "stats": [1, 7, 2], "ownAgeStats": [0, 11, 3] },
+        { "number": 694, "name": "Jerkin", "stats": [0, 6, 1], "ownAgeStats": [0, 7, 2] },
+        { "number": 705, "name": "Shoes", "stats": [0, 5, 2], "ownAgeStats": [1, 6, 2] },
+        { "number": 716, "name": "Fiend", "stats": [1, 4, 3], "ownAgeStats": [3, 4, 4] }
+      ] },
+      { "name": "the Sacrifice", "kind": "Alchemist", "age": "Golden", "cards": [
+        { "number": 218, "name": "Shades", "stats": [1, 3, 2], "ownAgeStats": [2, 4, 3] },
+        { "number": 229, "name": "Detonator", "stats": [3, 1, 1], "ownAgeStats": [4, 2, 1] },
+        { "number": 246, "name": "Defense", "stats": [0, 6, 0], "ownAgeStats": [0, 8, 1] },
+        { "number": 257, "name": "Jerkin", "stats": [1, 6, 1], "ownAgeStats": [2, 8, 2] },
+        { "number": 268, "name": "Shoes", "stats": [2, 4, 2], "ownAgeStats": [4, 5, 3] },
+        { "number": 279, "name": "Fiend", "stats": [1, 2, 2], "ownAgeStats": [2, 2, 3] }
+      ] },
+      { "name": "the Deadly Sands", "kind": "Alchemist", "age": "Golden", "cards": [
+        { "number": 224, "name": "Shades", "stats": [0, 3, 2], "ownAgeStats": [0, 4, 3] },
+        { "number": 235, "name": "Detonator", "stats": [2, 2, 2], "ownAgeStats": [4, 2, 3] },
+        { "number": 252, "name": "Defense", "stats": [0, 6, 2], "ownAgeStats": [1, 8, 3] },
+        { "number": 263, "name": "Jerkin", "stats": [0, 5, 0], "ownAgeStats": [0, 6, 1] },
+        { "number": 274, "name": "Shoes", "stats": [1, 3, 2], "ownAgeStats": [2, 3, 2] },
+        { "number": 285, "name": "Fiend", "stats": [0, 4, 2], "ownAgeStats": [1, 5, 3] }
+      ] },
+      { "name": "Ancient Sacrifice", "kind": "Alchemist", "age": "Golden", "cards": [
+        { "number": 650, "name": "Shades", "stats": [1, 4, 3], "ownAgeStats": [2, 5, 4] },
+        { "number": 661, "name": "Detonator", "stats": [4, 2, 1], "ownAgeStats": [5, 2, 2] },
+        { "number": 678, "name": "Defense", "stats": [0, 8, 0], "ownAgeStats": [0, 10, 1] },
+        { "number": 689, "name": "Jerkin", "stats": [1, 8, 1], "ownAgeStats": [2, 10, 2] },
+        { "number": 700, "name": "Shoes", "stats": [2, 5, 3], "ownAgeStats": [4, 6, 4] },
+        { "number": 711, "name": "Fiend", "stats": [1, 3, 3], "ownAgeStats": [2, 3, 4] }
+      ] },
+      { "name": "Shifting Sands", "kind": "Alchemist", "age": "Golden", "cards": [
+        { "number": 656, "name": "Shades", "stats": [0, 4, 3], "ownAgeStats": [0, 5, 4] },
+        { "number": 667, "name": "Detonator", "stats": [2, 3, 3], "ownAgeStats": [5, 2, 4] },
+        { "number": 684, "name": "Defense", "stats": [0, 8, 2], "ownAgeStats": [1, 10, 3] },
+        { "number": 695, "name": "Jerkin", "stats": [0, 7, 0], "ownAgeStats": [0, 8, 1] },
+        { "number": 706, "name": "Shoes", "stats": [1, 3, 3], "ownAgeStats": [2, 5, 2] },
+        { "number": 717, "name": "Fiend", "stats": [1, 6, 2], "ownAgeStats": [1, 6, 4] }
+      ] },
+      { "name": "Destruction", "kind": "Alchemist", "age": "Enchanted", "cards": [
+        { "number": 219, "name": "Shades", "stats": [0, 5, 1], "ownAgeStats": [1, 6, 2] },
+        { "number": 230, "name": "Legend", "stats": [2, 2, 1], "ownAgeStats": [3, 2, 2] },
+        { "number": 241, "name": "Defense", "stats": [0, 3, 2], "ownAgeStats": [0, 4, 3] },
+        { "number": 258, "name": "Jerkin", "stats": [1, 4, 2], "ownAgeStats": [1, 5, 3] },
+        { "number": 269, "name": "Shoes", "stats": [0, 5, 1], "ownAgeStats": [0, 5, 2] },
+        { "number": 280, "name": "Fiend", "stats": [5, 2, 1], "ownAgeStats": [7, 3, 2] }
+      ] },
+      { "name": "Hope", "kind": "Alchemist", "age": "Enchanted", "cards": [
+        { "number": 225, "name": "Shades", "stats": [1, 3, 1], "ownAgeStats": [2, 3, 2] },
+        { "number": 236, "name": "Legend", "stats": [3, 2, 1], "ownAgeStats": [5, 2, 2] },
+        { "number": 247, "name": "Defense", "stats": [0, 4, 2], "ownAgeStats": [0, 6, 3] },
+        { "number": 264, "name": "Jerkin", "stats": [0, 6, 2], "ownAgeStats": [1, 8, 3] },
+        { "number": 275, "name": "Shoes", "stats": [3, 4, 1], "ownAgeStats": [5, 5, 2] },
+        { "number": 286, "name": "Fiend", "stats": [3, 1, 1], "ownAgeStats": [3, 2, 2] }
+      ] },
+      { "name": "Annihilation", "kind": "Alchemist", "age": "Enchanted", "cards": [
+        { "number": 651, "name": "Shades", "stats": [0, 7, 1], "ownAgeStats": [1, 8, 2] },
+        { "number": 662, "name": "Legend", "stats": [3, 3, 1], "ownAgeStats": [4, 3, 2] },
+        { "number": 673, "name": "Defense", "stats": [0, 4, 3], "ownAgeStats": [0, 5, 4] },
+        { "number": 690, "name": "Jerkin", "stats": [1, 6, 2], "ownAgeStats": [1, 6, 4] },
+        { "number": 701, "name": "Shoes", "stats": [0, 6, 1], "ownAgeStats": [0, 7, 2] },
+        { "number": 712, "name": "Fiend", "stats": [7, 2, 1], "ownAgeStats": [8, 4, 2] }
+      ] },
+      { "name": "Inspiration", "kind": "Alchemist", "age": "Enchanted", "cards": [
+        { "number": 657, "name": "Shades", "stats": [1, 5, 1], "ownAgeStats": [2, 5, 2] },
+        { "number": 668, "name": "Legend", "stats": [4, 3, 1], "ownAgeStats": [6, 3, 2] },
+        { "number": 679, "name": "Defense", "stats": [0, 5, 3], "ownAgeStats": [0, 7, 4] },
+        { "number": 696, "name": "Jerkin", "stats": [0, 7, 3], "ownAgeStats": [1, 9, 4] },
+        { "number": 707, "name": "Shoes", "stats": [4, 5, 1], "ownAgeStats": [6, 6, 2] },
+        { "number": 718, "name": "Fiend", "stats": [4, 2, 1], "ownAgeStats": [4, 3, 2] }
+      ] },
+      { "name": "the Rising Tide", "kind": "Alchemist", "age": "Frozen", "cards": [
+        { "number": 220, "name": "Shades", "stats": [1, 3, 4], "ownAgeStats": [2, 4, 6] },
+        { "number": 231, "name": "Amalgam", "stats": [0, 3, 2], "ownAgeStats": [1, 3, 3] },
+        { "number": 242, "name": "Defense", "stats": [0, 5, 1], "ownAgeStats": [0, 7, 2] },
+        { "number": 253, "name": "Jerkin", "stats": [1, 4, 0], "ownAgeStats": [1, 5, 1] },
+        { "number": 270, "name": "Shoes", "stats": [1, 3, 2], "ownAgeStats": [2, 3, 4] },
+        { "number": 281, "name": "Fiend", "stats": [4, 3, 1], "ownAgeStats": [6, 4, 2] }
+      ] },
+      { "name": "the Cyclone", "kind": "Alchemist", "age": "Frozen", "cards": [
+        { "number": 226, "name": "Shades", "stats": [2, 2, 1], "ownAgeStats": [3, 2, 2] },
+        { "number": 237, "name": "Legend", "stats": [4, 1, 1], "ownAgeStats": [6, 2, 1] },
+        { "number": 248, "name": "Defense", "stats": [1, 3, 1], "ownAgeStats": [1, 4, 2] },
+        { "number": 259, "name": "Jerkin", "stats": [1, 5, 1], "ownAgeStats": [1, 6, 2] },
+        { "number": 276, "name": "Shoes", "stats": [1, 4, 3], "ownAgeStats": [3, 5, 4] },
+        { "number": 287, "name": "Fiend", "stats": [0, 3, 2], "ownAgeStats": [1, 3, 3] }
+      ] },
+      { "name": "the Tsunami", "kind": "Alchemist", "age": "Frozen", "cards": [
+        { "number": 652, "name": "Shades", "stats": [1, 4, 5], "ownAgeStats": [2, 6, 6] },
+        { "number": 663, "name": "Legend", "stats": [0, 4, 3], "ownAgeStats": [1, 4, 4] },
+        { "number": 674, "name": "Defense", "stats": [0, 7, 1], "ownAgeStats": [0, 9, 2] },
+        { "number": 685, "name": "Jerkin", "stats": [1, 6, 0], "ownAgeStats": [1, 7, 1] },
+        { "number": 702, "name": "Shoes", "stats": [1, 5, 3], "ownAgeStats": [2, 4, 5] },
+        { "number": 713, "name": "Fiend", "stats": [5, 3, 2], "ownAgeStats": [7, 5, 2] }
+      ] },
+      { "name": "the Hurricane", "kind": "Alchemist", "age": "Frozen", "cards": [
+        { "number": 658, "name": "Shades", "stats": [3, 3, 1], "ownAgeStats": [4, 3, 2] },
+        { "number": 669, "name": "Legend", "stats": [6, 1, 1], "ownAgeStats": [8, 2, 1] },
+        { "number": 680, "name": "Defense", "stats": [1, 5, 1], "ownAgeStats": [1, 6, 2] },
+        { "number": 691, "name": "Jerkin", "stats": [1, 7, 1], "ownAgeStats": [1, 8, 2] },
+        { "number": 708, "name": "Shoes", "stats": [1, 6, 3], "ownAgeStats": [3, 6, 5] },
+        { "number": 719, "name": "Fiend", "stats": [0, 4, 3], "ownAgeStats": [1, 4, 4] }
+      ] },
+      { "name": "Thunder", "kind": "Alchemist", "age": "New", "cards": [
+        { "number": 221, "name": "Shades", "stats": [0, 4, 1], "ownAgeStats": [1, 4, 2] },
+        { "number": 232, "name": "Amalgam", "stats": [6, 1, 1], "ownAgeStats": [8, 3, 1] },
+        { "number": 243, "name": "Defense", "stats": [1, 4, 1], "ownAgeStats": [1, 6, 2] },
+        { "number": 254, "name": "Jerkin", "stats": [0, 3, 2], "ownAgeStats": [0, 5, 2] },
+        { "number": 265, "name": "Shoes", "stats": [0, 2, 3], "ownAgeStats": [1, 2, 4] },
+        { "number": 282, "name": "Fiend", "stats": [2, 2, 2], "ownAgeStats": [3, 2, 4] }
+      ] },
+      { "name": "Molten Lead", "kind": "Alchemist", "age": "New", "cards": [
+        { "number": 227, "name": "Shades", "stats": [1, 4, 3], "ownAgeStats": [3, 5, 4] },
+        { "number": 238, "name": "Amalgam", "stats": [1, 3, 1], "ownAgeStats": [3, 3, 1] },
+        { "number": 249, "name": "Defense", "stats": [0, 5, 0], "ownAgeStats": [0, 6, 1] },
+        { "number": 260, "name": "Jerkin", "stats": [0, 5, 2], "ownAgeStats": [0, 6, 3] },
+        { "number": 271, "name": "Shoes", "stats": [0, 4, 2], "ownAgeStats": [1, 4, 4] },
+        { "number": 288, "name": "Fiend", "stats": [3, 3, 2], "ownAgeStats": [5, 4, 3] }
+      ] },
+      { "name": "Virtual Thunder", "kind": "Alchemist", "age": "New", "cards": [
+        { "number": 653, "name": "Shades", "stats": [0, 6, 1], "ownAgeStats": [1, 6, 2] },
+        { "number": 664, "name": "Amalgam", "stats": [8, 1, 1], "ownAgeStats": [9, 3, 2] },
+        { "number": 675, "name": "Defense", "stats": [1, 6, 1], "ownAgeStats": [1, 8, 2] },
+        { "number": 686, "name": "Jerkin", "stats": [0, 4, 3], "ownAgeStats": [0, 7, 2] },
+        { "number": 697, "name": "Shoes", "stats": [0, 3, 4], "ownAgeStats": [1, 3, 5] },
+        { "number": 714, "name": "Fiend", "stats": [2, 3, 3], "ownAgeStats": [4, 3, 4] }
+      ] },
+      { "name": "Mercury", "kind": "Alchemist", "age": "New", "cards": [
+        { "number": 659, "name": "Shades", "stats": [1, 6, 3], "ownAgeStats": [4, 6, 4] },
+        { "number": 670, "name": "Amalgam", "stats": [1, 5, 1], "ownAgeStats": [2, 6, 1] },
+        { "number": 681, "name": "Defense", "stats": [0, 7, 0], "ownAgeStats": [0, 8, 1] },
+        { "number": 692, "name": "Jerkin", "stats": [0, 7, 2], "ownAgeStats": [0, 7, 4] },
+        { "number": 703, "name": "Shoes", "stats": [0, 6, 3], "ownAgeStats": [1, 5, 5] },
+        { "number": 720, "name": "Fiend", "stats": [3, 4, 3], "ownAgeStats": [5, 5, 4] }
+      ] },
+      { "name": "the Apocalypse", "kind": "Alchemist", "age": "Nightmare", "cards": [
+        { "number": 222, "name": "Shades", "stats": [1, 4, 1], "ownAgeStats": [2, 4, 3] },
+        { "number": 233, "name": "Legend", "stats": [5, 2, 1], "ownAgeStats": [7, 3, 2] },
+        { "number": 244, "name": "Defense", "stats": [0, 7, 1], "ownAgeStats": [1, 8, 3] },
+        { "number": 255, "name": "Jerkin", "stats": [1, 3, 1], "ownAgeStats": [2, 4, 1] },
+        { "number": 266, "name": "Shoes", "stats": [2, 3, 1], "ownAgeStats": [4, 3, 2] },
+        { "number": 277, "name": "Fiend", "stats": [1, 3, 1], "ownAgeStats": [2, 3, 2] }
+      ] },
+      { "name": "the Sinful Spirit", "kind": "Alchemist", "age": "Nightmare", "cards": [
+        { "number": 228, "name": "Shades", "stats": [2, 3, 3], "ownAgeStats": [4, 4, 4] },
+        { "number": 239, "name": "Amalgam", "stats": [1, 2, 2], "ownAgeStats": [2, 2, 3] },
+        { "number": 250, "name": "Defense", "stats": [0, 4, 1], "ownAgeStats": [0, 5, 2] },
+        { "number": 261, "name": "Jerkin", "stats": [0, 6, 1], "ownAgeStats": [0, 7, 2] },
+        { "number": 272, "name": "Shoes", "stats": [0, 3, 2], "ownAgeStats": [1, 3, 3] },
+        { "number": 283, "name": "Fiend", "stats": [2, 3, 1], "ownAgeStats": [3, 3, 3] }
+      ] },
+      { "name": "Antimatter", "kind": "Alchemist", "age": "Nightmare", "cards": [
+        { "number": 654, "name": "Shades", "stats": [1, 6, 1], "ownAgeStats": [2, 5, 4] },
+        { "number": 665, "name": "Amalgam", "stats": [6, 3, 1], "ownAgeStats": [8, 4, 2] },
+        { "number": 676, "name": "Defense", "stats": [0, 9, 1], "ownAgeStats": [1, 11, 2] },
+        { "number": 687, "name": "Jerkin", "stats": [1, 5, 1], "ownAgeStats": [2, 6, 1] },
+        { "number": 698, "name": "Shoes", "stats": [3, 4, 2], "ownAgeStats": [5, 4, 2] },
+        { "number": 709, "name": "Fiend", "stats": [1, 4, 2], "ownAgeStats": [2, 5, 2] }
+      ] },
+      { "name": "the Ghost Ward", "kind": "Alchemist", "age": "Nightmare", "cards": [
+        { "number": 660, "name": "Shades", "stats": [3, 4, 3], "ownAgeStats": [5, 5, 4] },
+        { "number": 671, "name": "Amalgam", "stats": [1, 3, 3], "ownAgeStats": [2, 3, 4] },
+        { "number": 682, "name": "Defense", "stats": [0, 6, 1], "ownAgeStats": [0, 7, 2] },
+        { "number": 693, "name": "Jerkin", "stats": [0, 8, 1], "ownAgeStats": [0, 9, 2] },
+        { "number": 704, "name": "Shoes", "stats": [0, 4, 3], "ownAgeStats": [1, 4, 4] },
+        { "number": 715, "name": "Fiend", "stats": [3, 4, 1], "ownAgeStats": [4, 4, 3] }
+      ] },
+      { "name": "the Wanderer", "kind": "Adventurer", "age": "Lost", "cards": [
+        { "number": 289, "name": "Cap", "stats": [3, 0, 2], "ownAgeStats": [4, 0, 3] },
+        { "number": 306, "name": "Bow", "stats": [2, 2, 2], "ownAgeStats": [3, 2, 4] },
+        { "number": 317, "name": "Targe", "stats": [0, 3, 2], "ownAgeStats": [1, 4, 2] },
+        { "number": 328, "name": "Tunic", "stats": [0, 6, 2], "ownAgeStats": [1, 8, 3] },
+        { "number": 339, "name": "Soles", "stats": [1, 3, 2], "ownAgeStats": [3, 3, 3] },
+        { "number": 350, "name": "Ally", "stats": [2, 1, 2], "ownAgeStats": [3, 2, 2] }
+      ] },
+      { "name": "the Living Flame", "kind": "Adventurer", "age": "Lost", "cards": [
+        { "number": 295, "name": "Cap", "stats": [0, 3, 3], "ownAgeStats": [1, 3, 5] },
+        { "number": 312, "name": "Mace", "stats": [4, 1, 3], "ownAgeStats": [6, 2, 4] },
+        { "number": 323, "name": "Targe", "stats": [0, 7, 2], "ownAgeStats": [0, 9, 3] },
+        { "number": 334, "name": "Tunic", "stats": [0, 3, 2], "ownAgeStats": [0, 4, 3] },
+        { "number": 345, "name": "Soles", "stats": [0, 3, 3], "ownAgeStats": [0, 4, 3] },
+        { "number": 356, "name": "Ally", "stats": [1, 2, 3], "ownAgeStats": [3, 2, 4] }
+      ] },
+      { "name": "Havoc", "kind": "Adventurer", "age": "Lost", "cards": [
+        { "number": 721, "name": "Cap", "stats": [4, 0, 3], "ownAgeStats": [5, 0, 4] },
+        { "number": 738, "name": "Bow", "stats": [2, 3, 3], "ownAgeStats": [4, 2, 5] },
+        { "number": 749, "name": "Targe", "stats": [0, 4, 3], "ownAgeStats": [1, 5, 3] },
+        { "number": 760, "name": "Tunic", "stats": [0, 7, 3], "ownAgeStats": [1, 9, 4] },
+        { "number": 771, "name": "Soles", "stats": [1, 4, 3], "ownAgeStats": [3, 4, 4] },
+        { "number": 782, "name": "Ally", "stats": [3, 1, 3], "ownAgeStats": [4, 3, 2] }
+      ] },
+      { "name": "the Holy Pyre", "kind": "Adventurer", "age": "Lost", "cards": [
+        { "number": 727, "name": "Cap", "stats": [0, 4, 4], "ownAgeStats": [1, 4, 6] },
+        { "number": 744, "name": "Bow", "stats": [6, 1, 3], "ownAgeStats": [7, 2, 5] },
+        { "number": 755, "name": "Targe", "stats": [0, 7, 3], "ownAgeStats": [0, 10, 4] },
+        { "number": 766, "name": "Tunic", "stats": [0, 4, 3], "ownAgeStats": [0, 5, 4] },
+        { "number": 777, "name": "Soles", "stats": [0, 4, 3], "ownAgeStats": [0, 5, 4] },
+        { "number": 788, "name": "Ally", "stats": [1, 3, 4], "ownAgeStats": [4, 2, 5] }
+      ] },
+      { "name": "the Hidden Gardens", "kind": "Adventurer", "age": "Golden", "cards": [
+        { "number": 290, "name": "Cap", "stats": [1, 2, 3], "ownAgeStats": [2, 3, 4] },
+        { "number": 301, "name": "Mace", "stats": [3, 0, 2], "ownAgeStats": [4, 1, 2] },
+        { "number": 318, "name": "Targe", "stats": [0, 5, 1], "ownAgeStats": [0, 7, 2] },
+        { "number": 329, "name": "Tunic", "stats": [1, 5, 2], "ownAgeStats": [2, 7, 3] },
+        { "number": 340, "name": "Soles", "stats": [2, 3, 3], "ownAgeStats": [4, 4, 4] },
+        { "number": 351, "name": "Ally", "stats": [1, 1, 3], "ownAgeStats": [2, 1, 4] }
+      ] },
+      { "name": "the Deserted", "kind": "Adventurer", "age": "Golden", "cards": [
+        { "number": 296, "name": "Cap", "stats": [0, 2, 3], "ownAgeStats": [0, 3, 4] },
+        { "number": 307, "name": "Mace", "stats": [2, 1, 3], "ownAgeStats": [4, 1, 4] },
+        { "number": 324, "name": "Targe", "stats": [0, 5, 3], "ownAgeStats": [1, 7, 4] },
+        { "number": 335, "name": "Tunic", "stats": [0, 4, 1], "ownAgeStats": [0, 5, 2] },
+        { "number": 346, "name": "Soles", "stats": [1, 2, 3], "ownAgeStats": [2, 2, 3] },
+        { "number": 357, "name": "Ally", "stats": [0, 3, 3], "ownAgeStats": [1, 4, 4] }
+      ] },
+      { "name": "the Golden Oasis", "kind": "Adventurer", "age": "Golden", "cards": [
+        { "number": 722, "name": "Cap", "stats": [1, 3, 4], "ownAgeStats": [2, 4, 5] },
+        { "number": 733, "name": "Bow", "stats": [4, 0, 3], "ownAgeStats": [5, 1, 3] },
+        { "number": 750, "name": "Targe", "stats": [0, 7, 1], "ownAgeStats": [0, 9, 2] },
+        { "number": 761, "name": "Tunic", "stats": [1, 6, 3], "ownAgeStats": [2, 8, 4] },
+        { "number": 772, "name": "Soles", "stats": [2, 4, 4], "ownAgeStats": [4, 5, 5] },
+        { "number": 783, "name": "Ally", "stats": [1, 2, 4], "ownAgeStats": [2, 2, 5] }
+      ] },
+      { "name": "the Desert's Despair", "kind": "Adventurer", "age": "Golden", "cards": [
+        { "number": 728, "name": "Cap", "stats": [0, 3, 4], "ownAgeStats": [0, 4, 5] },
+        { "number": 739, "name": "Bow", "stats": [3, 1, 4], "ownAgeStats": [5, 1, 5] },
+        { "number": 756, "name": "Targe", "stats": [0, 6, 4], "ownAgeStats": [1, 8, 5] },
+        { "number": 767, "name": "Tunic", "stats": [0, 6, 1], "ownAgeStats": [1, 6, 2] },
+        { "number": 778, "name": "Soles", "stats": [1, 2, 4], "ownAgeStats": [2, 3, 4] },
+        { "number": 789, "name": "Ally", "stats": [0, 4, 4], "ownAgeStats": [1, 5, 5] }
+      ] },
+      { "name": "the Stormrider", "kind": "Adventurer", "age": "Enchanted", "cards": [
+        { "number": 291, "name": "Cap", "stats": [0, 4, 2], "ownAgeStats": [1, 5, 3] },
+        { "number": 302, "name": "Bow", "stats": [2, 1, 2], "ownAgeStats": [3, 1, 3] },
+        { "number": 313, "name": "Targe", "stats": [0, 2, 3], "ownAgeStats": [0, 3, 4] },
+        { "number": 330, "name": "Tunic", "stats": [1, 3, 3], "ownAgeStats": [1, 4, 4] },
+        { "number": 341, "name": "Soles", "stats": [0, 4, 2], "ownAgeStats": [0, 4, 3] },
+        { "number": 352, "name": "Ally", "stats": [5, 1, 2], "ownAgeStats": [7, 2, 3] }
+      ] },
+      { "name": "Troubled Dreams", "kind": "Adventurer", "age": "Enchanted", "cards": [
+        { "number": 297, "name": "Cap", "stats": [1, 2, 2], "ownAgeStats": [2, 2, 3] },
+        { "number": 308, "name": "Scythe", "stats": [3, 1, 2], "ownAgeStats": [5, 1, 3] },
+        { "number": 319, "name": "Targe", "stats": [0, 3, 3], "ownAgeStats": [0, 5, 4] },
+        { "number": 336, "name": "Tunic", "stats": [0, 5, 3], "ownAgeStats": [1, 7, 4] },
+        { "number": 347, "name": "Soles", "stats": [3, 3, 2], "ownAgeStats": [5, 4, 3] },
+        { "number": 358, "name": "Ally", "stats": [3, 0, 2], "ownAgeStats": [3, 1, 3] }
+      ] },
+      { "name": "the Stormmaker", "kind": "Adventurer", "age": "Enchanted", "cards": [
+        { "number": 723, "name": "Cap", "stats": [0, 5, 3], "ownAgeStats": [1, 6, 4] },
+        { "number": 734, "name": "Scythe", "stats": [3, 1, 3], "ownAgeStats": [4, 1, 4] },
+        { "number": 745, "name": "Targe", "stats": [0, 3, 4], "ownAgeStats": [0, 4, 5] },
+        { "number": 762, "name": "Tunic", "stats": [1, 4, 3], "ownAgeStats": [1, 5, 5] },
+        { "number": 773, "name": "Soles", "stats": [1, 3, 3], "ownAgeStats": [0, 5, 4] },
+        { "number": 784, "name": "Ally", "stats": [6, 1, 3], "ownAgeStats": [8, 2, 4] }
+      ] },
+      { "name": "Haunted Dreams", "kind": "Adventurer", "age": "Enchanted", "cards": [
+        { "number": 729, "name": "Cap", "stats": [1, 3, 3], "ownAgeStats": [2, 3, 4] },
+        { "number": 740, "name": "Scythe", "stats": [4, 1, 3], "ownAgeStats": [6, 1, 4] },
+        { "number": 751, "name": "Targe", "stats": [0, 4, 4], "ownAgeStats": [0, 6, 5] },
+        { "number": 768, "name": "Tunic", "stats": [0, 6, 4], "ownAgeStats": [1, 8, 5] },
+        { "number": 779, "name": "Soles", "stats": [3, 4, 3], "ownAgeStats": [5, 5, 4] },
+        { "number": 790, "name": "Ally", "stats": [4, 0, 3], "ownAgeStats": [4, 1, 4] }
+      ] },
+      { "name": "Oceana", "kind": "Adventurer", "age": "Frozen", "cards": [
+        { "number": 292, "name": "Cap", "stats": [1, 4, 3], "ownAgeStats": [2, 6, 4] },
+        { "number": 303, "name": "Mace", "stats": [0, 2, 3], "ownAgeStats": [1, 2, 4] },
+        { "number": 314, "name": "Targe", "stats": [0, 4, 2], "ownAgeStats": [0, 6, 3] },
+        { "number": 325, "name": "Tunic", "stats": [1, 3, 1], "ownAgeStats": [1, 4, 2] },
+        { "number": 342, "name": "Soles", "stats": [1, 2, 3], "ownAgeStats": [2, 2, 5] },
+        { "number": 353, "name": "Ally", "stats": [4, 2, 2], "ownAgeStats": [6, 3, 3] }
+      ] },
+      { "name": "the Wayfarer", "kind": "Adventurer", "age": "Frozen", "cards": [
+        { "number": 298, "name": "Cap", "stats": [2, 1, 2], "ownAgeStats": [3, 1, 3] },
+        { "number": 309, "name": "Scythe", "stats": [4, 0, 2], "ownAgeStats": [6, 1, 2] },
+        { "number": 320, "name": "Targe", "stats": [1, 2, 2], "ownAgeStats": [1, 3, 3] },
+        { "number": 331, "name": "Tunic", "stats": [1, 4, 2], "ownAgeStats": [1, 5, 3] },
+        { "number": 348, "name": "Soles", "stats": [1, 3, 4], "ownAgeStats": [3, 4, 5] },
+        { "number": 359, "name": "Ally", "stats": [0, 2, 3], "ownAgeStats": [1, 2, 4] }
+      ] },
+      { "name": "Atlantis", "kind": "Adventurer", "age": "Frozen", "cards": [
+        { "number": 724, "name": "Cap", "stats": [1, 6, 3], "ownAgeStats": [2, 8, 4] },
+        { "number": 735, "name": "Scythe", "stats": [0, 3, 4], "ownAgeStats": [1, 3, 5] },
+        { "number": 746, "name": "Targe", "stats": [0, 5, 3], "ownAgeStats": [0, 7, 4] },
+        { "number": 757, "name": "Tunic", "stats": [1, 4, 2], "ownAgeStats": [1, 5, 3] },
+        { "number": 774, "name": "Soles", "stats": [1, 3, 4], "ownAgeStats": [2, 3, 6] },
+        { "number": 785, "name": "Ally", "stats": [5, 2, 3], "ownAgeStats": [6, 4, 4] }
+      ] },
+      { "name": "the Drowned Traveler", "kind": "Adventurer", "age": "Frozen", "cards": [
+        { "number": 730, "name": "Cap", "stats": [3, 1, 3], "ownAgeStats": [4, 1, 4] },
+        { "number": 741, "name": "Scythe", "stats": [5, 0, 3], "ownAgeStats": [8, 1, 2] },
+        { "number": 752, "name": "Targe", "stats": [1, 3, 3], "ownAgeStats": [1, 4, 4] },
+        { "number": 763, "name": "Tunic", "stats": [1, 5, 2], "ownAgeStats": [1, 6, 4] },
+        { "number": 780, "name": "Soles", "stats": [0, 4, 6], "ownAgeStats": [3, 5, 6] },
+        { "number": 791, "name": "Ally", "stats": [0, 3, 4], "ownAgeStats": [1, 3, 5] }
+      ] },
+      { "name": "the Iron Hand", "kind": "Adventurer", "age": "New", "cards": [
+        { "number": 293, "name": "Cap", "stats": [0, 3, 2], "ownAgeStats": [1, 3, 3] },
+        { "number": 304, "name": "Bow", "stats": [6, 0, 2], "ownAgeStats": [8, 2, 2] },
+        { "number": 315, "name": "Targe", "stats": [1, 3, 2], "ownAgeStats": [1, 5, 3] },
+        { "number": 326, "name": "Tunic", "stats": [0, 2, 3], "ownAgeStats": [0, 4, 3] },
+        { "number": 337, "name": "Soles", "stats": [0, 1, 4], "ownAgeStats": [1, 1, 5] },
+        { "number": 354, "name": "Ally", "stats": [2, 1, 3], "ownAgeStats": [3, 1, 5] }
+      ] },
+      { "name": "Light", "kind": "Adventurer", "age": "New", "cards": [
+        { "number": 299, "name": "Cap", "stats": [1, 3, 4], "ownAgeStats": [3, 4, 5] },
+        { "number": 310, "name": "Mace", "stats": [1, 2, 2], "ownAgeStats": [3, 2, 2] },
+        { "number": 321, "name": "Targe", "stats": [0, 4, 1], "ownAgeStats": [0, 5, 2] },
+        { "number": 332, "name": "Tunic", "stats": [0, 4, 3], "ownAgeStats": [0, 5, 4] },
+        { "number": 343, "name": "Soles", "stats": [0, 3, 3], "ownAgeStats": [1, 3, 5] },
+        { "number": 360, "name": "Ally", "stats": [3, 2, 3], "ownAgeStats": [5, 3, 4] }
+      ] },
+      { "name": "the Magnetic Hand", "kind": "Adventurer", "age": "New", "cards": [
+        { "number": 725, "name": "Cap", "stats": [0, 4, 3], "ownAgeStats": [1, 4, 4] },
+        { "number": 736, "name": "Mace", "stats": [8, 0, 2], "ownAgeStats": [9, 2, 3] },
+        { "number": 747, "name": "Targe", "stats": [1, 4, 3], "ownAgeStats": [1, 6, 4] },
+        { "number": 758, "name": "Tunic", "stats": [0, 3, 4], "ownAgeStats": [0, 5, 4] },
+        { "number": 769, "name": "Soles", "stats": [0, 2, 5], "ownAgeStats": [1, 2, 6] },
+        { "number": 786, "name": "Ally", "stats": [3, 1, 4], "ownAgeStats": [4, 1, 6] }
+      ] },
+      { "name": "Technology", "kind": "Adventurer", "age": "New", "cards": [
+        { "number": 731, "name": "Cap", "stats": [1, 5, 4], "ownAgeStats": [4, 5, 5] },
+        { "number": 742, "name": "Mace", "stats": [1, 3, 3], "ownAgeStats": [4, 2, 3] },
+        { "number": 753, "name": "Targe", "stats": [0, 6, 1], "ownAgeStats": [0, 6, 3] },
+        { "number": 764, "name": "Tunic", "stats": [0, 5, 3], "ownAgeStats": [0, 6, 5] },
+        { "number": 775, "name": "Soles", "stats": [0, 4, 4], "ownAgeStats": [1, 4, 6] },
+        { "number": 792, "name": "Ally", "stats": [3, 3, 4], "ownAgeStats": [5, 4, 5] }
+      ] },
+      { "name": "the Shrieking Maiden", "kind": "Adventurer", "age": "Nightmare", "cards": [
+        { "number": 294, "name": "Cap", "stats": [1, 3, 2], "ownAgeStats": [2, 3, 4] },
+        { "number": 305, "name": "Mace", "stats": [5, 1, 2], "ownAgeStats": [7, 2, 3] },
+        { "number": 316, "name": "Targe", "stats": [0, 6, 2], "ownAgeStats": [1, 7, 4] },
+        { "number": 327, "name": "Tunic", "stats": [1, 2, 2], "ownAgeStats": [2, 3, 2] },
+        { "number": 338, "name": "Soles", "stats": [2, 2, 2], "ownAgeStats": [4, 2, 3] },
+        { "number": 349, "name": "Ally", "stats": [1, 2, 2], "ownAgeStats": [2, 2, 3] }
+      ] },
+      { "name": "Courage", "kind": "Adventurer", "age": "Nightmare", "cards": [
+        { "number": 300, "name": "Cap", "stats": [2, 2, 4], "ownAgeStats": [4, 3, 5] },
+        { "number": 311, "name": "Scythe", "stats": [1, 1, 3], "ownAgeStats": [2, 1, 4] },
+        { "number": 322, "name": "Targe", "stats": [0, 3, 2], "ownAgeStats": [0, 4, 3] },
+        { "number": 333, "name": "Tunic", "stats": [0, 5, 2], "ownAgeStats": [0, 6, 3] },
+        { "number": 344, "name": "Soles", "stats": [0, 2, 3], "ownAgeStats": [1, 2, 4] },
+        { "number": 355, "name": "Ally", "stats": [2, 2, 2], "ownAgeStats": [3, 2, 4] }
+      ] },
+      { "name": "the Tortured Maiden", "kind": "Adventurer", "age": "Nightmare", "cards": [
+        { "number": 726, "name": "Cap", "stats": [1, 4, 3], "ownAgeStats": [2, 4, 5] },
+        { "number": 737, "name": "Mace", "stats": [7, 1, 2], "ownAgeStats": [8, 2, 4] },
+        { "number": 748, "name": "Targe", "stats": [0, 5, 5], "ownAgeStats": [1, 8, 5] },
+        { "number": 759, "name": "Tunic", "stats": [1, 3, 3], "ownAgeStats": [2, 4, 3] },
+        { "number": 770, "name": "Soles", "stats": [2, 3, 3], "ownAgeStats": [5, 2, 4] },
+        { "number": 781, "name": "Ally", "stats": [1, 3, 3], "ownAgeStats": [2, 3, 4] }
+      ] },
+      { "name": "Chivalry", "kind": "Adventurer", "age": "Nightmare", "cards": [
+        { "number": 732, "name": "Cap", "stats": [3, 3, 4], "ownAgeStats": [5, 4, 5] },
+        { "number": 743, "name": "Mace", "stats": [1, 2, 4], "ownAgeStats": [2, 2, 5] },
+        { "number": 754, "name": "Targe", "stats": [0, 4, 3], "ownAgeStats": [0, 5, 4] },
+        { "number": 765, "name": "Tunic", "stats": [0, 6, 2], "ownAgeStats": [0, 8, 3] },
+        { "number": 776, "name": "Soles", "stats": [0, 3, 4], "ownAgeStats": [1, 3, 5] },
+        { "number": 787, "name": "Ally", "stats": [2, 3, 3], "ownAgeStats": [4, 2, 5] }
+      ] },
+      { "name": "Buried Hope", "kind": "Ninja", "age": "Lost", "cards": [
+        { "number": 361, "name": "Mask", "stats": [3, 0, 2], "ownAgeStats": [4, 0, 3] },
+        { "number": 378, "name": "Claw", "stats": [3, 1, 2], "ownAgeStats": [4, 1, 4] },
+        { "number": 389, "name": "Shield", "stats": [1, 2, 2], "ownAgeStats": [2, 3, 2] },
+        { "number": 400, "name": "Vest", "stats": [1, 5, 2], "ownAgeStats": [2, 7, 3] },
+        { "number": 411, "name": "Treads", "stats": [2, 2, 2], "ownAgeStats": [4, 2, 3] },
+        { "number": 422, "name": "Beast", "stats": [3, 0, 2], "ownAgeStats": [4, 1, 2] }
+      ] },
+      { "name": "Painted Dreams", "kind": "Ninja", "age": "Lost", "cards": [
+        { "number": 367, "name": "Mask", "stats": [1, 2, 3], "ownAgeStats": [2, 2, 5] },
+        { "number": 384, "name": "Dagger", "stats": [5, 0, 3], "ownAgeStats": [7, 1, 4] },
+        { "number": 395, "name": "Shield", "stats": [1, 6, 2], "ownAgeStats": [1, 8, 3] },
+        { "number": 406, "name": "Vest", "stats": [1, 2, 2], "ownAgeStats": [1, 3, 3] },
+        { "number": 417, "name": "Treads", "stats": [1, 2, 3], "ownAgeStats": [1, 3, 3] },
+        { "number": 428, "name": "Beast", "stats": [2, 1, 3], "ownAgeStats": [4, 1, 4] }
+      ] },
+      { "name": "Lost Hope", "kind": "Ninja", "age": "Lost", "cards": [
+        { "number": 793, "name": "Mask", "stats": [4, 0, 3], "ownAgeStats": [5, 0, 4] },
+        { "number": 810, "name": "Claw", "stats": [4, 1, 3], "ownAgeStats": [5, 1, 5] },
+        { "number": 821, "name": "Shield", "stats": [1, 3, 3], "ownAgeStats": [2, 4, 3] },
+        { "number": 832, "name": "Vest", "stats": [1, 6, 3], "ownAgeStats": [2, 8, 4] },
+        { "number": 843, "name": "Treads", "stats": [3, 2, 3], "ownAgeStats": [5, 2, 4] },
+        { "number": 854, "name": "Beast", "stats": [4, 0, 3], "ownAgeStats": [5, 1, 3] }
+      ] },
+      { "name": "Wooden Dreams", "kind": "Ninja", "age": "Lost", "cards": [
+        { "number": 799, "name": "Mask", "stats": [1, 3, 4], "ownAgeStats": [2, 3, 6] },
+        { "number": 816, "name": "Claw", "stats": [7, 0, 3], "ownAgeStats": [8, 1, 5] },
+        { "number": 827, "name": "Shield", "stats": [2, 5, 3], "ownAgeStats": [1, 9, 4] },
+        { "number": 838, "name": "Vest", "stats": [1, 3, 3], "ownAgeStats": [1, 4, 4] },
+        { "number": 849, "name": "Treads", "stats": [1, 2, 4], "ownAgeStats": [1, 4, 4] },
+        { "number": 860, "name": "Beast", "stats": [3, 1, 4], "ownAgeStats": [5, 1, 5] }
+      ] },
+      { "name": "Sand", "kind": "Ninja", "age": "Golden", "cards": [
+        { "number": 362, "name": "Mask", "stats": [2, 1, 3], "ownAgeStats": [3, 2, 4] },
+        { "number": 373, "name": "Claw", "stats": [4, 0, 1], "ownAgeStats": [5, 0, 2] },
+        { "number": 390, "name": "Shield", "stats": [1, 4, 1], "ownAgeStats": [1, 6, 2] },
+        { "number": 401, "name": "Vest", "stats": [2, 4, 2], "ownAgeStats": [3, 6, 3] },
+        { "number": 412, "name": "Treads", "stats": [3, 2, 3], "ownAgeStats": [5, 3, 4] },
+        { "number": 423, "name": "Beast", "stats": [2, 0, 3], "ownAgeStats": [3, 0, 4] }
+      ] },
+      { "name": "the Holy Knife", "kind": "Ninja", "age": "Golden", "cards": [
+        { "number": 368, "name": "Mask", "stats": [1, 1, 3], "ownAgeStats": [1, 2, 4] },
+        { "number": 379, "name": "Hammer", "stats": [3, 0, 3], "ownAgeStats": [5, 0, 4] },
+        { "number": 396, "name": "Shield", "stats": [1, 4, 3], "ownAgeStats": [2, 6, 4] },
+        { "number": 407, "name": "Vest", "stats": [1, 3, 1], "ownAgeStats": [1, 4, 2] },
+        { "number": 418, "name": "Treads", "stats": [2, 1, 3], "ownAgeStats": [3, 1, 3] },
+        { "number": 429, "name": "Beast", "stats": [1, 2, 3], "ownAgeStats": [2, 3, 4] }
+      ] },
+      { "name": "the Sandstorm", "kind": "Ninja", "age": "Golden", "cards": [
+        { "number": 794, "name": "Mask", "stats": [3, 1, 4], "ownAgeStats": [4, 2, 5] },
+        { "number": 805, "name": "Claw", "stats": [6, 0, 1], "ownAgeStats": [7, 0, 2] },
+        { "number": 822, "name": "Shield", "stats": [1, 6, 1], "ownAgeStats": [1, 8, 2] },
+        { "number": 833, "name": "Vest", "stats": [3, 4, 3], "ownAgeStats": [4, 6, 4] },
+        { "number": 844, "name": "Treads", "stats": [4, 2, 4], "ownAgeStats": [5, 4, 5] },
+        { "number": 855, "name": "Beast", "stats": [3, 0, 4], "ownAgeStats": [4, 0, 5] }
+      ] },
+      { "name": "the Bleeding Knife", "kind": "Ninja", "age": "Golden", "cards": [
+        { "number": 800, "name": "Mask", "stats": [2, 1, 4], "ownAgeStats": [2, 2, 5] },
+        { "number": 811, "name": "Claw", "stats": [4, 0, 4], "ownAgeStats": [6, 0, 5] },
+        { "number": 828, "name": "Shield", "stats": [1, 5, 4], "ownAgeStats": [2, 7, 5] },
+        { "number": 839, "name": "Vest", "stats": [1, 4, 2], "ownAgeStats": [1, 5, 3] },
+        { "number": 850, "name": "Treads", "stats": [3, 2, 2], "ownAgeStats": [4, 1, 4] },
+        { "number": 861, "name": "Beast", "stats": [1, 3, 4], "ownAgeStats": [2, 4, 5] }
+      ] },
+      { "name": "the Trickster", "kind": "Ninja", "age": "Enchanted", "cards": [
+        { "number": 363, "name": "Mask", "stats": [1, 3, 2], "ownAgeStats": [2, 4, 3] },
+        { "number": 374, "name": "Claw", "stats": [3, 0, 2], "ownAgeStats": [4, 0, 3] },
+        { "number": 385, "name": "Shield", "stats": [1, 1, 3], "ownAgeStats": [1, 2, 4] },
+        { "number": 402, "name": "Vest", "stats": [2, 2, 3], "ownAgeStats": [2, 3, 4] },
+        { "number": 413, "name": "Treads", "stats": [1, 3, 2], "ownAgeStats": [1, 3, 3] },
+        { "number": 424, "name": "Beast", "stats": [6, 0, 2], "ownAgeStats": [8, 1, 3] }
+      ] },
+      { "name": "Many Paths", "kind": "Ninja", "age": "Enchanted", "cards": [
+        { "number": 369, "name": "Mask", "stats": [2, 1, 2], "ownAgeStats": [3, 1, 3] },
+        { "number": 380, "name": "Dagger", "stats": [4, 0, 2], "ownAgeStats": [6, 0, 3] },
+        { "number": 391, "name": "Shield", "stats": [1, 2, 3], "ownAgeStats": [1, 4, 4] },
+        { "number": 408, "name": "Vest", "stats": [1, 4, 3], "ownAgeStats": [2, 6, 4] },
+        { "number": 419, "name": "Treads", "stats": [4, 2, 2], "ownAgeStats": [6, 3, 3] },
+        { "number": 430, "name": "Beast", "stats": [4, 0, 1], "ownAgeStats": [5, 0, 2] }
+      ] },
+      { "name": "the Forty Thieves", "kind": "Ninja", "age": "Enchanted", "cards": [
+        { "number": 795, "name": "Mask", "stats": [1, 4, 3], "ownAgeStats": [2, 5, 4] },
+        { "number": 806, "name": "Dagger", "stats": [4, 0, 3], "ownAgeStats": [5, 0, 4] },
+        { "number": 817, "name": "Shield", "stats": [1, 2, 4], "ownAgeStats": [1, 3, 5] },
+        { "number": 834, "name": "Vest", "stats": [2, 3, 3], "ownAgeStats": [2, 4, 5] },
+        { "number": 845, "name": "Treads", "stats": [1, 3, 3], "ownAgeStats": [1, 4, 4] },
+        { "number": 856, "name": "Beast", "stats": [8, 0, 2], "ownAgeStats": [9, 1, 4] }
+      ] },
+      { "name": "Forgotten Paths", "kind": "Ninja", "age": "Enchanted", "cards": [
+        { "number": 801, "name": "Mask", "stats": [3, 1, 3], "ownAgeStats": [4, 1, 4] },
+        { "number": 812, "name": "Dagger", "stats": [6, 0, 2], "ownAgeStats": [8, 0, 3] },
+        { "number": 823, "name": "Shield", "stats": [1, 3, 4], "ownAgeStats": [1, 5, 5] },
+        { "number": 840, "name": "Vest", "stats": [1, 5, 4], "ownAgeStats": [2, 7, 5] },
+        { "number": 851, "name": "Treads", "stats": [6, 2, 2], "ownAgeStats": [7, 4, 3] },
+        { "number": 862, "name": "Beast", "stats": [6, 0, 1], "ownAgeStats": [7, 0, 2] }
+      ] },
+      { "name": "the Drifting Maiden", "kind": "Ninja", "age": "Frozen", "cards": [
+        { "number": 364, "name": "Mask", "stats": [2, 3, 3], "ownAgeStats": [3, 5, 4] },
+        { "number": 375, "name": "Dagger", "stats": [1, 1, 3], "ownAgeStats": [2, 1, 4] },
+        { "number": 386, "name": "Shield", "stats": [1, 3, 2], "ownAgeStats": [1, 5, 3] },
+        { "number": 397, "name": "Vest", "stats": [2, 2, 1], "ownAgeStats": [2, 3, 2] },
+        { "number": 414, "name": "Treads", "stats": [2, 1, 3], "ownAgeStats": [3, 1, 5] },
+        { "number": 425, "name": "Beast", "stats": [5, 1, 2], "ownAgeStats": [7, 2, 3] }
+      ] },
+      { "name": "the Ocean's Heart", "kind": "Ninja", "age": "Frozen", "cards": [
+        { "number": 370, "name": "Mask", "stats": [3, 0, 2], "ownAgeStats": [4, 0, 3] },
+        { "number": 381, "name": "Claw", "stats": [5, 0, 1], "ownAgeStats": [7, 0, 2] },
+        { "number": 392, "name": "Shield", "stats": [2, 1, 2], "ownAgeStats": [2, 2, 3] },
+        { "number": 403, "name": "Vest", "stats": [2, 3, 2], "ownAgeStats": [2, 4, 3] },
+        { "number": 420, "name": "Treads", "stats": [2, 2, 4], "ownAgeStats": [4, 3, 5] },
+        { "number": 431, "name": "Beast", "stats": [1, 1, 3], "ownAgeStats": [2, 1, 4] }
+      ] },
+      { "name": "the Singing Siren", "kind": "Ninja", "age": "Frozen", "cards": [
+        { "number": 796, "name": "Mask", "stats": [3, 3, 4], "ownAgeStats": [4, 6, 4] },
+        { "number": 807, "name": "Dagger", "stats": [2, 1, 4], "ownAgeStats": [3, 1, 5] },
+        { "number": 818, "name": "Shield", "stats": [1, 4, 3], "ownAgeStats": [1, 6, 4] },
+        { "number": 829, "name": "Vest", "stats": [3, 3, 1], "ownAgeStats": [3, 4, 2] },
+        { "number": 846, "name": "Treads", "stats": [3, 1, 4], "ownAgeStats": [4, 1, 6] },
+        { "number": 857, "name": "Beast", "stats": [7, 1, 2], "ownAgeStats": [8, 2, 4] }
+      ] },
+      { "name": "the Ocean Star", "kind": "Ninja", "age": "Frozen", "cards": [
+        { "number": 802, "name": "Mask", "stats": [4, 0, 3], "ownAgeStats": [5, 0, 4] },
+        { "number": 813, "name": "Dagger", "stats": [7, 0, 1], "ownAgeStats": [9, 0, 2] },
+        { "number": 824, "name": "Shield", "stats": [3, 1, 3], "ownAgeStats": [3, 2, 4] },
+        { "number": 835, "name": "Vest", "stats": [2, 4, 2], "ownAgeStats": [2, 5, 4] },
+        { "number": 852, "name": "Treads", "stats": [3, 2, 5], "ownAgeStats": [4, 4, 6] },
+        { "number": 863, "name": "Beast", "stats": [2, 1, 4], "ownAgeStats": [3, 1, 5] }
+      ] },
+      { "name": "the Silver Revolution", "kind": "Ninja", "age": "New", "cards": [
+        { "number": 365, "name": "Mask", "stats": [1, 2, 2], "ownAgeStats": [2, 2, 3] },
+        { "number": 376, "name": "Dagger", "stats": [7, 0, 1], "ownAgeStats": [9, 1, 2] },
+        { "number": 387, "name": "Shield", "stats": [2, 2, 2], "ownAgeStats": [2, 4, 3] },
+        { "number": 398, "name": "Vest", "stats": [1, 1, 3], "ownAgeStats": [1, 3, 3] },
+        { "number": 409, "name": "Treads", "stats": [1, 0, 4], "ownAgeStats": [2, 0, 5] },
+        { "number": 426, "name": "Beast", "stats": [3, 0, 3], "ownAgeStats": [4, 0, 5] }
+      ] },
+      { "name": "Silent Thoughts", "kind": "Ninja", "age": "New", "cards": [
+        { "number": 371, "name": "Mask", "stats": [2, 2, 4], "ownAgeStats": [4, 3, 5] },
+        { "number": 382, "name": "Claw", "stats": [2, 1, 2], "ownAgeStats": [4, 1, 2] },
+        { "number": 393, "name": "Shield", "stats": [1, 3, 1], "ownAgeStats": [1, 4, 2] },
+        { "number": 404, "name": "Vest", "stats": [1, 3, 3], "ownAgeStats": [1, 4, 4] },
+        { "number": 415, "name": "Treads", "stats": [1, 2, 3], "ownAgeStats": [2, 2, 5] },
+        { "number": 432, "name": "Beast", "stats": [4, 1, 3], "ownAgeStats": [6, 2, 4] }
+      ] },
+      { "name": "the Cyborgs", "kind": "Ninja", "age": "New", "cards": [
+        { "number": 797, "name": "Mask", "stats": [1, 3, 3], "ownAgeStats": [2, 3, 4] },
+        { "number": 808, "name": "Hammer", "stats": [9, 0, 1], "ownAgeStats": [11, 1, 2] },
+        { "number": 819, "name": "Shield", "stats": [2, 3, 3], "ownAgeStats": [2, 5, 4] },
+        { "number": 830, "name": "Vest", "stats": [2, 1, 4], "ownAgeStats": [1, 4, 4] },
+        { "number": 841, "name": "Treads", "stats": [1, 1, 5], "ownAgeStats": [2, 1, 6] },
+        { "number": 858, "name": "Beast", "stats": [4, 0, 4], "ownAgeStats": [5, 0, 6] }
+      ] },
+      { "name": "Silence", "kind": "Ninja", "age": "New", "cards": [
+        { "number": 803, "name": "Mask", "stats": [3, 1, 6], "ownAgeStats": [5, 4, 5] },
+        { "number": 814, "name": "Hammer", "stats": [3, 1, 3], "ownAgeStats": [5, 1, 3] },
+        { "number": 825, "name": "Shield", "stats": [2, 4, 1], "ownAgeStats": [2, 5, 2] },
+        { "number": 836, "name": "Vest", "stats": [1, 4, 3], "ownAgeStats": [1, 5, 5] },
+        { "number": 847, "name": "Treads", "stats": [1, 3, 4], "ownAgeStats": [3, 2, 6] },
+        { "number": 864, "name": "Beast", "stats": [6, 1, 3], "ownAgeStats": [7, 2, 5] }
+      ] },
+      { "name": "the Rebel's Rage", "kind": "Ninja", "age": "Nightmare", "cards": [
+        { "number": 366, "name": "Mask", "stats": [2, 2, 2], "ownAgeStats": [3, 2, 4] },
+        { "number": 377, "name": "Hammer", "stats": [6, 0, 2], "ownAgeStats": [8, 1, 3] },
+        { "number": 388, "name": "Shield", "stats": [1, 5, 2], "ownAgeStats": [2, 6, 4] },
+        { "number": 399, "name": "Vest", "stats": [2, 1, 2], "ownAgeStats": [3, 2, 2] },
+        { "number": 410, "name": "Treads", "stats": [3, 1, 2], "ownAgeStats": [5, 1, 3] },
+        { "number": 421, "name": "Beast", "stats": [2, 1, 2], "ownAgeStats": [3, 1, 3] }
+      ] },
+      { "name": "Despair", "kind": "Ninja", "age": "Nightmare", "cards": [
+        { "number": 372, "name": "Mask", "stats": [3, 1, 4], "ownAgeStats": [5, 2, 5] },
+        { "number": 383, "name": "Hammer", "stats": [2, 0, 3], "ownAgeStats": [3, 0, 4] },
+        { "number": 394, "name": "Shield", "stats": [1, 2, 2], "ownAgeStats": [1, 3, 3] },
+        { "number": 405, "name": "Vest", "stats": [1, 4, 2], "ownAgeStats": [1, 5, 3] },
+        { "number": 416, "name": "Treads", "stats": [1, 1, 3], "ownAgeStats": [2, 1, 4] },
+        { "number": 427, "name": "Beast", "stats": [3, 1, 2], "ownAgeStats": [5, 1, 3] }
+      ] },
+      { "name": "the Nameless Grave", "kind": "Ninja", "age": "Nightmare", "cards": [
+        { "number": 798, "name": "Mask", "stats": [3, 2, 3], "ownAgeStats": [4, 2, 5] },
+        { "number": 809, "name": "Hammer", "stats": [8, 0, 2], "ownAgeStats": [9, 1, 4] },
+        { "number": 820, "name": "Shield", "stats": [1, 6, 3], "ownAgeStats": [2, 7, 5] },
+        { "number": 831, "name": "Vest", "stats": [3, 1, 3], "ownAgeStats": [4, 2, 3] },
+        { "number": 842, "name": "Treads", "stats": [4, 1, 3], "ownAgeStats": [6, 1, 4] },
+        { "number": 853, "name": "Beast", "stats": [3, 1, 3], "ownAgeStats": [4, 1, 4] }
+      ] },
+      { "name": "Murder", "kind": "Ninja", "age": "Nightmare", "cards": [
+        { "number": 804, "name": "Mask", "stats": [4, 0, 6], "ownAgeStats": [5, 3, 6] },
+        { "number": 815, "name": "Hammer", "stats": [3, 0, 4], "ownAgeStats": [4, 0, 5] },
+        { "number": 826, "name": "Shield", "stats": [1, 3, 3], "ownAgeStats": [1, 4, 4] },
+        { "number": 837, "name": "Vest", "stats": [1, 5, 2], "ownAgeStats": [1, 6, 4] },
+        { "number": 848, "name": "Treads", "stats": [2, 1, 4], "ownAgeStats": [2, 2, 5] },
+        { "number": 859, "name": "Beast", "stats": [4, 1, 3], "ownAgeStats": [6, 1, 4] }
+      ] }
     ]
   }
 }

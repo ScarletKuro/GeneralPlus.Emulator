@@ -414,7 +414,7 @@ internal sealed class DeviceControls : Panel
 
     private StackPanel BarcodeButton(BarcodeReaderProfile reader)
     {
-        var cards = new BarcodeCards(reader, number => _client?.SwipeBarcode(number));
+        var cards = new BarcodeCards(reader, command => _client?.Send(command));
         return PanelButton(cards.Open, "IconCard", reader.Name, $"Choose and swipe a {reader.Name.ToLowerInvariant()}");
     }
 

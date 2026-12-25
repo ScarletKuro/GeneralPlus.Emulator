@@ -98,8 +98,8 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     }
 
     /// <summary>
-    /// Move or turn the device, choose or move a sword, choose an accessory, or slash a card. What the
-    /// device does not have is ignored.
+    /// Move or turn the device, choose or move a sword, choose an accessory, or swipe or slash a card.
+    /// What the device does not have is ignored.
     /// </summary>
     public void Send(InputCommand command)
     {
@@ -110,6 +110,9 @@ public sealed partial class EmulatorClient : IEmulatorEvents
                 _host.SendInput(command);
                 break;
             case InputActions.NfcSlash when Controls?.NfcReader?.Card(command.Value) is not null && !Paused:
+                _host.SendInput(command);
+                break;
+            case InputActions.BarcodeSwipe when Controls?.BarcodeReader?.HasCard(command.Value) == true && !Paused:
                 _host.SendInput(command);
                 break;
             case InputActions.MotionTilt:
@@ -133,15 +136,6 @@ public sealed partial class EmulatorClient : IEmulatorEvents
             case InputActions.SelectorDepth:
                 MoveAccessory(command.Value);
                 break;
-        }
-    }
-
-    /// <summary>Swipes a numbered card through the device's barcode reader.</summary>
-    public void SwipeBarcode(int number)
-    {
-        if (Controls?.BarcodeReader is { } reader && number >= 1 && number <= reader.CardCount)
-        {
-            _host.SwipeBarcode(number);
         }
     }
 

@@ -81,13 +81,6 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
         AccessoryChoices.Add(index);
     }
 
-    public List<int> SwipedCards { get; } = [];
-
-    public void SwipeBarcode(int number)
-    {
-        SwipedCards.Add(number);
-    }
-
     public List<InputCommand> Commands { get; } = [];
 
     public void SendInput(InputCommand command)

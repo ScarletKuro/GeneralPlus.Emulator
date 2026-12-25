@@ -187,10 +187,6 @@ export function selectAccessory(index) {
     worker.postMessage({ type: 'accessory', index });
 }
 
-export function swipeBarcode(number) {
-    worker.postMessage({ type: 'barcode', number });
-}
-
 export function sendInput(action, value) {
     worker?.postMessage({ type: 'command', action, value });
 }

@@ -1,74 +1,137 @@
 @* SPDX-License-Identifier: GPL-2.0-or-later *@
 
-@* The cards of a device with a barcode reader: a button among the others opens a panel
-   that picks a card by its properties and swipes it. Swiping closes the panel, so the
-   game's answer is in view, and the choice stays for the next swipe. *@
+@* The cards of a device with a barcode reader: a button among the others opens a panel that
+   finds a set by name, kind or age and swipes one of its cards. Swiping closes the panel, so the game's answer is in view, and the choice stays for the next swipe. *@
 <details class="options-menu barcode-menu" data-keep-open>
-    <summary class="game-button action-button" aria-label="@($"{Reader.Name}: {Describe}. Choose and swipe")"
+    <summary class="game-button action-button" aria-label="@($"{Reader.Name}: {ChosenName}. Choose and swipe")"
              title="@($"Choose and swipe a {Reader.Name.ToLowerInvariant()}")">
         <span class="button-id button-icon"><AppIcon Name="card" /></span>
         <span class="button-caption">@Reader.Name</span>
     </summary>
     <section class="options-panel accessory-panel barcode-panel" aria-label="@($"Choose a {Reader.Name.ToLowerInvariant()}")">
-        <div class="accessory-heading">
-            <strong>@Describe</strong>
+        <div class="nfc-heading barcode-heading">
+            <input type="search" class="nfc-search" placeholder="Search" aria-label="Search cards"
+                   autocomplete="off" spellcheck="false" value="@_search" @oninput="Search" />
+            @if (_ages.Length > 1)
+            {
+                <select class="barcode-age" aria-label="Age" value="@_age" @onchange="ChooseAge">
+                    <option value="">All ages</option>
+                    @foreach (string age in _ages)
+                    {
+                        <option value="@age">@age</option>
+                    }
+                </select>
+            }
             <button type="button" class="action icon-action" data-close-menu aria-label="Close" title="Close">
                 <AppIcon Name="close" />
             </button>
+            <div class="nfc-kinds" role="radiogroup" aria-label="Kind">
+                <button type="button" role="radio" class="nfc-kind kind-0" aria-checked="@(_kind is null ? "true" : "false")"
+                        @onclick="() => Filter(null)">All</button>
+                @foreach (BarcodeKindProfile kind in Reader.Kinds)
+                {
+                    <button type="button" role="radio" class="nfc-kind" style="--kind: @kind.Color"
+                            aria-checked="@(_kind == kind.Name ? "true" : "false")" @onclick="() => Filter(kind.Name)">@kind.Name</button>
+                }
+            </div>
         </div>
-        <div class="barcode-fields">
-            @for (int index = 0; index < Reader.Fields.Length; index++)
+        <div class="nfc-cards" role="radiogroup" aria-label="Sets">
+            @foreach (BarcodeSetProfile set in _found)
             {
-                int field = index;
-                BarcodeField property = Reader.Fields[field];
-                <div class="barcode-field @(property.Options.Length <= 2 ? "is-short" : "")" role="radiogroup" aria-label="@property.Name">
-                    <span class="barcode-field-name" aria-hidden="true">@property.Name</span>
-                    <div class="barcode-options">
-                        @for (int option = 0; option < property.Options.Length; option++)
-                        {
-                            int choice = option;
-                            <button type="button" role="radio" class="barcode-option"
-                                    aria-checked="@(_options[field] == choice ? "true" : "false")"
-                                    @onclick="() => _options[field] = choice">@property.Options[choice]</button>
-                        }
-                    </div>
-                </div>
+                <button @key="set" type="button" role="radio" class="nfc-card" style="--kind: @Reader.KindOf(set).Color"
+                        aria-checked="@(_set == set ? "true" : "false")" @onclick="() => _set = set">
+                    <span>@set.Title</span>
+                    <small>@set.Kind@(set.Age.Length == 0 ? "" : $", {set.Age}")</small>
+                </button>
+            }
+            @if (_found.Count == 0)
+            {
+                <p class="nfc-none">No card matches.</p>
             }
         </div>
-        <button type="button" class="action primary barcode-swipe" data-close-menu @onclick="SwipeAsync">
-            <AppIcon Name="card" /><span>Swipe @Reader.Name.ToLowerInvariant() @Number</span>
-        </button>
+        <div class="barcode-set">
+            <div class="barcode-pieces" role="radiogroup" aria-label="@_set.Title">
+                @for (int index = 0; index < _set.Cards.Length; index++)
+                {
+                    int item = index;
+                    BarcodeCardProfile card = _set.Cards[item];
+                    <button type="button" role="radio" class="barcode-piece" title="@($"{Reader.Items[item]}: {_set.FullName(card)}")"
+                            aria-checked="@(_item == item ? "true" : "false")" @onclick="() => _item = item">
+                        <span>@card.Name</span>
+                        <small>@card.StatLine</small>
+                    </button>
+                }
+            </div>
+            <p><strong>@ChosenName</strong>@Reader.Describe(_set)</p>
+            <button type="button" class="action primary barcode-swipe" data-close-menu @onclick="SwipeAsync">
+                <AppIcon Name="card" /><span>Swipe @Reader.Name.ToLowerInvariant()</span>
+            </button>
+        </div>
     </section>
 </details>
 
 @code {
     private BarcodeReaderProfile? _shown;
-    private int[] _options = [];
+    private BarcodeSetProfile _set = null!;
+    private int _item;
+    private IReadOnlyList<BarcodeSetProfile> _found = [];
+    private string[] _ages = [];
+    private string? _kind;
+    private string? _age;
+    private string? _search;
 
     [Parameter, EditorRequired]
     public BarcodeReaderProfile Reader { get; set; } = null!;
 
-    /// <summary>Raised with the number of the card to swipe.</summary>
+    /// <summary>Raised with the action that swipes the chosen card.</summary>
     [Parameter]
-    public EventCallback<int> Swipe { get; set; }
+    public EventCallback<InputCommand> Send { get; set; }
 
-    private int Number => Reader.CardNumber(_options);
+    private BarcodeCardProfile Chosen => _set.Cards[_item];
 
-    // Named properties identify a card at a glance; numbered ones need their label.
-    private string Describe => string.Join(" · ", Reader.Fields.Zip(_options, (property, option) =>
-        char.IsDigit(property.Options[option][0]) ? $"{property.Name} {property.Options[option]}" : property.Options[option]));
+    private string ChosenName => _set.FullName(Chosen);
 
     protected override void OnParametersSet()
     {
-        if (!ReferenceEquals(_shown, Reader))
+        if (ReferenceEquals(_shown, Reader))
         {
-            _shown = Reader;
-            _options = new int[Reader.Fields.Length];
+            return;
         }
+        _shown = Reader;
+        _ages = [.. Reader.Ages];
+        _set = Reader.Sets[0];
+        _item = 0;
+        _kind = null;
+        _age = null;
+        _search = null;
+        Find();
+    }
+
+    private void Filter(string? kind)
+    {
+        _kind = kind;
+        Find();
+    }
+
+    private void ChooseAge(ChangeEventArgs change)
+    {
+        _age = change.Value?.ToString() is { Length: > 0 } age ? age : null;
+        Find();
+    }
+
+    private void Search(ChangeEventArgs change)
+    {
+        _search = change.Value?.ToString();
+        Find();
+    }
+
+    private void Find()
+    {
+        _found = Reader.Find(_search, _kind, _age);
     }
 
     private Task SwipeAsync()
     {
-        return Swipe.InvokeAsync(Number);
+        return Send.InvokeAsync(new InputCommand(InputActions.BarcodeSwipe, Chosen.Number));
     }
 }

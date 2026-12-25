@@ -15,19 +15,23 @@ public sealed class EmulatorClientTests
     {
         var client = new EmulatorClient(_host);
         await client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "pixel-stars-dreamhouse");
-        client.SwipeBarcode(1);
-        Assert.Empty(_host.SwipedCards);
+        client.Send(new InputCommand(InputActions.BarcodeSwipe, 1));
+        Assert.Empty(_host.Commands);
 
         DeviceProfileCatalog reader = DeviceProfileCatalog.Load([("gpl951xx/reader.json", """
             {"id":"reader","name":"Reader","isDefault":true,
              "buttons":{"A":[{"port":"B","bit":2,"activeLow":true}]},
-             "barcodeReader":{"signal":{"port":"B","bit":8,"activeLow":true},"fields":[{"name":"Card","options":["1","2"]}]}}
+             "barcodeReader":{"signal":{"port":"B","bit":8,"activeLow":true},"items":["Card"],"kinds":[{"name":"Game","color":"#FFFFFF"}],
+              "sets":[{"name":"One","kind":"Game","cards":[{"number":1,"name":"Ace"}]},{"name":"Two","kind":"Game","cards":[{"number":5,"name":"Ace"}]}]}}
             """)]);
         await client.OpenAsync("game.bin", [1, 2, 3], reader);
-        client.SwipeBarcode(0);
-        client.SwipeBarcode(2);
-        client.SwipeBarcode(3);
-        Assert.Equal([2], _host.SwipedCards);
+        foreach (int value in new[] { 0, 2, 3, 5 })
+        {
+            client.Send(new InputCommand(InputActions.BarcodeSwipe, value));
+        }
+        client.SetPaused(true);
+        client.Send(new InputCommand(InputActions.BarcodeSwipe, 1));
+        Assert.Equal([new InputCommand(InputActions.BarcodeSwipe, 5)], _host.Commands);
     }
 
     [Fact]

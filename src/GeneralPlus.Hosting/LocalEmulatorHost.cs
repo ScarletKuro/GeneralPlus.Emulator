@@ -244,18 +244,6 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     }
 
     /// <inheritdoc/>
-    public void SwipeBarcode(int number)
-    {
-        Post(() =>
-        {
-            if (_session?.Controls.BarcodeReader is { } reader && number >= 1 && number <= reader.CardCount)
-            {
-                _session.Inputs.TrySwipeBarcode(number);
-            }
-        });
-    }
-
-    /// <inheritdoc/>
     public virtual void SendInput(InputCommand command)
     {
         Post(() => _session?.Inputs.TryApply(command));
