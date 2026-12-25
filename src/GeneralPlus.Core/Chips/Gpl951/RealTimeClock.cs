@@ -19,6 +19,12 @@ public sealed partial class RealTimeClock
     /// </summary>
     public byte[] Registers { get; } = new byte[256];
 
+    /// <summary>The register that returns the running counter's lowest byte.</summary>
+    internal const byte FirstCounterRegister = 0x30;
+
+    /// <summary>The register that returns its highest byte.</summary>
+    internal const byte LastCounterRegister = 0x35;
+
     /// <summary>The running counter, in 32768 Hz ticks.</summary>
     public ulong Ticks { get; private set; }
 
@@ -74,9 +80,9 @@ public sealed partial class RealTimeClock
         {
             return null;
         }
-        if (address >= 0x30 && address <= 0x35)
+        if (address is >= FirstCounterRegister and <= LastCounterRegister)
         {
-            return (byte)(Ticks >> ((address - 0x30) * 8));
+            return (byte)(Ticks >> ((address - FirstCounterRegister) * 8));
         }
         if (address == 0)
         {
@@ -111,6 +117,18 @@ public sealed partial class RealTimeClock
         {
             ticks = Math.Min(ticks, alarm - Ticks);
         }
+        return CyclesUntilTicks(ticks);
+    }
+
+    /// <summary>What the counter will show once the given master ticks have passed.</summary>
+    public ulong TicksAfter(ulong cycles)
+    {
+        return unchecked(Ticks + (CycleRemainder + cycles * TicksPerSecond) / Gpl951xx.TimebaseHz);
+    }
+
+    /// <summary>The fewest master ticks after which the counter has advanced by at least the given ticks.</summary>
+    public ulong CyclesUntilTicks(ulong ticks)
+    {
         ulong required = ticks * Gpl951xx.TimebaseHz;
         ulong cycles = (required - CycleRemainder) / TicksPerSecond;
         return (required - CycleRemainder) % TicksPerSecond == 0 ? cycles : cycles + 1;

@@ -44,6 +44,13 @@ public sealed class RotaryInput(RotaryProfile profile)
     /// <summary>Position in encoder steps, starting at zero; bounded when the profile specifies a travel limit.</summary>
     public int Position { get; private set; }
 
+    /// <summary>
+    /// Whether the encoder has anywhere to go. While it has not, <see cref="Sample"/> changes nothing,
+    /// so it need not be called.
+    /// </summary>
+    public bool Moving => Direction != 0 || _pressed != 0 || _pendingSteps != 0 || _movements.Count != 0
+        || (Target is { } target && target != Position);
+
     /// <summary>Encoder edges per second while turning.</summary>
     public int TransitionsPerSecond { get; private set; } = profile.TransitionsPerSecond;
 

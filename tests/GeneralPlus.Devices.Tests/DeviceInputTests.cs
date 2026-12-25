@@ -251,6 +251,55 @@ public sealed class DeviceInputTests
         }
     }
 
+    /// <summary>
+    /// A callback on every sample tick keeps the CPU from skipping waits, so a
+    /// wheel asks for it only until it rests on a detent.
+    /// </summary>
+    [Fact]
+    public void AStillWheelNeedsNoSampling()
+    {
+        var machine = TestMachine.Create("sumikko-gacha");
+        var inputs = new DeviceInputs(machine, TestMachine.Controls("sumikko-gacha"));
+        Assert.NotNull(inputs.Rotary);
+        Assert.Null(machine.SampleInputs);
+        inputs.TurnHandle(2);
+        Assert.NotNull(machine.SampleInputs);
+        RunUntilStill();
+        Assert.Equal(8, inputs.Rotary.Position);
+
+        inputs.Apply(new InputCommand("direction.left"));
+        machine.RunFrame();
+        inputs.Apply(new InputCommand("release"));
+        RunUntilStill();
+        Assert.Equal(4, inputs.Rotary.Position);
+
+        void RunUntilStill()
+        {
+            for (int frame = 0; frame < 30 && machine.SampleInputs is not null; frame++)
+            {
+                machine.RunFrame();
+            }
+            Assert.Null(machine.SampleInputs);
+        }
+    }
+
+    /// <summary>A save can hold the contacts at a phase the new model does not start at.</summary>
+    [Fact]
+    public void ConnectingAWheelSetsItsContacts()
+    {
+        var machine = TestMachine.Create("sumikko-gacha");
+        var inputs = new DeviceInputs(machine, TestMachine.Controls("sumikko-gacha"));
+        int rest = (machine.Buttons[4] & 1) | (machine.Buttons[5] & 0x8000);
+        inputs.TurnRotary(2);
+        machine.RunFrame();
+        machine.RunFrame();
+        Assert.NotEqual(rest, (machine.Buttons[4] & 1) | (machine.Buttons[5] & 0x8000));
+
+        _ = new DeviceInputs(machine, TestMachine.Controls("sumikko-gacha"));
+
+        Assert.Equal(rest, (machine.Buttons[4] & 1) | (machine.Buttons[5] & 0x8000));
+    }
+
     [Fact]
     public void QueuedDirectionChangesPreserveTheMovementBeforeReversing()
     {

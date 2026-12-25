@@ -419,7 +419,7 @@ public sealed class LoopFastForwardTests
         machine.Bus.Memory[0x102] = 0xffff; // end marker: loop back to the counter
         machine.Bus.Write(0x7c00, 0x0101); // wave address: the counter word
         machine.Bus.Write(0x7c01, 0x6000); // 16-bit, looping
-        machine.Bus.Write(0x7c02, 0x0101);
+        machine.Bus.Write(0x7c02, 0x0100); // the word after it is played next
         machine.Bus.Write(0x7c03, 0x407f);
         machine.Bus.Write(0x7c05, 0x007f);
         machine.Bus.Write(0x7e00, 2);

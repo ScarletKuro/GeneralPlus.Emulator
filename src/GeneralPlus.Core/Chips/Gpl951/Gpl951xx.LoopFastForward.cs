@@ -145,6 +145,7 @@ public sealed partial class Gpl951xx
                 return true;
             }
             return address == 0x780b // P_WatchDog_Clear
+                || address is >= 0x79f0 and <= 0x79f2 // RTC request parameters: only the request reads them
                 || (machine.MotionWiring?.Pins is null && address is >= 0x7860 and < 0x7890 && (address & 7) is 0 or 1);
         }
 
@@ -196,6 +197,29 @@ public sealed partial class Gpl951xx
                 return true;
             }
             return false;
+        }
+
+        protected override bool ReadsClock(uint address, ushort value, out uint data, out int shift)
+        {
+            uint register = machine._memory[RtcAddress];
+            data = RtcReadData;
+            shift = (int)(register - RealTimeClock.FirstCounterRegister) * 8;
+            // Bit 0 would write, bit 1 reads.
+            return address == RtcRequest && (value & 3) == 2
+                && (byte)register == register
+                && register is >= RealTimeClock.FirstCounterRegister and <= RealTimeClock.LastCounterRegister;
+        }
+
+        protected override ulong ClockCountAfter(long cycles)
+        {
+            ulong ticks = ((ulong)cycles * TimebaseHz + machine._cpuClockRemainder) / machine._cpuClockDenominator;
+            return machine.Rtc.TicksAfter(machine.Cycles + ticks - machine._peripheralTime);
+        }
+
+        protected override long CyclesUntilClock(ulong count)
+        {
+            ulong time = machine._peripheralTime + machine.Rtc.CyclesUntilTicks(count - machine.Rtc.Ticks);
+            return time <= machine.Cycles ? 0 : (long)machine.CpuCyclesUntil(time - machine.Cycles);
         }
 
         private static LatchedPort GpioPort(uint data)

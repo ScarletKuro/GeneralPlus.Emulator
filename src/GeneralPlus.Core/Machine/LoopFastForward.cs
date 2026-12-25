@@ -49,6 +49,11 @@ namespace GeneralPlus.Core.Machine;
 /// (<see cref="LoopRegisterCountdown"/>).
 /// </para>
 /// <para>
+/// A wait can also read a hardware clock until it has run for long enough.
+/// <see cref="LoopReplay"/> then repeats the iteration by computing only what the
+/// clock's count changes in it, up to the edge or until the loop would end.
+/// </para>
+/// <para>
 /// The chip decides everything about its hardware by deriving from this class:
 /// when the next edge is, which register accesses an iteration may repeat, which
 /// ports only latch what is written to them, and how far time may be skipped. A
@@ -93,7 +98,10 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
         _memory = memory;
         _originalValues = new(dataEnd);
         _valueFlow = valueFlow;
+        _replay = new LoopReplay(RegisterMap.First, dataEnd);
         _peekOperand = Peek;
+        _startWord = StartWord;
+        _endWord = EndWord;
     }
 
     /// <summary>Machine time of the next edge whose effects the CPU can observe.</summary>
@@ -151,6 +159,7 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
         _cpu.UnmuteLoops();
         _target = uint.MaxValue;
         _comparingLoop = uint.MaxValue;
+        _clockLoop = uint.MaxValue;
         _skippedLoop = uint.MaxValue;
         _skippedToEdge = ulong.MaxValue;
         ResetStatistics();
@@ -173,6 +182,10 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
             NoteComparison();
         }
         _trace.Add(new LoopInstruction(_nextAddress, _nextOpcode, _firstAccess, accesses - _firstAccess));
+        if (_keepsSnapshots)
+        {
+            NoteSnapshot();
+        }
         _firstAccess = accesses;
         NoteNextInstruction();
         _iterationCycles += cycles + entry;
@@ -275,6 +288,7 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
         _trace.Clear();
         _comparisons.Clear();
         _keepsComparisons = _target == _comparingLoop;
+        StartClockRecording();
         NoteNextInstruction();
         _firstAccess = 0;
         ClearAccesses();
@@ -298,6 +312,11 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
         _countdown = null;
         _iterationLimit = long.MaxValue;
         _missesComparison = false;
+        if (_clockReads.Count != 0)
+        {
+            CompleteClockIteration();
+            return;
+        }
         if (!IterationRepeats())
         {
             if (_missesComparison && !_keepsComparisons)
@@ -332,6 +351,15 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
         long iterations = (CyclesUntilLimit(out bool reachesVisibleEdge) - 1) / _iterationCycles - 1;
         bool endsByItself = countable < iterations;
         SkipIterations(Math.Min(iterations, countable));
+        FinishSkip(endsByItself, reachesVisibleEdge, visibleEdge);
+    }
+
+    /// <summary>Note where a skip of the current loop led.</summary>
+    /// <param name="endsByItself">Whether the loop ends before the edge.</param>
+    /// <param name="reachesVisibleEdge">Whether it was limited by that edge alone.</param>
+    /// <param name="visibleEdge">The next visible edge before the skip.</param>
+    private void FinishSkip(bool endsByItself, bool reachesVisibleEdge, ulong visibleEdge)
+    {
         Fingerprint(Accepted);
         Fingerprint(SkippedInstructions);
         if (endsByItself)

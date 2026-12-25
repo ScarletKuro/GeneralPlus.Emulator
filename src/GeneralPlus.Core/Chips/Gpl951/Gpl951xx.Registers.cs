@@ -91,6 +91,12 @@ public sealed partial class Gpl951xx : IRegisterClock
     /// <summary>P_RTC_Request: performs the access described by P_RTC_Addr and P_RTC_WriteData.</summary>
     private const uint RtcRequest = 0x79f3;
 
+    /// <summary>P_RTC_Addr: the RTC register a request accesses.</summary>
+    private const uint RtcAddress = 0x79f1;
+
+    /// <summary>P_RTC_ReadData: the byte the last read request returned.</summary>
+    private const uint RtcReadData = 0x79f5;
+
     /// <summary>
     /// Registers whose writes neither depend on elapsed time nor affect
     /// interrupt sources or peripheral edges, so they need no catch-up,
@@ -212,10 +218,10 @@ public sealed partial class Gpl951xx : IRegisterClock
         map.MapWrite(0x79a1, WriteAdcControl);
         map.MapWrite(RtcRequest, (_, _, value) =>
         {
-            byte? result = Rtc.Request(value, (byte)_memory[0x79f1], (byte)_memory[0x79f2]);
+            byte? result = Rtc.Request(value, (byte)_memory[RtcAddress], (byte)_memory[0x79f2]);
             if (result.HasValue)
             {
-                _memory[0x79f5] = result.Value;
+                _memory[RtcReadData] = result.Value;
             }
             if ((value & 1) != 0)
             {

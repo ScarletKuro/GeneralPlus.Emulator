@@ -168,7 +168,8 @@ public sealed partial class UnspCpu
         return ((uint)v >> n) & 1;
     }
 
-    private ref uint ShiftContext
+    /// <summary>The shift buffer in use: interrupt handlers have their own.</summary>
+    internal ref uint ShiftContext
     {
         get
         {

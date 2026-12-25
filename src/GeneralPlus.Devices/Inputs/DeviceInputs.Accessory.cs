@@ -32,6 +32,7 @@ public sealed partial class DeviceInputs
         {
             ChangeAccessory(profile, Accessories.Cycles);
         }
+        UpdateSampling();
     }
 
     /// <summary>Moves the selected accessory towards a depth, from 0 (out) to its encoder's travel.</summary>
@@ -40,7 +41,12 @@ public sealed partial class DeviceInputs
         Require(_controls.Selector?.Encoder is { } encoder && depth >= 0 && depth <= encoder.MaximumPosition
             && (SelectedAccessory > 0 || depth == 0), InputActions.SelectorDepth);
         _accessoryDepth = depth;
+        UpdateSampling();
     }
+
+    /// <summary>Whether an accessory that slides is being changed, or is not yet as deep as it is held.</summary>
+    private bool AccessoryMoving => _controls.Selector?.Encoder is not null
+        && (_fittedAccessory != SelectedAccessory || Rotary?.Position != _accessoryDepth);
 
     // Pulls the last accessory out, leaves the slot empty for as long as contacts settle, as
     // changing by hand does and firmware waits for, and then fits the selected one.

@@ -71,6 +71,10 @@ internal abstract partial class LoopFastForward
         // RAM may change during the iteration (stack frames of calls) as long
         // as it ends unchanged; most register writes have effects.
         bool register = IsRegister(address);
+        if (register && NoteClockRead(address, value))
+        {
+            return;
+        }
         if (register && !RepeatsRegisterWrite(address, old, value))
         {
             _fixedPoint = false;

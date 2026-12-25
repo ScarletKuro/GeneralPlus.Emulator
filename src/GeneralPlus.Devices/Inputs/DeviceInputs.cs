@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Machine;
@@ -46,11 +45,8 @@ public sealed partial class DeviceInputs
         Nfc = controls.NfcReader is { } slot && machine is Gpl951xx board ? new NfcInput(slot, board) : null;
         RotaryProfile? rotary = controls.Rotary ?? controls.Selector?.Encoder;
         Rotary = rotary is not null ? new RotaryInput(rotary) : null;
-        if (controls.Selector?.Encoder is not null)
-        {
-            Debug.Assert(Rotary is not null);
-            Rotary.Reset(Accessories);
-        }
+        // A restored machine may hold the contacts at another phase than the model's.
+        Rotary?.Reset(Accessories);
         Sword?.Reset(Accessories);
         if (controls.Selector is not null)
         {
@@ -66,7 +62,7 @@ public sealed partial class DeviceInputs
         {
             return;
         }
-        bool needed = Sword is not null || Motion is { Moving: true } || HardButton is { Inside: true } || Straw is { Moving: true } || Rotary is not null || Touch is not null
+        bool needed = Sword is not null || Motion is { Moving: true } || HardButton is { Inside: true } || Straw is { Moving: true } || Rotary is { Moving: true } || AccessoryMoving || Touch is not null
             || Movement is not null || Barcode is { Moving: true } || Nfc is { Moving: true };
         _timed.SampleInputs = needed ? Sample : null;
     }
@@ -213,6 +209,7 @@ public sealed partial class DeviceInputs
                 Rotary.SetSpeed(rotary.TransitionsPerSecond, Accessories);
             }
             Rotary.Direction = (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);
+            UpdateSampling();
         }
     }
 
@@ -260,6 +257,7 @@ public sealed partial class DeviceInputs
     {
         Require(_controls.Rotary is not null && Rotary is not null && direction is >= -1 and <= 1, InputActions.RotaryDirection);
         Rotary.Direction = direction;
+        UpdateSampling();
     }
 
     /// <summary>Sets a rotating handle's speed in contact transitions per emulated second.</summary>
@@ -275,6 +273,7 @@ public sealed partial class DeviceInputs
     {
         Require(_controls.Rotary is not null && Rotary is not null && steps is >= -48000 and <= 48000, InputActions.RotaryTurn);
         Rotary.TurnBy(steps);
+        UpdateSampling();
     }
 
     /// <summary>Clicks the handle round by whole detents, clockwise positive, at the board's own contact speed.</summary>
@@ -284,6 +283,7 @@ public sealed partial class DeviceInputs
         Require(handle is not null && Rotary is not null && detents is >= -1000 and <= 1000, "handle turn");
         Rotary.SetSpeed(handle.TransitionsPerSecond, Accessories);
         Rotary.TurnBy(detents * handle.TransitionsPerDetent);
+        UpdateSampling();
     }
 
     /// <summary>
@@ -527,8 +527,12 @@ public sealed partial class DeviceInputs
             Straw.Sample(machine, cycles);
             UpdateSampling();
         }
-        SampleAccessory(cycles);
-        Rotary?.Sample(machine, cycles);
+        if (Rotary is not null)
+        {
+            SampleAccessory(cycles);
+            Rotary.Sample(machine, cycles);
+            UpdateSampling();
+        }
         Movement?.Sample(machine, cycles);
         Touch?.Sample(machine, cycles);
     }

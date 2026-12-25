@@ -199,7 +199,7 @@ internal sealed partial class LoopValueFlow
     /// Whether the iteration writes anywhere from its first to its last
     /// instruction: a coarse test, as code rarely keeps variables among its functions.
     /// </summary>
-    private static bool MayChangeOwnCode(ReadOnlySpan<LoopInstruction> instructions, ReadOnlySpan<LoopAccess> accesses)
+    internal static bool MayChangeOwnCode(ReadOnlySpan<LoopInstruction> instructions, ReadOnlySpan<LoopAccess> accesses)
     {
         uint first = uint.MaxValue;
         uint last = 0;
