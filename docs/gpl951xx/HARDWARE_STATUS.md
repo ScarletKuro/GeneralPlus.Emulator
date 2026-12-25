@@ -2,7 +2,7 @@
 
 What each part of the GPL951xx model rests on, how it is checked, and what is not yet established. No part of the model has been measured against physical hardware; "verified" below means checked against the stated reference, not against silicon. Provenance and licensing details are in [the reference audit](REFERENCE_AUDIT.md); the µ'nSP 2.0 CPU core shared with other chip families is described in [CPU](../CPU.md).
 
-Sources, in the order this project trusts them: the GPL95101UA datasheet and `GPL951_Body.h`, the unSP Programmer's Guide, GeneralPlus's GPL951xx PPU driver with its user manual, the [SPG290 programming guide](https://ds0.me/ds/spg290.pdf) for graphics and sound features the chips share, observed firmware behaviour (what every tested game writes and expects), and MAME's GPL951xx and SPG2xx drivers. MAME is a reference implementation, not a specification; several of its values (a 48 MHz clock, a zero PLL reset value) were guesses that firmware contradicts.
+Sources, in the order this project trusts them: the GPL95101UA datasheet and `GPL951_Body.h`, the unSP Programmer's Guide, GeneralPlus's GPL951xx PPU driver with its user manual, the [SPG290 programming guide](https://ds0.me/ds/spg290.pdf) for graphics and sound features the chips share, the [GPL32900A programming guide](https://github.com/GMMan/punitapichan-notes/blob/master/docs/other_guides/GPL32900AV01_pro.pdf) for the same units in a later chip, observed firmware behaviour (what every tested game writes and expects), and MAME's GPL951xx and SPG2xx drivers. MAME is a reference implementation, not a specification; several of its values (a 48 MHz clock, a zero PLL reset value) were guesses that firmware contradicts.
 
 ## Status by subsystem
 

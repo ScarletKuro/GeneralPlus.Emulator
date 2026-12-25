@@ -61,9 +61,17 @@ SH3001 identity, register layout and scale behavior are independently implemente
 The debugger's list of unanswered reads was run on every game of both chip families, through a gameplay scenario where one exists and otherwise a start with a few button presses, so features reached later are not covered. On this chip five registers without a handler remain:
 
 - `0x7924` and `0x7925`, SPI1's received data and status (`P_SPI1_RXData`, `P_SPI1_Misc`): only the 218-in-1 handheld reads them. SPI1 is not modelled. The firmware sends what look like nRF24-type radio commands (channel, status, flushing both queues, reading a 4-byte payload) and accepts a payload only when both halves match. Reading zero looks like a radio that never receives anything, so the single-player games work; what the radio connects to is not known.
-- `0x7073` (`P_HB_Ctrl`): the Tamagotchi Smart stores its low 15 bits on each pass of its main loop. Nothing read the stored word in the 300 frames checked. The documents at hand do not describe the register.
+- `0x7073` (`P_HB_Ctrl`): the Tamagotchi Smart stores its low 15 bits on each pass of its main loop. Nothing read the stored word in the 300 frames checked. It belongs to the horizontal blank interrupt described below, which no surveyed game had switched on.
 - `0x705C` (`P_TFT_MemMode_RCmd`): read while the display is set up, to query the panel.
 - `0x7BB1`: compared with 0x0614 once at start in the Tamagotchi Smart's sound code, which returns the same result either way. The headers do not name it.
+
+The [GPL32900A programming guide](https://github.com/GMMan/punitapichan-notes/blob/master/docs/other_guides/GPL32900AV01_pro.pdf) documents a later ARM chip whose picture and sound units keep this chip's registers, each at four times its offset here. It names several that the headers only list, and is evidence for a sibling chip, not a measurement of this one:
+
+- Horizontal blank interrupt, not modelled: with bit 15 of `P_HB_Ctrl` (`0x7073`) set, the PPU stops before the line in bits 0-9 and raises bit 14 of the PPU interrupt status (`0x7063`); writing 1 to `P_HB_GO` (`0x7074`) lets it go on. The Tamagotchi Smart's interrupt handler fits: on bit 14 it adds 1 to `P_HB_Ctrl` and sets bit 15.
+- Random numbers: both registers step a 15-bit generator, x^15 + x^14 + 1, from different defaults, 0x1418 and 0x1658, and can be written. The model still uses a sequence of its own and ignores writes. The guide does not say what makes them step.
+- Sprite zoom: its table gives all 64 codes the sizes used here.
+- Sprite rotation: 5.625 degrees a step, as used here.
+- `0x7BB1` and `0x7BBD` are not in its sound register list either.
 
 Vendor headers name a cosine and sine for text layer 3 at 0x7100 and 0x7101, in a second bank that 0x707e selects, besides layer 4's at 0x7028 and 0x7029. The GPL162xx model has that bank; here the bank is missing and layer 3 is drawn unturned. Whether any GPL951xx firmware turns that layer has not been checked.
 
