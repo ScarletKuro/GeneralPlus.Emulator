@@ -1,0 +1,43 @@
+{
+  "id": "beijue-220-in-1",
+  "name": "Beijue 16 Bit Handheld Games (220-in-1)",
+  "help": {
+    "start": "Choose a game with Left and Right and press A. Mini Game, at the end of the row, opens the other 201 in six lists.",
+    "controls": {
+      "A": "Choose; the main action in most games",
+      "B": "Back in menus; a second action in some games",
+      "C": "Start a game that says Press Start; pause, resume or leave most others",
+      "directions": "Move and choose"
+    },
+    "tips": [
+      "If a title screen ignores A, press Start.",
+      "In games with a pointer, move it with the directions and click with A. FreeCell deals from its Game menu.",
+      "In X-Racer III, move down to OK to accept the name."
+    ]
+  },
+  "romSha1": ["A39A3A70E6E0827E4395E09E55983EB9E9348E4A"],
+  "cartridge": "rom",
+  "romBankPins": [
+    { "port": "D", "bit": 15 },
+    { "port": "D", "bit": 14 },
+    { "port": "B", "bit": 5 },
+    { "port": "B", "bit": 7 }
+  ],
+  "blinker": {
+    "output": { "port": "C", "bit": 12 },
+    "stops": [{ "port": "C", "bit": 1 }, { "port": "C", "bit": 9 }],
+    "halfPeriod": 200
+  },
+  "buttons": {
+    "A": [{ "port": "D", "bit": 1, "activeLow": true }],
+    "B": [{ "port": "D", "bit": 2, "activeLow": true }],
+    "C": [{ "port": "D", "bit": 3, "activeLow": true }]
+  },
+  "labels": { "C": "Start" },
+  "directions": {
+    "up": [{ "port": "C", "bit": 5, "activeLow": true }],
+    "down": [{ "port": "C", "bit": 6, "activeLow": true }],
+    "left": [{ "port": "C", "bit": 7, "activeLow": true }],
+    "right": [{ "port": "C", "bit": 8, "activeLow": true }]
+  }
+}

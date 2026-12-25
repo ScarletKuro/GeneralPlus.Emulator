@@ -18,11 +18,22 @@ public sealed partial class Gpl162xx
     // Without an internal ROM, the CPU sees these words of the external one, reset vector included.
     private const int RomMirrorStart = 0x8000;
     private const int RomMirrorEnd = 0x10000;
-    private const int MaximumRomSize = 8 * 1024 * 1024;
+    // What the external bus reaches at once; larger ROMs consist of parts of this size.
+    private const int MaximumRomBankSize = 8 * 1024 * 1024;
+    private const int MaximumRomBanks = 16;
+
+    /// <summary>The largest parallel ROM a board can connect, in bytes.</summary>
+    public const int MaximumRomSize = MaximumRomBanks * MaximumRomBankSize;
+
     private const int ResetVector = 0xfff7;
 
-    /// <summary>Whether a ROM of this many bytes holds the vectors and fits the external bus.</summary>
-    public static bool IsSupportedRomSize(long size) => size is >= 2 * RomMirrorEnd and <= MaximumRomSize && size % 2 == 0;
+    /// <summary>
+    /// Whether a ROM of this many bytes holds the vectors and fits the external bus, at
+    /// once or in up to 16 parts of 8 MiB.
+    /// </summary>
+    public static bool IsSupportedRomSize(long size) => size <= MaximumRomBankSize
+        ? size >= 2 * RomMirrorEnd && size % 2 == 0
+        : size <= MaximumRomSize && size % MaximumRomBankSize == 0;
 
     /// <summary>
     /// Whether the chip could start from this ROM: its reset vector leads into the
@@ -51,10 +62,12 @@ public sealed partial class Gpl162xx
     {
         if (!IsSupportedRomSize(image.Length))
         {
-            throw new InvalidDataException("Expected a ROM image from 128 KiB to 8 MiB.");
+            throw new InvalidDataException("Expected a ROM image from 128 KiB to 8 MiB, or up to 16 parts of 8 MiB.");
         }
         // Words are little-endian in the image, as on every supported host.
-        ReadOnlySpan<ushort> words = MemoryMarshal.Cast<byte, ushort>(image);
+        ReadOnlySpan<byte> bank = image.Length <= MaximumRomBankSize
+            ? image : image.Slice(_romBank * MaximumRomBankSize, MaximumRomBankSize);
+        ReadOnlySpan<ushort> words = MemoryMarshal.Cast<byte, ushort>(bank);
         words[RomMirrorStart..RomMirrorEnd].CopyTo(_memory.AsSpan(RomMirrorStart));
         words.CopyTo(_memory.AsSpan((int)ExternalStart));
     }

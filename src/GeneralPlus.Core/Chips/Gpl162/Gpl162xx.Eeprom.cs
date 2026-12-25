@@ -50,12 +50,21 @@ public sealed partial class Gpl162xx
     /// <summary>The levels outside the chip on a port's pins.</summary>
     private ushort ExternalLevels(int port)
     {
-        if (port != _eepromPort || _eeprom is null)
+        int levels = Buttons[port];
+        if (port == _eepromPort && _eeprom is not null)
         {
-            return Buttons[port];
+            levels = WithLevel(levels, _eepromData, _eepromDataHigh);
         }
-        int others = Buttons[port] & ~_eepromData;
-        return (ushort)(_eepromDataHigh ? others | _eepromData : others);
+        if (port == _blinkerOutput.Port && _blinkerStops.Length != 0)
+        {
+            levels = WithLevel(levels, 1 << _blinkerOutput.Bit, BlinkerHigh());
+        }
+        return (ushort)levels;
+    }
+
+    private static int WithLevel(int levels, int pin, bool high)
+    {
+        return high ? levels | pin : levels & ~pin;
     }
 
     private void ArchiveEeprom(SessionArchive archive)

@@ -392,7 +392,7 @@ public sealed class Gpl162xxSessionTests
     }
 
     [Theory]
-    [InlineData("D", 3, 4, "D", 1024)]
+    [InlineData("E", 3, 4, "D", 1024)]
     [InlineData("A", 3, 3, "D", 1024)]
     [InlineData("A", -1, 4, "D", 1024)]
     [InlineData("A", 0, 4, "A", 1024)]

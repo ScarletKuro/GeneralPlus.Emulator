@@ -57,5 +57,7 @@ public sealed partial class Gpl162xx
         {
             UpdateEeprom();
         }
+        UpdateBlinker();
+        UpdateRomBank();
     }
 }

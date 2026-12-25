@@ -2,6 +2,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 
 namespace GeneralPlus.Player;
@@ -42,7 +43,7 @@ internal sealed partial class MainWindow
 
     private async Task OpenAsync(IStorageFile file)
     {
-        if (await ReadAsync(file, PlayerViewModel.MaximumRomSize) is { } rom)
+        if (await ReadAsync(file, CartridgeFile.MaximumSize) is { } rom)
         {
             await Player.OpenRomAsync(file.Name, rom);
         }

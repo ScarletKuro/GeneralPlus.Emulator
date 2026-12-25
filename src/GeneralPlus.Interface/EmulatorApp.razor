@@ -300,7 +300,6 @@
 </main>
 
 @code {
-    private const long MaximumRomSize = 66 * 1024 * 1024;
     private const long MaximumSaveSize = 32 * 1024 * 1024;
     private const string ShowFpsSetting = "showFps";
     private const string ControlLayoutSetting = "controlLayout";
@@ -439,7 +438,7 @@
     {
         try
         {
-            await using var input = change.File.OpenReadStream(MaximumRomSize);
+            await using var input = change.File.OpenReadStream(CartridgeFile.MaximumSize);
             byte[] image = new byte[checked((int)change.File.Size)];
             await input.ReadExactlyAsync(image);
             await OpenRomAsync(change.File.Name, image);

@@ -7,6 +7,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [BeHero](#behero) | `behero` | ⚠️ no battle link; busy scenes run below full speed in browsers on slow phones |
 | [Gormiti Game Arena](#gormiti-game-arena) | `gormiti-game-arena` | ✅ |
 | [The Amazing Spider-Man and the Masked Menace](#the-amazing-spider-man-and-the-masked-menace) | `spider-man-masked-menace` | ✅ |
+| [Beijue 16 Bit Handheld Games (220-in-1)](#beijue-16-bit-handheld-games-220-in-1) | `beijue-220-in-1` | ⚠️ one of the 220 games, Cat's Guide, does not start |
 | [Bejeweled Deluxe](#bejeweled-deluxe) | `bejeweled-deluxe` | ✅ |
 | [Power Rangers to the Rescue](#power-rangers-to-the-rescue) | `power-rangers-to-the-rescue` | ✅ |
 
@@ -73,6 +74,21 @@ A JAKKS Pacific TV game on the same board as the one above.
 Press B and C together to switch between weapon and fists, and A then Up for an uppercut. **Options → Help** in the game shows every move.
 
 The high scores are kept in the game's EEPROM. Tried so far: the menus, options and the first fights of Rescue Mode.
+
+## Beijue 16 Bit Handheld Games (220-in-1)
+
+| Control | Key | In the game |
+| --- | --- | --- |
+| Direction pad | Arrows | Move, choose |
+| A | Z | Choose; the main action in most games |
+| B | X | Back in menus; a second action in some games |
+| Start | C | Start a game that says Press Start; pause, resume or leave most others |
+
+The main menu holds 19 games. **Mini Game**, at the end of its row, opens the other 201 in six lists. Games with a pointer move it with the directions and click with A; FreeCell deals from its **Game** menu.
+
+The console keeps no progress of its own. Tried so far: every one of the 220 games was started from the menu and run for some seconds with a few button presses, and X-Racer III was driven for most of a minute. None was played to its end.
+
+**Cat's Guide** stays on its Level 1 screen. It looks for a new press only at every second display field, and the apps pass on buttons once per two fields, always at the other one.
 
 ## Bejeweled Deluxe
 

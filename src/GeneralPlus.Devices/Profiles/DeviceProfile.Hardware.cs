@@ -12,7 +12,7 @@ public sealed partial class DeviceProfile
     /// <summary>
     /// A stable, non-zero hash of the board configuration: the display
     /// controller (an external LCD with its bus width and panel size, and the sync pin),
-    /// flash chip, motion sensor, card chip select, port defaults and EEPROM wiring. A checkpoint
+    /// flash chip, motion sensor, card chip select, port defaults, EEPROM wiring, ROM bank pins and oscillator. A checkpoint
     /// of a board with another identity does not resume. Display rotation is also
     /// included to preserve the identities recorded by release 3.4.0, although it only
     /// affects presentation. Recorded in checkpoints as the machine's
@@ -47,6 +47,7 @@ public sealed partial class DeviceProfile
                 text.Append(CultureInfo.InvariantCulture, $"|{Eeprom.Port}|{Eeprom.Size}");
             }
         }
+        text.Append(DescribeCircuits());
         ulong hash = PersistenceHash.Compute(Encoding.UTF8.GetBytes(text.ToString()));
         return hash == 0 ? 1 : hash;
     }

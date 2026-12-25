@@ -19,10 +19,10 @@ public sealed class HandheldControls
     /// <summary>The storage the board's cartridge uses.</summary>
     public CartridgeFormat Cartridge => Definition.Cartridge;
 
-    /// <summary>Whether a running machine can take the other board's controls: same chip, cartridge type and storage wiring.</summary>
+    /// <summary>Whether a running machine can take the other board's controls: same chip, cartridge type, storage wiring and circuits.</summary>
     public bool CanSwitchTo(HandheldControls other)
     {
-        return Family == other.Family && Cartridge == other.Cartridge && Definition.Eeprom == other.Definition.Eeprom;
+        return Family == other.Family && Cartridge == other.Cartridge && Definition.HasCircuitsOf(other.Definition);
     }
 
     /// <summary>The validated profile describing the board's wiring.</summary>

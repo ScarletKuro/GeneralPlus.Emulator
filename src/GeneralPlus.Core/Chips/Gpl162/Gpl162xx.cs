@@ -74,6 +74,8 @@ public sealed partial class Gpl162xx : CpuBus
         Cpu.InstructionCount = 0;
         Cpu.RomInstructionCount = 0;
         UpdateEeprom();
+        _blinkerStart = BlinkerStopped;
+        _romBank = 0;
         ResetExternalInterrupt();
         _memory[BankSwitch] = DirectBank;
 

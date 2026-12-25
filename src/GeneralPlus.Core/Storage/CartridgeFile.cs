@@ -10,6 +10,9 @@ public sealed class CartridgeFile
     /// <summary>Supported raw NAND capacity including each page’s spare bytes.</summary>
     public const int RawNandSize = 131072 * SmallPageNand.PageSize;
 
+    /// <summary>The largest supported image of any kind: a parallel ROM of 16 parts of 8 MiB.</summary>
+    public const int MaximumSize = Gpl162xx.MaximumRomSize;
+
     private const int HeaderSize = 32;
 
     /// <summary>
@@ -46,7 +49,7 @@ public sealed class CartridgeFile
         long size = new FileInfo(SourcePath).Length;
         if (!SpiFlash.IsSupportedCapacity(size) && !Gpl162xx.IsSupportedRomSize(size) && size != RawNandSize)
         {
-            throw new InvalidDataException("Expected a power-of-two SPI image from 1 to 32 MiB, a ROM image from 128 KiB to 8 MiB or a 66 MiB raw NAND image.");
+            throw new InvalidDataException("Expected a power-of-two SPI image from 1 to 32 MiB, a ROM image from 128 KiB to 8 MiB or of up to 16 parts of 8 MiB, or a 66 MiB raw NAND image.");
         }
         Image = SpiSession.ReadExact(SourcePath, (int)size);
     }

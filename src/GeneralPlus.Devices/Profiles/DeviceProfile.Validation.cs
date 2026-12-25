@@ -349,11 +349,19 @@ public sealed partial class DeviceProfile
             pins.Add($"{Eeprom.Port}:{Eeprom.Clock}");
             pins.Add($"{Eeprom.Port}:{Eeprom.Data}");
         }
+        PinProfile[] circuitPins = Blinker is null ? RomBankPins : [.. RomBankPins, Blinker.Output, .. Blinker.Stops];
+        foreach (PinProfile pin in circuitPins)
+        {
+            if (!pins.Add($"{pin.Port}:{pin.Bit}"))
+            {
+                throw new InvalidDataException($"More than one circuit uses '{pin.Port}:{pin.Bit}'.");
+            }
+        }
         foreach (InputSignal signal in allSignals)
         {
-            if (family == ChipFamily.Gpl162xx && (signal.Type != "gpio" || signal.Port![0] > 'C'))
+            if (family == ChipFamily.Gpl162xx && (signal.Type != "gpio" || signal.Port![0] > 'D'))
             {
-                throw new InvalidDataException("GPL162xx controls use GPIO ports A through C.");
+                throw new InvalidDataException("GPL162xx controls use GPIO ports A through D.");
             }
             if (signal.Type == "touch" && TouchScreen is not null)
             {
@@ -373,9 +381,9 @@ public sealed partial class DeviceProfile
         switch (family)
         {
             case ChipFamily.Gpl951xx:
-                if (Cartridge != CartridgeFormat.Spi || Eeprom is not null)
+                if (Cartridge != CartridgeFormat.Spi || Eeprom is not null || RomBankPins.Length != 0 || Blinker is not null)
                 {
-                    throw new InvalidDataException("The GPL951xx model boots SPI cartridges and has no serial EEPROM.");
+                    throw new InvalidDataException("The GPL951xx model boots SPI cartridges and has no serial EEPROM, ROM bank pins or oscillator.");
                 }
                 break;
             case ChipFamily.Gpl162xx:
@@ -389,6 +397,7 @@ public sealed partial class DeviceProfile
                 {
                     throw new InvalidDataException("A GPL162xx board's EEPROM needs two distinct pins of one port and holds 512 or 1024 bytes.");
                 }
+                ValidateCircuits();
                 if (CardSlot is not null || NfcReader is not null || Link is not null || Finger is not null || Motion is not null
                     || MotionContact is not null || Microphone is not null || Selector is not null || Rotary is not null
                     || Lever is not null || Straw is not null || Sword is not null || TouchScreen is not null

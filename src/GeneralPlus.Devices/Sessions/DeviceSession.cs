@@ -123,6 +123,14 @@ public sealed class DeviceSession
         {
             session.Machine.ConnectEeprom(eeprom, wiring.Port[0] - 'A', wiring.Clock, wiring.Data);
         }
+        if (controls.Definition.RomBankPins is { Length: > 0 } bankPins && session.Machine.RomBankCount > 1)
+        {
+            session.Machine.ConnectRomBanks([.. bankPins.Select(pin => pin.Pin)]);
+        }
+        if (controls.Definition.Blinker is { } blinker)
+        {
+            session.Machine.ConnectBlinker(blinker.Output.Pin, blinker.HalfPeriod, [.. blinker.Stops.Select(pin => pin.Pin)]);
+        }
         return session;
     }
 

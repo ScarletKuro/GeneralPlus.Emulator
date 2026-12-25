@@ -147,7 +147,8 @@ public sealed class RomBootTests
 
     [Theory]
     [InlineData(64 * 1024)]
-    [InlineData(16 * 1024 * 1024)]
+    [InlineData(12 * 1024 * 1024)]
+    [InlineData(136 * 1024 * 1024)]
     public void ImagesThatCannotHoldTheVectorsOrDoNotFitAreRejected(int size)
     {
         Assert.Throws<InvalidDataException>(() => Start(new byte[size]));

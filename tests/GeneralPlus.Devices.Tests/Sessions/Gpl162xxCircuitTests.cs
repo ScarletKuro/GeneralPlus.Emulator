@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using GeneralPlus.Core.Chips.Gpl162;
+using GeneralPlus.Devices.Profiles;
+using Xunit;
+
+namespace GeneralPlus.Devices.Tests.Sessions;
+
+/// <summary>Boards with ROM bank pins and an oscillator.</summary>
+public sealed class Gpl162xxCircuitTests
+{
+    private const int BankSize = 8 * 1024 * 1024;
+    private const string Banks = """ "romBankPins":[{"port":"D","bit":15}], """;
+    private const string Blinker = """ "blinker":{"output":{"port":"C","bit":12},"stops":[{"port":"C","bit":1}],"halfPeriod":200}, """;
+
+    private static HandheldControls Controls(string circuits) => DeviceProfileCatalog.Load([("gpl162xx/rom.json", $$"""
+        {
+          "id":"rom","name":"ROM","isDefault":true,"cartridge":"rom",{{circuits}}
+          "buttons":{"A":[{"port":"D","bit":1,"activeLow":true}]}
+        }
+        """)]).Fallback;
+
+    private static byte[] Image(int banks)
+    {
+        var image = new byte[banks * BankSize];
+        for (int bank = 0; bank < banks; bank++)
+        {
+            Span<byte> part = image.AsSpan(bank * BankSize, BankSize);
+            BinaryPrimitives.WriteUInt16LittleEndian(part[(2 * 0xfff7)..], 0x9000);
+            BinaryPrimitives.WriteUInt16LittleEndian(part[(2 * 0x9000)..], 0xee41); // jump to self
+            BinaryPrimitives.WriteUInt16LittleEndian(part[(2 * 0xa000)..], (ushort)(bank + 1));
+        }
+        return image;
+    }
+
+    [Fact]
+    public void ASaveContinuesInTheSamePartOfTheRom()
+    {
+        byte[] image = Image(2);
+        HandheldControls controls = Controls(Banks + Blinker);
+        DeviceSession session = DeviceSession.Open(image, controls, null);
+        Gpl162xx chip = Assert.IsType<Gpl162xx>(session.Machine);
+        chip.Write(0x787a, 0x8000);
+        chip.Write(0x7879, 0x8000);
+        chip.Write(0x7872, 0x0002);
+        for (int frame = 0; frame < 8; frame++)
+        {
+            chip.RunFrame();
+        }
+        Assert.Equal(2, chip.Read(0xa000));
+        Assert.NotEqual(0, chip.Read(0x7870) & 0x1000);
+
+        DeviceSession resumed = DeviceSession.Open(image, controls, session.CreateSaveContainer(0));
+
+        Assert.True(resumed.Resumed);
+        Gpl162xx copy = Assert.IsType<Gpl162xx>(resumed.Machine);
+        Assert.Equal(2, copy.Read(0xa000));
+        Assert.NotEqual(0, copy.Read(0x7870) & 0x1000);
+    }
+
+    [Fact]
+    public void ASmallRomRunsOnABoardWithBankPins()
+    {
+        DeviceSession session = DeviceSession.Open(Image(1), Controls(Banks), null);
+        Assert.Equal(1, Assert.IsType<Gpl162xx>(session.Machine).RomBankCount);
+    }
+
+    [Fact]
+    public void CircuitsArePartOfTheBoard()
+    {
+        HandheldControls plain = Controls("");
+        HandheldControls banked = Controls(Banks);
+        HandheldControls both = Controls(Banks + Blinker);
+        Assert.True(both.CanSwitchTo(Controls(Banks + Blinker)));
+        Assert.False(plain.CanSwitchTo(banked));
+        Assert.False(banked.CanSwitchTo(both));
+        Assert.Equal(3, new[] { plain, banked, both }.Select(board => board.Definition.HardwareIdentity).Distinct().Count());
+    }
+
+    [Theory]
+    [InlineData(""" "romBankPins":[{"port":"E","bit":0}], """)]
+    [InlineData(""" "romBankPins":[{"port":"D","bit":1}], """)]
+    [InlineData(""" "romBankPins":[{"port":"D","bit":4},{"port":"D","bit":4}], """)]
+    [InlineData(""" "blinker":{"output":{"port":"B","bit":8},"stops":[{"port":"C","bit":1}],"halfPeriod":200}, """)]
+    [InlineData(""" "blinker":{"output":{"port":"C","bit":12},"stops":[],"halfPeriod":200}, """)]
+    [InlineData(""" "blinker":{"output":{"port":"C","bit":12},"stops":[{"port":"C","bit":1}],"halfPeriod":0}, """)]
+    public void InvalidCircuitsAreRejected(string circuits)
+    {
+        Assert.Throws<InvalidDataException>(() => Controls(circuits));
+    }
+}

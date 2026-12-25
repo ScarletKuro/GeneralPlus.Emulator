@@ -17,7 +17,7 @@ Sources, in the order this project trusts them: observed firmware behaviour (wha
 | Subsystem | Basis | Checked by | Not established |
 |---|---|---|---|
 | NAND boot | MAME; firmware boot header | Synthetic images; firmware start | The internal boot ROM is simulated: it reads the `GPnandnand` signature, five chip-select words, the destination (byte 0x14) and page count (0x18), copies whole pages without their spare bytes, and enters at destination + 0x20 |
-| ROM boot | MAME's GPL16218B machine | Synthetic images; firmware start | For boards with a parallel ROM in place of the internal boot ROM: 0x8000-0xFFFF shows the image's words 0x8000-0xFFFF, reset vector included, and the whole image starts at 0x20000. Images from 128 KiB to 8 MiB; writes have no effect |
+| ROM boot | MAME's GPL16218B machine | Synthetic images; firmware start | For boards with a parallel ROM in place of the internal boot ROM: 0x8000-0xFFFF shows the image's words 0x8000-0xFFFF, reset vector included, and the whole image starts at 0x20000. Images from 128 KiB to 8 MiB; writes have no effect. A larger ROM, up to 16 parts of 8 MiB, has address lines on GPIO pins, which replace the whole image at once; lines the chip does not drive count as low |
 | Memory map | MAME B series: 12K words of internal RAM | The NAND device's first loader fits; its main program puts its stack near 0x7000 and interrupt jump slots at 0x6FEA-0x6FFF, so RAM extends to there. The ROM device stays below 0x3000 | Chip-select timing and internal ROM services. The model gives every board 28K words |
 | Bank switch | MAME (0x7810); [firmware's far reads](REFERENCE_AUDIT.md) | Tests of CPU, DMA and code in the window | 0x200000-0x3FFFFF shows any 2M-word bank of external memory; DMA and video take physical addresses. What bank 0 shows below 0x20000 is unknown: the model reads zero |
 | NAND controller | MAME; firmware reads | ID, both halves, spare area and packed reads | Reads only. No ECC, bad blocks, program or erase; always ready |
@@ -34,13 +34,14 @@ Sources, in the order this project trusts them: observed firmware behaviour (wha
 | Serial EEPROM | 24C04 and 24C08 protocol; wired to two pins of any port | Firmware reads; protocol tests | Writes take effect at once, without the write-cycle delay |
 | Controls | Firmware: directions A8-A11, buttons A12-A15, active low | Firmware's key test and menus | - |
 | Barcode reader | Firmware: output IOB8, enable IOB7 | Firmware's barcode test and equipment page; waveform and interrupt tests | The speed of a real swipe, and edges while the interrupt is disabled. The enable pin does not blank the emulated reader |
+| Board oscillator | Firmware of the multi-game board: it wants a pin low for two seconds while two outputs are high, then ten changes in 1.1 to 2.8 seconds, and stops for good otherwise | Pin, reset and saved-state tests; firmware accepts it | The real rate: the model changes the pin every 200 ms, the middle of what firmware accepts |
 | Infrared link | - | - | Not modelled: battles between two consoles are unavailable |
 
 The model lists the hardware firmware switches on that it lacks (`Gpl162xx.UnmodelledFeatures`), which the debugger's `peripherals` command prints; it covers timers and power-down, not every register above.
 
 ## Running a device
 
-Desktop, browser and Android open the raw 66 MiB NAND dump with its spare bytes, or the ROM image. A ROM has no boot header: a dump whose SHA-1 no profile lists opens on the first ROM board if its reset and interrupt vectors are valid, and the right profile can then be selected. Unrelated data can pass that test by chance; it then shows no picture. On the NAND board, without a save the EEPROM starts erased, and the display can stay dark for a while as firmware initializes erased storage. [Saves](../SAVE_FORMAT.md#gpl162xx-saves) hold the EEPROM, if the board has one, and the running machine, so reopening one continues the game. The [migration tool](../../tool/GeneralPlus.SaveMigration/README.md#eeprom-dumps) turns a raw EEPROM dump into one.
+Desktop, browser and Android open the raw 66 MiB NAND dump with its spare bytes, or the ROM image, up to 128 MiB. A ROM has no boot header: a dump whose SHA-1 no profile lists opens on the first ROM board if its reset and interrupt vectors are valid, and the right profile can then be selected. Unrelated data can pass that test by chance; it then shows no picture. On the NAND board, without a save the EEPROM starts erased, and the display can stay dark for a while as firmware initializes erased storage. [Saves](../SAVE_FORMAT.md#gpl162xx-saves) hold the EEPROM, if the board has one, and the running machine, so reopening one continues the game. The [migration tool](../../tool/GeneralPlus.SaveMigration/README.md#eeprom-dumps) turns a raw EEPROM dump into one.
 
 ## Speed
 

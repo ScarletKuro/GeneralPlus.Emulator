@@ -11,9 +11,6 @@ namespace GeneralPlus.Player;
 /// <summary>What the window shows and the commands it offers, on top of the shared emulator client.</summary>
 internal sealed partial class PlayerViewModel : INotifyPropertyChanged
 {
-    /// <summary>The largest ROM image that is read.</summary>
-    public const long MaximumRomSize = 66 * 1024 * 1024;
-
     /// <summary>The largest save that is read.</summary>
     public const long MaximumSaveSize = 32 * 1024 * 1024;
 

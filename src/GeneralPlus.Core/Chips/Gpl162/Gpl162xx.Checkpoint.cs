@@ -138,6 +138,10 @@ public sealed partial class Gpl162xx
         {
             archive.SparseWords(ExternalMemory);
         }
+        else if (archive.Reading)
+        {
+            UpdateRomBank();
+        }
     }
 
     /// <summary>Everything but external memory, persistent storage and what the host supplies.</summary>
@@ -182,6 +186,7 @@ public sealed partial class Gpl162xx
         NandReads = archive.I64(NandReads);
         DmaTransfers = archive.I64(DmaTransfers);
         ArchiveEeprom(archive);
+        ArchiveBlinker(archive);
     }
 
     /// <summary>Whether restored clocks are ones the chip can reach; others would stall it catching up.</summary>
@@ -197,7 +202,8 @@ public sealed partial class Gpl162xx
             && Cpu.EventCycleBudget >= 0 && Cpu.EventCycleBudget <= blank + FramePeriod
             && IsRecent(_timerTime, now) && IsRecent(_soundTime, now)
             && _timerPhases.All(IsTimerPhase) && _timebasePhases.All(IsTimerPhase)
-            && _dacPhase >= 0 && _dacPhase < DacClock().Period;
+            && _dacPhase >= 0 && _dacPhase < DacClock().Period
+            && ValidBlinker();
     }
 
     private static bool IsRecent(long time, long now) => time <= now && now - time <= 2 * FramePeriod;

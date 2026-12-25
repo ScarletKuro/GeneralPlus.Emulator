@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Bank pins of the first supported board from MAME generalplus_gpl16250_rom.cpp,
+// BSD-3-Clause, copyright David Haywood.
+
+namespace GeneralPlus.Core.Chips.Gpl162;
+
+// Boards with a ROM larger than the external bus reaches drive its upper address
+// lines from GPIO pins, so the whole bus shows another part of it at once.
+public sealed partial class Gpl162xx
+{
+    private PortPin[] _romBankPins = [];
+    private int _romBank;
+
+    /// <summary>The 8 MiB part of the ROM the external bus shows.</summary>
+    public int RomBank => _romBank;
+
+    /// <summary>How many parts of 8 MiB a ROM larger than that has; 1 for others.</summary>
+    public int RomBankCount => _readOnlyExternal ? Math.Max(1, _image.Length / MaximumRomBankSize) : 1;
+
+    /// <summary>Wires the ROM's address lines above the external bus to pins.</summary>
+    /// <param name="pins">The pins, lowest address line first.</param>
+    public void ConnectRomBanks(params ReadOnlySpan<PortPin> pins)
+    {
+        if (RomBankCount == 1)
+        {
+            throw new InvalidOperationException("Only a ROM larger than 8 MiB has bank pins.");
+        }
+        foreach (PortPin pin in pins)
+        {
+            CheckPin(pin, nameof(pins));
+        }
+        _romBankPins = pins.ToArray();
+        UpdateRomBank();
+    }
+
+    /// <summary>Shows the part of the ROM the pins select. Lines the chip does not drive are pulled low, so it starts in part 0.</summary>
+    private void UpdateRomBank()
+    {
+        if (_romBankPins.Length == 0)
+        {
+            return;
+        }
+        int bank = 0;
+        for (int line = 0; line < _romBankPins.Length; line++)
+        {
+            bank |= (DrivenHigh(_romBankPins[line].Port) >> _romBankPins[line].Bit & 1) << line;
+        }
+        bank %= RomBankCount;
+        if (bank != _romBank)
+        {
+            _romBank = bank;
+            LoadRom(_image.Span);
+            _loops.Cancel();
+            Cpu.InvalidateDecodedBlocks();
+        }
+    }
+
+    /// <summary>The pins of a port that the chip drives high.</summary>
+    private int DrivenHigh(int port) => _memory[PortData(port) + 1] & _memory[PortData(port) + 2];
+
+    /// <summary>The pins of a port that the chip drives low.</summary>
+    private int DrivenLow(int port) => ~_memory[PortData(port) + 1] & _memory[PortData(port) + 2];
+
+    private static void CheckPin(PortPin pin, string name)
+    {
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)pin.Port, (uint)PortCount, name);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan((uint)pin.Bit, 15u, name);
+    }
+}
