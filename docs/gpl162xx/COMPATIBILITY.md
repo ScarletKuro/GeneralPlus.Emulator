@@ -35,6 +35,28 @@ The game speaks the names but never writes them, so they are written here as hea
 
 **Not available:** battles between two consoles, which use infrared.
 
+### Choosing a guild
+
+Early in a new game the Book of Time asks four questions, and the answers alone decide the hero's guild. Move between the answers with Up and Down and confirm with A.
+
+| Question | Answer 1 | Answer 2 | Answer 3 |
+| --- | --- | --- | --- |
+| 1. Someone is keeping a secret from you | Charm him | Scare him | Search his things |
+| 2. Your friend stole something from you | Confront him | Plan your revenge | Find a more honest friend |
+| 3. You promised to help a neighbor, but your friends are meeting | Keep your word | Say you're sick | |
+| 4. Packing for a trip | Everything | Only the bare essentials | |
+
+Pick a guild and give its four answers in order. For example, 2-1-1-1 means answer 2 to the first question and answer 1 to the other three.
+
+| Guild | Strong in | Answers | Other answers that lead there |
+| --- | --- | --- | --- |
+| Warrior | attack | **1-1-1-1** | 1-1-1-2, 1-2-1-2, 1-3-1-2, 2-1-2-2, 3-1-1-2 |
+| Knight | attack | **2-1-1-1** | 1-2-1-1, 1-3-1-1, 2-2-1-1, 2-3-1-1, 2-3-2-1 |
+| Magician | defence | **1-1-2-2** | 1-3-2-2, 2-1-1-2, 2-2-1-2, 2-3-2-2, 3-1-2-2 |
+| Alchemist | defence | **1-1-2-1** | 1-3-2-1, 2-1-2-1, 2-2-2-1, 3-1-2-1, 3-2-2-1 |
+| Adventurer | speed | **3-1-1-1** | 2-3-1-2, 3-2-1-1, 3-3-1-1, 3-3-1-2, 3-3-2-1 |
+| Ninja | speed | **2-2-2-2** | 1-2-2-1, 1-2-2-2, 3-2-1-2, 3-2-2-2, 3-3-2-2 |
+
 ## Gormiti Game Arena
 
 | Control | Key | In the game |
