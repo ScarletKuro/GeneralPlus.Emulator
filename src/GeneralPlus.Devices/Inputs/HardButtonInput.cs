@@ -62,6 +62,24 @@ public sealed class HardButtonInput(FlipProfile profile)
         Sample(machine, now);
     }
 
+    /// <summary>Machine time before which sampling changes nothing the machine can observe.</summary>
+    internal ulong NextChange
+    {
+        get
+        {
+            if (!Inside)
+            {
+                return ulong.MaxValue;
+            }
+            if (!_pressed && _lastCycles < _pressAt && (_held || _pressAt < _releaseAt))
+            {
+                return _pressAt;
+            }
+            // Once released, the press ends first, and the finger leaves a second later.
+            return _held ? ulong.MaxValue : _releaseAt;
+        }
+    }
+
     /// <summary>Moves the finger on to the current time; a time that moved backwards takes it out.</summary>
     /// <param name="machine">The machine whose pins change.</param>
     /// <param name="cycles">Current machine cycle count.</param>

@@ -14,6 +14,8 @@ internal sealed class PinsMachine : ITimedInputMachine
 
     public Action<ulong>? SampleInputs { get; set; }
 
+    public ulong InputsRestUntil { get; set; }
+
     public ulong Frames => 0;
 
     public UnspCpu Cpu => throw new NotSupportedException();

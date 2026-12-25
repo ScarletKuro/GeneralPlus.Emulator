@@ -88,6 +88,7 @@ public sealed partial class Gpl162xx
         _dacA.Reset();
         _dacB.Reset();
         _soundTime = 0;
+        _inputsRestUntil = 0;
         _dacPhase = 0;
         Audio.Clear();
     }
@@ -164,7 +165,11 @@ public sealed partial class Gpl162xx
     /// <summary>Time of the first output sample that can raise a sound or DAC interrupt; never later than the real one.</summary>
     private long NextSoundEdge()
     {
-        long samples = SampleInputs is null ? _sound.TicksUntilInterrupt() : 1;
+        long samples = _sound.TicksUntilInterrupt();
+        if (SampleInputs is not null)
+        {
+            samples = Math.Min(samples, SamplesUntilInputChange());
+        }
         (long rate, long period) = DacClock();
         long clocks = Math.Min(ClocksUntilDacEdge(_dacA, DacControlA + DacData),
             ClocksUntilDacEdge(_dacB, DacControlB + DacData));
@@ -173,6 +178,19 @@ public sealed partial class Gpl162xx
             samples = Math.Min(samples, Math.Max((clocks * period - _dacPhase) / (CyclesPerSample * rate), 1));
         }
         return _soundTime + samples * CyclesPerSample;
+    }
+
+    /// <summary>Samples until the first one on which the input callback may change something.</summary>
+    private long SamplesUntilInputChange()
+    {
+        ulong now = (ulong)_soundTime;
+        if (_inputsRestUntil <= now)
+        {
+            return 1;
+        }
+        // The next frame is always nearer than a second, which also keeps this from overflowing.
+        long rest = (long)Math.Min(_inputsRestUntil - now, (ulong)ClockHz);
+        return (rest + CyclesPerSample - 1) / CyclesPerSample;
     }
 
     private long ClocksUntilDacEdge(DacChannel channel, uint data)

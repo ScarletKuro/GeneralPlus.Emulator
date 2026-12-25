@@ -120,6 +120,19 @@ public sealed class RotaryInput(RotaryProfile profile)
         _pendingRate = TransitionsPerSecond;
     }
 
+    /// <summary>Machine time before which sampling changes nothing the machine can observe.</summary>
+    internal ulong NextChange
+    {
+        get
+        {
+            // Contacts never change before the next edge. A held handle between two clicks also
+            // waits for the next click.
+            bool betweenClicks = Target is null && _pendingSteps == 0 && _movements.Count == 0 && _pressed == 0
+                && profile.TransitionsPerDetent > 1;
+            return betweenClicks ? Math.Max(_nextEdge, _nextDetent) : _nextEdge;
+        }
+    }
+
     /// <summary>
     /// Advances the Gray-code phase at the profile's transition rate while turning
     /// and drives both contacts.

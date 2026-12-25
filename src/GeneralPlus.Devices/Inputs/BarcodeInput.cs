@@ -58,6 +58,9 @@ public sealed class BarcodeInput(BarcodeReaderProfile profile)
         Moving = true;
     }
 
+    /// <summary>Machine time before which sampling changes nothing the machine can observe.</summary>
+    internal ulong NextChange => !Moving ? ulong.MaxValue : _started ? _nextEdge : 0;
+
     /// <summary>Drives the pin for the machine time of one input tick.</summary>
     public void Sample(IInputPins machine, ulong ticksPerSecond, ulong cycles)
     {

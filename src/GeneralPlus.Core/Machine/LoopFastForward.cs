@@ -160,6 +160,7 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
         _target = uint.MaxValue;
         _comparingLoop = uint.MaxValue;
         _clockLoop = uint.MaxValue;
+        _shortSkips = 0;
         _skippedLoop = uint.MaxValue;
         _skippedToEdge = ulong.MaxValue;
         ResetStatistics();

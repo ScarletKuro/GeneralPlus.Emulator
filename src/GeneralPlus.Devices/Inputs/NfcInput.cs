@@ -31,6 +31,9 @@ public sealed class NfcInput(NfcReaderProfile profile, Gpl951xx machine)
         Moving = true;
     }
 
+    /// <summary>Machine time before which sampling changes nothing the machine can observe.</summary>
+    internal ulong NextChange => !Moving ? ulong.MaxValue : _started ? _end : 0;
+
     /// <summary>Takes the card out once it has passed.</summary>
     public void Sample(ulong cycles)
     {

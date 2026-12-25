@@ -7,6 +7,12 @@ namespace GeneralPlus.Core.Machine;
 /// <summary>Loops that wait until a hardware clock has run for long enough.</summary>
 internal abstract partial class LoopFastForward : ILoopClock
 {
+    // Working out a skip costs about as much as executing this many iterations. One
+    // short skip says little, as an edge may just be near; several in a row mean
+    // that edges come too often for the loop to gain anything.
+    private const int WorthwhileIterations = 16;
+    private const int ShortSkipsAllowed = 4;
+
     private readonly LoopReplay _replay;
     private readonly Func<uint, ushort> _startWord;
     private readonly Func<uint, ushort> _endWord;
@@ -19,6 +25,7 @@ internal abstract partial class LoopFastForward : ILoopClock
     private readonly List<(uint Address, ushort Value)> _replayedWords = new();
     private uint _clockLoop = uint.MaxValue;
     private bool _keepsSnapshots;
+    private int _shortSkips;
 
     /// <summary>
     /// Whether a register write only requests a byte of a running clock, which
@@ -112,6 +119,12 @@ internal abstract partial class LoopFastForward : ILoopClock
             SkipIterations(iterations);
         }
         FinishSkip(iterations < limit, reachesVisibleEdge, visibleEdge);
+        _shortSkips = limit < WorthwhileIterations ? _shortSkips + 1 : 0;
+        if (_shortSkips >= ShortSkipsAllowed)
+        {
+            _shortSkips = 0;
+            PostponeLoop();
+        }
     }
 
     private void StoreReplayedValues()

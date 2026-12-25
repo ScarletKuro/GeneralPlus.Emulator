@@ -28,6 +28,9 @@ public sealed class MotionContactInput(MotionContactProfile profile)
         Sample(machine, machine.Cycles);
     }
 
+    /// <summary>Machine time before which sampling changes nothing the machine can observe.</summary>
+    internal ulong NextChange => _activity != 0 ? _next : ulong.MaxValue;
+
     /// <summary>Clock the contacts without changing game RAM or peripheral registers.</summary>
     public void Sample(IAccessoryMachine machine, ulong cycles)
     {

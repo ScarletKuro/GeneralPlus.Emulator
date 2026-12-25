@@ -38,7 +38,10 @@ public sealed partial class Gpl951xx : IAccessoryMachine
     private readonly short[] _dac = new short[2];
     private readonly DmaController _dma;
     private ulong _nextFrame;
+    // Master ticks between two audio samples.
+    private const ulong SampleTicks = 1000;
     private ulong _nextSample;
+    private ulong _inputsRestUntil;
     private const uint RandomSeed = 0x951;
     private uint _rng = RandomSeed;
     private readonly ulong _romIdentity;
@@ -132,9 +135,21 @@ public sealed partial class Gpl951xx : IAccessoryMachine
         get;
         set
         {
-            // Sample ticks become visible to the CPU while a callback is set.
+            // Sample ticks can become visible to the CPU while a callback is set.
             SynchronizePeripherals();
             field = value;
+            ScheduleNextEvent();
+        }
+    }
+
+    /// <inheritdoc/>
+    public ulong InputsRestUntil
+    {
+        get => _inputsRestUntil;
+        set
+        {
+            SynchronizePeripherals();
+            _inputsRestUntil = value;
             ScheduleNextEvent();
         }
     }
@@ -245,7 +260,8 @@ public sealed partial class Gpl951xx : IAccessoryMachine
         DiscardMicrophoneConversions();
         CapacitiveTouchMask = 0;
         _nextFrame = FrameCycles;
-        _nextSample = 1000;
+        _nextSample = SampleTicks;
+        _inputsRestUntil = 0;
         Rtc.ResetPhase();
         Sound.Reset();
         Audio.Clear();

@@ -42,9 +42,6 @@ public sealed partial class Gpl951xx
     private sealed class ChipLoopFastForward(Gpl951xx machine)
         : LoopFastForward(machine.Cpu, machine._memory, MemoryLayout.BootRomStart, new LoopValueFlow(MemoryLayout, MemoryLayout.BootRomStart))
     {
-        // Master ticks per audio sample.
-        private const ulong SampleTicks = 1000;
-
         // GPIO ports A-F: eight words each, the data register first, its output
         // latch after it and the key-change latch six words in.
         private static readonly LatchedPort[] GpioPorts =

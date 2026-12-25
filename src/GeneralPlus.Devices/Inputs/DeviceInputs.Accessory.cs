@@ -48,6 +48,20 @@ public sealed partial class DeviceInputs
     private bool AccessoryMoving => _controls.Selector?.Encoder is not null
         && (_fittedAccessory != SelectedAccessory || Rotary?.Position != _accessoryDepth);
 
+    // Fitting waits for an empty slot; otherwise only the encoder moves.
+    private ulong NextAccessoryChange()
+    {
+        if (_controls.Selector?.Encoder is null || _fittedAccessory == SelectedAccessory)
+        {
+            return Rotary?.NextChange ?? 0;
+        }
+        if (_fittedAccessory <= 0)
+        {
+            return _slotEmptyUntil;
+        }
+        return Rotary is { Position: not 0 } ? Rotary.NextChange : 0;
+    }
+
     // Pulls the last accessory out, leaves the slot empty for as long as contacts settle, as
     // changing by hand does and firmware waits for, and then fits the selected one.
     private void ChangeAccessory(SelectorProfile profile, ulong cycles)

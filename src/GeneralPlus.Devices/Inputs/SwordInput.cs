@@ -76,6 +76,21 @@ public sealed class SwordInput
         ApplyPins(machine);
     }
 
+    /// <summary>Machine time before which sampling changes nothing the machine can observe.</summary>
+    internal ulong NextChange
+    {
+        get
+        {
+            if (_present)
+            {
+                // A sword that is out is removed at once; one that is as deep as it is held rests.
+                int target = Sword != _inserted ? 0 : TargetDepth;
+                return Depth == 0 && target == 0 ? 0 : Depth == target ? ulong.MaxValue : _nextEdge;
+            }
+            return TargetDepth == 0 ? ulong.MaxValue : Sword != _inserted ? _emptyUntil : 0;
+        }
+    }
+
     /// <summary>
     /// Advances insertion toward the target: identity contacts engage first, then
     /// timed encoder edges step the depth so firmware counts depth and direction.

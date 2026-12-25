@@ -14,6 +14,7 @@ public sealed partial class Gpl162xx : ITimedInputMachine
     private const int ExternalInterruptPin = 0x0100;
     private bool _externalLevel;
     private bool _externalPending;
+    private ulong _inputsRestUntil;
 
     /// <inheritdoc/>
     public ulong CyclesPerSecond => ClockHz;
@@ -25,6 +26,17 @@ public sealed partial class Gpl162xx : ITimedInputMachine
         set
         {
             field = value;
+            ScheduleNextEdge();
+        }
+    }
+
+    /// <inheritdoc/>
+    public ulong InputsRestUntil
+    {
+        get => _inputsRestUntil;
+        set
+        {
+            _inputsRestUntil = value;
             ScheduleNextEdge();
         }
     }

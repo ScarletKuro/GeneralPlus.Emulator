@@ -91,4 +91,19 @@ public sealed class LifecycleTests
             }
         }
     }
+
+    /// <summary>A time reported before the machine's clock was set back would hide input until it comes again.</summary>
+    [Fact]
+    public void ResetAndRestoreForgetHowLongInputsRest()
+    {
+        Gpl162xx machine = Chip();
+        byte[] checkpoint = machine.CreateCheckpoint();
+        machine.InputsRestUntil = ulong.MaxValue;
+        machine.Reset();
+        Assert.Equal(0ul, machine.InputsRestUntil);
+
+        machine.InputsRestUntil = ulong.MaxValue;
+        Assert.True(machine.TryRestoreCheckpoint(checkpoint, out string? error), error);
+        Assert.Equal(0ul, machine.InputsRestUntil);
+    }
 }

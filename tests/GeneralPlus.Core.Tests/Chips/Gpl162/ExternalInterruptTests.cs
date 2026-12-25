@@ -68,6 +68,29 @@ public sealed class ExternalInterruptTests
         Assert.False(PendingAfter(chip, true));
     }
 
+    /// <summary>Reporting when the pin changes next must not move the interrupt by a cycle.</summary>
+    [Fact]
+    public void APinChangeReportedAheadRaisesTheInterruptOnTheSameCycle()
+    {
+        Assert.Equal(CyclesUntilInterrupt(reported: false), CyclesUntilInterrupt(reported: true));
+
+        static ulong CyclesUntilInterrupt(bool reported)
+        {
+            Gpl162xx chip = IdleChip(high: false);
+            chip.Write(0x78a8, 0x0011);
+            ulong change = chip.Cycles + 123_456;
+            chip.SampleInputs = time => SetPin(chip, time >= change);
+            chip.InputsRestUntil = reported ? change : 0;
+            ulong limit = change + chip.CyclesPerSecond / 10_000;
+            while (chip.Cpu.State.PendingInterrupts != Irq2 && chip.Cycles < limit)
+            {
+                chip.StepInstruction();
+            }
+            Assert.InRange(chip.Cycles, change, limit - 1);
+            return chip.Cycles;
+        }
+    }
+
     [Fact]
     public void InputCallbackRunsOnEverySampleTickUntilItRemovesItself()
     {

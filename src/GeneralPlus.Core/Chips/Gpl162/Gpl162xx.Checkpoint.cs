@@ -126,6 +126,7 @@ public sealed partial class Gpl162xx
         }
         finally
         {
+            InputsRestUntil = 0;
             Cpu.InvalidateDecodedBlocks();
         }
     }

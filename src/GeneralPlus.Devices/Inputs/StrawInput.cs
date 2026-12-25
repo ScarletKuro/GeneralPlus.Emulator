@@ -52,6 +52,9 @@ public sealed class StrawInput(StrawProfile profile)
         Sample(machine, machine.Cycles);
     }
 
+    /// <summary>Machine time before which sampling changes nothing the machine can observe.</summary>
+    internal ulong NextChange => _pending.Count != 0 ? _next : ulong.MaxValue;
+
     /// <summary>Moves on to the next position once the last has been shown long enough.</summary>
     public void Sample(IAccessoryMachine machine, ulong cycles)
     {

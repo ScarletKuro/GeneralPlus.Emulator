@@ -207,7 +207,7 @@ public sealed partial class Gpl951xx : ICpuHost
     /// <summary>
     /// Master ticks until the next edge the CPU can observe. Audio sample ticks
     /// change only sound state, which firmware reads through sound registers,
-    /// unless a host input callback runs on them.
+    /// unless a host input callback may change something on them.
     /// </summary>
     internal ulong TicksUntilNextVisibleEvent()
     {
@@ -220,7 +220,7 @@ public sealed partial class Gpl951xx : ICpuHost
         }
         if (SampleInputs is not null)
         {
-            ticks = Math.Min(ticks, TicksUntilNextSample());
+            ticks = Math.Min(ticks, TicksUntilInputChange());
         }
         ticks = Math.Min(ticks, NextDisplayEdge() - Cycles);
         ticks = Math.Min(ticks, TicksUntilTimerEdge());
@@ -233,6 +233,19 @@ public sealed partial class Gpl951xx : ICpuHost
     internal ulong TicksUntilNextSample()
     {
         return _nextSample - Cycles;
+    }
+
+    /// <summary>Master ticks until the first sample tick on which the input callback may change something.</summary>
+    private ulong TicksUntilInputChange()
+    {
+        ulong ticks = TicksUntilNextSample();
+        if (_inputsRestUntil <= _nextSample)
+        {
+            return ticks;
+        }
+        // Callers look no further than a second ahead, which also keeps this from overflowing.
+        ulong rest = Math.Min(_inputsRestUntil - _nextSample, TimebaseHz);
+        return ticks + DivideUp(rest, SampleTicks) * SampleTicks;
     }
 
     /// <summary>Advance machine time without executing instructions; peripherals follow immediately.</summary>
@@ -279,7 +292,7 @@ public sealed partial class Gpl951xx : ICpuHost
             int right = _dac[1] + Sound.RightSample;
             Audio.Add((short)Math.Clamp(left, short.MinValue, short.MaxValue));
             Audio.Add((short)Math.Clamp(right, short.MinValue, short.MaxValue));
-            _nextSample = unchecked(_nextSample + 1000);
+            _nextSample = unchecked(_nextSample + SampleTicks);
         }
         AdvanceTimers(unchecked(Cycles - time), Cycles, FirstDacTimer, 7);
 

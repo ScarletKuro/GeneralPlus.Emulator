@@ -12,8 +12,15 @@ public interface ITimedInputMachine : IMachine
 
     /// <summary>
     /// Callback run on each 48 kHz input sample tick with the tick's machine
-    /// time; null when nothing needs it. A set callback makes every tick an
-    /// event for the CPU. The callback may remove itself.
+    /// time; null when nothing needs it. The callback may remove itself.
     /// </summary>
     Action<ulong>? SampleInputs { get; set; }
+
+    /// <summary>
+    /// Machine time before which <see cref="SampleInputs"/> changes nothing the
+    /// machine can observe. Every tick from then on is an event for the CPU, which
+    /// ends skipped waits; 0 makes every tick one. The callback runs on earlier
+    /// ticks too. Reset and a restored checkpoint return it to 0.
+    /// </summary>
+    ulong InputsRestUntil { get; set; }
 }

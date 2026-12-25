@@ -40,6 +40,9 @@ public sealed class TouchInput(TouchScreenProfile profile)
         Sample(machine, machine.Cycles);
     }
 
+    /// <summary>Machine time before which sampling changes nothing the machine can observe.</summary>
+    internal ulong NextChange => _pending.Count != 0 ? _next : ulong.MaxValue;
+
     /// <summary>Allow each region to pass the controller's scan filter and firmware debounce.</summary>
     public void Sample(IAccessoryMachine machine, ulong cycles)
     {

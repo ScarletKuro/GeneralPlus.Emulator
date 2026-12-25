@@ -129,6 +129,59 @@ public sealed class ClockWaitTests
         Assert.True(machine.SkippedLoopInstructions == 0, $"The pass is executed ({pass}).");
     }
 
+    /// <summary>
+    /// An input that changes only now and then, reported or not, reaches a wait that
+    /// polls its pin on the same pass; reported, it leaves the time between to be skipped.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnInputChangingDuringAWaitArrivesOnTime(bool reported)
+    {
+        const ulong period = 700_000;
+        // Each pass adds the port's level, so one pass that sees it late shows: r1 = [IOE data]; r4 += r1.
+        Gpl951xx machine = RunBoth(
+            () =>
+            {
+                Gpl951xx created = Machine(WaitProgram(0x9311, 0x7880, 0x0901));
+                ulong next = period;
+                created.SampleInputs = time =>
+                {
+                    if (time >= next)
+                    {
+                        created.Buttons[4] ^= 1;
+                        next = time + period;
+                        if (reported)
+                        {
+                            created.InputsRestUntil = next;
+                        }
+                    }
+                };
+                created.InputsRestUntil = reported ? next : 0;
+                return created;
+            },
+            frames: 4);
+
+        Assert.True(machine.Bus.Memory[Waits] > 10);
+        Assert.True(machine.SkippedLoopInstructions > machine.Instructions / 4);
+    }
+
+    /// <summary>Working out skips of a few passes costs more than executing them.</summary>
+    [Fact]
+    public void AWaitCutShortOnEveryTickIsSoonLeftAlone()
+    {
+        // Long passes, r4 += r2 again and again, so that only a few fit between two ticks.
+        Gpl951xx machine = Machine(WaitProgram(Enumerable.Repeat((ushort)0x0902, 30).ToArray()));
+        machine.SampleInputs = _ => { };
+
+        for (int frame = 0; frame < 4; frame++)
+        {
+            machine.RunFrame();
+        }
+
+        Assert.InRange(machine.LoopRecordings.Recordings, 1ul, 1000ul);
+    }
+
     [Fact]
     public void InterruptsDuringAWaitArriveOnTime()
     {

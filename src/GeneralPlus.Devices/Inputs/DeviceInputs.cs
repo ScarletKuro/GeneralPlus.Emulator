@@ -24,6 +24,7 @@ public sealed partial class DeviceInputs
     private IAccessoryMachine Accessories => _accessories
         ?? throw new NotSupportedException("This chip does not support timed accessories.");
     private readonly HandheldControls _controls;
+    private readonly Action<ulong> _sample;
     private readonly bool[] _directions = new bool[4];
     private int _motionActivity;
     private bool _motionHeld;
@@ -35,6 +36,7 @@ public sealed partial class DeviceInputs
         _accessories = machine as IAccessoryMachine;
         _timed = machine as ITimedInputMachine;
         _controls = controls;
+        _sample = Sample;
         Sword = controls.Sword is { } sword ? new SwordInput(sword) : null;
         HardButton = controls.Flip is { } flip ? new HardButtonInput(flip) : null;
         Motion = controls.Motion is not null ? new MotionInput(upright: controls.Flip is not null, controls.Definition.Lean) : null;
@@ -55,7 +57,8 @@ public sealed partial class DeviceInputs
         UpdateSampling();
     }
 
-    // Input ticks interrupt compiled execution, so the callback stays only while a model uses it.
+    // Ticks that may change an input interrupt compiled execution and skipped waits, so the
+    // callback stays only while a model uses it, and the machine knows how long it rests.
     private void UpdateSampling()
     {
         if (_timed is null)
@@ -64,7 +67,35 @@ public sealed partial class DeviceInputs
         }
         bool needed = Sword is not null || Motion is { Moving: true } || HardButton is { Inside: true } || Straw is { Moving: true } || Rotary is { Moving: true } || AccessoryMoving || Touch is not null
             || Movement is not null || Barcode is { Moving: true } || Nfc is { Moving: true };
-        _timed.SampleInputs = needed ? Sample : null;
+        Action<ulong>? sample = needed ? _sample : null;
+        if (_timed.SampleInputs != sample)
+        {
+            _timed.SampleInputs = sample;
+        }
+        ulong rest = needed ? NextChange() : 0;
+        if (_timed.InputsRestUntil != rest)
+        {
+            _timed.InputsRestUntil = rest;
+        }
+    }
+
+    /// <summary>Machine time before which no model changes anything the machine can observe.</summary>
+    private ulong NextChange()
+    {
+        if (Motion is { Moving: true })
+        {
+            // A moving sensor reads differently at every tick.
+            return 0;
+        }
+        ulong next = Math.Min(Sword?.NextChange ?? ulong.MaxValue, HardButton?.NextChange ?? ulong.MaxValue);
+        next = Math.Min(next, Math.Min(Straw?.NextChange ?? ulong.MaxValue, Touch?.NextChange ?? ulong.MaxValue));
+        next = Math.Min(next, Math.Min(Movement?.NextChange ?? ulong.MaxValue, Barcode?.NextChange ?? ulong.MaxValue));
+        next = Math.Min(next, Nfc?.NextChange ?? ulong.MaxValue);
+        if (Rotary is { Moving: true } || AccessoryMoving)
+        {
+            next = Math.Min(next, NextAccessoryChange());
+        }
+        return next;
     }
 
     /// <summary>The barcode reader's card slot, or null.</summary>
@@ -130,6 +161,7 @@ public sealed partial class DeviceInputs
         Require(Movement is not null && activity is >= 0 and <= 1000, InputActions.MotionActivity);
         _motionActivity = activity;
         Movement.SetActivity(Accessories, _motionHeld ? 1000 : activity);
+        UpdateSampling();
     }
 
     /// <summary>Hold to move continuously; releasing retains any physical sensor movement.</summary>
@@ -138,6 +170,7 @@ public sealed partial class DeviceInputs
         Require(Movement is not null, InputActions.MotionHold);
         _motionHeld = held;
         Movement.SetActivity(Accessories, held ? 1000 : _motionActivity);
+        UpdateSampling();
     }
 
     private void StopMovement()
@@ -161,6 +194,7 @@ public sealed partial class DeviceInputs
     {
         Require(Touch is not null && region is >= 0 and <= 4, InputActions.TouchRegion);
         Touch.SetRegion(Accessories, region);
+        UpdateSampling();
     }
 
     /// <summary>Active quadrature encoder for a crank or sliding accessory, when present.</summary>
@@ -266,6 +300,7 @@ public sealed partial class DeviceInputs
         Require(_controls.Rotary is not null && Rotary is not null
             && transitionsPerSecond is >= 1 and <= 48000, InputActions.RotarySpeed);
         Rotary.SetSpeed(transitionsPerSecond, Accessories);
+        UpdateSampling();
     }
 
     /// <summary>Moves the handle by a finite number of encoder edges.</summary>
@@ -297,6 +332,7 @@ public sealed partial class DeviceInputs
         {
             return false;
         }
+        UpdateSampling();
         return true;
     }
 
@@ -306,6 +342,7 @@ public sealed partial class DeviceInputs
         Require(Sword is not null, InputActions.SwordDepth);
         int target = Math.Clamp(depth, 0, Sword.MaximumDepth);
         Sword.MoveTo(target);
+        UpdateSampling();
     }
 
     /// <summary>Inserts the sword fully, or withdraws it.</summary>
@@ -313,6 +350,7 @@ public sealed partial class DeviceInputs
     {
         Require(Sword is not null, InputActions.SwordHold);
         Sword.MoveTo(inserted ? Sword.MaximumDepth : 0);
+        UpdateSampling();
     }
 
     /// <summary>
@@ -494,44 +532,37 @@ public sealed partial class DeviceInputs
         if (Barcode is not null && _timed is not null)
         {
             Barcode.Sample(_pins, _timed.CyclesPerSecond, cycles);
-            if (!Barcode.Moving)
-            {
-                UpdateSampling();
-            }
         }
         if (Nfc is { Moving: true })
         {
             Nfc.Sample(cycles);
-            if (!Nfc.Moving)
-            {
-                UpdateSampling();
-            }
         }
-        if (_accessories is not { } machine)
+        if (_accessories is { } machine)
         {
-            return;
+            SampleAccessories(machine, cycles);
         }
+        UpdateSampling();
+    }
+
+    private void SampleAccessories(IAccessoryMachine machine, ulong cycles)
+    {
         Sword?.Sample(machine, cycles);
         if (Motion is { Moving: true })
         {
             Motion.Sample(machine, cycles);
-            UpdateSampling();
         }
         if (HardButton is { Inside: true })
         {
             HardButton.Sample(machine, cycles);
-            UpdateSampling();
         }
         if (Straw is { Moving: true })
         {
             Straw.Sample(machine, cycles);
-            UpdateSampling();
         }
         if (Rotary is not null)
         {
             SampleAccessory(cycles);
             Rotary.Sample(machine, cycles);
-            UpdateSampling();
         }
         Movement?.Sample(machine, cycles);
         Touch?.Sample(machine, cycles);

@@ -114,6 +114,7 @@ public sealed partial class Gpl951xx
         {
             // Restored (or rolled back) state is complete at its own time.
             _peripheralTime = Cycles;
+            _inputsRestUntil = 0;
             Cpu.ClockChangePending = false;
             // The clock registers decide the CPU clock; a session saved under
             // an older reading of them resumes at the clock they select now.
@@ -180,7 +181,7 @@ public sealed partial class Gpl951xx
             ArchiveState(input, version);
             ulong board = version >= BoardCheckpointVersion ? input.U64(0) : 0;
             if (!input.Finished || _nextFrame <= Cycles || _nextFrame - Cycles > FrameCycles
-                || _nextSample <= Cycles || _nextSample - Cycles > 1000
+                || _nextSample <= Cycles || _nextSample - Cycles > SampleTicks
                 || Rtc.CycleRemainder >= TimebaseHz || !Bus.ValidSessionBanks()
                 || !ValidClockState() || Sound is SpgSoundProcessor { } sound && !sound.ValidState()
                 || (Waiting && Sleeping)
