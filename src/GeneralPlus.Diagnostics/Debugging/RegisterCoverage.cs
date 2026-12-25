@@ -33,24 +33,30 @@ public sealed class RegisterCoverage : IDisposable
     /// <summary>Registers that always read zero because neither firmware nor the model ever wrote them, by address.</summary>
     public UnansweredRead[] Unanswered()
     {
-        return Unhandled(written: false)
+        return Unhandled(static usage => !usage.Written)
             .Select(address => (address, usage: _usage[address - RegisterMap.First]))
             .Select(entry => new UnansweredRead(entry.address, entry.usage.Reads, entry.usage.FirstFrame))
             .ToArray();
     }
 
-    /// <summary>Registers that only returned what firmware last wrote, by address: settings, or status the model does not provide.</summary>
-    public uint[] ReadBack() => Unhandled(written: true).ToArray();
+    /// <summary>
+    /// Registers that read zero before firmware first wrote them, by address:
+    /// settings changed bit by bit, or status the model does not provide.
+    /// </summary>
+    public uint[] ReadBeforeWritten() => Unhandled(static usage => usage.Written && usage.ReadsBeforeWrite > 0).ToArray();
+
+    /// <summary>Registers that only returned what firmware had written, by address: settings, or status the model does not provide.</summary>
+    public uint[] ReadBack() => Unhandled(static usage => usage.Reads > usage.ReadsBeforeWrite).ToArray();
 
     /// <inheritdoc/>
     public void Dispose() => MachineInspector.ExchangeObserver(_machine, _previous);
 
-    private IEnumerable<uint> Unhandled(bool written)
+    private IEnumerable<uint> Unhandled(Predicate<Usage> selected)
     {
         for (uint address = RegisterMap.First; address <= RegisterMap.Last; address++)
         {
             Usage usage = _usage[address - RegisterMap.First];
-            if (usage.Reads > 0 && !usage.Provided && usage.Written == written && !_registers.HasHandler(address))
+            if (usage.Reads > 0 && !usage.Provided && selected(usage) && !_registers.HasHandler(address))
             {
                 yield return address;
             }
@@ -71,12 +77,17 @@ public sealed class RegisterCoverage : IDisposable
         {
             usage.FirstFrame = _machine.Frames;
         }
+        if (!usage.Written)
+        {
+            usage.ReadsBeforeWrite++;
+        }
         usage.Provided |= value != usage.Stored;
     }
 
     private struct Usage
     {
         public long Reads;
+        public long ReadsBeforeWrite;
         public ulong FirstFrame;
         public ushort Stored;
         public bool Written;

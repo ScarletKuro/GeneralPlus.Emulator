@@ -289,8 +289,22 @@ public sealed class EmulatorAppTests : IDisposable
         Assert.Equal("80%", app.Find(".menu-sound output").TextContent);
         Assert.Equal(0.64f, _host.Volumes[^1], 0.001f);
 
-        app.Find(".sound-panel input[type=range]").Change("80");
         Assert.Contains(_script.Invocations["storeSetting"], call => call.Arguments is ["volume", "80"]);
+    }
+
+    [Fact]
+    public void AVolumeRestoredWithTheKeyboardIsRemembered()
+    {
+        _script.Setup<string?>("loadSetting", "volume").SetResult("0");
+        IRenderedComponent<EmulatorApp> app = Started();
+        Open(app, [1, 2, 3, 4]);
+        app.WaitForAssertion(() => Assert.Equal("0%", app.Find(".sound-panel output").TextContent));
+        Assert.DoesNotContain(_script.Invocations["storeSetting"], call => call.Arguments[0] is "volume");
+
+        _context.Services.GetRequiredService<EmulatorClient>().OnKey("KeyM", true, false);
+
+        app.WaitForAssertion(() =>
+            Assert.Contains(_script.Invocations["storeSetting"], call => call.Arguments is ["volume", "50"]));
     }
 
     [Fact]

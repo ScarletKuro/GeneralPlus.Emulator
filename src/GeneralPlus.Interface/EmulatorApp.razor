@@ -61,7 +61,7 @@
                         <AppIcon Name="@VolumeControl.Icon(Client)" />
                     </summary>
                     <div class="options-panel sound-panel">
-                        <VolumeControl Client="Client" Changed="SaveVolume" />
+                        <VolumeControl Client="Client" />
                     </div>
                 </details>
             }
@@ -87,7 +87,7 @@
                     {
                         <div class="menu-sound">
                             <p class="menu-heading">Sound</p>
-                            <VolumeControl Client="Client" Changed="SaveVolume" />
+                            <VolumeControl Client="Client" />
                             <div class="menu-divider"></div>
                         </div>
                     }
@@ -321,6 +321,7 @@
     private const string CompiledCodeSetting = "compiledCode";
     private const string DeviceMotionSetting = "deviceMotion";
     private const string VolumeSetting = "volume";
+    private int _storedVolume = 100;
     private DeviceProfileCatalog? _catalog;
     private InterfaceScript? _interface;
     private DotNetObjectReference<InterfaceCallbacks>? _callbacks;
@@ -394,6 +395,7 @@
             _compiledCodeAvailable = start.CompiledCodeAvailable;
             if (int.TryParse(await LoadSettingAsync(VolumeSetting), out int volume))
             {
+                _storedVolume = volume;
                 Client.SetVolume(volume);
             }
             _message = "Ready when you are. Open a ROM to begin.";
@@ -633,8 +635,14 @@
         return StoreSettingAsync(ControlOpacitySetting, _controlOpacity.ToString());
     }
 
-    private Task SaveVolume()
+    // Whatever changed the volume, the slider, the speaker button or a key, it is remembered.
+    private Task StoreVolumeAsync()
     {
+        if (_storedVolume == Client.Volume)
+        {
+            return Task.CompletedTask;
+        }
+        _storedVolume = Client.Volume;
         return StoreSettingAsync(VolumeSetting, Client.Volume.ToString(CultureInfo.InvariantCulture));
     }
 
@@ -675,7 +683,11 @@
         {
             _fullscreenToolbarVisible = false;
         }
-        _ = InvokeAsync(StateHasChanged);
+        _ = InvokeAsync(() =>
+        {
+            StateHasChanged();
+            return StoreVolumeAsync();
+        });
     }
 
     private void HideFullscreenToolbar()

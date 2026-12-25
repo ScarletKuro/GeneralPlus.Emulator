@@ -139,7 +139,6 @@ internal sealed class DebugText(DebugLabels labels)
     public string Coverage(RegisterCoverage coverage)
     {
         UnansweredRead[] unanswered = coverage.Unanswered();
-        uint[] readBack = coverage.ReadBack();
         var text = new StringBuilder("unanswered reads");
         if (unanswered.Length == 0)
         {
@@ -149,9 +148,12 @@ internal sealed class DebugText(DebugLabels labels)
         {
             text.Append(Invariant($"\n  [{Address(read.Address)}] {read.Reads} reads, first in frame {read.FirstFrame}"));
         }
-        text.Append("\nread back only ").Append(readBack.Length == 0 ? "none" : string.Join(' ', readBack.Select(Address)));
+        text.Append("\nread before written ").Append(AddressList(coverage.ReadBeforeWritten()));
+        text.Append("\nread back only ").Append(AddressList(coverage.ReadBack()));
         return text.ToString();
     }
+
+    private static string AddressList(uint[] addresses) => addresses.Length == 0 ? "none" : string.Join(' ', addresses.Select(Address));
 
     /// <summary>Words in rows of eight; with <paramref name="skipZeroRows"/>, all-zero rows are left out.</summary>
     public string Memory(uint address, ushort[] words, bool skipZeroRows = false)

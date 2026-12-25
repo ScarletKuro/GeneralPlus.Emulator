@@ -104,8 +104,9 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   DMA transfers and the hardware the firmware used that the model is known to lack. It ends
   with the registers read since the session started that have no handler: `unanswered reads`
   always returned zero and were never written, the mark of hardware nobody noticed is
-  missing (or of a status flag that stayed clear), and `watch ADDRESS 1 r` finds the reader; `read back only` returned what firmware
-  had stored, mostly settings. Start from a cold boot, since writes made before a save are
+  missing (or of a status flag that stayed clear), and `watch ADDRESS 1 r` finds the reader; `read before written`
+  returned zero until firmware wrote them, and `read back only` returned what firmware
+  had stored; both are mostly settings, but can be status the model lacks. Start from a cold boot, since writes made before a save are
   not known. `peripherals` and `memory`
   do not consume FIFOs, read the RNG or advance time; shadows can differ from a
   live peripheral read.
