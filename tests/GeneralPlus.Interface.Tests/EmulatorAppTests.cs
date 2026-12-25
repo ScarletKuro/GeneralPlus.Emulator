@@ -81,7 +81,7 @@ public sealed class EmulatorAppTests : IDisposable
     [InlineData("swipe", true, 1)]
     [InlineData("cancel", false, 0)]
     [InlineData("cancel", true, 0)]
-    public void TheGameWaitsWhileACardIsChosenAndASwipeResumesIt(string answer, bool paused, int swipes)
+    public void TheGameRunsOnWhileACardIsChosenAndASwipeResumesAPausedOne(string answer, bool paused, int swipes)
     {
         var dialog = _script.Setup<string>("showDialog", "card-dialog", ".card-trigger");
         IRenderedComponent<EmulatorApp> app = Started();
@@ -91,7 +91,7 @@ public sealed class EmulatorAppTests : IDisposable
         app.InvokeAsync(() => client.SetPaused(paused));
         app.Find(".card-trigger").Click();
         app.Find("#card-dialog .nfc-search").Input("134");
-        Assert.True(client.Paused);
+        Assert.Equal(paused, client.Paused);
 
         dialog.SetResult(answer);
 

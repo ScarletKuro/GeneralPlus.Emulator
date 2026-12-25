@@ -320,12 +320,21 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         _cardsOpen = false;
         _endUnsavedGame = null;
         _choosingKeyFor = null;
-        Client.SetPaused(_pausedBefore);
+        if (_pausedBefore is { } paused)
+        {
+            _pausedBefore = null;
+            Client.SetPaused(paused);
+        }
+        else
+        {
+            Refresh();
+        }
     }
 
-    private bool _pausedBefore;
+    // Whether the game was paused before the open dialog held it; none while no dialog does.
+    private bool? _pausedBefore;
 
-    // A dialog holds the game and gives back the state it found.
+    // Most dialogs hold the game and give back the state they found.
     private void HoldGame()
     {
         _pausedBefore = Client.Paused;

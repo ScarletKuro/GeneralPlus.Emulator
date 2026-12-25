@@ -10,7 +10,7 @@ public partial class EmulatorApp
     private bool _cardsOpen;
     private CardDialog? _cards;
 
-    // The game waits while a card is looked for and sees the swipe once it runs again.
+    // The game runs on while a card is looked for, so that the next one can be chosen while it still shows the last.
     private async Task ShowCardsAsync()
     {
         if (_cardsOpen || _helpOpen || _profilePickerOpen || _confirming || _cards is null || _interface is null)
@@ -18,8 +18,6 @@ public partial class EmulatorApp
             return;
         }
         _cardsOpen = true;
-        bool paused = Client.Paused;
-        Client.SetPaused(true);
         bool swiped = false;
         try
         {
@@ -27,7 +25,6 @@ public partial class EmulatorApp
         }
         finally
         {
-            Client.SetPaused(paused);
             _cardsOpen = false;
         }
         if (swiped)

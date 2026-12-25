@@ -11,13 +11,13 @@ internal sealed partial class PlayerViewModel
     /// <summary>Whether the card dialog is open.</summary>
     public bool CardsOpen => _cardsOpen;
 
-    /// <summary>Choose a card and hold the game meanwhile.</summary>
+    /// <summary>Choose a card. The game runs on, so that the next one can be chosen while it still shows the last.</summary>
     public void ShowCards()
     {
         if (Playing && !DialogOpen)
         {
             _cardsOpen = true;
-            HoldGame();
+            Refresh();
         }
     }
 

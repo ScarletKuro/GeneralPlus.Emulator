@@ -308,14 +308,18 @@ public sealed class AccessoryTests : WindowTest
 
             Open();
             Assert.True(window.Player.CardsOpen);
-            Assert.True(window.Player.Client.Paused);
+            // The game shows the last card's effect while the next one is chosen.
+            Assert.False(window.Player.Client.Paused);
             await CaptureAsync(window, "cards");
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             Assert.False(window.Player.CardsOpen);
             Assert.False(window.Player.Client.Paused);
 
-            // Swiping also resumes a game that was already paused.
+            // A paused game stays paused until a card is swiped.
             window.Player.Client.SetPaused(true);
+            Open();
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Assert.True(window.Player.Client.Paused);
             Open();
             Button swipe = window.CardChoice.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("primary"));
             swipe.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
