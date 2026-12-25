@@ -98,6 +98,7 @@ The Fuwatcho Uncho sound detector drives active-high F15, sampled by firmware at
 ```json
 "barcodeReader": {
   "name": "Card",
+  "note": "Swipe while the equipment page is open.",
   "signal": { "port": "B", "bit": 8, "activeLow": true },
   "items": ["Helmet", "Weapon"],
   "stats": ["Attack", "Speed"],
@@ -111,7 +112,7 @@ The Fuwatcho Uncho sound detector drives active-high F15, sampled by firmware at
 }
 ```
 
-`signal` is active over a dark bar. Each set belongs to one of the `kinds` and has one card per entry of `items`, in that order; a card's full name is its `name`, "of" and the set's. `stats` name what the numbers of a card count, `ownAgeStats` are its numbers in the set's own `age`; stats, ages and a kind's `power` are optional. The interfaces search full names and filter by kind and age.
+`signal` is active over a dark bar. Each set belongs to one of the `kinds` and has one card per entry of `items`, in that order; a card's full name is its `name`, "of" and the set's. `stats` name what the numbers of a card count, `ownAgeStats` are its numbers in the set's own `age`; stats, ages and a kind's `power` are optional. `note` says when the game takes a card and is shown beside the swipe button. The interfaces search full names and numbers and filter by kind and age.
 
 The `barcode.swipe` action takes a card number from 1 to 9999. The interfaces ignore a swipe while the previous card is still passing; in a scenario it is an error. The reader needs a machine that samples its inputs during a frame (`ITimedInputMachine`).
 

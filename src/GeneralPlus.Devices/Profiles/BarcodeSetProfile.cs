@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Globalization;
+
 namespace GeneralPlus.Devices.Profiles;
 
 /// <summary>Cards for a <see cref="BarcodeReaderProfile"/> that belong together.</summary>
@@ -23,5 +25,16 @@ public sealed class BarcodeSetProfile
     public string FullName(BarcodeCardProfile card)
     {
         return $"{card.Name} of {Name}";
+    }
+
+    /// <summary>Whether a search asks for one of its cards.</summary>
+    /// <param name="card">The card.</param>
+    /// <param name="search">Part of the card's full name, or its number with or without #; blank matches.</param>
+    public bool Matches(BarcodeCardProfile card, string search)
+    {
+        string text = search.Trim();
+        return FullName(card).Contains(text, StringComparison.OrdinalIgnoreCase)
+            || (int.TryParse(text.AsSpan(text.StartsWith('#') ? 1 : 0), NumberStyles.None, CultureInfo.InvariantCulture, out int number)
+                && number == card.Number);
     }
 }

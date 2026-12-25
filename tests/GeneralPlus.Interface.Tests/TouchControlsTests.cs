@@ -169,34 +169,42 @@ public sealed class TouchControlsTests
         Assert.Equal([new("nfc.slash", 1), new("nfc.slash", 34), new("nfc.slash", 34)], sent);
     }
 
-    // A barcode reader adds one button beside the four of the board; its panel finds a set by
-    // name, guild or age, and the choice stays after a swipe.
+    // A barcode reader adds one button beside the four of the board; its dialog finds a card by
+    // name, number, guild or age.
     [Fact]
-    public void CardPanelSwipesTheCardItsChoicesName()
+    public void CardDialogChoosesTheCardItNames()
     {
         using var context = new BunitContext();
         HandheldControls controls = Profiles.Catalog().Resolve([], "behero");
-        var sent = new List<InputCommand>();
-        var view = context.Render<TouchControls>(parameters => parameters
+        int opened = 0;
+        var buttons = context.Render<TouchControls>(parameters => parameters
             .Add(component => component.Controls, controls)
-            .Add(component => component.Send, sent.Add));
+            .Add(component => component.ChooseCard, () => opened++));
+        Assert.Equal(["A", "B", "C", "Book"], buttons.FindAll(".action-button[data-input]").Select(button => button.GetAttribute("aria-label")));
+        buttons.Find(".card-trigger").Click();
+        Assert.Equal(1, opened);
 
-        Assert.Equal(["A", "B", "C", "Book"], view.FindAll(".action-button[data-input]").Select(button => button.GetAttribute("aria-label")));
+        Assert.NotNull(controls.BarcodeReader);
+        var view = context.Render<CardDialog>(parameters => parameters.Add(component => component.Reader, controls.BarcodeReader));
         Assert.Equal(144, view.FindAll(".nfc-card").Count);
-        view.Find(".barcode-swipe").Click();
+        Assert.Equal(1, view.Instance.CardNumber);
         view.FindAll(".nfc-kind").Single(kind => kind.TextContent == "Knight").Click();
         Assert.Equal(24, view.FindAll(".nfc-card").Count);
         view.Find(".barcode-age").Change("Lost");
         Assert.Equal(4, view.FindAll(".nfc-card").Count);
-        view.Find(".nfc-search").Input("sallet of the tortoise");
+        view.Find(".nfc-search").Input("spirit of the tortoise");
         view.Find(".nfc-card").Click();
-        view.FindAll(".barcode-piece")[5].Click();
-        Assert.Equal("Spirit of the Tortoise", view.Find(".barcode-set strong").TextContent);
-        view.Find(".barcode-swipe").Click();
+        Assert.Equal("Spirit of the Tortoise", view.Find(".barcode-info strong").TextContent);
+        Assert.Contains("No. 134", view.Find(".barcode-info").TextContent);
+        Assert.Contains("Full set of 6: Attack 20, Defence 15, Speed 0 ", view.Find(".barcode-info").TextContent);
+        Assert.Equal("Swipe Spirit of the Tortoise", view.Find(".barcode-swipe").TextContent.Trim());
+        // One Tab stop for the kinds, one for the sets and one for the pieces.
+        Assert.Equal(["Knight", "The TortoiseKnight, Lost", "Spirit4 / 1 / 0"], view.FindAll("[role=radio][tabindex='0']")
+            .Select(choice => string.Concat(choice.Children.Length == 0 ? choice.TextContent : string.Concat(choice.Children.Select(part => part.TextContent)))));
+        Assert.Equal("swipe", view.Find(".barcode-swipe").GetAttribute("value"));
         view.Find(".nfc-search").Input("nothing");
         Assert.Contains("No card matches", view.Find(".nfc-cards").TextContent);
-
-        Assert.Equal([new InputCommand("barcode.swipe", 1), new InputCommand("barcode.swipe", 134)], sent);
+        Assert.Equal(134, view.Instance.CardNumber);
     }
 
     // An accessory with many identities gets a slot showing what is set and a panel of

@@ -1,0 +1,115 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+
+@* The dialog that finds a card of a device with a barcode reader by its name, number, kind or age.
+   The choice stays for the next time. *@
+<dialog id="card-dialog" class="card-dialog" aria-label="@($"Choose a {Reader.Name.ToLowerInvariant()}")">
+    <form method="dialog">
+        <div class="nfc-heading barcode-heading">
+            <input type="search" class="nfc-search" placeholder="Search" aria-label="Search cards by name or number"
+                   autocomplete="off" spellcheck="false" value="@_choice.Search" @oninput="Search" />
+            @if (_ages.Length > 1)
+            {
+                <select class="barcode-age" aria-label="Age" value="@_choice.Age" @onchange="ChooseAge">
+                    <option value="">All ages</option>
+                    @foreach (string age in _ages)
+                    {
+                        <option value="@age">@age</option>
+                    }
+                </select>
+            }
+            <button class="action icon-action" value="cancel" aria-label="Close" title="Close">
+                <AppIcon Name="close" />
+            </button>
+            <div class="nfc-kinds" role="radiogroup" aria-label="Kind">
+                <button type="button" role="radio" class="nfc-kind kind-0" aria-checked="@Checked(_choice.Kind is null)"
+                        tabindex="@TabStop(_choice.Kind is null)" @onclick="() => _choice.Kind = null">All</button>
+                @foreach (BarcodeKindProfile kind in Reader.Kinds)
+                {
+                    <button type="button" role="radio" class="nfc-kind" style="--kind: @kind.Color"
+                            aria-checked="@Checked(_choice.Kind == kind.Name)" tabindex="@TabStop(_choice.Kind == kind.Name)"
+                            @onclick="() => _choice.Kind = kind.Name">@kind.Name</button>
+                }
+            </div>
+        </div>
+        <div class="nfc-cards" role="radiogroup" aria-label="Sets">
+            @foreach (BarcodeSetProfile set in _choice.Found)
+            {
+                <button @key="set" type="button" role="radio" class="nfc-card" style="--kind: @Reader.KindOf(set).Color"
+                        aria-checked="@Checked(_choice.Set == set)" tabindex="@TabStop(_choice.Set == set)" autofocus="@(_choice.Set == set)"
+                        @onclick="() => _choice.Choose(set)">
+                    <span>@set.Title</span>
+                    <small>@set.Kind@(set.Age.Length == 0 ? "" : $", {set.Age}")</small>
+                </button>
+            }
+            @if (_choice.Found.Count == 0)
+            {
+                <p class="nfc-none">No card matches.</p>
+            }
+        </div>
+        <div class="barcode-pieces" role="radiogroup" aria-label="@_choice.Set.Title">
+            @for (int index = 0; index < _choice.Set.Cards.Length; index++)
+            {
+                int item = index;
+                BarcodeCardProfile card = _choice.Set.Cards[item];
+                <button type="button" role="radio" class="barcode-piece" title="@($"{Reader.Items[item]}: {_choice.Set.FullName(card)}")"
+                        aria-checked="@Checked(_choice.Item == item)" tabindex="@TabStop(_choice.Item == item)" @onclick="() => _choice.Item = item">
+                    <span>@card.Name</span>
+                    <small>@card.StatLine</small>
+                </button>
+            }
+        </div>
+        <div class="barcode-info" aria-live="polite">
+            <p><strong>@_choice.CardName</strong> <span class="barcode-number">No. @_choice.Card.Number</span></p>
+            <p>@Reader.DescribeCard(_choice.Set, _choice.Card)</p>
+            @if (Reader.DescribeSet(_choice.Set) is { Length: > 0 } whole)
+            {
+                <p class="barcode-more">Full set of @Reader.Items.Length: @whole</p>
+            }
+            @if (Reader.Note.Length != 0)
+            {
+                <p class="barcode-more barcode-note">@Reader.Note</p>
+            }
+        </div>
+        <button class="action primary barcode-swipe" value="swipe">
+            <AppIcon Name="card" /><span>Swipe @_choice.CardName</span>
+        </button>
+    </form>
+</dialog>
+
+@code {
+    private BarcodeReaderProfile? _shown;
+    private BarcodeSelection _choice = null!;
+    private string[] _ages = [];
+
+    [Parameter, EditorRequired]
+    public BarcodeReaderProfile Reader { get; set; } = null!;
+
+    /// <summary>The number of the chosen card.</summary>
+    public int CardNumber => _choice.Card.Number;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_shown, Reader))
+        {
+            return;
+        }
+        _shown = Reader;
+        _ages = [.. Reader.Ages];
+        _choice = new BarcodeSelection(Reader);
+    }
+
+    private static string Checked(bool chosen) => chosen ? "true" : "false";
+
+    // The chosen one is where Tab enters its group; the arrows move from there.
+    private static int TabStop(bool chosen) => chosen ? 0 : -1;
+
+    private void ChooseAge(ChangeEventArgs change)
+    {
+        _choice.Age = change.Value?.ToString() is { Length: > 0 } age ? age : null;
+    }
+
+    private void Search(ChangeEventArgs change)
+    {
+        _choice.Search = change.Value?.ToString() ?? "";
+    }
+}

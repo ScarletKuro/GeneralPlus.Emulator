@@ -41,6 +41,7 @@ internal sealed partial class MainWindow : Window
         ToolbarContent.SizeChanged += (_, _) => FitToolbar();
         More.Flyout?.Closed += (_, _) => AccessoryMenu?.ShowChoices();
         Screen.Touched += Player.Client.SetTouchRegion;
+        Buttons.CardsRequested += ChooseCard;
         if (problem is not null)
         {
             Player.Report(problem);

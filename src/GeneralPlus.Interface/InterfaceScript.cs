@@ -133,6 +133,19 @@ internal sealed class InterfaceScript(IJSRuntime js) : IAsyncDisposable
         return InvokeAsync("closeDialog", "profile-dialog");
     }
 
+    /// <summary>Show the card dialog, wait until it closes and tell whether to swipe the chosen card.</summary>
+    public async Task<bool> ShowCardsAsync()
+    {
+        try
+        {
+            return _module is not null && await _module.InvokeAsync<string>("showDialog", "card-dialog", ".card-trigger") == "swipe";
+        }
+        catch (JSException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Show the help dialog and wait until it closes.</summary>
     public async Task ShowHelpAsync()
     {

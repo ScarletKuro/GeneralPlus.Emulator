@@ -2,7 +2,8 @@
 // Checks the touch interface for one game on a phone-sized viewport in the four states the
 // browser and Android reach: portrait and landscape, each with and without fullscreen. It loads
 // the ROM through the running web app, saves a screenshot of each state (and of an accessory
-// panel when the profile has one), and reports visible controls that leave the screen.
+// panel when the profile has one), and reports visible controls that leave the screen. The
+// dialog of a card reader is also opened at the height a phone's keyboard leaves, and used by keyboard.
 // Usage: node check-touch-layout.mjs BROWSER URL ROM OUTPUT_PREFIX [WIDTH] [HEIGHT]
 // Exit code 1 when a control or panel does not fit.
 import { spawn } from 'node:child_process';
@@ -147,6 +148,53 @@ const help = async name => {
     }
 };
 
+// The dialog that finds a card: its list and its button must both be in reach.
+const cards = async (name, listHeight, inspect = null) => {
+    if (!(await click('.card-trigger'))) {
+        return;
+    }
+    await check(`${name}-cards`);
+    const fits = await evaluate(`(() => {
+        const dialog = document.querySelector('#card-dialog');
+        const r = dialog.getBoundingClientRect();
+        const swipe = dialog.querySelector('.barcode-swipe').getBoundingClientRect();
+        const list = dialog.querySelector('.nfc-cards').getBoundingClientRect();
+        return dialog.open && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5
+            && swipe.top >= r.top && swipe.bottom <= r.bottom && dialog.scrollWidth <= dialog.clientWidth
+            && Math.min(list.bottom, r.bottom) - list.top >= ${listHeight};
+    })()`);
+    if (!fits) {
+        problems.push(`${name}: the card dialog did not open, or its list or button is cut off`);
+    }
+    await inspect?.();
+    await click('#card-dialog button[value=cancel]');
+    await sleep(500);
+};
+
+// Finds a card by name and moves on from it with the arrow keys.
+const cardKeys = async () => {
+    const press = async key => {
+        for (const type of ['keyDown', 'keyUp']) {
+            await send('Input.dispatchKeyEvent', { type, code: key, key });
+        }
+        await sleep(300);
+    };
+    const chosen = '[...document.querySelectorAll(".nfc-cards [role=radio]")].findIndex(card => card.ariaChecked === "true")';
+    const before = await evaluate(chosen);
+    await press('ArrowRight');
+    if (await evaluate(chosen) !== before + 1 || await evaluate('document.querySelectorAll(".nfc-cards [tabindex=\\"0\\"]").length') !== 1) {
+        problems.push('the arrow keys do not move through the cards');
+    }
+    const name = await evaluate('document.querySelectorAll(".barcode-piece")[5].title.split(": ")[1]');
+    await evaluate('document.querySelector("#card-dialog input").focus()');
+    await send('Input.insertText', { text: name });
+    await sleep(500);
+    await press('Enter');
+    if (await evaluate('document.querySelector(".barcode-info strong")?.textContent') !== name || !(await evaluate('document.querySelector("#card-dialog").open'))) {
+        problems.push(`searching for "${name}" does not choose it`);
+    }
+};
+
 const portrait = { width: +width, height: +height, deviceScaleFactor: 2, mobile: true,
     screenOrientation: { type: 'portraitPrimary', angle: 0 } };
 const landscape = { width: +height, height: +width, deviceScaleFactor: 2, mobile: true,
@@ -186,10 +234,17 @@ try {
     await check('portrait');
     await panel('portrait');
     await help('portrait');
+    await cards('portrait', 280, cardKeys);
+    // Searching brings up the phone's keyboard, which leaves about half the height.
+    await send('Emulation.setDeviceMetricsOverride', { ...portrait, height: 450 });
+    await cards('portrait-short', 80);
+    await send('Emulation.setDeviceMetricsOverride', portrait);
+    await sleep(500);
     await send('Emulation.setDeviceMetricsOverride', landscape);
     await check('landscape');
     await panel('landscape');
     await help('landscape');
+    await cards('landscape', 200);
     // Browsers grant fullscreen only to the page in front.
     await send('Page.bringToFront');
     if (await click('.fullscreen-action')) {
@@ -200,10 +255,12 @@ try {
         await check('landscape-full');
         await panel('landscape-full');
         await help('landscape-full');
+        await cards('landscape-full', 200);
         await send('Emulation.setDeviceMetricsOverride', portrait);
         await check('portrait-full');
         await panel('portrait-full');
         await help('portrait-full');
+        await cards('portrait-full', 280);
     } else {
         problems.push('no fullscreen button to press');
     }

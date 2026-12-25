@@ -206,7 +206,7 @@
             <TouchControls Controls="controls" MotionStatus="Client.DeviceMotion" AllowMotion="() => SetDeviceMotionAsync(true)"
                            SelectedAccessory="Client.SelectedAccessory" SelectAccessory="Client.SelectAccessory" AccessoryDepth="Client.AccessoryDepth"
                            SelectedSword="Client.Sword" SelectSword="Client.SelectSword" SwordDepth="Client.SwordDepth"
-                           Flipped="Client.Flipped" UpsideDown="Client.UpsideDown" Send="Client.Send" />
+                           Flipped="Client.Flipped" UpsideDown="Client.UpsideDown" Send="Client.Send" ChooseCard="ShowCardsAsync" />
         }
     </section>
 
@@ -297,6 +297,10 @@
                    AutomaticMatched="Client.AutomaticProfileMatched" RestartsDevice="Client.RestartsDevice(_pendingProfile)"
                    Busy="_profileApplying" Error="@_profileError" Apply="ApplyProfileAsync" />
     <HelpDialog Help="Help" NeedsKeyboard="HelpNeedsKeyboard" />
+    @if (Client.Controls?.BarcodeReader is { } reader)
+    {
+        <CardDialog @ref="_cards" Reader="reader" />
+    }
 </main>
 
 @code {

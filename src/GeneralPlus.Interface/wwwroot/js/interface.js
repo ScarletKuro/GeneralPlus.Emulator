@@ -13,6 +13,7 @@ import { Straw } from './straw.js';
 import { FingerPad } from './fingerpad.js';
 import { TiltBar } from './tilt.js';
 import { TouchScreen } from './touchscreen.js';
+import { moveChoice } from './choices.js';
 
 let callbacks = null;
 let joystick = null;
@@ -191,6 +192,7 @@ export function showDialog(id, returnFocus, selection) {
         const selected = dialog.querySelector('input:checked');
         selected?.focus({ preventScroll: true });
         selected?.scrollIntoView({ block: 'nearest' });
+        dialog.querySelector('[autofocus]')?.focus();
     });
 }
 
@@ -254,6 +256,14 @@ function onKey(event, down) {
     }
     // Typing a name is not playing.
     if (down && event.code !== 'Escape' && event.target.matches?.('input[type=search]')) {
+        if (event.key === 'Enter') {
+            // The results are already shown: put the phone's keyboard away, and press no button of the dialog.
+            event.preventDefault();
+            event.target.blur();
+        }
+        return;
+    }
+    if (moveChoice(event, down)) {
         return;
     }
     // Let modal buttons, Tab and Escape use their native keyboard behaviour.

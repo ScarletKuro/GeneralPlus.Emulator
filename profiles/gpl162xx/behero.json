@@ -39,6 +39,7 @@
   },
   "barcodeReader": {
     "name": "Card",
+    "note": "Open the book's equipment page to swipe, and wait about four seconds between cards.",
     "signal": { "port": "B", "bit": 8, "activeLow": true },
     "items": ["Helmet", "Weapon", "Shield", "Armor", "Shoes", "Sidekick"],
     "stats": ["Attack", "Defence", "Speed"],

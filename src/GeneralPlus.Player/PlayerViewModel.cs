@@ -133,7 +133,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     public bool RestartOpen => _restartOpen;
 
     /// <summary>Whether a dialog covers the game.</summary>
-    public bool DialogOpen => _restartOpen || _profilesOpen || _keysOpen || _helpOpen || UnsavedOpen;
+    public bool DialogOpen => _restartOpen || _profilesOpen || _keysOpen || _helpOpen || _cardsOpen || UnsavedOpen;
 
     /// <summary>Start the emulator.</summary>
     public async Task StartAsync()
@@ -322,6 +322,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         _profilesOpen = false;
         _keysOpen = false;
         _helpOpen = false;
+        _cardsOpen = false;
         _endUnsavedGame = null;
         _choosingKeyFor = null;
         Client.SetPaused(_pausedBefore);

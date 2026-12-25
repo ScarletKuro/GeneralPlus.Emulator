@@ -76,6 +76,25 @@ public sealed class EmulatorAppTests : IDisposable
         Assert.Equal(!enabled, app.Markup.Contains("No motion sensor answered"));
     }
 
+    [Theory]
+    [InlineData("swipe", 1)]
+    [InlineData("cancel", 0)]
+    public void TheGameWaitsWhileACardIsChosenAndThenSeesTheSwipe(string answer, int swipes)
+    {
+        var dialog = _script.Setup<string>("showDialog", "card-dialog", ".card-trigger");
+        IRenderedComponent<EmulatorApp> app = Started();
+        EmulatorClient client = _context.Services.GetRequiredService<EmulatorClient>();
+        app.InvokeAsync(() => client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "behero"));
+        app.WaitForElement(".card-trigger").Click();
+        app.Find("#card-dialog .nfc-search").Input("134");
+        Assert.True(client.Paused);
+
+        dialog.SetResult(answer);
+
+        app.WaitForAssertion(() => Assert.False(client.Paused));
+        Assert.Equal(Enumerable.Repeat(new InputCommand("barcode.swipe", 134), swipes), _host.Commands);
+    }
+
     [Fact]
     public void ATapOnShakeAsksForRememberedPhoneMotionAgain()
     {

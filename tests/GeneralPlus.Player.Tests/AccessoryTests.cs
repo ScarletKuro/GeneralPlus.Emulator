@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Text.Json.Nodes;
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using Avalonia;
@@ -174,6 +175,12 @@ public sealed class AccessoryTests : WindowTest
             tiles.SelectedIndex = 1;
             Assert.Equal(2, window.Player.Client.SelectedAccessory);
             await CaptureAsync(window, "cover");
+            // The arrows move among the tiles instead of leaning the device.
+            tiles.ContainerFromIndex(1)?.Focus();
+            window.KeyPress(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, null);
+            window.KeyRelease(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, null);
+            Assert.Equal(1, window.Player.Client.SelectedAccessory);
+            tiles.SelectedIndex = 1;
             slot.Flyout?.Hide();
             window.KeyPress(Key.F, RawInputModifiers.None, PhysicalKey.F, "f");
             Assert.True(window.Player.Client.Flipped);
@@ -236,6 +243,7 @@ public sealed class AccessoryTests : WindowTest
             string[] items = ["Helmet", "Weapon", "Shield", "Armor", "Shoes", "Sidekick"];
             var reader = new BarcodeReaderProfile
             {
+                Note = "Open the equipment page to swipe.",
                 Items = items,
                 Stats = ["Attack", "Defence", "Speed"],
                 Kinds = [new BarcodeKindProfile { Name = "Knight", Color = "#5AA9FF", Power = "Stun" }, new BarcodeKindProfile { Name = "Adventurer", Color = "#5BD6A0" }],
@@ -250,25 +258,67 @@ public sealed class AccessoryTests : WindowTest
                     })]
                 })]
             };
-            var sent = new List<InputCommand>();
-            var cards = new BarcodeCards(reader, sent.Add);
-            var anchor = new Button { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Bottom, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center };
-            var window = new Window { Width = 640, Height = 720, Content = anchor };
+            var swiped = new List<int>();
+            var window = new Window { Width = 700, Height = 620, Content = new BarcodeCards(reader, swiped.Add) };
             window.Show();
-            cards.Open(anchor);
             await Task.Delay(50);
             window.GetVisualDescendants().OfType<ComboBox>().Single().SelectedIndex = 2;
-            window.GetVisualDescendants().OfType<TextBox>().Single(box => box.PlaceholderText == "Search cards").Text = "number 9";
+            TextBox search = window.GetVisualDescendants().OfType<TextBox>().Single(box => box.PlaceholderText == "Name or number");
+            search.Text = "shield of the number 9";
             await Task.Delay(50);
             ListBox[] lists = [.. window.GetVisualDescendants().OfType<ListBox>().Where(list => !list.Classes.Contains("choices"))];
             Assert.Equal([1, 6], lists.Select(list => list.ItemCount));
-            lists[0].SelectedIndex = 0;
-            window.GetVisualDescendants().OfType<TextBox>().Single(box => box.PlaceholderText == "Search cards").Text = "";
+            Assert.Equal([0, 2], lists.Select(list => list.SelectedIndex));
+            search.Text = "";
             await Task.Delay(50);
-            window.GetVisualDescendants().OfType<ListBox>().Last().SelectedIndex = 2;
             await CaptureAsync(window, "barcode");
             window.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("primary")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert.Equal([new InputCommand("barcode.swipe", 57)], sent);
+            Assert.Equal([57], swiped);
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public Task ChoosingACardHoldsTheGameUntilItIsSwiped()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            // The console's own profile needs its cartridge; its reader fits any device.
+            string profiles = Path.Combine(DataDirectory, "profiles");
+            Directory.CreateDirectory(Path.Combine(profiles, "gpl951xx"));
+            JsonNode? profile = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "profiles", "gpl162xx", "behero.json")));
+            Assert.NotNull(profile);
+            foreach (string board in (string[])["cartridge", "eeprom", "portDefaults", "romSha1"])
+            {
+                profile.AsObject().Remove(board);
+            }
+            await File.WriteAllTextAsync(Path.Combine(profiles, "gpl951xx", "cards.json"), profile.ToJsonString());
+            MainWindow window = await OpenWindowAsync(profiles);
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            await window.Player.Client.SelectProfileAsync("behero");
+            await Task.Delay(50);
+            GameButton open = window.Buttons.GetVisualDescendants().OfType<GameButton>().Single(button =>
+                button.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "Card"));
+
+            void Open()
+            {
+                window.MouseDown(Center(open, window), MouseButton.Left);
+                window.MouseUp(Center(open, window), MouseButton.Left);
+            }
+
+            Open();
+            Assert.True(window.Player.CardsOpen);
+            Assert.True(window.Player.Client.Paused);
+            await CaptureAsync(window, "cards");
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Assert.False(window.Player.CardsOpen);
+            Assert.False(window.Player.Client.Paused);
+
+            Open();
+            Button swipe = window.CardChoice.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("primary"));
+            swipe.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.False(window.Player.DialogOpen);
+            Assert.False(window.Player.Client.Paused);
             window.Close();
         });
     }

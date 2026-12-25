@@ -19,7 +19,7 @@
             <div class="nfc-kinds" role="radiogroup" aria-label="Kind">
                 @foreach (string? kind in _kinds)
                 {
-                    <button type="button" role="radio" class="nfc-kind @KindClass(kind)" aria-checked="@(_kind == kind ? "true" : "false")"
+                    <button type="button" role="radio" class="nfc-kind @KindClass(kind)" aria-checked="@(_kind == kind ? "true" : "false")" tabindex="@(_kind == kind ? 0 : -1)"
                             @onclick="() => Filter(kind)">@(kind ?? "All")</button>
                 }
             </div>
@@ -31,7 +31,7 @@
                 @foreach (NfcCardProfile card in group)
                 {
                     <button @key="card.Number" type="button" role="radio" class="nfc-card @KindClass(card.Kind)"
-                            aria-checked="@(_chosen == card ? "true" : "false")" @onclick="() => _chosen = card">
+                            aria-checked="@(_chosen == card ? "true" : "false")" tabindex="@(TabStop == card ? 0 : -1)" @onclick="() => _chosen = card">
                         <span>@card.Name</span>
                         <small lang="ja">@card.PrintedName</small>
                     </button>
@@ -82,6 +82,9 @@
     {
         return $"kind-{Array.IndexOf(_kinds, kind)}";
     }
+
+    // Where Tab enters the cards: the filters may hide the chosen one.
+    private NfcCardProfile? TabStop => _chosen is not null && _found.Contains(_chosen) ? _chosen : _found.FirstOrDefault();
 
     private void Filter(string? kind)
     {

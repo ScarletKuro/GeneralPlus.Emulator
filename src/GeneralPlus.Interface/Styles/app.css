@@ -250,7 +250,7 @@
         color: var(--muted);
     }
 
-    .restart-dialog, .profile-dialog, .help-dialog {
+    .restart-dialog, .profile-dialog, .help-dialog, .card-dialog {
         @apply m-auto w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border p-6;
         max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
         border-color: rgb(255 255 255 / 12%);
@@ -259,7 +259,7 @@
         box-shadow: 0 20px 70px rgb(0 0 0 / 45%);
     }
 
-    .restart-dialog::backdrop, .profile-dialog::backdrop, .help-dialog::backdrop {
+    .restart-dialog::backdrop, .profile-dialog::backdrop, .help-dialog::backdrop, .card-dialog::backdrop {
         background: rgb(0 0 0 / 65%);
     }
 
@@ -503,12 +503,21 @@
     .accessory-tile small { font-size: .7rem; line-height: 1.3; color: var(--muted); }
     .accessory-remove { justify-self: start; }
     .barcode-menu > summary.action-button { display: flex; padding: 0; }
-    /* Only the list scrolls, so the swipe button stays in reach. */
+    /* Only the list scrolls, so the button under it stays in reach. */
     .barcode-panel { grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
-    /* A set's cards under the list of sets: choose one to swipe. */
-    .barcode-set { display: grid; gap: 8px; min-width: 0; }
-    .barcode-set p { margin: 0; font-size: .72rem; line-height: 1.35; color: var(--muted); }
-    .barcode-set strong { display: block; font-size: .85rem; color: #e8edf7; }
+    /* The sets are what one looks through, so they get the height the rest can spare. On a screen too
+       short for the rest the dialog scrolls, under the swipe button. The height is steady, however many
+       sets the filters leave. */
+    .card-dialog {
+        width: calc(100% - 1.5rem); max-width: 47rem; height: 46rem; padding: 14px;
+        max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    }
+    .card-dialog form { display: grid; min-height: 100%; height: 100%; gap: 10px; grid-template-rows: auto minmax(6.5rem, 1fr); }
+    /* A set's cards under the list of sets, then what the chosen one adds. */
+    .barcode-info { min-width: 0; }
+    .barcode-info p { margin: 0; font-size: .74rem; line-height: 1.4; color: #c9d4e7; }
+    .barcode-info strong { font-size: .85rem; color: #e8edf7; }
+    .barcode-info :is(.barcode-number, .barcode-more) { color: var(--muted); }
     .barcode-pieces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
     .barcode-piece {
         display: grid; align-content: center; gap: 1px; min-width: 0; min-height: 50px; padding: 4px 6px;
@@ -523,7 +532,17 @@
         min-height: 42px; min-width: 0; padding: 0 8px; border: 1px solid var(--edge); border-radius: 12px;
         background: #182332; color: inherit; font-size: .85rem;
     }
-    .barcode-swipe { justify-content: center; min-height: 48px; }
+    .barcode-swipe { position: sticky; bottom: 0; z-index: 1; justify-content: center; min-width: 0; min-height: 48px; }
+    .barcode-swipe span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* A phone's keyboard leaves little height: keep the choices and drop the details. */
+    @media (orientation: portrait) and (max-height: 600px) {
+        .barcode-more { display: none; }
+        .card-dialog form { gap: 8px; grid-template-rows: auto minmax(5.25rem, 1fr); }
+        .barcode-piece { min-height: 38px; }
+    }
+    @media (orientation: portrait) and (max-width: 639px) {
+        .barcode-heading .nfc-kinds { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    }
     .nfc-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
     .nfc-search {
         min-height: 42px; min-width: 0; padding: 0 12px; border: 1px solid var(--edge); border-radius: 12px;
@@ -553,7 +572,6 @@
         .accessory-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
         .accessory-tile { min-height: 84px; padding: 8px 6px; }
         .accessory-tile .accessory-gem { width: 30px; height: 30px; }
-        .barcode-pieces { grid-template-columns: repeat(6, minmax(0, 1fr)); }
         .barcode-piece { min-height: 42px; }
         .nfc-heading { grid-template-columns: minmax(100px, 1fr) auto auto; }
         .nfc-kinds { grid-area: 1 / 2; flex-wrap: nowrap; }
@@ -564,6 +582,16 @@
         .barcode-heading .nfc-search { padding: 0 8px; }
         .barcode-heading > .icon-action { grid-area: 1 / 4; }
         .nfc-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    /* With width to spare, the sets fill the height and the chosen one stands beside them. */
+    @media (min-width: 640px), (orientation: landscape) and (max-height: 560px) {
+        .card-dialog form {
+            column-gap: 14px;
+            grid-template-columns: minmax(0, 1fr) minmax(210px, 38%); grid-template-rows: auto auto minmax(min-content, 1fr) auto;
+        }
+        .card-dialog .barcode-heading { grid-column: 1 / -1; }
+        .card-dialog .nfc-cards { grid-area: 2 / 1 / 5 / 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .card-dialog :is(.barcode-pieces, .barcode-info, .barcode-swipe) { grid-column: 2; }
     }
 
     .direction-pad {

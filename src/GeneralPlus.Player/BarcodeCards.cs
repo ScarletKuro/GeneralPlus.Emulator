@@ -4,49 +4,58 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
-using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Player;
 
 /// <summary>
-/// The panel that finds a set of cards for the device's barcode reader by name, kind or age and
-/// swipes one of its cards. Swiping closes the panel, so that the game's answer
-/// is in view; the choice stays.
+/// Finds a card for the device's barcode reader by name, number, kind or age. The sets take the
+/// whole height under the filters, with the cards of the chosen one beside them.
 /// </summary>
-internal sealed class BarcodeCards
+internal sealed class BarcodeCards : Grid
 {
     private const int Columns = 2;
     private readonly BarcodeReaderProfile _reader;
-    private readonly Action<InputCommand> _send;
-    private readonly TextBox _search = new() { PlaceholderText = "Search cards" };
+    private readonly Action<int> _swipeCard;
+    private readonly TextBox _search = new() { PlaceholderText = "Name or number" };
     private readonly ComboBox _age = new() { SelectedIndex = 0 };
     private readonly ContentControl _sets = new();
     private readonly ContentControl _pieces = new();
-    private readonly TextBlock _name = new() { FontWeight = FontWeight.SemiBold };
-    private readonly TextBlock _summary = new()
-    {
-        Classes = { "slot-detail" }, TextWrapping = TextWrapping.Wrap, MaxWidth = 380, HorizontalAlignment = HorizontalAlignment.Left
-    };
-    private readonly Flyout _panel;
-    private BarcodeSetProfile _set;
-    private int _item;
-    private string? _kind;
+    private readonly TextBlock _name = new() { FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _number = new() { Classes = { "slot-detail" } };
+    private readonly TextBlock _adds = Detail();
+    private readonly TextBlock _setAdds = Detail();
+    private readonly TextBlock _swipe = new() { TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+    private readonly BarcodeSelection _choice;
 
-    /// <summary>The cards of <paramref name="reader"/>, passing the action that swipes the choice to <paramref name="send"/>.</summary>
-    public BarcodeCards(BarcodeReaderProfile reader, Action<InputCommand> send)
+    /// <summary>The cards of <paramref name="reader"/>, passing the number of a card to swipe to <paramref name="swipe"/>.</summary>
+    public BarcodeCards(BarcodeReaderProfile reader, Action<int> swipe)
     {
         _reader = reader;
-        _send = send;
-        _set = reader.Sets[0];
-        _search.TextChanged += (_, _) => ShowSets();
-        _panel = ControlPanel.Create(new TextBlock { Text = $"Choose a {reader.Name.ToLowerInvariant()}" }, _sets, Choice(), Filters());
+        _swipeCard = swipe;
+        _choice = new BarcodeSelection(reader);
+        _search.TextChanged += (_, _) => Filter(() => _choice.Search = _search.Text ?? "");
+        RowDefinitions = new RowDefinitions("Auto,*");
+        ColumnDefinitions = new ColumnDefinitions("*,232");
+        RowSpacing = 12;
+        ColumnSpacing = 12;
+        StackPanel filters = Filters();
+        SetColumnSpan(filters, 2);
+        var sets = new ScrollViewer { Content = _sets, Padding = new Thickness(0, 0, 10, 0) };
+        SetRow(sets, 1);
+        var choice = new ScrollViewer { Content = Choice() };
+        SetRow(choice, 1);
+        SetColumn(choice, 1);
+        Children.AddRange([filters, sets, choice]);
         ShowSets();
-        ShowChoice();
+        ShowSet();
     }
 
-    /// <summary>Open the panel at a control.</summary>
-    public void Open(Control anchor) => _panel.ShowAt(anchor);
+    /// <summary>The reader whose cards these are.</summary>
+    public BarcodeReaderProfile Reader => _reader;
+
+    /// <summary>Move the keyboard to the search.</summary>
+    public void FocusSearch() => _search.Focus();
 
     // The filters stay in view while the sets scroll.
     private StackPanel Filters()
@@ -55,18 +64,27 @@ internal sealed class BarcodeCards
         _age.ItemsSource = ages.Prepend("All ages");
         _age.SelectedIndex = 0;
         _age.IsVisible = ages.Length > 1;
-        _age.SelectionChanged += (_, _) => ShowSets();
+        _age.SelectionChanged += (_, _) => Filter(() => _choice.Age = _age.SelectedIndex > 0 ? ages[_age.SelectedIndex - 1] : null);
         ListBox kinds = ControlPanel.Choices([.. _reader.Kinds.Select(kind => kind.Name).Prepend("All").Select(kind => new TextBlock { Text = kind })], index =>
-        {
-            _kind = index > 0 ? _reader.Kinds[index - 1].Name : null;
-            ShowSets();
-        });
+            Filter(() => _choice.Kind = index > 0 ? _reader.Kinds[index - 1].Name : null));
         kinds.ItemsPanel = new FuncTemplate<Panel?>(() => new WrapPanel { ItemSpacing = 6, LineSpacing = 6 });
         kinds.Classes.Add("kinds");
-        kinds.MaxWidth = 360;
         Grid.SetColumn(_age, 1);
         var first = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 8, Children = { _search, _age } };
         return new StackPanel { Spacing = 8, Children = { first, kinds } };
+    }
+
+    private static TextBlock Detail()
+    {
+        return new TextBlock { Classes = { "slot-detail" }, TextWrapping = TextWrapping.Wrap };
+    }
+
+    // A filter can move the choice to a card it leaves.
+    private void Filter(Action change)
+    {
+        change();
+        ShowSets();
+        ShowSet();
     }
 
     private StackPanel Choice()
@@ -75,37 +93,39 @@ internal sealed class BarcodeCards
         {
             Classes = { "action", "primary" },
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            Content = new TextBlock { Text = $"Swipe {_reader.Name.ToLowerInvariant()}", VerticalAlignment = VerticalAlignment.Center }
+            Content = _swipe
         };
         swipe.Click += (_, _) =>
-        {
-            _panel.Hide();
-            _send(new InputCommand(InputActions.BarcodeSwipe, _set.Cards[_item].Number));
-        };
-        return new StackPanel { Spacing = 8, Children = { _pieces, _name, _summary, swipe } };
+            _swipeCard(_choice.Card.Number);
+        TextBlock note = Detail();
+        note.Text = _reader.Note;
+        note.IsVisible = _reader.Note.Length != 0;
+        var details = new StackPanel { Spacing = 5, Children = { _name, _number, _adds, _setAdds, note } };
+        return new StackPanel { Spacing = 10, Children = { _pieces, details, swipe } };
     }
 
     private void ShowSets()
     {
-        IReadOnlyList<BarcodeSetProfile> found = _reader.Find(_search.Text, _kind, _age.SelectedIndex > 0 ? (string?)_age.SelectedItem : null);
-        if (found.Count == 0)
+        BarcodeSetProfile[] sets = [.. _choice.Found];
+        if (sets.Length == 0)
         {
             _sets.Content = new TextBlock { Classes = { "slot-detail" }, Text = "No card matches." };
             return;
         }
-        BarcodeSetProfile[] sets = [.. found];
-        ListBox list = ControlPanel.Tiles(Columns, sets.Select(SetTile), -1);
-        // The chosen set may be filtered out.
-        list.SelectionMode = SelectionMode.Single;
-        list.SelectedIndex = Array.IndexOf(sets, _set);
+        ListBox list = ControlPanel.Tiles(Columns, sets.Select(SetTile), Array.IndexOf(sets, _choice.Set));
+        foreach (ListBoxItem item in list.Items.OfType<ListBoxItem>())
+        {
+            item.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        }
         list.SelectionChanged += (_, _) =>
         {
             if (list.SelectedIndex >= 0)
             {
-                _set = sets[list.SelectedIndex];
-                ShowChoice();
+                _choice.Choose(sets[list.SelectedIndex]);
+                ShowSet();
             }
         };
+        list.VerticalAlignment = VerticalAlignment.Top;
         _sets.Content = list;
     }
 
@@ -122,7 +142,6 @@ internal sealed class BarcodeCards
         Grid.SetColumn(names, 1);
         return new Grid
         {
-            Width = 160,
             ColumnDefinitions = new ColumnDefinitions("4,*"),
             ColumnSpacing = 8,
             Children =
@@ -133,36 +152,43 @@ internal sealed class BarcodeCards
         };
     }
 
-    private void ShowChoice()
+    private void ShowSet()
     {
-        ListBox pieces = ControlPanel.Tiles(Math.Min(3, _set.Cards.Length), _set.Cards.Select(PieceTile), _item);
+        BarcodeSetProfile set = _choice.Set;
+        ListBox pieces = ControlPanel.Tiles(Math.Min(2, set.Cards.Length), set.Cards.Select(PieceTile), _choice.Item);
         pieces.SelectionChanged += (_, _) =>
         {
-            _item = Math.Max(0, pieces.SelectedIndex);
-            ShowName();
+            _choice.Item = Math.Max(0, pieces.SelectedIndex);
+            ShowCard();
         };
         _pieces.Content = pieces;
-        _summary.Text = _reader.Describe(_set);
-        ShowName();
+        string whole = _reader.DescribeSet(set);
+        _setAdds.Text = $"Full set of {_reader.Items.Length}: {whole}";
+        _setAdds.IsVisible = whole.Length != 0;
+        ShowCard();
     }
 
     private StackPanel PieceTile(BarcodeCardProfile card, int item)
     {
         var tile = new StackPanel
         {
-            Width = 100,
+            Width = 90,
             Children =
             {
                 new TextBlock { Text = card.Name, HorizontalAlignment = HorizontalAlignment.Center },
                 new TextBlock { Classes = { "slot-detail" }, Text = card.StatLine, HorizontalAlignment = HorizontalAlignment.Center }
             }
         };
-        ToolTip.SetTip(tile, $"{_reader.Items[item]}: {_set.FullName(card)}");
+        ToolTip.SetTip(tile, $"{_reader.Items[item]}: {_choice.Set.FullName(card)}");
         return tile;
     }
 
-    private void ShowName()
+    private void ShowCard()
     {
-        _name.Text = _set.FullName(_set.Cards[_item]);
+        _name.Text = _choice.CardName;
+        _number.Text = $"No. {_choice.Card.Number}";
+        _adds.Text = _reader.DescribeCard(_choice.Set, _choice.Card);
+        _adds.IsVisible = _adds.Text.Length != 0;
+        _swipe.Text = $"Swipe {_choice.CardName}";
     }
 }

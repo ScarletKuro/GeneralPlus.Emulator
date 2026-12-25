@@ -19,6 +19,10 @@ internal sealed class DeviceControls : Panel
 {
     private readonly Dictionary<string, Action<bool>> _keys = [];
     private EmulatorClient? _client;
+
+    /// <summary>Raised to choose a card for the device's barcode reader.</summary>
+    public event Action<BarcodeReaderProfile>? CardsRequested;
+
     private HandheldControls? _shown;
     private KeyLayout _layout = KeyLayout.Default;
     private GameButton? _toggle;
@@ -414,8 +418,7 @@ internal sealed class DeviceControls : Panel
 
     private StackPanel BarcodeButton(BarcodeReaderProfile reader)
     {
-        var cards = new BarcodeCards(reader, command => _client?.Send(command));
-        return PanelButton(cards.Open, "IconCard", reader.Name, $"Choose and swipe a {reader.Name.ToLowerInvariant()}");
+        return PanelButton(_ => CardsRequested?.Invoke(reader), "IconCard", reader.Name, $"Choose and swipe a {reader.Name.ToLowerInvariant()}");
     }
 
     private StackPanel NfcButton(NfcReaderProfile reader)

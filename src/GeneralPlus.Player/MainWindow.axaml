@@ -405,6 +405,17 @@
         </Grid>
       </Border>
 
+      <Border Name="CardDialog" Classes="dialog" IsVisible="{Binding CardsOpen}" MaxWidth="740" MaxHeight="680"
+              VerticalAlignment="Stretch" Padding="20">
+        <Grid RowDefinitions="Auto,*" RowSpacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="title" Text="Choose a card" VerticalAlignment="Center" />
+            <Button Name="CloseCards" Grid.Column="1" Classes="action" Content="Close" Command="{Binding CloseDialog}" />
+          </Grid>
+          <ContentControl Name="CardChoice" Grid.Row="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        </Grid>
+      </Border>
+
       <Border Name="ProfileDialog" Classes="dialog" IsVisible="{Binding ProfilesOpen}" MaxHeight="640">
         <Grid RowDefinitions="Auto,*,Auto">
           <StackPanel Margin="24,20,24,16" Spacing="8">

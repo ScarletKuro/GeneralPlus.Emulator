@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using GeneralPlus.Hosting;
 
 namespace GeneralPlus.Player;
@@ -20,7 +22,7 @@ internal sealed partial class MainWindow
             e.Handled = true;
             return;
         }
-        if (e.Source is TextBox)
+        if (e.Source is TextBox && !(Player.DialogOpen && e.Key == Key.Escape))
         {
             return;
         }
@@ -58,6 +60,12 @@ internal sealed partial class MainWindow
                 Player.Save();
                 e.Handled = true;
             }
+            return;
+        }
+        // In an open panel the arrows move among its choices.
+        if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End
+            && (e.Source as Visual)?.FindAncestorOfType<FlyoutPresenter>() is not null)
+        {
             return;
         }
         if (GameKey(e.PhysicalKey) is not { } code || !Player.Playing)

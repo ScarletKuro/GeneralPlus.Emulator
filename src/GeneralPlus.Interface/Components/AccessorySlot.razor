@@ -23,12 +23,13 @@
                 <AppIcon Name="close" />
             </button>
         </div>
-        <div class="accessory-grid" role="radiogroup" aria-label="@Selector.Name">
+        <div class="accessory-grid" role="radiogroup" data-focus-only aria-label="@Selector.Name">
             @for (int index = 1; index < Selector.Choices.Length; index++)
             {
                 int choice = index;
                 SelectorChoice item = Selector.Choices[choice];
                 <button type="button" role="radio" class="accessory-tile" aria-checked="@(Selected == choice ? "true" : "false")"
+                        tabindex="@(choice == Math.Max(Selected, 1) ? 0 : -1)"
                         aria-label="@Describe(item)" @onclick="() => Choose(choice)">
                     <span class="accessory-gem" style="@GemStyle(item)" aria-hidden="true"><AccessoryShape Shape="@Selector.Shape" /></span>
                     <span class="accessory-tile-name">@item.Name</span>

@@ -228,7 +228,11 @@
         }
         @if (Controls.BarcodeReader is { } reader)
         {
-            <BarcodeCards Reader="reader" Send="Send" />
+            <button type="button" class="game-button action-button card-trigger" aria-haspopup="dialog" aria-controls="card-dialog"
+                    aria-label="@reader.Name" title="@($"Choose and swipe a {reader.Name.ToLowerInvariant()}")" @onclick="ChooseCard">
+                <span class="button-id button-icon"><AppIcon Name="card" /></span>
+                <span class="button-caption">@reader.Name</span>
+            </button>
         }
         @if (Controls.NfcReader is { } cards)
         {
@@ -280,6 +284,10 @@
     /// <summary>Receives the gestures and turns the buttons start.</summary>
     [Parameter]
     public EventCallback<InputCommand> Send { get; set; }
+
+    /// <summary>Raised to open the dialog that finds a card to swipe.</summary>
+    [Parameter]
+    public EventCallback ChooseCard { get; set; }
 
     /// <summary>Whether moving the phone moves the device, which the motion controls then show.</summary>
     [Parameter]

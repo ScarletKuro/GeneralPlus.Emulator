@@ -13,6 +13,9 @@ public sealed class BarcodeReaderProfile
     /// <summary>The reader's output, active over a dark bar.</summary>
     public InputSignal Signal { get; init; } = null!;
 
+    /// <summary>When the game takes a card, shown beside the choice; may be empty.</summary>
+    public string Note { get; init; } = "";
+
     /// <summary>What the cards of a set are, in the order each set lists them.</summary>
     public string[] Items { get; init; } = [];
 
@@ -41,37 +44,40 @@ public sealed class BarcodeReaderProfile
     }
 
     /// <summary>Lists the sets to choose from.</summary>
-    /// <param name="search">Part of the full name of one of the set's cards; blank for every set.</param>
+    /// <param name="search">Part of the full name of one of the set's cards, or its number; blank for every set.</param>
     /// <param name="kind">Name of one of <see cref="Kinds"/>, or null for all.</param>
     /// <param name="age">One of <see cref="Ages"/>, or null for all.</param>
-    public IReadOnlyList<BarcodeSetProfile> Find(string? search, string? kind, string? age)
+    public IReadOnlyList<BarcodeSetProfile> Find(string search, string? kind, string? age)
     {
-        string text = search?.Trim() ?? "";
         return [.. Sets.Where(set => (kind is null || set.Kind == kind) && (age is null || set.Age == age)
-            && Array.Exists(set.Cards, card => set.FullName(card).Contains(text, StringComparison.OrdinalIgnoreCase)))];
+            && Array.Exists(set.Cards, card => set.Matches(card, search)))];
     }
 
-    /// <summary>What a whole set adds, in its own age and elsewhere, and the power it gives.</summary>
-    public string Describe(BarcodeSetProfile set)
+    /// <summary>What one card adds, elsewhere and in its set's own age; empty without stats.</summary>
+    public string DescribeCard(BarcodeSetProfile set, BarcodeCardProfile card)
     {
-        string power = KindOf(set).Power;
-        if (Stats.Length == 0)
+        return StatText(set.Age, [card]);
+    }
+
+    /// <summary>What the cards of a set add together, and the power a full set gives; empty without either.</summary>
+    public string DescribeSet(BarcodeSetProfile set)
+    {
+        return string.Join(" · ", new[] { StatText(set.Age, set.Cards), KindOf(set).Power }.Where(text => text.Length != 0));
+    }
+
+    private string StatText(string age, BarcodeCardProfile[] cards)
+    {
+        string text = string.Join(", ", Stats.Select((name, stat) => $"{name} {cards.Sum(card => card.Stats[stat])}"));
+        if (Stats.Length == 0 || age.Length == 0)
         {
-            return power;
+            return text;
         }
-        string Total(Func<BarcodeCardProfile, int[]> stats) => string.Join(" / ",
-            Stats.Select((_, stat) => set.Cards.Sum(card => stats(card)[stat])));
-        string total = $"{string.Join(" / ", Stats)}: {Total(card => card.Stats)}";
-        if (set.Age.Length != 0)
-        {
-            total += $", in the {set.Age} age {Total(card => card.OwnAgeStats)}";
-        }
-        return power.Length == 0 ? total : $"{power} · {total}";
+        return $"{text} ({age} age: {string.Join(", ", Stats.Select((_, stat) => cards.Sum(card => card.OwnAgeStats[stat])))})";
     }
 
     internal void Validate()
     {
-        if (Signal is null || string.IsNullOrWhiteSpace(Name) || Items is not { Length: > 0 } || Stats is null
+        if (Signal is null || string.IsNullOrWhiteSpace(Name) || Note is null || Items is not { Length: > 0 } || Stats is null
             || Items.Concat(Stats).Any(string.IsNullOrWhiteSpace))
         {
             throw new InvalidDataException("A barcode reader needs a name, a signal and names for the items of a set.");

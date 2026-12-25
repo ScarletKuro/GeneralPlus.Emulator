@@ -2,6 +2,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 
 namespace GeneralPlus.Player;
@@ -49,7 +51,30 @@ internal static class ControlPanel
             list.Items.Add(new ListBoxItem { Content = tile, HorizontalContentAlignment = HorizontalAlignment.Center });
         }
         list.SelectedIndex = selected;
+        list.AddHandler(InputElement.KeyDownEvent, (_, e) => e.Handled = Move(list, columns, e.Key), RoutingStrategies.Tunnel);
         return list;
+    }
+
+    // The grid of tiles has no keyboard movement of its own. Returns whether the key is one that moves.
+    private static bool Move(ListBox list, int columns, Key key)
+    {
+        int index = list.SelectedIndex;
+        int? target = key switch
+        {
+            Key.Left => index - 1,
+            Key.Right => index + 1,
+            Key.Up => index - columns,
+            Key.Down => index + columns,
+            Key.Home => 0,
+            Key.End => list.ItemCount - 1,
+            _ => null
+        };
+        if (target >= 0 && target < list.ItemCount)
+        {
+            list.SelectedIndex = target.Value;
+            list.ContainerFromIndex(target.Value)?.Focus(NavigationMethod.Directional);
+        }
+        return target is not null;
     }
 
     /// <summary>Small tiles in a row, for a choice among a few that stays in view.</summary>

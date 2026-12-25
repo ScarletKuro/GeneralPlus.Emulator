@@ -95,8 +95,8 @@ public sealed class BarcodeInputTests
         Assert.Equal(["Lost", "Golden"], reader.Ages);
         Assert.Equal(["The Tortoise", "Sand"], reader.Find(" ", null, null).Select(set => set.Title));
         Assert.Equal("Sand", Assert.Single(reader.Find("treads of s", null, null)).Title);
-        Assert.Equal("Sand", Assert.Single(reader.Find(null, "Ninja", null)).Title);
-        Assert.Equal("The Tortoise", Assert.Single(reader.Find(null, null, "Lost")).Title);
+        Assert.Equal("Sand", Assert.Single(reader.Find("", "Ninja", null)).Title);
+        Assert.Equal("The Tortoise", Assert.Single(reader.Find("", null, "Lost")).Title);
         Assert.Empty(reader.Find("tortoise", "Ninja", null));
         Assert.True(reader.HasCard(4));
         Assert.False(reader.HasCard(5));
@@ -104,7 +104,41 @@ public sealed class BarcodeInputTests
         BarcodeSetProfile set = reader.Sets[0];
         Assert.Equal("Sallet of the Tortoise", set.FullName(set.Cards[0]));
         Assert.Equal("2 / 0", set.Cards[0].StatLine);
-        Assert.Equal("Stun · Attack / Speed: 3 / 0, in the Lost age 4 / 3", reader.Describe(set));
+        Assert.Equal("Attack 2, Speed 0 (Lost age: 3, 1)", reader.DescribeCard(set, set.Cards[0]));
+        Assert.Equal("Attack 3, Speed 0 (Lost age: 4, 3) · Stun", reader.DescribeSet(set));
+        Assert.Equal("Attack 0, Speed 4 (Golden age: 0, 6)", reader.DescribeSet(reader.Sets[1]));
+    }
+
+    [Theory]
+    [InlineData("sabatons of the tortoise", 4)]
+    [InlineData("3", 3)]
+    [InlineData(" #3 ", 3)]
+    [InlineData("sand", 2)]
+    [InlineData("nothing", 1)]
+    [InlineData("#", 1)]
+    [InlineData("", 1)]
+    public void ASearchChoosesTheCardItFinds(string search, int number)
+    {
+        var choice = new BarcodeSelection(Reader(Cards)) { Search = search };
+        Assert.Equal(number, choice.Card.Number);
+    }
+
+    [Fact]
+    public void TheChoiceStaysAmongTheListedSetsAndKeepsItsItem()
+    {
+        BarcodeReaderProfile reader = Reader(Cards);
+        var choice = new BarcodeSelection(reader) { Item = 1 };
+        choice.Kind = "Ninja";
+        Assert.Equal("Treads of Sand", choice.CardName);
+        choice.Kind = null;
+        Assert.Equal("Treads of Sand", choice.CardName);
+        choice.Search = "of";
+        choice.Choose(reader.Sets[0]);
+        Assert.Equal("Sabatons of the Tortoise", choice.CardName);
+        choice.Search = "sallet";
+        choice.Item = 1;
+        choice.Choose(reader.Sets[0]);
+        Assert.Equal("Sallet of the Tortoise", choice.CardName);
     }
 
     [Fact]
