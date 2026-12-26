@@ -412,7 +412,10 @@
         <Grid RowDefinitions="Auto,*" RowSpacing="12">
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Classes="title" Text="Choose a card" VerticalAlignment="Center" />
-            <Button Name="CloseCards" Grid.Column="1" Classes="action" Content="Close" Command="{Binding CloseDialog}" />
+            <Button Name="CloseCards" Grid.Column="1" Classes="action icon" ToolTip.Tip="Close" AutomationProperties.Name="Close"
+                    Command="{Binding CloseDialog}">
+              <local:AppIcon Lines="{StaticResource IconClose}" />
+            </Button>
           </Grid>
           <ContentControl Name="CardChoice" Grid.Row="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
         </Grid>
