@@ -287,6 +287,40 @@ public sealed class EmulatorAppTests : IDisposable
         _script.VerifyInvoke("setGameKeys");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AHostWithItsOwnPickerOpensTheFileItGives(bool knowsSize)
+    {
+        byte[] rom = [1, 2, 3, 4];
+        _host.PicksFiles = true;
+        IRenderedComponent<EmulatorApp> app = Started();
+        Assert.Empty(app.FindAll("input[type=file][aria-label*=ROM]"));
+
+        // Going back from the picker changes nothing.
+        await app.Find("button.choose-rom").ClickAsync(new());
+        Assert.Null(_host.OpenedRom);
+        Assert.DoesNotContain("could not be opened", app.Markup);
+
+        _host.Picked = () => new HostFile("game.bin", knowsSize ? rom.Length : null, new MemoryStream(rom));
+        await app.Find("button.choose-rom").ClickAsync(new());
+
+        app.WaitForAssertion(() => Assert.Contains("touch-controls", app.Markup));
+        Assert.Equal(rom, _host.OpenedRom);
+    }
+
+    [Fact]
+    public async Task AFileTheHostCannotReadShowsWhy()
+    {
+        _host.PicksFiles = true;
+        _host.Picked = () => throw new EmulatorHostException("It has gone.");
+        IRenderedComponent<EmulatorApp> app = Started();
+
+        await app.Find("button.choose-rom").ClickAsync(new());
+
+        app.WaitForAssertion(() => Assert.Contains("could not be opened: It has gone.", app.Markup));
+    }
+
     [Fact]
     public void AGameTheHostRefusesShowsWhy()
     {

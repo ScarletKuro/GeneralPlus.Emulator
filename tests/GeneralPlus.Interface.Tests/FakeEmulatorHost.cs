@@ -25,6 +25,13 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
 
     public bool FiltersFilesByExtension { get; set; } = true;
 
+    public bool PicksFiles { get; set; }
+
+    /// <summary>What the player picks, or null when they go back.</summary>
+    public Func<HostFile?> Picked { get; set; } = () => null;
+
+    public Task<HostFile?> PickFileAsync() => Task.FromResult(Picked());
+
     public string? StartFailure { get; set; }
 
     public HostLaunch? Launch { get; set; }

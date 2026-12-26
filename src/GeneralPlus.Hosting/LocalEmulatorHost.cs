@@ -66,6 +66,12 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     /// <inheritdoc/>
     public virtual bool FiltersFilesByExtension => true;
 
+    /// <inheritdoc/>
+    public virtual bool PicksFiles => false;
+
+    /// <inheritdoc/>
+    public virtual Task<HostFile?> PickFileAsync() => Task.FromResult<HostFile?>(null);
+
     /// <summary>The open game's session; emulation thread only.</summary>
     protected LocalSession? Session => _session;
 

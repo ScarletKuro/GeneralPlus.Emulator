@@ -32,6 +32,13 @@ public interface IEmulatorHost
     /// </summary>
     bool FiltersFilesByExtension => true;
 
+    /// <summary>Whether the interface asks <see cref="PickFileAsync"/> for ROMs instead of using a file input of its own.</summary>
+    bool PicksFiles => false;
+
+    /// <summary>Lets the player pick a file; null when they pick none.</summary>
+    /// <exception cref="EmulatorHostException">The file cannot be read.</exception>
+    Task<HostFile?> PickFileAsync() => Task.FromResult<HostFile?>(null);
+
     /// <summary>Whether games that can start from a reference BIOS will: the player gave the host one.</summary>
     bool HasBootRom => false;
 

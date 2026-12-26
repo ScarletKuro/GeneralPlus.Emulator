@@ -47,10 +47,8 @@
             </div>
         </div>
         <div class="toolbar-actions">
-            <label class="action primary file-action" title="Open a ROM from your device">
-                <AppIcon Name="folder" /><span>Open ROM</span>
-                <InputFile OnChange="OpenAsync" accept="@RomFiles" disabled="@(_catalog is null || _opening is not null)" aria-label="Open ROM file" />
-            </label>
+            <RomButton Host="Host" Text="Open ROM" Label="Open ROM file" Title="Open a ROM from your device"
+                       Disabled="@(_catalog is null || _opening is not null)" OnFile="OpenAsync" OnPick="PickRomAsync" />
             @if (Client.Controls is not null)
             {
                 <button class="action icon-action" @onclick="TogglePaused" aria-label="@(Client.Paused ? "Resume" : "Pause")" title="Pause / resume (Space)">
@@ -183,10 +181,8 @@
                     <span class="eyebrow">A little nostalgia, anywhere</span>
                     <h2>Small screen.<br />Big memories.</h2>
                     <p>Pick a ROM from your device.<br />Your next game is a tap away.</p>
-                    <label class="action primary file-action choose-rom">
-                        <AppIcon Name="folder" /><span>Choose a ROM</span>
-                        <InputFile OnChange="OpenAsync" accept="@RomFiles" disabled="@(_catalog is null || _opening is not null)" aria-label="Choose a ROM file" />
-                    </label>
+                    <RomButton Host="Host" Text="Choose a ROM" Label="Choose a ROM file" Class="choose-rom"
+                               Disabled="@(_catalog is null || _opening is not null)" OnFile="OpenAsync" OnPick="PickRomAsync" />
                     <span class="privacy-note"><AppIcon Name="lock" />No uploads. Just play.</span>
                 </div>
             }
@@ -348,7 +344,6 @@
     private IJSRuntime JS { get; set; } = null!;
 
     // File picker filters, where the host's picker can apply them; null leaves the attribute out.
-    private string? RomFiles => Host.FiltersFilesByExtension ? ".bin,.rom" : null;
 
     private string? SaveFiles => Host.FiltersFilesByExtension ? ".sav" : null;
 

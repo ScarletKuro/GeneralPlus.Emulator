@@ -1,0 +1,46 @@
+@* The button that opens a ROM: the page's own file input, or the host's picker where it has one. *@
+@if (Host.PicksFiles)
+{
+    <button class="action primary @Class" title="@Title" aria-label="@Label" disabled="@Disabled" @onclick="PickAsync">
+        <AppIcon Name="folder" /><span>@Text</span>
+    </button>
+}
+else
+{
+    <label class="action primary file-action @Class" title="@Title">
+        <AppIcon Name="folder" /><span>@Text</span>
+        <InputFile OnChange="ChangedAsync" accept="@(Host.FiltersFilesByExtension ? ".bin,.rom" : null)" disabled="@Disabled" aria-label="@Label" />
+    </label>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IEmulatorHost Host { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Title { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    /// <summary>Opens the file the page's input holds.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback<IBrowserFile> OnFile { get; set; }
+
+    /// <summary>Asks the host for a file and opens it.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnPick { get; set; }
+
+    private Task ChangedAsync(InputFileChangeEventArgs change) => OnFile.InvokeAsync(change.File);
+
+    private Task PickAsync() => OnPick.InvokeAsync();
+}
