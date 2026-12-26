@@ -199,7 +199,8 @@ changes the session. Exports, card changes and leaving the app encode at once.
   derives from `LocalEmulatorHost`, compiles game code to IL, draws
   frames on the surface where the interface's screen element is
   (`IEmulatorHost.SetScreenBounds`) and plays sound through `AudioTrack`, so
-  video and audio never cross the WebView; only commands and input do. The
+  video and audio never cross the WebView, and neither do ROMs, which Android's
+  file picker hands to the host (`IEmulatorHost.PickFileAsync`). The
   app always uses the fullscreen layout (`IEmulatorHost.FillsScreen`) in
   immersive mode, saves to app storage, and saves and stops in the background.
   For devices with a link it hosts or joins a Bluetooth LE link
