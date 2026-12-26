@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Checks saving in the real web app, in a headless Chromium browser: a game made here is opened,
 // saved and resumed after a reload; a file that is no game leaves it running; an import keeps the
-// save it replaces, which can be restored; and a refused import changes nothing.
+// save it replaces, which can be restored, and the game stands still until that is stored, as what
+// it wrote meanwhile would be lost; and a refused import changes nothing.
 // Usage: node check-web-saves.mjs BROWSER PUBLISHED_WWWROOT
 // Exit code 1 when a check fails.
 import { spawn } from 'node:child_process';
@@ -64,18 +65,48 @@ const socket = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise(resolve => socket.addEventListener('open', resolve));
 let nextId = 0;
 const pending = new Map();
+const workers = [];
 socket.addEventListener('message', event => {
     const message = JSON.parse(event.data);
+    if (message.method === 'Target.attachedToTarget' && message.params.targetInfo.type === 'worker') {
+        workers.push(message.params.sessionId);
+    }
     pending.get(message.id)?.(message);
     pending.delete(message.id);
 });
-const send = (method, params = {}) => new Promise(resolve => {
+const send = (method, params = {}, sessionId = undefined) => new Promise(resolve => {
     const id = ++nextId;
     pending.set(id, resolve);
-    socket.send(JSON.stringify({ id, method, params }));
+    socket.send(JSON.stringify({ id, method, params, sessionId }));
 });
 const evaluate = async expression =>
     (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result?.result?.value;
+// In the emulator's worker: the newest, as every reload starts another.
+const evaluateInWorker = async expression => {
+    for (const sessionId of workers.toReversed()) {
+        const reply = await send('Runtime.evaluate', { expression: expression, returnByValue: true }, sessionId);
+        if (reply.result?.result?.value != null) {
+            return reply.result.result.value;
+        }
+    }
+    throw new Error('The emulator worker did not answer.');
+};
+// Stores take a second longer from here on; counts the frames shown meanwhile.
+const slowStores = `(() => {
+    self.framesWhileStoring = 0;
+    self.stores = 0;
+    let storing = false;
+    Object.defineProperty(IDBTransaction.prototype, 'oncomplete', { configurable: true, set(done) {
+        storing = true;
+        this.addEventListener('complete', () => setTimeout(() => { storing = false; self.stores++; done(); }, 1000));
+    } });
+    const draw = OffscreenCanvasRenderingContext2D.prototype.putImageData;
+    OffscreenCanvasRenderingContext2D.prototype.putImageData = function (...image) {
+        self.framesWhileStoring += storing;
+        return draw.apply(this, image);
+    };
+    return true;
+})()`;
 const until = async (what, expression, seconds = 60) => {
     for (let attempt = 0; attempt < seconds * 5; attempt++) {
         if (await evaluate(expression)) {
@@ -126,6 +157,7 @@ let failure = null;
 try {
     await send('Page.enable');
     await send('DOM.enable');
+    await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
     await start();
     await press('Save now');
     await until('Saving', says('Saved at'));
@@ -155,8 +187,11 @@ try {
 
     const save = join(work, 'first.sav');
     writeFileSync(save, Buffer.from(first, 'base64'));
+    await evaluateInWorker(slowStores);
     await choose(importSave, save);
     await until('Importing', says('Imported the save. Resumed'));
+    const during = await evaluateInWorker('[self.stores, self.framesWhileStoring]');
+    expect(during[0] > 0 && during[1] === 0, `the game stands still while an import is stored (${during[1]} frames)`);
     const previous = await stored('previous:');
     expect(previous !== null && previous !== first, 'an import keeps the save it replaces');
 

@@ -42,6 +42,7 @@ internal sealed partial class WorkerEmulator
     private bool _turnedOver;
     private bool _cardReaderOn;
     private bool _stopped;
+    private bool _changingSession;
     // Saves, card operations and session changes each capture and commit in
     // turn, so an older checkpoint never lands after a newer one.
     private readonly SemaphoreSlim _saveGate = new(1);
@@ -96,7 +97,7 @@ internal sealed partial class WorkerEmulator
     public async Task<string?> OpenAsync(RomImage rom, string profile, bool discardUnsaved)
     {
         HandheldControls controls = _catalog.Resolve(rom, profile);
-        await EnterSaveGateAsync();
+        await BeginSessionChangeAsync();
         try
         {
             bool saved = _session is null || await SaveCoreAsync() is not null;
@@ -104,7 +105,7 @@ internal sealed partial class WorkerEmulator
             {
                 return null;
             }
-            // The previous game runs until this one has opened, and on if it cannot.
+            // The previous game runs on if this one cannot be opened.
             BrowserSession session = await BrowserSession.OpenAsync(rom, controls);
             string? card = await _cards.ReconnectAsync(session.Machine);
             Start(session, rom);
@@ -113,8 +114,27 @@ internal sealed partial class WorkerEmulator
         }
         finally
         {
-            _saveGate.Release();
+            EndSessionChange();
         }
+    }
+
+    /// <summary>
+    /// Wait for the save gate and hold the machine: what it wrote to its card or flash after the save
+    /// that ends the session would be lost.
+    /// </summary>
+    private async Task BeginSessionChangeAsync()
+    {
+        await EnterSaveGateAsync();
+        _changingSession = true;
+    }
+
+    private void EndSessionChange()
+    {
+        _changingSession = false;
+        _pacer.Reset();
+        _speedStarted = double.NaN;
+        _lastFrameAt = double.NaN;
+        _saveGate.Release();
     }
 
     /// <summary>
@@ -124,14 +144,14 @@ internal sealed partial class WorkerEmulator
     /// </summary>
     public async Task<string> ImportSaveAsync(byte[] container)
     {
-        await EnterSaveGateAsync();
+        await BeginSessionChangeAsync();
         try
         {
             return await ImportAsync(container, "Imported the save");
         }
         finally
         {
-            _saveGate.Release();
+            EndSessionChange();
         }
     }
 
@@ -144,7 +164,7 @@ internal sealed partial class WorkerEmulator
     /// <summary>Continue from the save the last import replaced; the running session takes its place.</summary>
     public async Task<string> RestorePreviousSaveAsync()
     {
-        await EnterSaveGateAsync();
+        await BeginSessionChangeAsync();
         try
         {
             BrowserSession session = _session ?? throw new InvalidOperationException("No game is open.");
@@ -154,11 +174,11 @@ internal sealed partial class WorkerEmulator
         }
         finally
         {
-            _saveGate.Release();
+            EndSessionChange();
         }
     }
 
-    // The caller holds the save gate.
+    // The caller changes the session.
     private async Task<string> ImportAsync(byte[] container, string done)
     {
         if (_session is not { } replaced || _rom is null)
@@ -176,7 +196,7 @@ internal sealed partial class WorkerEmulator
 
     public async Task<string> SelectProfileAsync(string profile)
     {
-        await EnterSaveGateAsync();
+        await BeginSessionChangeAsync();
         try
         {
             BrowserSession session = _session ?? throw new InvalidOperationException("No game is open.");
@@ -202,7 +222,7 @@ internal sealed partial class WorkerEmulator
         }
         finally
         {
-            _saveGate.Release();
+            EndSessionChange();
         }
     }
 
@@ -433,7 +453,7 @@ internal sealed partial class WorkerEmulator
 
     public void OnAnimationFrame(double now)
     {
-        if (_session is null)
+        if (_session is null || _changingSession)
         {
             return;
         }
