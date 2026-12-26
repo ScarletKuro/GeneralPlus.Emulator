@@ -86,7 +86,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
 
     /// <summary>What the open device's controls do.</summary>
     /// <summary>The keys the open device uses.</summary>
-    public string KeyboardHints => Client.Controls is { } controls ? HintsFor(controls) : "Made for your favorite little handhelds";
+    public string KeyboardHints => Client.Controls is { } controls ? HintsFor(controls) : "";
 
     /// <summary>Whether this build can compile game code.</summary>
     public bool CompiledCodeAvailable => _compiledCodeAvailable;

@@ -49,7 +49,7 @@
         <div class="toolbar-actions">
             <label class="action primary file-action" title="Open a ROM from your device">
                 <AppIcon Name="folder" /><span>Open ROM</span>
-                <InputFile OnChange="OpenAsync" accept="@RomFiles" disabled="@(_catalog is null)" aria-label="Open ROM file" />
+                <InputFile OnChange="OpenAsync" accept="@RomFiles" disabled="@(_catalog is null || _opening is not null)" aria-label="Open ROM file" />
             </label>
             @if (Client.Controls is not null)
             {
@@ -185,7 +185,7 @@
                     <p>Pick a ROM from your device.<br />Your next game is a tap away.</p>
                     <label class="action primary file-action choose-rom">
                         <AppIcon Name="folder" /><span>Choose a ROM</span>
-                        <InputFile OnChange="OpenAsync" accept="@RomFiles" disabled="@(_catalog is null)" aria-label="Choose a ROM file" />
+                        <InputFile OnChange="OpenAsync" accept="@RomFiles" disabled="@(_catalog is null || _opening is not null)" aria-label="Choose a ROM file" />
                     </label>
                     <span class="privacy-note"><AppIcon Name="lock" />No uploads. Just play.</span>
                 </div>
@@ -194,6 +194,14 @@
             {
                 <div class="pause-overlay">
                     <button class="resume-button" @onclick="TogglePaused"><AppIcon Name="play" /><span>Resume game</span></button>
+                </div>
+            }
+            @if (_opening is not null)
+            {
+                <div class="opening-overlay" role="status">
+                    <span class="boot-spinner"></span>
+                    <strong>Opening @_opening</strong>
+                    <span class="opening-step" aria-hidden="true">@(_openingPercent < 100 ? $"Reading the file… {_openingPercent}%" : "Starting the game…")</span>
                 </div>
             }
             @if (_showFps && Client.Controls is not null)
@@ -264,10 +272,6 @@
                 <span>·</span> <kbd>Space</kbd> Pause
             </p>
             <p class="touch-hint">Progress saves automatically</p>
-        }
-        else
-        {
-            <p class="footer-note">Made for your favorite little handhelds</p>
         }
     </footer>
     <dialog id="cold-boot-dialog" class="restart-dialog" aria-labelledby="cold-boot-title" aria-describedby="cold-boot-description">
@@ -449,63 +453,6 @@
     }
 
     private const int LinkWaitMilliseconds = 60_000;
-
-    private async Task OpenAsync(InputFileChangeEventArgs change)
-    {
-        try
-        {
-            await using var input = change.File.OpenReadStream(CartridgeFile.MaximumSize);
-            byte[] image = new byte[checked((int)change.File.Size)];
-            await input.ReadExactlyAsync(image);
-            await OpenRomAsync(change.File.Name, image);
-        }
-        catch (IOException exception)
-        {
-            _message = $"{change.File.Name} could not be opened: {exception.Message}";
-        }
-    }
-
-    private async Task<bool> OpenRomAsync(string name, byte[] rom)
-    {
-        if (_catalog is null)
-        {
-            return false;
-        }
-        try
-        {
-            _message = $"Opening {name}…";
-            string settingKey = ProfileSettingKey(rom);
-            RememberedProfile remembered = RememberedProfile.Recall(await LoadSettingAsync(settingKey), _catalog, rom);
-            bool discard = false;
-            while (!await Client.OpenAsync(name, rom, _catalog, remembered.Selection, discard))
-            {
-                UnsavedAnswer answer = await AskUnsavedAsync();
-                if (answer == UnsavedAnswer.KeepPlaying)
-                {
-                    _message = null;
-                    return false;
-                }
-                discard = answer == UnsavedAnswer.Discard;
-            }
-            _profileSettingKey = settingKey;
-            if (remembered.Outdated)
-            {
-                await StoreSettingAsync(settingKey, remembered.Selection);
-            }
-            if (Client.Controls is { } controls && _interface is not null)
-            {
-                await _interface.SetGameKeysAsync(KeyboardMap.GameKeys(controls));
-            }
-            _message = remembered.Notice;
-            return true;
-        }
-        catch (Exception exception) when (exception is IOException or InvalidDataException
-            or ArgumentException or EmulatorHostException)
-        {
-            _message = $"{name} could not be opened: {exception.Message}";
-            return false;
-        }
-    }
 
     // The running game could not be saved before opening another: hold it and ask.
     private async Task<UnsavedAnswer> AskUnsavedAsync()

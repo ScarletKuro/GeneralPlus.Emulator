@@ -57,14 +57,14 @@ public sealed class EmulatorAppTests : IDisposable
     [Theory]
     [InlineData(DeviceMotionStatus.Enabled, "true")]
     [InlineData(DeviceMotionStatus.Unavailable, "false")]
-    public void PhoneMotionIsAnOptionOfBoardsThatCanBeShakenAndRemembered(DeviceMotionStatus answer, string stored)
+    public async Task PhoneMotionIsAnOptionOfBoardsThatCanBeShakenAndRemembered(DeviceMotionStatus answer, string stored)
     {
         _script.Setup<string?>("loadSetting", _ => true).SetResult(null);
         _host.DeviceMotionResult = answer;
         IRenderedComponent<EmulatorApp> app = Started();
         Assert.Empty(app.FindAll(".motion-setting"));
 
-        app.InvokeAsync(() => _context.Services.GetRequiredService<EmulatorClient>()
+        await app.InvokeAsync(() => _context.Services.GetRequiredService<EmulatorClient>()
             .OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "tamagotchi-smart"));
         app.WaitForElement(".motion-setting").Change(true);
 
@@ -81,19 +81,19 @@ public sealed class EmulatorAppTests : IDisposable
     [InlineData("swipe", true, 1)]
     [InlineData("cancel", false, 0)]
     [InlineData("cancel", true, 0)]
-    public void TheGameRunsOnWhileACardIsChosenAndASwipeResumesAPausedOne(string answer, bool paused, int swipes)
+    public async Task TheGameRunsOnWhileACardIsChosenAndASwipeResumesAPausedOne(string answer, bool paused, int swipes)
     {
         var dialog = _script.Setup<string>("showDialog", "card-dialog", ".card-trigger");
         IRenderedComponent<EmulatorApp> app = Started();
         EmulatorClient client = _context.Services.GetRequiredService<EmulatorClient>();
-        app.InvokeAsync(() => client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "behero"));
+        await app.InvokeAsync(() => client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "behero"));
         app.WaitForElement(".card-trigger");
-        app.InvokeAsync(() => client.SetPaused(paused));
+        await app.InvokeAsync(() => client.SetPaused(paused));
         app.Find(".card-trigger").Click();
         app.Find("#card-dialog .nfc-search").Input("134");
         // The reader is usable once the game has switched it on.
         Assert.True(app.Find(".barcode-swipe").HasAttribute("disabled"));
-        app.InvokeAsync(() => ((IEmulatorEvents)client).OnCardReader(true));
+        await app.InvokeAsync(() => ((IEmulatorEvents)client).OnCardReader(true));
         app.WaitForAssertion(() => Assert.False(app.Find(".barcode-swipe").HasAttribute("disabled")));
         Assert.Equal(paused, client.Paused);
 
@@ -104,12 +104,12 @@ public sealed class EmulatorAppTests : IDisposable
     }
 
     [Fact]
-    public void ATapOnShakeAsksForRememberedPhoneMotionAgain()
+    public async Task ATapOnShakeAsksForRememberedPhoneMotionAgain()
     {
         _script.Setup<string?>("loadSetting", "deviceMotion").SetResult("true");
         _host.DeviceMotionResult = DeviceMotionStatus.PermissionRequired;
         IRenderedComponent<EmulatorApp> app = Started();
-        app.InvokeAsync(() => _context.Services.GetRequiredService<EmulatorClient>()
+        await app.InvokeAsync(() => _context.Services.GetRequiredService<EmulatorClient>()
             .OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "tamagotchi-smart"));
         IElement shake = app.WaitForElement("[aria-label='Hold to shake'].motion-waiting");
         Assert.Equal((DeviceMotionUse.Shake, false), _host.DeviceMotionChanges[^1]);
@@ -122,13 +122,13 @@ public sealed class EmulatorAppTests : IDisposable
     }
 
     [Fact]
-    public void EveryControlThePhoneWorksShowsItAndThePictureTurnsWithThePlayer()
+    public async Task EveryControlThePhoneWorksShowsItAndThePictureTurnsWithThePlayer()
     {
         _script.Setup<string?>("loadSetting", _ => true).SetResult(null);
         _host.DeviceMotionResult = DeviceMotionStatus.Enabled;
         IRenderedComponent<EmulatorApp> app = Started();
         EmulatorClient client = _context.Services.GetRequiredService<EmulatorClient>();
-        app.InvokeAsync(() => client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "punirunes-punistarz"));
+        await app.InvokeAsync(() => client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "punirunes-punistarz"));
         app.WaitForElement(".motion-setting");
         Assert.Empty(app.FindAll(".motion-live, .straighten"));
         app.Find(".motion-setting").Change(true);
@@ -139,7 +139,7 @@ public sealed class EmulatorAppTests : IDisposable
         Assert.Contains(new InputCommand(InputActions.MotionPhone), _host.Commands);
 
         Assert.NotEmpty(app.FindAll(".finger-pad"));
-        app.InvokeAsync(() => ((IEmulatorEvents)client).OnTurnedOver(true));
+        await app.InvokeAsync(() => ((IEmulatorEvents)client).OnTurnedOver(true));
         app.WaitForElement("canvas.turned-over");
         Assert.NotEmpty(app.FindAll(".hard-button"));
         // The button turns the device over again, which is the right way up.
@@ -418,6 +418,38 @@ public sealed class EmulatorAppTests : IDisposable
 
         app.WaitForAssertion(() => Assert.Equal(1, _host.PreviousSavesRestored));
         app.WaitForAssertion(() => Assert.Contains("Previous save restored", app.Markup));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AGameBeingOpenedShowsAndBlocksAnother(bool fails)
+    {
+        _host.Opening = new TaskCompletionSource<string?>();
+        IRenderedComponent<EmulatorApp> app = Started();
+        Assert.Empty(app.FindAll(".opening-overlay"));
+
+        // The upload returns once the game has opened.
+        Task upload = Task.Run(() => Open(app, new byte[3 * 1024 * 1024]), Xunit.TestContext.Current.CancellationToken);
+
+        app.WaitForAssertion(() => Assert.Contains("Starting the game", app.Find(".opening-overlay").TextContent));
+        Assert.True(SpinWait.SpinUntil(() => _host.OpenedRom is not null, TimeSpan.FromSeconds(10)));
+        Assert.Contains("Opening game.bin", app.Find(".opening-overlay").TextContent);
+        Assert.All(app.FindAll("input[type=file][aria-label*=ROM]"), input => Assert.True(input.HasAttribute("disabled")));
+
+        if (fails)
+        {
+            _host.Opening.SetException(new EmulatorHostException("not a game"));
+        }
+        else
+        {
+            _host.Opening.SetResult("Started.");
+        }
+
+        await upload;
+        app.WaitForAssertion(() => Assert.Empty(app.FindAll(".opening-overlay")));
+        app.WaitForAssertion(() => Assert.Contains(fails ? "not a game" : "Started.", app.Find(".status-message").TextContent));
+        Assert.All(app.FindAll("input[type=file][aria-label*=ROM]"), input => Assert.False(input.HasAttribute("disabled")));
     }
 
     [Fact]

@@ -422,6 +422,21 @@
         background: rgb(5 8 15 / 50%);
     }
 
+    /* A game that opens at once does not show it. */
+    .opening-overlay {
+        @apply absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-sm;
+        background: #0a0d12;
+        animation: opening-appear 150ms 200ms both;
+    }
+
+    .opening-overlay .boot-spinner { @apply mb-2 h-9 w-9; border-width: 3px; border-top-color: var(--accent); }
+    .opening-overlay strong { @apply max-w-full font-medium; overflow-wrap: anywhere; }
+    .opening-step { @apply text-xs; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    @keyframes opening-appear {
+        from { opacity: 0; }
+    }
+
     .resume-button {
         @apply flex cursor-pointer items-center gap-3 rounded-2xl border px-5 py-4 text-sm font-medium;
         border-color: rgb(255 255 255 / 16%);
@@ -1016,7 +1031,6 @@
     }
 
     .keyboard-hints > span { @apply mx-1; }
-    .footer-note { @apply shrink-0; }
     .touch-hint { @apply hidden shrink-0; }
 
     .controls-hidden .touch-controls { @apply hidden; }
@@ -1061,7 +1075,7 @@
     .empty-icon .icon { width: 36px; height: 36px; }
     .touch-controls { padding: 14px 12px 20px; }
     .action-buttons { gap: 8px; }
-    .button-key, .keyboard-hints, .footer-note { display: none; }
+    .button-key, .keyboard-hints { display: none; }
     .touch-hint { display: block; font-size: 0.6rem; }
     .status-bar { gap: 6px; flex-wrap: wrap; }
     .status-message { max-width: 100%; }
@@ -1094,7 +1108,7 @@
     .icon-action { width: 38px; }
     .play-area { border-radius: 16px; }
     .status-bar { min-height: 14px; flex-wrap: nowrap; font-size: 0.6rem; }
-    .keyboard-hints, .footer-note, .touch-hint { display: none; }
+    .keyboard-hints, .touch-hint { display: none; }
 
     .touch-controls { --pad-key: 3rem; --action-key: 3.5rem; }
     .empty-state { gap: 8px; padding: 10px; }
@@ -1138,7 +1152,7 @@
 }
 
 .emulator.fullscreen-layout .status-bar .status-message.error { white-space: normal; overflow-wrap: anywhere; }
-.emulator.fullscreen-layout .status-bar :is(.build-version, .keyboard-hints, .touch-hint, .footer-note) { display: none; }
+.emulator.fullscreen-layout .status-bar :is(.build-version, .keyboard-hints, .touch-hint) { display: none; }
 
 .emulator.fullscreen-layout > .toolbar {
     display: none;

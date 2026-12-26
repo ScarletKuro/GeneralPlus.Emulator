@@ -133,6 +133,9 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
         return Task.FromResult("Device profile changed.");
     }
 
+    /// <summary>Answers for the next game to open, when the test decides; null answers at once.</summary>
+    public TaskCompletionSource<string?>? Opening { get; set; }
+
     /// <summary>How many attempts to save the running game fail.</summary>
     public int SaveFailures { get; set; }
 
@@ -145,6 +148,10 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
         }
         OpenedRom = rom;
         OpenedProfile = profile;
+        if (Opening is { } opening)
+        {
+            return opening.Task;
+        }
         return OpenFailure is null ? Task.FromResult<string?>(OpenStatus) : throw new EmulatorHostException(OpenFailure);
     }
 

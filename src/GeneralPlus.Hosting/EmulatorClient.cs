@@ -206,10 +206,14 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     /// </summary>
     public async Task<bool> OpenAsync(string name, byte[] rom, DeviceProfileCatalog catalog, string profile = "auto", bool discardUnsaved = false)
     {
-        bool hasBootRom = _host.HasBootRom && catalog.AcceptsBootRom(rom, profile);
-        HandheldControls automatic = catalog.Identify(rom, out bool matched, hasBootRom);
-        HandheldControls controls = profile.Equals("auto", StringComparison.OrdinalIgnoreCase)
-            ? automatic : catalog.Resolve(rom, profile, hasBootRom);
+        // Identifying a large ROM takes long enough to hold up an interface's thread.
+        (HandheldControls automatic, bool matched, HandheldControls controls) = await Task.Run(() =>
+        {
+            bool hasBootRom = _host.HasBootRom && catalog.AcceptsBootRom(rom, profile);
+            HandheldControls identified = catalog.Identify(rom, out bool listed, hasBootRom);
+            return (identified, listed, profile.Equals("auto", StringComparison.OrdinalIgnoreCase)
+                ? identified : catalog.Resolve(rom, profile, hasBootRom));
+        });
         ReleaseInputs();
         string? error = Error;
         Error = null;
