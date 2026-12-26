@@ -299,6 +299,10 @@ public sealed partial class DeviceProfile
         if (BarcodeReader is { } reader)
         {
             allSignals = allSignals.Append(reader.Signal);
+            if (reader.Enable is { } enable)
+            {
+                allSignals = allSignals.Append(enable);
+            }
         }
         if (NfcReader is { } nfc)
         {

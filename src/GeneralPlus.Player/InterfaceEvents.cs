@@ -20,5 +20,11 @@ internal sealed class InterfaceEvents(IEmulatorEvents target) : IEmulatorEvents
     public void OnLinkStatus(LinkStatus status) => Dispatcher.UIThread.Post(() => target.OnLinkStatus(status));
 
     /// <inheritdoc/>
+    public void OnTurnedOver(bool turnedOver) => Dispatcher.UIThread.Post(() => target.OnTurnedOver(turnedOver));
+
+    /// <inheritdoc/>
+    public void OnCardReader(bool on) => Dispatcher.UIThread.Post(() => target.OnCardReader(on));
+
+    /// <inheritdoc/>
     public void OnScreenSize(int width, int height) => Dispatcher.UIThread.Post(() => target.OnScreenSize(width, height));
 }

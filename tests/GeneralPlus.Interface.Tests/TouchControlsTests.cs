@@ -197,7 +197,13 @@ public sealed class TouchControlsTests
         Assert.Equal("Spirit of the Tortoise", view.Find(".barcode-info strong").TextContent);
         Assert.Contains("No. 134", view.Find(".barcode-info").TextContent);
         Assert.Contains("Full set of 6: Attack 20, Defence 15, Speed 0 ", view.Find(".barcode-info").TextContent);
-        Assert.Equal("Swipe Spirit of the Tortoise", view.Find(".barcode-swipe").TextContent.Trim());
+        Assert.Equal("Swipe Spirit of the Tortoise", view.Find(".barcode-action span").TextContent);
+        // The button follows the reader, which the game switches on and off.
+        Assert.True(view.Find(".barcode-swipe").HasAttribute("disabled"));
+        Assert.Equal("Reader off", view.Find(".barcode-action small").TextContent);
+        view.Render(parameters => parameters.Add(component => component.ReaderOn, true));
+        Assert.False(view.Find(".barcode-swipe").HasAttribute("disabled"));
+        Assert.Equal("Reader on", view.Find(".barcode-action small").TextContent);
         // One Tab stop for the kinds, one for the sets and one for the pieces.
         Assert.Equal(["Knight", "The TortoiseKnight, Lost", "Spirit4 / 1 / 0"], view.FindAll("[role=radio][tabindex='0']")
             .Select(choice => string.Concat(choice.Children.Length == 0 ? choice.TextContent : string.Concat(choice.Children.Select(part => part.TextContent)))));

@@ -14,6 +14,7 @@ internal sealed partial class MainWindow
             cards = new BarcodeCards(reader, Player.SwipeCard);
             CardChoice.Content = cards;
         }
+        cards.ReaderOn = Player.Client.CardReaderOn;
         ReleaseKeys();
         Player.ShowCards();
         cards.FocusSearch();

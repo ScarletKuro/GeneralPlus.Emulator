@@ -105,6 +105,9 @@ public sealed partial class DeviceInputs
     /// <summary>The barcode reader's card slot, or null.</summary>
     public BarcodeInput? Barcode { get; }
 
+    /// <summary>Whether the device has a barcode reader and the game has it switched on.</summary>
+    public bool CardReaderOn => Barcode?.IsOn(_pins) ?? false;
+
     /// <summary>
     /// Swipes a numbered card through the barcode reader. Returns false, without
     /// an effect, while the previous card is still passing.

@@ -40,6 +40,7 @@ internal sealed partial class WorkerEmulator
     private bool _paused;
     private bool _muted;
     private bool _turnedOver;
+    private bool _cardReaderOn;
     private bool _stopped;
     // Saves, card operations and session changes each capture and commit in
     // turn, so an older checkpoint never lands after a newer one.
@@ -365,6 +366,16 @@ internal sealed partial class WorkerEmulator
         }
     }
 
+    private void ReportCardReader()
+    {
+        bool on = _session?.Inputs.CardReaderOn ?? false;
+        if (on != _cardReaderOn)
+        {
+            _cardReaderOn = on;
+            WorkerBridge.PostCardReader(on);
+        }
+    }
+
     public void TurnHandle(int detents)
     {
         if (_session?.Controls.Rotary is not null)
@@ -537,6 +548,7 @@ internal sealed partial class WorkerEmulator
     /// <summary>Convert the machine's ARGB pixels to the canvas's RGBA bytes and draw them.</summary>
     private void Present(IMachine machine)
     {
+        ReportCardReader();
         uint[] pixels = machine.Pixels;
         int count = machine.PixelWidth * machine.PixelHeight;
         if (_rgba.Length != count)

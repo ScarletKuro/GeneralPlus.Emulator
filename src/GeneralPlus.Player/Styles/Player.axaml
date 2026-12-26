@@ -86,6 +86,14 @@
   <Style Selector="Button.action:disabled">
     <Setter Property="Opacity" Value="0.5" />
   </Style>
+  <!-- Says why it cannot be used, so it stays readable. -->
+  <Style Selector="Button.action.explained:disabled">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="Button.action.explained:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="#223149" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+  </Style>
 
   <!-- A line of the options menu, and the device name under the title. -->
   <Style Selector="Button.line">

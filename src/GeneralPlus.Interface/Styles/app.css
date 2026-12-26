@@ -540,6 +540,14 @@
     }
     .barcode-swipe { position: sticky; bottom: 0; z-index: 1; justify-content: center; min-width: 0; min-height: 48px; }
     .barcode-swipe span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .action.primary.barcode-swipe:disabled, .action.primary.barcode-swipe:disabled:hover { cursor: not-allowed; opacity: 1; background: #223149; color: var(--muted); }
+    .barcode-action { display: grid; line-height: 1.25; text-align: left; }
+    .barcode-action small { font-size: .7rem; }
+    .barcode-action small::before {
+        content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: .35rem;
+        border: 1.5px solid currentColor; border-radius: 50%;
+    }
+    .barcode-action .reader-on::before { background: currentColor; }
     /* A phone's keyboard leaves little height: keep the choices and drop the details. */
     @media (orientation: portrait) and (max-height: 600px) {
         .barcode-more { display: none; }

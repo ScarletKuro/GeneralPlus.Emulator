@@ -122,6 +122,10 @@ internal sealed partial class MainWindow : Window
     private void ShowDevice()
     {
         Buttons.Update(Player.Client, Player.Keys);
+        if (CardChoice.Content is BarcodeCards cards)
+        {
+            cards.ReaderOn = Player.Client.CardReaderOn;
+        }
         // After the bindings have taken the new name and buttons.
         Dispatcher.UIThread.Post(FitToolbar);
         Screen.AcceptsTouch = Player.Client.Controls?.TouchScreen is not null;

@@ -26,6 +26,8 @@ internal sealed class BarcodeCards : Grid
     private readonly TextBlock _adds = Detail();
     private readonly TextBlock _setAdds = Detail();
     private readonly TextBlock _swipe = new() { TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _state = new() { FontSize = 11 };
+    private readonly Button _swipeButton;
     private readonly BarcodeSelection _choice;
 
     /// <summary>The cards of <paramref name="reader"/>, passing the number of a card to swipe to <paramref name="swipe"/>.</summary>
@@ -39,6 +41,14 @@ internal sealed class BarcodeCards : Grid
         ColumnDefinitions = new ColumnDefinitions("*,232");
         RowSpacing = 12;
         ColumnSpacing = 12;
+        _swipeButton = new Button
+        {
+            Classes = { "action", "primary", "explained" },
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Content = new StackPanel { Children = { _swipe, _state } }
+        };
+        _swipeButton.Click += (_, _) => _swipeCard(_choice.Card.Number);
+        ReaderOn = false;
         StackPanel filters = Filters();
         SetColumnSpan(filters, 2);
         var sets = new ScrollViewer { Content = _sets, Padding = new Thickness(0, 0, 10, 0) };
@@ -53,6 +63,17 @@ internal sealed class BarcodeCards : Grid
 
     /// <summary>The reader whose cards these are.</summary>
     public BarcodeReaderProfile Reader => _reader;
+
+    /// <summary>Whether the game reads a card now; the button says so and works only then.</summary>
+    public bool ReaderOn
+    {
+        get => _swipeButton.IsEnabled;
+        set
+        {
+            _swipeButton.IsEnabled = value;
+            _state.Text = value ? "● Reader on" : "○ Reader off";
+        }
+    }
 
     /// <summary>Move the keyboard to the search.</summary>
     public void FocusSearch() => _search.Focus();
@@ -89,19 +110,11 @@ internal sealed class BarcodeCards : Grid
 
     private StackPanel Choice()
     {
-        var swipe = new Button
-        {
-            Classes = { "action", "primary" },
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Content = _swipe
-        };
-        swipe.Click += (_, _) =>
-            _swipeCard(_choice.Card.Number);
         TextBlock note = Detail();
         note.Text = _reader.Note;
         note.IsVisible = _reader.Note.Length != 0;
         var details = new StackPanel { Spacing = 5, Children = { _name, _number, _adds, _setAdds, note } };
-        return new StackPanel { Spacing = 10, Children = { _pieces, details, swipe } };
+        return new StackPanel { Spacing = 10, Children = { _pieces, details, _swipeButton } };
     }
 
     private void ShowSets()

@@ -70,8 +70,12 @@
                 <p class="barcode-more barcode-note">@Reader.Note</p>
             }
         </div>
-        <button class="action primary barcode-swipe" value="swipe">
-            <AppIcon Name="card" /><span>Swipe @_choice.CardName</span>
+        <button class="action primary barcode-swipe" value="swipe" disabled="@(!ReaderOn)">
+            <AppIcon Name="card" />
+            <span class="barcode-action">
+                <span>Swipe @_choice.CardName</span>
+                <small class="@(ReaderOn ? "reader-on" : null)">@(ReaderOn ? "Reader on" : "Reader off")</small>
+            </span>
         </button>
     </form>
 </dialog>
@@ -83,6 +87,10 @@
 
     [Parameter, EditorRequired]
     public BarcodeReaderProfile Reader { get; set; } = null!;
+
+    /// <summary>Whether the game reads a card now.</summary>
+    [Parameter, EditorRequired]
+    public bool ReaderOn { get; set; }
 
     /// <summary>The number of the chosen card.</summary>
     public int CardNumber => _choice.Card.Number;

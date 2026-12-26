@@ -15,14 +15,13 @@ public interface IEmulatorEvents
 
     /// <summary>The device link changed state; may be called from any thread.</summary>
     /// <param name="status">The new status.</param>
-    void OnLinkStatus(LinkStatus status)
-    {
-    }
+    void OnLinkStatus(LinkStatus status);
 
     /// <summary>The player turned the phone itself upside down, or back, while it moves the device.</summary>
-    void OnTurnedOver(bool turnedOver)
-    {
-    }
+    void OnTurnedOver(bool turnedOver);
+
+    /// <summary>The game switched the device's barcode reader on or off; it starts off.</summary>
+    void OnCardReader(bool on);
 
     /// <summary>
     /// The display's size changed: the game sets it when it programs the display

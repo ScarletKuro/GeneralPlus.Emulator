@@ -8,7 +8,7 @@
       "C": "Hint",
       "D": "Open the book",
       "directions": "Move and choose.",
-      "card": "Swipe a card while the book's equipment page is open."
+      "card": "Swipe a card while the game says \"Scan cards to equip\": press A on the book's equipment page, or choose Equip before a fight."
     },
     "tips": [
       "Wait about four seconds between two cards: the game switches the reader off after each one.",
@@ -39,8 +39,9 @@
   },
   "barcodeReader": {
     "name": "Card",
-    "note": "Open the book's equipment page to swipe, and wait about four seconds between cards.",
+    "note": "Works while the game says \"Scan cards to equip\": press A on the book's equipment page, or choose Equip before a fight.",
     "signal": { "port": "B", "bit": 8, "activeLow": true },
+    "enable": { "port": "B", "bit": 7, "activeLow": true },
     "items": ["Helmet", "Weapon", "Shield", "Armor", "Shoes", "Sidekick"],
     "stats": ["Attack", "Defence", "Speed"],
     "kinds": [

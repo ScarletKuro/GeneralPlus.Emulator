@@ -88,6 +88,9 @@ public sealed partial class Gpl951xx
         }
     }
 
+    /// <inheritdoc/>
+    public ushort ReadPins(int port) => ReadGpioData((uint)(0x7860 + port * 8));
+
     private ushort ReadGpioData(uint address)
     {
         int port = (int)(address - 0x7860) / 8;

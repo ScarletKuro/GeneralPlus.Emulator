@@ -52,10 +52,15 @@ internal static partial class WorkerBridge
     [JSImport("postStopped", Module)]
     public static partial void PostStopped(string reason);
 
-    /// <summary>The last second's frame rate, frame times and garbage-collection figures.</summary>
+    /// <summary>The device was turned over or back.</summary>
     [JSImport("postTurnedOver", Module)]
     public static partial void PostTurnedOver(bool turnedOver);
 
+    /// <summary>The game switched the barcode reader on or off.</summary>
+    [JSImport("postCardReader", Module)]
+    public static partial void PostCardReader(bool on);
+
+    /// <summary>The last second's frame rate, frame times and garbage-collection figures.</summary>
     [JSImport("postStats", Module)]
     public static partial void PostStats(double framesPerSecond, double averageFrameTime, double worstFrameTime, double worstGap,
         int collections, double allocatedKilobytes);

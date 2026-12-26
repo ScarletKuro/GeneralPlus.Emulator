@@ -10,6 +10,10 @@ internal sealed class PinsMachine : ITimedInputMachine
 {
     public ushort[] Buttons { get; } = new ushort[6];
 
+    public ushort[] Pins { get; } = new ushort[6];
+
+    public ushort ReadPins(int port) => Pins[port];
+
     public ulong CyclesPerSecond => 96_000_000;
 
     public Action<ulong>? SampleInputs { get; set; }

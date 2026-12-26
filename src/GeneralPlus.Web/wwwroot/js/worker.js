@@ -79,7 +79,7 @@ async function start({ dotnetUrl, canvas, profileNames, profileTexts, compiledCo
         const { dotnet } = await import(dotnetUrl);
         const runtime = await dotnet.create();
         runtime.setModuleImports('worker', {
-            drawFrame, queueAudio, loadSave, bytesOf, storeSave, storeImportedSave, listSaveKeys, postSaveFile, postStatus, postStopped, postStats, postTurnedOver
+            drawFrame, queueAudio, loadSave, bytesOf, storeSave, storeImportedSave, listSaveKeys, postSaveFile, postStatus, postStopped, postStats, postTurnedOver, postCardReader
         });
         runtime.setModuleImports('compiled-code', compiled.compiledCode);
         const exports = await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName);
@@ -188,6 +188,10 @@ function postStopped(reason) {
 
 function postTurnedOver(turnedOver) {
     self.postMessage({ type: 'turnedOver', turnedOver });
+}
+
+function postCardReader(on) {
+    self.postMessage({ type: 'cardReader', on });
 }
 
 function postStats(framesPerSecond, averageFrameTime, worstFrameTime, worstGap, collections, allocatedKilobytes) {

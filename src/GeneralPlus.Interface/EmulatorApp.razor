@@ -308,7 +308,7 @@
     <HelpDialog Help="Help" NeedsKeyboard="HelpNeedsKeyboard" />
     @if (Client.Controls?.BarcodeReader is { } reader)
     {
-        <CardDialog @ref="_cards" Reader="reader" />
+        <CardDialog @ref="_cards" Reader="reader" ReaderOn="Client.CardReaderOn" />
     }
 </main>
 

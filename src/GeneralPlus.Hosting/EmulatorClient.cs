@@ -67,6 +67,9 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     /// </summary>
     public bool UseDeviceMotion { get; set; }
 
+    /// <summary>Whether the game has the device's barcode reader switched on, so that it reads a swiped card.</summary>
+    public bool CardReaderOn { get; private set; }
+
     /// <summary>Whether emulation is paused.</summary>
     public bool Paused { get; private set; }
 
@@ -532,6 +535,12 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     void IEmulatorEvents.OnLinkStatus(LinkStatus status)
     {
         Link = status;
+        Changed?.Invoke();
+    }
+
+    void IEmulatorEvents.OnCardReader(bool on)
+    {
+        CardReaderOn = on;
         Changed?.Invoke();
     }
 

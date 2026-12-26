@@ -107,6 +107,9 @@ function onWorkerMessage(event) {
         case 'screen':
             callbacks.ScreenSize(message.width, message.height);
             break;
+        case 'cardReader':
+            callbacks.CardReader(message.on);
+            break;
         case 'turnedOver':
             callbacks.TurnedOver(message.turnedOver);
             break;

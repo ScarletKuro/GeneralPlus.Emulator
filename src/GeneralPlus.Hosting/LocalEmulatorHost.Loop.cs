@@ -72,6 +72,7 @@ public abstract partial class LocalEmulatorHost
                 _audio = null;
                 return;
             }
+            ReportCardReader();
             if (Resting)
             {
                 SetPlaying(false);
@@ -119,6 +120,16 @@ public abstract partial class LocalEmulatorHost
             RunAutosave(_session);
 
             deadline += frameTicks;
+        }
+    }
+
+    private void ReportCardReader()
+    {
+        bool on = _session?.Inputs.CardReaderOn ?? false;
+        if (on != _cardReaderOn)
+        {
+            _cardReaderOn = on;
+            _events?.OnCardReader(on);
         }
     }
 

@@ -168,6 +168,34 @@ public sealed class BarcodeInputTests
         Assert.Throws<InvalidDataException>(() => Reader(Cards.Replace(part, broken, StringComparison.Ordinal)));
     }
 
+    /// <summary>A reader that the program has switched off shows no bars, as when a card follows another too soon.</summary>
+    [Fact]
+    public void AReaderSwitchedOffSeesNoCard()
+    {
+        const string enable = "\"enable\":{\"port\":\"B\",\"bit\":7,\"activeLow\":true},";
+        var machine = new PinsMachine();
+        machine.Buttons[1] = 0x100;
+        var inputs = new DeviceInputs(machine, Device(enable + Cards));
+
+        bool Bars()
+        {
+            bool dark = false;
+            Assert.True(inputs.TrySwipeBarcode(1));
+            for (ulong time = 0; machine.SampleInputs is { } sample; time += 2000)
+            {
+                sample(time);
+                dark |= (machine.Buttons[1] & 0x100) == 0;
+            }
+            return dark;
+        }
+
+        Assert.True(inputs.CardReaderOn);
+        Assert.True(Bars());
+        machine.Pins[1] = 0x80;
+        Assert.False(inputs.CardReaderOn);
+        Assert.False(Bars());
+    }
+
     [Fact]
     public void ActionSwipesOneCardAtATimeAndStopsSamplingAfterwards()
     {

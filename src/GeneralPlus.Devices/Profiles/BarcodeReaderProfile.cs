@@ -13,6 +13,9 @@ public sealed class BarcodeReaderProfile
     /// <summary>The reader's output, active over a dark bar.</summary>
     public InputSignal Signal { get; init; } = null!;
 
+    /// <summary>The output with which the program switches the reader on, or null for one that is always on.</summary>
+    public InputSignal? Enable { get; init; }
+
     /// <summary>When the game takes a card, shown beside the choice; may be empty.</summary>
     public string Note { get; init; } = "";
 
@@ -83,9 +86,10 @@ public sealed class BarcodeReaderProfile
             throw new InvalidDataException("A barcode reader needs a name, a signal and names for the items of a set.");
         }
         Signal.Validate();
-        if (Signal.Type != "gpio")
+        Enable?.Validate();
+        if (Signal.Type != "gpio" || Enable is not (null or { Type: "gpio" }))
         {
-            throw new InvalidDataException("A barcode reader needs a GPIO signal.");
+            throw new InvalidDataException("A barcode reader's signal and enable must be GPIO pins.");
         }
         if (Kinds is not { Length: > 0 } || Kinds.Any(kind => kind is not { Power: not null } || string.IsNullOrWhiteSpace(kind.Name) || !kind.HasColor)
             || Kinds.DistinctBy(kind => kind.Name).Count() != Kinds.Length)

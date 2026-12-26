@@ -30,6 +30,12 @@ internal static partial class PageCallbacks
     }
 
     [JSExport]
+    public static void CardReader(bool on)
+    {
+        Events?.OnCardReader(on);
+    }
+
+    [JSExport]
     public static void TurnedOver(bool turnedOver)
     {
         Events?.OnTurnedOver(turnedOver);

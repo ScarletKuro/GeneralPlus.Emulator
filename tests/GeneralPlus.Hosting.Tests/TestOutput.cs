@@ -70,5 +70,17 @@ internal sealed class TestOutput : IVideoOutput, IAudioOutput, IEmulatorEvents
     {
     }
 
+    public void OnLinkStatus(LinkStatus status)
+    {
+    }
+
+    public void OnTurnedOver(bool turnedOver)
+    {
+    }
+
+    public void OnCardReader(bool on)
+    {
+    }
+
     public void OnScreenSize(int width, int height) => _size = $"{width}x{height}";
 }

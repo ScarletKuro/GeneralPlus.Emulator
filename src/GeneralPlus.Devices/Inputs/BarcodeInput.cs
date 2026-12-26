@@ -10,7 +10,7 @@ namespace GeneralPlus.Devices;
 /// are an unchecked prefix, the four-digit card number and a check digit, the
 /// other five digits' sum modulo ten.
 /// </summary>
-/// <param name="profile">The reader's pin.</param>
+/// <param name="profile">The reader's pins.</param>
 public sealed class BarcodeInput(BarcodeReaderProfile profile)
 {
     // A brisk swipe, half a metre per second over 0.5 mm modules; firmware measures
@@ -31,6 +31,9 @@ public sealed class BarcodeInput(BarcodeReaderProfile profile)
 
     /// <summary>Whether a card is passing the reader.</summary>
     public bool Moving { get; private set; }
+
+    /// <summary>Whether the program has the reader switched on; off, it sees no card.</summary>
+    public bool IsOn(IInputPins machine) => profile.Enable?.IsDriven(machine) ?? true;
 
     /// <summary>Starts a swipe; the caller then runs <see cref="Sample"/> on each input tick.</summary>
     /// <param name="number">The card number, 1 to <see cref="BarcodeReaderProfile.LargestCard"/>.</param>
@@ -78,7 +81,7 @@ public sealed class BarcodeInput(BarcodeReaderProfile profile)
         {
             _position++;
             Moving = _position < _widths.Length;
-            profile.Signal.Apply(machine, Moving && _position % 2 == 1);
+            profile.Signal.Apply(machine, Moving && _position % 2 == 1 && IsOn(machine));
             _nextEdge += Moving ? (ulong)_widths[_position] * module : 0;
         }
     }

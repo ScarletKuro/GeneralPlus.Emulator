@@ -43,6 +43,9 @@ public sealed partial class Gpl162xx
 
     private static int PortData(int port) => 0x7860 + port * 8;
 
+    /// <inheritdoc/>
+    public ushort ReadPins(int port) => ReadGpioData((uint)PortData(port));
+
     private ushort ReadGpioData(uint address)
     {
         int port = (int)(address - 0x7860) / 8;

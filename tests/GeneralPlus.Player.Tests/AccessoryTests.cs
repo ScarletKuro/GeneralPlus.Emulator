@@ -259,7 +259,7 @@ public sealed class AccessoryTests : WindowTest
                 })]
             };
             var swiped = new List<int>();
-            var window = new Window { Width = 700, Height = 620, Content = new BarcodeCards(reader, swiped.Add) };
+            var window = new Window { Width = 700, Height = 620, Content = new BarcodeCards(reader, swiped.Add) { ReaderOn = true } };
             window.Show();
             await Task.Delay(50);
             window.GetVisualDescendants().OfType<ComboBox>().Single().SelectedIndex = 2;
@@ -279,7 +279,7 @@ public sealed class AccessoryTests : WindowTest
     }
 
     [Fact]
-    public Task ChoosingACardHoldsTheGameUntilItIsSwiped()
+    public Task TheGameRunsOnWhileACardIsChosenAndTheReaderAllowsASwipe()
     {
         return OnInterfaceThread(async () =>
         {
@@ -292,6 +292,8 @@ public sealed class AccessoryTests : WindowTest
             {
                 profile.AsObject().Remove(board);
             }
+            // Holds the reader's enable pin low, as the game does while it takes cards.
+            profile["portDefaults"] = new JsonObject { ["B"] = 0xff7f };
             await File.WriteAllTextAsync(Path.Combine(profiles, "gpl951xx", "cards.json"), profile.ToJsonString());
             MainWindow window = await OpenWindowAsync(profiles);
             await window.Player.OpenRomAsync("game.bin", Rom());
@@ -322,6 +324,10 @@ public sealed class AccessoryTests : WindowTest
             Assert.True(window.Player.Client.Paused);
             Open();
             Button swipe = window.CardChoice.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("primary"));
+            // The running machine's report has reached the button.
+            Assert.True(swipe.IsEnabled);
+            ((IEmulatorEvents)window.Player.Client).OnCardReader(false);
+            Assert.False(swipe.IsEnabled);
             swipe.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.False(window.Player.DialogOpen);
             Assert.False(window.Player.Client.Paused);

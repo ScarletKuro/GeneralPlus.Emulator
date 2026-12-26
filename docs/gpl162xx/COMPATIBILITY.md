@@ -27,7 +27,7 @@ Open the raw NAND dump of BeHero or the ROM image of the other games. The game i
 | C | C | Hint |
 | X | V | Open the book |
 
-**Cards.** The console reads the barcode of a card swept through its slot. Press **Card**, choose a card, and swipe it while the book's equipment page is open. The game switches the reader off for about four seconds after each card, so a card swiped sooner is not read. The game keeps running behind the card dialog, so you can choose the next card during that time.
+**Cards.** The console reads the barcode of a card swept through its slot. Open the book, go to the equipment page and press **A**, or choose **Equip** before a fight; the game then says "Scan cards to equip". Now press **Card**, choose a card and swipe it. The game switches the reader on only on these screens, and off for about four seconds after each card. The swipe button shows whether the reader is on and works only then. The game keeps running behind the card dialog, so you can choose the next card while you wait.
 
 The 864 cards form 144 sets of six: helmet, weapon, shield, armor, shoes and sidekick. A set belongs to one of six guilds and one of six ages, and its cards share a name, such as Sallet and Sword of the Tortoise. The card dialog finds cards by name, number, guild and age and shows what each one, and its full set, adds to attack, defence and speed. Cards are stronger in their own age, and a full set gives its guild's power: Extra Attack (Warrior), Stun (Knight), Heal (Magician), Leech (Alchemist), Critical Hit (Adventurer) or Combo Attack (Ninja).
 

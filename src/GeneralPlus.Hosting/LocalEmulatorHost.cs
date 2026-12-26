@@ -38,6 +38,8 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     private bool _compiledCode;
     private bool _paused;
     private bool _muted;
+    // Read when a new interface starts, on its thread.
+    private volatile bool _cardReaderOn;
     private bool _stopped;
     private bool _background;
     private bool _closing;
@@ -100,6 +102,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
             {
                 events.OnScreenSize(size.Item1, size.Item2);
             }
+            events.OnCardReader(_cardReaderOn);
             return Task.FromResult(new HostStart(Catalog(), _compiler is not null, TakeLaunch()));
         }
         try

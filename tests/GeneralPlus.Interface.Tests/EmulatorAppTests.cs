@@ -91,6 +91,10 @@ public sealed class EmulatorAppTests : IDisposable
         app.InvokeAsync(() => client.SetPaused(paused));
         app.Find(".card-trigger").Click();
         app.Find("#card-dialog .nfc-search").Input("134");
+        // The reader is usable once the game has switched it on.
+        Assert.True(app.Find(".barcode-swipe").HasAttribute("disabled"));
+        app.InvokeAsync(() => ((IEmulatorEvents)client).OnCardReader(true));
+        app.WaitForAssertion(() => Assert.False(app.Find(".barcode-swipe").HasAttribute("disabled")));
         Assert.Equal(paused, client.Paused);
 
         dialog.SetResult(answer);

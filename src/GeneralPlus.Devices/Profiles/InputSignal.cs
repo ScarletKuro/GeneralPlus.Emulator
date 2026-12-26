@@ -46,6 +46,11 @@ public sealed record InputSignal
     public bool IsAsserted(IInputPins machine) =>
         Type == "gpio" && ((machine.Buttons[Port![0] - 'A'] >> Bit!.Value) & 1) != (ActiveLow!.Value ? 1 : 0);
 
+    /// <summary>Whether the program drives a <c>gpio</c> signal's pin to its asserted level.</summary>
+    /// <param name="machine">The machine whose output is read.</param>
+    public bool IsDriven(IInputPins machine) =>
+        Type == "gpio" && ((machine.ReadPins(Port![0] - 'A') >> Bit!.Value) & 1) != (ActiveLow!.Value ? 1 : 0);
+
     /// <summary>Drives the signal's pin level, touch channel or the power key for the given logical state.</summary>
     /// <param name="machine">The machine whose input is driven.</param>
     /// <param name="active">Whether the signal is asserted, such as a button being pressed.</param>

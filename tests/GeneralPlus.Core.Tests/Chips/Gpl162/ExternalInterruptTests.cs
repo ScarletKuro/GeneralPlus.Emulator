@@ -25,6 +25,19 @@ public sealed class ExternalInterruptTests
         return chip;
     }
 
+    /// <summary>The board sees the program's level on an output and its own on an input.</summary>
+    [Fact]
+    public void PinsShowTheProgramsOutputsAndTheBoardsInputs()
+    {
+        Gpl162xx chip = IdleChip(high: true);
+        chip.Write(0x786a, 0x80);
+        chip.Write(0x7868, 0x80);
+        Assert.Equal(0x180, chip.ReadPins(1));
+        chip.Write(0x7868, 0x100);
+        SetPin(chip, high: false);
+        Assert.Equal(0, chip.ReadPins(1));
+    }
+
     private static void SetPin(Gpl162xx chip, bool high)
     {
         chip.Buttons[1] = high ? Pin : (ushort)0;
