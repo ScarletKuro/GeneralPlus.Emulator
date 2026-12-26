@@ -77,7 +77,27 @@ internal sealed class PreviewEmulatorHost(PreviewOptions options, NavigationMana
 
     public Task<CardSlotState> CardAsync(CardCommand command) => Task.FromResult(new CardSlotState([], null, null));
 
-    public Task<LinkStatus> LinkAsync(LinkMode mode) => Task.FromResult(LinkStatus.Off);
+    public Task<string> AnswerInviteAsync(string invite)
+    {
+        _events?.OnLinkStatus(new LinkStatus(LinkState.Searching, "Send the reply code back."));
+        return Task.FromResult("GPR1" + new string('x', 196));
+    }
+
+    public Task AcceptReplyAsync(string reply)
+    {
+        _events?.OnLinkStatus(new LinkStatus(LinkState.Connected, "Linked."));
+        return Task.CompletedTask;
+    }
+
+    public Task<LinkStatus> LinkAsync(LinkMode mode)
+    {
+        return Task.FromResult(mode switch
+        {
+            LinkMode.Host => new LinkStatus(LinkState.Hosting, "Waiting for the other player to join…"),
+            LinkMode.Join => new LinkStatus(LinkState.Searching, "Looking for the player who invites…"),
+            _ => LinkStatus.Off
+        });
+    }
 
     // A phone that asks first, as browsers and Android do.
     public Task<DeviceMotionStatus> SetDeviceMotionAsync(DeviceMotionUse use, bool requestPermission = false)

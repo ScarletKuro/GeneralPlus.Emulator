@@ -16,6 +16,9 @@ public sealed class HelpProfile
     /// </summary>
     public Dictionary<string, string> Controls { get; init; } = new();
 
+    /// <summary>What to do in the game once this device is linked with another.</summary>
+    public string Linked { get; init; } = "";
+
     /// <summary>Further advice, one sentence or two each.</summary>
     public string[] Tips { get; init; } = [];
 

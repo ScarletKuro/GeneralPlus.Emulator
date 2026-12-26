@@ -102,6 +102,8 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
         return PendingReply?.Task ?? Task.FromResult("REPLY");
     }
 
+    public LinkStatus AcceptResult { get; set; } = new(LinkState.Connected, "Linked");
+
     public Task AcceptReplyAsync(string reply)
     {
         if (LinkFailure is not null)
@@ -109,7 +111,7 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
             throw new EmulatorHostException(LinkFailure);
         }
         LinkCodes.Add(reply);
-        Events?.OnLinkStatus(new LinkStatus(LinkState.Connected, "Linked"));
+        Events?.OnLinkStatus(AcceptResult);
         return Task.CompletedTask;
     }
 

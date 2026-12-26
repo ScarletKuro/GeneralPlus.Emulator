@@ -1,0 +1,13 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:GeneralPlus.Player"
+             x:Class="GeneralPlus.Player.LinkBadge"
+             x:ClassModifier="internal"
+             x:DataType="local:PlayerViewModel">
+  <Panel>
+    <Ellipse Name="Open" Classes="badge" IsVisible="{Binding Linked}" />
+    <Ellipse Name="Busy" Classes="badge busy" IsVisible="{Binding Linking}" />
+    <Ellipse Name="Lost" Classes="badge lost" IsVisible="{Binding LinkFailed}" />
+  </Panel>
+</UserControl>

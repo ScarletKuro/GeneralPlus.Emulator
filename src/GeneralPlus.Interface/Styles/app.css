@@ -258,7 +258,7 @@
         color: var(--muted);
     }
 
-    .restart-dialog, .profile-dialog, .help-dialog, .card-dialog {
+    .restart-dialog, .profile-dialog, .help-dialog, .card-dialog, .link-dialog {
         @apply m-auto w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border p-6;
         max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
         border-color: rgb(255 255 255 / 12%);
@@ -267,11 +267,11 @@
         box-shadow: 0 20px 70px rgb(0 0 0 / 45%);
     }
 
-    .restart-dialog::backdrop, .profile-dialog::backdrop, .help-dialog::backdrop, .card-dialog::backdrop {
+    .restart-dialog::backdrop, .profile-dialog::backdrop, .help-dialog::backdrop, .card-dialog::backdrop, .link-dialog::backdrop {
         background: rgb(0 0 0 / 65%);
     }
 
-    .restart-dialog h2, .profile-dialog h2, .help-dialog h2 {
+    .restart-dialog h2, .profile-dialog h2, .help-dialog h2, .link-dialog h2 {
         @apply text-lg font-semibold;
     }
 
@@ -332,6 +332,50 @@
         .help-heading p { @apply mt-0; }
         .help-body { @apply space-y-4 py-3; }
         .help-footer { @apply py-2; }
+    }
+
+    .link-dialog[open] { @apply flex flex-col overflow-hidden p-0; }
+    .link-heading { @apply flex shrink-0 items-center gap-3 px-6 pt-5 pb-4; }
+    .link-heading h2 { @apply min-w-0 flex-auto outline-none; }
+    .link-heading .action { @apply shrink-0; }
+    .link-body { @apply grid min-h-0 flex-auto gap-3 overflow-y-auto px-6 pb-6 text-sm leading-relaxed; grid-template-columns: minmax(0, 1fr); overscroll-behavior: contain; }
+    .link-choice { @apply flex min-h-16 cursor-pointer items-center gap-4 rounded-xl border px-4 py-3 text-left; border-color: var(--edge); background: rgb(255 255 255 / 4%); }
+    .link-choice:hover:enabled { background: rgb(255 255 255 / 9%); border-color: rgb(255 255 255 / 18%); }
+    .link-choice > span { @apply min-w-0 flex-auto; }
+    .link-choice strong { @apply block font-semibold; }
+    .link-choice small { @apply block text-xs leading-relaxed; color: #a9b5ca; }
+    .link-choice > .icon:first-child { color: var(--accent); }
+    .link-choice > .icon:last-child { @apply h-4 w-4; color: var(--muted); }
+    .link-exchange { @apply grid gap-4; grid-template-columns: minmax(0, 1fr); }
+    .link-body label, .link-body section > p { @apply mb-2 block; }
+    .link-number { @apply mr-1 inline-grid h-5 w-5 place-items-center rounded-full text-xs font-semibold; background: rgb(167 195 255 / 16%); color: var(--accent); }
+    .link-entry { @apply flex min-w-0 gap-2; }
+    .link-entry .action { @apply shrink-0; }
+    .link-entry input { @apply min-h-11 min-w-0 flex-auto rounded-xl border px-3; font-size: 16px; border-color: rgb(255 255 255 / 19%); background: #182332; }
+    .link-entry .link-code { font-family: ui-monospace, monospace; text-overflow: ellipsis; }
+    .link-hint { @apply text-xs leading-relaxed; color: #a9b5ca; }
+    .link-problem { @apply rounded-xl px-4 py-3; background: rgb(255 120 130 / 12%); color: #ffb4bc; }
+    .link-waiting { @apply flex items-center gap-3; }
+    .link-waiting .boot-spinner { @apply shrink-0; }
+    .link-next { @apply flex gap-3; }
+    .link-next .icon { @apply mt-0.5 shrink-0; color: #91d6b3; }
+    .link-footer { @apply flex shrink-0 flex-wrap justify-end gap-3 border-t px-6 py-4; border-color: var(--edge); }
+    .link-footer .primary { @apply min-w-24; }
+
+    /* What the link is doing while its dialog is closed. */
+    .link-trigger { @apply relative; }
+    .link-trigger:is(.linked, .linking, .link-failed)::after { @apply absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full; content: ''; background: #91d6b3; }
+    .link-trigger.linking::after { background: #f2c879; }
+    .link-trigger.link-failed::after { background: #ff8f9a; }
+
+    /* A phone on its side: both codes side by side. */
+    @media (max-height: 500px) {
+        .link-dialog { max-width: 40rem; }
+        .link-heading { @apply pt-3 pb-3; }
+        .link-body { @apply pb-4; }
+        .link-footer { @apply py-2; }
+        .link-exchange { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .link-exchange .link-entry .action:not(.icon-action) { @apply px-2.5; }
     }
 
     .menu-note .icon {
@@ -1347,7 +1391,7 @@
     gap: 12px;
     z-index: 50;
 }
-/* Beside the other toolbar menus it opens under its own button; a narrower window has no room for that. */
+/* Like the other toolbar menus it opens under its own button; a narrower window has no room for that. */
 @media (min-width: 641px) {
     .toolbar .card-panel { position: absolute; top: 100%; right: 0; margin-top: 8px; }
 }
@@ -1357,13 +1401,6 @@
 .card-slot-heading > button { flex-shrink: 0; }
 .card-slot-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; }
 .card-slot-actions select { flex: 1 1 100%; width: 100%; min-width: 0; max-width: 100%; min-height: 44px; border-radius: 10px; padding: .5rem; color: inherit; background: #182332; border: 1px solid #ffffff30; text-overflow: ellipsis; }
-.link-way { display: grid; gap: 8px; min-width: 0; }
-.link-way + .link-way { border-top: 1px solid #ffffff1c; padding-top: 12px; }
-.link-way > strong, .link-way > label { font-size: .8rem; }
-.link-way > .action { justify-content: center; }
-.link-entry { display: flex; gap: .5rem; min-width: 0; }
-.link-entry input { flex: 1; min-width: 0; min-height: 44px; padding: .5rem .75rem; border-radius: 10px; font: inherit; font-size: 16px; color: inherit; background: #182332; border: 1px solid #ffffff30; }
-.link-entry .link-code { font-family: ui-monospace, monospace; text-overflow: ellipsis; }
 .card-slot-hint, .card-slot-error { margin: 0; font-size: .75rem; line-height: 1.5; color: #91a5c1; }
 .card-slot-error { color: #ffb1b1; }
 .fullscreen-actions .card-menu > summary { background: transparent; border-color: transparent; }
@@ -1373,7 +1410,7 @@
     max-height: calc(100dvh - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
 @media (min-width: 800px) {
-    .emulator.fullscreen-layout:has(.fullscreen-actions .card-menu) > .toolbar {
+    .emulator.fullscreen-layout:has(.fullscreen-actions :is(.card-menu, .link-trigger)) > .toolbar {
         right: max(176px, calc(env(safe-area-inset-right) + 176px));
     }
 }

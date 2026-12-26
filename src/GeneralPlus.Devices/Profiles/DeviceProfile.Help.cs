@@ -33,10 +33,14 @@ public sealed partial class DeviceProfile
 
     private void ValidateHelp()
     {
-        if (Help is not { Start: not null, Controls: not null, Tips: not null, Missing: not null }
+        if (Help is not { Start: not null, Linked: not null, Controls: not null, Tips: not null, Missing: not null }
             || Help.Controls.Values.Concat(Help.Tips).Concat(Help.Missing).Any(string.IsNullOrWhiteSpace))
         {
             throw new InvalidDataException("Help texts cannot be empty.");
+        }
+        if (Help.Linked.Length != 0 && Link is null)
+        {
+            throw new InvalidDataException("Help says what to do once linked, but this device has no link.");
         }
         if (Help.Controls.Keys.Except(HelpControls()).FirstOrDefault() is { } unknown)
         {

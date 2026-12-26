@@ -171,16 +171,11 @@
                 </Button.Flyout>
               </Button>
               <Button Name="Link" Classes="action icon" IsVisible="{Binding HasLink}"
-                      ToolTip.Tip="{Binding LinkMessage}" AutomationProperties.Name="Link">
+                      Click="OnShowLink" ToolTip.Tip="{Binding LinkMessage}" AutomationProperties.Name="Link">
                 <Panel>
                   <local:AppIcon Lines="{StaticResource IconLink}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                  <Ellipse Classes="badge" IsVisible="{Binding Linked}" />
+                  <local:LinkBadge />
                 </Panel>
-                <Button.Flyout>
-                  <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="options">
-                    <local:LinkPanel />
-                  </Flyout>
-                </Button.Flyout>
               </Button>
             </StackPanel>
             <Button Name="More" Classes="action icon" IsVisible="False" ToolTip.Tip="Card and link" AutomationProperties.Name="Card and link">
@@ -188,12 +183,12 @@
                 <local:AppIcon Lines="{StaticResource IconDown}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 <Panel>
                   <Ellipse Classes="badge" IsVisible="{Binding CardInserted}" />
-                  <Ellipse Classes="badge" IsVisible="{Binding Linked}" />
+                  <local:LinkBadge />
                 </Panel>
               </Panel>
               <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="options">
-                  <local:AccessoryMenu InsertRequested="OnInsertCard" />
+                  <local:AccessoryMenu InsertRequested="OnInsertCard" LinkRequested="OnShowLink" />
                 </Flyout>
               </Button.Flyout>
             </Button>
@@ -418,6 +413,19 @@
             </Button>
           </Grid>
           <ContentControl Name="CardChoice" Grid.Row="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        </Grid>
+      </Border>
+
+      <Border Name="LinkDialog" Classes="dialog" IsVisible="{Binding LinkOpen}" Padding="24">
+        <Grid RowDefinitions="Auto,Auto" RowSpacing="16">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="title" Text="{Binding LinkTitle}" VerticalAlignment="Center" />
+            <Button Name="CloseLink" Grid.Column="1" Classes="action icon" ToolTip.Tip="Close" AutomationProperties.Name="Close"
+                    Command="{Binding CloseDialog}">
+              <local:AppIcon Lines="{StaticResource IconClose}" />
+            </Button>
+          </Grid>
+          <local:LinkPanel x:Name="LinkSteps" Grid.Row="1" />
         </Grid>
       </Border>
 

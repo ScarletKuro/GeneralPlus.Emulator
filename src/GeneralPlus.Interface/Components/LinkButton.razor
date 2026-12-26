@@ -1,0 +1,23 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+
+@* Opens the link dialog. A dot shows a link that is open, being made or lost. *@
+<button class="action icon-action link-trigger @Mark" @onclick="OnOpen" aria-label="Link" title="Link: @Client.Link.Message"
+        aria-haspopup="dialog" aria-controls="link-dialog">
+    <AppIcon Name="link" />
+</button>
+
+@code {
+    [Parameter, EditorRequired]
+    public EmulatorClient Client { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public EventCallback OnOpen { get; set; }
+
+    private string? Mark => Client.Link.State switch
+    {
+        LinkState.Connected => "linked",
+        LinkState.Hosting or LinkState.Searching => "linking",
+        LinkState.Failed => "link-failed",
+        _ => null
+    };
+}

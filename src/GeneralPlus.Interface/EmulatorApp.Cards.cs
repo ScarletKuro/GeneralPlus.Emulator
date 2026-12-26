@@ -13,7 +13,7 @@ public partial class EmulatorApp
     // The game runs on while a card is looked for, so that the next one can be chosen while it still shows the last.
     private async Task ShowCardsAsync()
     {
-        if (_cardsOpen || _helpOpen || _profilePickerOpen || _confirming || _cards is null || _interface is null)
+        if (DialogOpen || _cards is null || _interface is null)
         {
             return;
         }

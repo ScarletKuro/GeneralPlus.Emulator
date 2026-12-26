@@ -13,6 +13,9 @@ public abstract partial class LocalEmulatorHost
     private long _linkReported;
 
     /// <inheritdoc/>
+    public virtual ITextSharing? TextSharing => null;
+
+    /// <inheritdoc/>
     public virtual LinkMethods LinkMethodsFor(LinkProfile link) => LinkMethods.None;
 
     /// <summary>The transport while another device is connected, or null; read before each frame.</summary>

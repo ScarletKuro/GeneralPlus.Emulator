@@ -14,9 +14,12 @@ public partial class EmulatorApp
     // The touch controls have no gestures.
     private bool HelpNeedsKeyboard => Client.Controls is { Kind: ControlKind.Motion };
 
+    // One dialog at a time.
+    private bool DialogOpen => _helpOpen || _cardsOpen || _linkOpen || _profilePickerOpen || _confirming;
+
     private async Task ShowHelpAsync()
     {
-        if (_helpOpen || _cardsOpen || _profilePickerOpen || _confirming || Client.Controls is null || _interface is null)
+        if (DialogOpen || Client.Controls is null || _interface is null)
         {
             return;
         }

@@ -11,6 +11,7 @@
       "card": "Swipe a card while the game says \"Scan cards to equip\": press A on the book's equipment page, or choose Equip before a fight.",
       "link": "Connects two consoles for a battle. Link them first, then choose Battle and Versus on the title screen of both. Battle appears once you have a saved game."
     },
+    "linked": "On both consoles, choose Battle and then Versus on the title screen. Battle appears once you have a saved game.",
     "tips": [
       "Wait about four seconds between two cards: the game switches the reader off after each one.",
       "The six cards of a set together give the power of its guild. Cards are stronger in the age they are from.",

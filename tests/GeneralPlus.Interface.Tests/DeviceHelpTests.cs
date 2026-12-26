@@ -55,4 +55,21 @@ public sealed class DeviceHelpTests
 
         Assert.Contains("'B'", problem.Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void AdviceForALinkTheBoardLacksIsRejected()
+    {
+        var buttons = new Dictionary<string, InputSignal[]> { ["A"] = [new InputSignal { Port = "B", Bit = 0, ActiveLow = true }] };
+        var profile = new DeviceProfile
+        {
+            Id = "board",
+            Name = "Board",
+            Buttons = buttons,
+            Help = new HelpProfile { Linked = "Choose Versus." },
+        };
+
+        InvalidDataException problem = Assert.Throws<InvalidDataException>(() => profile.Validate(ChipFamily.Gpl951xx));
+
+        Assert.Contains("no link", problem.Message, StringComparison.Ordinal);
+    }
 }

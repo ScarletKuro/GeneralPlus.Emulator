@@ -252,6 +252,32 @@ export async function copyText(text) {
     }
 }
 
+export function canShareText() {
+    return typeof navigator.share === 'function';
+}
+
+export async function shareText(text) {
+    try {
+        await navigator.share({ text });
+        return true;
+    } catch (error) {
+        // The player closed the list of apps.
+        return error.name === 'AbortError';
+    }
+}
+
+export function canPasteText() {
+    return typeof navigator.clipboard?.readText === 'function';
+}
+
+export async function pasteText() {
+    try {
+        return await navigator.clipboard.readText();
+    } catch {
+        return null;
+    }
+}
+
 function gesture() {
     document.dispatchEvent(new Event('generalplus-gesture'));
 }

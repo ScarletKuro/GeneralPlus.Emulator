@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 
 namespace GeneralPlus.Player;
 
@@ -52,6 +53,14 @@ internal sealed partial class MainWindow
     {
         control.Measure(Size.Infinity);
         return control.DesiredSize.Width;
+    }
+
+    private void OnShowLink(object? sender, RoutedEventArgs e)
+    {
+        More.Flyout?.Hide();
+        ReleaseKeys();
+        Player.ShowLink();
+        LinkSteps.Focus();
     }
 
     private void ShowCards()

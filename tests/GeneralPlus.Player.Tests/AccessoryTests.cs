@@ -67,9 +67,6 @@ public sealed class AccessoryTests : WindowTest
             window.Card.Flyout?.ShowAt(window.Card);
             await CaptureAsync(window, "card");
             window.Card.Flyout?.Hide();
-            window.Link.Flyout?.ShowAt(window.Link);
-            await CaptureAsync(window, "link");
-            window.Link.Flyout?.Hide();
             window.WindowState = WindowState.FullScreen;
             window.Player.ToggleToolbar();
             await CaptureAsync(window, "fullscreen");
@@ -113,8 +110,9 @@ public sealed class AccessoryTests : WindowTest
             Assert.True(menu.Choices.IsVisible);
             menu.ChooseLink.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await CaptureAsync(window, "group-link");
-            window.More.Flyout?.Hide();
-            await Task.Delay(50);
+            Assert.True(window.Player.LinkOpen);
+            Assert.False(window.More.Flyout?.IsOpen);
+            window.Player.CloseDialog();
             Assert.True(menu.Choices.IsVisible);
 
             // One button gains nothing from a group.

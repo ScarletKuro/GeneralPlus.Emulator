@@ -11,7 +11,7 @@
         }
         @if (FullscreenLayout && Client.CanLink)
         {
-            <LinkMenu Client="Client" Copy="CopyAsync" />
+            <LinkButton Client="Client" OnOpen="ShowLinkAsync" />
         }
         <button class="action icon-action" @onclick="() => _fullscreenToolbarVisible = !_fullscreenToolbarVisible"
                 aria-controls="emulator-toolbar" aria-expanded="@(_fullscreenToolbarVisible ? "true" : "false")"
@@ -76,7 +76,7 @@
             }
             @if (!FullscreenLayout && Client.CanLink)
             {
-                <LinkMenu Client="Client" Copy="CopyAsync" />
+                <LinkButton Client="Client" OnOpen="ShowLinkAsync" />
             }
             <details class="options-menu">
                 <summary class="action icon-action" aria-label="Options" title="Options"><AppIcon Name="settings" /></summary>
@@ -305,6 +305,10 @@
     {
         <CardDialog @ref="_cards" Reader="reader" ReaderOn="Client.CardReaderOn" />
     }
+    @if (Client.CanLink && Texts is { } texts)
+    {
+        <LinkDialog @ref="_link" Client="Client" Texts="texts" />
+    }
 </main>
 
 @code {
@@ -435,11 +439,6 @@
         }
     }
 
-    private async Task<bool> CopyAsync(string text)
-    {
-        return _interface is not null && await _interface.CopyAsync(text);
-    }
-
     private async Task WaitForLinkAsync()
     {
         for (int waited = 0; waited < LinkWaitMilliseconds; waited += 100)
@@ -529,7 +528,7 @@
 
     private async Task ColdBootAsync()
     {
-        if (_confirming || Client.Controls is null || _interface is null)
+        if (DialogOpen || Client.Controls is null || _interface is null)
         {
             return;
         }

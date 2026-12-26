@@ -24,7 +24,7 @@
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
           <Panel>
             <local:AppIcon Lines="{StaticResource IconLink}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-            <Ellipse Classes="badge" IsVisible="{Binding Linked}" />
+            <local:LinkBadge />
           </Panel>
           <StackPanel Grid.Column="1" Spacing="3">
             <TextBlock Text="Link" FontWeight="SemiBold" />
@@ -42,7 +42,6 @@
         </StackPanel>
       </Button>
       <local:CardPanel x:Name="Card" InsertRequested="OnInsert" />
-      <local:LinkPanel x:Name="Link" />
     </StackPanel>
   </Panel>
 </UserControl>

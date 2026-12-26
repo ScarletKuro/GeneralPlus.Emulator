@@ -37,6 +37,29 @@ public sealed class InternetLinkTests
     }
 
     [Fact]
+    public async Task AnInviteIsDoneWithOnceItsReplyIsTaken()
+    {
+        EmulatorClient client = await OpenAsync("tamagotchi-smart");
+        _host.AcceptResult = new LinkStatus(LinkState.Hosting, "Connecting");
+
+        await client.InviteAsync();
+        await client.AcceptReplyAsync("their reply");
+
+        Assert.Equal(LinkState.Hosting, client.Link.State);
+        Assert.Null(client.InviteCode);
+    }
+
+    [Theory]
+    [InlineData("tamagotchi-smart", "Tamagotchi Smart")]
+    [InlineData("behero", "Versus")]
+    public async Task ALinkedGameSaysWhereItsOwnLinkIs(string profile, string place)
+    {
+        EmulatorClient client = await OpenAsync(profile);
+
+        Assert.Contains(place, client.LinkedAdvice, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task AReplyIsForgottenWhenTheLinkFailsOrIsCancelled()
     {
         EmulatorClient client = await OpenAsync("tamagotchi-smart");

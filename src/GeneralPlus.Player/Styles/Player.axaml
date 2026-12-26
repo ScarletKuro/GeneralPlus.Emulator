@@ -14,6 +14,7 @@
       <SolidColorBrush x:Key="PanelEdgeBrush" Color="#1FFFFFFF" />
       <SolidColorBrush x:Key="HoverBrush" Color="#0FFFFFFF" />
       <SolidColorBrush x:Key="ErrorBrush" Color="#F6A0A9" />
+      <SolidColorBrush x:Key="GoodBrush" Color="#91D6B3" />
       <RadialGradientBrush x:Key="PageBrush" Center="50%,0%" GradientOrigin="50%,0%" RadiusX="70%" RadiusY="100%">
         <GradientStop Offset="0" Color="#1B2539" />
         <GradientStop Offset="0.6" Color="#10131A" />
@@ -177,6 +178,32 @@
   <Style Selector="Border.dialog TextBlock.title">
     <Setter Property="FontSize" Value="18" />
     <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <!-- One of a few answers to a dialog's question, and why the last one did not work. -->
+  <Style Selector="Button.choice">
+    <Setter Property="MinHeight" Value="64" />
+    <Setter Property="Padding" Value="16,12" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource EdgeBrush}" />
+    <Setter Property="Background" Value="#0AFFFFFF" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.choice:pointerover /template/ ContentPresenter, Button.choice:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+  <Style Selector="Border.problem">
+    <Setter Property="Padding" Value="16,12" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Background" Value="#1FFF7882" />
   </Style>
 
   <!-- A key's name in the keyboard dialog. -->
@@ -364,10 +391,16 @@
   <Style Selector="Ellipse.badge">
     <Setter Property="Width" Value="6" />
     <Setter Property="Height" Value="6" />
-    <Setter Property="Fill" Value="#91D6B3" />
+    <Setter Property="Fill" Value="{DynamicResource GoodBrush}" />
     <Setter Property="HorizontalAlignment" Value="Right" />
     <Setter Property="VerticalAlignment" Value="Top" />
     <Setter Property="Margin" Value="0,-6,-6,0" />
+  </Style>
+  <Style Selector="Ellipse.badge.busy">
+    <Setter Property="Fill" Value="#F2C879" />
+  </Style>
+  <Style Selector="Ellipse.badge.lost">
+    <Setter Property="Fill" Value="#FF8F9A" />
   </Style>
 
   <!-- An accessory slot, and the panels accessories are chosen in. -->

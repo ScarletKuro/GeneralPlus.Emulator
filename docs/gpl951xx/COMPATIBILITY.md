@@ -17,7 +17,7 @@ The status holds for the desktop app, the browser and Android alike, except wher
 | [Punirunes](#punirunes) | `punirunes` | ✅ |
 | [Punirunes Sanrio Characters](#punirunes-sanrio-characters) | `punirunes-sanrio` | ✅ |
 | [Punirunes Punistarz](#punirunes-punistarz) | `punirunes-punistarz` | ✅ |
-| [Punirunes Punitomo Tsuushin](#punirunes-punitomo-tsuushin) | `punirunes-punitomo` | ⚠️ visitors from videos missing; no linking in the browser |
+| [Punirunes Punitomo Tsuushin](#punirunes-punitomo-tsuushin) | `punirunes-punitomo` | ⚠️ visitors from videos missing |
 | [Pokémon to Issho! Monster Ball](#pokémon-monster-ball--gachitto-get-monster-ball) | `monster-ball` | ✅ |
 | [Gachitto Get da ze! Monster Ball / Monster Ball Go!](#pokémon-monster-ball--gachitto-get-monster-ball) | `monster-ball-gachitto` | ⚠️ Go!'s linked mode missing |
 | [Kenshi no Michi](#kenshi-no-michi) | `kenshi-no-michi` | ✅ |
@@ -42,7 +42,7 @@ The status holds for the desktop app, the browser and Android alike, except wher
 | [Mazemaze Mix! Puni Tapi-chan](#mazemaze-mix-puni-tapi-chan) | `puni-tapi-chan` | ✅ |
 | [Pocket Room Sanrio Characters](#pocket-room-sanrio-characters) | `pocket-room` | ✅ |
 | [Fuwatcho Uncho](#fuwatcho-uncho) (lavender) | `fuwatcho-uncho` | ✅ |
-| [Tamagotchi Smart](#tamagotchi-smart) (two Japanese dumps; English translation 1.4) | `tamagotchi-smart` | ✅ (no linking in the browser) |
+| [Tamagotchi Smart](#tamagotchi-smart) (two Japanese dumps; English translation 1.4) | `tamagotchi-smart` | ✅ |
 | [SCSA D-Ark](#scsa-d-ark) | `scsa-d-ark` | ✅ |
 
 ## New games
@@ -329,7 +329,7 @@ No official manual was found online.
 | Shaking the phone (browser/Android) | Turn on **Options → Use phone motion** ([phone motion](#phone-motion)) |
 | Smartcard icon (top right) | Open card controls to insert, replace or select a saved `.bin`; download through Connect → TamaSma Card in the game |
 | Eject card | Remove the card; downloaded content stays installed |
-| Link icon (desktop, Android) | Host on one device and Join on the other, then start the game's link (Connect → Tamagotchi Smart) on both |
+| Link icon | Invite a player on one device and Join a player on the other, then start the game's link (Connect → Tamagotchi Smart) on both |
 
 The screen has four touch regions: upper left, upper right, lower left and lower right. Only the center physical button works. Two devices exchange visits with the Link button. See [Bandai's manual](https://toy.bandai.co.jp/manuals/files/2567016.pdf?ver=tcfy06) and the [translated guide](https://gotchi-garden.blogspot.com/p/tamagotchi-smart-guide.html).
 

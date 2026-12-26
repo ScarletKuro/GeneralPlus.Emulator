@@ -16,6 +16,10 @@ public sealed partial class EmulatorClient
     /// <summary>The device link's current state.</summary>
     public LinkStatus Link { get; private set; } = LinkStatus.Off;
 
+    /// <summary>What to do in the game once the devices are linked.</summary>
+    public string LinkedAdvice => Controls?.Definition.Help.Linked is { Length: > 0 } advice
+        ? advice : "Start the game's own link on both devices.";
+
     /// <summary>The invite code to send to the other player, while this one waits for their reply.</summary>
     public string? InviteCode { get; private set; }
 
@@ -66,6 +70,12 @@ public sealed partial class EmulatorClient
         try
         {
             await _host.AcceptReplyAsync(reply);
+            if (attempt == _linkAttempt)
+            {
+                // The host takes one reply for an invite; from here on the two only look for each other.
+                InviteCode = null;
+                Changed?.Invoke();
+            }
         }
         catch (EmulatorHostException) when (attempt != _linkAttempt)
         {

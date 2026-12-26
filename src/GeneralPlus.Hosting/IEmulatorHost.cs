@@ -135,6 +135,9 @@ public interface IEmulatorHost
     {
     }
 
+    /// <summary>The system's clipboard and sharing, for hosts whose page cannot reach them itself; otherwise null.</summary>
+    ITextSharing? TextSharing => null;
+
     /// <summary>The ways this host can link a device with this link to another.</summary>
     LinkMethods LinkMethodsFor(LinkProfile link) => LinkMethods.None;
 

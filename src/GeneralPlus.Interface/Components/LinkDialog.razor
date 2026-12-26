@@ -1,0 +1,307 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+
+@* Links the device with another player's, one question at a time. Closing it leaves a link that is
+   open or being made as it is; the game runs on behind it. *@
+<dialog id="link-dialog" class="link-dialog" aria-labelledby="link-title">
+    <div class="link-heading">
+        @if (CanGoBack)
+        {
+            <button type="button" class="action icon-action" @onclick="GoBack" disabled="@_busy" aria-label="Back" title="Back">
+                <AppIcon Name="left" />
+            </button>
+        }
+        <h2 id="link-title" tabindex="-1" @ref="_title">@Title</h2>
+        <form method="dialog">
+            <button class="action icon-action" value="cancel" aria-label="Close" title="Close">
+                <AppIcon Name="close" />
+            </button>
+        </form>
+    </div>
+    <div class="link-body">
+        @if (Problem is { } problem)
+        {
+            <p class="link-problem" role="alert">@problem</p>
+        }
+        @switch (Step)
+        {
+            case LinkStep.Where:
+                @Choice("bluetooth", "Nearby", "Over Bluetooth, in the same room", () => Choose(LinkMethods.Nearby))
+                @Choice("globe", "Somewhere else", "Over the internet, with codes you send each other", () => Choose(LinkMethods.Internet))
+                break;
+
+            case LinkStep.Who:
+                @Choice("invite", "Invite a player", Nearby ? "They find you from their device" : "Get a code to send them", InviteAsync)
+                @Choice("join", "Join a player", Nearby ? "Find the player who invites" : "Use the code they sent you", JoinAsync)
+                <p class="link-hint">One of you invites and the other joins.</p>
+                break;
+
+            case LinkStep.EnterInvite:
+                @CodeEntry("link-invite", "The code from the player who invites you", "Invite code", AnswerAsync)
+                break;
+
+            case LinkStep.SendInvite:
+                <div class="link-exchange">
+                    <section>
+                        <p><span class="link-number">1</span> Send this code to the other player</p>
+                        @CodeBox(Client.InviteCode ?? "", "Invite code")
+                    </section>
+                    <section>
+                        <label for="link-reply"><span class="link-number">2</span> Paste the reply they send back</label>
+                        @CodeEntry("link-reply", null, "Reply code", AcceptAsync)
+                    </section>
+                </div>
+                @CodeHint
+                break;
+
+            case LinkStep.SendReply:
+                <section>
+                    <p>Send this code to the player who invited you</p>
+                    @CodeBox(Client.ReplyCode ?? "", "Reply code")
+                </section>
+                <p class="link-waiting" role="status"><span class="boot-spinner"></span> Waiting for them to paste it…</p>
+                @CodeHint
+                break;
+
+            case LinkStep.Waiting:
+                <p class="link-waiting" role="status"><span class="boot-spinner"></span> @Client.Link.Message</p>
+                @if (Nearby)
+                {
+                    <p class="link-hint">On the other device, open Link, choose Nearby and then
+                        <strong>@(Client.Link.State == LinkState.Hosting ? "Join a player" : "Invite a player")</strong>.</p>
+                }
+                break;
+
+            case LinkStep.Linked:
+                <p class="link-next"><AppIcon Name="check" /> <span>@Client.LinkedAdvice</span></p>
+                break;
+        }
+    </div>
+    @if (Step is LinkStep.EnterInvite)
+    {
+        <div class="link-footer">
+            <button type="button" class="action primary" @onclick="AnswerAsync" disabled="@NothingEntered">Continue</button>
+        </div>
+    }
+    else if (Step is LinkStep.SendInvite or LinkStep.SendReply or LinkStep.Waiting)
+    {
+        <div class="link-footer">
+            <button type="button" class="action" data-end-link @onclick="EndAsync">Cancel</button>
+            @if (Step is LinkStep.SendInvite)
+            {
+                <button type="button" class="action primary" @onclick="AcceptAsync" disabled="@NothingEntered">Connect</button>
+            }
+        </div>
+    }
+    else if (Step is LinkStep.Linked)
+    {
+        <form method="dialog" class="link-footer">
+            <button type="button" class="action" data-end-link @onclick="EndAsync">Disconnect</button>
+            <button class="action primary" value="play">Play</button>
+        </form>
+    }
+</dialog>
+
+@code {
+    private ElementReference _title;
+    private LinkStep _shown;
+    private LinkMethods? _way;
+    private bool _joining;
+    private bool _busy;
+    private string _entered = "";
+    private string? _error;
+    private string? _copied;
+
+    [Parameter, EditorRequired]
+    public EmulatorClient Client { get; set; } = null!;
+
+    /// <summary>The player's clipboard and other apps.</summary>
+    [Parameter, EditorRequired]
+    public ITextSharing Texts { get; set; } = null!;
+
+    /// <summary>Begin with the first question again, unless a link is open or being made.</summary>
+    public void Restart()
+    {
+        _error = null;
+        _copied = null;
+        if (Idle)
+        {
+            _way = null;
+            _joining = false;
+            _entered = "";
+        }
+        StateHasChanged();
+    }
+
+    private bool Idle => Client.Link.State is not (LinkState.Hosting or LinkState.Searching or LinkState.Connected);
+
+    // A host with one way to link has nothing to ask about it.
+    private LinkMethods? Way => Client.LinkMethods is LinkMethods.Nearby or LinkMethods.Internet ? Client.LinkMethods : _way;
+
+    private bool Nearby => Way == LinkMethods.Nearby;
+
+    private LinkStep Step => this switch
+    {
+        { Client.Link.State: LinkState.Connected } => LinkStep.Linked,
+        { Client.InviteCode: not null } => LinkStep.SendInvite,
+        { Client.ReplyCode: not null } => LinkStep.SendReply,
+        { Idle: false } => LinkStep.Waiting,
+        { Way: null } => LinkStep.Where,
+        { _joining: true } => LinkStep.EnterInvite,
+        _ => LinkStep.Who
+    };
+
+    private string Title => Step switch
+    {
+        LinkStep.Where => "Where is the other player?",
+        LinkStep.Who => "Who invites?",
+        LinkStep.EnterInvite => "Join a player",
+        LinkStep.SendInvite => "Invite a player",
+        LinkStep.SendReply => "Send your reply",
+        LinkStep.Waiting => "Linking",
+        _ => "Linked"
+    };
+
+    private bool CanGoBack => Step == LinkStep.EnterInvite || Step == LinkStep.Who && Client.LinkMethods == (LinkMethods.Nearby | LinkMethods.Internet);
+
+    private bool NothingEntered => _busy || string.IsNullOrWhiteSpace(_entered);
+
+    // Why the last attempt, or the link that was open, ended.
+    private string? Problem => _error ?? (Client.Link.State == LinkState.Failed ? Client.Link.Message : null);
+
+    protected override void OnInitialized()
+    {
+        _shown = Step;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_shown == Step)
+        {
+            return;
+        }
+        // The button that led here is gone: go on from the new title, which also reads it out.
+        _shown = Step;
+        await _title.FocusAsync(preventScroll: true);
+    }
+
+    private RenderFragment Choice(string icon, string name, string detail, Func<Task> choose) =>
+        @<button type="button" class="link-choice" @onclick="choose" disabled="@_busy">
+            <AppIcon Name="@icon" />
+            <span><strong>@name</strong><small>@detail</small></span>
+            <AppIcon Name="right" />
+        </button>;
+
+    private RenderFragment CodeBox(string text, string name) =>
+        @<div class="link-entry">
+            <input type="text" class="link-code" readonly value="@text" aria-label="@name" onfocus="this.select()" />
+            <button type="button" class="action" @onclick="() => CopyAsync(text)">@(_copied == text ? "Copied" : "Copy")</button>
+            @if (Texts.CanShare)
+            {
+                <button type="button" class="action icon-action" @onclick="() => ShareAsync(text)" aria-label="Share the code" title="Share">
+                    <AppIcon Name="share" />
+                </button>
+            }
+        </div>;
+
+    private RenderFragment CodeEntry(string id, string? label, string name, Func<Task> confirm) =>
+        @<form @onsubmit="confirm">
+            @if (label is not null)
+            {
+                <label for="@id">@label</label>
+            }
+            <div class="link-entry">
+                <input id="@id" type="text" class="link-code" placeholder="@name" autocomplete="off" autocapitalize="off" spellcheck="false"
+                       enterkeyhint="go" @bind="_entered" @bind:event="oninput" disabled="@_busy" />
+                @if (Texts.CanPaste)
+                {
+                    <button type="button" class="action" @onclick="PasteAsync" disabled="@_busy">Paste</button>
+                }
+            </div>
+        </form>;
+
+    private static RenderFragment CodeHint =>
+        @<p class="link-hint">Any chat will do. Keep the game open until you are linked. The codes contain your network address, so send them only to someone you trust.</p>;
+
+    private Task Choose(LinkMethods way)
+    {
+        _error = null;
+        _way = way;
+        return Task.CompletedTask;
+    }
+
+    private void GoBack()
+    {
+        _error = null;
+        if (_joining)
+        {
+            _joining = false;
+            return;
+        }
+        _way = null;
+    }
+
+    private Task InviteAsync()
+    {
+        return RunAsync(() => Nearby ? Client.LinkAsync(LinkMode.Host) : Client.InviteAsync());
+    }
+
+    private Task JoinAsync()
+    {
+        if (Nearby)
+        {
+            return RunAsync(() => Client.LinkAsync(LinkMode.Join));
+        }
+        _error = null;
+        _entered = "";
+        _joining = true;
+        return Task.CompletedTask;
+    }
+
+    private Task AnswerAsync() => NothingEntered ? Task.CompletedTask : RunAsync(() => Client.AnswerInviteAsync(_entered));
+
+    private Task AcceptAsync() => NothingEntered ? Task.CompletedTask : RunAsync(() => Client.AcceptReplyAsync(_entered));
+
+    private Task EndAsync()
+    {
+        _joining = false;
+        return RunAsync(() => Client.LinkAsync(LinkMode.Disconnect));
+    }
+
+    private async Task CopyAsync(string code)
+    {
+        bool copied = await Texts.CopyAsync(code);
+        _copied = copied ? code : null;
+        _error = copied ? null : "The code could not be copied. Select it and copy it yourself.";
+    }
+
+    private async Task ShareAsync(string code)
+    {
+        _error = await Texts.ShareAsync(code) ? null : "The code could not be shared. Copy it instead.";
+    }
+
+    private async Task PasteAsync()
+    {
+        string? text = await Texts.PasteAsync();
+        _error = string.IsNullOrWhiteSpace(text) ? "Nothing could be pasted. Hold or right-click the field to paste the code yourself." : null;
+        _entered = text?.Trim() ?? _entered;
+    }
+
+    private async Task RunAsync(Func<Task> step)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await step();
+            _entered = "";
+        }
+        catch (EmulatorHostException exception)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

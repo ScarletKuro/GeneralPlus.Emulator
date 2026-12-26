@@ -5,18 +5,50 @@
              x:Class="GeneralPlus.Player.LinkPanel"
              x:ClassModifier="internal"
              x:DataType="local:PlayerViewModel">
-  <StackPanel Spacing="12" Margin="8,0">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="panel-title" Text="Link" />
-      <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource SoftTextBrush}" Text="{Binding LinkMessage}" />
+  <Panel>
+    <StackPanel Spacing="12" IsVisible="{Binding CanStartLink}">
+      <Border Classes="problem" IsVisible="{Binding LinkProblem, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <TextBlock Text="{Binding LinkProblem}" TextWrapping="Wrap" Foreground="{StaticResource ErrorBrush}" />
+      </Border>
+      <Button Name="Invite" Classes="choice" Command="{Binding HostLinkAsync}" AutomationProperties.Name="Invite a player">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+          <local:AppIcon Lines="{StaticResource IconInvite}" TextElement.Foreground="{StaticResource AccentBrush}" />
+          <StackPanel Grid.Column="1" Spacing="3">
+            <TextBlock Text="Invite a player" FontWeight="SemiBold" />
+            <TextBlock Classes="hint" Text="They find you from their computer" />
+          </StackPanel>
+          <local:AppIcon Grid.Column="2" Classes="small" Lines="{StaticResource IconRight}" />
+        </Grid>
+      </Button>
+      <Button Name="Join" Classes="choice" Command="{Binding JoinLinkAsync}" AutomationProperties.Name="Join a player">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+          <local:AppIcon Lines="{StaticResource IconJoin}" TextElement.Foreground="{StaticResource AccentBrush}" />
+          <StackPanel Grid.Column="1" Spacing="3">
+            <TextBlock Text="Join a player" FontWeight="SemiBold" />
+            <TextBlock Classes="hint" Text="Find the player who invites" />
+          </StackPanel>
+          <local:AppIcon Grid.Column="2" Classes="small" Lines="{StaticResource IconRight}" />
+        </Grid>
+      </Button>
+      <TextBlock Classes="hint" Text="One of you invites and the other joins, both on the same local network." />
     </StackPanel>
-    <StackPanel Orientation="Horizontal" Spacing="8">
-      <Button Classes="action" Content="Host" Command="{Binding HostLinkAsync}" IsVisible="{Binding CanStartLink}" />
-      <Button Classes="action" Content="Join" Command="{Binding JoinLinkAsync}" IsVisible="{Binding CanStartLink}" />
-      <Button Classes="action" Content="Disconnect" Command="{Binding EndLinkAsync}" IsVisible="{Binding CanEndLink}" />
+
+    <StackPanel Spacing="12" IsVisible="{Binding Linking}">
+      <TextBlock Text="{Binding LinkMessage}" TextWrapping="Wrap" FontSize="14" />
+      <ProgressBar IsIndeterminate="{Binding Linking}" Foreground="{StaticResource AccentBrush}" Height="3" />
+      <TextBlock Classes="hint" Text="{Binding LinkHint}" />
+      <Button Name="Cancel" Classes="action" Content="Cancel" Command="{Binding EndLinkAsync}" HorizontalAlignment="Right" Margin="0,8,0,0" />
     </StackPanel>
-    <TextBlock Classes="hint" Text="One player hosts and the other joins over the local network; then start the game's own link on both." />
-    <TextBlock Classes="hint" Foreground="{StaticResource ErrorBrush}" Text="{Binding LinkError}"
-               IsVisible="{Binding LinkError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-  </StackPanel>
+
+    <StackPanel Spacing="12" IsVisible="{Binding Linked}">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+        <local:AppIcon Lines="{StaticResource IconCheck}" TextElement.Foreground="{StaticResource GoodBrush}" VerticalAlignment="Top" />
+        <TextBlock Grid.Column="1" Text="{Binding LinkedAdvice}" TextWrapping="Wrap" FontSize="14" LineHeight="22" />
+      </Grid>
+      <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,8,0,0">
+        <Button Name="Disconnect" Classes="action" Content="Disconnect" Command="{Binding EndLinkAsync}" />
+        <Button Name="Play" Classes="action primary" Content="Play" Command="{Binding CloseDialog}" />
+      </StackPanel>
+    </StackPanel>
+  </Panel>
 </UserControl>

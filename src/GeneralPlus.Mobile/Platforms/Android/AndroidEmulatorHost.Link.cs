@@ -18,6 +18,9 @@ internal sealed partial class AndroidEmulatorHost
 
     public override LinkMethods LinkMethodsFor(LinkProfile link) => LinkMethods.Nearby | LinkMethods.Internet;
 
+    /// <inheritdoc/>
+    public override ITextSharing? TextSharing { get; } = new AndroidTextSharing();
+
     /// <summary>The interface's page, which holds links over the internet.</summary>
     public Func<Task<IJSRuntime>>? Page { get; set; }
 

@@ -8,23 +8,10 @@ namespace GeneralPlus.Interface;
 /// leaves the interface usable: settings fall back to their defaults and
 /// fullscreen reports that it is unavailable.
 /// </summary>
-internal sealed class InterfaceScript(IJSRuntime js) : IAsyncDisposable
+internal sealed partial class InterfaceScript(IJSRuntime js) : IAsyncDisposable
 {
     private const string Path = "./_content/GeneralPlus.Interface/js/interface.js";
     private IJSObjectReference? _module;
-
-    /// <summary>Puts a text on the clipboard; false when the browser does not allow it.</summary>
-    public async Task<bool> CopyAsync(string text)
-    {
-        try
-        {
-            return _module is not null && await _module.InvokeAsync<bool>("copyText", text);
-        }
-        catch (JSException)
-        {
-            return false;
-        }
-    }
 
     /// <summary>Loads the script and starts its page behaviour; false when the page could not load it.</summary>
     public async Task<bool> StartAsync(DotNetObjectReference<InterfaceCallbacks> callbacks)
@@ -33,6 +20,8 @@ internal sealed class InterfaceScript(IJSRuntime js) : IAsyncDisposable
         {
             _module = await js.InvokeAsync<IJSObjectReference>("import", Path);
             await _module.InvokeVoidAsync("start", callbacks);
+            CanShare = await _module.InvokeAsync<bool>("canShareText");
+            CanPaste = await _module.InvokeAsync<bool>("canPasteText");
             return true;
         }
         catch (JSException)
@@ -160,6 +149,21 @@ internal sealed class InterfaceScript(IJSRuntime js) : IAsyncDisposable
     }
 
     /// <summary>Show the help dialog and wait until it closes.</summary>
+    public async Task ShowLinkAsync()
+    {
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.InvokeAsync<string>("showDialog", "link-dialog", ".link-trigger");
+            }
+        }
+        catch (JSException)
+        {
+            // The device stays as it is, linked or not.
+        }
+    }
+
     public async Task ShowHelpAsync()
     {
         try

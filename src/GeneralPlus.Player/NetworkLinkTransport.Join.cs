@@ -23,7 +23,7 @@ internal sealed partial class NetworkLinkTransport
             _closing.Dispose();
             throw new EmulatorHostException($"The network could not be searched: {exception.Message}");
         }
-        Report(new LinkStatus(LinkState.Searching, "Looking for a hosting player…"));
+        Report(new LinkStatus(LinkState.Searching, "Looking for the player who invites…"));
         return () => FindAsync(search);
     }
 

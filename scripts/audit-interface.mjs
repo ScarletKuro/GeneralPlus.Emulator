@@ -31,7 +31,16 @@ const views = [
 const menus = [
     { id: 'panel', label: 'accessories', open: '.accessory-slot, .barcode-menu > summary', shown: '.accessory-panel' },
     { id: 'cards', label: 'cards', open: '.card-trigger', shown: '#card-dialog' },
-    { id: 'menu', label: 'slot or link', open: 'details.card-menu:not(.sound-menu, .barcode-menu, :has(.accessory-slot)) > summary', shown: 'details.card-menu[open] .options-panel' },
+    { id: 'menu', label: 'memory card', open: 'details.card-menu:not(.sound-menu, .barcode-menu, :has(.accessory-slot)) > summary', shown: 'details.card-menu[open] .options-panel' },
+    ...[
+        { id: 'link', label: 'link', steps: [] },
+        { id: 'link-who', label: 'link: invite or join', steps: ['?Somewhere else'] },
+        { id: 'link-join', label: 'link: join', steps: ['?Somewhere else', 'Join a player'] },
+        { id: 'link-invite', label: 'link: invite', steps: ['?Somewhere else', 'Invite a player'] },
+        { id: 'link-reply', label: 'link: reply', steps: ['?Somewhere else', 'Join a player', { code: '#link-invite' }, 'Continue'] },
+        { id: 'link-nearby', label: 'link: nearby', steps: ['Nearby', 'Invite a player'], app: 'android' },
+        { id: 'link-linked', label: 'link: linked', steps: ['?Somewhere else', 'Invite a player', { code: '#link-reply' }, 'Connect'] }
+    ].map(step => ({ ...step, open: '.link-trigger', shown: '#link-dialog' })),
     { id: 'help', label: 'help', open: '.help-trigger', shown: '#help-dialog' },
     { id: 'options', label: 'options', open: '.options-menu:not(.card-menu) > summary', shown: '.options-menu:not(.card-menu) > .options-panel', toolbar: true }
 ];
@@ -95,6 +104,10 @@ const panelProblems = selector => `(() => {
     if (panel.scrollWidth > panel.clientWidth + 1) {
         problems.push('it scrolls sideways');
     }
+    const footer = panel.querySelector('.link-footer')?.getBoundingClientRect();
+    if (footer && footer.bottom > r.bottom + 1) {
+        problems.push('its buttons are cut off');
+    }
     if (panel.id === 'card-dialog' && panel.scrollHeight > panel.clientHeight + 1) {
         problems.push('the whole dialog scrolls');
     }
@@ -142,6 +155,29 @@ async function audit(page, profile) {
         const changed = keep(path, Buffer.from(data, 'base64'));
         shots.push({ profile: profile.id, view: view.id, menu: menu?.id ?? null, path, problems, changed });
     };
+    // Presses a button of the open dialog, one that need not be there with a question mark, or enters a code.
+    const follow = async (step, { id }) => {
+        const optional = step[0] === '?';
+        const name = optional ? step.slice(1) : step;
+        const done = step.code
+            ? `(() => {
+                const field = document.querySelector('dialog[open] ${step.code}');
+                if (field) { field.value = 'code'; field.dispatchEvent(new Event('input', { bubbles: true })); }
+                return !!field;
+            })()`
+            : `(() => {
+                const button = [...document.querySelectorAll('dialog[open] button:enabled')].find(button =>
+                    (button.querySelector('strong') ?? button).textContent.trim() === ${JSON.stringify(name)});
+                button?.click();
+                return !!button;
+            })()`;
+        if (optional) {
+            await page.evaluate(done);
+        } else {
+            await page.waitFor(done, `${id}'s "${step.code ?? name}"`);
+        }
+        await sleep(120);
+    };
     let app = null;
     for (const view of views) {
         await page.send('Emulation.setDeviceMetricsOverride',
@@ -173,7 +209,7 @@ async function audit(page, profile) {
         if (!view.panels) {
             continue;
         }
-        for (const menu of menus) {
+        for (const menu of menus.filter(menu => !menu.app || menu.app === view.app)) {
             const folded = menu.toolbar && view.app === 'android';
             const open = await page.evaluate(`(() => {
                 const trigger = [...document.querySelectorAll(${JSON.stringify(menu.open)})].at(0);
@@ -194,9 +230,13 @@ async function audit(page, profile) {
                 }
                 return shown;
             })()`, `${profile.id}'s ${menu.label}`);
+            for (const step of menu.steps ?? []) {
+                await follow(step, profile);
+            }
             await settle();
             await take(view, menu, await page.evaluate(panelProblems(menu.shown)));
             await page.evaluate(`(() => {
+                document.querySelector('dialog[open] [data-end-link]')?.click();
                 document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close('cancel'));
                 document.querySelectorAll('details[open]').forEach(details => details.open = false);
                 document.querySelector('.fullscreen-toolbar-visible [aria-controls=emulator-toolbar]')?.click();
