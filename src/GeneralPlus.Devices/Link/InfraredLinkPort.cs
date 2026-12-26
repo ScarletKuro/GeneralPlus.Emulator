@@ -211,15 +211,25 @@ public sealed partial class InfraredLinkPort : ILinkPort
         while (MustWait(now))
         {
             TimeSpan left = PeerTimeout - Stopwatch.GetElapsedTime(started);
-            if (left <= TimeSpan.Zero)
+            if (left <= TimeSpan.Zero || !WaitForPackets(left))
             {
                 Leave();
                 break;
             }
-            _arrival.WaitOne(left);
             TakePackets(now);
         }
         _waited += Stopwatch.GetTimestamp() - started;
+    }
+
+    // Returns false when this host cannot wait.
+    private bool WaitForPackets(TimeSpan longest)
+    {
+        if (_transport is IWaitingLinkTransport waiting)
+        {
+            return waiting.WaitForPackets(longest);
+        }
+        _arrival.WaitOne(longest);
+        return true;
     }
 
     // Brings the receiver up to the present.

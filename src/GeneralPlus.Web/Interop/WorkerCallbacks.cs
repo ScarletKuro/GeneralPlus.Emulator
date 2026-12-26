@@ -134,9 +134,15 @@ internal static partial class WorkerCallbacks
     }
 
     [JSExport]
-    public static void SetLinked(bool linked)
+    public static bool LinkWaits()
     {
-        _emulator?.SetLinked(linked);
+        return _emulator?.LinkWaits == true;
+    }
+
+    [JSExport]
+    public static void SetLinked(bool linked, bool canWait)
+    {
+        _emulator?.SetLinked(linked, canWait);
     }
 
     [JSExport]

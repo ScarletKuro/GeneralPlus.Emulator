@@ -121,9 +121,11 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         PageBridge.SendInput(command.Action, command.Value);
     }
 
-    // The infrared port waits inside a frame for the other device's answer, which cannot reach
-    // the worker before that frame ends.
-    public LinkMethods LinkMethodsFor(LinkProfile link) => link.Infrared is null ? LinkMethods.Internet : LinkMethods.None;
+    // The infrared port waits inside a frame for the other device's answer, which needs a service worker.
+    public LinkMethods LinkMethodsFor(LinkProfile link)
+    {
+        return link.Infrared is null || PageBridge.CanWaitForLink() ? LinkMethods.Internet : LinkMethods.None;
+    }
 
     public Task<string> InviteAsync() => Translate(PageBridge.InviteLink());
 

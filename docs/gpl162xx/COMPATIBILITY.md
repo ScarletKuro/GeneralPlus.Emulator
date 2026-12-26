@@ -33,7 +33,7 @@ The 864 cards form 144 sets of six: helmet, weapon, shield, armor, shoes and sid
 
 The game speaks the names but never writes them, so they are written here as heard. A few spellings are uncertain: Elusia, Havoc, the Dragon Chamber and the Crystal Conch.
 
-**Battles between two consoles.** The consoles fight over infrared; here the desktop and Android apps carry the light, over the local network, Bluetooth or, on Android, the internet. The farther apart the players, the slower the game runs while it searches. Connect both players from the Link menu, then choose **Battle** and **Versus** on the title screen of both. Battle appears once there is a saved game. If the search ends with "No challengers found", choose Retry on both, one a moment after the other: when both start calling at the same time, neither hears the other. If one player takes long to choose a move, the game may say "Connection dropped"; press A on each console that shows it, and the battle goes on.
+**Battles between two consoles.** The consoles fight over infrared; here the apps carry the light: over the local network on desktop, over Bluetooth or the internet on Android, and over the internet in the browser. The farther apart the players, the slower the game runs while it searches. Connect both players from the Link menu, then choose **Battle** and **Versus** on the title screen of both. Battle appears once there is a saved game. If the search ends with "No challengers found", choose Retry on both, one a moment after the other: when both start calling at the same time, neither hears the other. If one player takes long to choose a move, the game may say "Connection dropped"; press A on each console that shows it, and the battle goes on.
 
 ### Choosing a guild
 

@@ -65,6 +65,10 @@ internal static partial class PageBridge
     [JSImport("turnHandle", Module)]
     public static partial void TurnHandle(int detents);
 
+    /// <summary>Whether the browser has what a link that waits inside a frame needs.</summary>
+    [JSImport("canWaitForLink", Module)]
+    public static partial bool CanWaitForLink();
+
     [JSImport("inviteLink", Module)]
     public static partial Task<string> InviteLink();
 

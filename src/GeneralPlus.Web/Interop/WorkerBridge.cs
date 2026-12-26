@@ -52,10 +52,18 @@ internal static partial class WorkerBridge
     [JSImport("postStopped", Module)]
     public static partial void PostStopped(string reason);
 
-    /// <summary>The device was turned over or back.</summary>
+    /// <summary>Send a packet to the other player.</summary>
     [JSImport("sendLinkPacket", Module)]
     public static partial void SendLinkPacket([JSMarshalAs<JSType.MemoryView>] Span<byte> packet);
 
+    /// <summary>
+    /// Block until packets from the other player arrive, each after its 16-bit length; empty when
+    /// the time passed first, or null when this browser cannot wait.
+    /// </summary>
+    [JSImport("waitForLinkPackets", Module)]
+    public static partial byte[]? WaitForLinkPackets(int milliseconds);
+
+    /// <summary>The device was turned over or back.</summary>
     [JSImport("postTurnedOver", Module)]
     public static partial void PostTurnedOver(bool turnedOver);
 

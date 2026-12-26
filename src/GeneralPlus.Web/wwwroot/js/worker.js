@@ -15,6 +15,9 @@ let database = null;
 // The phone's newest sensor reading, which the next frame takes: on a slow phone, readings
 // must not queue up behind the game.
 let phoneReading = null;
+// The last link packet the emulator has, and where to wait for the next (link-waiter.js) if the page prepared it.
+let lastLinkPacket = 0;
+let linkWaitAddress = null;
 
 self.addEventListener('message', event => {
     const message = event.data;
@@ -53,10 +56,16 @@ self.addEventListener('message', event => {
             phoneReading = message.reading;
             break;
         case 'linked':
-            callbacks.SetLinked(message.linked);
+            lastLinkPacket = 0;
+            linkWaitAddress = message.waitAddress;
+            callbacks.SetLinked(message.linked, linkWaitAddress !== null);
             break;
         case 'linkPacket':
-            callbacks.ReceiveLinkPacket(message.bytes);
+            // Waiting may already have brought it.
+            if (message.number > lastLinkPacket) {
+                lastLinkPacket = message.number;
+                callbacks.ReceiveLinkPacket(message.bytes);
+            }
             break;
         case 'handle':
             callbacks.TurnHandle(message.detents);
@@ -85,7 +94,7 @@ async function start({ dotnetUrl, canvas, profileNames, profileTexts, compiledCo
         const { dotnet } = await import(dotnetUrl);
         const runtime = await dotnet.create();
         runtime.setModuleImports('worker', {
-            drawFrame, queueAudio, loadSave, bytesOf, storeSave, storeImportedSave, listSaveKeys, postSaveFile, postStatus, postStopped, postStats, postTurnedOver, postCardReader, sendLinkPacket
+            drawFrame, queueAudio, loadSave, bytesOf, storeSave, storeImportedSave, listSaveKeys, postSaveFile, postStatus, postStopped, postStats, postTurnedOver, postCardReader, sendLinkPacket, waitForLinkPackets
         });
         runtime.setModuleImports('compiled-code', compiled.compiledCode);
         const exports = await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName);
@@ -111,7 +120,7 @@ function onAnimationFrame(now) {
 }
 
 // A page request that expects an answer: opening a ROM, importing or exporting a save.
-async function answer({ id, method, data, sha1, sha256, profile, discardUnsaved }) {
+async function answer({ id, method, data, sha1, sha256, profile, discardUnsaved, address }) {
     try {
         let result;
         switch (method) {
@@ -138,6 +147,12 @@ async function answer({ id, method, data, sha1, sha256, profile, discardUnsaved 
                 break;
             case 'card':
                 result = await callbacks.Card(data);
+                break;
+            case 'linkWaits':
+                result = callbacks.LinkWaits();
+                break;
+            case 'probeLinkWait':
+                result = requestLinkPackets(address, -1, 1000) !== null;
                 break;
             default:
                 throw new Error(`Unknown request ${method}.`);
@@ -186,7 +201,36 @@ function queueAudio(view) {
 
 function sendLinkPacket(view) {
     const bytes = view.slice();
-    self.postMessage({ type: 'linkPacket', bytes }, [bytes.buffer]);
+    self.postMessage({ type: 'linkPacket', bytes, received: lastLinkPacket }, [bytes.buffer]);
+}
+
+// Messages from the page only arrive between frames, but a blocking request is answered within one.
+function waitForLinkPackets(milliseconds) {
+    const answer = linkWaitAddress === null ? null : requestLinkPackets(linkWaitAddress, lastLinkPacket, milliseconds);
+    if (answer === null || answer.byteLength === 0) {
+        return answer;
+    }
+    lastLinkPacket = new DataView(answer.buffer).getUint32(0, true);
+    return answer.subarray(4);
+}
+
+// The packets after a number, behind the last one's number; empty when none came in time, or
+// null when no service worker answered.
+function requestLinkPackets(address, after, milliseconds) {
+    try {
+        const request = new XMLHttpRequest();
+        request.open('POST', `${address}?after=${after}&limit=${milliseconds}`, false);
+        request.responseType = 'arraybuffer';
+        request.timeout = milliseconds + 1000;
+        request.send();
+        if (request.status === 204) {
+            return new Uint8Array(0);
+        }
+        const answered = request.status === 200 && request.getResponseHeader('Content-Type') === 'application/octet-stream';
+        return answered ? new Uint8Array(request.response) : null;
+    } catch {
+        return null;
+    }
 }
 
 function postStatus(text) {

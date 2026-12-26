@@ -211,9 +211,15 @@ changes the session. Exports, card changes and leaving the app encode at once.
   `GeneralPlus.Interface`: a WebRTC data channel, opened with an invite and a reply
   code (`link-code.js`) instead of a signalling server. In the browser the page holds
   it and passes packets to and from the worker (`PageLinkTransport`); on Android the
-  WebView does, for `InternetLinkTransport`. The worker cannot run an infrared link,
-  whose port waits inside a frame for a packet. `MachineLink` joins the running
+  WebView does, for `InternetLinkTransport`. `MachineLink` joins the running
   machine to whichever transport is open, in every host.
+- **Waiting for a packet in the browser.** An infrared port waits inside a frame
+  (`IWaitingLinkTransport`), where the worker gets no messages. It sends a blocking
+  request instead, which a service worker (`link-waiter.js`) passes to the page; the
+  page answers with the packets the worker has not seen (`link-mailbox.js`), numbered
+  so that none counts twice. `link-waiting.js` installs the service worker, and tries
+  it, only when a player links such a game. It handles nothing but these requests, and
+  the site needs no special headers.
 - **Desktop** (`GeneralPlus.Player`): an Avalonia window. For devices with a
   link, `NetworkLinkTransport` finds another player by a broadcast on the local
   network and carries the link over TCP. `PlayerHost`

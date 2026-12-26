@@ -9,10 +9,13 @@ internal sealed partial class WorkerEmulator
     private readonly MachineLink _link = new();
     private PageLinkTransport? _linkTransport;
 
-    /// <summary>The page's link opened or ended.</summary>
-    public void SetLinked(bool linked)
+    /// <summary>Whether the running game's link waits for packets inside a frame, which the page must prepare.</summary>
+    public bool LinkWaits => _session?.Controls.Link?.Infrared is not null;
+
+    /// <summary>The page's link opened, with or without a way to wait for its packets, or ended.</summary>
+    public void SetLinked(bool linked, bool canWait)
     {
-        _linkTransport = linked ? new PageLinkTransport() : null;
+        _linkTransport = linked ? new PageLinkTransport(canWait) : null;
     }
 
     /// <summary>The page passes on a packet from the other player.</summary>
@@ -25,8 +28,9 @@ internal sealed partial class WorkerEmulator
     // slower one's pace (see ILinkPort.AheadOfPeer).
     private bool WaitForLink(BrowserSession session)
     {
-        // An infrared port would block the worker; see WebEmulatorHost.LinkMethodsFor.
-        _link.Sync(session.Machine, session.Controls.Link is { Infrared: null } link ? link : null, _linkTransport);
+        // A link made for another game may not be able to wait, as an infrared port must.
+        bool usable = session.Controls.Link?.Infrared is null || _linkTransport is { CanWait: true };
+        _link.Sync(session.Machine, session.Controls.Link, usable ? _linkTransport : null);
         if (_link.Port is not { AheadOfPeer: true } port)
         {
             return false;

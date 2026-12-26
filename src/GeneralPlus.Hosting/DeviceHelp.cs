@@ -35,7 +35,7 @@ public sealed class DeviceHelp
         }
         else
         {
-            Missing = [.. Missing, "Linking two devices works in the desktop and Android apps, but not for this device in the browser."];
+            Missing = [.. Missing, "Linking two devices works in the desktop and Android apps, but not for this device in this browser."];
         }
     }
 

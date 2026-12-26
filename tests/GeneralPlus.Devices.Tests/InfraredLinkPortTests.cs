@@ -130,6 +130,71 @@ public sealed class InfraredLinkPortTests
     }
 
     [Fact]
+    public void AHostWithOneThreadPullsTheAnswerWhileTheProgramWaits()
+    {
+        (ILinkTransport first, ILinkTransport second) = LoopbackLinkTransport.CreatePair();
+        var pulled = new PulledLinkTransport(first);
+        (Gpl162xx sender, InfraredLinkPort senderPort, Gpl162xx receiver, InfraredLinkPort receiverPort) = LinkPulled(pulled, second);
+        using (senderPort)
+        using (receiverPort)
+        {
+            Func<ulong, bool>? answers = sender.InfraredReceived;
+            Assert.NotNull(answers);
+            ulong start = sender.Cycles;
+            Flicker(sender, start, Milliseconds(sender, 1));
+            pulled.OtherDevice = () =>
+            {
+                receiverPort.Poll();
+                Flicker(receiver, receiver.Cycles + Milliseconds(receiver, 6), Milliseconds(receiver, 10));
+                receiver.RunFrame();
+                receiverPort.Poll();
+            };
+
+            Assert.True(answers(start + Milliseconds(sender, 14)));
+            Assert.Equal(1, pulled.Waits);
+        }
+    }
+
+    [Fact]
+    public void AHostThatCannotWaitContinuesInTheDarkAtOnce()
+    {
+        (ILinkTransport first, ILinkTransport second) = LoopbackLinkTransport.CreatePair();
+        var pulled = new PulledLinkTransport(first);
+        (Gpl162xx sender, InfraredLinkPort senderPort, _, InfraredLinkPort receiverPort) = LinkPulled(pulled, second);
+        using (senderPort)
+        using (receiverPort)
+        {
+            Func<ulong, bool>? answers = sender.InfraredReceived;
+            Assert.NotNull(answers);
+            ulong start = sender.Cycles;
+            Flicker(sender, start, Milliseconds(sender, 1));
+
+            Assert.False(answers(start + Milliseconds(sender, 14)));
+            Assert.False(answers(start + Milliseconds(sender, 15)));
+            Assert.Equal(1, pulled.Waits);
+        }
+    }
+
+    /// <summary>As <see cref="Link"/>, with the first machine getting its packets only between frames.</summary>
+    private static (Gpl162xx Sender, InfraredLinkPort SenderPort, Gpl162xx Receiver, InfraredLinkPort ReceiverPort) LinkPulled(
+        PulledLinkTransport first, ILinkTransport second)
+    {
+        Gpl162xx sender = Chip();
+        Gpl162xx receiver = Chip();
+        var senderPort = new InfraredLinkPort(sender, first);
+        var receiverPort = new InfraredLinkPort(receiver, second);
+        for (int round = 0; round < 3; round++)
+        {
+            first.Deliver();
+            senderPort.Poll();
+            receiverPort.Poll();
+        }
+        first.Deliver();
+        senderPort.Poll();
+        return (sender, senderPort, receiver, receiverPort);
+    }
+
+    [Fact]
     public void ASingleFlashThatAnswersDoesNotWaitForAnAnswerItself()
     {
         (ILinkTransport first, ILinkTransport second) = LoopbackLinkTransport.CreatePair();

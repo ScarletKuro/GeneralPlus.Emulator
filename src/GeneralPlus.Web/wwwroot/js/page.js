@@ -9,6 +9,8 @@
 const SampleRate = 48000;
 import { DeviceMotionSource } from './device-motion.js';
 import { setOutputGain } from './output-volume.js';
+import { LinkMailbox } from './link-mailbox.js';
+import { canWait, prepareWaiting, useMailbox, waitAddress } from './link-waiting.js';
 import { InternetLink } from '../_content/GeneralPlus.Interface/js/internet-link.js';
 let motionPaused = false;
 const deviceMotion = new DeviceMotionSource(activity => {
@@ -23,6 +25,7 @@ const deviceMotion = new DeviceMotionSource(activity => {
 let callbacks = null;
 let worker = null;
 let link = null;
+let linkMailbox = null;
 let audio = null;
 let volume = null;
 let audioMuted = false;
@@ -112,6 +115,7 @@ function onWorkerMessage(event) {
             callbacks.ScreenSize(message.width, message.height);
             break;
         case 'linkPacket':
+            linkMailbox?.received(message.received);
             link?.send(message.bytes);
             break;
         case 'cardReader':
@@ -260,22 +264,40 @@ export function setCompiledCode(enabled) {
     worker.postMessage({ type: 'compiledCode', enabled });
 }
 
+export function canWaitForLink() {
+    return canWait();
+}
+
 // The connection lives on the page, as workers have none; the worker sends and gets its packets.
-function openLink() {
+async function openLink() {
     closeLink();
+    const mailbox = new LinkMailbox();
+    linkMailbox = mailbox;
+    let address = null;
+    if (await request('linkWaits')) {
+        address = waitAddress(mailbox.id);
+        useMailbox(mailbox);
+        await prepareWaiting(() => request('probeLinkWait', undefined, { address }));
+    }
+    if (linkMailbox !== mailbox) {
+        throw new Error('The link was cancelled.');
+    }
     link = new InternetLink((state, message) => {
-        worker.postMessage({ type: 'linked', linked: state === 'Connected' });
+        worker.postMessage({ type: 'linked', linked: state === 'Connected', waitAddress: address });
         callbacks.LinkStatus(state, message);
-    }, bytes => worker.postMessage({ type: 'linkPacket', bytes }, [bytes.buffer]));
+    }, bytes => {
+        const number = mailbox.add(bytes);
+        worker.postMessage({ type: 'linkPacket', number, bytes }, [bytes.buffer]);
+    });
     return link;
 }
 
-export function inviteLink() {
-    return openLink().invite();
+export async function inviteLink() {
+    return (await openLink()).invite();
 }
 
-export function answerLink(invite) {
-    return openLink().answer(invite);
+export async function answerLink(invite) {
+    return (await openLink()).answer(invite);
 }
 
 export async function acceptLink(reply) {
@@ -285,7 +307,9 @@ export async function acceptLink(reply) {
 export function closeLink() {
     link?.close();
     link = null;
-    worker.postMessage({ type: 'linked', linked: false });
+    linkMailbox = null;
+    useMailbox(null);
+    worker.postMessage({ type: 'linked', linked: false, waitAddress: null });
 }
 
 export function save() {
