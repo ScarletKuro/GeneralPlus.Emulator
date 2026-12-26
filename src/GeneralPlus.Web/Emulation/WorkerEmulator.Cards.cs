@@ -7,7 +7,10 @@ namespace GeneralPlus.Web.Emulation;
 
 internal sealed partial class WorkerEmulator
 {
-    private readonly CardLibrary _cards = new(LoadCardAsync, StoreCardAsync, ListCardKeysAsync);
+    // Knows what is stored of the running session's card, so a session about to replace it brings another.
+    private CardLibrary _cards = CreateCardLibrary();
+
+    private static CardLibrary CreateCardLibrary() => new(LoadCardAsync, StoreCardAsync, ListCardKeysAsync);
 
     public async Task<CardSlotState> CardAsync(CardCommand command)
     {

@@ -188,8 +188,10 @@ internal sealed partial class WorkerEmulator
         HandheldControls controls = _catalog.Resolve(_rom, _profile);
         // Ready to run, with its card, before anything stored is replaced.
         BrowserSession session = replaced.Import(_rom, controls, container);
-        string? card = await _cards.ReconnectAsync(session.Machine);
+        CardLibrary cards = CreateCardLibrary();
+        string? card = await cards.ReconnectAsync(session.Machine);
         await session.StoreImportedAsync(container, replaced);
+        _cards = cards;
         Start(session, _rom);
         return WithCard(ImportStatus.Describe(done, session.Resumed, session.StartStatus()), card);
     }

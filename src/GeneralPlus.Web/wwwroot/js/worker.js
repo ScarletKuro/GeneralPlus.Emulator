@@ -159,7 +159,7 @@ async function answer({ id, method, data, sha1, sha256, profile, discardUnsaved,
         }
         self.postMessage({ type: 'reply', id, result });
     } catch (error) {
-        self.postMessage({ type: 'reply', id, error: error?.message ?? String(error) });
+        self.postMessage({ type: 'reply', id, failed: true, error: error?.message || String(error) });
     }
 }
 
@@ -312,7 +312,7 @@ async function storeEntries(entries) {
             saves.put(bytes, key);
         }
         transaction.oncomplete = () => resolve();
-        transaction.onerror = () => reject(transaction.error);
-        transaction.onabort = () => reject(transaction.error);
+        // A write that fails aborts too; only then is the reason known, if there is one.
+        transaction.onabort = () => reject(transaction.error ?? new Error('The browser did not store the save.'));
     });
 }

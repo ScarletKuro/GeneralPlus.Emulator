@@ -95,7 +95,7 @@ function onWorkerMessage(event) {
         case 'reply': {
             const { resolve, reject } = pendingRequests.get(message.id);
             pendingRequests.delete(message.id);
-            if (message.error) {
+            if (message.failed) {
                 reject(new Error(message.error));
             } else {
                 resolve(message.result);

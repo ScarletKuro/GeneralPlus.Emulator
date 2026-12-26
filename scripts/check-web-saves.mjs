@@ -2,8 +2,9 @@
 // Checks saving in the real web app, in a headless Chromium browser: a game made here is opened,
 // saved and resumed after a reload; a file that is no game leaves it running; an import keeps the
 // save it replaces, which can be restored, and the game stands still until that is stored, as what
-// it wrote meanwhile would be lost; a refused import changes nothing; and an import whose expansion
-// card cannot be read from the browser's storage goes on without the card.
+// it wrote meanwhile would be lost; a refused import changes nothing; an import that cannot be
+// stored says so and leaves the inserted card to its other users, such as another tab; and an import
+// whose expansion card cannot be read from the browser's storage goes on without the card.
 // Usage: node check-web-saves.mjs BROWSER PUBLISHED_WWWROOT
 // Exit code 1 when a check fails.
 import { spawn } from 'node:child_process';
@@ -59,6 +60,12 @@ card.writeUInt16LE(1, 4098);
 card.writeUInt16LE(0x3233, 2);
 createHash('md5').update(card.subarray(0, 64)).digest().copy(card, 64);
 writeFileSync(cardFile, card);
+// Another card: the header's unchecked rest tells them apart.
+const markerAt = 2048;
+const otherCardFile = join(work, 'other-card.bin');
+card[markerAt] = 23;
+writeFileSync(otherCardFile, card);
+const otherCardKey = `card:${createHash('sha256').update(card).digest('hex').toUpperCase()}`;
 
 const browser = spawn(browserPath, ['--headless=new', '--disable-gpu', '--no-sandbox', '--remote-debugging-port=0',
     `--user-data-dir=${join(work, 'profile')}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -120,6 +127,18 @@ const slowStores = `(() => {
     };
     return true;
 })()`;
+// Stores are aborted, without an error to report, while self.abortStores is set.
+const abortedStores = `(() => {
+    const begin = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (stores, mode) {
+        const transaction = begin.call(this, stores, mode);
+        if (self.abortStores && mode === 'readwrite') {
+            queueMicrotask(() => transaction.abort());
+        }
+        return transaction;
+    };
+    return self.abortStores = true;
+})()`;
 // Reading a card's contents fails from here on.
 const unreadableCards = `(() => {
     const get = IDBObjectStore.prototype.get;
@@ -161,6 +180,36 @@ const stored = prefix => evaluate(`new Promise((resolve, reject) => {
         };
     };
 })`);
+// Writes a stored card as another tab would.
+const writeCard = (key, marker) => evaluate(`new Promise((resolve, reject) => {
+    const open = indexedDB.open('GeneralPlus.Emulator', 1);
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+        const transaction = open.result.transaction('saves', 'readwrite');
+        const saves = transaction.objectStore('saves');
+        const request = saves.get('${key}');
+        request.onsuccess = () => {
+            request.result[${markerAt}] = ${marker};
+            saves.put(request.result, '${key}');
+        };
+        transaction.oncomplete = () => {
+            open.result.close();
+            resolve(true);
+        };
+    };
+})`);
+const markerOf = async key => Buffer.from(await stored(key), 'base64')[markerAt];
+const saveAgain = async () => {
+    const before = await stored('save:');
+    await press('Save now');
+    for (let attempt = 0; attempt < 50; attempt++) {
+        await sleep(200);
+        if (await stored('save:') !== before) {
+            return true;
+        }
+    }
+    return false;
+};
 const expect = (condition, what) => {
     if (!condition) {
         throw new Error(what);
@@ -195,14 +244,7 @@ try {
     await choose(openRom, noGame);
     await until('The refusal', says('no-game.bin could not be opened'));
     // Opening it saved the old game; only a game still running can be saved again.
-    const refused = await stored('save:');
-    await press('Save now');
-    let kept = refused;
-    for (let attempt = 0; attempt < 50 && kept === refused; attempt++) {
-        await sleep(200);
-        kept = await stored('save:');
-    }
-    expect(kept !== refused, 'a file that is no game leaves the old one running');
+    expect(await saveAgain(), 'a file that is no game leaves the old one running');
 
     await choose(importSave, noSave);
     await until('The refusal', says('no-save.sav could not be imported'));
@@ -231,9 +273,26 @@ try {
     await until('The card slot', `!!document.querySelector('input[aria-label="Insert card file"]')`, 10);
     await choose('input[aria-label="Insert card file"]', cardFile);
     await until('Inserting the card', `!!document.querySelector('.card-menu .has-card')`, 10);
+    const cardSave = Buffer.from(await stored('save:'), 'base64');
+    const unstored = join(work, 'unstored.sav');
+    writeFileSync(unstored, cardSave);
+    await choose('input[aria-label="Insert card file"]', otherCardFile);
+    await until('Inserting the other card', says('other-card.bin'), 10);
+
+    await writeCard(otherCardKey, 41);
+    expect(await saveAgain() && await markerOf(otherCardKey) === 41, 'a save leaves alone what another tab wrote to the card');
+    const beforeAbort = await stored('save:');
+    await evaluateInWorker(abortedStores);
+    await choose(importSave, unstored);
+    await until('The failure', says('unstored.sav could not be imported: The browser did not store the save.'), 10);
+    expect(await stored('save:') === beforeAbort, 'an import that cannot be stored says so and replaces nothing');
+    await evaluateInWorker('(self.abortStores = false, true)');
+    await writeCard(otherCardKey, 42);
+    expect(await saveAgain() && await markerOf(otherCardKey) === 42, 'the same holds after an import that could not be stored');
+
     // Another file, as choosing the same one again changes nothing.
     const withCard = join(work, 'with-card.sav');
-    writeFileSync(withCard, Buffer.from(await stored('save:'), 'base64'));
+    writeFileSync(withCard, cardSave);
     await evaluateInWorker(unreadableCards);
     await choose(importSave, withCard);
     await until('Importing without the card', says('Imported the save. Resumed'), 10);
