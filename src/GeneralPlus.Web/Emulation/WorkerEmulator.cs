@@ -110,7 +110,7 @@ internal sealed partial class WorkerEmulator
             string? card = await _cards.ReconnectAsync(session.Machine);
             Start(session, rom);
             _profile = profile;
-            return WithCard(StartStatus(session), card);
+            return WithCard(session.StartStatus(), card);
         }
         finally
         {
@@ -131,9 +131,7 @@ internal sealed partial class WorkerEmulator
     private void EndSessionChange()
     {
         _changingSession = false;
-        _pacer.Reset();
-        _speedStarted = double.NaN;
-        _lastFrameAt = double.NaN;
+        RestartTiming();
         _saveGate.Release();
     }
 
@@ -191,7 +189,7 @@ internal sealed partial class WorkerEmulator
         BrowserSession session = await BrowserSession.ImportAsync(_rom, controls, container, replaced);
         string? card = await _cards.ReconnectAsync(session.Machine);
         Start(session, _rom);
-        return WithCard(ImportStatus.Describe(done, session.Resumed, StartStatus(session)), card);
+        return WithCard(ImportStatus.Describe(done, session.Resumed, session.StartStatus()), card);
     }
 
     public async Task<string> SelectProfileAsync(string profile)
@@ -208,13 +206,7 @@ internal sealed partial class WorkerEmulator
                 await _cards.SaveAsync(session.Machine);
                 _link.Restart();
                 session.SelectProfile(controls);
-                _inputs.Clear();
-                _framesSinceSave = 0;
-                _stopped = false;
-                _pacer.Reset();
-                _speedStarted = double.NaN;
-                _lastFrameAt = double.NaN;
-                Present(session.Machine);
+                RunFromStart(session);
             }
             _profile = profile;
             return restart ? $"Device restarted with {controls.Name}. Flash progress kept."
@@ -234,21 +226,8 @@ internal sealed partial class WorkerEmulator
         {
             BrowserSession session = _session ?? throw new InvalidOperationException("No game is open.");
             _link.Restart();
-            session.Machine.Reset();
-            session.Controls.ConfigureHardware(session.Machine);
-            session.Inputs.ResetHostModels();
-            if (session.Controls.Selector is not null)
-            {
-                session.Inputs.SelectAccessory(0);
-            }
-            session.Inputs.Release();
-            _inputs.Clear();
-            _framesSinceSave = 0;
-            _stopped = false;
-            _pacer.Reset();
-            _speedStarted = double.NaN;
-            _lastFrameAt = double.NaN;
-            Present(session.Machine);
+            session.ColdBoot();
+            RunFromStart(session);
             return "Device restarted (cold boot). Flash progress kept.";
         }
         finally
@@ -286,13 +265,24 @@ internal sealed partial class WorkerEmulator
         session.Session.SetCompiler(ActiveCompiler);
         _session = session;
         _rom = rom;
+        RunFromStart(session);
+    }
+
+    // Nothing held, counted or timed before goes on into the session.
+    private void RunFromStart(BrowserSession session)
+    {
         _stopped = false;
         _inputs.Clear();
         _framesSinceSave = 0;
+        RestartTiming();
+        Present(session.Machine);
+    }
+
+    private void RestartTiming()
+    {
         _pacer.Reset();
         _speedStarted = double.NaN;
         _lastFrameAt = double.NaN;
-        Present(session.Machine);
     }
 
     private static string WithCard(string status, string? card)
@@ -300,25 +290,10 @@ internal sealed partial class WorkerEmulator
         return card is null ? status : $"{status} {card}";
     }
 
-    private static string StartStatus(BrowserSession session)
-    {
-        if (!session.Resumed)
-        {
-            return session.Controls.Cartridge == CartridgeFormat.Nand
-                ? "Starting from NAND. The screen stays dark during EEPROM initialization."
-                : "Started.";
-        }
-        return session.AdvancedSeconds > 0
-            ? $"Resumed; the clock advanced {TimeSpan.FromSeconds(session.AdvancedSeconds):g} for time away."
-            : "Resumed.";
-    }
-
     public void SetPaused(bool paused)
     {
         _paused = paused;
-        _pacer.Reset();
-        _speedStarted = double.NaN;
-        _lastFrameAt = double.NaN;
+        RestartTiming();
     }
 
     public void SetMuted(bool muted)

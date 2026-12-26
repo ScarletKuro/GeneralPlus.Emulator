@@ -68,7 +68,7 @@ public abstract partial class LocalEmulatorHost
             {
                 _framesSinceSave = 0;
                 // Card and session at the same machine boundary.
-                _autosave = new PendingSave(Cards.Capture(session.Machine), session.BeginSave());
+                _autosave = new PendingSave(Cards.Capture(session.Machine), session.BeginCapture());
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)

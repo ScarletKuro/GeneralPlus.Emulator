@@ -164,15 +164,8 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
         return RunAsync(() =>
         {
             LocalSession session = _session ?? throw new EmulatorHostException("No game is open.");
-            session.Machine.Reset();
+            session.ColdBoot();
             _link.Restart();
-            session.Controls.ConfigureHardware(session.Machine);
-            session.Inputs.ResetHostModels();
-            if (session.Controls.Selector is not null)
-            {
-                session.Inputs.SelectAccessory(0);
-            }
-            session.Inputs.Release();
             lock (_gate)
             {
                 _inputs.Clear();

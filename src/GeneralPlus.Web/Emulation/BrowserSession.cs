@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using System.Diagnostics;
 using System.Runtime.InteropServices.JavaScript;
-using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
+using GeneralPlus.Hosting;
 using GeneralPlus.Web.Interop;
 
 namespace GeneralPlus.Web.Emulation;
@@ -16,42 +15,17 @@ namespace GeneralPlus.Web.Emulation;
 /// Saves are keyed by the SHA-256 of the ROM file, so the same game finds its
 /// save whatever the file is called. Only independent boot is offered.
 /// </remarks>
-internal sealed class BrowserSession
+internal sealed class BrowserSession : RunningSession
 {
     private const string SavePrefix = "save:";
     private const string PreviousPrefix = "previous:";
     private readonly string _key;
 
     private BrowserSession(string key, DeviceSession opened)
+        : base(opened)
     {
         _key = key;
-        Session = opened;
-        Controls = opened.Controls;
-        Resumed = opened.Resumed;
-        Inputs = new DeviceInputs(Machine, Controls);
-        if (Resumed && Session.OfflineSeconds(HostSeconds()) is { } away and > 0)
-        {
-            Session.AdvanceRtcSeconds(away);
-            AdvancedSeconds = away;
-        }
     }
-
-    public DeviceSession Session { get; }
-
-    public IMachine Machine => Session.Machine;
-
-    public HandheldControls Controls { get; private set; }
-
-    public DeviceInputs Inputs { get; private set; }
-
-    /// <summary>Whether a running checkpoint was restored, rather than booting.</summary>
-    public bool Resumed { get; }
-
-    /// <summary>Seconds the game clock advanced for time away, when resumed.</summary>
-    public ulong AdvancedSeconds { get; }
-
-    /// <summary>Milliseconds the last save held up emulation, before IndexedDB took the container.</summary>
-    public double LastSaveMilliseconds { get; private set; }
 
     /// <summary>Open a game with its save from IndexedDB.</summary>
     public static async Task<BrowserSession> OpenAsync(RomImage rom, HandheldControls controls)
@@ -80,17 +54,6 @@ internal sealed class BrowserSession
         return LoadStoredSaveAsync(PreviousPrefix + _key);
     }
 
-    /// <summary>Restart with new wiring, retaining the current flash and RTC.</summary>
-    public void SelectProfile(HandheldControls controls)
-    {
-        Session.ValidateProfile(controls);
-        Inputs.Release();
-        Machine.Reset();
-        Controls = controls;
-        Controls.ConfigureHardware(Machine);
-        Inputs = new DeviceInputs(Machine, Controls);
-    }
-
     /// <summary>
     /// Capture the running session and store it in IndexedDB; returns the
     /// container, the same format as every frontend's .sav files.
@@ -100,24 +63,6 @@ internal sealed class BrowserSession
         byte[] container = Capture();
         await StoreAsync(container);
         return container;
-    }
-
-    /// <summary>The running session as a save container, taken now.</summary>
-    public byte[] Capture()
-    {
-        long started = Stopwatch.GetTimestamp();
-        byte[] container = Session.CreateSaveContainer(HostSeconds());
-        LastSaveMilliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-        return container;
-    }
-
-    /// <summary>The running session copied now, to encode over the next frames.</summary>
-    public SaveCapture BeginCapture()
-    {
-        long started = Stopwatch.GetTimestamp();
-        SaveCapture capture = Session.CaptureSave(HostSeconds());
-        LastSaveMilliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-        return capture;
     }
 
     /// <summary>Store a captured container in IndexedDB.</summary>
@@ -130,10 +75,5 @@ internal sealed class BrowserSession
     {
         using JSObject? stored = await WorkerBridge.LoadSave(key);
         return stored is null ? null : WorkerBridge.BytesOf(stored);
-    }
-
-    private static long HostSeconds()
-    {
-        return DateTimeOffset.UtcNow.ToUnixTimeSeconds();
     }
 }
