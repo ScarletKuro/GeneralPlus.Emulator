@@ -74,7 +74,7 @@ export function start(dotnet) {
         invoke('FullscreenChanged', !!document.fullscreenElement);
     });
     document.addEventListener('change', event => {
-        if (event.target.id === 'control-layout' || event.target.matches('input[type=file]')) {
+        if (event.target.id === 'show-controls' || event.target.matches('input[type=file]')) {
             releaseHeldInputs();
         }
     }, { capture: true });

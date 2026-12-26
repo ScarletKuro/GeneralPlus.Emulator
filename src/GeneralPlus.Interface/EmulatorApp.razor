@@ -2,7 +2,7 @@
 @using System.Globalization
 @implements IAsyncDisposable
 
-<main class="emulator @(Client.Controls is null ? "is-idle" : "is-playing") controls-@_controlLayout @(FullscreenLayout ? "fullscreen-layout" : "") @(_fullscreenToolbarVisible ? "fullscreen-toolbar-visible" : "")"
+<main class="emulator @(Client.Controls is null ? "is-idle" : "is-playing") @(_showControls ? "" : "controls-hidden") @(FullscreenLayout ? "fullscreen-layout" : "") @(_fullscreenToolbarVisible ? "fullscreen-toolbar-visible" : "")"
       style="@($"--touch-opacity: {_controlOpacity / 100.0:F2}")">
     <div class="fullscreen-actions" aria-label="Fullscreen controls">
         @if (FullscreenLayout && Client.Controls?.CardSlot is { } fullscreenSlot)
@@ -92,18 +92,13 @@
                         </div>
                     }
                     <p class="menu-heading">Display & controls</p>
-                    <label class="setting" for="control-layout">
-                        <span>Touch controls</span>
-                        <select id="control-layout" @bind="_controlLayout" @bind:after="SaveControlLayout">
-                            <option value="auto">Automatic</option>
-                            <option value="below">Below the screen</option>
-                            <option value="overlay">Over the screen</option>
-                            <option value="hidden">Hidden</option>
-                        </select>
+                    <label class="toggle-setting">
+                        <span>Show touch controls</span>
+                        <input id="show-controls" type="checkbox" @bind="_showControls" @bind:after="SaveShowControls" />
                     </label>
-                    <p class="setting-hint">Automatic moves controls over the screen when your phone is sideways.</p>
+                    <p class="setting-hint">Below the game when your phone is upright, over its edges when sideways.</p>
                     <label class="setting opacity-setting" for="control-opacity">
-                        <span>Overlay opacity <output>@_controlOpacity%</output></span>
+                        <span>Opacity over the game <output>@_controlOpacity%</output></span>
                         <input id="control-opacity" type="range" min="25" max="100" step="5"
                                @bind="_controlOpacity" @bind:event="oninput" @bind:after="SaveControlOpacity" />
                     </label>
@@ -315,7 +310,9 @@
 @code {
     private const long MaximumSaveSize = 32 * 1024 * 1024;
     private const string ShowFpsSetting = "showFps";
+    // Earlier versions also stored a place for the controls here, which now reads as shown.
     private const string ControlLayoutSetting = "controlLayout";
+    private const string HiddenControls = "hidden";
     private const string ControlOpacitySetting = "controlOpacity";
     private const string JoystickRepeatSetting = "joystickRepeat";
     private const string CompiledCodeSetting = "compiledCode";
@@ -326,7 +323,7 @@
     private InterfaceScript? _interface;
     private DotNetObjectReference<InterfaceCallbacks>? _callbacks;
     private string? _message = "Starting the emulator…";
-    private string _controlLayout = "auto";
+    private bool _showControls = true;
     private int _controlOpacity = 65;
     private bool _fullscreenAvailable;
     private bool _fullscreenToolbarVisible;
@@ -380,8 +377,7 @@
         _repeatJoystick = await LoadSettingAsync(JoystickRepeatSetting) != "false";
         _compiledCode = await LoadSettingAsync(CompiledCodeSetting) != "false";
         Client.UseDeviceMotion = await LoadSettingAsync(DeviceMotionSetting) == "true";
-        string? layout = await LoadSettingAsync(ControlLayoutSetting);
-        _controlLayout = layout is "below" or "overlay" or "hidden" ? layout : "auto";
+        _showControls = await LoadSettingAsync(ControlLayoutSetting) != HiddenControls;
         if (int.TryParse(await LoadSettingAsync(ControlOpacitySetting), out int opacity))
         {
             _controlOpacity = Math.Clamp(opacity, 25, 100);
@@ -625,9 +621,9 @@
         }
     }
 
-    private Task SaveControlLayout()
+    private Task SaveShowControls()
     {
-        return StoreSettingAsync(ControlLayoutSetting, _controlLayout);
+        return StoreSettingAsync(ControlLayoutSetting, _showControls ? "auto" : HiddenControls);
     }
 
     private Task SaveControlOpacity()

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Pictures of every device profile's interface in every layout: the Android app and a phone's
-# browser, upright and sideways, controls below and over the screen, fullscreen, a computer's
+# browser, upright and sideways, large and small, with and without fullscreen, a computer's
 # browser, and the menus and dialogs. Open audit/index.html to look through them; it marks
 # controls that do not fit or overlap, and what changed since the last audit. No game runs:
 # GeneralPlus.InterfacePreview shows the real interface with an empty host behind it.

@@ -5,6 +5,20 @@
 @source not "../obj";
 @source not "../wwwroot/css";
 
+/* Sideways, on a phone or in fullscreen, the touch controls lie over the edges of the game.
+   Upright they have a row of their own below it. */
+@custom-variant over-game {
+    @media (orientation: landscape) and (max-height: 600px) {
+        @slot;
+    }
+
+    @media (orientation: landscape) {
+        .fullscreen-layout & {
+            @slot;
+        }
+    }
+}
+
 @layer base {
     :root {
         color-scheme: dark;
@@ -189,12 +203,6 @@
 
     .setting {
         @apply flex flex-col gap-2 text-xs;
-    }
-
-    .setting select {
-        @apply min-h-11 w-full rounded-lg border px-3 text-sm;
-        border-color: var(--edge);
-        background: #10151e;
     }
 
     .setting-hint {
@@ -1013,42 +1021,6 @@
 
     .controls-hidden .touch-controls { @apply hidden; }
 
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) .touch-controls {
-        @apply pointer-events-none absolute inset-x-0 bottom-5 max-w-none bg-transparent px-6 py-0;
-    }
-
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) .touch-controls > * { @apply pointer-events-auto; }
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) .touch-controls.buttons-only { @apply justify-end; }
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) .buttons-only .action-buttons { @apply grid; }
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) .buttons-only .action-button:nth-child(odd):last-child {
-        @apply col-span-2 justify-self-center;
-    }
-
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) .game-button,
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) .pad-center {
-        opacity: var(--touch-opacity);
-        background: rgb(28 37 53 / 78%);
-        box-shadow: none;
-    }
-
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) .game-button[data-pressed],
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) .game-button:active {
-        background: #416396;
-        opacity: 1;
-    }
-
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) .button-key { @apply hidden; }
-
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) .joystick {
-        opacity: var(--touch-opacity);
-        background: rgb(28 37 53 / 65%);
-        box-shadow: none;
-    }
-
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) .joystick[data-active] { opacity: 1; }
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) :is(.stick-slider, .stick-choice, .sword-slider, .finger-pad, .tilt-bar) { opacity: var(--touch-opacity); }
-    :is(.controls-overlay, .controls-auto.fullscreen-layout) :is(.stick-slider, .sword-slider, .finger-pad, .tilt-bar)[data-active] { opacity: 1; }
-
     .boot-screen {
         @apply flex min-h-dvh flex-col items-center justify-center gap-5 text-sm;
         color: var(--muted);
@@ -1124,43 +1096,7 @@
     .status-bar { min-height: 14px; flex-wrap: nowrap; font-size: 0.6rem; }
     .keyboard-hints, .footer-note, .touch-hint { display: none; }
 
-    .controls-auto .touch-controls {
-        position: absolute;
-        inset: auto 0 14px;
-        max-width: none;
-        padding: 0 20px;
-        background: transparent;
-        pointer-events: none;
-    }
-
-    .controls-auto .touch-controls > * { pointer-events: auto; }
-    .controls-auto .touch-controls.buttons-only { justify-content: flex-end; }
-    .controls-auto .buttons-only .action-buttons { display: grid; }
-    .controls-auto .buttons-only .action-button:nth-child(odd):last-child {
-        grid-column: span 2;
-        justify-self: center;
-    }
-    .controls-auto .game-button, .controls-auto .pad-center {
-        opacity: var(--touch-opacity);
-        background: rgb(28 37 53 / 78%);
-        box-shadow: none;
-    }
-
-    .controls-auto .game-button[data-pressed], .controls-auto .game-button:active {
-        background: #416396;
-        opacity: 1;
-    }
-
-    .controls-auto .joystick { opacity: var(--touch-opacity); background: rgb(28 37 53 / 65%); box-shadow: none; }
-    .controls-auto .joystick[data-active] { opacity: 1; }
-    .controls-auto :is(.stick-slider, .stick-choice, .sword-slider, .finger-pad, .tilt-bar) { opacity: var(--touch-opacity); }
-    .controls-auto :is(.stick-slider, .sword-slider, .finger-pad, .tilt-bar)[data-active] { opacity: 1; }
-    .controls-auto :is(.spring-lever, .straw-cup) { opacity: var(--touch-opacity); }
-    .controls-auto :is(.spring-lever, .straw-cup):is([data-active], [data-side], [data-stirring], [data-pushed]) { opacity: 1; }
-
-    .controls-auto .button-key { display: none; }
     .touch-controls { --pad-key: 3rem; --action-key: 3.5rem; }
-    .controls-below .touch-controls { --pad-key: 3rem; --action-key: 2.75rem; padding: 4px 16px; }
     .empty-state { gap: 8px; padding: 10px; }
     .empty-icon, .eyebrow, .privacy-note { display: none; }
     .empty-state h2 { font-size: 1.75rem; }
@@ -1268,10 +1204,83 @@
 .emulator.fullscreen-layout .fullscreen-actions > .action,
 .emulator.fullscreen-layout .fullscreen-actions .card-menu > summary { width: 44px; min-height: 44px; }
 
-.emulator.fullscreen-layout:is(.controls-auto, .controls-overlay) .touch-controls {
-    bottom: max(20px, env(safe-area-inset-bottom));
+.touch-controls {
+    @variant over-game {
+        position: absolute;
+        inset: auto 0 14px;
+        max-width: none;
+        padding: 0 20px;
+        background: transparent;
+        pointer-events: none;
+    }
+}
+
+.touch-controls > * {
+    @variant over-game { pointer-events: auto; }
+}
+
+.touch-controls.buttons-only {
+    @variant over-game { justify-content: flex-end; }
+}
+
+.buttons-only .action-buttons {
+    @variant over-game { display: grid; }
+}
+
+.buttons-only .action-button:nth-child(odd):last-child {
+    @variant over-game {
+        grid-column: span 2;
+        justify-self: center;
+    }
+}
+
+.touch-controls :is(.game-button, .pad-center) {
+    @variant over-game {
+        opacity: var(--touch-opacity);
+        background: rgb(28 37 53 / 78%);
+        box-shadow: none;
+    }
+}
+
+.touch-controls .game-button:is([data-pressed], :active) {
+    @variant over-game {
+        background: #416396;
+        opacity: 1;
+    }
+}
+
+.touch-controls .joystick {
+    @variant over-game {
+        opacity: var(--touch-opacity);
+        background: rgb(28 37 53 / 65%);
+        box-shadow: none;
+    }
+}
+
+.touch-controls :is(.stick-slider, .stick-choice, .sword-slider, .finger-pad, .tilt-bar, .spring-lever, .straw-cup) {
+    @variant over-game { opacity: var(--touch-opacity); }
+}
+
+.touch-controls :is(.joystick, .stick-slider, .sword-slider, .finger-pad, .tilt-bar, .spring-lever, .straw-cup):is([data-active], [data-side], [data-stirring], [data-pushed]) {
+    @variant over-game { opacity: 1; }
+}
+
+.touch-controls .button-key {
+    @variant over-game { display: none; }
+}
+
+/* Fullscreen reaches under the phone's rounded corners and gesture bar. */
+.emulator.fullscreen-layout .touch-controls {
     padding-left: max(20px, env(safe-area-inset-left));
     padding-right: max(20px, env(safe-area-inset-right));
+}
+
+@media (orientation: landscape) {
+    .emulator.fullscreen-layout .touch-controls { bottom: max(20px, env(safe-area-inset-bottom)); }
+}
+
+@media (orientation: portrait) {
+    .emulator.fullscreen-layout .touch-controls { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
 }
 
 @media (min-width: 800px) {
@@ -1299,8 +1308,6 @@
 /* The side held: its arrow and its label. */
 .spring-lever[data-side=left] .lever-arrow:nth-last-child(2), .spring-lever[data-side=right] .lever-arrow:last-child { stroke: var(--accent); }
 .spring-lever[data-side=left] + span, .spring-lever[data-side=right] + span + span { color: var(--accent); }
-:is(.controls-overlay, .controls-auto.fullscreen-layout) :is(.spring-lever, .straw-cup) { opacity: var(--touch-opacity); }
-:is(.controls-overlay, .controls-auto.fullscreen-layout) :is(.spring-lever, .straw-cup):is([data-active], [data-side], [data-stirring], [data-pushed]) { opacity: 1; }
 .straw-cup { grid-column: span 2; margin: 0 auto; width: 120px; height: 134px; touch-action: none; user-select: none; cursor: grab; }
 .straw-cup[data-active] { cursor: grabbing; }
 .straw-cup svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }

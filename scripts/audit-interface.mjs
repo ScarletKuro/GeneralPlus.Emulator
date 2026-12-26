@@ -15,19 +15,15 @@ if (!browserPath || !url || !output || !workers) {
 }
 
 // A phone's browser keeps part of the height for its bars; the app has the whole screen.
-// "layout" is the player's setting for touch controls: automatic puts them below the screen
-// upright and over it sideways. "panels" also opens the menus and dialogs.
+// "panels" also opens the menus and dialogs.
 const views = [
     { id: 'app-portrait', label: 'Android app, upright', app: 'android', width: 390, height: 844, panels: true },
-    { id: 'app-portrait-over', label: 'Android app, upright, controls over', app: 'android', width: 390, height: 844, layout: 'overlay' },
+    { id: 'app-portrait-small', label: 'Android app, upright, small phone', app: 'android', width: 360, height: 600 },
     { id: 'app-landscape', label: 'Android app, sideways', app: 'android', width: 844, height: 390, panels: true },
     { id: 'app-landscape-short', label: 'Android app, sideways, short phone', app: 'android', width: 780, height: 360, panels: true },
-    { id: 'app-landscape-below', label: 'Android app, sideways, controls below', app: 'android', width: 844, height: 390, layout: 'below' },
     { id: 'web-portrait', label: 'Phone browser, upright', app: 'browser', width: 390, height: 700, panels: true },
     { id: 'web-portrait-small', label: 'Phone browser, upright, small phone', app: 'browser', width: 360, height: 560 },
-    { id: 'web-portrait-over', label: 'Phone browser, upright, controls over', app: 'browser', width: 390, height: 700, layout: 'overlay' },
     { id: 'web-landscape', label: 'Phone browser, sideways', app: 'browser', width: 844, height: 330 },
-    { id: 'web-landscape-below', label: 'Phone browser, sideways, controls below', app: 'browser', width: 844, height: 330, layout: 'below' },
     { id: 'web-full-portrait', label: 'Phone browser, fullscreen, upright', app: 'browser', width: 390, height: 844, fullscreen: true },
     { id: 'web-full-landscape', label: 'Phone browser, fullscreen, sideways', app: 'browser', width: 844, height: 390, fullscreen: true },
     { id: 'desktop', label: 'Computer browser', app: 'browser', width: 1280, height: 800, mouse: true }
@@ -71,6 +67,11 @@ const findProblems = `(() => {
             problems.push('"' + name(first) + '" and "' + name(second) + '" overlap');
         }
     }));
+    // Upright there is room below the game, so nothing may lie on it.
+    const game = document.querySelector('#screen').getBoundingClientRect();
+    if (innerHeight > innerWidth && controls.some(element => !element.closest('.options-panel') && element.getBoundingClientRect().top < game.bottom - 0.5)) {
+        problems.push('the controls cover the game');
+    }
     for (const caption of document.querySelectorAll('.touch-controls .button-caption')) {
         // A word on two lines: one that is wider than its button has room for.
         const text = caption.firstChild, range = document.createRange();
@@ -157,13 +158,6 @@ async function audit(page, profile) {
                 document.head.append(style);
             })()`);
         }
-        const layout = view.layout ?? 'auto';
-        await page.evaluate(`(() => {
-            const setting = document.querySelector('#control-layout');
-            setting.value = '${layout}';
-            setting.dispatchEvent(new Event('change', { bubbles: true }));
-        })()`);
-        await page.waitFor(`document.querySelector('.emulator').classList.contains('controls-${layout}')`, 'the control setting');
         const full = await page.evaluate('!!document.fullscreenElement');
         if (full !== !!view.fullscreen) {
             if (full) {

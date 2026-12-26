@@ -345,7 +345,7 @@ node scripts/check-web-saves.mjs BROWSER_EXE artifacts/web-check/wwwroot
 
 `scripts/audit-interface.ps1` takes a picture of every device profile's interface in every
 layout and writes `audit/index.html` (ignored by git) to look through them: the Android app
-and a phone's browser, upright and sideways, controls below and over the screen, fullscreen,
+and a phone's browser, upright and sideways, large and small, with and without fullscreen,
 a computer's browser, and the menus and dialogs. It needs no ROM and no emulator:
 `tool/GeneralPlus.InterfacePreview` serves the real shared interface with an empty host behind it.
 

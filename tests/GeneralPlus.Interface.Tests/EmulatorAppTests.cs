@@ -160,6 +160,39 @@ public sealed class EmulatorAppTests : IDisposable
         Assert.False(CompiledCodeToggle(app).HasAttribute("checked"));
     }
 
+    [Theory]
+    [InlineData("hidden", false)]
+    [InlineData("auto", true)]
+    [InlineData("below", true)]
+    [InlineData("overlay", true)]
+    [InlineData(null, true)]
+    public void AStoredControlSettingShowsOrHidesTheTouchControls(string? stored, bool shown)
+    {
+        _script.Setup<string?>("loadSetting", "controlLayout").SetResult(stored);
+
+        IRenderedComponent<EmulatorApp> app = _context.Render<EmulatorApp>();
+
+        app.WaitForAssertion(() => Assert.Contains("Ready when you are", app.Markup));
+        Assert.Equal(shown, app.Find("#show-controls").HasAttribute("checked"));
+        Assert.Equal(!shown, app.Find("main").ClassList.Contains("controls-hidden"));
+    }
+
+    [Fact]
+    public void HidingTheTouchControlsIsRemembered()
+    {
+        IRenderedComponent<EmulatorApp> app = Started();
+
+        app.Find("#show-controls").Change(false);
+
+        Assert.Contains("controls-hidden", app.Find("main").ClassList);
+        Assert.Contains(_script.Invocations["storeSetting"], call => call.Arguments is ["controlLayout", "hidden"]);
+
+        app.Find("#show-controls").Change(true);
+
+        Assert.DoesNotContain("controls-hidden", app.Find("main").ClassList);
+        Assert.Contains(_script.Invocations["storeSetting"], call => call.Arguments is ["controlLayout", "auto"]);
+    }
+
     [Fact]
     public void TurningCompiledCodeOffTellsTheHostAndRemembersIt()
     {
