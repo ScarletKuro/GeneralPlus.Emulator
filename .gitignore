@@ -43,6 +43,7 @@ save-backups/
 **/bin/
 **/obj/
 artifacts/
+audit/
 build*/
 publish/
 TestResults/

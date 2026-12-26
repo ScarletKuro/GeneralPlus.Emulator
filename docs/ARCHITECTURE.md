@@ -36,12 +36,14 @@ flowchart BT
     web --> wasm
     web --> devices
     tools --> diagnostics
+    tools -.-> ui
     tools -.-> wasm
     tools -.-> il
 ```
 
 Arrows are project references. Tools reference what they exercise; the
-compilation checks use the backends directly (dashed).
+compilation checks use the backends directly and the interface preview shows the shared
+interface without a machine (dashed).
 
 | Project | Owns | Does not know |
 | --- | --- | --- |
@@ -54,7 +56,7 @@ compilation checks use the backends directly (dashed).
 | `GeneralPlus.Web` | The browser host: the emulation worker and its audio, behind `IEmulatorHost` (`WebEmulatorHost`, `page.js`). | Interface layout; it uses the shared one. |
 | `GeneralPlus.Mobile` | The Android app (MAUI Blazor Hybrid on CoreCLR): the shared interface in a WebView over a native game surface, with `AndroidEmulatorHost` (a `LocalEmulatorHost`) running the machine in-process. It needs MAUI's Android workload, so the solution lists it but solution builds (`verify.ps1`) skip it; build it in the IDE or directly. | Interface layout. |
 | `GeneralPlus.Player` | The desktop app for Windows, Linux and macOS (Avalonia): the shared interface's design as native controls, bound to `EmulatorClient`, with `PlayerHost` (a `LocalEmulatorHost`) running the machine in-process and SDL playing the sound. | Razor. |
-| `tool/*` | Command-line utilities for development: replays, debugging, benchmarks, compilation checks, save migration. | |
+| `tool/*` | Command-line utilities for development: replays, debugging, benchmarks, compilation checks, save migration, the interface preview. | |
 | `tests/*`, `GeneralPlus.Benchmarks` | Core and Devices own their xUnit regression suites and optional ROM replays. Both link fixtures from `tests/Shared`. BenchmarkDotNet runs the micro-benchmarks. | |
 
 Core references nothing in the solution. Everything game- or board-specific

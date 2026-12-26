@@ -1,0 +1,248 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Takes a picture of every device profile's interface in every layout from a running
+// GeneralPlus.InterfacePreview, checks that the controls fit, and writes a page to look
+// through them. Started by audit-interface.ps1.
+// Usage: node audit-interface.mjs BROWSER URL OUTPUT WORKERS [PROFILE,...]
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { openPage, sleep } from './browser-page.mjs';
+
+const [browserPath, url, output, workers, only = ''] = process.argv.slice(2);
+if (!browserPath || !url || !output || !workers) {
+    console.error('Usage: node audit-interface.mjs BROWSER URL OUTPUT WORKERS [PROFILE,...]');
+    process.exit(2);
+}
+
+// A phone's browser keeps part of the height for its bars; the app has the whole screen.
+// "layout" is the player's setting for touch controls: automatic puts them below the screen
+// upright and over it sideways. "panels" also opens the menus and dialogs.
+const views = [
+    { id: 'app-portrait', label: 'Android app, upright', app: 'android', width: 390, height: 844, panels: true },
+    { id: 'app-portrait-over', label: 'Android app, upright, controls over', app: 'android', width: 390, height: 844, layout: 'overlay' },
+    { id: 'app-landscape', label: 'Android app, sideways', app: 'android', width: 844, height: 390, panels: true },
+    { id: 'app-landscape-short', label: 'Android app, sideways, short phone', app: 'android', width: 780, height: 360, panels: true },
+    { id: 'app-landscape-below', label: 'Android app, sideways, controls below', app: 'android', width: 844, height: 390, layout: 'below' },
+    { id: 'web-portrait', label: 'Phone browser, upright', app: 'browser', width: 390, height: 700, panels: true },
+    { id: 'web-portrait-small', label: 'Phone browser, upright, small phone', app: 'browser', width: 360, height: 560 },
+    { id: 'web-portrait-over', label: 'Phone browser, upright, controls over', app: 'browser', width: 390, height: 700, layout: 'overlay' },
+    { id: 'web-landscape', label: 'Phone browser, sideways', app: 'browser', width: 844, height: 330 },
+    { id: 'web-landscape-below', label: 'Phone browser, sideways, controls below', app: 'browser', width: 844, height: 330, layout: 'below' },
+    { id: 'web-full-portrait', label: 'Phone browser, fullscreen, upright', app: 'browser', width: 390, height: 844, fullscreen: true },
+    { id: 'web-full-landscape', label: 'Phone browser, fullscreen, sideways', app: 'browser', width: 844, height: 390, fullscreen: true },
+    { id: 'desktop', label: 'Computer browser', app: 'browser', width: 1280, height: 800, mouse: true }
+];
+const menus = [
+    { id: 'panel', label: 'accessories', open: '.accessory-slot, .barcode-menu > summary', shown: '.accessory-panel' },
+    { id: 'cards', label: 'cards', open: '.card-trigger', shown: '#card-dialog' },
+    { id: 'menu', label: 'slot or link', open: 'details.card-menu:not(.sound-menu, .barcode-menu, :has(.accessory-slot)) > summary', shown: 'details.card-menu[open] .options-panel' },
+    { id: 'help', label: 'help', open: '.help-trigger', shown: '#help-dialog' },
+    { id: 'options', label: 'options', open: '.options-menu:not(.card-menu) > summary', shown: '.options-menu:not(.card-menu) > .options-panel', toolbar: true }
+];
+
+// Runs in the page: what is wrong with the controls as they are now.
+const findProblems = `(() => {
+    const name = element => element.getAttribute('aria-label') || element.textContent.trim() || element.className;
+    const outside = element => {
+        const r = element.getBoundingClientRect();
+        return r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5;
+    };
+    // What a scrolling list holds is reached by scrolling, so the list itself counts.
+    const reached = element => {
+        for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+            if (/auto|scroll/.test(getComputedStyle(parent).overflowY) && parent.scrollHeight > parent.clientHeight) {
+                return parent;
+            }
+        }
+        return element;
+    };
+    const controls = [...document.querySelectorAll('.touch-controls :is(button, summary, [role=slider], [data-joystick], [data-finger-pad], [data-rotary])')]
+        .filter(element => element.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+    const problems = controls.length === 0 ? ['no touch controls are visible'] : [];
+    for (const element of new Set(controls.map(reached))) {
+        if (outside(element)) {
+            problems.push('"' + name(element) + '" is off screen');
+        }
+    }
+    controls.forEach((first, index) => controls.slice(index + 1).forEach(second => {
+        const a = first.getBoundingClientRect(), b = second.getBoundingClientRect();
+        if (!first.contains(second) && !second.contains(first) && !first.closest('.options-panel') && !second.closest('.options-panel')
+            && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) {
+            problems.push('"' + name(first) + '" and "' + name(second) + '" overlap');
+        }
+    }));
+    for (const caption of document.querySelectorAll('.touch-controls .button-caption')) {
+        // A word on two lines: one that is wider than its button has room for.
+        const text = caption.firstChild, range = document.createRange();
+        for (const word of text?.data?.matchAll(/\\S+/g) ?? []) {
+            range.setStart(text, word.index);
+            range.setEnd(text, word.index + word[0].length);
+            if (new Set([...range.getClientRects()].map(r => Math.round(r.top))).size > 1) {
+                problems.push('"' + word[0] + '" is broken over two lines');
+            }
+        }
+    }
+    if (document.documentElement.scrollWidth > innerWidth) {
+        problems.push('the page scrolls sideways');
+    }
+    return problems;
+})()`;
+const panelProblems = selector => `(() => {
+    const panel = document.querySelector(${JSON.stringify(selector)});
+    const r = panel.getBoundingClientRect();
+    const problems = r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5 ? ['it does not fit the screen'] : [];
+    if (panel.scrollWidth > panel.clientWidth + 1) {
+        problems.push('it scrolls sideways');
+    }
+    if (panel.id === 'card-dialog' && panel.scrollHeight > panel.clientHeight + 1) {
+        problems.push('the whole dialog scrolls');
+    }
+    return problems;
+})()`;
+
+const all = await (await fetch(new URL('/profiles', url))).json();
+const wanted = only.split(',').filter(Boolean);
+const unknown = wanted.filter(id => !all.some(profile => profile.id === id));
+if (unknown.length > 0) {
+    console.error(`Unknown profiles: ${unknown.join(', ')}`);
+    process.exit(2);
+}
+const queue = all.filter(profile => wanted.length === 0 || wanted.includes(profile.id));
+const manifestPath = join(output, 'audit.json');
+const before = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')).shots : [];
+const shots = before.filter(shot => !queue.some(profile => profile.id === shot.profile) && all.some(profile => profile.id === shot.profile));
+
+// A picture that differs from the last audit's keeps that one beside it.
+const keep = (path, bytes) => {
+    const file = join(output, 'shots', path);
+    const previous = join(output, 'previous', path);
+    let changed = false;
+    if (existsSync(file) && !readFileSync(file).equals(bytes)) {
+        mkdirSync(dirname(previous), { recursive: true });
+        copyFileSync(file, previous);
+        changed = true;
+    }
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, bytes);
+    return changed;
+};
+
+async function audit(page, profile) {
+    const settle = async () => {
+        await page.evaluate('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))');
+        await sleep(90);
+        // A dialog gives the focus back to its button, now and then with a ring around it.
+        await page.evaluate(`(document.querySelector('dialog[open]') || document.activeElement?.blur(),
+            new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))`);
+    };
+    const take = async (view, menu, problems) => {
+        const { data } = await page.send('Page.captureScreenshot', { format: 'png' });
+        const path = `${profile.id}/${view.id}${menu ? '-' + menu.id : ''}.png`;
+        const changed = keep(path, Buffer.from(data, 'base64'));
+        shots.push({ profile: profile.id, view: view.id, menu: menu?.id ?? null, path, problems, changed });
+    };
+    let app = null;
+    for (const view of views) {
+        await page.send('Emulation.setDeviceMetricsOverride',
+            { width: view.width, height: view.height, deviceScaleFactor: view.mouse ? 1 : 2, mobile: !view.mouse });
+        await page.send('Emulation.setTouchEmulationEnabled', { enabled: !view.mouse });
+        if (view.app !== app) {
+            app = view.app;
+            await page.send('Page.navigate', { url: new URL(`/?profile=${profile.id}&app=${app}`, url).href });
+            await page.waitFor('document.querySelector(".emulator")?.classList.contains("is-playing") && document.readyState === "complete"', `${profile.id} to open`);
+            // Nothing moves and no build is named, so that the same interface gives the same picture.
+            await page.evaluate(`(() => {
+                const style = document.createElement('style');
+                style.textContent = '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}.build-version{visibility:hidden!important}';
+                document.head.append(style);
+            })()`);
+        }
+        const layout = view.layout ?? 'auto';
+        await page.evaluate(`(() => {
+            const setting = document.querySelector('#control-layout');
+            setting.value = '${layout}';
+            setting.dispatchEvent(new Event('change', { bubbles: true }));
+        })()`);
+        await page.waitFor(`document.querySelector('.emulator').classList.contains('controls-${layout}')`, 'the control setting');
+        const full = await page.evaluate('!!document.fullscreenElement');
+        if (full !== !!view.fullscreen) {
+            if (full) {
+                await page.evaluate('document.exitFullscreen()');
+            } else {
+                await page.send('Page.bringToFront');
+                await page.send('Runtime.evaluate', { expression: 'document.querySelector(".fullscreen-action").click()', userGesture: true });
+            }
+            await page.waitFor(`document.querySelector('.emulator').classList.contains('fullscreen-layout') === ${!!view.fullscreen}`, 'fullscreen');
+        }
+        await settle();
+        await take(view, null, await page.evaluate(findProblems));
+        if (!view.panels) {
+            continue;
+        }
+        for (const menu of menus) {
+            const folded = menu.toolbar && view.app === 'android';
+            const open = await page.evaluate(`(() => {
+                const trigger = [...document.querySelectorAll(${JSON.stringify(menu.open)})].at(0);
+                if (${!!folded}) {
+                    document.querySelector('[aria-controls=emulator-toolbar]').click();
+                }
+                trigger?.click();
+                return !!trigger;
+            })()`);
+            if (!open) {
+                continue;
+            }
+            // The interface ignores a dialog's button until it has noticed that the last one closed.
+            await page.waitFor(`(() => {
+                const shown = document.querySelector(${JSON.stringify(menu.shown)})?.checkVisibility();
+                if (!shown && ${menu.shown.startsWith('#')}) {
+                    document.querySelector(${JSON.stringify(menu.open)}).click();
+                }
+                return shown;
+            })()`, `${profile.id}'s ${menu.label}`);
+            await settle();
+            await take(view, menu, await page.evaluate(panelProblems(menu.shown)));
+            await page.evaluate(`(() => {
+                document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close('cancel'));
+                document.querySelectorAll('details[open]').forEach(details => details.open = false);
+                document.querySelector('.fullscreen-toolbar-visible [aria-controls=emulator-toolbar]')?.click();
+            })()`);
+            await page.waitFor('!document.querySelector("dialog[open], details[open], .fullscreen-toolbar-visible")', 'the menu to close');
+        }
+    }
+}
+
+const failures = [];
+const started = Date.now();
+await Promise.all(Array.from({ length: Math.min(Number(workers), queue.length) }, async () => {
+    const page = await openPage(browserPath);
+    try {
+        for (let profile = queue.shift(); profile; profile = queue.shift()) {
+            try {
+                await audit(page, profile);
+            } catch (error) {
+                failures.push(`${profile.id}: ${error.message}`);
+                // A page left halfway would spoil the next device's pictures.
+                await page.send('Page.navigate', { url: 'about:blank' });
+            }
+        }
+    } finally {
+        page.close();
+    }
+}));
+
+shots.sort((a, b) => a.path.localeCompare(b.path));
+const result = { taken: new Date().toISOString(), url, profiles: all, views, menus: menus.map(({ id, label }) => ({ id, label })), shots };
+writeFileSync(manifestPath, JSON.stringify(result, null, 1));
+const template = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'audit-interface.html'), 'utf8');
+writeFileSync(join(output, 'index.html'), template.replace('/*AUDIT*/null', () => JSON.stringify(result).replaceAll('<', '\\u003c')));
+
+const bad = shots.filter(shot => shot.problems.length > 0);
+for (const shot of bad) {
+    console.log(`${shot.path}: ${shot.problems.join('; ')}`);
+}
+for (const failure of failures) {
+    console.error(`FAILED ${failure}`);
+}
+console.log(`${shots.length} pictures, ${bad.length} with problems, ${shots.filter(shot => shot.changed).length} changed, ${Math.round((Date.now() - started) / 1000)} s`);
+process.exit(failures.length > 0 ? 1 : 0);

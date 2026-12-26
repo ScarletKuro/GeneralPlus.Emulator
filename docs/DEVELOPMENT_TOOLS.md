@@ -341,6 +341,27 @@ dotnet publish src/GeneralPlus.Web -c Release -p:RunAOTCompilation=false -o arti
 node scripts/check-web-saves.mjs BROWSER_EXE artifacts/web-check/wwwroot
 ```
 
+## Look through every device's interface
+
+`scripts/audit-interface.ps1` takes a picture of every device profile's interface in every
+layout and writes `audit/index.html` (ignored by git) to look through them: the Android app
+and a phone's browser, upright and sideways, controls below and over the screen, fullscreen,
+a computer's browser, and the menus and dialogs. It needs no ROM and no emulator:
+`tool/GeneralPlus.InterfacePreview` serves the real shared interface with an empty host behind it.
+
+```powershell
+./scripts/audit-interface.ps1                               # every device
+./scripts/audit-interface.ps1 -Profile behero, punirunes    # only these; the others stay as they were
+./scripts/audit-interface.ps1 -RomDirectory D:\Roms         # first take a picture of each game, for its screen
+./scripts/audit-interface.ps1 -Serve                        # only start the preview, to use the controls by hand
+```
+
+The page marks controls that leave the screen or overlap, menus and dialogs that do not fit, and
+every picture that differs from the last audit, with the old one beside it. So run it before and
+after a change to a layout. Game pictures are kept in `audit/pictures/PROFILE_ID.png`; replace one
+by hand for a better screen. The Android layouts are the app's page in a desktop browser: the
+phone's own font size and screen cutouts are not in them.
+
 ## Check the touch interface on phones
 
 `scripts/check-touch-layout.ps1` checks the shared touch interface for each ROM on a

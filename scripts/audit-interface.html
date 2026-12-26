@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interface audit</title>
+<style>
+:root { color-scheme: dark; --edge: #2b3950; --accent: #a8c4ff; --muted: #93a1b8; --bad: #ff8f8f; --new: #f2cf5b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #10131a; color: #e8edf7; font: 14px/1.45 system-ui, sans-serif; }
+header { position: sticky; top: 0; z-index: 2; display: grid; gap: 8px; padding: 12px 20px; background: #161b26; border-bottom: 1px solid var(--edge); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+h1 { margin: 0 12px 0 0; font-size: 17px; }
+h2 { margin: 28px 0 10px; font-size: 16px; scroll-margin-top: 190px; }
+h2 small, .muted { color: var(--muted); font-weight: 400; }
+input, select, button { min-height: 32px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 8px; background: #1b2333; color: inherit; font: inherit; }
+button { cursor: pointer; }
+button[aria-pressed=true] { border-color: var(--accent); background: #26375a; }
+main { padding: 0 20px 60px; }
+.shots { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+figure { margin: 0; }
+figure button { display: block; padding: 0; min-height: 0; overflow: hidden; border-radius: 10px; }
+figure img { display: block; height: var(--size); width: auto; }
+figure.bad button { border-color: var(--bad); }
+figure.changed button { box-shadow: 0 0 0 2px var(--new); }
+figcaption { max-width: 100%; width: min-content; min-width: 100%; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.problem { color: var(--bad); }
+.new { color: var(--new); }
+dialog { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 12px; border: 0; background: #0b0e14f5; color: inherit; }
+dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+.stage { display: flex; justify-content: center; gap: 20px; min-height: 0; }
+.stage figure { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; min-width: 0; min-height: 0; }
+.stage img { height: auto; max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border: 1px solid var(--edge); border-radius: 8px; }
+a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+    <div class="row">
+        <h1>Interface audit</h1>
+        <input id="search" type="search" placeholder="Device" aria-label="Device">
+        <select id="group" aria-label="Group by"><option value="profile">By device</option><option value="view">By layout</option></select>
+        <button id="problems" aria-pressed="false"></button>
+        <button id="changed" aria-pressed="false"></button>
+        <label class="row">Size <input id="size" type="range" min="140" max="640" value="300"></label>
+        <span id="count" class="muted"></span>
+    </div>
+    <div id="views" class="row" role="group" aria-label="Layouts"></div>
+    <div id="menus" class="row" role="group" aria-label="Menus and dialogs"></div>
+</header>
+<main></main>
+<dialog>
+    <div class="row">
+        <button id="close">Close</button><button id="back" aria-label="Previous picture">←</button><button id="next" aria-label="Next picture">→</button>
+        <strong id="title"></strong><span id="detail" class="problem"></span>
+        <a id="live" target="_blank">Open live</a><span class="muted">needs audit-interface.ps1 -Serve</span>
+    </div>
+    <div class="stage"></div>
+</dialog>
+<script>
+const audit = /*AUDIT*/null;
+const $ = selector => document.querySelector(selector);
+const profiles = new Map(audit.profiles.map(profile => [profile.id, profile]));
+const views = new Map(audit.views.map(view => [view.id, view]));
+const menus = new Map([[null, { id: null, label: 'controls' }], ...audit.menus.map(menu => [menu.id, menu])]);
+// Every layout, without the menus, to begin with.
+const shown = { views: new Set(), menus: new Set([null]), problems: false, changed: false };
+let visible = [];
+let current = 0;
+
+const element = (tag, properties = {}, ...children) => {
+    const made = Object.assign(document.createElement(tag), properties);
+    made.append(...children);
+    return made;
+};
+const order = [...views.keys()], menuOrder = [...menus.keys()];
+audit.shots.sort((a, b) => order.indexOf(a.view) - order.indexOf(b.view) || menuOrder.indexOf(a.menu) - menuOrder.indexOf(b.menu));
+const titleOf = shot => `${views.get(shot.view).label}${shot.menu ? ': ' + menus.get(shot.menu).label : ''}`;
+
+function chips(container, items, selected) {
+    const none = selected.size === 0;
+    $(container).replaceChildren(...[...items.values()].map(item => {
+        const chip = element('button', { textContent: item.label, onclick: () => {
+            selected.has(item.id) ? selected.delete(item.id) : selected.add(item.id);
+            render();
+        } });
+        chip.ariaPressed = String(!none && selected.has(item.id));
+        return chip;
+    }));
+}
+
+function render() {
+    chips('#views', views, shown.views);
+    chips('#menus', menus, shown.menus);
+    for (const [name, label, test] of [['problems', 'With problems', shot => shot.problems.length > 0], ['changed', 'Changed since the last audit', shot => shot.changed]]) {
+        $('#' + name).textContent = `${label} (${audit.shots.filter(test).length})`;
+        $('#' + name).ariaPressed = String(shown[name]);
+    }
+    const search = $('#search').value.trim().toLowerCase();
+    const matching = audit.shots.filter(shot => {
+        const profile = profiles.get(shot.profile);
+        return `${profile.name} ${profile.id} ${profile.family}`.toLowerCase().includes(search)
+            && (shown.views.size === 0 || shown.views.has(shot.view))
+            // A problem or a change may be in a menu that is not shown otherwise.
+            && (shown.problems || shown.changed || shown.menus.size === 0 || shown.menus.has(shot.menu))
+            && (!shown.problems || shot.problems.length > 0) && (!shown.changed || shot.changed);
+    });
+    const byProfile = $('#group').value === 'profile';
+    const groups = Map.groupBy(matching, shot => byProfile ? shot.profile : shot.view);
+    const keys = [...(byProfile ? profiles : views).keys()].filter(key => groups.has(key));
+    visible = keys.flatMap(key => groups.get(key));
+    $('#count').textContent = `${visible.length} pictures, taken ${new Date(audit.taken).toLocaleString()}`;
+    let index = 0;
+    $('main').replaceChildren(...keys.flatMap(key => {
+        const heading = byProfile
+            ? element('h2', {}, profiles.get(key).name + ' ', element('small', { textContent: `${key} · ${profiles.get(key).family}` }))
+            : element('h2', {}, views.get(key).label + ' ', element('small', { textContent: `${views.get(key).width} × ${views.get(key).height}` }));
+        return [heading, element('div', { className: 'shots' }, ...groups.get(key).map(shot => {
+            const place = index++;
+            const caption = byProfile ? titleOf(shot) : profiles.get(shot.profile).name + (shot.menu ? ': ' + menus.get(shot.menu).label : '');
+            return element('figure', { className: `${shot.problems.length ? 'bad' : ''} ${shot.changed ? 'changed' : ''}` },
+                element('button', { onclick: () => open(place) }, element('img', { src: 'shots/' + shot.path, loading: 'lazy', alt: caption,
+                    width: views.get(shot.view).width, height: views.get(shot.view).height })),
+                element('figcaption', {}, caption, ...shot.problems.map(problem => element('div', { className: 'problem', textContent: problem }))));
+        }))];
+    }));
+}
+
+function open(index) {
+    current = (index + visible.length) % visible.length;
+    const shot = visible[current];
+    $('#title').textContent = `${profiles.get(shot.profile).name}: ${titleOf(shot)}`;
+    $('#detail').textContent = shot.problems.join('; ');
+    $('#live').href = `${audit.url}?profile=${shot.profile}&app=${views.get(shot.view).app}`;
+    const picture = (folder, label) => element('figure', {}, element('img', { src: `${folder}/${shot.path}`, alt: label }), element('figcaption', { textContent: label }));
+    $('.stage').replaceChildren(...(shot.changed ? [picture('previous', 'Before'), picture('shots', 'Now')] : [picture('shots', '')]));
+    $('dialog').open || $('dialog').showModal();
+}
+
+$('#search').oninput = render;
+$('#group').onchange = render;
+$('#size').oninput = () => document.body.style.setProperty('--size', $('#size').value + 'px');
+$('#problems').onclick = () => { shown.problems = !shown.problems; render(); };
+$('#changed').onclick = () => { shown.changed = !shown.changed; render(); };
+$('#close').onclick = () => $('dialog').close();
+$('#back').onclick = () => open(current - 1);
+$('#next').onclick = () => open(current + 1);
+$('dialog').onkeydown = event => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        open(current + (event.key === 'ArrowRight' ? 1 : -1));
+    }
+};
+$('#size').oninput();
+render();
+</script>
+</body>
+</html>

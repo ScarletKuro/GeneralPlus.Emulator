@@ -1,0 +1,21 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+@page "/"
+
+@* The page the browser and Android apps put the interface in, with the preview host behind it. *@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Interface preview</title>
+    <base href="/" />
+    <link rel="stylesheet" href="_content/GeneralPlus.Interface/css/app.css" />
+    <link rel="icon" type="image/svg+xml" href="_content/GeneralPlus.Interface/favicon.svg" />
+</head>
+<body>
+    <div id="app">
+        <EmulatorApp @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    </div>
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>
