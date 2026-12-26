@@ -423,6 +423,25 @@ public sealed class EmulatorAppTests : IDisposable
     }
 
     [Fact]
+    public void ASaveThatCannotBeImportedShowsWhyBesideTheFaultThatStoppedTheGame()
+    {
+        IRenderedComponent<EmulatorApp> app = Started();
+        Open(app, [1, 2, 3, 4]);
+        app.WaitForAssertion(() => Assert.Contains("touch-controls", app.Markup));
+        IEmulatorEvents? events = _host.Events;
+        Assert.NotNull(events);
+        events.OnStopped("Unsupported instruction");
+        _host.ImportFailure = "It belongs to another game.";
+
+        app.FindComponents<InputFile>().Single(input => input.Markup.Contains("Import save file"))
+            .UploadFiles(InputFileContent.CreateFromBinary([1], "other.sav"));
+
+        app.WaitForAssertion(() => Assert.Equal(
+            "other.sav could not be imported: It belongs to another game. · Emulation stopped: Unsupported instruction",
+            app.Find(".status-message").TextContent));
+    }
+
+    [Fact]
     public void StatisticsShowWhenPerformanceIsOn()
     {
         _script.Setup<string?>("loadSetting", "showFps").SetResult("true");

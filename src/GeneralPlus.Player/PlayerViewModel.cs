@@ -80,7 +80,8 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     public bool StatusVisible => !Fullscreen || Failed;
 
     /// <summary>What happened last.</summary>
-    public string? StatusText => Client.Error is { } error ? $"Emulation stopped: {error}" : _message ?? Client.Status;
+    public string? StatusText => Client.Error is not { } error ? _message ?? Client.Status
+        : _message is null ? $"Emulation stopped: {error}" : $"{_message} · Emulation stopped: {error}";
 
     /// <summary>The build's source revision.</summary>
     public string Build => $"Build {BuildInfo.ShortCommitSha}";

@@ -198,11 +198,8 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         HandheldControls controls = profile.Equals("auto", StringComparison.OrdinalIgnoreCase)
             ? automatic : catalog.Resolve(rom, profile, hasBootRom);
         ReleaseInputs();
-        string? error = Error;
-        Error = null;
-        if (await _host.OpenGameAsync(name, rom, profile, discardUnsaved) is not { } status)
+        if (await ReplaceGameAsync(() => _host.OpenGameAsync(name, rom, profile, discardUnsaved)) is not { } status)
         {
-            Error = error;
             Changed?.Invoke();
             return false;
         }
@@ -221,6 +218,27 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         Status = status;
         Changed?.Invoke();
         return true;
+    }
+
+    // The fault that stopped the running game goes with it, and stays when it does. It is taken away
+    // first: the new game may stop on a fault of its own at once.
+    private async Task<string?> ReplaceGameAsync(Func<Task<string?>> replace)
+    {
+        string? fault = Error;
+        string? status = null;
+        Error = null;
+        try
+        {
+            status = await replace();
+            return status;
+        }
+        finally
+        {
+            if (status is null)
+            {
+                Error = fault;
+            }
+        }
     }
 
     /// <summary>Takes a ROM file's contents and makes its fingerprint, before opening it.</summary>
@@ -333,8 +351,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     private async Task ReplaceSaveAsync(Func<Task<string>> replace)
     {
         ReleaseInputs();
-        Error = null;
-        Status = await replace();
+        Status = await ReplaceGameAsync(async () => await replace()) ?? Status;
         HasPreviousSave = await _host.HasPreviousSaveAsync();
         ResetAccessories();
         if (Controls?.CardSlot is not null)

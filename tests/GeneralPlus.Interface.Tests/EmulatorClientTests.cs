@@ -268,6 +268,36 @@ public sealed class EmulatorClientTests
     }
 
     [Fact]
+    public async Task AGameThatCannotBeOpenedLeavesTheFaultOfTheOpenOne()
+    {
+        EmulatorClient client = await OpenedAsync();
+        ((IEmulatorEvents)client).OnStopped("Existing fault");
+        _host.OpenFailure = "Not a game";
+
+        await Assert.ThrowsAsync<EmulatorHostException>(() => client.OpenAsync("other.bin", new RomImage([4, 5, 6]), Profiles.Catalog()));
+
+        Assert.Equal("Existing fault", client.Error);
+        _host.OpenFailure = null;
+        await client.OpenAsync("other.bin", new RomImage([4, 5, 6]), Profiles.Catalog());
+        Assert.Null(client.Error);
+    }
+
+    [Fact]
+    public async Task AFaultOfTheGameBeingOpenedReplacesTheOldOne()
+    {
+        EmulatorClient client = await OpenedAsync();
+        ((IEmulatorEvents)client).OnStopped("Existing fault");
+        _host.Opening = new TaskCompletionSource<string?>();
+
+        Task<bool> opening = client.OpenAsync("other.bin", new RomImage([4, 5, 6]), Profiles.Catalog());
+        ((IEmulatorEvents)client).OnStopped("New fault");
+        _host.Opening.SetResult("Started.");
+        await opening;
+
+        Assert.Equal("New fault", client.Error);
+    }
+
+    [Fact]
     public async Task TheGameKeysAreTheOnesTheControlsUse()
     {
         EmulatorClient client = await OpenedAsync();

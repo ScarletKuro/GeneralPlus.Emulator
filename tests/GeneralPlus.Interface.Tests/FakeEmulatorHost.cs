@@ -68,6 +68,8 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
 
     public string? ColdBootFailure { get; set; }
 
+    public string? ImportFailure { get; set; }
+
     public string OpenedProfile { get; private set; } = "auto";
 
     public List<string> SelectedProfiles { get; } = [];
@@ -204,6 +206,10 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
 
     public Task<string> ImportSaveAsync(byte[] container)
     {
+        if (ImportFailure is not null)
+        {
+            throw new EmulatorHostException(ImportFailure);
+        }
         ImportedSave = container;
         HasPreviousSave = true;
         return Task.FromResult("Save imported");

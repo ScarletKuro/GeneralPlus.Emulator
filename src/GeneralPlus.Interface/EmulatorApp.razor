@@ -222,7 +222,7 @@
         <div class="status-info">
             @if (Client.Error is not null)
             {
-                <p class="status-message error" role="alert"><span class="status-dot"></span>Emulation stopped: @Client.Error</p>
+                <p class="status-message error" role="alert"><span class="status-dot"></span>@(_message is null ? null : $"{_message} · ")Emulation stopped: @Client.Error</p>
             }
             else
             {
