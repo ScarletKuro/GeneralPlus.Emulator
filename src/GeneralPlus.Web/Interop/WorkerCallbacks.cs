@@ -134,6 +134,18 @@ internal static partial class WorkerCallbacks
     }
 
     [JSExport]
+    public static void SetLinked(bool linked)
+    {
+        _emulator?.SetLinked(linked);
+    }
+
+    [JSExport]
+    public static void ReceiveLinkPacket(byte[] packet)
+    {
+        _emulator?.ReceiveLinkPacket(packet);
+    }
+
+    [JSExport]
     public static void TurnHandle(int detents)
     {
         _emulator?.TurnHandle(detents);

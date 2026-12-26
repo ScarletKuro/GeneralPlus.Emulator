@@ -9,7 +9,7 @@ internal sealed partial class PlayerViewModel
     private string? _linkError;
 
     /// <summary>Whether the open device can link with another.</summary>
-    public bool HasLink => Client.CanLink && Client.Controls?.Link is not null;
+    public bool HasLink => Client.CanLink;
 
     /// <summary>Whether another player is connected.</summary>
     public bool Linked => Client.Link.State == LinkState.Connected;

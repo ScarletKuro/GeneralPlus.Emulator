@@ -53,6 +53,9 @@ internal static partial class WorkerBridge
     public static partial void PostStopped(string reason);
 
     /// <summary>The device was turned over or back.</summary>
+    [JSImport("sendLinkPacket", Module)]
+    public static partial void SendLinkPacket([JSMarshalAs<JSType.MemoryView>] Span<byte> packet);
+
     [JSImport("postTurnedOver", Module)]
     public static partial void PostTurnedOver(bool turnedOver);
 

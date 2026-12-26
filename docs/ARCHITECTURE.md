@@ -207,6 +207,13 @@ changes the session. Exports, card changes and leaving the app encode at once.
   (`BleLinkTransport`, with packets cut into chunks and reassembled by
   `LinkPacketWriter` and `LinkPacketReader` in Devices) and holds frames while `ILinkPort.AheadOfPeer` says
   the other device is behind.
+- **Internet links** of the browser and Android apps share `internet-link.js` in
+  `GeneralPlus.Interface`: a WebRTC data channel, opened with an invite and a reply
+  code (`link-code.js`) instead of a signalling server. In the browser the page holds
+  it and passes packets to and from the worker (`PageLinkTransport`); on Android the
+  WebView does, for `InternetLinkTransport`. The worker cannot run an infrared link,
+  whose port waits inside a frame for a packet. `MachineLink` joins the running
+  machine to whichever transport is open, in every host.
 - **Desktop** (`GeneralPlus.Player`): an Avalonia window. For devices with a
   link, `NetworkLinkTransport` finds another player by a broadcast on the local
   network and carries the link over TCP. `PlayerHost`

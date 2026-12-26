@@ -24,7 +24,17 @@ internal sealed class PreviewEmulatorHost(PreviewOptions options, NavigationMana
 
     public bool FillsScreen => Android;
 
-    public bool CanLink => Android;
+    public LinkMethods LinkMethodsFor(LinkProfile link)
+    {
+        return Android ? LinkMethods.Nearby | LinkMethods.Internet
+            : link.Infrared is null ? LinkMethods.Internet : LinkMethods.None;
+    }
+
+    public Task<string> InviteAsync()
+    {
+        _events?.OnLinkStatus(new LinkStatus(LinkState.Hosting, "Send the invite code, then paste the reply."));
+        return Task.FromResult("GPI1" + new string('x', 196));
+    }
 
     public async Task<HostStart> StartAsync(IEmulatorEvents events, bool compiledCode)
     {

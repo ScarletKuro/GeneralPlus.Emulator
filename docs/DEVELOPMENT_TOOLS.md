@@ -384,6 +384,14 @@ The check cannot judge arrangement, such as a control on the wrong side or a pan
 the wrong things, so look at the screenshots as well. Check every board the change touches,
 plus one buttons-only board and one with a side control, for regressions.
 
+## Test the internet link
+
+Two browsers link on one PC: open the web app in two windows, not two tabs, because a hidden
+tab gets no frames. An Android emulator links with a browser only when the browser does not
+hide its address behind a `.local` name, which the emulator's network cannot look up: start
+it with `--disable-features=WebRtcHideLocalIpsWithMdns`. Neither shows whether two home
+or mobile networks let a direct connection through.
+
 ## Test the Android link
 
 Two Android emulators on one PC link over the emulator's virtual Bluetooth. Install

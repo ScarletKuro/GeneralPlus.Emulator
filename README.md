@@ -71,10 +71,12 @@ Each device adds its own controls: press **?** beside its name, or F1, to see th
 
 ### Linking two devices
 
-Devices that can link do so between two copies of the same app: one player chooses **Link → Host** and the other **Link → Join**, then both start the game's own link.
+Connect both players with the link button, then start the game's own link on both.
 
-- **Desktop** links over the local network. The firewall must allow the hosting player's port 47951 (TCP and UDP). Two windows on one computer can link too, each with its own `--data` folder.
-- **Android** links over Bluetooth, so it cannot link with the desktop app.
+- **Over the internet**, between browsers and Android phones: one player chooses **Invite a player** and sends the code through any chat, the other joins with it and sends back the reply code. The two then connect directly.
+- **Nearby**: one player chooses **Host** and the other **Join**. Android phones link over Bluetooth and desktop apps over the local network, where the firewall must allow the hosting player's port 47951 (TCP and UDP). Two desktop windows on one computer can link too, each with its own `--data` folder.
+
+An internet link asks a public server of Google or Cloudflare for your network address, which the codes contain; game data does not pass through it. Some mobile and office networks do not allow direct connections. Keep the game visible in a browser: one in a hidden tab stands still.
 
 ### Starting from a BIOS
 

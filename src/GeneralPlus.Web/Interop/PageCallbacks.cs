@@ -36,6 +36,12 @@ internal static partial class PageCallbacks
     }
 
     [JSExport]
+    public static void LinkStatus(string state, string message)
+    {
+        Events?.OnLinkStatus(new LinkStatus(Enum.Parse<LinkState>(state), message));
+    }
+
+    [JSExport]
     public static void TurnedOver(bool turnedOver)
     {
         Events?.OnTurnedOver(turnedOver);

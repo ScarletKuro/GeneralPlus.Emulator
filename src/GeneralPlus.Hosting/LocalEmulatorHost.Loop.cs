@@ -70,7 +70,7 @@ public abstract partial class LocalEmulatorHost
             RunCommands();
             if (_closing)
             {
-                RestartLinkPort();
+                _link.Restart();
                 _audio?.Dispose();
                 _audio = null;
                 return;
@@ -89,9 +89,9 @@ public abstract partial class LocalEmulatorHost
             {
                 continue;
             }
-            SyncLinkPort();
+            _link.Sync(_session.Machine, _session.Controls.Link, ConnectedLink);
             ReportLinkStatistics();
-            if (_linkPort is { AheadOfPeer: true } heldPort)
+            if (_link.Port is { AheadOfPeer: true } heldPort)
             {
                 // Linked and ahead of the other device: hold this frame so both
                 // run at the slower one's pace (see ILinkPort.AheadOfPeer).
@@ -105,7 +105,7 @@ public abstract partial class LocalEmulatorHost
                 ApplyInputs(_session.Inputs);
                 _session.Machine.RunFrame();
                 _session.Inputs.FinishFrame();
-                _linkPort?.Poll();
+                _link.Port?.Poll();
             }
             catch (Exception exception)
             {
@@ -146,7 +146,7 @@ public abstract partial class LocalEmulatorHost
             _wake.WaitOne((int)wait);
             return true;
         }
-        if (wait < (_linkPort is null ? -2000.0 / FramesPerSecond : -LinkCatchUpMilliseconds))
+        if (wait < (_link.Port is null ? -2000.0 / FramesPerSecond : -LinkCatchUpMilliseconds))
         {
             // Fell well behind (a long frame or a pause): start over rather than race to catch up.
             // A linked machine does catch up after waiting for the other device inside a frame.

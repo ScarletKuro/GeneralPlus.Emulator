@@ -79,9 +79,11 @@ export function start(dotnet) {
         }
     }, { capture: true });
     document.addEventListener('click', event => {
+        // The path as it was when clicked: the button may have replaced itself since.
+        const path = event.composedPath();
         for (const menu of document.querySelectorAll('.options-menu[open]')) {
             const closeButton = event.target.closest('[data-close-menu]');
-            if (!menu.contains(event.target) || closeButton
+            if (!path.includes(menu) || closeButton
                 || (!menu.hasAttribute('data-keep-open') && event.target.closest('button:not([data-keep-menu]), .file-action'))) {
                 menu.open = false;
                 if (closeButton && menu.contains(closeButton)) menu.querySelector('summary')?.focus();
@@ -232,6 +234,22 @@ function invoke(method, ...args) {
 
 function sendInput(input, down) {
     invoke('Input', input, down);
+}
+
+export async function copyText(text) {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch {
+        // Not allowed here, or not a secure page: the way that needs a selection.
+        const area = document.createElement('textarea');
+        area.value = text;
+        document.body.append(area);
+        area.select();
+        const copied = document.execCommand('copy');
+        area.remove();
+        return copied;
+    }
 }
 
 function gesture() {

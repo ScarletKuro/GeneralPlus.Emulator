@@ -65,6 +65,18 @@ internal static partial class PageBridge
     [JSImport("turnHandle", Module)]
     public static partial void TurnHandle(int detents);
 
+    [JSImport("inviteLink", Module)]
+    public static partial Task<string> InviteLink();
+
+    [JSImport("answerLink", Module)]
+    public static partial Task<string> AnswerLink(string invite);
+
+    [JSImport("acceptLink", Module)]
+    public static partial Task AcceptLink(string reply);
+
+    [JSImport("closeLink", Module)]
+    public static partial void CloseLink();
+
     [JSImport("setPaused", Module)]
     public static partial void SetPaused(bool paused);
 

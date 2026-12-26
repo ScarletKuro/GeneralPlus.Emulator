@@ -9,9 +9,9 @@
         {
             <CardSlot Client="Client" Name="@fullscreenSlot.Name" Accept="@(Host.FiltersFilesByExtension ? ".bin" : null)" />
         }
-        @if (FullscreenLayout && Client.CanLink && Client.Controls?.Link is not null)
+        @if (FullscreenLayout && Client.CanLink)
         {
-            <LinkMenu Client="Client" />
+            <LinkMenu Client="Client" Copy="CopyAsync" />
         }
         <button class="action icon-action" @onclick="() => _fullscreenToolbarVisible = !_fullscreenToolbarVisible"
                 aria-controls="emulator-toolbar" aria-expanded="@(_fullscreenToolbarVisible ? "true" : "false")"
@@ -74,9 +74,9 @@
             {
                 <CardSlot Client="Client" Name="@slot.Name" Accept="@(Host.FiltersFilesByExtension ? ".bin" : null)" />
             }
-            @if (!FullscreenLayout && Client.CanLink && Client.Controls?.Link is not null)
+            @if (!FullscreenLayout && Client.CanLink)
             {
-                <LinkMenu Client="Client" />
+                <LinkMenu Client="Client" Copy="CopyAsync" />
             }
             <details class="options-menu">
                 <summary class="action icon-action" aria-label="Options" title="Options"><AppIcon Name="settings" /></summary>
@@ -417,7 +417,7 @@
         {
             return;
         }
-        if (launch.Link is { } mode && Client is { CanLink: true, Controls.Link: not null })
+        if (launch.Link is { } mode && Client.CanLink)
         {
             try
             {
@@ -433,6 +433,11 @@
         {
             await ImportSaveAsync("The save", save);
         }
+    }
+
+    private async Task<bool> CopyAsync(string text)
+    {
+        return _interface is not null && await _interface.CopyAsync(text);
     }
 
     private async Task WaitForLinkAsync()

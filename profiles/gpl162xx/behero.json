@@ -14,7 +14,7 @@
     "tips": [
       "Wait about four seconds between two cards: the game switches the reader off after each one.",
       "The six cards of a set together give the power of its guild. Cards are stronger in the age they are from.",
-      "If a battle search finds no challengers, choose Retry on both consoles, one a moment after the other."
+      "If a battle search finds no challengers, choose Retry on both consoles, one a moment after the other. If a battle says the connection dropped, press A on each console that shows it."
     ]
   },
   "isDefault": true,

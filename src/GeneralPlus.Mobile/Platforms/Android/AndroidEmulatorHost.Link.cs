@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Hosting;
+using Microsoft.JSInterop;
 
 namespace GeneralPlus.Mobile;
 
@@ -8,10 +10,43 @@ internal sealed partial class AndroidEmulatorHost
 {
     // Set from the interface; read by the emulation thread.
     private volatile BleLinkTransport? _linkTransport;
+    private volatile InternetLinkTransport? _internetLink;
     private LinkStatus _linkStatus = LinkStatus.Off;
 
 
-    public override bool CanLink => true;
+    public override LinkMethods LinkMethodsFor(LinkProfile link) => LinkMethods.Nearby | LinkMethods.Internet;
+
+    /// <summary>The interface's page, which holds links over the internet.</summary>
+    public Func<Task<IJSRuntime>>? Page { get; set; }
+
+    /// <inheritdoc/>
+    public override async Task<string> InviteAsync() => await (await OpenInternetLinkAsync()).InviteAsync();
+
+    /// <inheritdoc/>
+    public override async Task<string> AnswerInviteAsync(string invite) => await (await OpenInternetLinkAsync()).AnswerAsync(invite);
+
+    /// <inheritdoc/>
+    public override Task AcceptReplyAsync(string reply)
+    {
+        return _internetLink?.AcceptAsync(reply) ?? throw new EmulatorHostException("This link has ended. Create a new invite.");
+    }
+
+    private async Task<InternetLinkTransport> OpenInternetLinkAsync()
+    {
+        CloseLink();
+        IJSRuntime page = await (Page ?? throw new EmulatorHostException("The page is not ready."))();
+        InternetLinkTransport? opened = null;
+        // A link that was replaced has nothing more to say.
+        opened = await InternetLinkTransport.CreateAsync(page, status =>
+        {
+            if (opened is null || opened == _internetLink)
+            {
+                ReportLink(status);
+            }
+        });
+        _internetLink = opened;
+        return opened;
+    }
 
     public override async Task<LinkStatus> LinkAsync(LinkMode mode)
     {
@@ -44,6 +79,9 @@ internal sealed partial class AndroidEmulatorHost
         BleLinkTransport? transport = _linkTransport;
         _linkTransport = null;
         transport?.Dispose();
+        InternetLinkTransport? internetLink = _internetLink;
+        _internetLink = null;
+        internetLink?.Dispose();
     }
 
     private void ReportLink(LinkStatus status)
@@ -52,7 +90,8 @@ internal sealed partial class AndroidEmulatorHost
         Events?.OnLinkStatus(status);
     }
 
-    protected override ILinkTransport? ConnectedLink => _linkTransport is { Connected: true } transport ? transport : null;
+    protected override ILinkTransport? ConnectedLink => _linkTransport is { Connected: true } nearby ? nearby
+        : _internetLink is { Connected: true } distant ? distant : null;
 
     /// <summary>Logs the link traffic, so a failing exchange can be diagnosed.</summary>
     protected override void OnLinkStatistics(LinkPortStatistics statistics)

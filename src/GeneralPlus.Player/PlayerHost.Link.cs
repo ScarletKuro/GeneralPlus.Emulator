@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Hosting;
 
 namespace GeneralPlus.Player;
@@ -12,7 +13,7 @@ internal sealed partial class PlayerHost
     private volatile LinkStatus _linkStatus = LinkStatus.Off;
 
     /// <inheritdoc/>
-    public override bool CanLink => true;
+    public override LinkMethods LinkMethodsFor(LinkProfile link) => LinkMethods.Nearby;
 
     /// <inheritdoc/>
     protected override ILinkTransport? ConnectedLink => _link is { Connected: true } link ? link : null;

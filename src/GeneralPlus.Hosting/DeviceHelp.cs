@@ -31,11 +31,11 @@ public sealed class DeviceHelp
         }
         if (canLink)
         {
-            Add("link", "Link", "Connects two players: one hosts and the other joins, then both start the game's own link.");
+            Add("link", "Link", "Connects two players with the link button at the top; then both start the game's own link.");
         }
         else
         {
-            Missing = [.. Missing, "Linking two devices works in the desktop and Android apps, not in the browser."];
+            Missing = [.. Missing, "Linking two devices works in the desktop and Android apps, but not for this device in the browser."];
         }
     }
 

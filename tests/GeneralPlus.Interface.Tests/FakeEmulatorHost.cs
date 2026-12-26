@@ -74,7 +74,41 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
 
     public string? ProfileFailure { get; set; }
 
-    public bool CanLink { get; set; } = true;
+    public LinkMethods Methods { get; set; } = LinkMethods.Nearby | LinkMethods.Internet;
+
+    public LinkMethods LinkMethodsFor(LinkProfile link) => Methods;
+
+    public string? LinkFailure { get; set; }
+
+    public List<string> LinkCodes { get; } = [];
+
+    public Task<string> InviteAsync()
+    {
+        Events?.OnLinkStatus(new LinkStatus(LinkState.Hosting, "Send the code"));
+        return Task.FromResult("INVITE");
+    }
+
+    public Task<string> AnswerInviteAsync(string invite)
+    {
+        if (LinkFailure is not null)
+        {
+            throw new EmulatorHostException(LinkFailure);
+        }
+        LinkCodes.Add(invite);
+        Events?.OnLinkStatus(new LinkStatus(LinkState.Searching, "Send the reply"));
+        return Task.FromResult("REPLY");
+    }
+
+    public Task AcceptReplyAsync(string reply)
+    {
+        if (LinkFailure is not null)
+        {
+            throw new EmulatorHostException(LinkFailure);
+        }
+        LinkCodes.Add(reply);
+        Events?.OnLinkStatus(new LinkStatus(LinkState.Connected, "Linked"));
+        return Task.CompletedTask;
+    }
 
     public List<LinkMode> LinkModes { get; } = [];
 

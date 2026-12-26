@@ -97,7 +97,7 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         }
         catch (JSException exception)
         {
-            throw new EmulatorHostException(exception.Message, exception);
+            throw new EmulatorHostException(MessageOf(exception), exception);
         }
     }
 
@@ -119,6 +119,32 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
     public void SendInput(InputCommand command)
     {
         PageBridge.SendInput(command.Action, command.Value);
+    }
+
+    // The infrared port waits inside a frame for the other device's answer, which cannot reach
+    // the worker before that frame ends.
+    public LinkMethods LinkMethodsFor(LinkProfile link) => link.Infrared is null ? LinkMethods.Internet : LinkMethods.None;
+
+    public Task<string> InviteAsync() => Translate(PageBridge.InviteLink());
+
+    public Task<string> AnswerInviteAsync(string invite) => Translate(PageBridge.AnswerLink(invite));
+
+    public async Task AcceptReplyAsync(string reply)
+    {
+        try
+        {
+            await PageBridge.AcceptLink(reply);
+        }
+        catch (JSException exception)
+        {
+            throw new EmulatorHostException(MessageOf(exception), exception);
+        }
+    }
+
+    public Task<LinkStatus> LinkAsync(LinkMode mode)
+    {
+        PageBridge.CloseLink();
+        return Task.FromResult(mode == LinkMode.Disconnect ? LinkStatus.Off : LinkStatus.Unavailable);
     }
 
     public async Task<DeviceMotionStatus> SetDeviceMotionAsync(DeviceMotionUse use, bool requestPermission = false)
@@ -157,6 +183,13 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
     }
 
     // The worker reports failures as errors with a message for the player.
+    // A script's error arrives as "Error: " and its message for the player.
+    private static string MessageOf(JSException exception)
+    {
+        const string prefix = "Error: ";
+        return exception.Message.StartsWith(prefix, StringComparison.Ordinal) ? exception.Message[prefix.Length..] : exception.Message;
+    }
+
     private static async Task<T> Translate<T>(Task<T> request)
     {
         try
@@ -165,7 +198,7 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         }
         catch (JSException exception)
         {
-            throw new EmulatorHostException(exception.Message, exception);
+            throw new EmulatorHostException(MessageOf(exception), exception);
         }
     }
 }

@@ -186,6 +186,7 @@ internal sealed partial class WorkerEmulator
             {
                 // Store card writes before the new profile can disconnect its slot.
                 await _cards.SaveAsync(session.Machine);
+                _link.Restart();
                 session.SelectProfile(controls);
                 _inputs.Clear();
                 _framesSinceSave = 0;
@@ -212,6 +213,7 @@ internal sealed partial class WorkerEmulator
         try
         {
             BrowserSession session = _session ?? throw new InvalidOperationException("No game is open.");
+            _link.Restart();
             session.Machine.Reset();
             session.Controls.ConfigureHardware(session.Machine);
             session.Inputs.ResetHostModels();
@@ -451,10 +453,15 @@ internal sealed partial class WorkerEmulator
                 _gapWorst = Math.Max(_gapWorst, now - _lastFrameAt);
             }
             _lastFrameAt = now;
+            if (WaitForLink(_session))
+            {
+                return;
+            }
             long started = Stopwatch.GetTimestamp();
             ApplyInputs(_session.Inputs);
             _session.Machine.RunFrame();
             _session.Inputs.FinishFrame();
+            _link.Port?.Poll();
             QueueAudio(_session.Machine);
             Present(_session.Machine);
             RecordFrameTime(Stopwatch.GetElapsedTime(started).TotalMilliseconds);

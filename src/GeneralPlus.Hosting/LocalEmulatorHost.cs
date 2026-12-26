@@ -165,7 +165,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
         {
             LocalSession session = _session ?? throw new EmulatorHostException("No game is open.");
             session.Machine.Reset();
-            RestartLinkPort();
+            _link.Restart();
             session.Controls.ConfigureHardware(session.Machine);
             session.Inputs.ResetHostModels();
             if (session.Controls.Selector is not null)
@@ -200,7 +200,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
                     throw new EmulatorHostException("The inserted card could not be saved, so the profile was not changed.");
                 }
                 session.SelectProfile(controls);
-                RestartLinkPort();
+                _link.Restart();
                 lock (_gate)
                 {
                     _inputs.Clear();

@@ -9,7 +9,7 @@
              BackgroundColor="#10131A">
     <Grid>
         <local:GameView />
-        <BlazorWebView HostPage="wwwroot/index.html" BackgroundColor="Transparent">
+        <BlazorWebView x:Name="Interface" HostPage="wwwroot/index.html" BackgroundColor="Transparent">
             <BlazorWebView.RootComponents>
                 <RootComponent Selector="#app" ComponentType="{x:Type ui:EmulatorApp}" />
             </BlazorWebView.RootComponents>

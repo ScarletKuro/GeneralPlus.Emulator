@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+namespace GeneralPlus.Hosting;
+
+// Linking the device with another player's.
+public sealed partial class EmulatorClient
+{
+    /// <summary>The ways this host can link the open device; none without a link or a game.</summary>
+    public LinkMethods LinkMethods => Controls?.Link is { } link ? _host.LinkMethodsFor(link) : LinkMethods.None;
+
+    /// <summary>Whether this host can link the open device at all.</summary>
+    public bool CanLink => LinkMethods != LinkMethods.None;
+
+    /// <summary>The device link's current state.</summary>
+    public LinkStatus Link { get; private set; } = LinkStatus.Off;
+
+    /// <summary>The invite code to send to the other player, while this one waits for their reply.</summary>
+    public string? InviteCode { get; private set; }
+
+    /// <summary>The reply code to send back to the player who invited this one, until the link opens.</summary>
+    public string? ReplyCode { get; private set; }
+
+    /// <summary>Host a link with a device nearby, join one, or end any link.</summary>
+    public async Task LinkAsync(LinkMode mode)
+    {
+        RequireLink();
+        ClearCodes();
+        Link = await _host.LinkAsync(mode);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Starts a link over the internet; <see cref="InviteCode"/> is for the other player.</summary>
+    public async Task InviteAsync()
+    {
+        RequireLink();
+        ClearCodes();
+        InviteCode = await _host.InviteAsync();
+        ForgetUnusedCodes();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Joins a link over the internet; <see cref="ReplyCode"/> is for the player who invited.</summary>
+    public async Task AnswerInviteAsync(string invite)
+    {
+        RequireLink();
+        ClearCodes();
+        ReplyCode = await _host.AnswerInviteAsync(invite);
+        ForgetUnusedCodes();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Opens the link this player invited to, with the other's reply code.</summary>
+    public Task AcceptReplyAsync(string reply)
+    {
+        RequireLink();
+        return _host.AcceptReplyAsync(reply);
+    }
+
+    void IEmulatorEvents.OnLinkStatus(LinkStatus status)
+    {
+        Link = status;
+        ForgetUnusedCodes();
+        Changed?.Invoke();
+    }
+
+    private void RequireLink()
+    {
+        if (Controls?.Link is null)
+        {
+            throw new EmulatorHostException("This device cannot link.");
+        }
+    }
+
+    // A code works once: neither a link that opened nor one that ended needs it any more.
+    private void ForgetUnusedCodes()
+    {
+        if (Link.State is not (LinkState.Hosting or LinkState.Searching))
+        {
+            ClearCodes();
+        }
+    }
+
+    private void ClearCodes()
+    {
+        InviteCode = null;
+        ReplyCode = null;
+    }
+}

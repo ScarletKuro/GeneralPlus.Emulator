@@ -13,6 +13,19 @@ internal sealed class InterfaceScript(IJSRuntime js) : IAsyncDisposable
     private const string Path = "./_content/GeneralPlus.Interface/js/interface.js";
     private IJSObjectReference? _module;
 
+    /// <summary>Puts a text on the clipboard; false when the browser does not allow it.</summary>
+    public async Task<bool> CopyAsync(string text)
+    {
+        try
+        {
+            return _module is not null && await _module.InvokeAsync<bool>("copyText", text);
+        }
+        catch (JSException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Loads the script and starts its page behaviour; false when the page could not load it.</summary>
     public async Task<bool> StartAsync(DotNetObjectReference<InterfaceCallbacks> callbacks)
     {

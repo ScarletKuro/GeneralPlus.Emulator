@@ -117,7 +117,7 @@ The controls are those of Punirunes. Hold **X** or the middle of the touchpad fo
 
 - **Z:** Select. **X:** OK. **C:** Cancel. Hold **X** for about three seconds to switch it on or wake it.
 - The **touchpad** works as on Punirunes. At a door, hold it for a moment and let go to jump through.
-- **To visit a friend:** connect two devices with the Link button (Bluetooth on Android, the network on desktop), then open the pink heart in the menu on both. One picks the green screen (ぷにともをまつ) and waits. The other picks the red one (あそびにいく) and rubs the touchpad until the character flies off. Only a grown-up character can visit; any character can wait.
+- **To visit a friend:** connect two devices with the Link button, then open the pink heart in the menu on both. One picks the green screen (ぷにともをまつ) and waits. The other picks the red one (あそびにいく) and rubs the touchpad until the character flies off. Only a grown-up character can visit; any character can wait.
 - If the visitor does not arrive, go back and try again without pausing on the red-button screen. The firmware checks its clock with a counter that overflows about 16 seconds after that screen opens; launching after that can send the second half of the message at the wrong pitch.
 
 [Official manual (Japanese)](https://www.takaratomy.co.jp/support/manual/other/2024031114062.html). Checked by replay: setup, feeding, cleaning, bathing, growing from baby to adult, seven minigames opened, and a whole visit and return between two linked devices. The visit also works between two Android emulators over Bluetooth. The real device talks by sound; the emulator carries the same tones over its link, so it cannot reach a real device.
@@ -331,7 +331,7 @@ No official manual was found online.
 | Eject card | Remove the card; downloaded content stays installed |
 | Link icon (desktop, Android) | Host on one device and Join on the other, then start the game's link (Connect → Tamagotchi Smart) on both |
 
-The screen has four touch regions: upper left, upper right, lower left and lower right. Only the center physical button works. Two phones link over Bluetooth and two computers over the network. See [Bandai's manual](https://toy.bandai.co.jp/manuals/files/2567016.pdf?ver=tcfy06) and the [translated guide](https://gotchi-garden.blogspot.com/p/tamagotchi-smart-guide.html).
+The screen has four touch regions: upper left, upper right, lower left and lower right. Only the center physical button works. Two devices exchange visits with the Link button. See [Bandai's manual](https://toy.bandai.co.jp/manuals/files/2567016.pdf?ver=tcfy06) and the [translated guide](https://gotchi-garden.blogspot.com/p/tamagotchi-smart-guide.html).
 
 ## SCSA D-Ark
 

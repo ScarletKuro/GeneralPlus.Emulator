@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Storage;
+using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Hosting;
 
@@ -134,10 +135,27 @@ public interface IEmulatorHost
     {
     }
 
-    /// <summary>Whether this host can link the running device with another, for profiles that have a link.</summary>
-    bool CanLink => false;
+    /// <summary>The ways this host can link a device with this link to another.</summary>
+    LinkMethods LinkMethodsFor(LinkProfile link) => LinkMethods.None;
 
-    /// <summary>Host a link, join one or disconnect; progress arrives through <see cref="IEmulatorEvents.OnLinkStatus"/>.</summary>
+    /// <summary>
+    /// Starts a link over the internet. The other player answers the invite code with
+    /// <see cref="AnswerInviteAsync"/>, and <see cref="AcceptReplyAsync"/> opens the link with their reply.
+    /// </summary>
+    /// <returns>The invite code.</returns>
+    /// <exception cref="EmulatorHostException">There is no way to connect, with a message for the player.</exception>
+    Task<string> InviteAsync() => throw new EmulatorHostException(LinkStatus.Unavailable.Message);
+
+    /// <summary>Joins a link over the internet by its invite code.</summary>
+    /// <returns>The reply code for the player who invited.</returns>
+    /// <exception cref="EmulatorHostException">The code is not usable, with a message for the player.</exception>
+    Task<string> AnswerInviteAsync(string invite) => throw new EmulatorHostException(LinkStatus.Unavailable.Message);
+
+    /// <summary>Opens the link of <see cref="InviteAsync"/> with the other player's reply code.</summary>
+    /// <exception cref="EmulatorHostException">The code is not usable, with a message for the player.</exception>
+    Task AcceptReplyAsync(string reply) => throw new EmulatorHostException(LinkStatus.Unavailable.Message);
+
+    /// <summary>Host a link with a device nearby, join one, or end any link; progress arrives through <see cref="IEmulatorEvents.OnLinkStatus"/>.</summary>
     /// <param name="mode">What to do.</param>
     /// <returns>The link status once the request has started.</returns>
     /// <exception cref="EmulatorHostException">The link cannot be opened, for example without Bluetooth permission.</exception>

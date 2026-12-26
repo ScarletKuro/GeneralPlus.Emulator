@@ -9,6 +9,7 @@
 const SampleRate = 48000;
 import { DeviceMotionSource } from './device-motion.js';
 import { setOutputGain } from './output-volume.js';
+import { InternetLink } from '../_content/GeneralPlus.Interface/js/internet-link.js';
 let motionPaused = false;
 const deviceMotion = new DeviceMotionSource(activity => {
     worker?.postMessage({ type: 'motionActivity', activity: motionPaused ? 0 : activity });
@@ -21,6 +22,7 @@ const deviceMotion = new DeviceMotionSource(activity => {
 });
 let callbacks = null;
 let worker = null;
+let link = null;
 let audio = null;
 let volume = null;
 let audioMuted = false;
@@ -66,6 +68,8 @@ export async function start(canvasId, profileNames, profileTexts, compiledCode) 
             worker.postMessage({ type: 'save' });
         }
     });
+    // The other player then need not wait for the connection to time out.
+    window.addEventListener('pagehide', () => link?.close());
     return compiledCodeAvailable;
 }
 
@@ -106,6 +110,9 @@ function onWorkerMessage(event) {
             break;
         case 'screen':
             callbacks.ScreenSize(message.width, message.height);
+            break;
+        case 'linkPacket':
+            link?.send(message.bytes);
             break;
         case 'cardReader':
             callbacks.CardReader(message.on);
@@ -251,6 +258,34 @@ export function setVolume(gain) {
 
 export function setCompiledCode(enabled) {
     worker.postMessage({ type: 'compiledCode', enabled });
+}
+
+// The connection lives on the page, as workers have none; the worker sends and gets its packets.
+function openLink() {
+    closeLink();
+    link = new InternetLink((state, message) => {
+        worker.postMessage({ type: 'linked', linked: state === 'Connected' });
+        callbacks.LinkStatus(state, message);
+    }, bytes => worker.postMessage({ type: 'linkPacket', bytes }, [bytes.buffer]));
+    return link;
+}
+
+export function inviteLink() {
+    return openLink().invite();
+}
+
+export function answerLink(invite) {
+    return openLink().answer(invite);
+}
+
+export async function acceptLink(reply) {
+    await link?.accept(reply);
+}
+
+export function closeLink() {
+    link?.close();
+    link = null;
+    worker.postMessage({ type: 'linked', linked: false });
 }
 
 export function save() {

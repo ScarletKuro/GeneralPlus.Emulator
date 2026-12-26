@@ -52,6 +52,12 @@ self.addEventListener('message', event => {
             message.reading[6] += phoneReading?.[6] ?? 0;
             phoneReading = message.reading;
             break;
+        case 'linked':
+            callbacks.SetLinked(message.linked);
+            break;
+        case 'linkPacket':
+            callbacks.ReceiveLinkPacket(message.bytes);
+            break;
         case 'handle':
             callbacks.TurnHandle(message.detents);
             break;
@@ -79,7 +85,7 @@ async function start({ dotnetUrl, canvas, profileNames, profileTexts, compiledCo
         const { dotnet } = await import(dotnetUrl);
         const runtime = await dotnet.create();
         runtime.setModuleImports('worker', {
-            drawFrame, queueAudio, loadSave, bytesOf, storeSave, storeImportedSave, listSaveKeys, postSaveFile, postStatus, postStopped, postStats, postTurnedOver, postCardReader
+            drawFrame, queueAudio, loadSave, bytesOf, storeSave, storeImportedSave, listSaveKeys, postSaveFile, postStatus, postStopped, postStats, postTurnedOver, postCardReader, sendLinkPacket
         });
         runtime.setModuleImports('compiled-code', compiled.compiledCode);
         const exports = await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName);
@@ -176,6 +182,11 @@ function queueAudio(view) {
         output[index] = samples[index] / 32768;
     }
     audioPort.postMessage(output, [output.buffer]);
+}
+
+function sendLinkPacket(view) {
+    const bytes = view.slice();
+    self.postMessage({ type: 'linkPacket', bytes }, [bytes.buffer]);
 }
 
 function postStatus(text) {
