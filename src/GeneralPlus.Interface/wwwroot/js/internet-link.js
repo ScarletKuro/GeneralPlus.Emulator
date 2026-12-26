@@ -78,6 +78,10 @@ export class InternetLink {
         const { description, candidates } = decode(code, 'answer');
         await this.#connection.setRemoteDescription(description);
         this.#requireOpen();
+        if (this.#connected) {
+            // The joining player's knocks can open the link before this step ends.
+            return;
+        }
         this.#report('Hosting', 'Connecting…');
         this.#limit(ConnectingMilliseconds, 'No direct connection was possible. Some mobile and office networks do not allow one; try another network.');
         await this.#knock(candidates);

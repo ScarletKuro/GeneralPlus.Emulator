@@ -86,6 +86,23 @@ test('a link cancelled while it takes in the reply does not go on connecting', a
     assert.equal(connection.knocks, 0);
 });
 
+test('a link that opens while it takes in the reply stays open', async t => {
+    const { link, reports, connection } = open(t);
+    await link.invite();
+    let release;
+    connection.descriptionTaken = new Promise(resolve => release = resolve);
+    const accepted = link.accept(encode({ type: 'answer', sdp }));
+    await settle();
+
+    // The joining player has been knocking, so the two can meet at once.
+    connection.channel.dispatchEvent(new Event('open'));
+    release();
+    await accepted;
+    t.mock.timers.tick(60 * 1000);
+    assert.equal(reports.at(-1), 'Connected');
+    link.close();
+});
+
 test('a joining player keeps knocking until the reply is used', async t => {
     const { link, reports, connection } = open(t);
     await link.answer(encode({ type: 'offer', sdp }));
