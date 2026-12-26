@@ -107,6 +107,7 @@
     private LinkMethods? _way;
     private bool _joining;
     private bool _busy;
+    private int _run;
     private string _entered = "";
     private string? _error;
     private string? _copied;
@@ -286,22 +287,31 @@
         _entered = text?.Trim() ?? _entered;
     }
 
+    // Cancelling starts a run of its own while the cancelled one may still wait for the browser.
+    // Only the latest may change what the dialog shows.
     private async Task RunAsync(Func<Task> step)
     {
+        int run = ++_run;
         _busy = true;
         _error = null;
+        string? error = null;
         try
         {
             await step();
-            _entered = "";
         }
         catch (EmulatorHostException exception)
         {
-            _error = exception.Message;
+            error = exception.Message;
         }
-        finally
+        if (run != _run)
         {
-            _busy = false;
+            return;
+        }
+        _busy = false;
+        _error = error;
+        if (error is null)
+        {
+            _entered = "";
         }
     }
 }

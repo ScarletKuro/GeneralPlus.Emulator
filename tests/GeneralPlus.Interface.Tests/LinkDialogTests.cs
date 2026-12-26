@@ -141,6 +141,46 @@ public sealed class LinkDialogTests : IDisposable
         Assert.NotNull(Button(dialog, "Cancel"));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACancelledAnswerLeavesTheNextOneAlone(bool fails)
+    {
+        IRenderedComponent<LinkDialog> dialog = await RenderAsync(LinkMethods.Internet);
+        var first = new TaskCompletionSource<string>();
+        _host.PendingReply = first;
+        await Button(dialog, "Join a player").ClickAsync();
+        await dialog.Find("#link-invite").InputAsync("first invite");
+        Task answering = Button(dialog, "Continue").ClickAsync();
+        _host.LinkResult = LinkStatus.Off;
+        await Button(dialog, "Cancel").ClickAsync();
+
+        await Button(dialog, "Join a player").ClickAsync();
+        await dialog.Find("#link-invite").InputAsync("second invite");
+        var second = new TaskCompletionSource<string>();
+        _host.PendingReply = second;
+        Finish(first, fails);
+        await answering;
+        Assert.Equal("second invite", dialog.Find("#link-invite").GetAttribute("value"));
+        Assert.Empty(dialog.FindAll("[role=alert]"));
+
+        answering = Button(dialog, "Continue").ClickAsync();
+        Assert.Equal(["first invite", "second invite"], _host.LinkCodes);
+        second.SetResult("REPLY");
+        await answering;
+        Assert.Equal("Send your reply", Title(dialog));
+    }
+
+    private static void Finish(TaskCompletionSource<string> answer, bool fails)
+    {
+        if (fails)
+        {
+            answer.SetException(new EmulatorHostException("The link was cancelled."));
+            return;
+        }
+        answer.SetResult("REPLY");
+    }
+
     [Fact]
     public async Task TheDialogBeginsAgainOnlyWithoutALink()
     {
