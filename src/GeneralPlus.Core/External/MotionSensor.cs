@@ -14,7 +14,6 @@ public abstract class MotionSensor
     {
     }
 
-    /// <summary>The register file.</summary>
     private protected Span<byte> Registers => _registers;
 
     /// <summary>Acceleration on X, Y and Z in milli-g.</summary>

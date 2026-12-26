@@ -97,7 +97,6 @@ internal sealed partial class LoopAddressMap<T>
         entry = new Entry(_generation, value);
     }
 
-    /// <summary>The entry to read for an address.</summary>
     private ref Entry Find(uint address)
     {
         if (address < (uint)_low.Length)

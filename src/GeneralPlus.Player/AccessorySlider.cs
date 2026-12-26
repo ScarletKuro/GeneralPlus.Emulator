@@ -16,7 +16,6 @@ internal abstract partial class AccessorySlider : Control
     protected static readonly IBrush Device = Brush.Parse("#232D3F");
     /// <summary>The opening the accessory goes into.</summary>
     protected static readonly IBrush Slot = Brush.Parse("#0B111B");
-    /// <summary>The device's edge.</summary>
     protected static readonly IPen Edge = new Pen(Brush.Parse("#4B607E"), 1.5);
     private static readonly IPen HeldEdge = new Pen(Brush.Parse("#A7C3FF"), 1.5);
     private readonly Transitions _slide = [new DoubleTransition { Property = ShownProperty, Duration = TimeSpan.FromMilliseconds(90) }];

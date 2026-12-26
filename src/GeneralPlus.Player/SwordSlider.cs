@@ -34,7 +34,6 @@ internal sealed class SwordSlider : AccessorySlider
     /// <inheritdoc/>
     protected override bool HasAccessory => true;
 
-    /// <summary>Show a sword at a depth.</summary>
     public void Show(SwordIdentity sword, int depth)
     {
         if (!ReferenceEquals(_sword, sword))

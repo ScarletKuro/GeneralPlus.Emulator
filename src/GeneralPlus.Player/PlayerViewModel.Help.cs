@@ -8,7 +8,6 @@ internal sealed partial class PlayerViewModel
 {
     private bool _helpOpen;
 
-    /// <summary>Whether the help dialog is open.</summary>
     public bool HelpOpen => _helpOpen;
 
     /// <summary>How to start the open game.</summary>

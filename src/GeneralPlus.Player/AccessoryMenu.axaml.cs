@@ -25,7 +25,6 @@ internal sealed partial class AccessoryMenu : UserControl
         Chosen.IsVisible = false;
     }
 
-    /// <summary>Show the card panel.</summary>
     public void ShowCard()
     {
         Choices.IsVisible = false;

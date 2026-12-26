@@ -94,7 +94,6 @@ internal sealed class PlayerData : IDisposable
         }
     }
 
-    /// <summary>Replace the stored settings.</summary>
     public void StoreSettings(PlayerSettings settings)
     {
         // Written beside the old file first: a crash must not leave half of one.

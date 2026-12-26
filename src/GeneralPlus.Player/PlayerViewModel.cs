@@ -128,13 +128,11 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     public string Performance => string.Create(CultureInfo.InvariantCulture,
         $"{Client.Stats.FramesPerSecond:F1} fps   {Client.Stats.AverageFrameTime:F1} ms   {Client.Speed * 100:F0}% speed");
 
-    /// <summary>Whether the restart question is open.</summary>
     public bool RestartOpen => _restartOpen;
 
     /// <summary>Whether a dialog covers the game.</summary>
     public bool DialogOpen => _restartOpen || _profilesOpen || _keysOpen || _helpOpen || _cardsOpen || _linkOpen || UnsavedOpen;
 
-    /// <summary>Start the emulator.</summary>
     public async Task StartAsync()
     {
         try
@@ -256,14 +254,12 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>Save now.</summary>
     public void Save()
     {
         _message = null;
         Client.Save();
     }
 
-    /// <summary>Pause or resume.</summary>
     public void TogglePaused()
     {
         if (Playing)
@@ -279,7 +275,6 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         Refresh();
     }
 
-    /// <summary>Hide the toolbar in fullscreen.</summary>
     public void HideToolbar()
     {
         if (_toolbarVisible)
@@ -305,7 +300,6 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>Restart the device.</summary>
     public async Task RestartAsync()
     {
         if (!_restartOpen)

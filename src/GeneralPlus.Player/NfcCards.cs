@@ -63,7 +63,6 @@ internal sealed class NfcCards
         ShowChoice();
     }
 
-    /// <summary>Open the panel at a control.</summary>
     public void Open(Control anchor) => _panel.ShowAt(anchor);
 
     private void ShowCards()

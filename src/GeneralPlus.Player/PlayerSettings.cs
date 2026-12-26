@@ -12,7 +12,6 @@ internal sealed record PlayerSettings
     /// <summary>Whether the device's buttons are shown on screen.</summary>
     public bool ShowControls { get; init; } = true;
 
-    /// <summary>The volume in percent.</summary>
     public int Volume { get; init; } = EmulatorClient.DefaultVolume;
 
     /// <summary>Whether games run as compiled code where the build supports it.</summary>

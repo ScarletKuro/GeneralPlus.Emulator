@@ -16,10 +16,8 @@ internal sealed partial class PlayerViewModel
     /// <summary>What the device calls its card slot.</summary>
     public string? CardSlotName => Client.Controls?.CardSlot?.Name;
 
-    /// <summary>The inserted card.</summary>
     public string InsertedCardName => Client.Cards.InsertedName ?? "No card inserted";
 
-    /// <summary>Whether a card is in the slot.</summary>
     public bool CardInserted => Client.Cards.InsertedHash is not null;
 
     /// <summary>What choosing a card file does.</summary>

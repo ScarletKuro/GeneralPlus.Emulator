@@ -12,7 +12,6 @@ namespace GeneralPlus.Player;
 /// <param name="Problem">Why the folder is not used, for the player to read, or null.</param>
 internal sealed record PlayerProfiles(DeviceProfileCatalog Catalog, string? Problem)
 {
-    /// <summary>The folder the app's profiles are in.</summary>
     public static string DefaultDirectory => Path.Combine(PlayerData.AppFolder(AppContext.BaseDirectory), "profiles");
 
     /// <summary>Loads a folder's profiles, or the built-in ones where that is not possible.</summary>

@@ -9,7 +9,6 @@ internal sealed partial class PlayerViewModel
     private string? _linkError;
     private bool _linkOpen;
 
-    /// <summary>Whether the link dialog is open.</summary>
     public bool LinkOpen => _linkOpen;
 
     /// <summary>Whether the open device can link with another.</summary>
@@ -24,7 +23,6 @@ internal sealed partial class PlayerViewModel
     /// <summary>Whether the last link ended by itself.</summary>
     public bool LinkFailed => Client.Link.State == LinkState.Failed;
 
-    /// <summary>Whether a link can be started.</summary>
     public bool CanStartLink => !Linked && !Linking;
 
     /// <summary>What the link dialog is about now.</summary>
@@ -61,7 +59,6 @@ internal sealed partial class PlayerViewModel
     /// <summary>Look for a hosting player.</summary>
     public Task JoinLinkAsync() => RunLinkAsync(LinkMode.Join);
 
-    /// <summary>Leave the link.</summary>
     public Task EndLinkAsync() => RunLinkAsync(LinkMode.Disconnect);
 
     private async Task RunLinkAsync(LinkMode mode)

@@ -30,7 +30,6 @@ public sealed partial class UnspCpu
         state.DivisionAccumulator = archive.U32(state.DivisionAccumulator);
     }
 
-    /// <summary>The shift buffers of interrupted code.</summary>
     internal void ArchiveInterruptShiftBuffers(SessionArchive archive)
     {
         ref CpuState state = ref State;

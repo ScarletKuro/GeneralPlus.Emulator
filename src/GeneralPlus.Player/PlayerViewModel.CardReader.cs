@@ -8,7 +8,6 @@ internal sealed partial class PlayerViewModel
 {
     private bool _cardsOpen;
 
-    /// <summary>Whether the card dialog is open.</summary>
     public bool CardsOpen => _cardsOpen;
 
     /// <summary>Choose a card. The game runs on, so that the next one can be chosen while it still shows the last.</summary>
