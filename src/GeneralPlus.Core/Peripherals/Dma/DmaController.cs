@@ -26,6 +26,12 @@ internal sealed partial class DmaController(ushort[] registers, int channels, Fu
     /// <summary>Called after each transfer with the channel and the control word that started it.</summary>
     public Action<int, ushort>? Completed { get; set; }
 
+    /// <summary>
+    /// Copies a block in one step where the chip can do so with the same outcome; false leaves it to be
+    /// copied word by word.
+    /// </summary>
+    public Func<ushort, DmaBlock, bool>? CopyWhole { get; init; }
+
     /// <summary>Attach the channel registers and the write-one-to-clear completion flags.</summary>
     public void MapRegisters(RegisterMap map)
     {
@@ -84,7 +90,10 @@ internal sealed partial class DmaController(ushort[] registers, int channels, Fu
         _transferring = true;
         try
         {
-            Copy(mode, source, destination, length);
+            if (CopyWhole?.Invoke(mode, new DmaBlock(source, destination, length)) != true)
+            {
+                Copy(mode, source, destination, length);
+            }
         }
         finally
         {

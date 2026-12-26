@@ -45,6 +45,7 @@ public sealed partial class Gpl162xx : CpuBus
         _dma = new DmaController(_memory, channels: 4, ReadForDma, WriteForDma)
         {
             Completed = OnDmaCompleted,
+            CopyWhole = TryCopyFromNand,
             PacedDestination = IsDacData
         };
         DeclareRegisters();
