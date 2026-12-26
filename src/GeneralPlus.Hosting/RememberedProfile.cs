@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Hosting;
@@ -16,7 +17,7 @@ public sealed record RememberedProfile(string Selection, string? Notice = null, 
     /// The profile for <paramref name="rom"/>. A choice made while the ROM was not
     /// recognised was a stand-in: it gives way once a profile lists the ROM.
     /// </summary>
-    public static RememberedProfile Recall(string? stored, DeviceProfileCatalog catalog, ReadOnlySpan<byte> rom)
+    public static RememberedProfile Recall(string? stored, DeviceProfileCatalog catalog, ReadOnlySpan<byte> rom, RomFingerprint? fingerprint = null)
     {
         bool overrides = stored?.StartsWith(OverridePrefix, StringComparison.Ordinal) == true;
         string? id = overrides ? stored![OverridePrefix.Length..] : stored;
@@ -24,7 +25,7 @@ public sealed record RememberedProfile(string Selection, string? Notice = null, 
         {
             return new RememberedProfile("auto");
         }
-        if (!overrides && catalog.Identify(rom, out bool matched) is { } own && matched)
+        if (!overrides && catalog.Identify(rom, out bool matched, fingerprint: fingerprint) is { } own && matched)
         {
             string? notice = own.Id == id ? null : $"This game now has its own device profile: {own.Name}.";
             return new RememberedProfile("auto", notice, Outdated: true);

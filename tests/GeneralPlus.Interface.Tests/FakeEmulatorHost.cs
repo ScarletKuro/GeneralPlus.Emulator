@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Hosting;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Devices;
@@ -139,7 +140,7 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
     /// <summary>How many attempts to save the running game fail.</summary>
     public int SaveFailures { get; set; }
 
-    public Task<string?> OpenGameAsync(string name, byte[] rom, string profile, bool discardUnsaved = false)
+    public Task<string?> OpenGameAsync(string name, byte[] rom, RomFingerprint fingerprint, string profile, bool discardUnsaved = false)
     {
         if (OpenedRom is not null && SaveFailures > 0 && !discardUnsaved)
         {

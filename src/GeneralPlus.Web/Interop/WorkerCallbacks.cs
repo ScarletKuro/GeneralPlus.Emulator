@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Runtime.InteropServices.JavaScript;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Web.Compilation;
@@ -38,9 +39,9 @@ internal static partial class WorkerCallbacks
     /// stays open, or rejects with the reason the image could not open.
     /// </summary>
     [JSExport]
-    public static Task<string?> Open(byte[] rom, string profile, bool discardUnsaved)
+    public static Task<string?> Open(byte[] rom, string sha1, string sha256, string profile, bool discardUnsaved)
     {
-        return Emulator.OpenAsync(rom, profile, discardUnsaved);
+        return Emulator.OpenAsync(rom, new RomFingerprint(sha1, sha256), profile, discardUnsaved);
     }
 
     [JSExport]

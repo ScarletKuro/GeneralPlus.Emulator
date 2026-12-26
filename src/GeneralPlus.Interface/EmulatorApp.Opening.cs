@@ -68,12 +68,11 @@ public partial class EmulatorApp
             _openingPercent = 100;
             StateHasChanged();
             await Task.Delay(DrawTime);
-            // Reading through the whole ROM would hold up the Android app's interface.
-            string settingKey = await Task.Run(() => ProfileSettingKey(rom));
-            string? stored = await LoadSettingAsync(settingKey);
-            RememberedProfile remembered = await Task.Run(() => RememberedProfile.Recall(stored, catalog, rom));
+            RomFingerprint fingerprint = await Client.FingerprintAsync(rom);
+            string settingKey = "profile:" + fingerprint.Sha256;
+            RememberedProfile remembered = RememberedProfile.Recall(await LoadSettingAsync(settingKey), catalog, rom, fingerprint);
             bool discard = false;
-            while (!await Client.OpenAsync(name, rom, catalog, remembered.Selection, discard))
+            while (!await Client.OpenAsync(name, rom, catalog, remembered.Selection, discard, fingerprint))
             {
                 UnsavedAnswer answer = await AskUnsavedAsync();
                 if (answer == UnsavedAnswer.KeepPlaying)

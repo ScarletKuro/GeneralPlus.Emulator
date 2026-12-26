@@ -43,10 +43,13 @@ public sealed partial class LocalSession
     /// <summary>How long the last save held up emulation.</summary>
     public double LastSaveMilliseconds { get; private set; }
 
+    /// <summary>The hashes of <see cref="Rom"/>.</summary>
+    public RomFingerprint Fingerprint { get; }
+
     /// <summary>The reference BIOS the game started from, or null.</summary>
     public byte[]? BootRom { get; }
 
-    private LocalSession(string savePath, DeviceSession opened, string romName, byte[] rom, byte[]? bootRom)
+    private LocalSession(string savePath, DeviceSession opened, string romName, byte[] rom, RomFingerprint fingerprint, byte[]? bootRom)
     {
         _savePath = savePath;
         Session = opened;
@@ -54,6 +57,7 @@ public sealed partial class LocalSession
         Resumed = opened.Resumed;
         RomName = romName;
         Rom = rom;
+        Fingerprint = fingerprint;
         BootRom = bootRom;
         Inputs = new DeviceInputs(Machine, Controls);
         if (Resumed && Session.OfflineSeconds(HostSeconds()) is { } away and > 0)
@@ -69,18 +73,19 @@ public sealed partial class LocalSession
     /// its own: a running session continues only with the BIOS it was started from.
     /// </summary>
     public static LocalSession Open(string saveDirectory, string romName, byte[] rom, DeviceProfileCatalog catalog, string profile,
-        byte[]? importedSave = null, byte[]? bootRom = null, LocalSession? replaced = null)
+        byte[]? importedSave = null, byte[]? bootRom = null, LocalSession? replaced = null, RomFingerprint? fingerprint = null)
     {
-        if (bootRom is not null && !catalog.AcceptsBootRom(rom, profile))
+        fingerprint ??= RomFingerprint.Of(rom);
+        if (bootRom is not null && !catalog.AcceptsBootRom(rom, profile, fingerprint))
         {
             bootRom = null;
         }
-        HandheldControls controls = catalog.Resolve(rom, profile, bootRom is not null);
-        string path = SaveFolder.PathFor(saveDirectory, romName, rom, bootRom);
+        HandheldControls controls = catalog.Resolve(rom, profile, bootRom is not null, fingerprint);
+        string path = SaveFolder.PathFor(saveDirectory, romName, rom, bootRom, fingerprint);
         FinishImport(path);
         byte[]? save = importedSave ?? (File.Exists(path) ? File.ReadAllBytes(path) : null);
-        DeviceSession opened = DeviceSession.Open(rom, controls, save, bootRom: bootRom);
-        var session = new LocalSession(path, opened, romName, rom, bootRom);
+        DeviceSession opened = DeviceSession.Open(rom, controls, save, bootRom: bootRom, fingerprint: fingerprint);
+        var session = new LocalSession(path, opened, romName, rom, fingerprint, bootRom);
         if (importedSave is not null)
         {
             session.Import(replaced);

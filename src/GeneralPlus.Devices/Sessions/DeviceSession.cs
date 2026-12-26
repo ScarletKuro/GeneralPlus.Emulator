@@ -87,14 +87,14 @@ public sealed class DeviceSession
     /// when there is one and in independent boot mode otherwise.
     /// </summary>
     public static DeviceSession Open(byte[] game, HandheldControls controls, byte[]? save,
-        CheckpointPolicy policy = CheckpointPolicy.ResumeIfCompatible, byte[]? bootRom = null)
+        CheckpointPolicy policy = CheckpointPolicy.ResumeIfCompatible, byte[]? bootRom = null, RomFingerprint? fingerprint = null)
     {
         RequireBootable(game, controls, bootRom is not null);
         return controls.Family switch
         {
-            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(new Gpl162xxSession(game, controls.Cartridge, controls.Definition.Eeprom?.Size ?? 0, save), controls)),
+            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(new Gpl162xxSession(game, controls.Cartridge, controls.Definition.Eeprom?.Size ?? 0, save, fingerprint), controls)),
             _ => new DeviceSession(controls, policy, WithoutDumpedSave(
-                bootRom is null ? SpiSession.LoadIndependent(game, save) : SpiSession.Load(bootRom, game, save), game, controls))
+                bootRom is null ? SpiSession.LoadIndependent(game, save, fingerprint) : SpiSession.Load(bootRom, game, save, fingerprint), game, controls, fingerprint))
         };
     }
 
@@ -138,9 +138,10 @@ public sealed class DeviceSession
     /// Clears the save an image was dumped with, unless the player already has one. Only the
     /// images the profile names hold one there, not others opened with the same controls.
     /// </summary>
-    private static SpiSession WithoutDumpedSave(SpiSession session, ReadOnlySpan<byte> game, HandheldControls controls)
+    private static SpiSession WithoutDumpedSave(SpiSession session, ReadOnlySpan<byte> game, HandheldControls controls,
+        RomFingerprint? fingerprint = null)
     {
-        if (controls.Definition.DumpedSave is { } dumped && !session.HasSave && controls.Definition.HoldsDumpedSave(game))
+        if (controls.Definition.DumpedSave is { } dumped && !session.HasSave && controls.Definition.HoldsDumpedSave(game, fingerprint))
         {
             session.EraseFlash(dumped.Offset, dumped.Length);
         }

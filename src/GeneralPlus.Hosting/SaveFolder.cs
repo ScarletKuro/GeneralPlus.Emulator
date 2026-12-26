@@ -20,9 +20,10 @@ internal static class SaveFolder
     /// <param name="romName">The ROM's file name.</param>
     /// <param name="rom">The ROM file's contents.</param>
     /// <param name="bootRom">The BIOS the game starts from, which has a save of its own, or null.</param>
-    public static string PathFor(string directory, string romName, byte[] rom, byte[]? bootRom)
+    /// <param name="fingerprint">The ROM file's hashes where they are known, or null.</param>
+    public static string PathFor(string directory, string romName, byte[] rom, byte[]? bootRom, RomFingerprint? fingerprint = null)
     {
-        byte[] hash = SHA256.HashData(rom);
+        byte[] hash = Convert.FromHexString((fingerprint ?? RomFingerprint.Of(rom)).Sha256);
         ulong boot = SaveOwner.BootIdentity(bootRom);
         string name = Readable(romName) + (bootRom is null ? "" : BootRomMark);
         string named = Path.Combine(directory, name + Extension);

@@ -35,14 +35,15 @@ public sealed partial class DeviceProfile
 
     /// <summary>Whether a complete ROM image is one that holds the <see cref="DumpedSave"/>.</summary>
     /// <param name="game">The image, as the ROM file holds it.</param>
-    internal bool HoldsDumpedSave(ReadOnlySpan<byte> game)
+    /// <param name="fingerprint">Its hashes where they are known, or null.</param>
+    internal bool HoldsDumpedSave(ReadOnlySpan<byte> game, RomFingerprint? fingerprint = null)
     {
         if (DumpedSave is null)
         {
             return false;
         }
         string[] images = DumpedSave.RomSha1.Length == 0 ? RomSha1 : DumpedSave.RomSha1;
-        return images.Contains(Convert.ToHexString(SHA1.HashData(game)), StringComparer.OrdinalIgnoreCase);
+        return images.Contains(fingerprint?.Sha1 ?? Convert.ToHexString(SHA1.HashData(game)), StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>

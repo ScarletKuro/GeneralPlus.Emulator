@@ -127,12 +127,12 @@ function resumeAudio() {
 }
 
 // Ask the worker for something it answers, with the bytes moved to it.
-function request(method, bytes, profile, discardUnsaved) {
+function request(method, bytes, options) {
     return new Promise((resolve, reject) => {
         const id = ++lastRequest;
         pendingRequests.set(id, { resolve, reject });
         const data = bytes === undefined ? undefined : new Uint8Array(bytes);
-        worker.postMessage({ type: 'request', id, method, data, profile, discardUnsaved }, data === undefined ? [] : [data.buffer]);
+        worker.postMessage({ type: 'request', id, method, data, ...options }, data === undefined ? [] : [data.buffer]);
     });
 }
 
@@ -147,12 +147,25 @@ function download(bytes, fileName) {
 
 // The ROM bytes; resolves with the status line once the worker has opened them, or with null
 // when the running game could not be saved and stays open.
-export function openGame(rom, profile, discardUnsaved) {
-    return request('open', rom, profile, discardUnsaved);
+export function openGame(rom, sha1, sha256, profile, discardUnsaved) {
+    return request('open', rom, { sha1, sha256, profile, discardUnsaved });
+}
+
+// A ROM's SHA1 and SHA-256, or nothing where the browser keeps its hashing from the page.
+export async function fingerprint(rom) {
+    if (!globalThis.crypto?.subtle) {
+        return '';
+    }
+    const hashes = [];
+    for (const algorithm of ['SHA-1', 'SHA-256']) {
+        const digest = new Uint8Array(await crypto.subtle.digest(algorithm, rom));
+        hashes.push(Array.from(digest, value => value.toString(16).padStart(2, '0')).join('').toUpperCase());
+    }
+    return hashes.join(' ');
 }
 
 export function selectProfile(profile) {
-    return request('selectProfile', undefined, profile);
+    return request('selectProfile', undefined, { profile });
 }
 
 // A save container for the open game; resolves with the status line.

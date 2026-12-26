@@ -105,12 +105,12 @@ function onAnimationFrame(now) {
 }
 
 // A page request that expects an answer: opening a ROM, importing or exporting a save.
-async function answer({ id, method, data, profile, discardUnsaved }) {
+async function answer({ id, method, data, sha1, sha256, profile, discardUnsaved }) {
     try {
         let result;
         switch (method) {
             case 'open':
-                result = await callbacks.Open(data, profile, discardUnsaved);
+                result = await callbacks.Open(data, sha1, sha256, profile, discardUnsaved);
                 break;
             case 'selectProfile':
                 result = await callbacks.SelectProfile(profile);

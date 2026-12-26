@@ -28,7 +28,7 @@ public sealed class LocalEmulatorHostTests : IDisposable
         var host = new TestHost(output, _directory);
         HostStart start = await host.StartAsync(output, compiledCode: true);
         Assert.False(start.CompiledCodeAvailable);
-        Assert.Equal("Started.", await host.OpenGameAsync("game.bin", rom, "auto"));
+        Assert.Equal("Started.", await OpenAsync(host, "game.bin", rom, "auto"));
         await Until(() => output.Pictures > 5 && output.Playing);
         Assert.Equal("128x128", output.Size);
         // One channel, so that no output can play a board's only channel in one ear.
@@ -48,7 +48,7 @@ public sealed class LocalEmulatorHostTests : IDisposable
         output = new TestOutput();
         host = new TestHost(output, _directory);
         await host.StartAsync(output, compiledCode: false);
-        Assert.StartsWith("Resumed", await host.OpenGameAsync("game.bin", rom, "auto"), StringComparison.Ordinal);
+        Assert.StartsWith("Resumed", await OpenAsync(host, "game.bin", rom, "auto"), StringComparison.Ordinal);
         await host.ExportSaveAsync();
         Assert.NotNull(host.Exported);
         Assert.StartsWith("Imported the save. Resumed", await host.ImportSaveAsync(host.Exported.Value.Container),
@@ -63,9 +63,9 @@ public sealed class LocalEmulatorHostTests : IDisposable
         var output = new TestOutput();
         var host = new TestHost(output, _directory);
         await host.StartAsync(output, compiledCode: false);
-        await Assert.ThrowsAsync<EmulatorHostException>(() => host.OpenGameAsync("game.bin", new byte[1000], "auto"));
+        await Assert.ThrowsAsync<EmulatorHostException>(() => OpenAsync(host, "game.bin", new byte[1000], "auto"));
         await Assert.ThrowsAsync<EmulatorHostException>(host.ColdBootAsync);
-        Assert.Equal("Started.", await host.OpenGameAsync("game.bin", Rom(), "auto"));
+        Assert.Equal("Started.", await OpenAsync(host, "game.bin", Rom(), "auto"));
         host.Shutdown();
     }
 
@@ -75,7 +75,7 @@ public sealed class LocalEmulatorHostTests : IDisposable
         var output = new TestOutput();
         var host = new TestHost(output, _directory);
         await host.StartAsync(output, compiledCode: false);
-        await host.OpenGameAsync("game.bin", Rom(), "auto");
+        await OpenAsync(host, "game.bin", Rom(), "auto");
         await host.ExportSaveAsync();
         Assert.NotNull(host.Exported);
         Assert.False(await host.HasPreviousSaveAsync());
@@ -113,7 +113,7 @@ public sealed class LocalEmulatorHostTests : IDisposable
         var output = new TestOutput();
         var host = new TestHost(output, _directory);
         await host.StartAsync(output, compiledCode: false);
-        await host.OpenGameAsync("game.bin", rom, "auto");
+        await OpenAsync(host, "game.bin", rom, "auto");
 
         string status = await host.ImportSaveAsync(File.ReadAllBytes(progress));
 
@@ -128,7 +128,7 @@ public sealed class LocalEmulatorHostTests : IDisposable
         var output = new TestOutput();
         var host = new TestHost(output, _directory) { SaveInterval = 2 };
         await host.StartAsync(output, compiledCode: false);
-        await host.OpenGameAsync("game.bin", Rom(), "auto");
+        await OpenAsync(host, "game.bin", Rom(), "auto");
         string save = Path.Combine(_directory, "saves", "game.sav");
         await Until(() => File.Exists(save));
         for (int round = 0; round < 10; round++)
@@ -156,14 +156,14 @@ public sealed class LocalEmulatorHostTests : IDisposable
         var host = new TestHost(output, _directory);
         await host.StartAsync(output, compiledCode: false);
         Assert.True(host.TrySave());
-        await host.OpenGameAsync("game.bin", rom, "auto");
+        await OpenAsync(host, "game.bin", rom, "auto");
         // A directory in the save file's place makes writing it fail.
         string save = Path.Combine(_directory, "saves", "game.sav");
         Directory.CreateDirectory(save);
 
         Assert.False(host.TrySave());
         await Assert.ThrowsAsync<EmulatorHostException>(host.ExportSaveAsync);
-        Assert.Null(await host.OpenGameAsync("other.bin", other, "auto"));
+        Assert.Null(await OpenAsync(host, "other.bin", other, "auto"));
         int pictures = output.Pictures;
         await Until(() => output.Pictures > pictures + 3);
         Directory.Delete(save);
@@ -172,7 +172,7 @@ public sealed class LocalEmulatorHostTests : IDisposable
 
         File.Delete(save);
         Directory.CreateDirectory(save);
-        Assert.Equal("Started.", await host.OpenGameAsync("other.bin", other, "auto", discardUnsaved: true));
+        Assert.Equal("Started.", await OpenAsync(host, "other.bin", other, "auto", discardUnsaved: true));
         Assert.True(host.TrySave());
         host.Shutdown();
         Assert.True(output.Disposed);
@@ -184,7 +184,7 @@ public sealed class LocalEmulatorHostTests : IDisposable
         var output = new TestOutput();
         var host = new TestHost(output, _directory);
         await host.StartAsync(output, compiledCode: false);
-        await host.OpenGameAsync("game.bin", Rom(), "auto");
+        await OpenAsync(host, "game.bin", Rom(), "auto");
         await Until(() => output.Pictures > 5);
 
         // A turned dial sends a command for every movement of the pointer.
@@ -209,7 +209,7 @@ public sealed class LocalEmulatorHostTests : IDisposable
         var output = new TestOutput();
         var host = new TestHost(output, _directory);
         await host.StartAsync(output, compiledCode: false);
-        await host.OpenGameAsync("game.bin", LoudRom(), "auto");
+        await OpenAsync(host, "game.bin", LoudRom(), "auto");
         await Until(() => output.Loudest > 0x1000);
 
         async Task Frames(int count)
@@ -250,7 +250,7 @@ public sealed class LocalEmulatorHostTests : IDisposable
         var output = new TestOutput();
         var host = new TestHost(output, _directory);
         await host.StartAsync(output, compiledCode: false);
-        await host.OpenGameAsync("game.bin", LoudRom(), "auto");
+        await OpenAsync(host, "game.bin", LoudRom(), "auto");
         await Until(() => output.Loudest > 0x1000);
 
         int pictures = int.MaxValue;
@@ -267,6 +267,11 @@ public sealed class LocalEmulatorHostTests : IDisposable
         Assert.Equal(0, output.Loudest);
         host.Shutdown();
         Assert.Null(output.Stopped);
+    }
+
+    private static async Task<string?> OpenAsync(IEmulatorHost host, string name, byte[] rom, string profile, bool discardUnsaved = false)
+    {
+        return await host.OpenGameAsync(name, rom, await host.FingerprintAsync(rom), profile, discardUnsaved);
     }
 
     private static async Task Until(Func<bool> condition)

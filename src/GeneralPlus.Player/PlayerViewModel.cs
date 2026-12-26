@@ -2,6 +2,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Security.Cryptography;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Hosting;
@@ -170,9 +171,10 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         Report($"Opening {name}…");
         try
         {
-            string hash = Convert.ToHexString(SHA256.HashData(rom));
-            RememberedProfile remembered = RememberedProfile.Recall(_settings.Profiles.GetValueOrDefault(hash), _catalog, rom);
-            bool opened = await Client.OpenAsync(name, rom, _catalog, remembered.Selection, discardUnsaved);
+            RomFingerprint fingerprint = await Client.FingerprintAsync(rom);
+            string hash = fingerprint.Sha256;
+            RememberedProfile remembered = RememberedProfile.Recall(_settings.Profiles.GetValueOrDefault(hash), _catalog, rom, fingerprint);
+            bool opened = await Client.OpenAsync(name, rom, _catalog, remembered.Selection, discardUnsaved, fingerprint);
             _message = null;
             if (!opened)
             {

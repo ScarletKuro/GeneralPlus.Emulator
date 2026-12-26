@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Hosting;
-using System.Security.Cryptography;
 
 namespace GeneralPlus.Interface;
 
@@ -11,11 +10,6 @@ public partial class EmulatorApp
     private string? _profileError;
     private bool _profilePickerOpen;
     private bool _profileApplying;
-
-    private static string ProfileSettingKey(byte[] rom)
-    {
-        return "profile:" + Convert.ToHexString(SHA256.HashData(rom));
-    }
 
     private void ProfileSelectionChanged(string selection)
     {

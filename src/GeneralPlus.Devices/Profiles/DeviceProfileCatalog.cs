@@ -118,11 +118,12 @@ public sealed class DeviceProfileCatalog
     /// <param name="game">The original dump.</param>
     /// <param name="selection">A profile ID, or "auto" to identify the board.</param>
     /// <param name="hasBootRom">Whether the reference BIOS starts it.</param>
-    public HandheldControls Resolve(ReadOnlySpan<byte> game, string selection, bool hasBootRom = false)
+    /// <param name="fingerprint">The dump's hashes where they are known, or null.</param>
+    public HandheldControls Resolve(ReadOnlySpan<byte> game, string selection, bool hasBootRom = false, RomFingerprint? fingerprint = null)
     {
         if (selection.Equals("auto", StringComparison.OrdinalIgnoreCase))
         {
-            return Identify(game, out _, hasBootRom);
+            return Identify(game, out _, hasBootRom, fingerprint);
         }
         HandheldControls controls = Profiles.FirstOrDefault(profile => profile.Id.Equals(selection, StringComparison.OrdinalIgnoreCase))
             ?? throw new ArgumentException($"Unknown device profile '{selection}'. Available: {string.Join(", ", Profiles.Select(profile => profile.Id))}");
@@ -138,11 +139,11 @@ public sealed class DeviceProfileCatalog
     /// images do. The header decides, then the selected profile, then the
     /// fingerprint; an unknown image without a header is taken for SPI.
     /// </summary>
-    public bool AcceptsBootRom(ReadOnlySpan<byte> game, string selection)
+    public bool AcceptsBootRom(ReadOnlySpan<byte> game, string selection, RomFingerprint? fingerprint = null)
     {
         CartridgeFormat format = CartridgeFile.DetectFormat(game)
             ?? Profiles.FirstOrDefault(profile => profile.Id.Equals(selection, StringComparison.OrdinalIgnoreCase))?.Cartridge
-            ?? Identify(game, out _, hasBootRom: true).Cartridge;
+            ?? Identify(game, out _, hasBootRom: true, fingerprint).Cartridge;
         return format == CartridgeFormat.Spi;
     }
 
@@ -155,13 +156,14 @@ public sealed class DeviceProfileCatalog
     /// <param name="game">The original dump.</param>
     /// <param name="matched">Whether a profile lists the dump.</param>
     /// <param name="hasBootRom">Whether the reference BIOS starts it.</param>
-    public HandheldControls Identify(ReadOnlySpan<byte> game, out bool matched, bool hasBootRom = false)
+    /// <param name="fingerprint">The dump's hashes where they are known, or null.</param>
+    public HandheldControls Identify(ReadOnlySpan<byte> game, out bool matched, bool hasBootRom = false, RomFingerprint? fingerprint = null)
     {
         CartridgeFormat? format = CartridgeFile.DetectFormat(game);
         HandheldControls fallback = format is null ? Fallback
             : Profiles.FirstOrDefault(profile => profile.Cartridge == format && profile.Definition.IsDefault)
                 ?? throw new InvalidDataException($"No profiles are installed for {format} cartridges.");
-        string hash = Convert.ToHexString(SHA1.HashData(game));
+        string hash = fingerprint?.Sha1 ?? Convert.ToHexString(SHA1.HashData(game));
         HandheldControls? match = Profiles.FirstOrDefault(profile => (format is null || profile.Cartridge == format)
             && profile.Definition.RomSha1.Contains(hash, StringComparer.OrdinalIgnoreCase));
         matched = match is not null;

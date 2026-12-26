@@ -18,7 +18,11 @@ internal static partial class PageBridge
 
     /// <summary>Open a game image in the worker; resolves with the status line.</summary>
     [JSImport("openGame", Module)]
-    public static partial Task<string?> OpenGame(byte[] rom, string profile, bool discardUnsaved);
+    public static partial Task<string?> OpenGame(byte[] rom, string sha1, string sha256, string profile, bool discardUnsaved);
+
+    /// <summary>The SHA1 and SHA-256 of a ROM in upper-case hexadecimal, separated by a space; empty where the browser offers none.</summary>
+    [JSImport("fingerprint", Module)]
+    public static partial Task<string> Fingerprint(byte[] rom);
 
     [JSImport("selectProfile", Module)]
     public static partial Task<string> SelectProfile(string profile);

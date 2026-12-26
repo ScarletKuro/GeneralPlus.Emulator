@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 
@@ -204,20 +205,18 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     /// False when the running game could not be saved: it stays open, <see cref="Status"/> says why,
     /// and <paramref name="discardUnsaved"/> opens the new one regardless.
     /// </summary>
-    public async Task<bool> OpenAsync(string name, byte[] rom, DeviceProfileCatalog catalog, string profile = "auto", bool discardUnsaved = false)
+    public async Task<bool> OpenAsync(string name, byte[] rom, DeviceProfileCatalog catalog, string profile = "auto", bool discardUnsaved = false,
+        RomFingerprint? fingerprint = null)
     {
-        // Identifying a large ROM takes long enough to hold up an interface's thread.
-        (HandheldControls automatic, bool matched, HandheldControls controls) = await Task.Run(() =>
-        {
-            bool hasBootRom = _host.HasBootRom && catalog.AcceptsBootRom(rom, profile);
-            HandheldControls identified = catalog.Identify(rom, out bool listed, hasBootRom);
-            return (identified, listed, profile.Equals("auto", StringComparison.OrdinalIgnoreCase)
-                ? identified : catalog.Resolve(rom, profile, hasBootRom));
-        });
+        fingerprint ??= await FingerprintAsync(rom);
+        bool hasBootRom = _host.HasBootRom && catalog.AcceptsBootRom(rom, profile, fingerprint);
+        HandheldControls automatic = catalog.Identify(rom, out bool matched, hasBootRom, fingerprint);
+        HandheldControls controls = profile.Equals("auto", StringComparison.OrdinalIgnoreCase)
+            ? automatic : catalog.Resolve(rom, profile, hasBootRom, fingerprint);
         ReleaseInputs();
         string? error = Error;
         Error = null;
-        if (await _host.OpenGameAsync(name, rom, profile, discardUnsaved) is not { } status)
+        if (await _host.OpenGameAsync(name, rom, fingerprint, profile, discardUnsaved) is not { } status)
         {
             Error = error;
             Changed?.Invoke();
@@ -239,6 +238,9 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         Changed?.Invoke();
         return true;
     }
+
+    /// <summary>Hashes a ROM file once, to look up what is remembered about it and then open it.</summary>
+    public Task<RomFingerprint> FingerprintAsync(byte[] rom) => _host.FingerprintAsync(rom);
 
     /// <summary>Whether choosing <paramref name="profile"/> would restart the device.</summary>
     public bool RestartsDevice(string profile)
