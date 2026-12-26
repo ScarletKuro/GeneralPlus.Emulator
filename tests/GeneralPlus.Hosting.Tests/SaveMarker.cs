@@ -12,7 +12,7 @@ internal static class SaveMarker
 
     public static byte[] Create(byte[] rom, ushort marker)
     {
-        SpiSession session = SpiSession.LoadIndependent(rom, null);
+        SpiSession session = SpiSession.LoadIndependent(new RomImage(rom), null);
         session.Machine.RunFrame();
         session.Machine.Bus.Memory[Address] = marker;
         return session.CreateSaveContainer(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
@@ -20,7 +20,7 @@ internal static class SaveMarker
 
     public static ushort Read(byte[] rom, byte[] container)
     {
-        SpiSession session = SpiSession.LoadIndependent(rom, container);
+        SpiSession session = SpiSession.LoadIndependent(new RomImage(rom), container);
         Assert.True(session.RestoreSession(), session.LastRestoreError);
         return session.Machine.Bus.Memory[Address];
     }

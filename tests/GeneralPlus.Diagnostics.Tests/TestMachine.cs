@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Diagnostics.Traces;
@@ -21,7 +22,7 @@ internal static class TestMachine
     }
 
     public static HandheldControls Controls(string profile) => DeviceProfileCatalog.LoadDirectory(
-        Path.Combine(AppContext.BaseDirectory, "profiles")).Resolve([], profile);
+        Path.Combine(AppContext.BaseDirectory, "profiles")).Resolve(new RomImage([]), profile);
 
     public static TraceMetadata Metadata { get; } = new(1, "rom", null, null, "chiikawa", "profile", "script");
 }

@@ -37,10 +37,9 @@ public sealed class CartridgeFile
     }
 
     internal string SourcePath { get; }
-    internal byte[] Image { get; }
 
-    /// <summary>The original dump, before any decoding, for board identification.</summary>
-    public ReadOnlySpan<byte> Contents => Image;
+    /// <summary>The original dump, before any decoding.</summary>
+    public RomImage Image { get; }
 
     /// <summary>Reads a supported SPI, parallel ROM or raw NAND image once for both identification and boot.</summary>
     public CartridgeFile(string path)
@@ -51,6 +50,6 @@ public sealed class CartridgeFile
         {
             throw new InvalidDataException("Expected a power-of-two SPI image from 1 to 32 MiB, a ROM image from 128 KiB to 8 MiB or a multiple of 8 MiB up to 128 MiB, or a 66 MiB raw NAND image.");
         }
-        Image = SpiSession.ReadExact(SourcePath, (int)size);
+        Image = new RomImage(SpiSession.ReadExact(SourcePath, (int)size));
     }
 }

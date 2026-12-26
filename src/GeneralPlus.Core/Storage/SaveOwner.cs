@@ -38,8 +38,8 @@ public static class SaveOwner
     /// for the BIOS it holds.
     /// </remarks>
     /// <param name="path">The save.</param>
-    /// <param name="rom">The ROM file's contents.</param>
-    public static ulong? StoredBootIdentity(string path, byte[] rom)
+    /// <param name="rom">The ROM file.</param>
+    public static ulong? StoredBootIdentity(string path, RomImage rom)
     {
         Span<byte> header = stackalloc byte[SaveContainer.HeaderSize];
         if (!TryReadHeader(path, header) || !header.StartsWith(SaveContainer.Magic))

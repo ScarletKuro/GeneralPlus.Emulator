@@ -54,11 +54,11 @@ internal sealed class BrowserSession
     public double LastSaveMilliseconds { get; private set; }
 
     /// <summary>Open a game with its save from IndexedDB.</summary>
-    public static async Task<BrowserSession> OpenAsync(byte[] rom, RomFingerprint fingerprint, HandheldControls controls)
+    public static async Task<BrowserSession> OpenAsync(RomImage rom, HandheldControls controls)
     {
-        string key = fingerprint.Sha256;
+        string key = rom.Fingerprint.Sha256;
         byte[]? save = await LoadStoredSaveAsync(SavePrefix + key);
-        return new BrowserSession(key, DeviceSession.Open(rom, controls, save, fingerprint: fingerprint));
+        return new BrowserSession(key, DeviceSession.Open(rom, controls, save));
     }
 
     /// <summary>
@@ -66,9 +66,9 @@ internal sealed class BrowserSession
     /// session has loaded it: a container for another game is refused. The running session is kept
     /// as the previous save.
     /// </summary>
-    public static async Task<BrowserSession> ImportAsync(byte[] rom, RomFingerprint fingerprint, HandheldControls controls, byte[] container, BrowserSession replaced)
+    public static async Task<BrowserSession> ImportAsync(RomImage rom, HandheldControls controls, byte[] container, BrowserSession replaced)
     {
-        DeviceSession opened = DeviceSession.Open(rom, controls, container, fingerprint: fingerprint);
+        DeviceSession opened = DeviceSession.Open(rom, controls, container);
         await WorkerBridge.StoreImportedSave(SavePrefix + replaced._key, container, PreviousPrefix + replaced._key, replaced.Capture());
         return new BrowserSession(replaced._key, opened);
     }

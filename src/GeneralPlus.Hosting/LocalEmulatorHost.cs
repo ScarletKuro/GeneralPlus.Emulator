@@ -143,7 +143,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     public bool HasBootRom => BootRom is not null;
 
     /// <inheritdoc/>
-    public Task<string?> OpenGameAsync(string name, byte[] rom, RomFingerprint fingerprint, string profile, bool discardUnsaved = false)
+    public Task<string?> OpenGameAsync(string name, RomImage rom, string profile, bool discardUnsaved = false)
     {
         byte[]? bootRom = BootRom;
         return RunAsync<string?>(() =>
@@ -152,7 +152,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
             {
                 return null;
             }
-            Attach(OpenSession(name, rom, fingerprint, bootRom, profile));
+            Attach(OpenSession(name, rom, bootRom, profile));
             _profile = profile;
             return WithCard(_session.StartStatus(), ReconnectCard());
         });
@@ -191,7 +191,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
         return RunAsync(() =>
         {
             LocalSession session = _session ?? throw new EmulatorHostException("No game is open.");
-            HandheldControls controls = Catalog().Resolve(session.Rom, profile, session.BootRom is not null, session.Fingerprint);
+            HandheldControls controls = Catalog().Resolve(session.Rom, profile, session.BootRom is not null);
             bool restart = controls.Id != session.Controls.Id;
             if (restart)
             {
@@ -392,12 +392,11 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     private BlockCompiler? ActiveCompiler => _compiledCode ? _compiler : null;
 
     /// <summary>Opens a game, reporting a file that is not one (or a save that does not fit) to the interface.</summary>
-    private LocalSession OpenSession(string name, byte[] rom, RomFingerprint fingerprint, byte[]? bootRom, string profile,
-        byte[]? importedSave = null, LocalSession? replaced = null)
+    private LocalSession OpenSession(string name, RomImage rom, byte[]? bootRom, string profile, byte[]? importedSave = null, LocalSession? replaced = null)
     {
         try
         {
-            return LocalSession.Open(_saveDirectory, name, rom, Catalog(), profile, importedSave, bootRom, replaced, fingerprint);
+            return LocalSession.Open(_saveDirectory, name, rom, Catalog(), profile, importedSave, bootRom, replaced);
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException
             or UnauthorizedAccessException or NotSupportedException)

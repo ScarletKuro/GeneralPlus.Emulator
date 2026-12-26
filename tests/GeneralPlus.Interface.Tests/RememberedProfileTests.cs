@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Security.Cryptography;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Hosting;
 using Xunit;
@@ -17,16 +18,16 @@ public sealed class RememberedProfileTests
     [InlineData("override:removed")]
     public void WithoutAUsableChoiceTheProfileIsAutomatic(string? stored)
     {
-        Assert.Equal(new RememberedProfile("auto"), RememberedProfile.Recall(stored, Catalog(recognised: true), _rom));
+        Assert.Equal(new RememberedProfile("auto"), RememberedProfile.Recall(stored, Catalog(recognised: true), new RomImage(_rom)));
     }
 
     [Fact]
     public async Task AStandInGivesWayOnceTheRomIsRecognised()
     {
         string stored = await ChooseAsync("other", Catalog(recognised: false));
-        Assert.Equal(new RememberedProfile("other"), RememberedProfile.Recall(stored, Catalog(recognised: false), _rom));
+        Assert.Equal(new RememberedProfile("other"), RememberedProfile.Recall(stored, Catalog(recognised: false), new RomImage(_rom)));
 
-        RememberedProfile recalled = RememberedProfile.Recall(stored, Catalog(recognised: true), _rom);
+        RememberedProfile recalled = RememberedProfile.Recall(stored, Catalog(recognised: true), new RomImage(_rom));
         Assert.Equal("auto", recalled.Selection);
         Assert.True(recalled.Outdated);
         Assert.Equal("This game now has its own device profile: Own board.", recalled.Notice);
@@ -37,20 +38,20 @@ public sealed class RememberedProfileTests
     {
         string stored = await ChooseAsync("own", Catalog(recognised: false));
         Assert.Equal(new RememberedProfile("auto", Outdated: true),
-            RememberedProfile.Recall(stored, Catalog(recognised: true), _rom));
+            RememberedProfile.Recall(stored, Catalog(recognised: true), new RomImage(_rom)));
     }
 
     [Fact]
     public async Task AChoiceMadeOverARecognisedProfileStays()
     {
         string stored = await ChooseAsync("other", Catalog(recognised: true));
-        Assert.Equal(new RememberedProfile("other"), RememberedProfile.Recall(stored, Catalog(recognised: true), _rom));
+        Assert.Equal(new RememberedProfile("other"), RememberedProfile.Recall(stored, Catalog(recognised: true), new RomImage(_rom)));
     }
 
     private static async Task<string> ChooseAsync(string profile, DeviceProfileCatalog catalog)
     {
         var client = new EmulatorClient(new FakeEmulatorHost());
-        await client.OpenAsync("game.bin", _rom, catalog);
+        await client.OpenAsync("game.bin", new RomImage(_rom), catalog);
         await client.SelectProfileAsync(profile);
         return RememberedProfile.Store(client);
     }

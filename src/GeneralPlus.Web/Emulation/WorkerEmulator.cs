@@ -35,8 +35,7 @@ internal sealed partial class WorkerEmulator
     private readonly InputLatch _inputs = new();
     private BrowserSession? _session;
     // The open game's ROM file, to reopen it with an imported save.
-    private byte[]? _rom;
-    private RomFingerprint? _fingerprint;
+    private RomImage? _rom;
     private string _profile = "auto";
     private bool _paused;
     private bool _muted;
@@ -94,9 +93,9 @@ internal sealed partial class WorkerEmulator
     /// Open a game, saving the previous one first; returns the status line. Null when saving failed:
     /// the previous game then stays open, unless <paramref name="discardUnsaved"/> gives it up.
     /// </summary>
-    public async Task<string?> OpenAsync(byte[] rom, RomFingerprint fingerprint, string profile, bool discardUnsaved)
+    public async Task<string?> OpenAsync(RomImage rom, string profile, bool discardUnsaved)
     {
-        HandheldControls controls = _catalog.Resolve(rom, profile, fingerprint: fingerprint);
+        HandheldControls controls = _catalog.Resolve(rom, profile);
         await EnterSaveGateAsync();
         try
         {
@@ -106,9 +105,9 @@ internal sealed partial class WorkerEmulator
                 return null;
             }
             // The previous game runs until this one has opened, and on if it cannot.
-            BrowserSession session = await BrowserSession.OpenAsync(rom, fingerprint, controls);
+            BrowserSession session = await BrowserSession.OpenAsync(rom, controls);
             string? card = await _cards.ReconnectAsync(session.Machine);
-            Start(session, rom, fingerprint);
+            Start(session, rom);
             _profile = profile;
             return WithCard(StartStatus(session), card);
         }
@@ -162,16 +161,16 @@ internal sealed partial class WorkerEmulator
     // The caller holds the save gate.
     private async Task<string> ImportAsync(byte[] container, string done)
     {
-        if (_session is not { } replaced || _rom is null || _fingerprint is null)
+        if (_session is not { } replaced || _rom is null)
         {
             throw new InvalidOperationException("Open the game the save belongs to first.");
         }
         // The card belongs to the library rather than the session, so it is saved for itself.
         await _cards.SaveAsync(replaced.Machine);
-        HandheldControls controls = _catalog.Resolve(_rom, _profile, fingerprint: _fingerprint);
-        BrowserSession session = await BrowserSession.ImportAsync(_rom, _fingerprint, controls, container, replaced);
+        HandheldControls controls = _catalog.Resolve(_rom, _profile);
+        BrowserSession session = await BrowserSession.ImportAsync(_rom, controls, container, replaced);
         string? card = await _cards.ReconnectAsync(session.Machine);
-        Start(session, _rom, _fingerprint);
+        Start(session, _rom);
         return WithCard(ImportStatus.Describe(done, session.Resumed, StartStatus(session)), card);
     }
 
@@ -181,7 +180,7 @@ internal sealed partial class WorkerEmulator
         try
         {
             BrowserSession session = _session ?? throw new InvalidOperationException("No game is open.");
-            HandheldControls controls = _catalog.Resolve(_rom!, profile, fingerprint: _fingerprint);
+            HandheldControls controls = _catalog.Resolve(_rom!, profile);
             bool restart = controls.Id != session.Controls.Id;
             if (restart)
             {
@@ -259,13 +258,12 @@ internal sealed partial class WorkerEmulator
         }
     }
 
-    private void Start(BrowserSession session, byte[] rom, RomFingerprint fingerprint)
+    private void Start(BrowserSession session, RomImage rom)
     {
         RetireSession();
         session.Session.SetCompiler(ActiveCompiler);
         _session = session;
         _rom = rom;
-        _fingerprint = fingerprint;
         _stopped = false;
         _inputs.Clear();
         _framesSinceSave = 0;

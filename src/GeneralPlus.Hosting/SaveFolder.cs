@@ -17,12 +17,11 @@ internal static class SaveFolder
     /// <summary>The game's save in <paramref name="directory"/>, or where its first one goes.</summary>
     /// <param name="directory">The folder of saves, which exists.</param>
     /// <param name="romName">The ROM's file name.</param>
-    /// <param name="rom">The ROM file's contents.</param>
+    /// <param name="rom">The ROM file.</param>
     /// <param name="bootRom">The BIOS the game starts from, which has a save of its own, or null.</param>
-    /// <param name="fingerprint">The ROM file's hashes where they are known, or null.</param>
-    public static string PathFor(string directory, string romName, byte[] rom, byte[]? bootRom, RomFingerprint? fingerprint = null)
+    public static string PathFor(string directory, string romName, RomImage rom, byte[]? bootRom)
     {
-        byte[] hash = Convert.FromHexString((fingerprint ?? RomFingerprint.Of(rom)).Sha256);
+        byte[] hash = rom.Fingerprint.Sha256Bytes();
         ulong boot = SaveOwner.BootIdentity(bootRom);
         string name = Readable(romName) + (bootRom is null ? "" : BootRomMark);
         string named = Path.Combine(directory, name + Extension);

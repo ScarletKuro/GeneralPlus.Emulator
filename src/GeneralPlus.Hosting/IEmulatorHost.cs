@@ -52,12 +52,14 @@ public interface IEmulatorHost
     /// saved first. When that fails it stays open, the status says why, and the result is null,
     /// unless <paramref name="discardUnsaved"/> gives up its progress since the last save.
     /// Hosts that keep saves as files name them after the ROM file, <paramref name="name"/>.
-    /// Its <paramref name="fingerprint"/> comes from <see cref="FingerprintAsync"/>.
     /// </summary>
-    Task<string?> OpenGameAsync(string name, byte[] rom, RomFingerprint fingerprint, string profile, bool discardUnsaved = false);
+    Task<string?> OpenGameAsync(string name, RomImage rom, string profile, bool discardUnsaved = false);
 
-    /// <summary>Hashes a ROM file, which can take seconds, without holding up the interface where the host can.</summary>
-    Task<RomFingerprint> FingerprintAsync(byte[] rom) => Task.Run(() => RomFingerprint.Of(rom));
+    /// <summary>
+    /// Takes a ROM file's contents and makes its fingerprint, which can take seconds, without holding
+    /// up the interface where the host can.
+    /// </summary>
+    Task<RomImage> PrepareRomAsync(byte[] contents) => Task.Run(() => new RomImage(contents, RomFingerprint.Of(contents)));
 
     /// <summary>Selects a profile for the open ROM, restarting when the device changes.</summary>
     Task<string> SelectProfileAsync(string profile);

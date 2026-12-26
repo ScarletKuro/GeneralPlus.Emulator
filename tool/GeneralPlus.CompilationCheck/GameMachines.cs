@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text;
 using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 
@@ -14,7 +15,7 @@ namespace GeneralPlus.CompilationCheck;
 /// </summary>
 internal sealed class GameMachines
 {
-    private readonly byte[] _game;
+    private readonly RomImage _game;
     private readonly byte[]? _save;
     private readonly HandheldControls _controls;
 
@@ -22,9 +23,9 @@ internal sealed class GameMachines
     /// <param name="save">A save to resume, or null to boot.</param>
     public GameMachines(byte[] game, byte[]? save)
     {
-        _game = game;
+        _game = new RomImage(game);
         _save = save;
-        _controls = LoadProfiles().Resolve(game, "auto");
+        _controls = LoadProfiles().Resolve(_game, "auto");
     }
 
     /// <summary>A fresh machine, running guest code with <paramref name="compiler"/> or interpreting it when null.</summary>

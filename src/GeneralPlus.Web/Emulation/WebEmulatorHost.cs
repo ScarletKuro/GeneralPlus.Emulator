@@ -42,17 +42,18 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
         }
     }
 
-    public Task<string?> OpenGameAsync(string name, byte[] rom, RomFingerprint fingerprint, string profile, bool discardUnsaved = false)
+    public Task<string?> OpenGameAsync(string name, RomImage rom, string profile, bool discardUnsaved = false)
     {
-        return Translate(PageBridge.OpenGame(rom, fingerprint.Sha1, fingerprint.Sha256, profile, discardUnsaved));
+        return Translate(PageBridge.OpenGame(rom.Contents, rom.Fingerprint.Sha1, rom.Fingerprint.Sha256, profile, discardUnsaved));
     }
 
     // The browser hashes many times faster than WebAssembly, and without freezing the page.
     // It offers that only to secure pages, which one opened over plain HTTP from another computer is not.
-    public async Task<RomFingerprint> FingerprintAsync(byte[] rom)
+    public async Task<RomImage> PrepareRomAsync(byte[] contents)
     {
-        string hashes = await Translate(PageBridge.Fingerprint(rom));
-        return hashes.Split(' ') is [var sha1, var sha256] ? new RomFingerprint(sha1, sha256) : RomFingerprint.Of(rom);
+        string hashes = await Translate(PageBridge.Fingerprint(contents));
+        return new RomImage(contents, hashes.Split(' ') is [var sha1, var sha256]
+            ? new RomFingerprint(sha1, sha256) : RomFingerprint.Of(contents));
     }
 
     public Task<string> SelectProfileAsync(string profile)

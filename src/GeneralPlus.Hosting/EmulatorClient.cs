@@ -205,18 +205,16 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     /// False when the running game could not be saved: it stays open, <see cref="Status"/> says why,
     /// and <paramref name="discardUnsaved"/> opens the new one regardless.
     /// </summary>
-    public async Task<bool> OpenAsync(string name, byte[] rom, DeviceProfileCatalog catalog, string profile = "auto", bool discardUnsaved = false,
-        RomFingerprint? fingerprint = null)
+    public async Task<bool> OpenAsync(string name, RomImage rom, DeviceProfileCatalog catalog, string profile = "auto", bool discardUnsaved = false)
     {
-        fingerprint ??= await FingerprintAsync(rom);
-        bool hasBootRom = _host.HasBootRom && catalog.AcceptsBootRom(rom, profile, fingerprint);
-        HandheldControls automatic = catalog.Identify(rom, out bool matched, hasBootRom, fingerprint);
+        bool hasBootRom = _host.HasBootRom && catalog.AcceptsBootRom(rom, profile);
+        HandheldControls automatic = catalog.Identify(rom, out bool matched, hasBootRom);
         HandheldControls controls = profile.Equals("auto", StringComparison.OrdinalIgnoreCase)
-            ? automatic : catalog.Resolve(rom, profile, hasBootRom, fingerprint);
+            ? automatic : catalog.Resolve(rom, profile, hasBootRom);
         ReleaseInputs();
         string? error = Error;
         Error = null;
-        if (await _host.OpenGameAsync(name, rom, fingerprint, profile, discardUnsaved) is not { } status)
+        if (await _host.OpenGameAsync(name, rom, profile, discardUnsaved) is not { } status)
         {
             Error = error;
             Changed?.Invoke();
@@ -239,8 +237,8 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         return true;
     }
 
-    /// <summary>Hashes a ROM file once, to look up what is remembered about it and then open it.</summary>
-    public Task<RomFingerprint> FingerprintAsync(byte[] rom) => _host.FingerprintAsync(rom);
+    /// <summary>Takes a ROM file's contents and makes its fingerprint, before opening it.</summary>
+    public Task<RomImage> PrepareRomAsync(byte[] contents) => _host.PrepareRomAsync(contents);
 
     /// <summary>Whether choosing <paramref name="profile"/> would restart the device.</summary>
     public bool RestartsDevice(string profile)

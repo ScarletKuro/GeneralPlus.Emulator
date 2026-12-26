@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.External;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Testing;
 using Xunit;
@@ -116,7 +117,7 @@ public sealed class DeviceSessionTests
         {
             if (!inFile)
             {
-                return DeviceSession.Open(image, catalog.Resolve(image, profile), container);
+                return DeviceSession.Open(new RomImage(image), catalog.Resolve(new RomImage(image), profile), container);
             }
             if (container is not null)
             {
@@ -135,7 +136,7 @@ public sealed class DeviceSessionTests
         byte[] other = Cartridge();
         other.AsSpan(offset, 0x2000).Fill(0x5a);
         DeviceProfileCatalog catalog = DumpedSaveProfiles(named, offset);
-        DeviceSession session = DeviceSession.Open(other, catalog.Resolve(other, "dumped"), null);
+        DeviceSession session = DeviceSession.Open(new RomImage(other), catalog.Resolve(new RomImage(other), "dumped"), null);
         Assert.Equal(other, session.SpiSession.Machine.Bus.Flash.Data.ToArray());
     }
 
@@ -149,9 +150,9 @@ public sealed class DeviceSessionTests
         byte[] other = Cartridge();
         other.AsSpan(offset, 0x2000).Fill(0xa5);
         DeviceProfileCatalog catalog = DumpedSaveProfiles([used, other], [used], offset);
-        ReadOnlySpan<byte> erased = DeviceSession.Open(used, catalog.Resolve(used, "auto"), null).SpiSession.Machine.Bus.Flash.Data.Span;
+        ReadOnlySpan<byte> erased = DeviceSession.Open(new RomImage(used), catalog.Resolve(new RomImage(used), "auto"), null).SpiSession.Machine.Bus.Flash.Data.Span;
         Assert.True(erased.Slice(offset, 0x2000).IndexOfAnyExcept(byte.MaxValue) < 0, "The dumped save is gone.");
-        DeviceSession kept = DeviceSession.Open(other, catalog.Resolve(other, "auto"), null);
+        DeviceSession kept = DeviceSession.Open(new RomImage(other), catalog.Resolve(new RomImage(other), "auto"), null);
         Assert.Equal(other, kept.SpiSession.Machine.Bus.Flash.Data.ToArray());
     }
 
@@ -197,9 +198,9 @@ public sealed class DeviceSessionTests
     {
         byte[] image = Cartridge();
         var catalog = Profiles(image);
-        var wide = catalog.Resolve(image, "auto");
-        var basic = catalog.Resolve(image, "basic");
-        var original = DeviceSession.Open(image, wide, null).SpiSession;
+        var wide = catalog.Resolve(new RomImage(image), "auto");
+        var basic = catalog.Resolve(new RomImage(image), "basic");
+        var original = DeviceSession.Open(new RomImage(image), wide, null).SpiSession;
         original.Machine.RunFrame();
         original.Machine.AdvanceRtcSeconds(60);
         var flash = original.Machine.Bus.Flash;
@@ -212,8 +213,8 @@ public sealed class DeviceSessionTests
         flash.Begin(0);
         byte[] save = original.CreateSaveContainer(1000);
 
-        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, basic, save, CheckpointPolicy.Strict));
-        var restarted = DeviceSession.Open(image, basic, save);
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(new RomImage(image), basic, save, CheckpointPolicy.Strict));
+        var restarted = DeviceSession.Open(new RomImage(image), basic, save);
         Assert.False(restarted.Resumed);
         Assert.Equal(0ul, restarted.SpiSession.Machine.Frames);
         Assert.False(restarted.SpiSession.Machine.UsesExternalLcd);
@@ -221,18 +222,18 @@ public sealed class DeviceSessionTests
         Assert.Equal(0x5a, restarted.SpiSession.Machine.Bus.Flash.Data.Span[0x10000]);
         Assert.Equal(original.Machine.Rtc.Ticks, restarted.SpiSession.Machine.Rtc.Ticks);
 
-        Assert.True(DeviceSession.Open(image, wide, save, CheckpointPolicy.RequireResume).Resumed);
-        var cold = DeviceSession.Open(image, wide, save, CheckpointPolicy.ColdBoot);
+        Assert.True(DeviceSession.Open(new RomImage(image), wide, save, CheckpointPolicy.RequireResume).Resumed);
+        var cold = DeviceSession.Open(new RomImage(image), wide, save, CheckpointPolicy.ColdBoot);
         Assert.False(cold.Resumed);
         Assert.Equal(0ul, cold.SpiSession.Machine.Frames);
         Assert.Equal(0x5a, cold.SpiSession.Machine.Bus.Flash.Data.Span[0x10000]);
-        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, wide, null, CheckpointPolicy.RequireResume));
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(new RomImage(image), wide, null, CheckpointPolicy.RequireResume));
     }
 
     [Fact]
     public void UnknownHeaderCannotBeBootedByProvidingAProfile()
     {
         var controls = Profiles(Cartridge()).Fallback;
-        Assert.Throws<NotSupportedException>(() => DeviceSession.Open([], controls, null));
+        Assert.Throws<NotSupportedException>(() => DeviceSession.Open(new RomImage([]), controls, null));
     }
 }

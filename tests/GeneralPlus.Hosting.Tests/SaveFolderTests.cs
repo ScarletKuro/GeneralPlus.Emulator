@@ -143,7 +143,7 @@ public sealed class SaveFolderTests : IDisposable
     public void AnImportFromAnotherBiosIsFoundAgain()
     {
         byte[] imported = Save("game.bin", _rom, Bios(1));
-        LocalSession.Open(_directory, "game.bin", _rom, Catalog(), "auto", imported);
+        LocalSession.Open(_directory, "game.bin", new RomImage(_rom), Catalog(), "auto", imported);
         Assert.Equal("game.sav", NameFor("game.bin", _rom));
         Assert.True(Open("game.bin", _rom).Session.SpiSession.HasSave);
         Assert.Equal(2, Directory.GetFiles(_directory).Length);
@@ -168,18 +168,18 @@ public sealed class SaveFolderTests : IDisposable
         string path = Path.Combine(_directory, "nand.sav");
         File.WriteAllBytes(path, save);
         Assert.True(SaveOwner.Matches(path, hash));
-        Assert.Null(SaveOwner.StoredBootIdentity(path, _rom));
+        Assert.Null(SaveOwner.StoredBootIdentity(path, new RomImage(_rom)));
         Assert.False(SaveOwner.Matches(path, SHA256.HashData(_rom)));
     }
 
     private string NameFor(string name, byte[] rom, byte[]? bootRom = null)
     {
-        return Path.GetFileName(SaveFolder.PathFor(_directory, name, rom, bootRom));
+        return Path.GetFileName(SaveFolder.PathFor(_directory, name, new RomImage(rom), bootRom));
     }
 
     private LocalSession Open(string name, byte[] rom, byte[]? bootRom = null)
     {
-        return LocalSession.Open(_directory, name, rom, Catalog(), "auto", bootRom: bootRom);
+        return LocalSession.Open(_directory, name, new RomImage(rom), Catalog(), "auto", bootRom: bootRom);
     }
 
     private static DeviceProfileCatalog Catalog()

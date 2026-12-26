@@ -71,7 +71,7 @@ public static class LegacySaveMigration
 
     private static SpiSession Open(byte[]? boot, byte[] game, byte[]? save)
     {
-        return boot is null ? SpiSession.LoadIndependent(game, save) : SpiSession.Load(boot, game, save);
+        return boot is null ? SpiSession.LoadIndependent(new RomImage(game), save) : SpiSession.Load(boot, new RomImage(game), save);
     }
 
     /// <summary>The host time in a <c>.clock</c> file, which also names the RTC state it was saved with.</summary>

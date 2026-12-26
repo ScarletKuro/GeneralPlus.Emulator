@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Hosting;
 using AngleSharp.Dom;
@@ -65,7 +66,7 @@ public sealed class EmulatorAppTests : IDisposable
         Assert.Empty(app.FindAll(".motion-setting"));
 
         await app.InvokeAsync(() => _context.Services.GetRequiredService<EmulatorClient>()
-            .OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "tamagotchi-smart"));
+            .OpenAsync("game.bin", new RomImage([1, 2, 3]), Profiles.Catalog(), "tamagotchi-smart"));
         app.WaitForElement(".motion-setting").Change(true);
 
         bool enabled = answer == DeviceMotionStatus.Enabled;
@@ -86,7 +87,7 @@ public sealed class EmulatorAppTests : IDisposable
         var dialog = _script.Setup<string>("showDialog", "card-dialog", ".card-trigger");
         IRenderedComponent<EmulatorApp> app = Started();
         EmulatorClient client = _context.Services.GetRequiredService<EmulatorClient>();
-        await app.InvokeAsync(() => client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "behero"));
+        await app.InvokeAsync(() => client.OpenAsync("game.bin", new RomImage([1, 2, 3]), Profiles.Catalog(), "behero"));
         app.WaitForElement(".card-trigger");
         await app.InvokeAsync(() => client.SetPaused(paused));
         app.Find(".card-trigger").Click();
@@ -110,7 +111,7 @@ public sealed class EmulatorAppTests : IDisposable
         _host.DeviceMotionResult = DeviceMotionStatus.PermissionRequired;
         IRenderedComponent<EmulatorApp> app = Started();
         await app.InvokeAsync(() => _context.Services.GetRequiredService<EmulatorClient>()
-            .OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "tamagotchi-smart"));
+            .OpenAsync("game.bin", new RomImage([1, 2, 3]), Profiles.Catalog(), "tamagotchi-smart"));
         IElement shake = app.WaitForElement("[aria-label='Hold to shake'].motion-waiting");
         Assert.Equal((DeviceMotionUse.Shake, false), _host.DeviceMotionChanges[^1]);
 
@@ -128,7 +129,7 @@ public sealed class EmulatorAppTests : IDisposable
         _host.DeviceMotionResult = DeviceMotionStatus.Enabled;
         IRenderedComponent<EmulatorApp> app = Started();
         EmulatorClient client = _context.Services.GetRequiredService<EmulatorClient>();
-        await app.InvokeAsync(() => client.OpenAsync("game.bin", [1, 2, 3], Profiles.Catalog(), "punirunes-punistarz"));
+        await app.InvokeAsync(() => client.OpenAsync("game.bin", new RomImage([1, 2, 3]), Profiles.Catalog(), "punirunes-punistarz"));
         app.WaitForElement(".motion-setting");
         Assert.Empty(app.FindAll(".motion-live, .straighten"));
         app.Find(".motion-setting").Change(true);

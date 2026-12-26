@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Hosting;
 using Bunit;
 using GeneralPlus.Devices;
@@ -15,7 +16,7 @@ public sealed class TouchControlsTests
     public void AnUpDownRockerShowsItsLabelledEndsInsteadOfAJoystick()
     {
         using var context = new BunitContext();
-        HandheldControls controls = Profiles.Catalog().Resolve([], "scsa-d-ark");
+        HandheldControls controls = Profiles.Catalog().Resolve(new RomImage([]), "scsa-d-ark");
         var view = context.Render<TouchControls>(parameters => parameters.Add(component => component.Controls, controls));
 
         Assert.Empty(view.FindAll("[data-joystick], .direction-pad"));
@@ -33,7 +34,7 @@ public sealed class TouchControlsTests
     public void ASwordIsChosenAndShownAtItsDepth()
     {
         using var context = new BunitContext();
-        HandheldControls controls = Profiles.Catalog().Resolve([], "kenshi-no-michi");
+        HandheldControls controls = Profiles.Catalog().Resolve(new RomImage([]), "kenshi-no-michi");
         int selected = 0;
         var view = context.Render<TouchControls>(parameters => parameters
             .Add(component => component.Controls, controls)
@@ -57,7 +58,7 @@ public sealed class TouchControlsTests
     public void SticksAreChosenByColourAndShownAtTheirDepth()
     {
         using var context = new BunitContext();
-        HandheldControls controls = Profiles.Catalog().Resolve([], "sumikko-catch");
+        HandheldControls controls = Profiles.Catalog().Resolve(new RomImage([]), "sumikko-catch");
         int selected = -1;
         var view = context.Render<TouchControls>(parameters => parameters
             .Add(component => component.Controls, controls)
@@ -82,7 +83,7 @@ public sealed class TouchControlsTests
     public void CoverSwitchOffersPersistentPositionsAlongsideFourButtons()
     {
         using var context = new BunitContext();
-        HandheldControls controls = Profiles.Catalog().Resolve([], "pixel-stars-dreamhouse");
+        HandheldControls controls = Profiles.Catalog().Resolve(new RomImage([]), "pixel-stars-dreamhouse");
         int selected = -1;
         var view = context.Render<TouchControls>(parameters => parameters
             .Add(component => component.Controls, controls)
@@ -113,7 +114,7 @@ public sealed class TouchControlsTests
     public void AFingerDeviceHasATouchpad()
     {
         using var context = new BunitContext();
-        HandheldControls controls = Profiles.Catalog().Resolve([], "punirunes");
+        HandheldControls controls = Profiles.Catalog().Resolve(new RomImage([]), "punirunes");
         var view = context.Render<TouchControls>(parameters => parameters.Add(component => component.Controls, controls));
 
         Assert.Single(view.FindAll("[data-finger-pad]"));
@@ -125,7 +126,7 @@ public sealed class TouchControlsTests
     public void UpsideDownAHardButtonTakesTheTouchpadsPlace()
     {
         using var context = new BunitContext();
-        HandheldControls controls = Profiles.Catalog().Resolve([], "punirunes-punistarz");
+        HandheldControls controls = Profiles.Catalog().Resolve(new RomImage([]), "punirunes-punistarz");
         var sent = new List<InputCommand>();
         var view = context.Render<TouchControls>(parameters => parameters
             .Add(component => component.Controls, controls)
@@ -148,7 +149,7 @@ public sealed class TouchControlsTests
     public void NfcPanelFindsACardAndSlashesIt()
     {
         using var context = new BunitContext();
-        HandheldControls controls = Profiles.Catalog().Resolve([], "scsa-d-ark");
+        HandheldControls controls = Profiles.Catalog().Resolve(new RomImage([]), "scsa-d-ark");
         var sent = new List<InputCommand>();
         var view = context.Render<TouchControls>(parameters => parameters
             .Add(component => component.Controls, controls)
@@ -175,7 +176,7 @@ public sealed class TouchControlsTests
     public void CardDialogChoosesTheCardItNames()
     {
         using var context = new BunitContext();
-        HandheldControls controls = Profiles.Catalog().Resolve([], "behero");
+        HandheldControls controls = Profiles.Catalog().Resolve(new RomImage([]), "behero");
         int opened = 0;
         var buttons = context.Render<TouchControls>(parameters => parameters
             .Add(component => component.Controls, controls)
@@ -219,7 +220,7 @@ public sealed class TouchControlsTests
     public void JewelSlotShowsTheSetJewelAndOffersEveryJewelAsATile()
     {
         using var context = new BunitContext();
-        HandheldControls controls = Profiles.Catalog().Resolve([], "design-palette");
+        HandheldControls controls = Profiles.Catalog().Resolve(new RomImage([]), "design-palette");
         int selected = -1;
         var view = context.Render<TouchControls>(parameters => parameters
             .Add(component => component.Controls, controls)
@@ -260,7 +261,7 @@ public sealed class TouchControlsTests
     {
         using var context = new BunitContext();
         var view = context.Render<TouchControls>(parameters => parameters
-            .Add(component => component.Controls, Profiles.Catalog().Resolve([], "sumikko-friend")));
+            .Add(component => component.Controls, Profiles.Catalog().Resolve(new RomImage([]), "sumikko-friend")));
         Assert.Contains("slot-above-pad", view.Find(".touch-controls").ClassList);
         Assert.Equal("Tilt the device", view.Find(".joystick").GetAttribute("aria-label"));
         Assert.Equal("Tilt", view.Find(".pad-center").TextContent);
@@ -289,7 +290,7 @@ public sealed class TouchControlsTests
             }
             """;
         var catalog = Devices.Profiles.DeviceProfileCatalog.Load([("gpl951xx/board.json", definition)]);
-        HandheldControls controls = catalog.Resolve([], "auto");
+        HandheldControls controls = catalog.Resolve(new RomImage([]), "auto");
         var view = context.Render<TouchControls>(parameters => parameters.Add(component => component.Controls, controls));
         var microphone = view.Find("button[aria-label='Microphone']");
         Assert.Equal("8", microphone.GetAttribute("data-input"));
@@ -302,7 +303,7 @@ public sealed class TouchControlsTests
     {
         using var context = new BunitContext();
         // This board has buttons A to D and a microphone on the B key.
-        HandheldControls controls = Profiles.Catalog().Resolve([], "monster-ball");
+        HandheldControls controls = Profiles.Catalog().Resolve(new RomImage([]), "monster-ball");
         var view = context.Render<TouchControls>(parameters => parameters.Add(component => component.Controls, controls));
 
         string[] badges = [.. view.FindAll(".button-id").Select(badge => badge.TextContent.Trim()).Where(text => text.Length != 0)];
@@ -315,7 +316,7 @@ public sealed class TouchControlsTests
     public void TheRotatingHandleShowsADotForEveryClick()
     {
         using var context = new BunitContext();
-        HandheldControls controls = Profiles.Catalog().Resolve([], "sumikko-gacha");
+        HandheldControls controls = Profiles.Catalog().Resolve(new RomImage([]), "sumikko-gacha");
 
         var view = context.Render<TouchControls>(parameters => parameters.Add(component => component.Controls, controls));
 

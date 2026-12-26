@@ -32,8 +32,8 @@ public sealed class ImportedSessionTests
         originals.Add(game, File.ReadAllBytes(game));
         // The bundle uses the old multi-file layout; convert it as a user would.
         string container = LegacySaveFixture.Import(boot, game, save);
-        HandheldControls controls = DeviceProfileCatalog.Default.Resolve(originals[game], "auto");
-        Assert.True(controls == DeviceProfileCatalog.Default.Resolve([], "punirunes"), "The game fingerprint selects the expected controls.");
+        HandheldControls controls = DeviceProfileCatalog.Default.Resolve(new RomImage(originals[game]), "auto");
+        Assert.True(controls == DeviceProfileCatalog.Default.Resolve(new RomImage([]), "punirunes"), "The game fingerprint selects the expected controls.");
         SpiSession session = Load();
         Assert.True(session.RestoreSession(), $"The desktop checkpoint restores: {session.LastRestoreError}");
         controls.Release(session.Machine);

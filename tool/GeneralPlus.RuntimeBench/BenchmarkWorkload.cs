@@ -20,12 +20,12 @@ internal sealed class BenchmarkWorkload
 {
     public const int FramesPerSecond = 30;
 
-    private readonly byte[] _game;
+    private readonly RomImage _game;
     private readonly byte[]? _save;
     private readonly ReplayScenario? _scenario;
     private readonly HandheldControls _controls;
 
-    private BenchmarkWorkload(byte[] game, byte[]? save, byte[]? script, HandheldControls controls)
+    private BenchmarkWorkload(RomImage game, byte[]? save, byte[]? script, HandheldControls controls)
     {
         _game = game;
         _save = save;
@@ -52,8 +52,9 @@ internal sealed class BenchmarkWorkload
             .Where(name => name.StartsWith("profile:", StringComparison.Ordinal))
             .Select(name => (name["profile:".Length..], Encoding.UTF8.GetString(Resource(assembly, name))))
             .ToList();
-        HandheldControls controls = DeviceProfileCatalog.Load(profiles).Resolve(game, "auto");
-        return new BenchmarkWorkload(game, save, script, controls);
+        var rom = new RomImage(game);
+        HandheldControls controls = DeviceProfileCatalog.Load(profiles).Resolve(rom, "auto");
+        return new BenchmarkWorkload(rom, save, script, controls);
     }
 
     /// <summary>Generated code for new machines, or null to interpret.</summary>

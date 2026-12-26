@@ -2,6 +2,7 @@
 using System.Buffers.Binary;
 using GeneralPlus.Core.External;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices.Profiles;
 using Xunit;
 
@@ -31,7 +32,7 @@ public sealed class LocalSessionTests
                  "buttons":{"A":[{"port":"B","bit":1,"activeLow":true}]},
                  "display":{"width":160,"height":128,"externalLcd":true}}
                 """)]);
-            LocalSession session = LocalSession.Open(directory, "board.bin", rom, catalog, "auto");
+            LocalSession session = LocalSession.Open(directory, "board.bin", new RomImage(rom), catalog, "auto");
             var machine = Assert.IsType<Gpl951xx>(session.Machine);
             session.Machine.RunFrame();
             machine.Bus.Memory[0x50] = 0x1234;
@@ -45,7 +46,7 @@ public sealed class LocalSessionTests
             flash.Begin(0);
             session.Inputs.SetButton(0, true);
 
-            session.SelectProfile(catalog.Resolve(rom, "wide"));
+            session.SelectProfile(catalog.Resolve(new RomImage(rom), "wide"));
 
             Assert.Equal(0ul, session.Machine.Frames);
             Assert.Equal((ushort)0, machine.Bus.Memory[0x50]);
@@ -55,12 +56,12 @@ public sealed class LocalSessionTests
             session.Machine.RunFrame();
             byte[] save = session.Save();
 
-            LocalSession reopened = LocalSession.Open(directory, "board.bin", rom, catalog, "wide");
+            LocalSession reopened = LocalSession.Open(directory, "board.bin", new RomImage(rom), catalog, "wide");
             Assert.Equal("wide", reopened.Controls.Id);
             Assert.True(reopened.Resumed);
             Assert.Equal(1ul, reopened.Machine.Frames);
             Assert.Equal(0x5a, Assert.IsType<Gpl951xx>(reopened.Machine).Bus.Flash.Data.Span[0x10000]);
-            LocalSession imported = LocalSession.Open(directory, "board.bin", rom, catalog, "wide", save);
+            LocalSession imported = LocalSession.Open(directory, "board.bin", new RomImage(rom), catalog, "wide", save);
             Assert.Equal("wide", imported.Controls.Id);
             Assert.True(imported.Resumed);
         }

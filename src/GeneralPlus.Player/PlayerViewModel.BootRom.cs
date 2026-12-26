@@ -32,7 +32,7 @@ internal sealed partial class PlayerViewModel
         // Opening the game again saves it first; each way of starting has its own save.
         if (_openRom is { } open && Playing)
         {
-            await OpenRomAsync(open.Name, open.Contents);
+            await OpenRomAsync(open.Name, open.Rom);
         }
     }
 

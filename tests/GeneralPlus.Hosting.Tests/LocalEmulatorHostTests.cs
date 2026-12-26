@@ -271,7 +271,7 @@ public sealed class LocalEmulatorHostTests : IDisposable
 
     private static async Task<string?> OpenAsync(IEmulatorHost host, string name, byte[] rom, string profile, bool discardUnsaved = false)
     {
-        return await host.OpenGameAsync(name, rom, await host.FingerprintAsync(rom), profile, discardUnsaved);
+        return await host.OpenGameAsync(name, await host.PrepareRomAsync(rom), profile, discardUnsaved);
     }
 
     private static async Task Until(Func<bool> condition)

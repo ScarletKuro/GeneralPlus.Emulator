@@ -53,7 +53,7 @@ public sealed class Gpl162xxSaveCaptureTests
 
     private static Gpl162xxSession Open(byte[] image, byte[]? save)
     {
-        var session = new Gpl162xxSession(image, CartridgeFormat.Nand, eepromSize: 1024, save);
+        var session = new Gpl162xxSession(new RomImage(image), CartridgeFormat.Nand, eepromSize: 1024, save);
         Assert.NotNull(session.Eeprom);
         session.Machine.ConnectEeprom(session.Eeprom, port: 3, clock: 3, data: 4);
         return session;

@@ -81,7 +81,7 @@ public static class Version1Container
         byte[] container = [.. bytes, .. SHA256.HashData(bytes)];
 
         // Checks the ROM fingerprint, metadata and contents as the emulator will.
-        SpiSession.LoadIndependent(File.ReadAllBytes(gamePath), container);
+        SpiSession.LoadIndependent(new RomImage(File.ReadAllBytes(gamePath)), container);
         MigrationOutput.Write(destination, container);
     }
 }

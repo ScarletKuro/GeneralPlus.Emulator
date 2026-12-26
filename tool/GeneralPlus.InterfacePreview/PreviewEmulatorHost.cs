@@ -48,7 +48,7 @@ internal sealed class PreviewEmulatorHost(PreviewOptions options, NavigationMana
         return new HostStart(catalog, true, new HostLaunch(profile, PreviewCatalog.GameFor(profile), null, null));
     }
 
-    public Task<string?> OpenGameAsync(string name, byte[] rom, RomFingerprint fingerprint, string profile, bool discardUnsaved = false)
+    public Task<string?> OpenGameAsync(string name, RomImage rom, string profile, bool discardUnsaved = false)
     {
         _events?.OnCardReader(true);
         return Task.FromResult<string?>("A preview: no game is running.");

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Testing;
@@ -13,7 +14,7 @@ public sealed class AccessoryInputTests
     public void SwitchingFromMotionToRotaryReplacesTheSensorAndRoutesPower()
     {
         var machine = SyntheticMachine.Create(timerInterrupt: true);
-        HandheldControls controls = DeviceProfileCatalog.Default.Resolve([], "monster-ball-mecha-nage");
+        HandheldControls controls = DeviceProfileCatalog.Default.Resolve(new RomImage([]), "monster-ball-mecha-nage");
         controls.ConfigureHardware(machine);
         Assert.True(machine.MotionSensor is not null && (machine.Buttons[0] & 15) == 0,
             "The motion board connects its sensor and supplies inactive button levels.");
@@ -29,7 +30,7 @@ public sealed class AccessoryInputTests
         Assert.True(machine.MotionSensor.ReadRegister(1) == 0x40 && machine.MotionSensor.ReadRegister(5) == 0,
             "A completed gesture settles without a stuck motion input.");
 
-        controls = DeviceProfileCatalog.Default.Resolve([], "sumikko-gacha");
+        controls = DeviceProfileCatalog.Default.Resolve(new RomImage([]), "sumikko-gacha");
         controls.ConfigureHardware(machine);
         Assert.True(machine.MotionSensor is null && (machine.Bus.Read(0x7860) & 1) == 0,
             "Changing boards disconnects the IMU and connects the LCD synchronization input.");
@@ -53,7 +54,7 @@ public sealed class AccessoryInputTests
     public void MovingTheHandSpeedsTheDeviceUpAndSlowsItDown()
     {
         var machine = SyntheticMachine.Create();
-        DeviceProfileCatalog.Default.Resolve([], "monster-ball-mecha-nage").ConfigureHardware(machine);
+        DeviceProfileCatalog.Default.Resolve(new RomImage([]), "monster-ball-mecha-nage").ConfigureHardware(machine);
         Assert.NotNull(machine.MotionSensor);
         var motion = new MotionInput(upright: false);
         motion.SetDirection(1, true, machine);
@@ -69,7 +70,7 @@ public sealed class AccessoryInputTests
     public void CrankEdgesFollowQuadraturePhasesAndRespectTravelLimits()
     {
         var machine = SyntheticMachine.Create();
-        var controls = DeviceProfileCatalog.Default.Resolve([], "sumikko-gacha");
+        var controls = DeviceProfileCatalog.Default.Resolve(new RomImage([]), "sumikko-gacha");
         controls.ConfigureHardware(machine);
         Assert.True(controls.Rotary is not null, "The rotary board declares its encoder.");
         var rotary = new RotaryInput(controls.Rotary);
@@ -139,7 +140,7 @@ public sealed class AccessoryInputTests
     public void SlidingToolsReportIdentityTravelAndInterrupts()
     {
         var machine = SyntheticMachine.Create(timerInterrupt: true);
-        var controls = DeviceProfileCatalog.Default.Resolve([], "sumikko-catch");
+        var controls = DeviceProfileCatalog.Default.Resolve(new RomImage([]), "sumikko-catch");
         controls.ConfigureHardware(machine);
         var catchInputs = new DeviceInputs(machine, controls);
         Assert.True(controls.ButtonCount == 3 && controls.ButtonIndex("D") == -1,

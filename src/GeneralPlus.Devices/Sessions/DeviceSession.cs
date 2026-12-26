@@ -73,12 +73,12 @@ public sealed class DeviceSession
             throw new FileNotFoundException("Initial save does not exist.", savePath);
         }
         var cartridge = new CartridgeFile(gamePath);
-        HandheldControls controls = catalog.Resolve(cartridge.Contents, profile, bootPath is not null);
-        RequireBootable(cartridge.Contents, controls, bootPath is not null);
+        HandheldControls controls = catalog.Resolve(cartridge.Image, profile, bootPath is not null);
+        RequireBootable(cartridge.Image, controls, bootPath is not null);
         return controls.Family switch
         {
             ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(Gpl162xxSession.OpenFile(cartridge, controls.Cartridge, controls.Definition.Eeprom?.Size ?? 0, savePath), controls)),
-            _ => new DeviceSession(controls, policy, WithoutDumpedSave(SpiSession.LoadFile(cartridge, bootPath, savePath), cartridge.Contents, controls))
+            _ => new DeviceSession(controls, policy, WithoutDumpedSave(SpiSession.LoadFile(cartridge, bootPath, savePath), cartridge.Image, controls))
         };
     }
 
@@ -86,22 +86,22 @@ public sealed class DeviceSession
     /// Open a previously identified in-memory cartridge, through <paramref name="bootRom"/>
     /// when there is one and in independent boot mode otherwise.
     /// </summary>
-    public static DeviceSession Open(byte[] game, HandheldControls controls, byte[]? save,
-        CheckpointPolicy policy = CheckpointPolicy.ResumeIfCompatible, byte[]? bootRom = null, RomFingerprint? fingerprint = null)
+    public static DeviceSession Open(RomImage game, HandheldControls controls, byte[]? save,
+        CheckpointPolicy policy = CheckpointPolicy.ResumeIfCompatible, byte[]? bootRom = null)
     {
         RequireBootable(game, controls, bootRom is not null);
         return controls.Family switch
         {
-            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(new Gpl162xxSession(game, controls.Cartridge, controls.Definition.Eeprom?.Size ?? 0, save, fingerprint), controls)),
+            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(new Gpl162xxSession(game, controls.Cartridge, controls.Definition.Eeprom?.Size ?? 0, save), controls)),
             _ => new DeviceSession(controls, policy, WithoutDumpedSave(
-                bootRom is null ? SpiSession.LoadIndependent(game, save, fingerprint) : SpiSession.Load(bootRom, game, save, fingerprint), game, controls, fingerprint))
+                bootRom is null ? SpiSession.LoadIndependent(game, save) : SpiSession.Load(bootRom, game, save), game, controls))
         };
     }
 
     /// <summary>Whether the board takes this image, by its boot header, and can start it.</summary>
-    private static void RequireBootable(ReadOnlySpan<byte> game, HandheldControls controls, bool hasBootRom)
+    private static void RequireBootable(RomImage game, HandheldControls controls, bool hasBootRom)
     {
-        CartridgeFormat? header = CartridgeFile.DetectFormat(game);
+        CartridgeFormat? header = CartridgeFile.DetectFormat(game.Contents);
         if (hasBootRom && (header == CartridgeFormat.Nand || controls.Cartridge != CartridgeFormat.Spi))
         {
             throw new InvalidDataException("Only SPI cartridges start from the reference boot ROM. Omit it for this one.");
@@ -138,10 +138,9 @@ public sealed class DeviceSession
     /// Clears the save an image was dumped with, unless the player already has one. Only the
     /// images the profile names hold one there, not others opened with the same controls.
     /// </summary>
-    private static SpiSession WithoutDumpedSave(SpiSession session, ReadOnlySpan<byte> game, HandheldControls controls,
-        RomFingerprint? fingerprint = null)
+    private static SpiSession WithoutDumpedSave(SpiSession session, RomImage game, HandheldControls controls)
     {
-        if (controls.Definition.DumpedSave is { } dumped && !session.HasSave && controls.Definition.HoldsDumpedSave(game, fingerprint))
+        if (controls.Definition.DumpedSave is { } dumped && !session.HasSave && controls.Definition.HoldsDumpedSave(game))
         {
             session.EraseFlash(dumped.Offset, dumped.Length);
         }

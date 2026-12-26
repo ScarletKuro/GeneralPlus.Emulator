@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Security.Cryptography;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Testing;
@@ -44,7 +45,7 @@ public sealed class ProfileTests
             """;
         File.WriteAllText(path, definition);
         DeviceProfileCatalog catalog = DeviceProfileCatalog.LoadDirectory(root);
-        HandheldControls controls = catalog.Resolve([], "custom-board");
+        HandheldControls controls = catalog.Resolve(new RomImage([]), "custom-board");
         var machine = SyntheticMachine.Create(timerInterrupt: true);
         controls.Release(machine);
         Assert.True((machine.Bus.Read(0x7880) & 0x80) == 0, "JSON active-high wiring releases the declared E7 pin.");
@@ -62,7 +63,7 @@ public sealed class ProfileTests
             .Replace("\"isDefault\": true", $"\"romSha1\": [\"{hash}\"]");
         File.WriteAllText(Path.Combine(family, "second.json"), second);
         catalog = DeviceProfileCatalog.LoadDirectory(root);
-        Assert.True(catalog.Resolve(image, "auto").Id == "second-board" && catalog.Resolve([], "auto").Id == "custom-board",
+        Assert.True(catalog.Resolve(new RomImage(image), "auto").Id == "second-board" && catalog.Resolve(new RomImage([]), "auto").Id == "custom-board",
             "ROM identification and fallback selection are supplied by profile data.");
         File.Delete(Path.Combine(family, "second.json"));
 

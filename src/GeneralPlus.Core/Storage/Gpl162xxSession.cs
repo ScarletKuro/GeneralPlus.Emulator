@@ -47,12 +47,11 @@ public sealed class Gpl162xxSession : ICartridgeSession
     /// <param name="format">What the cartridge boots from: NAND or a ROM.</param>
     /// <param name="eepromSize">Bytes in the board's serial EEPROM, or 0 without one.</param>
     /// <param name="save">An existing save, or null.</param>
-    /// <param name="fingerprint">The dump's hashes where they are known, or null.</param>
     /// <exception cref="InvalidDataException">The save is damaged, of another version or for another cartridge.</exception>
-    public Gpl162xxSession(ReadOnlyMemory<byte> image, CartridgeFormat format, int eepromSize, byte[]? save, RomFingerprint? fingerprint = null)
+    public Gpl162xxSession(RomImage image, CartridgeFormat format, int eepromSize, byte[]? save)
     {
-        Machine = new Gpl162xx(image, format);
-        _romHash = RomFingerprint.Sha256Of(image.Span, fingerprint);
+        Machine = new Gpl162xx(image.Contents, format);
+        _romHash = image.Fingerprint.Sha256Bytes();
         _checkpoint = [];
         if (save is not null)
         {

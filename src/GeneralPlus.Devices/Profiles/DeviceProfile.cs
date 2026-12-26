@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using System.Security.Cryptography;
 using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Devices.Profiles;
@@ -35,15 +34,14 @@ public sealed partial class DeviceProfile
 
     /// <summary>Whether a complete ROM image is one that holds the <see cref="DumpedSave"/>.</summary>
     /// <param name="game">The image, as the ROM file holds it.</param>
-    /// <param name="fingerprint">Its hashes where they are known, or null.</param>
-    internal bool HoldsDumpedSave(ReadOnlySpan<byte> game, RomFingerprint? fingerprint = null)
+    internal bool HoldsDumpedSave(RomImage game)
     {
         if (DumpedSave is null)
         {
             return false;
         }
         string[] images = DumpedSave.RomSha1.Length == 0 ? RomSha1 : DumpedSave.RomSha1;
-        return images.Contains(fingerprint?.Sha1 ?? Convert.ToHexString(SHA1.HashData(game)), StringComparer.OrdinalIgnoreCase);
+        return images.Contains(game.Fingerprint.Sha1, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>

@@ -9,6 +9,7 @@ namespace GeneralPlus.Interface;
 public partial class EmulatorApp
 {
     private const int ReadSize = 1024 * 1024;
+    private const string TooLarge = "The file is too large to be a ROM.";
 
     // Long enough for the browser to draw the loading screen: it cannot while the page works.
     private static readonly TimeSpan DrawTime = TimeSpan.FromMilliseconds(40);
@@ -17,10 +18,13 @@ public partial class EmulatorApp
     private string? _opening;
     private int _openingPercent;
 
-    private Task OpenAsync(IBrowserFile file)
+    private Task OpenFileAsync(IBrowserFile file)
     {
-        return ReadAndOpenAsync(file.Name, file.Size, () => file.OpenReadStream(CartridgeFile.MaximumSize));
+        // Reading it checks the size, with the message for a file that is not a ROM.
+        return OpenFileAsync(new HostFile(file.Name, file.Size, file.OpenReadStream(long.MaxValue)));
     }
+
+    private Task OpenFileAsync(HostFile file) => OpenRomAsync(file.Name, () => ReadRomAsync(file));
 
     private async Task PickRomAsync()
     {
@@ -28,7 +32,7 @@ public partial class EmulatorApp
         {
             if (await Host.PickFileAsync() is { } file)
             {
-                await ReadAndOpenAsync(file.Name, file.Size, () => file.Contents);
+                await OpenFileAsync(file);
             }
         }
         catch (EmulatorHostException exception)
@@ -37,69 +41,35 @@ public partial class EmulatorApp
         }
     }
 
-    private async Task ReadAndOpenAsync(string name, long? size, Func<Stream> open)
+    private async Task<byte[]> ReadRomAsync(HostFile file)
     {
-        try
+        await using Stream contents = file.Contents;
+        if (file.Size > CartridgeFile.MaximumSize)
         {
-            _opening = name;
-            _openingPercent = 0;
-            StateHasChanged();
-            byte[] rom;
-            await using (Stream input = open())
-            {
-                if (size > CartridgeFile.MaximumSize)
-                {
-                    throw new IOException("The file is too large to be a ROM.");
-                }
-                rom = size is { } length ? await ReadRomAsync(input, (int)length) : await ReadRomAsync(input);
-            }
-            await OpenRomAsync(name, rom);
+            throw new IOException(TooLarge);
         }
-        catch (IOException exception)
-        {
-            _message = $"{name} could not be opened: {exception.Message}";
-        }
-        finally
-        {
-            _opening = null;
-        }
-    }
-
-    /// <summary>Reads a file whose provider does not say how long it is.</summary>
-    private static async Task<byte[]> ReadRomAsync(Stream input)
-    {
-        using var rom = new MemoryStream();
+        // Holds the whole file from the start where its size is known, so that it is not copied again.
+        var rom = new MemoryStream((int)(file.Size ?? 0));
         var piece = new byte[ReadSize];
-        while (await input.ReadAsync(piece) is var read and > 0)
+        while (await contents.ReadAsync(piece) is var read and > 0)
         {
             if (rom.Length + read > CartridgeFile.MaximumSize)
             {
-                throw new IOException("The file is too large to be a ROM.");
+                throw new IOException(TooLarge);
             }
             rom.Write(piece, 0, read);
-        }
-        return rom.ToArray();
-    }
-
-    private async Task<byte[]> ReadRomAsync(Stream input, int length)
-    {
-        byte[] rom = new byte[length];
-        for (int read = 0; read < rom.Length;)
-        {
-            int size = Math.Min(ReadSize, rom.Length - read);
-            await input.ReadExactlyAsync(rom.AsMemory(read, size));
-            read += size;
-            int percent = (int)(100L * read / rom.Length);
+            int percent = file.Size is { } size and > 0 ? (int)Math.Min(100 * rom.Length / size, 100) : 0;
             if (percent != _openingPercent)
             {
                 _openingPercent = percent;
                 StateHasChanged();
             }
         }
-        return rom;
+        return rom.Length == rom.Capacity ? rom.GetBuffer() : rom.ToArray();
     }
 
-    private async Task<bool> OpenRomAsync(string name, byte[] rom)
+    /// <summary>Opens the game <paramref name="read"/> gives, behind the loading screen; false when it did not open.</summary>
+    private async Task<bool> OpenRomAsync(string name, Func<Task<byte[]>> read)
     {
         if (_catalog is not { } catalog)
         {
@@ -109,14 +79,17 @@ public partial class EmulatorApp
         {
             _message = $"Opening {name}…";
             _opening = name;
+            _openingPercent = 0;
+            StateHasChanged();
+            byte[] contents = await read();
             _openingPercent = 100;
             StateHasChanged();
             await Task.Delay(DrawTime);
-            RomFingerprint fingerprint = await Client.FingerprintAsync(rom);
-            string settingKey = "profile:" + fingerprint.Sha256;
-            RememberedProfile remembered = RememberedProfile.Recall(await LoadSettingAsync(settingKey), catalog, rom, fingerprint);
+            RomImage rom = await Client.PrepareRomAsync(contents);
+            string settingKey = "profile:" + rom.Fingerprint.Sha256;
+            RememberedProfile remembered = RememberedProfile.Recall(await LoadSettingAsync(settingKey), catalog, rom);
             bool discard = false;
-            while (!await Client.OpenAsync(name, rom, catalog, remembered.Selection, discard, fingerprint))
+            while (!await Client.OpenAsync(name, rom, catalog, remembered.Selection, discard))
             {
                 UnsavedAnswer answer = await AskUnsavedAsync();
                 if (answer == UnsavedAnswer.KeepPlaying)

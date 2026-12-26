@@ -52,7 +52,7 @@ public abstract partial class LocalEmulatorHost
         }
         // An automatic save under way is older than the one the import makes of the running session.
         RestartAutosave();
-        Attach(OpenSession(session.RomName, session.Rom, session.Fingerprint, session.BootRom, _profile, container, session));
+        Attach(OpenSession(session.RomName, session.Rom, session.BootRom, _profile, container, session));
         return WithCard(ImportStatus.Describe(done, _session.Resumed, _session.StartStatus()), ReconnectCard());
     }
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices.Profiles;
 using Xunit;
 
@@ -71,7 +72,7 @@ public sealed class LocalSessionImportTests : IDisposable
         DeviceProfileCatalog catalog = DeviceProfileCatalog.Load([("gpl951xx/board.json", """
             {"id":"board","name":"Board","isDefault":true,"buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
             """)]);
-        return LocalSession.Open(_directory, "game.bin", _rom, catalog, "auto", imported, replaced: replaced);
+        return LocalSession.Open(_directory, "game.bin", new RomImage(_rom), catalog, "auto", imported, replaced: replaced);
     }
 
     private static byte[] Rom()

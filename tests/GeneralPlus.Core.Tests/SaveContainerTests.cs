@@ -50,7 +50,7 @@ public sealed class SaveContainerTests
     {
         using var files = new SaveTestFiles();
         byte[] rom = File.ReadAllBytes(files.RomPath);
-        SpiSession session = SpiSession.LoadIndependent(rom, null);
+        SpiSession session = SpiSession.LoadIndependent(new RomImage(rom), null);
         SaveTestFiles.ProgramFlash(session.Machine, 0x1234, 0x42);
         session.Machine.RunFrame();
         byte[] checkpoint = session.Machine.CreateCheckpoint();
@@ -65,7 +65,7 @@ public sealed class SaveContainerTests
         Assert.True(checkpoint.AsSpan().SequenceEqual(fromFile.Machine.CreateCheckpoint()));
 
         fromFile.SaveSession(2000);
-        SpiSession fromMemory = SpiSession.LoadIndependent(rom, File.ReadAllBytes(files.SavePath));
+        SpiSession fromMemory = SpiSession.LoadIndependent(new RomImage(rom), File.ReadAllBytes(files.SavePath));
         Assert.Equal(1000ul, fromMemory.OfflineSeconds(3000));
         Assert.True(fromMemory.RestoreSession(), fromMemory.LastRestoreError);
         Assert.True(checkpoint.AsSpan().SequenceEqual(fromMemory.Machine.CreateCheckpoint()));
@@ -77,7 +77,7 @@ public sealed class SaveContainerTests
     {
         using var files = new SaveTestFiles();
         byte[] rom = File.ReadAllBytes(files.RomPath);
-        SpiSession session = SpiSession.LoadIndependent(rom, null);
+        SpiSession session = SpiSession.LoadIndependent(new RomImage(rom), null);
         SaveTestFiles.ProgramFlash(session.Machine, 0x1234, 0x42);
         session.Machine.RunFrame();
         byte[] checkpoint = session.Machine.CreateCheckpoint();
@@ -96,7 +96,7 @@ public sealed class SaveContainerTests
         byte[] container = capture.Finish();
         Assert.Equal(expected, container);
         Assert.True(session.Machine.Bus.Flash.Dirty);
-        SpiSession resumed = SpiSession.LoadIndependent(rom, container);
+        SpiSession resumed = SpiSession.LoadIndependent(new RomImage(rom), container);
         Assert.True(resumed.RestoreSession(), resumed.LastRestoreError);
         Assert.True(checkpoint.AsSpan().SequenceEqual(resumed.Machine.CreateCheckpoint()));
     }
@@ -113,7 +113,7 @@ public sealed class SaveContainerTests
         session.Machine.RunFrame();
         byte[] checkpoint = session.Machine.CreateCheckpoint();
         session.SaveSession(1000);
-        ulong? boot = SaveOwner.StoredBootIdentity(files.SavePath, File.ReadAllBytes(files.RomPath));
+        ulong? boot = SaveOwner.StoredBootIdentity(files.SavePath, new RomImage(File.ReadAllBytes(files.RomPath)));
         File.WriteAllBytes(files.SavePath, Released(File.ReadAllBytes(files.SavePath)));
         byte[] rom = File.ReadAllBytes(files.RomPath);
 
@@ -125,7 +125,7 @@ public sealed class SaveContainerTests
         Assert.True(checkpoint.AsSpan().SequenceEqual(loaded.Machine.CreateCheckpoint()));
         Assert.True(SaveOwner.Matches(files.SavePath, SHA256.HashData(rom)));
         Assert.Equal(reference, boot != 0);
-        Assert.Equal(boot, SaveOwner.StoredBootIdentity(files.SavePath, rom));
+        Assert.Equal(boot, SaveOwner.StoredBootIdentity(files.SavePath, new RomImage(rom)));
     }
 
     /// <summary>The layouts of every release hold the BIOS, which tells how such a save was started.</summary>
@@ -142,15 +142,15 @@ public sealed class SaveContainerTests
         byte[] rtc = session.Machine.Rtc.ExportPersistentState();
         ReadOnlySpan<byte> flash = session.Machine.Bus.Flash.Data.Span;
         session.SaveSession(1000);
-        ulong? expected = SaveOwner.StoredBootIdentity(files.SavePath, rom);
+        ulong? expected = SaveOwner.StoredBootIdentity(files.SavePath, new RomImage(rom));
 
         File.WriteAllBytes(files.SavePath, Released(SpiSession.CreateSave(rom, flash, rtc, session.Machine.CreateCheckpoint(layout), 1000)));
         Assert.NotNull(expected);
         Assert.NotEqual(0ul, expected);
-        Assert.Equal(expected, SaveOwner.StoredBootIdentity(files.SavePath, rom));
+        Assert.Equal(expected, SaveOwner.StoredBootIdentity(files.SavePath, new RomImage(rom)));
 
         File.WriteAllBytes(files.SavePath, Released(SpiSession.CreateSave(rom, flash, rtc, [], 1000)));
-        Assert.Null(SaveOwner.StoredBootIdentity(files.SavePath, rom));
+        Assert.Null(SaveOwner.StoredBootIdentity(files.SavePath, new RomImage(rom)));
     }
 
     // The version 2 layout: a 72-byte header, then the same payload.
@@ -166,11 +166,11 @@ public sealed class SaveContainerTests
     {
         using var files = new SaveTestFiles();
         byte[] rom = File.ReadAllBytes(files.RomPath);
-        byte[] container = SpiSession.LoadIndependent(rom, null).CreateSaveContainer(1000);
+        byte[] container = SpiSession.LoadIndependent(new RomImage(rom), null).CreateSaveContainer(1000);
         byte[] otherRom = (byte[])rom.Clone();
         otherRom[^1] ^= 0xff;
 
-        Assert.Throws<InvalidDataException>(() => SpiSession.LoadIndependent(otherRom, container));
+        Assert.Throws<InvalidDataException>(() => SpiSession.LoadIndependent(new RomImage(otherRom), container));
     }
 
     [Fact]

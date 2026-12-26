@@ -41,7 +41,7 @@ internal static partial class WorkerCallbacks
     [JSExport]
     public static Task<string?> Open(byte[] rom, string sha1, string sha256, string profile, bool discardUnsaved)
     {
-        return Emulator.OpenAsync(rom, new RomFingerprint(sha1, sha256), profile, discardUnsaved);
+        return Emulator.OpenAsync(new RomImage(rom, new RomFingerprint(sha1, sha256)), profile, discardUnsaved);
     }
 
     [JSExport]

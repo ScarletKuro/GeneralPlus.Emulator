@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
 using GeneralPlus.Core.Chips.Gpl162;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices.Profiles;
 using Xunit;
 
@@ -38,7 +39,7 @@ public sealed class Gpl162xxCircuitTests
     {
         byte[] image = Image(2);
         HandheldControls controls = Controls(Banks + Blinker);
-        DeviceSession session = DeviceSession.Open(image, controls, null);
+        DeviceSession session = DeviceSession.Open(new RomImage(image), controls, null);
         Gpl162xx chip = Assert.IsType<Gpl162xx>(session.Machine);
         chip.Write(0x787a, 0x8000);
         chip.Write(0x7879, 0x8000);
@@ -50,7 +51,7 @@ public sealed class Gpl162xxCircuitTests
         Assert.Equal(2, chip.Read(0xa000));
         Assert.NotEqual(0, chip.Read(0x7870) & 0x1000);
 
-        DeviceSession resumed = DeviceSession.Open(image, controls, session.CreateSaveContainer(0));
+        DeviceSession resumed = DeviceSession.Open(new RomImage(image), controls, session.CreateSaveContainer(0));
 
         Assert.True(resumed.Resumed);
         Gpl162xx copy = Assert.IsType<Gpl162xx>(resumed.Machine);
@@ -61,7 +62,7 @@ public sealed class Gpl162xxCircuitTests
     [Fact]
     public void ASmallRomRunsOnABoardWithBankPins()
     {
-        DeviceSession session = DeviceSession.Open(Image(1), Controls(Banks), null);
+        DeviceSession session = DeviceSession.Open(new RomImage(Image(1)), Controls(Banks), null);
         Assert.Equal(1, Assert.IsType<Gpl162xx>(session.Machine).RomBankCount);
     }
 

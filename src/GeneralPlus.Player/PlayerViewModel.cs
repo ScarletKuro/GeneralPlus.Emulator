@@ -20,7 +20,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     private DeviceProfileCatalog? _catalog;
     private string? _message;
     private string? _romHash;
-    private (string Name, byte[] Contents)? _openRom;
+    private (string Name, RomImage Rom)? _openRom;
     private bool _compiledCodeAvailable;
     private bool _toolbarVisible;
     private bool _restartOpen;
@@ -159,9 +159,13 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     }
 
     /// <summary>Open a game, resuming its save.</summary>
-    public Task OpenRomAsync(string name, byte[] rom) => OpenRomAsync(name, rom, discardUnsaved: false);
+    public async Task OpenRomAsync(string name, byte[] contents)
+    {
+        Report($"Opening {name}…");
+        await OpenRomAsync(name, await Client.PrepareRomAsync(contents));
+    }
 
-    private async Task OpenRomAsync(string name, byte[] rom, bool discardUnsaved)
+    private async Task OpenRomAsync(string name, RomImage rom, bool discardUnsaved = false)
     {
         if (_catalog is null)
         {
@@ -170,10 +174,9 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         Report($"Opening {name}…");
         try
         {
-            RomFingerprint fingerprint = await Client.FingerprintAsync(rom);
-            string hash = fingerprint.Sha256;
-            RememberedProfile remembered = RememberedProfile.Recall(_settings.Profiles.GetValueOrDefault(hash), _catalog, rom, fingerprint);
-            bool opened = await Client.OpenAsync(name, rom, _catalog, remembered.Selection, discardUnsaved, fingerprint);
+            string hash = rom.Fingerprint.Sha256;
+            RememberedProfile remembered = RememberedProfile.Recall(_settings.Profiles.GetValueOrDefault(hash), _catalog, rom);
+            bool opened = await Client.OpenAsync(name, rom, _catalog, remembered.Selection, discardUnsaved);
             _message = null;
             if (!opened)
             {

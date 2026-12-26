@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using System.Security.Cryptography;
 using System.Text.Json;
 using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Core.Storage;
@@ -118,16 +117,15 @@ public sealed class DeviceProfileCatalog
     /// <param name="game">The original dump.</param>
     /// <param name="selection">A profile ID, or "auto" to identify the board.</param>
     /// <param name="hasBootRom">Whether the reference BIOS starts it.</param>
-    /// <param name="fingerprint">The dump's hashes where they are known, or null.</param>
-    public HandheldControls Resolve(ReadOnlySpan<byte> game, string selection, bool hasBootRom = false, RomFingerprint? fingerprint = null)
+    public HandheldControls Resolve(RomImage game, string selection, bool hasBootRom = false)
     {
         if (selection.Equals("auto", StringComparison.OrdinalIgnoreCase))
         {
-            return Identify(game, out _, hasBootRom, fingerprint);
+            return Identify(game, out _, hasBootRom);
         }
         HandheldControls controls = Profiles.FirstOrDefault(profile => profile.Id.Equals(selection, StringComparison.OrdinalIgnoreCase))
             ?? throw new ArgumentException($"Unknown device profile '{selection}'. Available: {string.Join(", ", Profiles.Select(profile => profile.Id))}");
-        if (CartridgeFile.DetectFormat(game) is { } format && controls.Cartridge != format)
+        if (CartridgeFile.DetectFormat(game.Contents) is { } format && controls.Cartridge != format)
         {
             throw new InvalidDataException($"Profile '{selection}' does not match the cartridge header.");
         }
@@ -139,11 +137,11 @@ public sealed class DeviceProfileCatalog
     /// images do. The header decides, then the selected profile, then the
     /// fingerprint; an unknown image without a header is taken for SPI.
     /// </summary>
-    public bool AcceptsBootRom(ReadOnlySpan<byte> game, string selection, RomFingerprint? fingerprint = null)
+    public bool AcceptsBootRom(RomImage game, string selection)
     {
-        CartridgeFormat format = CartridgeFile.DetectFormat(game)
+        CartridgeFormat format = CartridgeFile.DetectFormat(game.Contents)
             ?? Profiles.FirstOrDefault(profile => profile.Id.Equals(selection, StringComparison.OrdinalIgnoreCase))?.Cartridge
-            ?? Identify(game, out _, hasBootRom: true, fingerprint).Cartridge;
+            ?? Identify(game, out _, hasBootRom: true).Cartridge;
         return format == CartridgeFormat.Spi;
     }
 
@@ -156,18 +154,16 @@ public sealed class DeviceProfileCatalog
     /// <param name="game">The original dump.</param>
     /// <param name="matched">Whether a profile lists the dump.</param>
     /// <param name="hasBootRom">Whether the reference BIOS starts it.</param>
-    /// <param name="fingerprint">The dump's hashes where they are known, or null.</param>
-    public HandheldControls Identify(ReadOnlySpan<byte> game, out bool matched, bool hasBootRom = false, RomFingerprint? fingerprint = null)
+    public HandheldControls Identify(RomImage game, out bool matched, bool hasBootRom = false)
     {
-        CartridgeFormat? format = CartridgeFile.DetectFormat(game);
+        CartridgeFormat? format = CartridgeFile.DetectFormat(game.Contents);
         HandheldControls fallback = format is null ? Fallback
             : Profiles.FirstOrDefault(profile => profile.Cartridge == format && profile.Definition.IsDefault)
                 ?? throw new InvalidDataException($"No profiles are installed for {format} cartridges.");
-        string hash = fingerprint?.Sha1 ?? Convert.ToHexString(SHA1.HashData(game));
         HandheldControls? match = Profiles.FirstOrDefault(profile => (format is null || profile.Cartridge == format)
-            && profile.Definition.RomSha1.Contains(hash, StringComparer.OrdinalIgnoreCase));
+            && profile.Definition.RomSha1.Contains(game.Fingerprint.Sha1, StringComparer.OrdinalIgnoreCase));
         matched = match is not null;
-        if (match is null && format is null && !hasBootRom && Gpl162xx.CanStartFrom(game))
+        if (match is null && format is null && !hasBootRom && Gpl162xx.CanStartFrom(game.Contents))
         {
             match = Profiles.Where(profile => profile.Cartridge == CartridgeFormat.Rom)
                 .MaxBy(profile => profile.Definition.IsDefault);

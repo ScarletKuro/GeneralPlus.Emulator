@@ -64,15 +64,15 @@ public sealed class Gpl162xxSessionTests
             {"id":"spi","name":"SPI","isDefault":true,"romSha1":["{{{hash}}}"],
              "buttons":{"A":[{"port":"A","bit":0,"activeLow":true}]}}
             """)]);
-        HandheldControls automatic = catalog.Identify(image, out bool matched);
+        HandheldControls automatic = catalog.Identify(new RomImage(image), out bool matched);
         Assert.False(matched);
         Assert.Equal("nand", automatic.Id);
-        Assert.IsType<Gpl162xx>(DeviceSession.Open(image, automatic, null).Machine);
-        Assert.Throws<InvalidDataException>(() => catalog.Resolve(image, "spi"));
-        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, catalog.Fallback, null));
+        Assert.IsType<Gpl162xx>(DeviceSession.Open(new RomImage(image), automatic, null).Machine);
+        Assert.Throws<InvalidDataException>(() => catalog.Resolve(new RomImage(image), "spi"));
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(new RomImage(image), catalog.Fallback, null));
 
         image[^1] ^= 1;
-        Assert.IsType<Gpl162xx>(DeviceSession.Open(image, catalog.Resolve(image, "auto"), null).Machine);
+        Assert.IsType<Gpl162xx>(DeviceSession.Open(new RomImage(image), catalog.Resolve(new RomImage(image), "auto"), null).Machine);
     }
 
     [Fact]
@@ -86,30 +86,30 @@ public sealed class Gpl162xxSessionTests
             ("gpl951xx/spi.json", """
             {"id":"spi","name":"SPI","isDefault":true,"buttons":{"A":[{"port":"A","bit":0,"activeLow":true}]}}
             """)]);
-        HandheldControls automatic = catalog.Identify(image, out bool matched);
+        HandheldControls automatic = catalog.Identify(new RomImage(image), out bool matched);
         Assert.True(matched);
         Assert.Equal("rom", automatic.Id);
-        Assert.Equal(0x9000u, DeviceSession.Open(image, automatic, null).Machine.Cpu.ProgramCounter);
-        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(Image(), automatic, null));
+        Assert.Equal(0x9000u, DeviceSession.Open(new RomImage(image), automatic, null).Machine.Cpu.ProgramCounter);
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(new RomImage(Image()), automatic, null));
 
         // An unknown revision opens on a ROM board, unless the BIOS is to boot it as SPI.
         image[^1] ^= 1;
-        Assert.Equal("rom", catalog.Identify(image, out matched).Id);
+        Assert.Equal("rom", catalog.Identify(new RomImage(image), out matched).Id);
         Assert.False(matched);
-        Assert.Equal("spi", catalog.Identify(image, out _, hasBootRom: true).Id);
-        Assert.Equal(0x9000u, DeviceSession.Open(image, catalog.Resolve(image, "rom"), null).Machine.Cpu.ProgramCounter);
+        Assert.Equal("spi", catalog.Identify(new RomImage(image), out _, hasBootRom: true).Id);
+        Assert.Equal(0x9000u, DeviceSession.Open(new RomImage(image), catalog.Resolve(new RomImage(image), "rom"), null).Machine.Cpu.ProgramCounter);
 
         using var directory = new PersistenceTestDirectory();
         string path = Path.Combine(directory.Path, "board.bin");
         File.WriteAllBytes(path, image);
-        Assert.True(catalog.AcceptsBootRom(image, "auto"));
-        Assert.False(catalog.AcceptsBootRom(image, "rom"));
+        Assert.True(catalog.AcceptsBootRom(new RomImage(image), "auto"));
+        Assert.False(catalog.AcceptsBootRom(new RomImage(image), "rom"));
         Assert.Throws<InvalidDataException>(() => DeviceSession.OpenFile(catalog, "rom", path, path, null));
         Assert.Equal("rom", DeviceSession.OpenFile(catalog, "auto", path, null, null).Controls.Id);
 
         // Without a usable reset vector it is no ROM.
         image[2 * 0xfff7 + 1] = 0;
-        Assert.Throws<NotSupportedException>(() => DeviceSession.Open(image, catalog.Resolve(image, "auto"), null));
+        Assert.Throws<NotSupportedException>(() => DeviceSession.Open(new RomImage(image), catalog.Resolve(new RomImage(image), "auto"), null));
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public sealed class Gpl162xxSessionTests
                 .Replace(new string('0', 40), new string('1', 40), StringComparison.Ordinal)),
             ("gpl162xx/nand.json", Definition)]);
 
-        Assert.Equal("b", catalog.Identify(RomImage(), out bool matched).Id);
+        Assert.Equal("b", catalog.Identify(new RomImage(RomImage()), out bool matched).Id);
         Assert.False(matched);
     }
 
@@ -154,23 +154,23 @@ public sealed class Gpl162xxSessionTests
         byte[] image = RomImage();
         HandheldControls controls = DeviceProfileCatalog.Load([("gpl162xx/rom.json",
             RomDefinition.Replace("\"HASH\"", "", StringComparison.Ordinal).Replace("\"cartridge\"", "\"isDefault\":true,\"cartridge\"", StringComparison.Ordinal))]).Fallback;
-        var session = DeviceSession.Open(image, controls, null);
+        var session = DeviceSession.Open(new RomImage(image), controls, null);
         var chip = Assert.IsType<Gpl162xx>(session.Machine);
         chip.Write(0x100, 0xbeef);
         session.Machine.RunFrame();
         byte[] save = session.CreateSaveContainer(0);
 
-        var resumed = DeviceSession.Open(image, controls, save, CheckpointPolicy.RequireResume);
+        var resumed = DeviceSession.Open(new RomImage(image), controls, save, CheckpointPolicy.RequireResume);
         Assert.Equal(0xbeef, Assert.IsType<Gpl162xx>(resumed.Machine).Read(0x100));
         Assert.Equal(save, resumed.CreateSaveContainer(0));
         save[^1] ^= 1;
-        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, save));
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(new RomImage(image), controls, save));
     }
 
     [Fact]
     public void HostFramePresentsTwoVerticalIntervalsAndReusesStorage()
     {
-        var session = DeviceSession.Open(Image(), Controls(), null);
+        var session = DeviceSession.Open(new RomImage(Image()), Controls(), null);
         var machine = session.Machine;
         var chip = Assert.IsType<Gpl162xx>(machine);
         var pixels = machine.Pixels;
@@ -200,7 +200,7 @@ public sealed class Gpl162xxSessionTests
     [Fact]
     public void PinDirectionSelectsExternalContactsOrTheOutputLatch()
     {
-        var session = DeviceSession.Open(Image(), Controls(), null);
+        var session = DeviceSession.Open(new RomImage(Image()), Controls(), null);
         var inputs = new DeviceInputs(session.Machine, session.Controls);
         var chip = Assert.IsType<Gpl162xx>(session.Machine);
         Assert.Equal(0x1000, chip.Read(0x7860));
@@ -222,13 +222,13 @@ public sealed class Gpl162xxSessionTests
         byte[] image = Image();
         byte[] initial = new byte[1024];
         initial[702] = 9;
-        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, initial));
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(new RomImage(image), controls, initial));
         // A save of the EEPROM alone starts the firmware with it.
         byte[] eepromOnly = Gpl162xxSession.CreateSave(image, initial);
-        var session = DeviceSession.Open(image, controls, eepromOnly, CheckpointPolicy.Strict);
+        var session = DeviceSession.Open(new RomImage(image), controls, eepromOnly, CheckpointPolicy.Strict);
         Assert.False(session.Resumed);
         Assert.Null(session.LastRestoreError);
-        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, eepromOnly, CheckpointPolicy.RequireResume));
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(new RomImage(image), controls, eepromOnly, CheckpointPolicy.RequireResume));
 
         var chip = Assert.IsType<Gpl162xx>(session.Machine);
         chip.Write(0x123456, 0xbeef);
@@ -237,7 +237,7 @@ public sealed class Gpl162xxSessionTests
         byte[] save = session.CreateSaveContainer(42);
         Assert.Equal(9, save[48 + 702]);
 
-        var resumed = DeviceSession.Open(image, controls, save, CheckpointPolicy.RequireResume);
+        var resumed = DeviceSession.Open(new RomImage(image), controls, save, CheckpointPolicy.RequireResume);
         Assert.True(resumed.Resumed);
         Assert.Null(resumed.OfflineSeconds(1000));
         Assert.Equal(2UL, resumed.Machine.Frames);
@@ -247,7 +247,7 @@ public sealed class Gpl162xxSessionTests
         resumed.Machine.RunFrame();
         Assert.Equal(session.Machine.CreateDiagnosticState(), resumed.Machine.CreateDiagnosticState());
 
-        var cold = DeviceSession.Open(image, controls, save, CheckpointPolicy.ColdBoot);
+        var cold = DeviceSession.Open(new RomImage(image), controls, save, CheckpointPolicy.ColdBoot);
         Assert.False(cold.Resumed);
         Assert.Equal(0UL, cold.Machine.Frames);
         Assert.Equal(9, cold.CreateSaveContainer(0)[48 + 702]);
@@ -258,7 +258,7 @@ public sealed class Gpl162xxSessionTests
     {
         var controls = Controls();
         byte[] image = Image();
-        var session = DeviceSession.Open(image, controls, null);
+        var session = DeviceSession.Open(new RomImage(image), controls, null);
         var chip = Assert.IsType<Gpl162xx>(session.Machine);
         chip.Write(0x123456, 0xbeef);
         session.Machine.RunFrame();
@@ -274,7 +274,7 @@ public sealed class Gpl162xxSessionTests
 
         Assert.True(slices > 1);
         Assert.Equal(expected, capture.Finish());
-        var resumed = DeviceSession.Open(image, controls, capture.Finish(), CheckpointPolicy.RequireResume);
+        var resumed = DeviceSession.Open(new RomImage(image), controls, capture.Finish(), CheckpointPolicy.RequireResume);
         Assert.Equal(0xbeef, Assert.IsType<Gpl162xx>(resumed.Machine).Read(0x123456));
     }
 
@@ -282,16 +282,16 @@ public sealed class Gpl162xxSessionTests
     public void ASaveFromOtherWiringRestartsWithItsEeprom()
     {
         byte[] image = Image();
-        var session = DeviceSession.Open(image, Controls(), Gpl162xxSession.CreateSave(image, new byte[1024]));
+        var session = DeviceSession.Open(new RomImage(image), Controls(), Gpl162xxSession.CreateSave(image, new byte[1024]));
         session.Machine.RunFrame();
         byte[] save = session.CreateSaveContainer(0);
         HandheldControls other = DeviceProfileCatalog.Load([("gpl162xx/nand.json",
             Definition.Replace("\"clock\":3", "\"clock\":5", StringComparison.Ordinal))]).Fallback;
-        var restarted = DeviceSession.Open(image, other, save);
+        var restarted = DeviceSession.Open(new RomImage(image), other, save);
         Assert.False(restarted.Resumed);
         Assert.Equal(0UL, restarted.Machine.Frames);
         Assert.Equal(0, restarted.CreateSaveContainer(0)[48]);
-        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, other, save, CheckpointPolicy.Strict));
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(new RomImage(image), other, save, CheckpointPolicy.Strict));
     }
 
     [Fact]
@@ -299,13 +299,13 @@ public sealed class Gpl162xxSessionTests
     {
         var controls = Controls();
         byte[] image = Image();
-        byte[] save = DeviceSession.Open(image, controls, null).CreateSaveContainer(0);
-        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, save[..^1]));
+        byte[] save = DeviceSession.Open(new RomImage(image), controls, null).CreateSaveContainer(0);
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(new RomImage(image), controls, save[..^1]));
         foreach (int offset in new[] { 0, 8, 20, 48 + 702, 1072, 1100, save.Length - 1 })
         {
             byte[] damaged = save.ToArray();
             damaged[offset] ^= 1;
-            Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, damaged));
+            Assert.Throws<InvalidDataException>(() => DeviceSession.Open(new RomImage(image), controls, damaged));
         }
         // Lengths that do not fit the compressed state, behind a valid digest.
         foreach (int length in new[] { -1, 0, 1, int.MaxValue })
@@ -313,10 +313,10 @@ public sealed class Gpl162xxSessionTests
             byte[] damaged = save.ToArray();
             BinaryPrimitives.WriteInt32LittleEndian(damaged.AsSpan(1072), length);
             System.Security.Cryptography.SHA256.HashData(damaged.AsSpan(..^32), damaged.AsSpan(^32..));
-            Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, damaged));
+            Assert.Throws<InvalidDataException>(() => DeviceSession.Open(new RomImage(image), controls, damaged));
         }
         image[88] ^= 1;
-        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, controls, save));
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(new RomImage(image), controls, save));
     }
 
     [Fact]
@@ -359,7 +359,7 @@ public sealed class Gpl162xxSessionTests
             """)]).Fallback;
         var contents = new byte[512];
         contents[511] = 17;
-        DeviceSession session = DeviceSession.Open(image, controls, Gpl162xxSession.CreateSave(image, contents));
+        DeviceSession session = DeviceSession.Open(new RomImage(image), controls, Gpl162xxSession.CreateSave(image, contents));
         Gpl162xx chip = Assert.IsType<Gpl162xx>(session.Machine);
         Assert.NotNull(chip.Eeprom);
         Assert.Equal(contents, chip.Eeprom.Contents.ToArray());
@@ -382,8 +382,8 @@ public sealed class Gpl162xxSessionTests
         Assert.Equal(0x3f7f, chip.Read(0x7868));
 
         byte[] save = session.CreateSaveContainer(0);
-        Assert.True(DeviceSession.Open(image, controls, save).Resumed);
-        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(image, Controls(), save));
+        Assert.True(DeviceSession.Open(new RomImage(image), controls, save).Resumed);
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(new RomImage(image), Controls(), save));
 
         static void Lines(Gpl162xx chip, bool clock, bool data)
         {

@@ -23,28 +23,26 @@ public sealed partial class SpiSession
     /// </summary>
     /// <param name="game">SPI flash image, as the ROM file holds it.</param>
     /// <param name="saveContainer">Save container to apply, or <see langword="null"/> to start without one.</param>
-    /// <param name="fingerprint">The image's hashes where they are known, or <see langword="null"/>.</param>
     /// <returns>A session whose machine has been reset.</returns>
-    public static SpiSession LoadIndependent(byte[] game, byte[]? saveContainer, RomFingerprint? fingerprint = null)
+    public static SpiSession LoadIndependent(RomImage game, byte[]? saveContainer)
     {
         ArgumentNullException.ThrowIfNull(game);
-        return Create([], game, null, saveContainer, BootMode.Independent, fingerprint: fingerprint);
+        return Create([], game, null, saveContainer, BootMode.Independent);
     }
 
-    /// <summary>Loads a cartridge held in memory that boots through the reference boot ROM; otherwise as <see cref="LoadIndependent(byte[], byte[], RomFingerprint)"/>.</summary>
+    /// <summary>Loads a cartridge held in memory that boots through the reference boot ROM; otherwise as <see cref="LoadIndependent(RomImage, byte[])"/>.</summary>
     /// <param name="bootRom">Boot ROM image.</param>
     /// <param name="game">SPI flash image, as the ROM file holds it.</param>
     /// <param name="saveContainer">Save container to apply, or <see langword="null"/> to start without one.</param>
-    /// <param name="fingerprint">The image's hashes where they are known, or <see langword="null"/>.</param>
     /// <exception cref="InvalidDataException">The boot ROM has the wrong size, or the save does not fit the game.</exception>
-    public static SpiSession Load(byte[] bootRom, byte[] game, byte[]? saveContainer, RomFingerprint? fingerprint = null)
+    public static SpiSession Load(byte[] bootRom, RomImage game, byte[]? saveContainer)
     {
         ArgumentNullException.ThrowIfNull(game);
         if (bootRom.Length != MemoryBus.BootRomSize)
         {
             throw new InvalidDataException($"The boot ROM must have {MemoryBus.BootRomSize} bytes.");
         }
-        return Create(bootRom, game, null, saveContainer, BootMode.ReferenceRom, fingerprint: fingerprint);
+        return Create(bootRom, game, null, saveContainer, BootMode.ReferenceRom);
     }
 
     /// <summary>Builds a save container from its parts, for importing saves from other formats.</summary>
@@ -67,7 +65,7 @@ public sealed partial class SpiSession
     /// The <see cref="SaveOwner.BootIdentity"/> of the BIOS held by a container's checkpoint, or null
     /// without a readable checkpoint.
     /// </summary>
-    internal static ulong? CheckpointBootIdentity(byte[] game, byte[] saveContainer)
+    internal static ulong? CheckpointBootIdentity(RomImage game, byte[] saveContainer)
     {
         try
         {
@@ -106,21 +104,20 @@ public sealed partial class SpiSession
 
     /// <summary>Builds the machine for a ROM image and applies a save container held in memory, if any.</summary>
     /// <param name="bootImage">Boot ROM image, or empty for independent boot.</param>
-    /// <param name="sourceImage">SPI flash image as the ROM file holds it, possibly scrambled.</param>
+    /// <param name="source">SPI flash image as the ROM file holds it, possibly scrambled.</param>
     /// <param name="savePath">Where file-based saves go, or <see langword="null"/>.</param>
     /// <param name="saveContainer">Save container bytes to apply, or <see langword="null"/>.</param>
     /// <param name="bootMode">Whether the machine starts from the boot ROM or the independent bootstrap.</param>
     /// <param name="reset">Reset the machine afterwards; file loading resets once its save is applied.</param>
-    /// <param name="fingerprint">The source image's hashes where they are known, or <see langword="null"/>.</param>
-    private static SpiSession Create(byte[] bootImage, byte[] sourceImage, string? savePath, byte[]? saveContainer,
-        BootMode bootMode, bool reset = true, RomFingerprint? fingerprint = null)
+    private static SpiSession Create(byte[] bootImage, RomImage source, string? savePath, byte[]? saveContainer,
+        BootMode bootMode, bool reset = true)
     {
-        if (!SpiFlash.IsSupportedCapacity(sourceImage.Length))
+        if (!SpiFlash.IsSupportedCapacity(source.Contents.Length))
         {
             throw new InvalidDataException("SPI flash images must have a power-of-two size from 1 to 32 MiB.");
         }
-        byte[] sourceHash = RomFingerprint.Sha256Of(sourceImage, fingerprint);
-        byte[] gameImage = SpiImageEncoding.Normalize(sourceImage);
+        byte[] sourceHash = source.Fingerprint.Sha256Bytes();
+        byte[] gameImage = SpiImageEncoding.Normalize(source.Contents);
         var machine = new Gpl951xx(bootImage, gameImage, bootMode: bootMode);
         var session = new SpiSession(machine, savePath, gameImage, sourceHash, SaveOwner.BootIdentity(bootImage));
         if (saveContainer is not null)

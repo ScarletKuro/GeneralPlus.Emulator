@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Devices.Tests;
@@ -19,5 +20,5 @@ internal static class TestMachine
     }
 
     public static HandheldControls Controls(string profile) => DeviceProfileCatalog.LoadDirectory(
-        Path.Combine(AppContext.BaseDirectory, "profiles")).Resolve([], profile);
+        Path.Combine(AppContext.BaseDirectory, "profiles")).Resolve(new RomImage([]), profile);
 }
