@@ -385,9 +385,10 @@ public sealed partial class DeviceProfile
         switch (family)
         {
             case ChipFamily.Gpl951xx:
-                if (Cartridge != CartridgeFormat.Spi || Eeprom is not null || RomBankPins.Length != 0 || Blinker is not null)
+                if (Cartridge != CartridgeFormat.Spi || Eeprom is not null || RomBankPins.Length != 0 || Blinker is not null
+                    || Link?.Infrared is not null)
                 {
-                    throw new InvalidDataException("The GPL951xx model boots SPI cartridges and has no serial EEPROM, ROM bank pins or oscillator.");
+                    throw new InvalidDataException("The GPL951xx model boots SPI cartridges and has no serial EEPROM, ROM bank pins, oscillator or infrared link.");
                 }
                 break;
             case ChipFamily.Gpl162xx:
@@ -402,12 +403,16 @@ public sealed partial class DeviceProfile
                     throw new InvalidDataException("A GPL162xx board's EEPROM needs two distinct pins of one port and holds 512 or 1024 bytes.");
                 }
                 ValidateCircuits();
-                if (CardSlot is not null || NfcReader is not null || Link is not null || Finger is not null || Motion is not null
+                if (CardSlot is not null || NfcReader is not null || Link is { Infrared: null } || Finger is not null || Motion is not null
                     || MotionContact is not null || Microphone is not null || Selector is not null || Rotary is not null
                     || Lever is not null || Straw is not null || Sword is not null || TouchScreen is not null
                     || Display is not { ExternalLcd: false, Rotation: 0, SyncPin: null })
                 {
-                    throw new InvalidDataException("The GPL162xx model supports GPIO buttons, directions, a barcode reader and the internal display only.");
+                    throw new InvalidDataException("The GPL162xx model supports GPIO buttons, directions, a barcode reader, an infrared link and the internal display only.");
+                }
+                if (Link is { Infrared.IsValid: false })
+                {
+                    throw new InvalidDataException("An infrared link needs two distinct pins of ports A through D.");
                 }
                 if (BarcodeReader is { Signal: not ({ Port: "B", Bit: 8 } or null) })
                 {

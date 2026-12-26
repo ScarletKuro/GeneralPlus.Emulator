@@ -4,7 +4,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 
 | Game | Profile | Status |
 | --- | --- | --- |
-| [BeHero](#behero) | `behero` | ⚠️ no battle link; busy scenes run below full speed in browsers on slow phones |
+| [BeHero](#behero) | `behero` | ✅ |
 | [Gormiti Game Arena](#gormiti-game-arena) | `gormiti-game-arena` | ✅ |
 | [The Amazing Spider-Man and the Masked Menace](#the-amazing-spider-man-and-the-masked-menace) | `spider-man-masked-menace` | ✅ |
 | [Beijue 16 Bit Handheld Games (220-in-1)](#beijue-16-bit-handheld-games-220-in-1) | `beijue-220-in-1` | ✅ |
@@ -33,7 +33,7 @@ The 864 cards form 144 sets of six: helmet, weapon, shield, armor, shoes and sid
 
 The game speaks the names but never writes them, so they are written here as heard. A few spellings are uncertain: Elusia, Havoc, the Dragon Chamber and the Crystal Conch.
 
-**Not available:** battles between two consoles, which use infrared.
+**Battles between two consoles.** The consoles fight over infrared; here the desktop and Android apps carry the light, over the local network or Bluetooth. Connect both players from the Link menu, then choose **Battle** and **Versus** on the title screen of both. Battle appears once there is a saved game. If the search ends with "No challengers found", choose Retry on both, one a moment after the other: when both start calling at the same time, neither hears the other.
 
 ### Choosing a guild
 

@@ -36,7 +36,7 @@ Sources, in the order this project trusts them: observed firmware behaviour (wha
 | Controls | Firmware: directions A8-A11, buttons A12-A15, active low | Firmware's key test and menus | - |
 | Barcode reader | Firmware: output IOB8, enable IOB7 | Firmware's barcode test and equipment page; waveform and interrupt tests | The speed of a real swipe, and edges while the interrupt is disabled. The reader sees no card while the enable pin is high |
 | Board oscillator | Firmware of two multi-game boards. One wants a pin low for two seconds while two outputs are high, then ten changes in 1.1 to 2.8 seconds; the other, on other pins, wants three to eight changes in 0.7 seconds. Both stop for good otherwise | Pin, reset and saved-state tests; firmware accepts it | The real rate: the model changes the pin every 200 ms, which both accept |
-| Infrared link | - | - | Not modelled: battles between two consoles are unavailable |
+| Infrared link | LED and receiver on two profile pins; the firmware makes the carrier | Firmware's infrared test and battles between two emulated consoles; pin and port tests | Light arrives 5 ms late in emulated time. Range, angle, ambient light and a console seeing its own light are not modelled |
 
 The model lists the hardware firmware switches on that it lacks (`Gpl162xx.UnmodelledFeatures`), which the debugger's `peripherals` command prints; it covers timers and power-down, not every register above.
 

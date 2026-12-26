@@ -131,6 +131,10 @@ public sealed class DeviceSession
         {
             session.Machine.ConnectBlinker(blinker.Output.Pin, blinker.HalfPeriod, [.. blinker.Stops.Select(pin => pin.Pin)]);
         }
+        if (controls.Definition.Link?.Infrared is { } infrared)
+        {
+            session.Machine.ConnectInfrared(infrared.Led.Pin, infrared.Receiver.Pin);
+        }
         return session;
     }
 

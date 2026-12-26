@@ -27,7 +27,7 @@ namespace GeneralPlus.Devices;
 /// its firmware gave it.
 /// </para>
 /// </remarks>
-public sealed class LinkPort : IDisposable
+public sealed class SoundLinkPort : ILinkPort
 {
     private const byte TonePacket = 1;
     private const byte TimePacket = 2;
@@ -77,7 +77,7 @@ public sealed class LinkPort : IDisposable
     private long _heldFrames;
 
     /// <summary>Connects <paramref name="machine"/>'s speaker and microphone to <paramref name="transport"/>.</summary>
-    public LinkPort(Gpl951xx machine, LinkProfile profile, ILinkTransport transport)
+    public SoundLinkPort(Gpl951xx machine, LinkProfile profile, ILinkTransport transport)
     {
         _machine = machine;
         _transport = transport;
@@ -108,7 +108,8 @@ public sealed class LinkPort : IDisposable
             Interlocked.Exchange(ref _receivedChanges, 0),
             _lateChanges,
             _longestLate * 1000.0 / Gpl951xx.TimebaseHz,
-            _heldFrames);
+            _heldFrames,
+            0);
         _sentChanges = 0;
         _lateChanges = 0;
         _longestLate = 0;

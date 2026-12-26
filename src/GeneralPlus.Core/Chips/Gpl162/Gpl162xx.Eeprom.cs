@@ -59,6 +59,10 @@ public sealed partial class Gpl162xx
         {
             levels = WithLevel(levels, 1 << _blinkerOutput.Bit, BlinkerHigh());
         }
+        if (_hasInfrared && port == _infraredReceiver.Port)
+        {
+            levels = WithLevel(levels, 1 << _infraredReceiver.Bit, InfraredReceiverHigh());
+        }
         return (ushort)levels;
     }
 

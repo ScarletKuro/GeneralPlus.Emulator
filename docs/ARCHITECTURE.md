@@ -205,7 +205,7 @@ changes the session. Exports, card changes and leaving the app encode at once.
   immersive mode, saves to app storage, and saves and stops in the background.
   For devices with a link it hosts or joins a Bluetooth LE link
   (`BleLinkTransport`, with packets cut into chunks and reassembled by
-  `LinkPacketWriter` and `LinkPacketReader` in Devices) and holds frames while `LinkPort.AheadOfPeer` says
+  `LinkPacketWriter` and `LinkPacketReader` in Devices) and holds frames while `ILinkPort.AheadOfPeer` says
   the other device is behind.
 - **Desktop** (`GeneralPlus.Player`): an Avalonia window. For devices with a
   link, `NetworkLinkTransport` finds another player by a broadcast on the local

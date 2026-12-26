@@ -57,8 +57,8 @@ internal sealed partial class AndroidEmulatorHost
     /// <summary>Logs the link traffic, so a failing exchange can be diagnosed.</summary>
     protected override void OnLinkStatistics(LinkPortStatistics statistics)
     {
-        BleLinkTransport.Log($"tones: {statistics.SentChanges} sent, {statistics.ReceivedChanges} received, "
-            + $"{statistics.LateChanges} late (latest {statistics.LongestLateMilliseconds:F0} ms), {statistics.HeldFrames} frames held; "
+        BleLinkTransport.Log($"signals: {statistics.SentChanges} sent, {statistics.ReceivedChanges} received, "
+            + $"{statistics.LateChanges} late (latest {statistics.LongestLateMilliseconds:F0} ms), {statistics.HeldFrames} frames held, waited {statistics.WaitedMilliseconds:F0} ms; "
             + _linkTransport?.TakeStatistics());
     }
 }

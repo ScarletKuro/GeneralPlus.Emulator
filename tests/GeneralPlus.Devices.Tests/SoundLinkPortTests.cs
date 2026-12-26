@@ -6,7 +6,7 @@ using Xunit;
 
 namespace GeneralPlus.Devices.Tests;
 
-public sealed class LinkPortTests
+public sealed class SoundLinkPortTests
 {
     // The receiver's microphone is sampled at 48 kHz: every 1000 master ticks.
     private const ulong SampleTicks = Gpl951xx.TimebaseHz / 48000;
@@ -158,7 +158,7 @@ public sealed class LinkPortTests
         var sizes = new List<int>();
         receiving.Received += packet => sizes.Add(packet.Length);
         Gpl951xx sender = TestMachine.Create("tamagotchi-smart");
-        using var port = new LinkPort(sender, Profile, sending);
+        using var port = new SoundLinkPort(sender, Profile, sending);
         StartPwm(sender);
         // A glide: the period moves by a few counts at every symbol-clock tick.
         for (int step = 0; step < 1000; step++)
@@ -215,22 +215,22 @@ public sealed class LinkPortTests
     {
         var (sending, receiving) = LoopbackLinkTransport.CreatePair();
         Gpl951xx kept = TestMachine.Create("tamagotchi-smart");
-        using var keptPort = new LinkPort(kept, Profile, sending);
+        using var keptPort = new SoundLinkPort(kept, Profile, sending);
         Gpl951xx first = TestMachine.Create("tamagotchi-smart");
-        using (var firstPort = new LinkPort(first, Profile, receiving))
+        using (var firstPort = new SoundLinkPort(first, Profile, receiving))
         {
             Run(framesBefore, kept, keptPort, first, firstPort);
         }
 
         Gpl951xx restarted = TestMachine.Create("tamagotchi-smart");
-        using var restartedPort = new LinkPort(restarted, Profile, receiving);
+        using var restartedPort = new SoundLinkPort(restarted, Profile, receiving);
         ulong before = kept.Cycles;
         Run(60, kept, keptPort, restarted, restartedPort);
 
         Assert.True(kept.Cycles - before >= 50 * Gpl951xx.FrameCycles);
         Assert.True(restarted.Cycles >= 50 * Gpl951xx.FrameCycles);
 
-        static void Run(int ticks, Gpl951xx one, LinkPort onePort, Gpl951xx other, LinkPort otherPort)
+        static void Run(int ticks, Gpl951xx one, SoundLinkPort onePort, Gpl951xx other, SoundLinkPort otherPort)
         {
             for (int tick = 0; tick < ticks; tick++)
             {
@@ -277,7 +277,7 @@ public sealed class LinkPortTests
     {
         var (sending, _) = LoopbackLinkTransport.CreatePair();
         Gpl951xx machine = TestMachine.Create("tamagotchi-smart");
-        using var port = new LinkPort(machine, Profile, sending);
+        using var port = new SoundLinkPort(machine, Profile, sending);
         for (int frame = 0; frame < 30; frame++)
         {
             machine.RunFrame();
@@ -301,8 +301,8 @@ public sealed class LinkPortTests
             var (first, second) = LoopbackLinkTransport.CreatePair();
             Sender = TestMachine.Create("tamagotchi-smart");
             Receiver = TestMachine.Create("tamagotchi-smart");
-            Port = new LinkPort(Sender, Profile, first);
-            ReceiverPort = new LinkPort(Receiver, Profile, second);
+            Port = new SoundLinkPort(Sender, Profile, first);
+            ReceiverPort = new SoundLinkPort(Receiver, Profile, second);
             StartPwm(Sender);
         }
 
@@ -310,9 +310,9 @@ public sealed class LinkPortTests
 
         public Gpl951xx Receiver { get; }
 
-        public LinkPort Port { get; }
+        public SoundLinkPort Port { get; }
 
-        public LinkPort ReceiverPort { get; }
+        public SoundLinkPort ReceiverPort { get; }
 
         public void Tone(int period)
         {

@@ -8,6 +8,9 @@ namespace GeneralPlus.Hosting;
 // The emulation thread: commands between frames, frame pacing and input.
 public abstract partial class LocalEmulatorHost
 {
+    // How far a linked machine may fall behind and still catch up.
+    private const double LinkCatchUpMilliseconds = 250;
+
     /// <summary>Run a command on the emulation thread before the next frame.</summary>
     protected void Post(Action command)
     {
@@ -91,7 +94,7 @@ public abstract partial class LocalEmulatorHost
             if (_linkPort is { AheadOfPeer: true } heldPort)
             {
                 // Linked and ahead of the other device: hold this frame so both
-                // run at the slower one's pace (see LinkPort.AheadOfPeer).
+                // run at the slower one's pace (see ILinkPort.AheadOfPeer).
                 heldPort.Poll();
                 deadline += frameTicks;
                 continue;
@@ -143,9 +146,10 @@ public abstract partial class LocalEmulatorHost
             _wake.WaitOne((int)wait);
             return true;
         }
-        if (wait < -2000.0 / FramesPerSecond)
+        if (wait < (_linkPort is null ? -2000.0 / FramesPerSecond : -LinkCatchUpMilliseconds))
         {
             // Fell well behind (a long frame or a pause): start over rather than race to catch up.
+            // A linked machine does catch up after waiting for the other device inside a frame.
             deadline = Stopwatch.GetTimestamp();
         }
         return false;

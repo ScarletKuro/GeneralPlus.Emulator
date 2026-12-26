@@ -62,5 +62,6 @@ public sealed partial class Gpl162xx
         }
         UpdateBlinker();
         UpdateRomBank();
+        UpdateInfraredLed();
     }
 }

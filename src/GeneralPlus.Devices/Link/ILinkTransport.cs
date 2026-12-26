@@ -2,7 +2,7 @@
 namespace GeneralPlus.Devices;
 
 /// <summary>
-/// Carries a <see cref="LinkPort"/>'s packets to the other device and back:
+/// Carries an <see cref="ILinkPort"/>'s packets to the other device and back:
 /// in-process, over Bluetooth LE or any other connection. Packets are small and
 /// must arrive in order; <see cref="Received"/> may be raised on any thread.
 /// </summary>

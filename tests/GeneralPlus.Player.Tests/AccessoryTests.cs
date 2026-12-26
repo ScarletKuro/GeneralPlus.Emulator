@@ -288,7 +288,7 @@ public sealed class AccessoryTests : WindowTest
             Directory.CreateDirectory(Path.Combine(profiles, "gpl951xx"));
             JsonNode? profile = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "profiles", "gpl162xx", "behero.json")));
             Assert.NotNull(profile);
-            foreach (string board in (string[])["cartridge", "eeprom", "portDefaults", "romSha1"])
+            foreach (string board in (string[])["cartridge", "eeprom", "help", "link", "portDefaults", "romSha1"])
             {
                 profile.AsObject().Remove(board);
             }

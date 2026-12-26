@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
-using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 
@@ -10,8 +10,8 @@ namespace GeneralPlus.Hosting;
 public abstract partial class LocalEmulatorHost
 {
     // Emulation thread only: the port joining the running machine to the transport.
-    private LinkPort? _linkPort;
-    private Gpl951xx? _linkMachine;
+    private ILinkPort? _linkPort;
+    private IMachine? _linkMachine;
     private ILinkTransport? _linkPortTransport;
     private long _linkReported;
 
@@ -43,7 +43,7 @@ public abstract partial class LocalEmulatorHost
     }
 
     // The machine's time restarted (cold boot, profile change) on the same machine: a port
-    // keeps tones scheduled against the old clock, so the next frame starts a new one.
+    // keeps signals scheduled against the old clock, so the next frame starts a new one.
     private void RestartLinkPort()
     {
         _linkPort?.Dispose();
@@ -56,7 +56,7 @@ public abstract partial class LocalEmulatorHost
     private void SyncLinkPort()
     {
         ILinkTransport? transport = ConnectedLink;
-        Gpl951xx? machine = _session?.Machine as Gpl951xx;
+        IMachine? machine = _session?.Machine;
         LinkProfile? profile = _session?.Controls.Link;
         bool current = _linkPort is not null && transport is not null && profile is not null
             && _linkMachine == machine && _linkPortTransport == transport;
@@ -66,7 +66,7 @@ public abstract partial class LocalEmulatorHost
         }
         if (_linkPort is null && transport is not null && machine is not null && profile is not null)
         {
-            _linkPort = new LinkPort(machine, profile, transport);
+            _linkPort = LinkPortFactory.Create(machine, profile, transport);
             _linkMachine = machine;
             _linkPortTransport = transport;
         }

@@ -103,4 +103,29 @@ public sealed class ProfileTests
         File.WriteAllText(Path.Combine(family, "duplicate.json"), definition);
         Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.LoadDirectory(root));
     }
+
+    [Theory]
+    [InlineData("gpl162xx", """{"infrared":{"led":{"port":"C","bit":6},"receiver":{"port":"C","bit":7}}}""", true)]
+    [InlineData("gpl162xx", """{"infrared":{"led":{"port":"C","bit":6},"receiver":{"port":"C","bit":6}}}""", false)]
+    [InlineData("gpl162xx", """{"timer":"B"}""", false)]
+    [InlineData("gpl951xx", """{"infrared":{"led":{"port":"C","bit":6},"receiver":{"port":"C","bit":7}}}""", false)]
+    [InlineData("gpl951xx", """{"timer":"B"}""", true)]
+    public void EachChipFamilyHasItsOwnKindOfLink(string family, string link, bool valid)
+    {
+        string cartridge = family == "gpl162xx" ? "nand" : "spi";
+        string board = $$"""
+            {"id":"board","name":"Board","isDefault":true,"cartridge":"{{cartridge}}",
+             "buttons":{"A":[{"port":"A","bit":1,"activeLow":true}]},"link":{{link}}}
+            """;
+        Exception? problem = Record.Exception(() => DeviceProfileCatalog.Load([($"{family}/board.json", board)]));
+        if (valid)
+        {
+            Assert.Null(problem);
+        }
+        else
+        {
+            Assert.IsType<InvalidDataException>(problem);
+            Assert.Contains("link", problem.Message);
+        }
+    }
 }

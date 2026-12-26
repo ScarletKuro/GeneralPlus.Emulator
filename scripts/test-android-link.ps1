@@ -156,6 +156,6 @@ foreach ($device in $Devices) {
     $log | Set-Content (Join-Path $output "$device.log")
     $role = $device -eq $hostDevice ? 'host, sends' : 'joiner, receives'
     Write-Host "== $device ($role)"
-    $log | Where-Object { $_ -match 'tones:|lost:|failed|refused \(' } | ForEach-Object { Write-Host $_ }
+    $log | Where-Object { $_ -match 'signals:|lost:|failed|refused \(' } | ForEach-Object { Write-Host $_ }
 }
 Write-Host "Screenshots and logs: $output"

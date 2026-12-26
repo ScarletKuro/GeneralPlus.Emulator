@@ -8,14 +8,13 @@
       "C": "Hint",
       "D": "Open the book",
       "directions": "Move and choose.",
-      "card": "Swipe a card while the game says \"Scan cards to equip\": press A on the book's equipment page, or choose Equip before a fight."
+      "card": "Swipe a card while the game says \"Scan cards to equip\": press A on the book's equipment page, or choose Equip before a fight.",
+      "link": "Connects two consoles for a battle. Link them first, then choose Battle and Versus on the title screen of both. Battle appears once you have a saved game."
     },
     "tips": [
       "Wait about four seconds between two cards: the game switches the reader off after each one.",
-      "The six cards of a set together give the power of its guild. Cards are stronger in the age they are from."
-    ],
-    "missing": [
-      "Battles between two consoles, which use infrared."
+      "The six cards of a set together give the power of its guild. Cards are stronger in the age they are from.",
+      "If a battle search finds no challengers, choose Retry on both consoles, one a moment after the other."
     ]
   },
   "isDefault": true,
@@ -23,6 +22,7 @@
   "portDefaults": { "A": 65280, "B": 256, "C": 1056, "D": 0 },
   "cartridge": "nand",
   "eeprom": { "clock": 3, "data": 4 },
+  "link": { "infrared": { "led": { "port": "C", "bit": 6 }, "receiver": { "port": "C", "bit": 7 } } },
   "buttons": {
     "A": [{ "port": "A", "bit": 12, "activeLow": true }],
     "B": [{ "port": "A", "bit": 13, "activeLow": true }],
