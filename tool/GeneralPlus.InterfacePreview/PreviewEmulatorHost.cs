@@ -26,8 +26,7 @@ internal sealed class PreviewEmulatorHost(PreviewOptions options, NavigationMana
 
     public LinkMethods LinkMethodsFor(LinkProfile link)
     {
-        return Android ? LinkMethods.Nearby | LinkMethods.Internet
-            : link.Infrared is null ? LinkMethods.Internet : LinkMethods.None;
+        return Android ? LinkMethods.Nearby | LinkMethods.Internet : LinkMethods.Internet;
     }
 
     public Task<string> InviteAsync()

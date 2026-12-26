@@ -1347,6 +1347,10 @@
     gap: 12px;
     z-index: 50;
 }
+/* Beside the other toolbar menus it opens under its own button; a narrower window has no room for that. */
+@media (min-width: 641px) {
+    .toolbar .card-panel { position: absolute; top: 100%; right: 0; margin-top: 8px; }
+}
 .card-slot-heading { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
 .card-slot-heading > div { min-width: 0; display: grid; gap: 6px; }
 .card-slot-heading span { font-size: .8rem; overflow-wrap: anywhere; color: #a9bad4; }
