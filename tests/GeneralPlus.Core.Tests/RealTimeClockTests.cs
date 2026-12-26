@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
 using GeneralPlus.Core.Chips.Gpl951;
 using Xunit;
 
@@ -55,6 +56,68 @@ public sealed class RealTimeClockTests
         Assert.Equal(ticks, clock.Ticks);
         Assert.Equal((byte)6, clock.Registers[0x50]);
         Assert.Equal(0ul, clock.CycleRemainder);
+    }
+
+    private const ulong LastCount = (1UL << 48) - 1;
+
+    private static RealTimeClock ClockAt(ulong count)
+    {
+        var clock = new RealTimeClock();
+        for (int i = 0; i < 6; i++)
+        {
+            clock.Request(1, (byte)(0x10 + i), (byte)(count >> (i * 8)));
+        }
+        return clock;
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheCounterStartsOverAfterItsLastValue(bool offline)
+    {
+        RealTimeClock clock = ClockAt(LastCount);
+        ulong predicted = clock.TicksAfter(Gpl951xx.TimebaseHz);
+
+        if (offline)
+        {
+            clock.AdvanceSeconds(1, sleeping: false);
+        }
+        else
+        {
+            clock.AdvanceCycles(Gpl951xx.TimebaseHz, sleeping: false);
+        }
+
+        Assert.Equal(RealTimeClock.TicksPerSecond - 1, clock.Ticks);
+        Assert.Equal(clock.Ticks, predicted);
+        Assert.Equal(9, clock.Registers[0x40]);
+    }
+
+    [Fact]
+    public void AnAlarmBeyondTheLastValueIsReachedAtItsExactTick()
+    {
+        RealTimeClock clock = ClockAt(LastCount - 9);
+        clock.Request(1, 0x20, 5);
+        ulong cycles = clock.CyclesUntilCount(5);
+
+        Assert.Equal(clock.CyclesUntilTicks(15), cycles);
+        clock.AdvanceCycles(cycles - 1, sleeping: false);
+        Assert.Equal(0, clock.Registers[0x40] & 2);
+        clock.AdvanceCycles(1, sleeping: false);
+        Assert.Equal(5ul, clock.Ticks);
+        Assert.Equal(2, clock.Registers[0x40] & 2);
+    }
+
+    [Fact]
+    public void ACountSavedPastTheLastValueContinuesFromWhereItsRegistersStood()
+    {
+        byte[] saved = new RealTimeClock().ExportPersistentState();
+        BinaryPrimitives.WriteUInt64LittleEndian(saved.AsSpan(256), (1UL << 48) + 7);
+        var clock = new RealTimeClock();
+
+        clock.ImportPersistentState(saved);
+        clock.AdvanceSeconds(1, sleeping: false);
+
+        Assert.Equal(RealTimeClock.TicksPerSecond + 7, clock.Ticks);
     }
 
     [Fact]

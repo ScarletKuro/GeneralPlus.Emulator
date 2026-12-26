@@ -26,12 +26,13 @@ public sealed partial class RealTimeClock
             throw new InvalidDataException("RTC data must contain exactly 264 bytes.");
         }
         data[..256].CopyTo(Registers);
-        Ticks = BinaryPrimitives.ReadUInt64LittleEndian(data[256..]);
+        // Released versions counted on past the last value.
+        Ticks = BinaryPrimitives.ReadUInt64LittleEndian(data[256..]) & MaximumCounter;
     }
 
     internal void ArchiveCounters(SessionArchive archive)
     {
-        Ticks = archive.U64(Ticks);
+        Ticks = archive.U64(Ticks) & MaximumCounter;
         CycleRemainder = archive.U64(CycleRemainder);
     }
 }

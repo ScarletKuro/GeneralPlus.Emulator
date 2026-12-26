@@ -7,6 +7,10 @@ namespace GeneralPlus.Core.Chips.Gpl951;
 /// flag and wake-enable registers, reached through the SoC's RTC request
 /// registers at 0x79f1-0x79f5.
 /// </summary>
+/// <remarks>
+/// The counter starts over at zero after its last value, as its six byte registers show it. What
+/// the chip does then is not documented; at 32768 Hz it takes 272 years unless firmware loads it.
+/// </remarks>
 public sealed partial class RealTimeClock
 {
     /// <summary>Counter rate: the 32768 Hz crystal.</summary>
@@ -112,10 +116,9 @@ public sealed partial class RealTimeClock
     public ulong CyclesUntilFlagEdge()
     {
         ulong ticks = 16384 - Ticks % 16384;
-        ulong alarm = Alarm;
-        if (alarm > Ticks)
+        if (TicksUntilAlarm() is { } alarm)
         {
-            ticks = Math.Min(ticks, alarm - Ticks);
+            ticks = Math.Min(ticks, alarm);
         }
         return CyclesUntilTicks(ticks);
     }
@@ -123,7 +126,13 @@ public sealed partial class RealTimeClock
     /// <summary>What the counter will show once the given master ticks have passed.</summary>
     public ulong TicksAfter(ulong cycles)
     {
-        return unchecked(Ticks + (CycleRemainder + cycles * TicksPerSecond) / Gpl951xx.TimebaseHz);
+        return unchecked(Ticks + (CycleRemainder + cycles * TicksPerSecond) / Gpl951xx.TimebaseHz) & MaximumCounter;
+    }
+
+    /// <summary>The fewest master ticks after which the counter shows a value it has yet to reach.</summary>
+    internal ulong CyclesUntilCount(ulong count)
+    {
+        return CyclesUntilTicks((count - Ticks) & MaximumCounter);
     }
 
     /// <summary>The fewest master ticks after which the counter has advanced by at least the given ticks.</summary>
@@ -147,14 +156,22 @@ public sealed partial class RealTimeClock
         }
     }
 
+    // Null without an alarm, and when the counter is at it: it was raised on the way there.
+    private ulong? TicksUntilAlarm()
+    {
+        ulong alarm = Alarm;
+        ulong ticks = (alarm - Ticks) & MaximumCounter;
+        return alarm == 0 || ticks == 0 ? null : ticks;
+    }
+
     /// <summary>Advance the counter by whole seconds, as for time spent powered off.</summary>
     /// <param name="seconds">Seconds to add.</param>
     /// <param name="sleeping">Whether the system is sleeping and can be woken.</param>
     /// <returns>True when a raised flag with its wake-up enabled should wake the sleeping system.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">The counter would exceed 48 bits.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The time is longer than the counter's whole range.</exception>
     public bool AdvanceSeconds(ulong seconds, bool sleeping)
     {
-        if (Ticks > MaximumCounter || seconds > (MaximumCounter - Ticks) / TicksPerSecond)
+        if (seconds > MaximumCounter / TicksPerSecond)
         {
             throw new ArgumentOutOfRangeException(nameof(seconds), "Offline time exceeds RTC counter range.");
         }
@@ -165,18 +182,19 @@ public sealed partial class RealTimeClock
     private bool AdvanceTicks(ulong ticks, bool sleeping)
     {
         ulong previous = Ticks;
-        Ticks = unchecked(Ticks + ticks);
-        if (previous / TicksPerSecond != Ticks / TicksPerSecond)
+        ulong reached = previous + ticks;
+        ulong? alarm = TicksUntilAlarm();
+        Ticks = reached & MaximumCounter;
+        if (previous / TicksPerSecond != reached / TicksPerSecond)
         {
             Registers[0x40] |= 1;
         }
-        if (previous / 16384 != Ticks / 16384)
+        if (previous / 16384 != reached / 16384)
         {
             Registers[0x40] |= 8;
         }
 
-        ulong alarm = Alarm;
-        if (alarm != 0 && previous < alarm && Ticks >= alarm)
+        if (alarm <= ticks)
         {
             Registers[0x40] |= 2;
         }

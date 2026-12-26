@@ -215,7 +215,7 @@ public sealed partial class Gpl951xx
 
         protected override long CyclesUntilClock(ulong count)
         {
-            ulong time = machine._peripheralTime + machine.Rtc.CyclesUntilTicks(count - machine.Rtc.Ticks);
+            ulong time = machine._peripheralTime + machine.Rtc.CyclesUntilCount(count);
             return time <= machine.Cycles ? 0 : (long)machine.CpuCyclesUntil(time - machine.Cycles);
         }
 
