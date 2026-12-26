@@ -27,7 +27,13 @@ public sealed partial class Gpl162xx : IInfraredMachine
         _infraredLed = led;
         _infraredReceiver = receiver;
         _hasInfrared = true;
-        _infraredLedHigh = InfraredLedHigh();
+        SyncInfraredLed();
+    }
+
+    /// <summary>Takes the LED's level from the pins after a reset or restore, which is no flash.</summary>
+    private void SyncInfraredLed()
+    {
+        _infraredLedHigh = _hasInfrared && InfraredLedHigh();
     }
 
     private bool InfraredLedHigh()

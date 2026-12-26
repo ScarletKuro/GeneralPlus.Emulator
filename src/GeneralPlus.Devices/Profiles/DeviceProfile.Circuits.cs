@@ -19,7 +19,9 @@ public sealed partial class DeviceProfile
     /// <summary>Whether another board has the same storage and circuits, so that a running machine can take its controls.</summary>
     internal bool HasCircuitsOf(DeviceProfile other)
     {
-        return Eeprom == other.Eeprom && DescribeCircuits() == other.DescribeCircuits();
+        // Infrared wiring holds nothing a save records, so it is no part of the hardware identity.
+        return Eeprom == other.Eeprom && DescribeCircuits() == other.DescribeCircuits()
+            && Link?.Infrared == other.Link?.Infrared;
     }
 
     /// <summary>The ROM bank pins and oscillator as text for the hardware identity; empty on boards with neither.</summary>

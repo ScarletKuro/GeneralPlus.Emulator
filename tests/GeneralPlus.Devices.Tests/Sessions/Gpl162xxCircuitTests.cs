@@ -13,6 +13,8 @@ public sealed class Gpl162xxCircuitTests
     private const int BankSize = 8 * 1024 * 1024;
     private const string Banks = """ "romBankPins":[{"port":"D","bit":15}], """;
     private const string Blinker = """ "blinker":{"output":{"port":"C","bit":12},"stops":[{"port":"C","bit":1}],"halfPeriod":200}, """;
+    private const string Infrared = """ "link":{"infrared":{"led":{"port":"C","bit":6},"receiver":{"port":"C","bit":7}}}, """;
+    private const string OtherInfrared = """ "link":{"infrared":{"led":{"port":"C","bit":6},"receiver":{"port":"C","bit":8}}}, """;
 
     private static HandheldControls Controls(string circuits) => DeviceProfileCatalog.Load([("gpl162xx/rom.json", $$"""
         {
@@ -78,7 +80,27 @@ public sealed class Gpl162xxCircuitTests
         Assert.Equal(3, new[] { plain, banked, both }.Select(board => board.Definition.HardwareIdentity).Distinct().Count());
     }
 
+    [Fact]
+    public void InfraredWiringCannotChangeOnARunningMachineButKeepsItsSaves()
+    {
+        HandheldControls plain = Controls("");
+        HandheldControls linked = Controls(Infrared);
+        Assert.True(linked.CanSwitchTo(Controls(Infrared)));
+        Assert.False(plain.CanSwitchTo(linked));
+        Assert.False(linked.CanSwitchTo(plain));
+        Assert.False(linked.CanSwitchTo(Controls(OtherInfrared)));
+
+        // Releases before the link saved the same board without it.
+        byte[] image = Image(1);
+        DeviceSession released = DeviceSession.Open(new RomImage(image), plain, null);
+        released.Machine.RunFrame();
+        Assert.True(DeviceSession.Open(new RomImage(image), linked, released.CreateSaveContainer(0)).Resumed);
+    }
+
     [Theory]
+    [InlineData(""" "link":{"infrared":{"led":{"port":"D","bit":1},"receiver":{"port":"C","bit":7}}}, """)]
+    [InlineData(""" "link":{"infrared":{"led":{"port":"C","bit":6},"receiver":{"port":"D","bit":1}}}, """)]
+    [InlineData(""" "romBankPins":[{"port":"C","bit":7}], "link":{"infrared":{"led":{"port":"C","bit":6},"receiver":{"port":"C","bit":7}}}, """)]
     [InlineData(""" "romBankPins":[{"port":"E","bit":0}], """)]
     [InlineData(""" "romBankPins":[{"port":"D","bit":1}], """)]
     [InlineData(""" "romBankPins":[{"port":"D","bit":4},{"port":"D","bit":4}], """)]

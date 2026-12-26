@@ -353,7 +353,12 @@ public sealed partial class DeviceProfile
             pins.Add($"{Eeprom.Port}:{Eeprom.Clock}");
             pins.Add($"{Eeprom.Port}:{Eeprom.Data}");
         }
-        PinProfile[] circuitPins = Blinker is null ? RomBankPins : [.. RomBankPins, Blinker.Output, .. Blinker.Stops];
+        PinProfile[] circuitPins =
+        [
+            .. RomBankPins,
+            .. Blinker is null ? [] : (PinProfile[])[Blinker.Output, .. Blinker.Stops],
+            .. Link?.Infrared is { } infrared ? (PinProfile[])[infrared.Led, infrared.Receiver] : []
+        ];
         foreach (PinProfile pin in circuitPins)
         {
             if (!pins.Add($"{pin.Port}:{pin.Bit}"))

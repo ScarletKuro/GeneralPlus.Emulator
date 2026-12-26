@@ -56,6 +56,28 @@ public sealed class InfraredTests
     }
 
     [Fact]
+    public void ResetAndRestoreAreNoFlashes()
+    {
+        Gpl162xx chip = Chip();
+        chip.Write(PortCDirection, Led);
+        chip.Write(PortCData, Led);
+        byte[] lit = chip.CreateCheckpoint();
+        chip.Write(PortCData, 0);
+        int changes = 0;
+        chip.InfraredLedChanged = _ => changes++;
+
+        Assert.True(chip.TryRestoreCheckpoint(lit, out string? error), error);
+        chip.Write(PortCData, Led);
+        Assert.Equal(0, changes); // still on
+        chip.Reset();
+        chip.Write(PortCData, 0);
+        Assert.Equal(0, changes); // off since the reset
+        chip.Write(PortCDirection, Led);
+        chip.Write(PortCData, Led);
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
     public void ThePinsMustDiffer()
     {
         Gpl162xx chip = Chip();

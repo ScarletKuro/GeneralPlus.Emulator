@@ -191,6 +191,10 @@ public sealed partial class Gpl162xx
         DmaTransfers = archive.I64(DmaTransfers);
         ArchiveEeprom(archive);
         ArchiveBlinker(archive);
+        if (archive.Reading)
+        {
+            SyncInfraredLed();
+        }
     }
 
     /// <summary>Whether restored clocks are ones the chip can reach; others would stall it catching up.</summary>
