@@ -98,6 +98,27 @@ public sealed class SaveContainerTests
         Assert.True(checkpoint.AsSpan().SequenceEqual(resumed.Machine.CreateCheckpoint()));
     }
 
+    /// <summary>Released versions let the clock count past its last value; the time away still counts for such a save.</summary>
+    [Fact]
+    public void ASaveWithAClockPastItsLastValueStillTellsTheTimeAway()
+    {
+        using var files = new SaveTestFiles();
+        byte[] rom = File.ReadAllBytes(files.RomPath);
+        SpiSession session = SpiSession.LoadIndependent(new RomImage(rom), null);
+        byte[] rtc = session.Machine.Rtc.ExportPersistentState();
+        BinaryPrimitives.WriteUInt64LittleEndian(rtc.AsSpan(256), (1UL << 48) + 7);
+        session.Machine.Rtc.ImportPersistentState(rtc);
+        byte[] container = SpiSession.CreateSave(rom, session.Machine.Bus.Flash.Data.Span, rtc,
+            session.Machine.CreateCheckpoint(), 1000);
+
+        SpiSession loaded = SpiSession.LoadIndependent(new RomImage(rom), container);
+
+        Assert.Equal(25ul, loaded.OfflineSeconds(1025));
+        Assert.True(loaded.RestoreSession(), loaded.LastRestoreError);
+        Assert.Equal(25ul, loaded.OfflineSeconds(1025));
+        Assert.Equal(7ul, loaded.Machine.Rtc.Ticks);
+    }
+
     /// <summary>Containers of release 3.4.0 end their header with the ROM's hash and must keep loading.</summary>
     [Theory]
     [InlineData(false)]

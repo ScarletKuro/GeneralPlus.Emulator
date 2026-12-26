@@ -143,6 +143,7 @@ public sealed partial class SpiSession
         Machine.Rtc.ImportPersistentState(contents.Rtc);
         _checkpoint = contents.Checkpoint;
         _savedHostSeconds = contents.HostSeconds;
-        _savedRtcHash = PersistenceHash.Compute(contents.Rtc);
+        // As imported, which corrects a counter past its last value.
+        _savedRtcHash = PersistenceHash.Compute(Machine.Rtc.ExportPersistentState());
     }
 }
