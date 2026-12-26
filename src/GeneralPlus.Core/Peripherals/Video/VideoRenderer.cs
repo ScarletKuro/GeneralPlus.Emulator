@@ -9,12 +9,11 @@ namespace GeneralPlus.Core.Peripherals.Video;
 
 public sealed partial class VideoRenderer
 {
-    private readonly Func<uint, ushort> _read;
     // The machine's bus, read directly: a delegate call per graphics word is
     // costly under WebAssembly.
     private readonly MemoryBus? _bus;
-    // Or the whole address space, on a machine that keeps it in one array.
-    private readonly ushort[]? _memory;
+    // Without a bus, the whole address space of a machine that keeps it in one array.
+    private readonly ushort[] _memory = [];
     private static readonly uint[] Rgb555 = CreateRgb555();
     /// <summary>Alpha bits of a rendered frame pixel.</summary>
     private const uint Opaque = 0xff000000;
@@ -43,39 +42,28 @@ public sealed partial class VideoRenderer
     /// <summary>Mask applied to graphics word addresses.</summary>
     public uint MemoryAddressMask { get; set; } = 0x3fffff;
 
-    /// <summary>Creates a renderer in its reset state.</summary>
-    /// <param name="read">Reads a word from the CPU bus for tile maps and graphics.</param>
-    public VideoRenderer(Func<uint, ushort> read)
-    {
-        ArgumentNullException.ThrowIfNull(read);
-        _read = read;
-        Reset();
-    }
-
     /// <summary>Creates a renderer in its reset state that reads tile maps and graphics through <see cref="MemoryBus.ReadDevice"/>.</summary>
     /// <param name="bus">The machine's bus.</param>
     public VideoRenderer(MemoryBus bus)
-        : this((bus ?? throw new ArgumentNullException(nameof(bus))).ReadDevice)
     {
+        ArgumentNullException.ThrowIfNull(bus);
         _bus = bus;
+        Reset();
     }
 
     /// <summary>Creates a renderer in its reset state that reads tile maps and graphics straight from an array.</summary>
     /// <param name="memory">The whole address space; its length is a power of two, at which addresses wrap.</param>
     public VideoRenderer(ushort[] memory)
-        : this(FlatMemory.Reader(memory))
     {
+        FlatMemory.Validate(memory);
         _memory = memory;
+        Reset();
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private ushort ReadMemory(uint address)
     {
-        if (_bus is not null)
-        {
-            return _bus.ReadDevice(address);
-        }
-        return _memory is not null ? FlatMemory.Read(_memory, address) : _read(address);
+        return _bus?.ReadDevice(address) ?? FlatMemory.Read(_memory, address);
     }
 
     private static uint[] CreateRgb555()

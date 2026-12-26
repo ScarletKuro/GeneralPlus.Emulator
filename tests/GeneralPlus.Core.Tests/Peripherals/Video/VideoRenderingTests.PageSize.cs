@@ -25,7 +25,7 @@ public sealed partial class VideoRenderingTests
             int columns = width / tile;
             int rows = height / tile;
             const int Map = 0x9000;
-            var memory = new ushort[Map + 0x10000 + 2 * tile * tile / 2];
+            var memory = new ushort[0x40000];
             int graphics = Map + 0x10000;
             // Tile 0 is color 1; tile 1, in the last column of the last row, is color 2.
             Array.Fill(memory, (ushort)0x0101, graphics, tile * tile / 2);
@@ -49,7 +49,7 @@ public sealed partial class VideoRenderingTests
             colors[2] = 8;
             var pixels = new uint[320 * 240];
 
-            new VideoRenderer(address => memory[address]).Render(memory, colors, new ushort[4096], pixels, 320, 240, extendedPages: true);
+            new VideoRenderer(memory).Render(memory, colors, new ushort[4096], pixels, 320, 240, extendedPages: true);
 
             Assert.Equal(0xff000042, pixels[0]);
             Assert.Equal(0xff000021, pixels[1]);
@@ -74,7 +74,7 @@ public sealed partial class VideoRenderingTests
         memory[(int)Graphics + 32] = 0x0606;
         var plain = new uint[320 * 240];
         var ignored = new uint[320 * 240];
-        var renderer = new VideoRenderer(address => memory[address]);
+        var renderer = new VideoRenderer(memory);
 
         renderer.Render(memory, colors, new ushort[4096], plain, 320, 240);
         memory[0x70b0] = 1;

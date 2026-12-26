@@ -12,7 +12,7 @@ public sealed partial class VideoRenderingTests
     [Fact]
     public void ColorConversionAndEffectsRespectTransparencyAndReset()
     {
-        var video = new VideoRenderer(_ => 0x5555);
+        var video = new VideoRenderer(GraphicsMemory.Create(_ => 0x5555));
         Assert.Equal([0xffff0000, 0xff00ff00, 0xff0000ff, 0xffffffff, 0xff000000],
             new[] { 0x7c00, 0x03e0, 0x001f, 0x7fff, 0xfc00 }.Select(color => Shown(video, color)));
         // Fade subtracts from each expanded channel, stops at black and counts only its low byte.
@@ -20,7 +20,7 @@ public sealed partial class VideoRenderingTests
         Assert.Equal(0xffff0000, Shown(video, 0x7c00, fade: 256));
         // An adjusted colour table stays with its renderer and ends with the fade.
         Assert.Equal(0xffe00000, Shown(video, 0x7c00, fade: 31));
-        Assert.Equal(0xffff0000, Shown(new VideoRenderer(_ => 0x5555), 0x7c00));
+        Assert.Equal(0xffff0000, Shown(new VideoRenderer(GraphicsMemory.Create(_ => 0x5555)), 0x7c00));
         Assert.Equal(0xffff0000, Shown(video, 0x7c00));
     }
 

@@ -18,14 +18,14 @@ public sealed class PageRotationTests
     private static uint[] Render(ushort cosine, ushort sine, ushort control = 0x2a, ushort positionX = CentreX)
     {
         const uint Marked = TileMap + 16 * 64 + 23;
-        var video = new VideoRenderer(address => address switch
+        var video = new VideoRenderer(GraphicsMemory.Create(address => address switch
         {
             Marked => 1,
             >= TileMap and < TileMap + 64 * 32 => 2,
             >= Graphics + 8 and < Graphics + 16 => 0x5555,
             >= Graphics + 16 and < Graphics + 24 => 0xaaaa,
             _ => 0,
-        });
+        }));
         var memory = new ushort[0x9000];
         var palette = new ushort[4096];
         var pixels = new uint[320 * 240];

@@ -56,7 +56,7 @@ public sealed partial class VideoRenderingTests
 
     private static ushort[] PaletteMemory(int paletteControl)
     {
-        var memory = new ushort[Graphics + 0xa000];
+        var memory = new ushort[0x20000];
         Array.Fill(memory, (ushort)0x0505, (int)Graphics, 0xa000);
         memory[0x703a] = (ushort)paletteControl;
         memory[0x707f] = 0x40;
@@ -72,7 +72,7 @@ public sealed partial class VideoRenderingTests
             colors[palette * 256 + 5] = (ushort)((palette + 1) * 4);
         }
         var pixels = new uint[320 * 240];
-        new VideoRenderer(address => memory[address]).Render(memory, colors, sprites, pixels, 320, 240, extendedPages: true);
+        new VideoRenderer(memory).Render(memory, colors, sprites, pixels, 320, 240, extendedPages: true);
         return pixels[0];
     }
 }

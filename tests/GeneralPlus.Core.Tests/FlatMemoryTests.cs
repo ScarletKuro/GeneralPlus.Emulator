@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Peripherals.Sound;
 using GeneralPlus.Core.Peripherals.Video;
 using Xunit;
@@ -15,35 +16,66 @@ public sealed class FlatMemoryTests
         Assert.Throws<ArgumentException>(() => new VideoRenderer(Array.Empty<ushort>()));
     }
 
+    /// <summary>The two ways machines give a renderer their memory: a bus with RAM and flash, and one array.</summary>
+    [Theory]
+    [InlineData(0x2000)]
+    [InlineData(0xa000)]
+    public void RendererDrawsTheSameFrameFromAnArrayAsThroughABus(int graphics)
+    {
+        const int TileMap = 0x1000;
+        var random = new Random(1);
+        var flash = new byte[0x100000];
+        random.NextBytes(flash);
+        var bus = new MemoryBus(flashImage: flash);
+        for (int i = 0; i < 0x7000; i++)
+        {
+            bus.Memory[i] = (ushort)random.Next(0x10000);
+        }
+        for (int i = 0; i < 64 * 32; i++)
+        {
+            bus.Memory[TileMap + i] = (ushort)random.Next(64);
+        }
+        // The bus has no peripherals to read registers from.
+        ushort[] memory = GraphicsMemory.Create(address => address is >= 0x7000 and < 0x8000 ? (ushort)0 : bus.ReadDevice(address));
+
+        uint[] fromBus = Draw(new VideoRenderer(bus), TileMap, graphics);
+
+        Assert.Equal(fromBus, Draw(new VideoRenderer(memory), TileMap, graphics));
+        Assert.True(fromBus.Distinct().Count() > 2);
+    }
+
     [Fact]
-    public void RendererDrawsTheSameFrameFromAnArrayAsThroughACallback()
+    public void AddressesPastTheEndOfAnArrayWrap()
     {
         var random = new Random(1);
-        var memory = new ushort[0x10000];
-        for (int i = 0; i < memory.Length; i++)
-        {
-            memory[i] = (ushort)random.Next(0x10000);
-        }
-        Array.Clear(memory, 0x7000, 0x800);
-        // One 16-bit-mapped page and the graphics base, both reaching past the end so that addresses wrap.
-        memory[0x7010] = 5;
-        memory[0x7012] = 3;
-        memory[0x7013] = 8;
-        memory[0x7014] = 0xff00;
-        memory[0x7020] = 0x3fe;
-        memory[0x707f] = 1;
+        ushort[] memory = GraphicsMemory.Create(_ => (ushort)random.Next(0x10000));
+        // The map and the graphics both reach past the end.
+        const int TileMap = 0xff00;
+        const int Graphics = 0xff80;
+
+        uint[] wrapped = Draw(new VideoRenderer(memory), TileMap, Graphics);
+
+        Assert.Equal(Draw(new VideoRenderer([.. memory, .. memory]), TileMap, Graphics), wrapped);
+        Assert.True(wrapped.Distinct().Count() > 2);
+    }
+
+    // One page of 8x8 tiles at 8 bits per pixel, in random colours.
+    private static uint[] Draw(VideoRenderer video, int tileMap, int graphics)
+    {
+        var random = new Random(2);
+        var registers = new ushort[0x9000];
+        registers[0x7012] = 3;
+        registers[0x7013] = 8;
+        registers[0x7014] = (ushort)tileMap;
+        registers[0x7020] = (ushort)(graphics / 64);
+        registers[0x707f] = 1;
         var palette = new ushort[4096];
         for (int i = 0; i < palette.Length; i++)
         {
             palette[i] = (ushort)random.Next(0x8000);
         }
-        var direct = new uint[128 * 128];
-        var called = new uint[128 * 128];
-
-        new VideoRenderer(memory).Render(memory, palette, new ushort[4096], direct);
-        new VideoRenderer(address => memory[address & 0xffff]).Render(memory, palette, new ushort[4096], called);
-
-        Assert.Equal(called, direct);
-        Assert.True(direct.Distinct().Count() > 2);
+        var pixels = new uint[128 * 128];
+        video.Render(registers, palette, new ushort[4096], pixels);
+        return pixels;
     }
 }

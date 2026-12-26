@@ -49,7 +49,7 @@ public sealed class VideoTests
     private static uint[] RenderBitmap(ushort[] ram, ushort attributes, ushort control, ushort horizontal = 0,
         ushort vertical = 0)
     {
-        var video = new VideoRenderer(address => ram[address & 0x1ffff]);
+        var video = new VideoRenderer(ram);
         var memory = new ushort[0x9000];
         var palette = new ushort[4096];
         var pixels = new uint[320 * 240];
@@ -243,7 +243,7 @@ public sealed class VideoTests
     [InlineData(3)]
     public void EverySpriteOfAFrameIsDrawnWhateverItsPriority(int priority)
     {
-        var video = new VideoRenderer(_ => 0x5555);
+        var video = new VideoRenderer(GraphicsMemory.Create(_ => 0x5555));
         var memory = new ushort[0x9000];
         var palette = new ushort[4096];
         var sprites = new ushort[4096];
@@ -294,7 +294,7 @@ public sealed class VideoTests
     [InlineData(0x03, 36, 8)]
     public void ZoomedSpritesDrawAtTheirZoomedSize(int control, int zoom, int size)
     {
-        var video = new VideoRenderer(_ => 0x5555);
+        var video = new VideoRenderer(GraphicsMemory.Create(_ => 0x5555));
         var memory = new ushort[0x9000];
         var palette = new ushort[4096];
         var sprites = new ushort[4096];
@@ -327,7 +327,7 @@ public sealed class VideoTests
     [InlineData(0x000c, 16)]
     public void VirtualThreeDSpritesZoomOnlyWithBothFlipBits(int flip, int size)
     {
-        var video = new VideoRenderer(_ => 0x5555);
+        var video = new VideoRenderer(GraphicsMemory.Create(_ => 0x5555));
         var memory = new ushort[0x9000];
         var palette = new ushort[4096];
         var sprites = new ushort[4096];
@@ -363,7 +363,7 @@ public sealed class VideoTests
     [InlineData(1000, 23)]
     public void ZoomedSpritesWrapInATenBitCoordinateSpace(int y, int lastLine)
     {
-        var video = new VideoRenderer(_ => 0x5555);
+        var video = new VideoRenderer(GraphicsMemory.Create(_ => 0x5555));
         var memory = new ushort[0x9000];
         var palette = new ushort[4096];
         var sprites = new ushort[4096];
@@ -393,7 +393,7 @@ public sealed class VideoTests
     [InlineData(48, "left")]
     public void RotatedSpritesTurnClockwiseAboutTheirCentre(int angle, string edge)
     {
-        var video = new VideoRenderer(address => address is 32 or 33 ? (ushort)0x5555 : (ushort)0);
+        var video = new VideoRenderer(GraphicsMemory.Create(address => address is 32 or 33 ? (ushort)0x5555 : (ushort)0));
         var memory = new ushort[0x9000];
         var palette = new ushort[4096];
         var sprites = new ushort[4096];
@@ -445,12 +445,12 @@ public sealed class VideoTests
     {
         // 8 bits per pixel, bytes swapped: rows differ in the top bits, columns in the low ones.
         static int Colour(int column, int row) => ((row & 3) << 6) | (column & 63);
-        var video = new VideoRenderer(address =>
+        var video = new VideoRenderer(GraphicsMemory.Create(address =>
         {
             int row = (int)(address / (width / 2)) % height;
             int column = (int)(address % (width / 2)) * 2;
             return (ushort)(Colour(column, row) | (Colour(column + 1, row) << 8));
-        });
+        }));
         var memory = new ushort[0x9000];
         var palette = new ushort[4096];
         var sprites = new ushort[4096];
@@ -513,7 +513,7 @@ public sealed class VideoTests
     [InlineData(0x83, 32, 84)]
     public void ZoomWithoutRotationScales64PixelSpritesAboutFiveEighths(int control, int size, int start)
     {
-        var video = new VideoRenderer(_ => 0x5555);
+        var video = new VideoRenderer(GraphicsMemory.Create(_ => 0x5555));
         var memory = new ushort[0x9000];
         var palette = new ushort[4096];
         var sprites = new ushort[4096];
@@ -546,13 +546,13 @@ public sealed class VideoTests
     {
         const uint TileMap = 0x1000;
         const uint Graphics = 0x4000;
-        var video = new VideoRenderer(address => address switch
+        var video = new VideoRenderer(GraphicsMemory.Create(address => address switch
         {
             >= TileMap and < TileMap + 64 * 64 => (ushort)((address - TileMap) / 64 < 32 ? 1 : 2),
             >= Graphics + 8 and < Graphics + 16 => 0x5555,
             >= Graphics + 16 and < Graphics + 24 => 0xaaaa,
             _ => 0,
-        });
+        }));
         var memory = new ushort[0x9000];
         var palette = new ushort[4096];
         var sprites = new ushort[4096];
@@ -620,13 +620,13 @@ public sealed class VideoTests
     {
         const uint TileMap = 0x1000;
         const uint Graphics = 0x4000;
-        var video = new VideoRenderer(address => address switch
+        var video = new VideoRenderer(GraphicsMemory.Create(address => address switch
         {
             >= TileMap and < TileMap + 64 * 64 => (ushort)((address - TileMap) % 64 < 30 ? 1 : 2),
             >= Graphics + 8 and < Graphics + 16 => 0x5555,
             >= Graphics + 16 and < Graphics + 24 => 0xaaaa,
             _ => 0,
-        });
+        }));
         var memory = new ushort[0x9000];
         var palette = new ushort[4096];
         var pixels = new uint[width * 240];
@@ -654,13 +654,13 @@ public sealed class VideoTests
         const uint TileMap = 0x1000;
         const uint Graphics = 0x4000;
         // Rows of 8-pixel tiles; those from map line 16 on alternate every 24 lines.
-        var video = new VideoRenderer(address => address switch
+        var video = new VideoRenderer(GraphicsMemory.Create(address => address switch
         {
             >= TileMap and < TileMap + 64 * 32 => (ushort)(((address - TileMap) / 64 + 1) / 3 % 2 + 1),
             >= Graphics + 8 and < Graphics + 16 => 0x5555,
             >= Graphics + 16 and < Graphics + 24 => 0xaaaa,
             _ => 0,
-        });
+        }));
         var memory = new ushort[0x9000];
         var palette = new ushort[4096];
         var pixels = new uint[320 * 240];
