@@ -68,9 +68,10 @@ internal sealed class BrowserSession
     /// </summary>
     public static async Task<BrowserSession> ImportAsync(RomImage rom, HandheldControls controls, byte[] container, BrowserSession replaced)
     {
-        DeviceSession opened = DeviceSession.Open(rom, controls, container);
+        // Ready to run before anything stored is replaced.
+        var session = new BrowserSession(replaced._key, DeviceSession.Open(rom, controls, container));
         await WorkerBridge.StoreImportedSave(SavePrefix + replaced._key, container, PreviousPrefix + replaced._key, replaced.Capture());
-        return new BrowserSession(replaced._key, opened);
+        return session;
     }
 
     /// <summary>The save the last import replaced, or null when there is none.</summary>
