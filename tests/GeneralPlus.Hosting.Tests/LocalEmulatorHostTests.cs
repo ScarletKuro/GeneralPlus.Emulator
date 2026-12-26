@@ -155,8 +155,10 @@ public sealed class LocalEmulatorHostTests : IDisposable
         await host.StartAsync(output, compiledCode: false);
         Assert.True(host.TrySave());
         await OpenAsync(host, "game.bin", rom, "auto");
+        await host.ImportSaveAsync(SaveMarker.Create(rom, 0x1234));
         // A directory in the save file's place makes writing it fail.
         string save = Path.Combine(_directory, "saves", "game.sav");
+        File.Delete(save);
         Directory.CreateDirectory(save);
 
         Assert.False(host.TrySave());
@@ -166,7 +168,7 @@ public sealed class LocalEmulatorHostTests : IDisposable
         await Until(() => output.Pictures > pictures + 3);
         Directory.Delete(save);
         Assert.True(host.TrySave());
-        Assert.True(File.Exists(save));
+        Assert.Equal(0x1234, SaveMarker.Read(rom, File.ReadAllBytes(save)));
 
         File.Delete(save);
         Directory.CreateDirectory(save);
