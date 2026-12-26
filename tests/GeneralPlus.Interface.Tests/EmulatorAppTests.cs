@@ -350,6 +350,17 @@ public sealed class EmulatorAppTests : IDisposable
     }
 
     [Fact]
+    public void WithoutAChosenVolumeTheSoundStartsAtHalf()
+    {
+        IRenderedComponent<EmulatorApp> app = Started();
+        Open(app, [1, 2, 3, 4]);
+
+        app.WaitForAssertion(() => Assert.Equal("50%", app.Find(".sound-panel output").TextContent));
+        Assert.Equal([0.25f], _host.Volumes);
+        Assert.DoesNotContain(_script.Invocations["storeSetting"], call => call.Arguments[0] is "volume");
+    }
+
+    [Fact]
     public void TheVolumeIsSetWithTheSliderAndRemembered()
     {
         _script.Setup<string?>("loadSetting", "volume").SetResult("30");

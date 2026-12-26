@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Hosting;
+
 namespace GeneralPlus.Player;
 
 /// <summary>The player's choices, kept between runs.</summary>
@@ -11,7 +13,7 @@ internal sealed record PlayerSettings
     public bool ShowControls { get; init; } = true;
 
     /// <summary>The volume in percent.</summary>
-    public int Volume { get; init; } = 100;
+    public int Volume { get; init; } = EmulatorClient.DefaultVolume;
 
     /// <summary>Whether games run as compiled code where the build supports it.</summary>
     public bool CompiledCode { get; init; } = true;

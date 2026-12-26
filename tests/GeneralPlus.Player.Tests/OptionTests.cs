@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -13,6 +14,16 @@ namespace GeneralPlus.Player.Tests;
 /// <summary>The keyboard dialog, the BIOS and a folder of profiles, in the real window.</summary>
 public sealed class OptionTests : WindowTest
 {
+    /// <summary>Settings saved before there was a volume hold none.</summary>
+    [Fact]
+    public void SettingsWithoutAVolumeStartAtHalf()
+    {
+        PlayerSettings? settings = JsonSerializer.Deserialize("""{ "showControls": true, "keys": {} }""", PlayerJsonContext.Default.PlayerSettings);
+
+        Assert.NotNull(settings);
+        Assert.Equal(50, settings.Volume);
+    }
+
     [Fact]
     public Task TheVolumeIsSetWithTheSliderAndRemembered()
     {
@@ -23,7 +34,7 @@ public sealed class OptionTests : WindowTest
             window.Sound.Flyout?.ShowAt(window.Sound);
             await Task.Delay(50);
             Slider level = window.GetVisualDescendants().OfType<Slider>().Single();
-            Assert.Equal(100, level.Value);
+            Assert.Equal(50, level.Value);
             window.Player.Client.SetMuted(true);
 
             level.Value = 30;

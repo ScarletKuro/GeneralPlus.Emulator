@@ -322,7 +322,7 @@
     private const string CompiledCodeSetting = "compiledCode";
     private const string DeviceMotionSetting = "deviceMotion";
     private const string VolumeSetting = "volume";
-    private int _storedVolume = 100;
+    private int _storedVolume = EmulatorClient.DefaultVolume;
     private DeviceProfileCatalog? _catalog;
     private InterfaceScript? _interface;
     private DotNetObjectReference<InterfaceCallbacks>? _callbacks;
@@ -395,8 +395,8 @@
             if (int.TryParse(await LoadSettingAsync(VolumeSetting), out int volume))
             {
                 _storedVolume = volume;
-                Client.SetVolume(volume);
             }
+            Client.SetVolume(_storedVolume);
             _message = "Ready when you are. Open a ROM to begin.";
             if (start.Launch is { } launch)
             {

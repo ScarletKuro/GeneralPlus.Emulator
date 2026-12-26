@@ -71,8 +71,11 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     /// <summary>Whether the sound is off.</summary>
     public bool Muted { get; private set; }
 
+    /// <summary>The volume in percent until the player chooses one.</summary>
+    public const int DefaultVolume = 50;
+
     /// <summary>The volume in percent; 100 is the device's own level.</summary>
-    public int Volume { get; private set; } = 100;
+    public int Volume { get; private set; } = DefaultVolume;
 
     /// <summary>Whether nothing is heard: muted, or turned all the way down.</summary>
     public bool Silent => Muted || Volume == 0;
@@ -305,7 +308,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     {
         if (Volume == 0)
         {
-            SetVolume(50);
+            SetVolume(DefaultVolume);
             return;
         }
         SetMuted(!Muted);
