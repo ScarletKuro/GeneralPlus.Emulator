@@ -21,7 +21,7 @@
     ]
   },
   "labels": {
-    "B": "Start/Pause"
+    "B": "Start / Pause"
   },
   "directions": {
     "left": [
@@ -54,7 +54,7 @@
     ]
   },
   "help": {
-    "start": "Press Start/Pause when the title appears.",
+    "start": "Press Start / Pause when the title appears.",
     "controls": {
       "B": "Start or pause the game",
       "directions": "Move through the maze."

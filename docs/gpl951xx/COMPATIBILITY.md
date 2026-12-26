@@ -150,15 +150,15 @@ Official manuals (Japanese): [Pokémon to Issho!](https://www.takaratomy.co.jp/s
 
 ## Basic Fun arcade games and Carmen Sandiego
 
-Use the **arrow keys** or drag the **on-screen joystick** to move. Press **X** after the opening logo to start or continue. Space pauses the emulator; X is the game's own Start/Pause button where supported.
+Use the **arrow keys** or drag the **on-screen joystick** to move. Press **X** after the opening logo to start or continue. Space pauses the emulator; X is the game's own Start / Pause button where supported.
 
 | Game | Z | X | C |
 | --- | --- | --- | --- |
-| Dig Dug | Pump | Start/Pause | — |
-| Galaga | Fire | Start/Pause | — |
-| Pac-Man / Ms. Pac-Man | — | Start/Pause | — |
+| Dig Dug | Pump | Start / Pause | — |
+| Galaga | Fire | Start / Pause | — |
+| Pac-Man / Ms. Pac-Man | — | Start / Pause | — |
 | Spy Hunter | — | Start | Fire |
-| Tetris | Rotate counterclockwise | Start/Pause | Rotate clockwise |
+| Tetris | Rotate counterclockwise | Start / Pause | Rotate clockwise |
 | Fix-It Felix Jr. | Fix | Start | — |
 | Carmen Sandiego | Back | Select | Menu |
 

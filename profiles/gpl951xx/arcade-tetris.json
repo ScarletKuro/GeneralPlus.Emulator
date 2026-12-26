@@ -40,7 +40,7 @@
     ]
   },
   "labels": {
-    "B": "Start/Pause",
+    "B": "Start / Pause",
     "A": "Rotate CCW",
     "C": "Rotate CW"
   },
@@ -75,7 +75,7 @@
     ]
   },
   "help": {
-    "start": "Press Start/Pause for the menu, choose New Game and press it again.",
+    "start": "Press Start / Pause for the menu, choose New Game and press it again.",
     "controls": {
       "A": "Turn the piece counterclockwise",
       "B": "Open the menu, confirm or pause",

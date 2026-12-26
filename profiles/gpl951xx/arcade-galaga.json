@@ -28,7 +28,7 @@
     ]
   },
   "labels": {
-    "B": "Start/Pause",
+    "B": "Start / Pause",
     "A": "Fire"
   },
   "directions": {
@@ -62,7 +62,7 @@
     ]
   },
   "help": {
-    "start": "Press Start/Pause when the title appears.",
+    "start": "Press Start / Pause when the title appears.",
     "controls": {
       "A": "Shoot",
       "B": "Start or pause the game",
