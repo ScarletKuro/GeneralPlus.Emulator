@@ -334,7 +334,7 @@ What to look for:
 
 `scripts/check-web-saves.mjs` runs the published web app in a headless Chromium browser with a small
 game it makes itself, so it needs no ROM: save, reload and resume, open a file that is no game, import
-a save and restore the previous one. CI runs it. AOT is not needed:
+a save, during which the game must stand still, and restore the previous one. CI runs it. AOT is not needed:
 
 ```powershell
 dotnet publish src/GeneralPlus.Web -c Release -p:RunAOTCompilation=false -o artifacts/web-check
