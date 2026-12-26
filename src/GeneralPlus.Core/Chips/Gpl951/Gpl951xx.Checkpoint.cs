@@ -18,7 +18,8 @@ public sealed partial class Gpl951xx
     public const int CheckpointHeaderSize = CheckpointFile.HeaderSize;
 
     /// <summary>Largest checkpoint file, header included, that a restore accepts.</summary>
-    public const int MaximumCheckpointSize = 2 * 1024 * 1024;
+    /// <remarks>The largest picture takes 640 x 480 pixels, and a second time when a board turns it and a horizontal blank has drawn part of the next one.</remarks>
+    public const int MaximumCheckpointSize = 2 * 1024 * 1024 + 640 * 480 * sizeof(uint);
 
     private static ReadOnlySpan<byte> CheckpointMagic => "CHIIRESM"u8;
 

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
+using System.Security.Cryptography;
 using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Testing;
 using Xunit;
 
@@ -345,6 +347,36 @@ public sealed class HorizontalBlankTests
             source.StepInstruction();
             restored.StepInstruction();
         }
+
+        Assert.Contains(RedPixel, source.Pixels);
+        Assert.Contains(GreenPixel, source.Pixels);
+        Assert.Equal(source.Pixels, restored.Pixels);
+        Assert.Equal(source.CreateCheckpoint(), restored.CreateCheckpoint());
+    }
+
+    /// <summary>The largest checkpoint: the whole turned picture, and nearly all of the next one drawn by a late stop.</summary>
+    [Fact]
+    public void TheLargestTurnedPictureFitsInACheckpoint()
+    {
+        var source = (Gpl951xx)Machine(gpl951: true, program: [0xee41]);
+        source.ConfigureDisplay(640, 480);
+        source.DisplayRotation = 90;
+        Write(source, Control, 0x8000 | 479);
+        while (source.Peek(Color) != Green)
+        {
+            source.StepInstruction();
+        }
+        byte[] checkpoint = source.CreateCheckpoint();
+        Assert.InRange(checkpoint.Length, 2 * 640 * 479 * sizeof(uint), Gpl951xx.MaximumCheckpointSize);
+        var flash = new byte[0x100000];
+        byte[] save = SaveContainer.Encode(flash, flash, new byte[264], checkpoint, hostSeconds: null, SHA256.HashData(flash), bootIdentity: 0);
+        Assert.Equal(checkpoint, SaveContainer.Read(save, flash).Checkpoint);
+        var restored = (Gpl951xx)Machine(gpl951: true, program: [0xee41]);
+
+        Assert.True(restored.TryRestoreCheckpoint(checkpoint, out string? error), error);
+        restored.DisplayRotation = 90;
+        source.RunFrame();
+        restored.RunFrame();
 
         Assert.Contains(RedPixel, source.Pixels);
         Assert.Contains(GreenPixel, source.Pixels);
