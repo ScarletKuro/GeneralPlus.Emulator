@@ -10,6 +10,7 @@ public sealed partial class EmulatorClient
     private readonly ControllerStick _rightStick = new();
     private readonly HashSet<string> _controllerCodes = new(StringComparer.Ordinal);
     private HashSet<ControllerInput> _controllerInputs = [];
+    private (HandheldControls Device, ControllerMap Map)? _controllerMap;
     // Let go for the player while still held: each counts again once it was up, and others with the same key at once.
     private readonly HashSet<ControllerInput> _spentInputs = [];
     private bool _startHeld;
@@ -68,8 +69,11 @@ public sealed partial class EmulatorClient
             _spentInputs.UnionWith(_controllerInputs);
             pause = false;
         }
-        ControllerMap map = ControllerMap.For(Controls);
-        HashSet<string> held = CodesHeld(map);
+        if (_controllerMap is not { } known || known.Device != Controls)
+        {
+            _controllerMap = known = (Controls, ControllerMap.For(Controls));
+        }
+        HashSet<string> held = CodesHeld(known.Map);
         foreach (string code in _controllerCodes.Except(held).ToArray())
         {
             _controllerCodes.Remove(code);
@@ -78,9 +82,9 @@ public sealed partial class EmulatorClient
         foreach (string code in held.Except(_controllerCodes).ToArray())
         {
             // Turning the device over lets go of everything held with it.
-            if (!CodesHeld(map).Contains(code))
+            if (_spentInputs.IsSupersetOf(_controllerInputs))
             {
-                continue;
+                break;
             }
             _controllerCodes.Add(code);
             DriveUnlessHeld(_heldKeys, code, down: true);
