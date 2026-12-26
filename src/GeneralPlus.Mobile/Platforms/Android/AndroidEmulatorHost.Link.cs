@@ -12,6 +12,8 @@ internal sealed partial class AndroidEmulatorHost
     private volatile BleLinkTransport? _linkTransport;
     private volatile InternetLinkTransport? _internetLink;
     private LinkStatus _linkStatus = LinkStatus.Off;
+    // Counts the links closed; the interface's thread only.
+    private int _closedLinks;
 
 
     public override LinkMethods LinkMethodsFor(LinkProfile link) => LinkMethods.Nearby | LinkMethods.Internet;
@@ -34,16 +36,22 @@ internal sealed partial class AndroidEmulatorHost
     private async Task<InternetLinkTransport> OpenInternetLinkAsync()
     {
         CloseLink();
+        int closed = _closedLinks;
         IJSRuntime page = await (Page ?? throw new EmulatorHostException("The page is not ready."))();
         InternetLinkTransport? opened = null;
         // A link that was replaced has nothing more to say.
         opened = await InternetLinkTransport.CreateAsync(page, status =>
         {
-            if (opened is null || opened == _internetLink)
+            if (opened is not null && opened == _internetLink)
             {
                 ReportLink(status);
             }
         });
+        if (closed != _closedLinks)
+        {
+            opened.Dispose();
+            throw new EmulatorHostException("The link was cancelled.");
+        }
         _internetLink = opened;
         return opened;
     }
@@ -76,6 +84,7 @@ internal sealed partial class AndroidEmulatorHost
 
     private void CloseLink()
     {
+        _closedLinks++;
         BleLinkTransport? transport = _linkTransport;
         _linkTransport = null;
         transport?.Dispose();

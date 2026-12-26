@@ -88,6 +88,9 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
         return Task.FromResult("INVITE");
     }
 
+    /// <summary>When set, a reply code takes until the test gives it.</summary>
+    public TaskCompletionSource<string>? PendingReply { get; set; }
+
     public Task<string> AnswerInviteAsync(string invite)
     {
         if (LinkFailure is not null)
@@ -96,7 +99,7 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
         }
         LinkCodes.Add(invite);
         Events?.OnLinkStatus(new LinkStatus(LinkState.Searching, "Send the reply"));
-        return Task.FromResult("REPLY");
+        return PendingReply?.Task ?? Task.FromResult("REPLY");
     }
 
     public Task AcceptReplyAsync(string reply)

@@ -65,6 +65,7 @@ export class InternetLink {
             await this.#connection.setRemoteDescription(description);
             const reply = await this.#describe(await this.#connection.createAnswer());
             await this.#knock(candidates);
+            this.#requireOpen();
             this.#knocking = setInterval(() => this.#knock(candidates), KnockMilliseconds);
             this.#limit(WaitingMilliseconds, 'The other player did not connect. Ask for a new invite code.');
             this.#report('Searching', 'Send the reply code back. The link opens once it is pasted.');
@@ -76,6 +77,7 @@ export class InternetLink {
     async accept(code) {
         const { description, candidates } = decode(code, 'answer');
         await this.#connection.setRemoteDescription(description);
+        this.#requireOpen();
         this.#report('Hosting', 'Connecting…');
         this.#limit(ConnectingMilliseconds, 'No direct connection was possible. Some mobile and office networks do not allow one; try another network.');
         await this.#knock(candidates);
@@ -121,10 +123,15 @@ export class InternetLink {
         });
         await this.#connection.setLocalDescription(description);
         await gathered;
+        this.#requireOpen();
+        return encode(this.#connection.localDescription, this.#ownAddress);
+    }
+
+    // The player may have ended the link while a step waited for the browser.
+    #requireOpen() {
         if (this.#closed) {
             throw new Error('The link was cancelled.');
         }
-        return encode(this.#connection.localDescription, this.#ownAddress);
     }
 
     async #knock(candidates) {
@@ -144,6 +151,9 @@ export class InternetLink {
         this.#channel = channel;
         channel.binaryType = 'arraybuffer';
         channel.addEventListener('open', () => {
+            if (this.#closed) {
+                return;
+            }
             clearInterval(this.#knocking);
             clearTimeout(this.#deadline);
             this.#connected = true;

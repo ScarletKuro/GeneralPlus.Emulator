@@ -52,6 +52,33 @@ public sealed class InternetLinkTests
         Assert.Null(client.ReplyCode);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACancelledLinkShowsNeitherItsLateCodeNorItsError(bool fails)
+    {
+        EmulatorClient client = await OpenAsync("tamagotchi-smart");
+        var pending = new TaskCompletionSource<string>();
+        _host.PendingReply = pending;
+        Task answer = client.AnswerInviteAsync("their invite");
+
+        _host.LinkResult = LinkStatus.Off;
+        await client.LinkAsync(LinkMode.Disconnect);
+        await client.InviteAsync();
+        if (fails)
+        {
+            pending.SetException(new EmulatorHostException("The link was cancelled."));
+        }
+        else
+        {
+            pending.SetResult("REPLY");
+        }
+        await answer;
+
+        Assert.Null(client.ReplyCode);
+        Assert.Equal("INVITE", client.InviteCode);
+    }
+
     [Fact]
     public async Task ADeviceWithoutALinkHasNoWayToLink()
     {

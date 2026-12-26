@@ -4,6 +4,9 @@ namespace GeneralPlus.Hosting;
 // Linking the device with another player's.
 public sealed partial class EmulatorClient
 {
+    // Counts the links started and ended, to recognize an answer that comes too late.
+    private int _linkAttempt;
+
     /// <summary>The ways this host can link the open device; none without a link or a game.</summary>
     public LinkMethods LinkMethods => Controls?.Link is { } link ? _host.LinkMethodsFor(link) : LinkMethods.None;
 
@@ -24,35 +27,50 @@ public sealed partial class EmulatorClient
     {
         RequireLink();
         ClearCodes();
-        Link = await _host.LinkAsync(mode);
-        Changed?.Invoke();
+        int attempt = ++_linkAttempt;
+        LinkStatus status = await _host.LinkAsync(mode);
+        if (attempt == _linkAttempt)
+        {
+            Link = status;
+            Changed?.Invoke();
+        }
     }
 
     /// <summary>Starts a link over the internet; <see cref="InviteCode"/> is for the other player.</summary>
     public async Task InviteAsync()
     {
-        RequireLink();
-        ClearCodes();
-        InviteCode = await _host.InviteAsync();
-        ForgetUnusedCodes();
-        Changed?.Invoke();
+        if (await StartInternetLinkAsync(_host.InviteAsync) is { } code)
+        {
+            InviteCode = code;
+            ForgetUnusedCodes();
+            Changed?.Invoke();
+        }
     }
 
     /// <summary>Joins a link over the internet; <see cref="ReplyCode"/> is for the player who invited.</summary>
     public async Task AnswerInviteAsync(string invite)
     {
-        RequireLink();
-        ClearCodes();
-        ReplyCode = await _host.AnswerInviteAsync(invite);
-        ForgetUnusedCodes();
-        Changed?.Invoke();
+        if (await StartInternetLinkAsync(() => _host.AnswerInviteAsync(invite)) is { } code)
+        {
+            ReplyCode = code;
+            ForgetUnusedCodes();
+            Changed?.Invoke();
+        }
     }
 
     /// <summary>Opens the link this player invited to, with the other's reply code.</summary>
-    public Task AcceptReplyAsync(string reply)
+    public async Task AcceptReplyAsync(string reply)
     {
         RequireLink();
-        return _host.AcceptReplyAsync(reply);
+        int attempt = _linkAttempt;
+        try
+        {
+            await _host.AcceptReplyAsync(reply);
+        }
+        catch (EmulatorHostException) when (attempt != _linkAttempt)
+        {
+            // The player ended this link meanwhile.
+        }
     }
 
     void IEmulatorEvents.OnLinkStatus(LinkStatus status)
@@ -60,6 +78,23 @@ public sealed partial class EmulatorClient
         Link = status;
         ForgetUnusedCodes();
         Changed?.Invoke();
+    }
+
+    // The code for the other player, or null when the player has ended or replaced this link meanwhile.
+    private async Task<string?> StartInternetLinkAsync(Func<Task<string>> start)
+    {
+        RequireLink();
+        ClearCodes();
+        int attempt = ++_linkAttempt;
+        try
+        {
+            string code = await start();
+            return attempt == _linkAttempt ? code : null;
+        }
+        catch (EmulatorHostException) when (attempt != _linkAttempt)
+        {
+            return null;
+        }
     }
 
     private void RequireLink()
