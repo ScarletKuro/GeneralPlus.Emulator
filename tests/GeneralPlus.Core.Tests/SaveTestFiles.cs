@@ -35,6 +35,19 @@ internal sealed class SaveTestFiles : IDisposable
             : SpiSession.LoadIndependent(RomPath, savePath ?? SavePath);
     }
 
+    /// <summary>Stores a save as the apps do.</summary>
+    public void Save(SpiSession session, string? savePath = null)
+    {
+        AtomicFile.Write(savePath ?? SavePath, session.CreateSaveContainer(1000));
+    }
+
+    /// <summary>Stores a save without a running machine, as importers write it.</summary>
+    public void SaveStorage(SpiSession session)
+    {
+        AtomicFile.Write(SavePath, SpiSession.CreateSave(File.ReadAllBytes(RomPath), session.Machine.Bus.Flash.Data.Span,
+            session.Machine.Rtc.ExportPersistentState(), [], 1000));
+    }
+
     public static void ProgramFlash(Gpl951xx machine, uint address, params byte[] bytes)
     {
         SpiFlash flash = machine.Bus.Flash;

@@ -178,7 +178,7 @@ public sealed class LegacySaveMigrationTests
             Assert.True(bytes.AsSpan().SequenceEqual(File.ReadAllBytes(path)), path);
         }
         string current = Path.Combine(files.DirectoryPath, "current.sav");
-        files.Load(savePath: current).SaveSession(1000);
+        files.Save(files.Load(savePath: current), current);
         string version1 = Path.Combine(files.DirectoryPath, "version1.sav");
         File.WriteAllBytes(version1, ToVersion1(File.ReadAllBytes(current)));
         Assert.Throws<InvalidDataException>(() => files.Load(savePath: version1));
@@ -191,7 +191,7 @@ public sealed class LegacySaveMigrationTests
         SpiSession original = files.Load();
         SaveTestFiles.ProgramFlash(original.Machine, 0x1234, 0x42);
         original.Machine.RunFrame();
-        original.SaveSession(1000);
+        files.Save(original);
         byte[] version1 = ToVersion1(File.ReadAllBytes(files.SavePath));
         File.WriteAllBytes(files.SavePath, version1);
         string output = Path.Combine(files.DirectoryPath, "migrated.sav");
@@ -216,7 +216,7 @@ public sealed class LegacySaveMigrationTests
         Assert.Throws<InvalidDataException>(() => LegacySaveMigration.Migrate(files.RomPath, files.SavePath, output));
         Assert.False(File.Exists(output));
         string current = Path.Combine(files.DirectoryPath, "current.sav");
-        files.Load(reference: true, current).SaveSession(1000);
+        files.Save(files.Load(reference: true, current), current);
         Assert.Throws<InvalidDataException>(() => LegacySaveMigration.Migrate(files.RomPath, current, output));
     }
 

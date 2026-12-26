@@ -24,7 +24,7 @@ public sealed class SpiImageEncodingTests
 
         Assert.True(plain.AsSpan().SequenceEqual(session.Machine.Bus.Flash.Data.Span));
         Assert.True(encoded.AsSpan().SequenceEqual(File.ReadAllBytes(files.RomPath)));
-        session.SaveSession(1000);
+        files.Save(session);
         Assert.True(new FileInfo(files.SavePath).Length < 65536);
         byte[] save = File.ReadAllBytes(files.SavePath);
         Assert.True(System.Security.Cryptography.SHA256.HashData(encoded).AsSpan().SequenceEqual(save.AsSpan(40, 32)));

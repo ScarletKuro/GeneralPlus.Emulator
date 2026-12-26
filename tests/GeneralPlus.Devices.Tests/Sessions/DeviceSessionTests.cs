@@ -63,13 +63,13 @@ public sealed class DeviceSessionTests
         Assert.Equal(reference ? BootMode.ReferenceRom : BootMode.Independent, opened.SpiSession.Machine.BootMode);
         Assert.Equal(160, opened.SpiSession.Machine.PixelWidth);
         opened.SpiSession.Machine.RunFrame();
-        opened.SpiSession.SaveSession(1000);
+        File.WriteAllBytes(save, opened.CreateSaveContainer(1000));
 
         DeviceSession resumed = DeviceSession.OpenFile(catalog, "auto", rom, boot, save, CheckpointPolicy.Strict);
         Assert.True(resumed.Resumed);
         Assert.Equal(1ul, resumed.SpiSession.Machine.Frames);
         Assert.Equal(25ul, resumed.SpiSession.OfflineSeconds(1025));
-        Assert.Throws<ArgumentException>(() => DeviceSession.OpenFile(catalog, "auto", rom, boot, rom));
+        Assert.Throws<InvalidDataException>(() => DeviceSession.OpenFile(catalog, "auto", rom, boot, rom));
         Assert.Equal(image, File.ReadAllBytes(rom));
     }
 

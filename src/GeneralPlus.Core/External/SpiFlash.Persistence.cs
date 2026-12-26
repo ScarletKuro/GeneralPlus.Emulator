@@ -36,9 +36,4 @@ public sealed partial class SpiFlash
         image.CopyTo(_data);
         ContentsChanged?.Invoke(0, _data.Length);
     }
-
-    internal void MarkSaved()
-    {
-        Dirty = false;
-    }
 }

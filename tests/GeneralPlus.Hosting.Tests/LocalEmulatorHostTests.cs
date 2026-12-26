@@ -104,18 +104,16 @@ public sealed class LocalEmulatorHostTests : IDisposable
     public async Task AnImportThatCannotResumeSaysSo()
     {
         byte[] rom = Rom();
-        Directory.CreateDirectory(_directory);
-        string game = Path.Combine(_directory, "game.bin");
-        string progress = Path.Combine(_directory, "progress.sav");
-        File.WriteAllBytes(game, rom);
         // The game's own storage, without a running session.
-        SpiSession.LoadIndependent(game, progress).Save(0);
+        SpiSession session = SpiSession.LoadIndependent(new RomImage(rom), null);
+        byte[] progress = SpiSession.CreateSave(rom, session.Machine.Bus.Flash.Data.Span,
+            session.Machine.Rtc.ExportPersistentState(), [], 0);
         var output = new TestOutput();
         var host = new TestHost(output, _directory);
         await host.StartAsync(output, compiledCode: false);
         await OpenAsync(host, "game.bin", rom, "auto");
 
-        string status = await host.ImportSaveAsync(File.ReadAllBytes(progress));
+        string status = await host.ImportSaveAsync(progress);
 
         Assert.Contains("only the game's own progress", status, StringComparison.Ordinal);
         Assert.True(await host.HasPreviousSaveAsync());

@@ -9,7 +9,7 @@ public sealed partial class SpiSession
 {
     /// <summary>Loads a SPI/XIP cartridge without opening or requiring a vendor boot ROM.</summary>
     /// <param name="gamePath">SPI flash image.</param>
-    /// <param name="savePath">Save container to read and later write, or <see langword="null"/> for an unsaved session.</param>
+    /// <param name="savePath">Save container to read if it exists, or <see langword="null"/> to start without one.</param>
     /// <returns>A session whose machine has been reset.</returns>
     public static SpiSession LoadIndependent(string gamePath, string? savePath = null)
     {
@@ -17,9 +17,7 @@ public sealed partial class SpiSession
     }
 
     /// <summary>
-    /// Loads a SPI/XIP cartridge held in memory, without a vendor boot ROM, for
-    /// hosts that keep saves themselves: <see cref="CreateSaveContainer"/>
-    /// returns each save instead of writing a file.
+    /// Loads a SPI/XIP cartridge held in memory, without a vendor boot ROM.
     /// </summary>
     /// <param name="game">SPI flash image, as the ROM file holds it.</param>
     /// <param name="saveContainer">Save container to apply, or <see langword="null"/> to start without one.</param>
@@ -27,7 +25,7 @@ public sealed partial class SpiSession
     public static SpiSession LoadIndependent(RomImage game, byte[]? saveContainer)
     {
         ArgumentNullException.ThrowIfNull(game);
-        return Create([], game, null, saveContainer, BootMode.Independent);
+        return Create([], game, saveContainer, BootMode.Independent);
     }
 
     /// <summary>Loads a cartridge held in memory that boots through the reference boot ROM; otherwise as <see cref="LoadIndependent(RomImage, byte[])"/>.</summary>
@@ -42,7 +40,7 @@ public sealed partial class SpiSession
         {
             throw new InvalidDataException($"The boot ROM must have {MemoryBus.BootRomSize} bytes.");
         }
-        return Create(bootRom, game, null, saveContainer, BootMode.ReferenceRom);
+        return Create(bootRom, game, saveContainer, BootMode.ReferenceRom);
     }
 
     /// <summary>Builds a save container from its parts, for importing saves from other formats.</summary>
@@ -70,7 +68,7 @@ public sealed partial class SpiSession
         try
         {
             // Never reset, so this also reads the saves of images only a BIOS can start.
-            SpiSession session = Create([], game, null, saveContainer, BootMode.ReferenceRom, reset: false);
+            SpiSession session = Create([], game, saveContainer, BootMode.ReferenceRom, reset: false);
             return session._checkpoint is { Length: > 0 } checkpoint
                 ? SaveOwner.BootIdentity(session.Machine.ReadCheckpointBootRom(checkpoint))
                 : null;
@@ -81,22 +79,15 @@ public sealed partial class SpiSession
         }
     }
 
-    /// <summary>Opens the identified cartridge with a file-backed save and optional reference boot ROM.</summary>
+    /// <summary>Opens the identified cartridge with a save file, if it exists, and an optional reference boot ROM.</summary>
     public static SpiSession LoadFile(CartridgeFile cartridge, string? bootPath, string? savePath)
     {
-        string? boot = bootPath is null ? null : Path.GetFullPath(bootPath);
-        string? save = string.IsNullOrEmpty(savePath) ? null : Path.GetFullPath(savePath);
-        if (save is not null)
+        byte[] bootImage = bootPath is null ? [] : ReadExact(bootPath, MemoryBus.BootRomSize);
+        BootMode mode = bootPath is null ? BootMode.Independent : BootMode.ReferenceRom;
+        SpiSession session = Create(bootImage, cartridge.Image, null, mode, reset: false);
+        if (File.Exists(savePath))
         {
-            ProtectSources(boot, cartridge.SourcePath, save);
-        }
-
-        byte[] bootImage = boot is null ? [] : ReadExact(boot, MemoryBus.BootRomSize);
-        BootMode mode = boot is null ? BootMode.Independent : BootMode.ReferenceRom;
-        SpiSession session = Create(bootImage, cartridge.Image, save, null, mode, reset: false);
-        if (save is not null && File.Exists(save))
-        {
-            session.Apply(SaveContainer.Read(save, session._originalFlash, session._sourceHash));
+            session.Apply(SaveContainer.Read(savePath, session._originalFlash, session._sourceHash));
         }
         session.Machine.Reset();
         return session;
@@ -105,11 +96,10 @@ public sealed partial class SpiSession
     /// <summary>Builds the machine for a ROM image and applies a save container held in memory, if any.</summary>
     /// <param name="bootImage">Boot ROM image, or empty for independent boot.</param>
     /// <param name="source">SPI flash image as the ROM file holds it, possibly scrambled.</param>
-    /// <param name="savePath">Where file-based saves go, or <see langword="null"/>.</param>
     /// <param name="saveContainer">Save container bytes to apply, or <see langword="null"/>.</param>
     /// <param name="bootMode">Whether the machine starts from the boot ROM or the independent bootstrap.</param>
     /// <param name="reset">Reset the machine afterwards; file loading resets once its save is applied.</param>
-    private static SpiSession Create(byte[] bootImage, RomImage source, string? savePath, byte[]? saveContainer,
+    private static SpiSession Create(byte[] bootImage, RomImage source, byte[]? saveContainer,
         BootMode bootMode, bool reset = true)
     {
         if (!SpiFlash.IsSupportedCapacity(source.Contents.Length))
@@ -119,7 +109,7 @@ public sealed partial class SpiSession
         byte[] sourceHash = source.Fingerprint.Sha256Bytes();
         byte[] gameImage = SpiImageEncoding.Normalize(source.Contents);
         var machine = new Gpl951xx(bootImage, gameImage, bootMode: bootMode);
-        var session = new SpiSession(machine, savePath, gameImage, sourceHash, SaveOwner.BootIdentity(bootImage));
+        var session = new SpiSession(machine, gameImage, sourceHash, SaveOwner.BootIdentity(bootImage));
         if (saveContainer is not null)
         {
             session.Apply(SaveContainer.Read(saveContainer, gameImage, sourceHash));

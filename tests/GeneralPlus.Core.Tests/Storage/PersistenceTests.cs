@@ -39,12 +39,11 @@ public sealed class PersistenceTests
         session.Machine.Bus.Write(0x78a7, 0x0e00);
         session.Machine.SetButton(1, true);
         session.Machine.RunFrame();
-        session.SaveSession(1000);
+        AtomicFile.Write(savePath, session.CreateSaveContainer(1000));
         byte[] checkpoint = session.Machine.CreateCheckpoint();
         Assert.True(new FileInfo(savePath).Length < SpiFlash.Capacity
             && !File.Exists(savePath + ".rtc") && !File.Exists(savePath + ".clock") && !File.Exists(savePath + ".resume"),
             "Flash differences, RTC, host timestamp and native checkpoint share one compact container.");
-        Assert.True(!session.Machine.Bus.Flash.Dirty, "Successful flash persistence clears dirty state.");
         Assert.True(File.ReadAllText(savePath + ".tmp") == "keep existing temp file",
             "Atomic writes do not truncate a pre-existing fixed-name temporary file.");
         Assert.True(File.ReadAllBytes(gamePath).AsSpan().SequenceEqual(game), "Source ROM remains unchanged by flash writes.");
@@ -69,7 +68,7 @@ public sealed class PersistenceTests
             && session.Machine.Audio.SequenceEqual(resumed.Machine.Audio), "Restored execution continues deterministically.");
         Assert.True(resumed.OfflineSeconds(2000) is null, "RTC changes invalidate an already-used timestamp anchor.");
         resumed.Machine.Bus.Write(0x780d, 0x500a);
-        resumed.SaveSession(2000);
+        AtomicFile.Write(savePath, resumed.CreateSaveContainer(2000));
         SpiSession sleeping = SpiSession.Load(bootPath, gamePath, savePath);
         Assert.True(sleeping.RestoreSession() && sleeping.Machine.Sleeping, "Sleeping checkpoints survive a process-style restart.");
         sleeping.Machine.SetButton(1, true);
@@ -95,42 +94,11 @@ public sealed class PersistenceTests
         Assert.True(migrated.OfflineSeconds(3000) == 1000 && migrated.RestoreSession(),
             "A migrated legacy save keeps its checkpoint and timestamp.");
 
-        SpiSession disabled = SpiSession.Load(bootPath, gamePath);
-        int filesBefore = Directory.GetFiles(directory.Path).Length;
-        ProgramFlash(disabled.Machine, 0x123, 0x21);
-        disabled.SaveSession(1000);
-        Assert.True(disabled.Machine.Bus.Flash.Dirty && Directory.GetFiles(directory.Path).Length == filesBefore,
-            "No-save sessions perform no persistent writes.");
-        Assert.ThrowsAny<ArgumentException>(() => SpiSession.Load(bootPath, gamePath, gamePath));
+        Assert.ThrowsAny<InvalidDataException>(() => SpiSession.Load(bootPath, gamePath, gamePath));
         File.WriteAllBytes(savePath, [1]);
         Assert.ThrowsAny<InvalidDataException>(() => SpiSession.Load(bootPath, gamePath, savePath));
         Assert.True(File.ReadAllBytes(bootPath).AsSpan().SequenceEqual(boot) && File.ReadAllBytes(gamePath).AsSpan().SequenceEqual(game),
             "Persistence tests leave source boot and game images unchanged.");
-
-        string blocked = Path.Combine(directory.Path, "blocked.sav");
-        Directory.CreateDirectory(blocked);
-        try
-        {
-            SpiSession failing = SpiSession.Load(bootPath, gamePath, blocked);
-            ProgramFlash(failing.Machine, 0x100, 0x42);
-            filesBefore = Directory.GetFiles(directory.Path).Length;
-            bool writeFailed = false;
-            try
-            {
-                failing.SaveSession(1000);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                writeFailed = true;
-            }
-            Assert.True(writeFailed, "A failed atomic replacement reports its write failure.");
-            Assert.True(failing.Machine.Bus.Flash.Dirty && Directory.GetFiles(directory.Path).Length == filesBefore,
-                "Failed flash writes retain dirty state, clean up their temp file and do not write a checkpoint.");
-        }
-        finally
-        {
-            Directory.Delete(blocked);
-        }
     }
 
     private static void CorruptionTests(Gpl951xx machine)

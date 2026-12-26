@@ -55,7 +55,7 @@ public sealed class ImportedSessionTests
             session.Machine.RunFrame();
         }
         controls.Release(session.Machine);
-        session.SaveSession(2000);
+        File.WriteAllBytes(container, session.CreateSaveContainer(2000));
         byte[] running = session.Machine.CreateCheckpoint();
         Gpl951xx mirror = session.Machine;
         session = Load();
@@ -75,7 +75,7 @@ public sealed class ImportedSessionTests
             session.Machine.RunFrame();
         }
         Assert.True(session.Machine.Sleeping, "The firmware enters natural standby.");
-        session.SaveSession(2100);
+        File.WriteAllBytes(container, session.CreateSaveContainer(2100));
         session = Load();
         Assert.True(session.RestoreSession() && session.Machine.Sleeping, "A sleeping checkpoint restores asleep.");
         controls.Release(session.Machine);

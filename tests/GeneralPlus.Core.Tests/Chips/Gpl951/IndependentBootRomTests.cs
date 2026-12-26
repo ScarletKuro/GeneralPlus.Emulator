@@ -39,7 +39,7 @@ public sealed partial class IndependentBootRomTests
 
     private static SpiSession RoundTrip(SpiSession session, string game, string save)
     {
-        session.SaveSession(1000 + (long)session.Machine.Frames);
+        AtomicFile.Write(save, session.CreateSaveContainer(1000 + (long)session.Machine.Frames));
         byte[] expected = session.Machine.CreateCheckpoint();
         SpiSession reopened = SpiSession.LoadIndependent(game, save);
         Assert.True(reopened.RestoreSession(), reopened.LastRestoreError);

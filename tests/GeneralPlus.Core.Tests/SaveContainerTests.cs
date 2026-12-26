@@ -23,9 +23,8 @@ public sealed class SaveContainerTests
         session.Machine.Bus.Write(0x123, 0xabcd);
         byte[] checkpoint = session.Machine.CreateCheckpoint();
 
-        session.SaveSession(1000);
+        files.Save(session);
 
-        Assert.False(session.Machine.Bus.Flash.Dirty);
         Assert.True(new FileInfo(files.SavePath).Length < 65536);
         Assert.Single(Directory.GetFiles(files.DirectoryPath, "*.sav*"));
         Assert.True(File.ReadAllBytes(files.RomPath).AsSpan().SequenceEqual(source));
@@ -57,14 +56,13 @@ public sealed class SaveContainerTests
 
         byte[] container = session.CreateSaveContainer(1000);
 
-        Assert.False(session.Machine.Bus.Flash.Dirty);
         File.WriteAllBytes(files.SavePath, container);
         SpiSession fromFile = files.Load();
         Assert.Equal((byte)0x42, fromFile.Machine.Bus.Flash.Data.Span[0x1234]);
         Assert.True(fromFile.RestoreSession(), fromFile.LastRestoreError);
         Assert.True(checkpoint.AsSpan().SequenceEqual(fromFile.Machine.CreateCheckpoint()));
 
-        fromFile.SaveSession(2000);
+        File.WriteAllBytes(files.SavePath, fromFile.CreateSaveContainer(2000));
         SpiSession fromMemory = SpiSession.LoadIndependent(new RomImage(rom), File.ReadAllBytes(files.SavePath));
         Assert.Equal(1000ul, fromMemory.OfflineSeconds(3000));
         Assert.True(fromMemory.RestoreSession(), fromMemory.LastRestoreError);
@@ -95,7 +93,6 @@ public sealed class SaveContainerTests
         Assert.True(slices > 1);
         byte[] container = capture.Finish();
         Assert.Equal(expected, container);
-        Assert.True(session.Machine.Bus.Flash.Dirty);
         SpiSession resumed = SpiSession.LoadIndependent(new RomImage(rom), container);
         Assert.True(resumed.RestoreSession(), resumed.LastRestoreError);
         Assert.True(checkpoint.AsSpan().SequenceEqual(resumed.Machine.CreateCheckpoint()));
@@ -112,7 +109,7 @@ public sealed class SaveContainerTests
         SaveTestFiles.ProgramFlash(session.Machine, 0x1234, 0x42);
         session.Machine.RunFrame();
         byte[] checkpoint = session.Machine.CreateCheckpoint();
-        session.SaveSession(1000);
+        files.Save(session);
         ulong? boot = SaveOwner.StoredBootIdentity(files.SavePath, new RomImage(File.ReadAllBytes(files.RomPath)));
         File.WriteAllBytes(files.SavePath, Released(File.ReadAllBytes(files.SavePath)));
         byte[] rom = File.ReadAllBytes(files.RomPath);
@@ -141,7 +138,7 @@ public sealed class SaveContainerTests
         session.Machine.RunFrame();
         byte[] rtc = session.Machine.Rtc.ExportPersistentState();
         ReadOnlySpan<byte> flash = session.Machine.Bus.Flash.Data.Span;
-        session.SaveSession(1000);
+        files.Save(session);
         ulong? expected = SaveOwner.StoredBootIdentity(files.SavePath, new RomImage(rom));
 
         File.WriteAllBytes(files.SavePath, Released(SpiSession.CreateSave(rom, flash, rtc, session.Machine.CreateCheckpoint(layout), 1000)));
@@ -178,11 +175,11 @@ public sealed class SaveContainerTests
     {
         using var files = new SaveTestFiles();
         SpiSession session = files.Load();
-        session.Save(1000);
+        files.SaveStorage(session);
         Assert.True(new FileInfo(files.SavePath).Length < 1024);
         Assert.False(files.Load().RestoreSession());
         SaveTestFiles.ProgramFlash(session.Machine, 0x1234, 0);
-        session.Save(1000);
+        files.SaveStorage(session);
         Assert.Equal(1, BinaryPrimitives.ReadInt32LittleEndian(File.ReadAllBytes(files.SavePath).AsSpan(20)));
         session.Machine.Bus.Flash.Begin(6);
         session.Machine.Bus.Flash.Begin(0x20);
@@ -190,7 +187,7 @@ public sealed class SaveContainerTests
         session.Machine.Bus.Flash.Transfer(0x12);
         session.Machine.Bus.Flash.Transfer(0x34);
 
-        session.Save(1000);
+        files.SaveStorage(session);
 
         Assert.Equal(0, BinaryPrimitives.ReadInt32LittleEndian(File.ReadAllBytes(files.SavePath).AsSpan(20)));
         Assert.Equal((byte)255, files.Load().Machine.Bus.Flash.Data.Span[0x1234]);
@@ -200,7 +197,7 @@ public sealed class SaveContainerTests
     public void WrongOriginalRomIsRejectedEvenWhenItsLengthMatches()
     {
         using var files = new SaveTestFiles();
-        files.Load().SaveSession(1000);
+        files.Save(files.Load());
         byte[] changed = File.ReadAllBytes(files.RomPath);
         changed[0x2000] ^= 1;
         File.WriteAllBytes(files.RomPath, changed);
@@ -219,7 +216,7 @@ public sealed class SaveContainerTests
     public void CorruptContainerIsRejected(int offset)
     {
         using var files = new SaveTestFiles();
-        files.Load().SaveSession(1000);
+        files.Save(files.Load());
         byte[] bytes = File.ReadAllBytes(files.SavePath);
         bytes[offset] ^= 0xff;
         File.WriteAllBytes(files.SavePath, bytes);
@@ -237,7 +234,7 @@ public sealed class SaveContainerTests
     public void InvalidMetadataIsRejectedEvenWithAValidChecksum(int offset, int value)
     {
         using var files = new SaveTestFiles();
-        files.Load().SaveSession(1000);
+        files.Save(files.Load());
         byte[] bytes = File.ReadAllBytes(files.SavePath);
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(offset), value);
         SHA256.HashData(bytes.AsSpan(0, bytes.Length - 32)).CopyTo(bytes.AsSpan(bytes.Length - 32));
@@ -254,7 +251,7 @@ public sealed class SaveContainerTests
         using var files = new SaveTestFiles();
         SpiSession session = files.Load();
         SaveTestFiles.ProgramFlash(session.Machine, 0x1234, 0);
-        session.Save(1000);
+        files.SaveStorage(session);
         byte[] file = File.ReadAllBytes(files.SavePath);
         using var payload = new MemoryStream();
         using (var input = new MemoryStream(file, 80, file.Length - 80 - 32))
@@ -277,49 +274,64 @@ public sealed class SaveContainerTests
     }
 
     [Fact]
-    public void RejectedSaveLeavesThePreviousContainerAndTimeAnchorIntact()
+    public void ASaveWithAnImpossibleTimeIsRefused()
     {
         using var files = new SaveTestFiles();
         SpiSession session = files.Load();
-        session.SaveSession(1000);
-        byte[] previous = File.ReadAllBytes(files.SavePath);
-        SaveTestFiles.ProgramFlash(session.Machine, 0x1234, 0);
 
-        Assert.Throws<InvalidDataException>(() => session.SaveSession(-1));
+        Assert.Throws<InvalidDataException>(() => session.CreateSaveContainer(-1));
+    }
 
-        Assert.True(previous.AsSpan().SequenceEqual(File.ReadAllBytes(files.SavePath)));
-        Assert.True(session.Machine.Bus.Flash.Dirty);
-        Assert.Equal(25ul, session.OfflineSeconds(1025));
+    /// <summary>Saves finishing in another order than they were taken each hold their own moment and leave the session alone.</summary>
+    [Fact]
+    public void SavesMayFinishInAnyOrder()
+    {
+        using var files = new SaveTestFiles();
+        SpiSession opened = files.Load();
+        opened.Machine.RunFrame();
+        files.Save(opened);
+        SpiSession session = files.Load();
+        SaveCapture first = session.CaptureSave(2000);
+        session.Machine.RunFrame();
+        session.Machine.RunFrame();
+        session.Machine.RunFrame();
+        SaveCapture second = session.CaptureSave(3000);
+
+        byte[] later = second.Finish();
+        byte[] earlier = first.Finish();
+
+        Assert.Equal(0ul, FramesIn(earlier));
+        Assert.Equal(3ul, FramesIn(later));
+        Assert.True(session.RestoreSession(), session.LastRestoreError);
+        Assert.Equal(1ul, session.Machine.Frames);
+
+        ulong FramesIn(byte[] container)
+        {
+            SpiSession resumed = SpiSession.LoadIndependent(new RomImage(File.ReadAllBytes(files.RomPath)), container);
+            Assert.True(resumed.RestoreSession(), resumed.LastRestoreError);
+            return resumed.Machine.Frames;
+        }
     }
 
     [Fact]
-    public void FailedReplacementPreservesDirtyStateAndLeavesNoTemporaryFiles()
+    public void AFailedReplacementLeavesNoTemporaryFiles()
     {
         using var files = new SaveTestFiles();
         Directory.CreateDirectory(files.SavePath);
         SpiSession session = files.Load();
-        SaveTestFiles.ProgramFlash(session.Machine, 0x1234, 0);
         int count = Directory.GetFiles(files.DirectoryPath).Length;
 
-        Exception? error = Record.Exception(() => session.SaveSession(1000));
+        Exception? error = Record.Exception(() => files.Save(session));
 
         Assert.True(error is IOException or UnauthorizedAccessException);
-        Assert.True(session.Machine.Bus.Flash.Dirty);
         Assert.Equal(count, Directory.GetFiles(files.DirectoryPath).Length);
-        Assert.Null(session.OfflineSeconds(1025));
     }
 
     [Fact]
-    public void NoSaveModeCreatesNoFilesAndSourceDestinationsAreRejected()
+    public void ARomIsNotTakenForASave()
     {
         using var files = new SaveTestFiles();
-        SpiSession session = SpiSession.LoadIndependent(files.RomPath);
-        SaveTestFiles.ProgramFlash(session.Machine, 0x1234, 0);
 
-        session.SaveSession(1000);
-
-        Assert.True(session.Machine.Bus.Flash.Dirty);
-        Assert.Empty(Directory.GetFiles(files.DirectoryPath, "*.sav*"));
-        Assert.Throws<ArgumentException>(() => SpiSession.LoadIndependent(files.RomPath, files.RomPath));
+        Assert.Throws<InvalidDataException>(() => SpiSession.LoadIndependent(files.RomPath, files.RomPath));
     }
 }

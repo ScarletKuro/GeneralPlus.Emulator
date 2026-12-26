@@ -26,7 +26,6 @@ public sealed class Gpl162xxSession : ICartridgeSession
 
     internal static ReadOnlySpan<byte> Magic => "GPLNAND\0"u8;
     private readonly byte[] _romHash;
-    private readonly string? _savePath;
     private readonly byte[] _checkpoint;
 
     /// <summary>Machine executing the cartridge's firmware.</summary>
@@ -64,30 +63,19 @@ public sealed class Gpl162xxSession : ICartridgeSession
         }
     }
 
-    private Gpl162xxSession(CartridgeFile cartridge, CartridgeFormat format, int eepromSize, byte[]? save, string? path)
-        : this(cartridge.Image, format, eepromSize, save)
-    {
-        _savePath = path;
-    }
-
-    /// <summary>Opens the save when it exists, and later saves to the same path.</summary>
+    /// <summary>Starts with the save file when it exists.</summary>
     public static Gpl162xxSession OpenFile(CartridgeFile cartridge, CartridgeFormat format, int eepromSize, string? savePath)
     {
-        string? path = string.IsNullOrEmpty(savePath) ? null : Path.GetFullPath(savePath);
-        if (path is not null)
+        if (!File.Exists(savePath))
         {
-            SpiSession.ProtectSources(null, cartridge.SourcePath, path);
-        }
-        if (!File.Exists(path))
-        {
-            return new Gpl162xxSession(cartridge, format, eepromSize, null, path);
+            return new Gpl162xxSession(cartridge.Image, format, eepromSize, null);
         }
         // Refuse an implausible size before reading it.
-        if (new FileInfo(path).Length is < MinimumSaveSize or > MaximumSaveSize)
+        if (new FileInfo(savePath).Length is < MinimumSaveSize or > MaximumSaveSize)
         {
             throw new InvalidDataException("Invalid save size for this cartridge.");
         }
-        return new Gpl162xxSession(cartridge, format, eepromSize, File.ReadAllBytes(path), path);
+        return new Gpl162xxSession(cartridge.Image, format, eepromSize, File.ReadAllBytes(savePath));
     }
 
     /// <inheritdoc/>
@@ -113,24 +101,6 @@ public sealed class Gpl162xxSession : ICartridgeSession
 
     /// <inheritdoc/>
     public byte[] CreateSaveContainer(long hostSeconds) => CaptureSave(hostSeconds).Finish();
-
-    /// <inheritdoc/>
-    public void SaveSession(long hostSeconds)
-    {
-        if (_savePath is not null)
-        {
-            StoreSave(CreateSaveContainer(hostSeconds));
-        }
-    }
-
-    /// <inheritdoc/>
-    public void StoreSave(byte[] container)
-    {
-        if (_savePath is not null)
-        {
-            AtomicFile.Write(_savePath, container);
-        }
-    }
 
     /// <summary>Builds a save of a cartridge from its EEPROM contents; the firmware starts anew with it.</summary>
     /// <exception cref="InvalidDataException">The contents have a size no board uses.</exception>

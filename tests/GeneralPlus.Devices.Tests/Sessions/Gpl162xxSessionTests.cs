@@ -336,13 +336,13 @@ public sealed class Gpl162xxSessionTests
         DeviceSession Open(string path) => DeviceSession.OpenFile(catalog, "auto", rom, null, path);
         var session = Open(save);
         Assert.Equal(0xff, session.CreateSaveContainer(0)[48]);
-        session.SaveSession(0);
-        Assert.Equal(session.CreateSaveContainer(0), File.ReadAllBytes(save));
+        File.WriteAllBytes(save, session.CreateSaveContainer(0));
+        Assert.True(Open(save).Resumed);
         var contents = new byte[1024];
         contents[0] = 17;
         File.WriteAllBytes(save, Gpl162xxSession.CreateSave(File.ReadAllBytes(rom), contents));
         Assert.Equal(17, Open(save).CreateSaveContainer(0)[48]);
-        Assert.Throws<ArgumentException>(() => Open(rom));
+        Assert.Throws<InvalidDataException>(() => Open(rom));
     }
 
     /// <summary>A smaller EEPROM may share a port with buttons, which stay readable beside its data line.</summary>

@@ -29,7 +29,7 @@ public sealed partial class SpiFlash
     private byte _status;
     private byte _configuration;
 
-    /// <summary>Whether an erase or program has changed the contents since the image was loaded or last saved.</summary>
+    /// <summary>Whether an erase or program has changed the contents since the image was loaded.</summary>
     public bool Dirty { get; private set; }
 
     /// <summary>First JEDEC ID byte, which also selects vendor-specific register commands.</summary>
