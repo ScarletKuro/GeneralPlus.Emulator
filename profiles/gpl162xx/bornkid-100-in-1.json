@@ -32,6 +32,7 @@
     "B": [{ "port": "D", "bit": 2, "activeLow": true }],
     "C": [{ "port": "D", "bit": 3, "activeLow": true }]
   },
+  "controller": { "C": "select" },
   "labels": { "C": "Start" },
   "directions": {
     "up": [{ "port": "C", "bit": 5, "activeLow": true }],

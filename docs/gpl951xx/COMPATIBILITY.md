@@ -61,6 +61,18 @@ All keys below are the defaults; the desktop app can use others (**Options → K
 | F1 | How to play: the open device's controls and tips |
 | F11 | Fullscreen |
 
+A game controller works in every app. **How to play** shows its buttons for the open device while one is connected. The letters are an Xbox controller's; other controllers use the button in the same place.
+
+| Controller | Action |
+| --- | --- |
+| D-pad, left stick | Directions, the handle, or sliding an accessory or sword |
+| A, B, X, Y | The device's buttons; on most devices A confirms |
+| Right stick | Rub the touchpad |
+| LB, RB | Shake, microphone |
+| LT, RT | Tilt, or throw and jump; otherwise RT chooses the next accessory or sword |
+| View (Select) | Turn the device over; the device's own Start button on mini arcades and multi-game handhelds |
+| Menu (Start) | Pause or resume the emulator |
+
 Every device's own controls, such as handles, sticks, swords, levers, touchpads, covers and motion buttons, are on screen in all three apps. Games that listen get a simulated voice from the **Mic** button (**B** key); the real microphone is not used.
 
 ## Phone motion

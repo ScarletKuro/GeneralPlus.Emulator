@@ -17,6 +17,17 @@ The status holds for the desktop app, the browser and Android alike, except wher
 
 Open the raw NAND dump of BeHero or the ROM image of the other games. The game is saved automatically and continues where it was left; progress a game keeps in an EEPROM is part of the same save.
 
+## Game controller
+
+A controller works in every app. The keys in the tables below have these counterparts; **How to play** shows them for the open device while a controller is connected. The letters are an Xbox controller's; other controllers use the button in the same place.
+
+| Controller | Action |
+| --- | --- |
+| D-pad, left stick | Direction pad |
+| A, B, X, Y | The device's buttons A, B, C and D; BeHero's **X** is on X and its **C** on Y |
+| View (Select) | The device's own Start or Menu button |
+| Menu (Start) | Pause or resume the emulator |
+
 ## BeHero
 
 | Control | Key | In the game |

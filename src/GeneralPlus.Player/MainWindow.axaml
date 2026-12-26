@@ -13,11 +13,25 @@
         DragDrop.AllowDrop="True">
   <Window.Resources>
     <DataTemplate x:Key="HelpLineTemplate" x:DataType="local:HelpLine">
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,6">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Margin="0,6">
         <StackPanel VerticalAlignment="Center" Spacing="2">
           <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
           <TextBlock Classes="help-text" Text="{Binding Action}" IsVisible="{Binding Action, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>
+        <ItemsControl Grid.Column="2" ItemsSource="{Binding Buttons}" VerticalAlignment="Center" Width="80" IsVisible="{Binding Buttons.Count}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel HorizontalAlignment="Right" ItemSpacing="4" LineSpacing="4" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <Border Classes="key-cap controller">
+                <TextBlock Text="{Binding}" />
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
         <ItemsControl Grid.Column="1" ItemsSource="{Binding Keys}" VerticalAlignment="Center" MaxWidth="150">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>

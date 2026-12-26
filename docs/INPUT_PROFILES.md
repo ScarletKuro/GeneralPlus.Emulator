@@ -46,6 +46,8 @@ Profiles support one to four primary buttons. Button IDs are case-sensitive alph
 
 Each installed family needs a profile with `isDefault` set to true, which is used for dumps no profile lists; it may have one for each cartridge type. IDs and ROM fingerprints must be unique. `romSha1` is optional and contains only 40-character hexadecimal hashes; profiles contain no ROM bytes. Unknown properties, duplicate JSON properties, invalid signals and conflicting pin assignments are rejected with configuration errors.
 
+Game controllers follow the button IDs: on boards with a joystick the first four go by their letters, on others A, B and C are the left, lower and right button. `controller` moves a board's buttons where that is wrong, keyed by button ID, each to `a`, `b`, `x`, `y`, `select`, `up`, `down`, `left` or `right`: `"controller": { "A": "left", "C": "right" }`. Everything else on the board takes its place by itself (`ControllerMap`).
+
 `help` fills the **How to play** dialog of every frontend; each part is optional. `start` says how to get from opening the ROM to playing. `controls` says what a control does, by button ID or by the name of another control the board has: `directions`, `touch`, `microphone`, `shake`, `throw`, `insert`, `depth`, `identity`, `accessory`, `card` or `link`; naming one the board lacks is an error, and controls left out show their usual purpose. `linked` says what to do in the game once two devices are linked, for the link dialog, and needs a `link`. `tips` and `missing` are lists of sentences: further advice, and what the real device does but the emulator does not. The dialog adds the names and keys of the controls, so leave keys out of the texts.
 
 ## Board configuration

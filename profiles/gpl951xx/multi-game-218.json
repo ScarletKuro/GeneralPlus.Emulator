@@ -40,6 +40,7 @@
       }
     ]
   },
+  "controller": { "C": "select" },
   "labels": {
     "A": "A",
     "B": "B",

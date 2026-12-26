@@ -36,7 +36,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         _data = data;
         _settings = data?.LoadSettings() ?? new PlayerSettings();
         Keys = KeyLayout.From(_settings.Keys);
-        Client = new EmulatorClient(host);
+        Client = new EmulatorClient(host) { DialogOpen = () => DialogOpen };
         Client.Changed += Refresh;
     }
 

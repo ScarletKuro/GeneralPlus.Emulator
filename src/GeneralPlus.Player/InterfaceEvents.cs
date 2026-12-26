@@ -26,5 +26,11 @@ internal sealed class InterfaceEvents(IEmulatorEvents target) : IEmulatorEvents
     public void OnCardReader(bool on) => Dispatcher.UIThread.Post(() => target.OnCardReader(on));
 
     /// <inheritdoc/>
+    public void OnController(ControllerState state) => Dispatcher.UIThread.Post(() => target.OnController(state));
+
+    /// <inheritdoc/>
+    public void OnControllerConnected(bool connected) => Dispatcher.UIThread.Post(() => target.OnControllerConnected(connected));
+
+    /// <inheritdoc/>
     public void OnScreenSize(int width, int height) => Dispatcher.UIThread.Post(() => target.OnScreenSize(width, height));
 }

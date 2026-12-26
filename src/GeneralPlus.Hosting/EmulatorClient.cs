@@ -466,6 +466,24 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         {
             return;
         }
+        DriveUnlessHeld(_controllerCodes, code, down);
+    }
+
+    // Presses or releases what a key's code stands for.
+    private void Drive(string code, bool down)
+    {
+        if (Controls is null)
+        {
+            return;
+        }
+        if (code == ControllerMap.NextAccessory)
+        {
+            if (down)
+            {
+                ChooseNextAccessory();
+            }
+            return;
+        }
         if (KeyboardMap.SlideFor(code, Controls) is var slide && slide != 0)
         {
             HoldSlideKey(slide, down);

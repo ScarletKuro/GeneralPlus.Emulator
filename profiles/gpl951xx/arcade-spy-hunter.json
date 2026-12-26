@@ -27,6 +27,7 @@
       }
     ]
   },
+  "controller": { "B": "select", "C": "a" },
   "labels": {
     "B": "Start",
     "C": "Fire"

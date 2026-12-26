@@ -27,6 +27,7 @@
       }
     ]
   },
+  "controller": { "A": "a", "B": "select" },
   "labels": {
     "A": "Fix",
     "B": "Start"

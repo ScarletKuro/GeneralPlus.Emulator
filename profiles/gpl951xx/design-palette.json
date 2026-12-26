@@ -9,6 +9,7 @@
     "C": [{ "port": "B", "bit": 4, "activeLow": true }],
     "D": [{ "port": "B", "bit": 3, "activeLow": true }]
   },
+  "controller": { "A": "a", "B": "b", "C": "left", "D": "right" },
   "labels": { "A": "OK", "B": "Back", "C": "Left", "D": "Right" },
   "symbols": { "A": "○", "B": "✕", "C": "◀", "D": "▶" },
   "help": {

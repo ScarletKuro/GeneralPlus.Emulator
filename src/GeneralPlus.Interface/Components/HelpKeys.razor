@@ -8,9 +8,22 @@
         }
     </span>
 }
+@if (Buttons.Count != 0)
+{
+    <span class="help-keys controller-keys" aria-label="On the controller">
+        @foreach (string button in Buttons)
+        {
+            <kbd>@button</kbd>
+        }
+    </span>
+}
 
 @code {
     /// <summary>Codes of the keys to show.</summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<string> Keys { get; set; } = [];
+
+    /// <summary>Names of the game controller's buttons to show.</summary>
+    [Parameter]
+    public IReadOnlyList<string> Buttons { get; set; } = [];
 }

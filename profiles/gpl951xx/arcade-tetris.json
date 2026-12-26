@@ -39,6 +39,7 @@
       }
     ]
   },
+  "controller": { "A": "b", "B": "select", "C": "a" },
   "labels": {
     "B": "Start / Pause",
     "A": "Rotate CCW",

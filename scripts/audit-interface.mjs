@@ -42,7 +42,8 @@ const menus = [
         { id: 'link-linked', label: 'link: linked', steps: ['?Somewhere else', 'Invite a player', { code: '#link-reply' }, 'Connect'] }
     ].map(step => ({ ...step, open: '.link-trigger', shown: '#link-dialog' })),
     { id: 'help', label: 'help', open: '.help-trigger', shown: '#help-dialog' },
-    { id: 'options', label: 'options', open: '.options-menu:not(.card-menu) > summary', shown: '.options-menu:not(.card-menu) > .options-panel', toolbar: true }
+    { id: 'options', label: 'options', open: '.options-menu:not(.card-menu) > summary', shown: '.options-menu:not(.card-menu) > .options-panel', toolbar: true },
+    { id: 'help-controller', label: 'help with a controller', open: '.help-trigger', shown: '#help-dialog', controller: true }
 ];
 
 // Runs in the page: what is wrong with the controls as they are now.
@@ -210,6 +211,16 @@ async function audit(page, profile) {
             continue;
         }
         for (const menu of menus.filter(menu => !menu.app || menu.app === view.app)) {
+            if (menu.controller) {
+                await page.evaluate(`(() => {
+                    const buttons = Array.from({ length: 17 }, () => ({ pressed: false }));
+                    navigator.getGamepads = () => [{ connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons }];
+                    dispatchEvent(new Event('gamepadconnected'));
+                })()`);
+                await sleep(120);
+                // The next view starts without it.
+                app = null;
+            }
             const folded = menu.toolbar && view.app === 'android';
             const open = await page.evaluate(`(() => {
                 const trigger = [...document.querySelectorAll(${JSON.stringify(menu.open)})].at(0);

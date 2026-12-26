@@ -13,6 +13,7 @@ import { Straw } from './straw.js';
 import { FingerPad } from './fingerpad.js';
 import { TiltBar } from './tilt.js';
 import { TouchScreen } from './touchscreen.js';
+import { ControllerReader } from './controller.js';
 import { moveChoice } from './choices.js';
 
 let callbacks = null;
@@ -42,6 +43,10 @@ export function start(dotnet) {
     straw = new Straw((input, down) => sendInput(input, down));
     fingerPad = new FingerPad((input, down) => sendInput(input, down));
     tiltBar = new TiltBar(percent => invoke('Tilt', percent));
+    const controllers = new ControllerReader((...held) => invoke('Controller', ...held),
+        connected => invoke('ControllerConnected', connected));
+    window.addEventListener('gamepadconnected', () => controllers.connect());
+    controllers.connect();
     window.addEventListener('keydown', event => onKey(event, true));
     window.addEventListener('keyup', event => onKey(event, false));
     document.addEventListener('pointerdown', onPointerDown);

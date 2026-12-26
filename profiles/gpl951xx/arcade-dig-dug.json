@@ -27,6 +27,7 @@
       }
     ]
   },
+  "controller": { "A": "a", "B": "select" },
   "labels": {
     "B": "Start / Pause",
     "A": "Pump"

@@ -17,7 +17,7 @@ public sealed class PlayerApp : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             PlayerArguments arguments = PlayerArguments.Parse(desktop.Args ?? []);
-            desktop.MainWindow = new MainWindow(arguments, SdlAudioOutput.Open);
+            desktop.MainWindow = new MainWindow(arguments, SdlAudioOutput.Open, SdlControllerSource.Open);
         }
         base.OnFrameworkInitializationCompleted();
     }

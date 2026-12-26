@@ -300,7 +300,7 @@
                    CurrentSelection="@Client.ProfileSelection" AutomaticName="@Client.AutomaticControls?.Name"
                    AutomaticMatched="Client.AutomaticProfileMatched" RestartsDevice="Client.RestartsDevice(_pendingProfile)"
                    Busy="_profileApplying" Error="@_profileError" Apply="ApplyProfileAsync" />
-    <HelpDialog Help="Help" NeedsKeyboard="HelpNeedsKeyboard" />
+    <HelpDialog Controller="Client.ControllerConnected" Help="Help" NeedsKeyboard="HelpNeedsKeyboard" />
     @if (Client.Controls?.BarcodeReader is { } reader)
     {
         <CardDialog @ref="_cards" Reader="reader" ReaderOn="Client.CardReaderOn" />
@@ -368,6 +368,7 @@
             return;
         }
         Client.Changed += OnClientChanged;
+        Client.DialogOpen = () => DialogOpen;
         _interface = new InterfaceScript(JS);
         _callbacks = DotNetObjectReference.Create(new InterfaceCallbacks(Client, ShowHelpAsync));
         if (!await _interface.StartAsync(_callbacks))

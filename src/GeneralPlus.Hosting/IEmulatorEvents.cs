@@ -23,6 +23,12 @@ public interface IEmulatorEvents
     /// <summary>The game switched the device's barcode reader on or off; it starts off.</summary>
     void OnCardReader(bool on);
 
+    /// <summary>What is held on the game controllers changed. For hosts that read them, on the interface's thread.</summary>
+    void OnController(ControllerState state);
+
+    /// <summary>The first game controller was connected, or the last one taken away; on the interface's thread.</summary>
+    void OnControllerConnected(bool connected);
+
     /// <summary>
     /// The display's size changed: the game sets it when it programs the display
     /// controller, so it is known only once frames arrive.

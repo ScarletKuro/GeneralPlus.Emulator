@@ -28,9 +28,9 @@ public abstract class WindowTest : IDisposable
         }
     }
 
-    private protected async Task<MainWindow> OpenWindowAsync(string? profiles = null)
+    private protected async Task<MainWindow> OpenWindowAsync(string? profiles = null, IControllerSource? controllers = null)
     {
-        var window = new MainWindow(new PlayerArguments(DataDirectory) { ProfileDirectory = profiles }, () => Audio);
+        var window = new MainWindow(new PlayerArguments(DataDirectory) { ProfileDirectory = profiles }, () => Audio, () => controllers);
         window.Show();
         await Until(() => window.Player.Ready);
         return window;

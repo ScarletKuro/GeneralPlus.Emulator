@@ -30,6 +30,7 @@
     "C": [{ "port": "A", "bit": 14, "activeLow": true }],
     "D": [{ "port": "A", "bit": 15, "activeLow": true }]
   },
+  "controller": { "C": "y", "D": "x" },
   "labels": { "D": "Book" },
   "symbols": { "D": "X" },
   "directions": {

@@ -7,6 +7,7 @@
     "B": [{ "port": "A", "bit": 1, "activeLow": false }],
     "C": [{ "port": "A", "bit": 2, "activeLow": false }]
   },
+  "controller": { "A": "left", "C": "right" },
   "labels": { "A": "Left", "B": "OK", "C": "Right" },
   "help": {
     "start": "Hold OK to wake the device.",

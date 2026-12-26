@@ -220,6 +220,15 @@
     <Setter Property="TextAlignment" Value="Center" />
   </Style>
 
+  <!-- A button of the game controller. -->
+  <Style Selector="Border.key-cap.controller">
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="BorderBrush" Value="#59A7C3FF" />
+  </Style>
+  <Style Selector="Border.key-cap.controller TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+  </Style>
+
   <!-- Opens the help, beside the device's name. -->
   <Style Selector="Button.help">
     <Setter Property="Width" Value="20" />

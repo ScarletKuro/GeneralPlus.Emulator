@@ -36,17 +36,17 @@ internal sealed partial class PlayerViewModel
         DeviceHelp help = DeviceHelp.For(controls, Client.CanLink);
         HelpStart = help.Start;
         HelpControls = [.. help.Controls.Select(control =>
-            new HelpLine(control.Name, control.Action, [.. control.Keys.Select(Keys.NameFor)]))];
+            new HelpLine(control.Name, control.Action, [.. control.Keys.Select(Keys.NameFor)], Client.ControllerConnected ? control.Buttons : []))];
         HelpTips = help.Tips;
         HelpMissing = help.Missing;
         HelpEmulatorKeys =
         [
-            new HelpLine("Pause or resume", "", [Keys.NameFor("Space")]),
-            new HelpLine("Sound on or off", "", [Keys.NameFor("KeyM")]),
-            new HelpLine("Fullscreen", "", ["F11"]),
-            new HelpLine("Save now", "", ["Ctrl+S"]),
-            new HelpLine("Open a ROM", "", ["Ctrl+O"]),
-            new HelpLine("This help", "", ["F1"]),
+            new HelpLine("Pause or resume", "", [Keys.NameFor("Space")], Client.ControllerConnected ? ["Start"] : []),
+            new HelpLine("Sound on or off", "", [Keys.NameFor("KeyM")], []),
+            new HelpLine("Fullscreen", "", ["F11"], []),
+            new HelpLine("Save now", "", ["Ctrl+S"], []),
+            new HelpLine("Open a ROM", "", ["Ctrl+O"], []),
+            new HelpLine("This help", "", ["F1"], []),
         ];
         _helpOpen = true;
         HoldGame();

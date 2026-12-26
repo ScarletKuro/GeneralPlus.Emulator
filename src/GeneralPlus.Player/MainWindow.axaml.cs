@@ -21,8 +21,9 @@ internal sealed partial class MainWindow : Window
     /// A window keeping its files in <paramref name="dataDirectory"/>. It starts on opening,
     /// with <paramref name="romToOpen"/> when given.
     /// </summary>
-    public MainWindow(PlayerArguments arguments, Func<IAudioOutput?> openAudio)
+    public MainWindow(PlayerArguments arguments, Func<IAudioOutput?> openAudio, Func<IControllerSource?> openControllers)
     {
+        _openControllers = openControllers;
         InitializeComponent();
         _romToOpen = arguments.Rom;
         string? problem = null;
@@ -64,6 +65,7 @@ internal sealed partial class MainWindow : Window
             return;
         }
         await Player.StartAsync();
+        StartControllers(_openControllers);
         // Not beside the app, where one would look.
         if (_data.Directory == PlayerData.UserDirectory)
         {
@@ -97,6 +99,7 @@ internal sealed partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         Player.RememberVolume();
+        StopControllers();
         // Saves the game and waits for it: the process may end right after.
         _host?.CloseLink();
         _host?.Shutdown();

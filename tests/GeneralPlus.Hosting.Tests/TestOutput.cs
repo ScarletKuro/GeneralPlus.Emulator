@@ -88,5 +88,13 @@ internal sealed class TestOutput : IVideoOutput, IAudioOutput, IEmulatorEvents
     {
     }
 
+    public void OnController(ControllerState state)
+    {
+    }
+
+    public void OnControllerConnected(bool connected)
+    {
+    }
+
     public void OnScreenSize(int width, int height) => _size = $"{width}x{height}";
 }

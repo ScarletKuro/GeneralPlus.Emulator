@@ -102,6 +102,8 @@ graphics straight from the GPL951xx `MemoryBus`, because a delegate call per
 graphics word is costly under WebAssembly. The GPL162xx uses the delegate path,
 with extended map pointers and four tile pages.
 
+Game controllers are read by each frontend (SDL on desktop, the Gamepad API in the browser, the activity's events on Android) and reported to `EmulatorClient.OnController` as one `ControllerState`. `ControllerMap` gives every button the key code it stands for, so a controller drives the same controls as the keyboard.
+
 In `GeneralPlus.Devices`, `Profiles/` holds the complete board schema. `Inputs/` implements controls and accessory behavior, `Cards/` manages card images and storage, and `Link/` contains the port and its transports.
 
 `DeviceSession` in `GeneralPlus.Devices/Sessions/` opens the machine for a board.

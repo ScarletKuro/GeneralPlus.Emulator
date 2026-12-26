@@ -93,6 +93,11 @@ public sealed partial class DeviceProfile
         {
             throw new InvalidDataException("Symbols must name existing buttons and contain text.");
         }
+        if (Controller is null || Controller.Values.Distinct().Count() != Controller.Count
+            || Controller.Any(place => !Buttons.ContainsKey(place.Key) || !IsButtonPlace(place.Value)))
+        {
+            throw new InvalidDataException("Controller must give existing buttons different places: a, b, x, y, select, up, down, left or right.");
+        }
         if (RomSha1 is null || RomSha1.Any(hash => hash is null || hash.Length != 40 || !hash.All(Uri.IsHexDigit)))
         {
             throw new InvalidDataException("ROM fingerprints must be 40 hexadecimal SHA1 characters.");
@@ -477,5 +482,10 @@ public sealed partial class DeviceProfile
             }
             signal.Validate();
         }
+    }
+
+    private static bool IsButtonPlace(ControllerButton button)
+    {
+        return button is >= ControllerButton.A and <= ControllerButton.Y or ControllerButton.Select or >= ControllerButton.Up and <= ControllerButton.Right;
     }
 }

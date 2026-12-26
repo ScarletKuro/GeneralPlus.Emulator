@@ -22,7 +22,7 @@
                         {
                             <li>
                                 <div><strong>@control.Name</strong><span>@control.Action</span></div>
-                                <HelpKeys Keys="control.Keys" />
+                                <HelpKeys Keys="control.Keys" Buttons="@(Controller ? control.Buttons : [])" />
                             </li>
                         }
                     </ul>
@@ -58,7 +58,7 @@
                 <section class="help-emulator-keys">
                     <h3>Emulator</h3>
                     <ul class="help-controls">
-                        <li><div><span>Pause or resume</span></div><HelpKeys Keys="@(["Space"])" /></li>
+                        <li><div><span>Pause or resume</span></div><HelpKeys Keys="@(["Space"])" Buttons="@(Controller ? ["Start"] : [])" /></li>
                         <li><div><span>Sound on or off</span></div><HelpKeys Keys="@(["KeyM"])" /></li>
                         <li><div><span>This help</span></div><HelpKeys Keys="@(["F1"])" /></li>
                     </ul>
@@ -75,6 +75,10 @@
     /// <summary>The open device's help, or null without a game.</summary>
     [Parameter]
     public DeviceHelp? Help { get; set; }
+
+    /// <summary>Whether a game controller is connected, whose buttons are then shown too.</summary>
+    [Parameter]
+    public bool Controller { get; set; }
 
     /// <summary>Whether the device has controls that only a keyboard reaches here.</summary>
     [Parameter]

@@ -5,7 +5,7 @@ using Microsoft.JSInterop;
 
 namespace GeneralPlus.Interface;
 
-/// <summary>What interface.js reports from the page: keys, touch input and fullscreen changes.</summary>
+/// <summary>What interface.js reports from the page: keys, game controllers, touch input and fullscreen changes.</summary>
 public sealed class InterfaceCallbacks
 {
     private readonly EmulatorClient _client;
@@ -18,6 +18,8 @@ public sealed class InterfaceCallbacks
     [DynamicDependency(nameof(Handle))]
     [DynamicDependency(nameof(Slide))]
     [DynamicDependency(nameof(Tilt))]
+    [DynamicDependency(nameof(Controller))]
+    [DynamicDependency(nameof(ControllerConnected))]
     [DynamicDependency(nameof(ScreenMoved))]
     [DynamicDependency(nameof(FullscreenChanged))]
     [DynamicDependency(nameof(Help))]
@@ -67,6 +69,20 @@ public sealed class InterfaceCallbacks
     public void Tilt(int percent)
     {
         _client.SetTilt(percent);
+    }
+
+    /// <summary>What is held on the game controllers changed; see <see cref="ControllerState"/>.</summary>
+    [JSInvokable]
+    public void Controller(int buttons, double leftX, double leftY, double rightX, double rightY)
+    {
+        _client.OnController(new ControllerState(buttons, leftX, leftY, rightX, rightY));
+    }
+
+    /// <summary>The first game controller was connected, or the last one taken away.</summary>
+    [JSInvokable]
+    public void ControllerConnected(bool connected)
+    {
+        _client.OnControllerConnected(connected);
     }
 
     /// <summary>The game screen element moved or changed size, in CSS pixels.</summary>

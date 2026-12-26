@@ -69,6 +69,8 @@ Choose **Open ROM**, or drop a file on the desktop window. The device is recogni
 
 Each device adds its own controls: press **?** beside its name, or F1, to see them. The desktop app can use other keys: **Options → Keyboard…**.
 
+A game controller works in all three apps: connect it and play. **Start** pauses, and **How to play** shows the open device's controller buttons.
+
 ### Linking two devices
 
 Connect both players with the link button, then start the game's own link on both.

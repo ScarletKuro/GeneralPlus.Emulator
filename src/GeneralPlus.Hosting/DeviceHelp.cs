@@ -8,12 +8,14 @@ namespace GeneralPlus.Hosting;
 public sealed class DeviceHelp
 {
     private readonly HandheldControls _device;
+    private readonly ControllerMap _controller;
     private readonly HelpProfile _texts;
     private readonly List<HelpControl> _controls = [];
 
     private DeviceHelp(HandheldControls device, bool canLink)
     {
         _device = device;
+        _controller = ControllerMap.For(device);
         _texts = device.Definition.Help;
         Missing = _texts.Missing;
         AddDirections();
@@ -149,7 +151,18 @@ public sealed class DeviceHelp
 
     private void Add(string id, string name, string usual, params string?[] keys)
     {
-        _controls.Add(new HelpControl(id, name, [.. keys.OfType<string>()], _texts.Controls.GetValueOrDefault(id, usual)));
+        string[] codes = [.. keys.OfType<string>()];
+        _controls.Add(new HelpControl(id, name, codes, ButtonsFor(id, codes), _texts.Controls.GetValueOrDefault(id, usual)));
+    }
+
+    private IReadOnlyList<string> ButtonsFor(string id, string[] codes)
+    {
+        return id switch
+        {
+            "accessory" or "identity" => _controller.NamesFor([ControllerMap.NextAccessory]),
+            "directions" when _controller.RubsWithStick => ["Right stick"],
+            _ => _controller.NamesFor(codes)
+        };
     }
 
     private static string[] Digits(int first, int count)

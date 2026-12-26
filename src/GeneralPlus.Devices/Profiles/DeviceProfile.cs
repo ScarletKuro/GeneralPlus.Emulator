@@ -61,6 +61,11 @@ public sealed partial class DeviceProfile
     /// <summary>Optional physical button markings, keyed by button ID; absent markings show the ID.</summary>
     public Dictionary<string, string> Symbols { get; init; } = new();
     /// <summary>
+    /// Where a game controller has a button, keyed by button ID: one of its letters,
+    /// its direction pad or its select button. Buttons left out take their usual place.
+    /// </summary>
+    public Dictionary<string, ControllerButton> Controller { get; init; } = new();
+    /// <summary>
     /// Idle 16-bit input levels keyed by GPIO port letter A–F, supplying board
     /// straps and unused-input levels; ports not listed idle high.
     /// </summary>

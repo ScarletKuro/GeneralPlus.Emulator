@@ -24,6 +24,7 @@ public sealed partial class MainActivity : MauiAppCompatActivity
         {
             host.RequestLaunch(Intent, directory);
         }
+        StartControllers();
         EnterImmersiveMode();
     }
 
@@ -38,6 +39,10 @@ public sealed partial class MainActivity : MauiAppCompatActivity
         {
             // Dialogs such as the file picker bring the system bars back.
             EnterImmersiveMode();
+        }
+        else
+        {
+            _controllers?.Release();
         }
     }
 
