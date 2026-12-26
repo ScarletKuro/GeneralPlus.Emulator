@@ -41,12 +41,9 @@ internal sealed partial class MainWindow
         }
     }
 
-    private async Task OpenAsync(IStorageFile file)
+    private Task OpenAsync(IStorageFile file)
     {
-        if (await ReadAsync(file, CartridgeFile.MaximumSize) is { } rom)
-        {
-            await Player.OpenRomAsync(file.Name, rom);
-        }
+        return Player.OpenRomAsync(file.Name, () => ReadAsync(file, CartridgeFile.MaximumSize));
     }
 
     private async void OnInsertCard(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

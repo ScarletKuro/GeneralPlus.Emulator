@@ -42,6 +42,36 @@ public sealed class MainWindowTests : WindowTest
         });
     }
 
+    // The first is still being read, or still being hashed, when the second is asked for.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task TheGameAskedForLastIsTheOneThatRuns(bool reading)
+    {
+        return OnInterfaceThread(async () =>
+        {
+            byte[] large = new byte[0x2000000];
+            Array.Fill(large, byte.MaxValue);
+            Rom().CopyTo(large, 0);
+            var file = new TaskCompletionSource<byte[]?>();
+            MainWindow window = await OpenWindowAsync();
+
+            Task first = window.Player.OpenRomAsync("first.bin", () => file.Task);
+            if (!reading)
+            {
+                file.SetResult(large);
+            }
+            Task second = window.Player.OpenRomAsync("second.bin", Rom());
+            await second;
+            file.TrySetResult(large);
+            await first;
+
+            Assert.Equal("Started.", window.Player.StatusText);
+            window.Close();
+            Assert.Equal("second.sav", Path.GetFileName(Assert.Single(Directory.GetFiles(Path.Combine(DataDirectory, "saves"), "*.sav"))));
+        });
+    }
+
     [Fact]
     public Task AGameThatCannotBeSavedKeepsTheWindowOpenUntilThePlayerDecides()
     {

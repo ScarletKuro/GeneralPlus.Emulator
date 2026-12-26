@@ -21,6 +21,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     private string? _message;
     private string? _romHash;
     private (string Name, RomImage Rom)? _openRom;
+    private int _openRequest;
     private bool _compiledCodeAvailable;
     private bool _toolbarVisible;
     private bool _restartOpen;
@@ -158,11 +159,23 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         Refresh();
     }
 
-    /// <summary>Open a game, resuming its save.</summary>
-    public async Task OpenRomAsync(string name, byte[] contents)
+    /// <summary>
+    /// Open the game <paramref name="read"/> gives, or none if it gives null, resuming its save.
+    /// A large ROM takes a while to read and hash: one asked for meanwhile is opened instead.
+    /// </summary>
+    public async Task OpenRomAsync(string name, Func<Task<byte[]?>> read)
     {
+        int request = ++_openRequest;
         Report($"Opening {name}…");
-        await OpenRomAsync(name, await Client.PrepareRomAsync(contents));
+        if (await read() is not { } contents || request != _openRequest)
+        {
+            return;
+        }
+        RomImage rom = await Client.PrepareRomAsync(contents);
+        if (request == _openRequest)
+        {
+            await OpenRomAsync(name, rom);
+        }
     }
 
     private async Task OpenRomAsync(string name, RomImage rom, bool discardUnsaved = false)
