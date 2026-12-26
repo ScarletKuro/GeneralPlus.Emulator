@@ -282,6 +282,12 @@ try {
     await sound('landscape');
     await help('landscape');
     await cards('landscape', 200);
+    // Many phones are this short on their side.
+    await send('Emulation.setDeviceMetricsOverride', { ...landscape, width: 780, height: 360 });
+    await sleep(500);
+    await cards('landscape-short', 200);
+    await send('Emulation.setDeviceMetricsOverride', landscape);
+    await sleep(500);
     // A computer's window, large and as small as browsers allow, used with a mouse.
     if (await evaluate('!!document.querySelector(".card-trigger")')) {
         await send('Emulation.setTouchEmulationEnabled', { enabled: false });
