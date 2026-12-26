@@ -30,8 +30,16 @@ internal sealed partial class WorkerEmulator
 
     private static async Task<byte[]?> LoadCardAsync(string key)
     {
-        using JSObject? bytes = await WorkerBridge.LoadSave(key);
-        return bytes is null ? null : WorkerBridge.BytesOf(bytes);
+        try
+        {
+            using JSObject? bytes = await WorkerBridge.LoadSave(key);
+            return bytes is null ? null : WorkerBridge.BytesOf(bytes);
+        }
+        catch (JSException exception)
+        {
+            // What the card library expects of storage that fails.
+            throw new IOException(exception.Message, exception);
+        }
     }
 
     private static Task StoreCardAsync(string key, byte[] bytes) => WorkerBridge.StoreSave(key, bytes);

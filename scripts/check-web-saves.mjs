@@ -2,10 +2,12 @@
 // Checks saving in the real web app, in a headless Chromium browser: a game made here is opened,
 // saved and resumed after a reload; a file that is no game leaves it running; an import keeps the
 // save it replaces, which can be restored, and the game stands still until that is stored, as what
-// it wrote meanwhile would be lost; and a refused import changes nothing.
+// it wrote meanwhile would be lost; a refused import changes nothing; and an import whose expansion
+// card cannot be read from the browser's storage goes on without the card.
 // Usage: node check-web-saves.mjs BROWSER PUBLISHED_WWWROOT
 // Exit code 1 when a check fails.
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, mkdtempSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -46,6 +48,17 @@ const noGame = join(work, 'no-game.bin');
 writeFileSync(noGame, Buffer.alloc(0x100000, 0xff));
 const noSave = join(work, 'no-save.sav');
 writeFileSync(noSave, Buffer.alloc(1000));
+
+// The smallest card the slot takes, with one empty package.
+const cardFile = join(work, 'card.bin');
+const card = Buffer.alloc(0x20000);
+card.writeUInt16LE(card.length / 4096 - 1, 0);
+card.write('BANDAINTPD_0_0_0TAMASUMA_TIM0000', 16, 'latin1');
+card.writeUInt16LE(0x3232, 4096);
+card.writeUInt16LE(1, 4098);
+card.writeUInt16LE(0x3233, 2);
+createHash('md5').update(card.subarray(0, 64)).digest().copy(card, 64);
+writeFileSync(cardFile, card);
 
 const browser = spawn(browserPath, ['--headless=new', '--disable-gpu', '--no-sandbox', '--remote-debugging-port=0',
     `--user-data-dir=${join(work, 'profile')}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -104,6 +117,16 @@ const slowStores = `(() => {
     OffscreenCanvasRenderingContext2D.prototype.putImageData = function (...image) {
         self.framesWhileStoring += storing;
         return draw.apply(this, image);
+    };
+    return true;
+})()`;
+// Reading a card's contents fails from here on.
+const unreadableCards = `(() => {
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (key) {
+        return String(key).startsWith('card:')
+            ? { error: new DOMException('No access', 'UnknownError'), set onerror(failed) { setTimeout(failed); } }
+            : get.call(this, key);
     };
     return true;
 })()`;
@@ -199,6 +222,22 @@ try {
     await press('Restore previous save');
     await until('Restoring', says('Restored the previous save. Resumed'));
     expect(await stored('previous:') !== previous, 'the previous save is restored, and the imported one kept');
+
+    await evaluate(`document.querySelector('.profile-trigger').click()`);
+    await until('The device list', `document.querySelector('#profile-dialog').open`, 10);
+    await evaluate(`document.querySelector('input[name=device-profile][value=tamagotchi-smart]').click()`);
+    await until('Choosing the device', `!document.querySelector('#profile-dialog .primary').disabled`, 10);
+    await evaluate(`document.querySelector('#profile-dialog .primary').click()`);
+    await until('The card slot', `!!document.querySelector('input[aria-label="Insert card file"]')`, 10);
+    await choose('input[aria-label="Insert card file"]', cardFile);
+    await until('Inserting the card', `!!document.querySelector('.card-menu .has-card')`, 10);
+    // Another file, as choosing the same one again changes nothing.
+    const withCard = join(work, 'with-card.sav');
+    writeFileSync(withCard, Buffer.from(await stored('save:'), 'base64'));
+    await evaluateInWorker(unreadableCards);
+    await choose(importSave, withCard);
+    await until('Importing without the card', says('Imported the save. Resumed'), 10);
+    expect(await evaluate(says('could not be read from the card library')), 'an import whose card cannot be read goes on without it');
 } catch (error) {
     failure = error;
 } finally {

@@ -36,16 +36,18 @@ internal sealed class BrowserSession : RunningSession
     }
 
     /// <summary>
-    /// Open the running game with another save container, which replaces the stored save once the
-    /// session has loaded it: a container for another game is refused. The running session is kept
-    /// as the previous save.
+    /// Open this game with another save container; one for another game is refused. Nothing stored
+    /// changes until <see cref="StoreImportedAsync"/>.
     /// </summary>
-    public static async Task<BrowserSession> ImportAsync(RomImage rom, HandheldControls controls, byte[] container, BrowserSession replaced)
+    public BrowserSession Import(RomImage rom, HandheldControls controls, byte[] container)
     {
-        // Ready to run before anything stored is replaced.
-        var session = new BrowserSession(replaced._key, DeviceSession.Open(rom, controls, container));
-        await WorkerBridge.StoreImportedSave(SavePrefix + replaced._key, container, PreviousPrefix + replaced._key, replaced.Capture());
-        return session;
+        return new BrowserSession(_key, DeviceSession.Open(rom, controls, container));
+    }
+
+    /// <summary>Replace the stored save with an imported one, keeping the replaced session as the previous save.</summary>
+    public Task StoreImportedAsync(byte[] container, BrowserSession replaced)
+    {
+        return WorkerBridge.StoreImportedSave(SavePrefix + _key, container, PreviousPrefix + _key, replaced.Capture());
     }
 
     /// <summary>The save the last import replaced, or null when there is none.</summary>
