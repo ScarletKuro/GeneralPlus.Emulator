@@ -172,6 +172,24 @@ public sealed class ControllerTests
     }
 
     [Fact]
+    public async Task AButtonLetGoForThePlayerLeavesTheStickWithTheSameKeyFree()
+    {
+        EmulatorClient client = await OpenAsync("punirunes");
+        int holdingY = Holding(ControllerButton.Y).Buttons;
+        client.OnController(new ControllerState(holdingY));
+        client.ReleaseController();
+        client.OnController(new ControllerState(holdingY));
+        _host.Inputs.Clear();
+
+        client.OnController(new ControllerState(holdingY, RightX: 1));
+        Assert.Contains((KeyboardMap.FingerContact, true), _host.Inputs);
+        client.OnController(new ControllerState(0, RightX: 1));
+        Assert.DoesNotContain((KeyboardMap.FingerContact, false), _host.Inputs);
+        client.OnController(default);
+        Assert.Contains((KeyboardMap.FingerContact, false), _host.Inputs);
+    }
+
+    [Fact]
     public async Task TurningTheDeviceOverLeavesTheKeysFreeAndTurnsOnce()
     {
         EmulatorClient client = await OpenAsync("punirunes-punistarz");

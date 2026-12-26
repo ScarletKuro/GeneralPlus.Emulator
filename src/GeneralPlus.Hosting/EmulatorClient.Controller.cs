@@ -9,8 +9,9 @@ public sealed partial class EmulatorClient
     private readonly ControllerStick _leftStick = new();
     private readonly ControllerStick _rightStick = new();
     private readonly HashSet<string> _controllerCodes = new(StringComparer.Ordinal);
-    // Let go for the player while the button stayed down: it counts again once it was up.
-    private readonly HashSet<string> _spentCodes = new(StringComparer.Ordinal);
+    private HashSet<ControllerInput> _controllerInputs = [];
+    // Let go for the player while still held: each counts again once it was up, and others with the same key at once.
+    private readonly HashSet<ControllerInput> _spentInputs = [];
     private bool _startHeld;
 
     /// <summary>
@@ -42,10 +43,10 @@ public sealed partial class EmulatorClient
     /// <summary>Lets go of what the controller holds, until its buttons are pressed anew.</summary>
     public void ReleaseController()
     {
+        _spentInputs.UnionWith(_controllerInputs);
         foreach (string code in _controllerCodes.ToArray())
         {
             _controllerCodes.Remove(code);
-            _spentCodes.Add(code);
             DriveUnlessHeld(_heldKeys, code, down: false);
         }
     }
@@ -60,14 +61,15 @@ public sealed partial class EmulatorClient
         {
             return;
         }
-        HashSet<string> held = CodesFor(state, ControllerMap.For(Controls));
-        _spentCodes.IntersectWith(held);
+        _controllerInputs = InputsOf(state);
+        _spentInputs.IntersectWith(_controllerInputs);
         if (DialogOpen())
         {
-            _spentCodes.UnionWith(held);
+            _spentInputs.UnionWith(_controllerInputs);
             pause = false;
         }
-        held.ExceptWith(_spentCodes);
+        ControllerMap map = ControllerMap.For(Controls);
+        HashSet<string> held = CodesHeld(map);
         foreach (string code in _controllerCodes.Except(held).ToArray())
         {
             _controllerCodes.Remove(code);
@@ -75,6 +77,11 @@ public sealed partial class EmulatorClient
         }
         foreach (string code in held.Except(_controllerCodes).ToArray())
         {
+            // Turning the device over lets go of everything held with it.
+            if (!CodesHeld(map).Contains(code))
+            {
+                continue;
+            }
             _controllerCodes.Add(code);
             DriveUnlessHeld(_heldKeys, code, down: true);
         }
@@ -84,29 +91,48 @@ public sealed partial class EmulatorClient
         }
     }
 
-    private HashSet<string> CodesFor(ControllerState state, ControllerMap map)
+    private HashSet<ControllerInput> InputsOf(ControllerState state)
     {
-        HashSet<ControllerButton> buttons = [.. map.Codes.Keys.Where(state.Holds)];
-        buttons.UnionWith(_leftStick.Move(state.LeftX, state.LeftY));
-        ControllerButton[] rub = [.. _rightStick.Move(state.RightX, state.RightY)];
-        bool rubs = map.RubsWithStick && rub.Length != 0;
-        if (rubs)
+        var inputs = new HashSet<ControllerInput>();
+        foreach (ControllerButton button in Enum.GetValues<ControllerButton>())
         {
-            buttons.UnionWith(rub);
-        }
-        var held = new HashSet<string>(StringComparer.Ordinal);
-        foreach (ControllerButton button in buttons)
-        {
-            if (map.Codes.TryGetValue(button, out string? code))
+            if (state.Holds(button))
             {
-                held.Add(code);
+                inputs.Add(new ControllerInput(ControllerPart.Buttons, button));
             }
         }
-        if (rubs)
+        foreach (ControllerButton direction in _leftStick.Move(state.LeftX, state.LeftY))
         {
-            held.Add("KeyV");
+            inputs.Add(new ControllerInput(ControllerPart.LeftStick, direction));
         }
-        return held;
+        foreach (ControllerButton direction in _rightStick.Move(state.RightX, state.RightY))
+        {
+            inputs.Add(new ControllerInput(ControllerPart.RightStick, direction));
+        }
+        return inputs;
+    }
+
+    // The keys the held inputs stand for, without those let go for the player.
+    private HashSet<string> CodesHeld(ControllerMap map)
+    {
+        var codes = new HashSet<string>(StringComparer.Ordinal);
+        foreach (ControllerInput input in _controllerInputs.Except(_spentInputs))
+        {
+            bool rubs = input.Part == ControllerPart.RightStick;
+            if (rubs && !map.RubsWithStick)
+            {
+                continue;
+            }
+            if (map.Codes.TryGetValue(input.Button, out string? code))
+            {
+                codes.Add(code);
+            }
+            if (rubs)
+            {
+                codes.Add("KeyV");
+            }
+        }
+        return codes;
     }
 
     // A key and a controller button may stand for the same control: it stays held until both are up.
