@@ -376,7 +376,7 @@ public sealed class SoundTests
         Assert.Contains(source.Audio, sample => sample != 0);
         Assert.Equal(source.Audio, restored.Audio);
 
-        byte[] released = source.CreateCheckpoint(Gpl162xx.ReleasedCheckpointVersion);
+        byte[] released = source.CreateCheckpoint(Gpl162xx.ReleasedCheckpointVersions[0]);
         Assert.True(restored.TryRestoreCheckpoint(released, out error), error);
         Assert.Equal(0, restored.Read(0x7baf));
         Assert.Equal(0xffff, restored.Read(0x7bab));

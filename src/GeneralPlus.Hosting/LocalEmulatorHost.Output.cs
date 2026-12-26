@@ -44,12 +44,7 @@ public abstract partial class LocalEmulatorHost
     {
         ReadOnlySpan<short> stereo = CollectionsMarshal.AsSpan(machine.Audio);
         int frames = stereo.Length / PcmFormat.Channels;
-        if (_muted)
-        {
-            _volume.Rest();
-            return;
-        }
-        if (frames == 0)
+        if (_muted || frames == 0)
         {
             return;
         }

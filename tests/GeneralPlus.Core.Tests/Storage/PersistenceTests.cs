@@ -169,8 +169,8 @@ public sealed class PersistenceTests
         Reject(changed, "Damaged payload checksum rejects");
 
         // A checkpoint starts with a sensor-presence flag and display geometry,
-        // then CPU fields, memory, pixels, RTC, ADC, five counters and sleeping.
-        const int sleepingOffset = 44 + 10 + 146 + 0x9000 * 2 + 128 * 128 * 4 + 256 + 6 * 2 + 5 * 8;
+        // then CPU fields, memory, pixels, the lines a horizontal blank has drawn, RTC, ADC, five counters and sleeping.
+        const int sleepingOffset = 44 + 10 + 146 + 0x9000 * 2 + 128 * 128 * 4 + 6 + 256 + 6 * 2 + 5 * 8;
         changed = (byte[])original.Clone();
         changed[sleepingOffset] = 2;
         Seal(changed);

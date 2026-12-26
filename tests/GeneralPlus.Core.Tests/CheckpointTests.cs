@@ -17,6 +17,7 @@ public sealed class CheckpointTests
     [InlineData("3.0.0")]
     [InlineData("3.1.0")]
     [InlineData("3.4.0")]
+    [InlineData("4.0.0-preview.3")]
     public void CheckpointsWrittenByReleasesRestore(string release)
     {
         using Stream? file = typeof(CheckpointTests).Assembly.GetManifestResourceStream($"release-{release}.checkpoint.gz");
@@ -32,6 +33,9 @@ public sealed class CheckpointTests
 
         Assert.Equal(3UL, restored.Frames);
         Assert.Equal(new MotionSensorWiring(MotionSensorModel.Sh3001, 0x36, new I2cPins(5, 13, 5, 14)), restored.MotionWiring);
+        // Those releases drew random numbers from another generator, whose state must not leave these at zero.
+        Assert.NotEqual(0, restored.Bus.Read(0x70e0));
+        Assert.NotEqual(0, restored.Bus.Read(0x70e1));
         restored.RunFrame();
         Assert.Equal(4UL, restored.Frames);
     }

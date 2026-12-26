@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Core.Peripherals.Video;
 
@@ -64,12 +65,24 @@ internal sealed class HorizontalBlank(ushort[] memory)
             // No stop came since the previous picture.
             DiscardPicture();
         }
-        _complete = true;
+        _complete = DrawnLines > 0;
     }
 
     internal void DiscardPicture()
     {
         DrawnLines = 0;
         _complete = false;
+    }
+
+    /// <param name="archive">The checkpoint being written or read.</param>
+    /// <param name="lines">Lines of the picture.</param>
+    internal void Archive(SessionArchive archive, int lines)
+    {
+        DrawnLines = archive.I32(DrawnLines);
+        _complete = archive.Boolean(_complete);
+        if (DrawnLines < 0 || DrawnLines > lines)
+        {
+            throw new InvalidDataException("Invalid session hardware state.");
+        }
     }
 }

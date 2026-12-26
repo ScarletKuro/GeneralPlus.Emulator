@@ -87,7 +87,7 @@ public sealed partial class Gpl951xx
         var model = MotionSensorModel.Sh3001;
         bool onPins = true;
         MotionSensorWiring current = MotionWiring.GetValueOrDefault();
-        if (version >= CheckpointVersion)
+        if (version >= SensorCheckpointVersion)
         {
             model = (MotionSensorModel)archive.I32((int)current.Model);
             onPins = archive.Boolean(current.Pins is not null);

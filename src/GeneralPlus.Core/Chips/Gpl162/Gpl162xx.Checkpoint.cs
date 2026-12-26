@@ -11,10 +11,13 @@ public sealed partial class Gpl162xx
     /// <summary>Largest checkpoint, header included, that a restore accepts: all memory used, and room for the rest.</summary>
     public const int MaximumCheckpointSize = 9 * 1024 * 1024;
 
-    private const uint CheckpointVersion = 3;
-    // Released before layer 3's rotation had a bank of its own (its words are in the line
-    // table's) and before sound channels 16-31 played.
-    internal const uint ReleasedCheckpointVersion = 2;
+    // The current layout, which records the seedable random numbers and the lines a horizontal blank has drawn.
+    private const uint CheckpointVersion = 4;
+    // The first layout where layer 3's rotation has a bank of its own (its words were in the line
+    // table's) and sound channels 16-31 play.
+    private const uint BankCheckpointVersion = 3;
+    // The layouts tagged releases wrote (4.0.0-preview.1-2 and 4.0.0-preview.3), which restore still reads.
+    internal static readonly uint[] ReleasedCheckpointVersions = [2, BankCheckpointVersion];
     // On-chip RAM, registers and vectors end here; the external RAM follows.
     private const int InternalWords = 0x10000;
     private const int DiagnosticPageWords = 0x8000;
@@ -95,7 +98,7 @@ public sealed partial class Gpl162xx
         try
         {
             uint version = CheckpointFile.ReadVersion(file, CheckpointMagic, MaximumCheckpointSize);
-            if (version is not (CheckpointVersion or ReleasedCheckpointVersion))
+            if (version != CheckpointVersion && !ReleasedCheckpointVersions.Contains(version))
             {
                 throw new InvalidDataException("Session version is incompatible.");
             }
@@ -112,8 +115,6 @@ public sealed partial class Gpl162xx
             _steppedFrame = false;
             _unmodelled.Clear();
             _renderer.Reset();
-            _horizontalBlank.DiscardPicture();
-            _horizontalBlankTime = Cpu.PendingCycles;
             // The visible frame is a function of the restored state.
             Render();
             error = null;
@@ -159,7 +160,7 @@ public sealed partial class Gpl162xx
         archive.SparseWords(_memory.AsSpan(0, InternalWords));
         archive.Values(_palette);
         archive.Values(_sprites);
-        if (version >= CheckpointVersion)
+        if (version >= BankCheckpointVersion)
         {
             archive.Values(_rotationTable);
         }
@@ -168,6 +169,7 @@ public sealed partial class Gpl162xx
             _memory.AsSpan((int)LineTables, _rotationTable.Length).CopyTo(_rotationTable);
         }
         _random.Archive(archive, stored: version >= CheckpointVersion);
+        ArchiveHorizontalBlank(archive, stored: version >= CheckpointVersion);
         VerticalBlanks = archive.I64(VerticalBlanks);
         archive.Values(_timerPhases);
         archive.Values(_timebasePhases);
@@ -179,7 +181,7 @@ public sealed partial class Gpl162xx
         _nand?.Archive(archive);
         _sound.Archive(archive);
         _sound.ArchiveCompressor(archive, stored: true);
-        _sound.ArchiveUpperChannels(archive, stored: version >= CheckpointVersion,
+        _sound.ArchiveUpperChannels(archive, stored: version >= BankCheckpointVersion,
             _memory.AsSpan((int)UpperSoundControls, (int)(SoundControlsEnd + 1 - UpperSoundControls)));
         _dacA.Archive(archive);
         _dacB.Archive(archive);
@@ -202,7 +204,7 @@ public sealed partial class Gpl162xx
         long blank = VerticalBlanks * FramePeriod;
         return now >= blank && now < blank + 2 * FramePeriod
             && Cpu.EventCycleBudget >= 0 && Cpu.EventCycleBudget <= blank + FramePeriod
-            && IsRecent(_timerTime, now) && IsRecent(_soundTime, now)
+            && IsRecent(_timerTime, now) && IsRecent(_soundTime, now) && IsRecent(_horizontalBlankTime, now)
             && _timerPhases.All(IsTimerPhase) && _timebasePhases.All(IsTimerPhase)
             && _dacPhase >= 0 && _dacPhase < DacClock().Period
             && ValidBlinker();

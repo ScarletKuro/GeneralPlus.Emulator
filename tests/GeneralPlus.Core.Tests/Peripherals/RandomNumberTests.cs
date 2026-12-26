@@ -50,13 +50,6 @@ public sealed class RandomNumberTests
         return Enumerable.Range(0, count).Select(_ => Read(machine, address)).ToArray();
     }
 
-    private static byte[] ReleasedCheckpoint(IMachine machine)
-    {
-        return machine is Gpl951xx gpl951
-            ? gpl951.CreateCheckpoint(Gpl951xx.ReleasedCheckpointVersions[^1])
-            : ((Gpl162xx)machine).CreateCheckpoint(Gpl162xx.ReleasedCheckpointVersion);
-    }
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -137,11 +130,17 @@ public sealed class RandomNumberTests
         IMachine source = Machine(gpl951);
         Write(source, First, 0);
         Write(source, Last, 0);
-        IMachine restored = Machine(gpl951);
+        foreach (uint version in gpl951 ? Gpl951xx.ReleasedCheckpointVersions : Gpl162xx.ReleasedCheckpointVersions)
+        {
+            byte[] released = source is Gpl951xx spi
+                ? spi.CreateCheckpoint(version)
+                : ((Gpl162xx)source).CreateCheckpoint(version);
+            IMachine restored = Machine(gpl951);
 
-        Assert.True(restored.TryRestoreCheckpoint(ReleasedCheckpoint(source), out string? error), error);
+            Assert.True(restored.TryRestoreCheckpoint(released, out string? error), error);
 
-        Assert.Equal(0x1418, Read(restored, First));
-        Assert.Equal(0x1658, Read(restored, Last));
+            Assert.Equal(0x1418, Read(restored, First));
+            Assert.Equal(0x1658, Read(restored, Last));
+        }
     }
 }

@@ -35,12 +35,18 @@ internal sealed class TestOutput : IVideoOutput, IAudioOutput, IEmulatorEvents
 
     public string? Size => _size;
 
+    /// <summary>Called once, on the emulation thread between two frames.</summary>
+    public Action? BetweenFrames { get; set; }
+
     public void Present(ReadOnlySpan<uint> pixels, int width, int height)
     {
         if (pixels.Length == width * height)
         {
             Interlocked.Increment(ref _pictures);
         }
+        Action? once = BetweenFrames;
+        BetweenFrames = null;
+        once?.Invoke();
     }
 
     public void Play() => _playing = true;

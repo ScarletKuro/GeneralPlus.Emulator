@@ -305,4 +305,74 @@ public sealed class HorizontalBlankTests
         Assert.Equal(Split(source, 50, RedPixel, GreenPixel), Rows(restored));
         Assert.Equal(source.CreateCheckpoint(), restored.CreateCheckpoint());
     }
+
+    /// <summary>The colour of the lines a stop has drawn is gone from the registers when the checkpoint is taken.</summary>
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(true, 90)]
+    [InlineData(false, 0)]
+    public void ACheckpointInsideAFrameKeepsTheLinesDrawnSoFar(bool gpl951, int rotation)
+    {
+        // A jump to itself, so that steps are short.
+        IMachine source = Machine(gpl951, program: [0xee41]);
+        IMachine restored = Machine(gpl951, program: [0xee41]);
+        if (source is Gpl951xx turned)
+        {
+            turned.DisplayRotation = rotation;
+        }
+        Write(source, Control, 0x8000 | 50);
+        ulong frame = source.Frames;
+        ulong stopped = StopTime(gpl951, 50) + (gpl951 ? 0 : 1_600_000ul);
+        while (source.Cycles < stopped - 1000)
+        {
+            source.StepInstruction();
+        }
+        Write(source, Color, Red);
+        while (source.Cycles < stopped + 1000)
+        {
+            source.StepInstruction();
+        }
+        Assert.Equal(Green, source.Peek(Color));
+
+        Assert.True(restored.TryRestoreCheckpoint(source.CreateCheckpoint(), out string? error), error);
+        // Hosts configure the board after restoring.
+        if (restored is Gpl951xx board)
+        {
+            board.DisplayRotation = rotation;
+        }
+        while (source.Frames == frame)
+        {
+            source.StepInstruction();
+            restored.StepInstruction();
+        }
+
+        Assert.Contains(RedPixel, source.Pixels);
+        Assert.Contains(GreenPixel, source.Pixels);
+        Assert.Equal(source.Pixels, restored.Pixels);
+        Assert.Equal(source.CreateCheckpoint(), restored.CreateCheckpoint());
+    }
+
+    /// <summary>A stop is neither lost nor repeated by a checkpoint and restore at any instruction around it.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACheckpointAroundAStopRaisesItOnce(bool gpl951)
+    {
+        // A jump to itself, so that a checkpoint can fall within a few cycles of the stop.
+        IMachine source = Machine(gpl951, program: [0xee41]);
+        Write(source, Control, 0x8000 | 50);
+        ulong stop = StopTime(gpl951, 50);
+        while (source.Cycles < stop - 100)
+        {
+            source.StepInstruction();
+        }
+        while (source.Cycles < stop + 200)
+        {
+            IMachine restored = Machine(gpl951, program: [0xee41]);
+            Assert.True(restored.TryRestoreCheckpoint(source.CreateCheckpoint(), out string? error), error);
+            restored.RunFrame();
+            Assert.Equal(Fields(gpl951), restored.Peek(Stops));
+            source.StepInstruction();
+        }
+    }
 }

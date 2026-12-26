@@ -49,7 +49,12 @@ public sealed partial class Gpl951xx
                 bool sideways = value is 90 or 270;
                 PixelWidth = sideways ? PanelHeight : PanelWidth;
                 PixelHeight = sideways ? PanelWidth : PanelHeight;
-                _panel = value == 0 ? [] : new uint[PanelWidth * PanelHeight];
+                int pixels = value == 0 ? 0 : PanelWidth * PanelHeight;
+                // A checkpoint restored before the board is configured may have brought the panel's lines.
+                if (_panel.Length != pixels)
+                {
+                    _panel = new uint[pixels];
+                }
             }
         }
     }

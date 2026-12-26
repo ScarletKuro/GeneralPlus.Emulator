@@ -244,6 +244,31 @@ public sealed class LocalEmulatorHostTests : IDisposable
         Assert.Null(output.Stopped);
     }
 
+    [Fact]
+    public async Task AVolumeChosenWhileMutedHoldsEvenWhenNoFramePlayedMuted()
+    {
+        var output = new TestOutput();
+        var host = new TestHost(output, _directory);
+        await host.StartAsync(output, compiledCode: false);
+        await host.OpenGameAsync("game.bin", LoudRom(), "auto");
+        await Until(() => output.Loudest > 0x1000);
+
+        int pictures = int.MaxValue;
+        output.BetweenFrames = () =>
+        {
+            host.SetMuted(true);
+            host.SetVolume(0);
+            host.SetMuted(false);
+            output.Loudest = 0;
+            pictures = output.Pictures;
+        };
+        await Until(() => output.BetweenFrames is null && output.Pictures - 3 >= pictures);
+
+        Assert.Equal(0, output.Loudest);
+        host.Shutdown();
+        Assert.Null(output.Stopped);
+    }
+
     private static async Task Until(Func<bool> condition)
     {
         for (int attempt = 0; attempt < 500 && !condition(); attempt++)

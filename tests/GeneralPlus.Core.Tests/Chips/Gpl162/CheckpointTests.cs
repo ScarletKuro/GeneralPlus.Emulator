@@ -149,7 +149,7 @@ public sealed class CheckpointTests
     {
         Gpl162xx source = BusyChip();
         source.Write(0x7100, 0x1234);
-        byte[] released = source.CreateCheckpoint(Gpl162xx.ReleasedCheckpointVersion);
+        byte[] released = source.CreateCheckpoint(Gpl162xx.ReleasedCheckpointVersions[0]);
         Gpl162xx restored = Chip();
 
         Assert.True(restored.TryRestoreCheckpoint(released, out string? error), error);
@@ -234,6 +234,39 @@ public sealed class CheckpointTests
         chip.RunFrame();
         Assert.Equal(4ul, chip.Frames);
         Assert.Contains(chip.Audio, sample => sample != 0);
+    }
+
+    // The file is a checkpoint that release itself wrote after three frames of a program that loops in place,
+    // after 141542 random numbers, when half of its generator's state is zero.
+    [Fact]
+    public void ACheckpointOfTheReleaseWithBothVideoBanksRestores()
+    {
+        using Stream? file = typeof(CheckpointTests).Assembly
+            .GetManifestResourceStream("release-4.0.0-preview.3.gpl162.checkpoint.gz");
+        Assert.NotNull(file);
+        using var checkpoint = new MemoryStream();
+        using (var decompressed = new GZipStream(file, CompressionMode.Decompress))
+        {
+            decompressed.CopyTo(checkpoint);
+        }
+        var image = new byte[528];
+        "PGandnandn"u8.CopyTo(image);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(20), 0x300);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(24), 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(64), 0xee41);
+        var chip = new Gpl162xx(image);
+
+        Assert.True(chip.TryRestoreCheckpoint(checkpoint.ToArray(), out string? error), error);
+
+        Assert.Equal(3ul, chip.Frames);
+        Assert.Equal(0x162ul, chip.BoardIdentity);
+        Assert.Equal(0x2222, chip.Read(0x7101));
+        chip.Write(0x707e, 0);
+        Assert.Equal(0x1111, chip.Read(0x7101));
+        Assert.NotEqual(0, chip.Read(0x70e0));
+        Assert.NotEqual(0, chip.Read(0x70e1));
+        chip.RunFrame();
+        Assert.Equal(4ul, chip.Frames);
     }
 
     [Fact]

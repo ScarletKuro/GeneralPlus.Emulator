@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Peripherals.Video;
+using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
@@ -39,6 +40,22 @@ public sealed partial class Gpl162xx
         {
             Render(Pixels, PixelWidth, PixelHeight, _horizontalBlank.DrawnLines, _horizontalBlank.Line);
             _horizontalBlank.KeepDrawnLines();
+        }
+    }
+
+    /// <summary>The part of the picture that stops have drawn, which the registers no longer describe.</summary>
+    private void ArchiveHorizontalBlank(SessionArchive archive, bool stored)
+    {
+        if (stored)
+        {
+            _horizontalBlank.Archive(archive, PixelHeight);
+            _horizontalBlankTime = archive.I64(_horizontalBlankTime);
+            archive.Values(Pixels.AsSpan(0, _horizontalBlank.DrawnLines * PixelWidth));
+        }
+        else if (archive.Reading)
+        {
+            _horizontalBlank.DiscardPicture();
+            _horizontalBlankTime = Cpu.PendingCycles;
         }
     }
 }

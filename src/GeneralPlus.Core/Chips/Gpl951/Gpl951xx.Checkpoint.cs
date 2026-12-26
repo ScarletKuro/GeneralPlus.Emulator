@@ -22,8 +22,8 @@ public sealed partial class Gpl951xx
 
     private static ReadOnlySpan<byte> CheckpointMagic => "CHIIRESM"u8;
 
-    // The current layout, which records the motion sensor's model and connection, and the NFC reader.
-    private const uint CheckpointVersion = 12;
+    // The current layout, which records the seedable random numbers and the lines a horizontal blank has drawn.
+    private const uint CheckpointVersion = 13;
 
     // The first layout holding the LCD bus, microphone conversions and card slot.
     private const uint CardCheckpointVersion = 10;
@@ -31,9 +31,13 @@ public sealed partial class Gpl951xx
     // The first layout ending with the board identity.
     private const uint BoardCheckpointVersion = 11;
 
-    // The layouts tagged releases wrote (1.0.0-3.0.0, 3.1.0 and 3.2.0-3.4.0), which restore
-    // still reads. Other numbers were development layouts, rejected rather than misread.
-    internal static readonly uint[] ReleasedCheckpointVersions = [6, CardCheckpointVersion, BoardCheckpointVersion];
+    // The first layout recording the motion sensor's model and connection, and the NFC reader.
+    private const uint SensorCheckpointVersion = 12;
+
+    // The layouts tagged releases wrote (1.0.0-3.0.0, 3.1.0, 3.2.0-3.4.0 and
+    // 4.0.0-preview.1-3), which restore still reads. Other numbers were development layouts, rejected rather than misread.
+    internal static readonly uint[] ReleasedCheckpointVersions = 
+        [6, CardCheckpointVersion, BoardCheckpointVersion, SensorCheckpointVersion];
 
     /// <summary>
     /// The host's identity for the board wiring this machine runs on: straps,
@@ -201,7 +205,6 @@ public sealed partial class Gpl951xx
             BoardIdentity = board;
             Audio.Clear();
             Video.Reset();
-            _horizontalBlank.DiscardPicture();
             return true;
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or ArgumentException or OverflowException)
@@ -247,6 +250,7 @@ public sealed partial class Gpl951xx
 
         archive.Values(_memory);
         archive.Values(Pixels);
+        ArchiveHorizontalBlank(archive, stored: version >= CheckpointVersion);
         archive.Values(Rtc.Registers);
         archive.Values(Adc);
         Cycles = archive.U64(Cycles);
@@ -298,8 +302,8 @@ public sealed partial class Gpl951xx
         {
             EjectRemovableFlash();
         }
-        sound.ArchiveCompressor(archive, stored: version >= CheckpointVersion);
-        if (version >= CheckpointVersion)
+        sound.ArchiveCompressor(archive, stored: version >= SensorCheckpointVersion);
+        if (version >= SensorCheckpointVersion)
         {
             ArchiveNfcReader(archive);
         }

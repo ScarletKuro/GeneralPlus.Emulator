@@ -273,7 +273,14 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     /// <inheritdoc/>
     public void SetMuted(bool muted)
     {
-        Post(() => _muted = muted);
+        Post(() =>
+        {
+            _muted = muted;
+            if (muted)
+            {
+                _volume.Rest();
+            }
+        });
     }
 
     /// <inheritdoc/>
