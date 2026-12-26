@@ -38,9 +38,8 @@ export class ControllerReader {
             this.#reportConnected(false);
             return;
         }
-        // The dialogs are the keyboard's and the pointer's; a page in the background does not play.
-        const playing = document.hasFocus() && !document.querySelector('dialog[open]');
-        this.#send(playing ? held(controllers) : Resting);
+        // A page in the background does not play.
+        this.#send(document.hasFocus() ? held(controllers) : Resting);
         requestAnimationFrame(() => this.#read());
     }
 

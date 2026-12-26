@@ -18,6 +18,7 @@ public partial class EmulatorApp
             return;
         }
         _cardsOpen = true;
+        Client.ReleaseController();
         bool swiped = false;
         try
         {

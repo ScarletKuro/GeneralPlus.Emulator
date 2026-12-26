@@ -15,6 +15,7 @@ internal sealed partial class MainWindow
     private readonly Func<IControllerSource?> _openControllers;
     private IControllerSource? _controllers;
     private ControllerState _controllerState;
+    private bool _dialogWasOpen;
 
     private void StartControllers(Func<IControllerSource?> open)
     {
@@ -47,6 +48,11 @@ internal sealed partial class MainWindow
             _controllerTimer.Interval = _controllers.Connected ? ReadInterval : SearchInterval;
             Player.Client.OnControllerConnected(_controllers.Connected);
         }
+        if (Player.DialogOpen && !_dialogWasOpen)
+        {
+            Player.Client.ReleaseController();
+        }
+        _dialogWasOpen = Player.DialogOpen;
         // A window in the background does not play.
         if (!IsActive)
         {

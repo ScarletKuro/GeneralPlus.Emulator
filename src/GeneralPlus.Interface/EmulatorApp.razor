@@ -462,6 +462,7 @@
             return UnsavedAnswer.KeepPlaying;
         }
         _confirming = true;
+        Client.ReleaseController();
         bool paused = Client.Paused;
         Client.SetPaused(true);
         try
@@ -534,6 +535,7 @@
             return;
         }
         _confirming = true;
+        Client.ReleaseController();
         bool paused = Client.Paused;
         Client.SetPaused(true);
         try

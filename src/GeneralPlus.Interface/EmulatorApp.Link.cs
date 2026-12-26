@@ -21,6 +21,7 @@ public partial class EmulatorApp
             return;
         }
         _linkOpen = true;
+        Client.ReleaseController();
         try
         {
             _link.Restart();

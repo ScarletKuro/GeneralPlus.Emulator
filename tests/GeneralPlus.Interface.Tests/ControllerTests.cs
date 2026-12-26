@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Hosting;
 using Xunit;
 
@@ -146,6 +147,65 @@ public sealed class ControllerTests
         open = false;
         client.OnController(Holding(ControllerButton.Down));
         Assert.Equal((KeyboardMap.FirstDirection + 3, true), _host.Inputs[^1]);
+    }
+
+    [Fact]
+    public async Task OpeningADialogLetsGoUntilTheButtonIsPressedAnew()
+    {
+        EmulatorClient client = await OpenAsync("behero");
+        bool open = false;
+        client.DialogOpen = () => open;
+        client.OnController(Holding(ControllerButton.A));
+        _host.Inputs.Clear();
+
+        open = true;
+        client.ReleaseController();
+        Assert.Equal([(0, false)], _host.Inputs);
+        client.OnController(Holding(ControllerButton.A, ControllerButton.B));
+        open = false;
+        client.OnController(Holding(ControllerButton.A, ControllerButton.B, ControllerButton.Y));
+        Assert.Equal([(0, false), (2, true)], _host.Inputs);
+
+        client.OnController(default);
+        client.OnController(Holding(ControllerButton.A));
+        Assert.Equal((0, true), _host.Inputs[^1]);
+    }
+
+    [Fact]
+    public async Task TurningTheDeviceOverLeavesTheKeysFreeAndTurnsOnce()
+    {
+        EmulatorClient client = await OpenAsync("punirunes-punistarz");
+        client.OnController(Holding(ControllerButton.Y));
+        client.OnController(Holding(ControllerButton.Y, ControllerButton.Select));
+        Assert.True(client.Flipped);
+        client.OnController(new ControllerState(Holding(ControllerButton.Y, ControllerButton.Select).Buttons, LeftX: 0.1));
+        Assert.True(client.Flipped);
+        _host.Inputs.Clear();
+
+        client.OnKey("KeyV", true, false);
+        Assert.Equal([(KeyboardMap.FingerContact, true)], _host.Inputs);
+        client.OnController(default);
+        Assert.Equal([(KeyboardMap.FingerContact, true)], _host.Inputs);
+        client.OnKey("KeyV", false, false);
+        Assert.Equal((KeyboardMap.FingerContact, false), _host.Inputs[^1]);
+    }
+
+    [Fact]
+    public void AButtonWhosePlaceIsTakenGetsAnother()
+    {
+        var signal = new InputSignal { Port = "F", Bit = 1, ActiveLow = true };
+        var profile = new DeviceProfile
+        {
+            Id = "row", Name = "Row",
+            Buttons = new() { ["A"] = [signal], ["B"] = [signal], ["C"] = [signal] },
+            Controller = new() { ["C"] = ControllerButton.X }
+        };
+
+        var map = ControllerMap.For(new HandheldControls(profile, ChipFamily.Gpl951xx));
+
+        Assert.Equal("KeyC", map.Codes[ControllerButton.X]);
+        Assert.Equal("KeyX", map.Codes[ControllerButton.A]);
+        Assert.Equal("KeyZ", map.Codes[ControllerButton.B]);
     }
 
     [Fact]

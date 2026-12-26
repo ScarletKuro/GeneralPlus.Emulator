@@ -7,9 +7,9 @@ const pad = (held, axes = [0, 0, 0, 0], mapping = 'standard') =>
     ({ connected: true, mapping, axes, buttons: Array.from({ length: 17 }, (_, index) => ({ pressed: held.includes(index) })) });
 
 function setUp(t) {
-    const page = { pads: [], focused: true, dialog: null, frames: [], calls: [], connected: [] };
+    const page = { pads: [], focused: true, frames: [], calls: [], connected: [] };
     t.mock.method(navigator, 'getGamepads', () => page.pads);
-    globalThis.document = { hasFocus: () => page.focused, querySelector: () => page.dialog };
+    globalThis.document = { hasFocus: () => page.focused };
     globalThis.requestAnimationFrame = frame => page.frames.push(frame);
     page.frame = () => page.frames.splice(0).forEach(frame => frame());
     page.reader = new ControllerReader((...held) => page.calls.push(held), connected => page.connected.push(connected));
@@ -35,18 +35,14 @@ test('what is held is reported when it changes, from all controllers together', 
     assert.equal(page.frames.length, 0);
 });
 
-test('nothing is held behind a dialog or another window', t => {
+test('nothing is held behind another window', t => {
     const page = setUp(t);
     page.pads = [pad([1])];
     page.reader.connect();
     page.frame();
-    page.dialog = {};
-    page.frame();
-    page.dialog = null;
-    page.frame();
     page.focused = false;
     page.frame();
-    assert.deepEqual(page.calls.map(held => held[0]), [2, 0, 2, 0]);
+    assert.deepEqual(page.calls.map(held => held[0]), [2, 0]);
 });
 
 test('a controller with unknown buttons is left alone', t => {

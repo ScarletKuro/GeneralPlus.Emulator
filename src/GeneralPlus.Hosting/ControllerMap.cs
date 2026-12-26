@@ -88,11 +88,17 @@ public sealed class ControllerMap
         {
             usual = Console;
         }
+        var others = new List<(ControllerButton Usual, string Code)>();
         for (int button = 0; button < device.ButtonCount; button++)
         {
             string id = device.ButtonId(button);
             if (KeyboardMap.CodeFor(id) is not { } code)
             {
+                continue;
+            }
+            if (device.Definition.Controller.TryGetValue(id, out ControllerButton chosen))
+            {
+                _codes.Add(chosen, code);
                 continue;
             }
             int place = device.ButtonCount == 1 ? 0 : code switch
@@ -102,7 +108,20 @@ public sealed class ControllerMap
                 "KeyC" => 2,
                 _ => 3
             };
-            _codes.TryAdd(device.Definition.Controller.TryGetValue(id, out ControllerButton chosen) ? chosen : usual[place], code);
+            others.Add((usual[place], code));
+        }
+        // The profile may have given a button's usual place to another: then it takes a free one.
+        var displaced = new List<string>();
+        foreach ((ControllerButton place, string code) in others)
+        {
+            if (!_codes.TryAdd(place, code))
+            {
+                displaced.Add(code);
+            }
+        }
+        foreach (string code in displaced)
+        {
+            _codes.Add(Console.First(button => !_codes.ContainsKey(button)), code);
         }
     }
 

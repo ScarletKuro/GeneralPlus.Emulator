@@ -39,6 +39,15 @@ public sealed class ControllerTests : WindowTest
             controllers.Held = default;
             player.CloseDialog();
 
+            // Held when a dialog opens: let go, though nothing changed on the controller.
+            await player.Client.SelectProfileAsync("kenshi-no-michi");
+            controllers.Held = new ControllerState(1 << (int)ControllerButton.Y);
+            await Until(() => player.Client.SwordDepth > 0);
+            player.ShowHelp();
+            await Until(() => player.Client.SwordDepth == 0);
+            player.CloseDialog();
+            controllers.Held = default;
+
             controllers.Connected = false;
             await Until(() => !player.Client.ControllerConnected);
             window.Close();

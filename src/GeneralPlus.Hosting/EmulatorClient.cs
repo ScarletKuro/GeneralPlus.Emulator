@@ -576,6 +576,8 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         ReleaseSlideKeys();
         ReleaseTilt();
         _heldKeys.Clear();
+        _spentCodes.UnionWith(_controllerCodes);
+        _controllerCodes.Clear();
         if (Controls?.TouchScreen is not null)
         {
             _host.SetTouchRegion(0);

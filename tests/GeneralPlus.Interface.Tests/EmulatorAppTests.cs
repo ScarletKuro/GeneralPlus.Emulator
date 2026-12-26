@@ -56,6 +56,24 @@ public sealed class EmulatorAppTests : IDisposable
     }
 
     [Theory]
+    [InlineData(".link-trigger")]
+    [InlineData(".card-trigger")]
+    [InlineData(".help-trigger")]
+    [InlineData(".profile-trigger")]
+    public async Task OpeningADialogLetsGoOfTheController(string trigger)
+    {
+        IRenderedComponent<EmulatorApp> app = Started();
+        EmulatorClient client = _context.Services.GetRequiredService<EmulatorClient>();
+        await app.InvokeAsync(() => client.OpenAsync("game.bin", new RomImage([1, 2, 3]), Profiles.Catalog(), "behero"));
+        await app.InvokeAsync(() => client.OnController(new ControllerState(1 << (int)ControllerButton.A)));
+        Assert.Equal((0, true), _host.Inputs[^1]);
+
+        app.WaitForElement(trigger).Click();
+
+        app.WaitForAssertion(() => Assert.Equal((0, false), _host.Inputs[^1]));
+    }
+
+    [Theory]
     [InlineData(DeviceMotionStatus.Enabled, "true")]
     [InlineData(DeviceMotionStatus.Unavailable, "false")]
     public async Task PhoneMotionIsAnOptionOfBoardsThatCanBeShakenAndRemembered(DeviceMotionStatus answer, string stored)

@@ -24,6 +24,7 @@ public partial class EmulatorApp
             return;
         }
         _profilePickerOpen = true;
+        Client.ReleaseController();
         _pendingProfile = Client.ProfileSelection;
         _profileError = null;
         bool paused = Client.Paused;

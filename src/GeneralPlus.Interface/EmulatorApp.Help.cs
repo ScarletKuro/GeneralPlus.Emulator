@@ -24,6 +24,7 @@ public partial class EmulatorApp
             return;
         }
         _helpOpen = true;
+        Client.ReleaseController();
         bool paused = Client.Paused;
         Client.SetPaused(true);
         try

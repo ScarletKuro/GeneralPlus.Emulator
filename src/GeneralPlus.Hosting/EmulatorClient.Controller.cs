@@ -9,11 +9,14 @@ public sealed partial class EmulatorClient
     private readonly ControllerStick _leftStick = new();
     private readonly ControllerStick _rightStick = new();
     private readonly HashSet<string> _controllerCodes = new(StringComparer.Ordinal);
+    // Let go for the player while the button stayed down: it counts again once it was up.
+    private readonly HashSet<string> _spentCodes = new(StringComparer.Ordinal);
     private bool _startHeld;
 
     /// <summary>
     /// Whether a dialog is open, set by the interface. Dialogs are the keyboard's and the pointer's
-    /// to answer, so the controller holds nothing meanwhile.
+    /// to answer, so the controller holds nothing meanwhile; opening one calls
+    /// <see cref="ReleaseController"/>.
     /// </summary>
     public Func<bool> DialogOpen { get; set; } = () => false;
 
@@ -36,22 +39,35 @@ public sealed partial class EmulatorClient
         Changed?.Invoke();
     }
 
+    /// <summary>Lets go of what the controller holds, until its buttons are pressed anew.</summary>
+    public void ReleaseController()
+    {
+        foreach (string code in _controllerCodes.ToArray())
+        {
+            _controllerCodes.Remove(code);
+            _spentCodes.Add(code);
+            DriveUnlessHeld(_heldKeys, code, down: false);
+        }
+    }
+
     /// <summary>What is held on the controller now: Start pauses, the rest drives the game.</summary>
     public void OnController(ControllerState state)
     {
         bool start = state.Holds(ControllerButton.Start);
         bool pause = start && !_startHeld;
         _startHeld = start;
-        if (DialogOpen())
-        {
-            state = default;
-            pause = false;
-        }
         if (Controls is null)
         {
             return;
         }
         HashSet<string> held = CodesFor(state, ControllerMap.For(Controls));
+        _spentCodes.IntersectWith(held);
+        if (DialogOpen())
+        {
+            _spentCodes.UnionWith(held);
+            pause = false;
+        }
+        held.ExceptWith(_spentCodes);
         foreach (string code in _controllerCodes.Except(held).ToArray())
         {
             _controllerCodes.Remove(code);
