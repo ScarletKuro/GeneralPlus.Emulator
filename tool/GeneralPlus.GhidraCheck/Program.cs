@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Globalization;
+
+namespace GeneralPlus.GhidraCheck;
+
+/// <summary>
+/// Records what the emulated CPU does for every opcode, for CompareOpcodes.java to repeat in
+/// Ghidra. Started by scripts/check-ghidra.ps1.
+/// </summary>
+internal static class Program
+{
+    private static int Main(string[] args)
+    {
+        if (args is not [string folder, string set, string group, string part, string parts])
+        {
+            Console.Error.WriteLine("Usage: GeneralPlus.GhidraCheck FOLDER REGISTER-SET base|extended PART PARTS");
+            return 2;
+        }
+
+        Directory.CreateDirectory(folder);
+        OpcodeRecorder.WriteMemory(Path.Combine(folder, "memory.bin"));
+        int count = OpcodeRecorder.WriteOpcodes(
+            Path.Combine(folder, "opcodes.txt"),
+            CpuSetup.All[int.Parse(set, CultureInfo.InvariantCulture)],
+            extended: group == "extended",
+            int.Parse(part, CultureInfo.InvariantCulture),
+            int.Parse(parts, CultureInfo.InvariantCulture));
+        Console.WriteLine($"{count} opcodes");
+        return 0;
+    }
+}

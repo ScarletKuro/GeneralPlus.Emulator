@@ -1,0 +1,1421 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# GeneralPlus u'nSP 2.0, the CPU of the GPL951xx and GPL162xx.
+#
+# Written from GeneralPlus's "u'nSP Instruction Set Summary" (V1.1) and "u'nSP 2.0
+# Programmer's Guide". scripts/check-ghidra.ps1 compares every opcode with the emulator.
+
+define endian=little;
+define alignment=2;
+
+# Addresses count 16-bit words: 22 bits, a six-bit segment and a 16-bit offset.
+define space ram      type=ram_space      size=3 wordsize=2 default;
+define space register type=register_space size=2;
+
+define register offset=0x00 size=2 [ sp r1 r2 r3 r4 bp sr pc ];
+define register offset=0x06 size=4 [ mr ];                      # R4:R3
+define register offset=0x10 size=2 [ r8 r9 r10 r11 r12 r13 r14 r15 ];
+define register offset=0x20 size=2 [ sr1 sr2 sr3 sr4 ];         # the second bank of R1-R4
+define register offset=0x28 size=2 [ fr alu ];                  # alu holds a result on its way to a register
+define register offset=0x30 size=4 [ pcfull ];
+
+# Zero when emulating. The processor specification tells the decompiler that all bits are set:
+# see SrPushed.
+define register offset=0x38 size=2 [ unseen ];
+
+# The parts of SR and FR. SR itself is only put together when an instruction reads it.
+define register offset=0x40 size=1 [ C_flag S_flag Z_flag N_flag ds ];
+define register offset=0x48 size=1 [ aq secbank fraction fir_mov sb fiq_enable irq_enable irqnest priority ];
+
+define pcodeop segment;
+define pcodeop divs;
+define pcodeop divq;
+define pcodeop breakpoint;
+define pcodeop set_interrupts;
+
+################################################################################
+# Fields
+
+define token instr(16)
+    full  = (0,15)
+    op    = (12,15)
+    rd    = (9,11)
+    rdn   = (9,11)
+    same  = (9,11)
+    rdm1  = (9,11)
+    rdm2  = (9,11)
+    rdm3  = (9,11)
+    rdm4  = (9,11)
+    rdm5  = (9,11)
+    rdm6  = (9,11)
+    rdp1  = (9,11)
+    rdp2  = (9,11)
+    rdp3  = (9,11)
+    rdp4  = (9,11)
+    rdp5  = (9,11)
+    rdp6  = (9,11)
+    rdp7  = (9,11)
+    f911  = (9,11)
+    f1011 = (10,11)
+    dsbit = (10,10)
+    bit9  = (9,9)
+    sgnd  = (8,8)
+    mode  = (6,8)
+    f78   = (7,8)
+    bank  = (0,5)
+    imm6  = (0,5)
+    n     = (3,5)
+    right = (5,5)
+    nn    = (3,4)
+    bitop = (4,5)
+    f36   = (3,6)
+    f46   = (4,6)
+    f35   = (3,5)
+    bit3  = (3,3)
+    bit5  = (5,5)
+    bitno = (0,3)
+    ctl   = (0,5)
+    ctl3  = (0,2)
+    rs    = (0,2)
+    rsn   = (0,2)
+;
+
+define token word(16)
+    imm16 = (0,15)
+;
+
+# The second word of an extended instruction.
+define token extended(16)
+    eop    = (12,15)
+    epush  = (15,15)
+    ecnt   = (12,14)
+    era    = (9,11)
+    eran   = (9,11)
+    eraH   = (9,11)
+    erx    = (9,11)
+    erxm1  = (9,11)
+    erxm2  = (9,11)
+    erxm3  = (9,11)
+    erxm4  = (9,11)
+    erxm5  = (9,11)
+    erxm6  = (9,11)
+    erxm7  = (9,11)
+    erxp1  = (9,11)
+    erxp2  = (9,11)
+    erxp3  = (9,11)
+    erxp4  = (9,11)
+    erxp5  = (9,11)
+    erxp6  = (9,11)
+    erxp7  = (9,11)
+    ehigh  = (8,8)
+    egroup = (4,8)
+    ekind  = (4,7)
+    eform  = (6,8)
+    eds    = (5,5)
+    estep  = (3,4)
+    eimm6  = (0,5)
+    ery    = (0,2)
+    erb    = (0,3)
+    erbn   = (0,3)
+;
+
+attach variables [ rd same rs era ] [ sp r1 r2 r3 r4 bp sr pc ];
+attach variables [ rdm1 ] [ _  sp r1 r2 r3 r4 bp sr ];
+attach variables [ rdm2 ] [ _  _  sp r1 r2 r3 r4 bp ];
+attach variables [ rdm3 ] [ _  _  _  sp r1 r2 r3 r4 ];
+attach variables [ rdm4 ] [ _  _  _  _  sp r1 r2 r3 ];
+attach variables [ rdm5 ] [ _  _  _  _  _  sp r1 r2 ];
+attach variables [ rdm6 ] [ _  _  _  _  _  _  sp r1 ];
+attach variables [ rdp1 ] [ r1 r2 r3 r4 bp sr pc _ ];
+attach variables [ rdp2 ] [ r2 r3 r4 bp sr pc _  _ ];
+attach variables [ rdp3 ] [ r3 r4 bp sr pc _  _  _ ];
+attach variables [ rdp4 ] [ r4 bp sr pc _  _  _  _ ];
+attach variables [ rdp5 ] [ bp sr pc _  _  _  _  _ ];
+attach variables [ rdp6 ] [ sr pc _  _  _  _  _  _ ];
+attach variables [ rdp7 ] [ pc _  _  _  _  _  _  _ ];
+attach variables [ erb ] [ sp r1 r2 r3 r4 bp sr pc r8 r9 r10 r11 r12 r13 r14 r15 ];
+attach variables [ eraH erx ery ] [ r8 r9 r10 r11 r12 r13 r14 r15 ];
+attach variables [ erxm1 erxp7 ] [ r15 r8 r9 r10 r11 r12 r13 r14 ];
+attach variables [ erxm2 erxp6 ] [ r14 r15 r8 r9 r10 r11 r12 r13 ];
+attach variables [ erxm3 erxp5 ] [ r13 r14 r15 r8 r9 r10 r11 r12 ];
+attach variables [ erxm4 erxp4 ] [ r12 r13 r14 r15 r8 r9 r10 r11 ];
+attach variables [ erxm5 erxp3 ] [ r11 r12 r13 r14 r15 r8 r9 r10 ];
+attach variables [ erxm6 erxp2 ] [ r10 r11 r12 r13 r14 r15 r8 r9 ];
+attach variables [ erxm7 erxp1 ] [ r9 r10 r11 r12 r13 r14 r15 r8 ];
+
+attach names [ bitop ] [ "tstb" "setb" "clrb" "invb" ];
+
+################################################################################
+# Flags. S is the sign of the exact result, so "less than" on signed numbers.
+
+macro flagsNZ(result) {
+    N_flag = result s< 0;
+    Z_flag = result == 0;
+}
+
+macro flagsAdd(a, b, result) {
+    C_flag = carry(a, b);
+    S_flag = scarry(a, b) ^^ (result s< 0);
+    flagsNZ(result);
+}
+
+macro flagsAddCarry(a, b, c, result) {
+    local exact:4 = sext(a) + sext(b) + zext(c);
+    C_flag = carry(a, b) || carry(a + b, zext(c));
+    S_flag = exact s< 0;
+    flagsNZ(result);
+}
+
+macro flagsSub(a, b, result) {
+    C_flag = b <= a;
+    S_flag = a s< b;
+    Z_flag = a == b;
+    N_flag = result s< 0;
+}
+
+macro flagsSubCarry(a, b, c, result) {
+    local exact:4 = sext(a) - sext(b) - zext(!c);
+    C_flag = (b < a) || ((a == b) && c);
+    S_flag = exact s< 0;
+    flagsNZ(result);
+}
+
+macro unpackSr(value) {
+    local high:2 = value >> 10;
+    ds = high:1;
+    N_flag = (value & 0x200) != 0;
+    Z_flag = (value & 0x100) != 0;
+    S_flag = (value & 0x80) != 0;
+    C_flag = (value & 0x40) != 0;
+}
+
+# The stack and [Rs] always use segment 0.
+macro push(value, pointer) {
+    local data:2 = value;
+    local address:3 = segment(0:1, pointer);
+    *:2 address = data;
+    pointer = pointer - 1;
+}
+
+macro pop(target, pointer) {
+    pointer = pointer + 1;
+    local address:3 = segment(0:1, pointer);
+    target = *:2 address;
+}
+
+macro swapBanks() {
+    local first:2 = r1;
+    local second:2 = r2;
+    local third:2 = r3;
+    local fourth:2 = r4;
+    r1 = sr1;
+    r2 = sr2;
+    r3 = sr3;
+    r4 = sr4;
+    sr1 = first;
+    sr2 = second;
+    sr3 = third;
+    sr4 = fourth;
+}
+
+################################################################################
+# Registers as operands
+
+# The segment the instruction is in: the low six bits of SR.
+Cs: cs is op [ cs = (inst_start >> 16) & 0x3f; ] { export *[const]:2 cs; }
+
+SrNow: is op & Cs {
+    sr = (zext(ds) << 10) | (zext(N_flag) << 9) | (zext(Z_flag) << 8) | (zext(S_flag) << 7) | (zext(C_flag) << 6) | Cs;
+}
+
+# SR as a call pushes it. The decompiler sees no flags in it: otherwise every value that set a
+# flag or DS would look used by the call, and would not be recognized as an argument.
+SrPushed: is SrNow & Cs {
+    build SrNow;
+    sr = (sr & ~unseen) | Cs;
+}
+
+# PC reads as the address after the instruction's first word.
+PcNow: after is op [ after = (inst_start + 1) & 0xffff; ] { pc = after; }
+
+# What a call pushes.
+Return: after is op [ after = inst_next & 0xffff; ] { export *[const]:2 after; }
+
+Rd: rd is rd & rdn<6            { export rd; }
+Rd: rd is rd & rdn=6 & SrNow    { build SrNow; export rd; }
+Rd: rd is rd & rdn=7 & PcNow    { build PcNow; export rd; }
+
+Rs: rs is rs & rsn<6            { export rs; }
+Rs: rs is rs & rsn=6 & SrNow    { build SrNow; export rs; }
+Rs: rs is rs & rsn=7 & PcNow    { build PcNow; export rs; }
+
+# Writes alu to Rd. Writing SR also names a code segment, which is not followed here.
+Put: rd is rd & rdn<6           { rd = alu; }
+Put: rd is rd & rdn=6           { unpackSr(alu); }
+
+################################################################################
+# Operands
+
+Mem: ["bp"+imm6] is mode=0 & imm6 {
+    local address:3 = segment(0:1, bp + imm6);
+    export *:2 address;
+}
+Mem: [Rs] is mode=3 & right=0 & nn=0 & Rs {
+    local address:3 = segment(0:1, Rs);
+    export *:2 address;
+}
+Mem: [rs--] is mode=3 & right=0 & nn=1 & rs & rsn<6 {
+    local address:3 = segment(0:1, rs);
+    rs = rs - 1;
+    export *:2 address;
+}
+Mem: [rs++] is mode=3 & right=0 & nn=2 & rs & rsn<6 {
+    local address:3 = segment(0:1, rs);
+    rs = rs + 1;
+    export *:2 address;
+}
+Mem: [++rs] is mode=3 & right=0 & nn=3 & rs & rsn<6 {
+    rs = rs + 1;
+    local address:3 = segment(0:1, rs);
+    export *:2 address;
+}
+Mem: "ds":[Rs] is mode=3 & right=1 & nn=0 & Rs {
+    local address:3 = segment(ds, Rs);
+    export *:2 address;
+}
+Mem: "ds":[rs--] is mode=3 & right=1 & nn=1 & rs & rsn<6 {
+    local address:3 = segment(ds, rs);
+    ds = (ds - (rs == 0)) & 0x3f;
+    rs = rs - 1;
+    export *:2 address;
+}
+Mem: "ds":[rs++] is mode=3 & right=1 & nn=2 & rs & rsn<6 {
+    local address:3 = segment(ds, rs);
+    rs = rs + 1;
+    ds = (ds + (rs == 0)) & 0x3f;
+    export *:2 address;
+}
+Mem: "ds":[++rs] is mode=3 & right=1 & nn=3 & rs & rsn<6 {
+    rs = rs + 1;
+    ds = (ds + (rs == 0)) & 0x3f;
+    local address:3 = segment(ds, rs);
+    export *:2 address;
+}
+Mem: [imm6] is mode=7 & imm6 { export *[ram]:2 imm6; }
+
+Src: Mem is (mode=0 | mode=3 | mode=7) & Mem                 { export Mem; }
+Src: imm6 is mode=1 & imm6      { export *[const]:2 imm6; }
+Src: Rs is mode=4 & n=0 & Rs    { export Rs; }
+
+# Shifts by one to four bits keep the bits they push out in the shift buffer.
+Src: Rs "asr" count is mode=4 & right=1 & nn & Rs [ count = nn + 1; ] {
+    local value:2 = Rs;
+    local wide:3 = ((zext(value) << 4) | zext(sb)) >> count;
+    sb = wide:1 & 0xf;
+    value = value s>> count;
+    export value;
+}
+Src: Rs "lsl" count is mode=5 & right=0 & nn & Rs [ count = nn + 1; ] {
+    local value:2 = Rs;
+    local wide:3 = ((zext(sb) << 16) | zext(value)) << count;
+    sb = wide(2) & 0xf;
+    value = value << count;
+    export value;
+}
+Src: Rs "lsr" count is mode=5 & right=1 & nn & Rs [ count = nn + 1; ] {
+    local value:2 = Rs;
+    local wide:3 = ((zext(value) << 4) | zext(sb)) >> count;
+    sb = wide:1 & 0xf;
+    value = value >> count;
+    export value;
+}
+Src: Rs "rol" count is mode=6 & right=0 & nn & Rs [ count = nn + 1; ] {
+    local value:2 = Rs;
+    local wide:4 = ((zext(sb) << 20) | (zext(value) << 4) | zext(sb)) << count;
+    wide = wide >> 4;
+    sb = wide(2) & 0xf;
+    value = wide:2;
+    export value;
+}
+Src: Rs "ror" count is mode=6 & right=1 & nn & Rs [ count = nn + 1; ] {
+    local value:2 = Rs;
+    local wide:4 = ((zext(sb) << 20) | (zext(value) << 4) | zext(sb)) >> count;
+    sb = wide:1 & 0xf;
+    wide = wide >> 4;
+    value = wide:2;
+    export value;
+}
+
+# The second word as a number or an address in segment 0.
+Src16: imm16 is mode=4 & n=1; imm16     { export *[const]:2 imm16; }
+Src16: [imm16] is mode=4 & n=2; imm16   { export *[ram]:2 imm16; }
+
+Addr: imm16 is imm16    { export *[ram]:2 imm16; }
+Near: target is imm16 [ target = (inst_start & 0x3f0000) | imm16; ] { export *[ram]:2 target; }
+Far: target is bank; imm16 [ target = (bank << 16) | imm16; ]       { export *[ram]:2 target; }
+
+################################################################################
+# Relative jumps
+
+Relative: target is mode=0 & imm6 [ target = inst_start + 1 + imm6; ] { export *[ram]:2 target; }
+Relative: target is mode=1 & imm6 [ target = inst_start + 1 - imm6; ] { export *[ram]:2 target; }
+
+:jb Relative  is op=0  & rdn=7 & Relative { if (!C_flag) goto Relative; }
+:jae Relative is op=1  & rdn=7 & Relative { if (C_flag) goto Relative; }
+:jge Relative is op=2  & rdn=7 & Relative { if (!S_flag) goto Relative; }
+:jl Relative  is op=3  & rdn=7 & Relative { if (S_flag) goto Relative; }
+:jne Relative is op=4  & rdn=7 & Relative { if (!Z_flag) goto Relative; }
+:je Relative  is op=5  & rdn=7 & Relative { if (Z_flag) goto Relative; }
+:jpl Relative is op=6  & rdn=7 & Relative { if (!N_flag) goto Relative; }
+:jmi Relative is op=7  & rdn=7 & Relative { if (N_flag) goto Relative; }
+:jbe Relative is op=8  & rdn=7 & Relative { if (Z_flag || !C_flag) goto Relative; }
+:ja Relative  is op=9  & rdn=7 & Relative { if (!Z_flag && C_flag) goto Relative; }
+:jle Relative is op=10 & rdn=7 & Relative { if (Z_flag || S_flag) goto Relative; }
+:jg Relative  is op=11 & rdn=7 & Relative { if (!Z_flag && !S_flag) goto Relative; }
+:jvc Relative is op=12 & rdn=7 & Relative { if (N_flag == S_flag) goto Relative; }
+:jvs Relative is op=13 & rdn=7 & Relative { if (N_flag != S_flag) goto Relative; }
+:jmp Relative is op=14 & rdn=7 & Relative { goto Relative; }
+
+@define DATA "rdn!=7"
+
+# Which modes a group of instructions uses. Ghidra does not go back to another
+# instruction when an operand turns out not to match, so each one names its modes.
+@define ONE_WORD "(mode=0 | mode=1 | mode=3 | (mode=4 & n=0) | (mode=4 & right=1) | mode>=5)"
+# With PC as the destination, modes 0 and 1 are the relative jumps.
+@define PC_ONE_WORD "(mode=3 | (mode=4 & n=0) | (mode=4 & right=1) | mode>=5)"
+@define MEMORY "(mode=0 | mode=3 | mode=7)"
+@define TWO_WORDS "mode=4 & (n=1 | n=2)"
+
+################################################################################
+# Rd = Rd op operand. Rd is read before the operand changes a pointer.
+
+# A zero word is empty memory, not an instruction.
+@define NOT_ZERO "((mode=0 & rdn!=0) | (mode=0 & rdn=0 & imm6!=0) | mode=1 | mode=3 | (mode=4 & n=0) | (mode=4 & right=1) | mode>=5)"
+
+:^Rd += Src is op=0 & $(NOT_ZERO) & $(DATA) & Rd & Put & Src {
+    local a:2 = Rd;
+    build Src;
+    local b:2 = Src;
+    alu = a + b;
+    flagsAdd(a, b, alu);
+    build Put;
+}
+:^Rd += Src, "carry" is op=1 & $(ONE_WORD) & $(DATA) & Rd & Put & Src {
+    local a:2 = Rd;
+    build Src;
+    local b:2 = Src;
+    local c:1 = C_flag;
+    alu = a + b + zext(c);
+    flagsAddCarry(a, b, c, alu);
+    build Put;
+}
+:^Rd -= Src is op=2 & $(ONE_WORD) & $(DATA) & Rd & Put & Src {
+    local a:2 = Rd;
+    build Src;
+    local b:2 = Src;
+    alu = a - b;
+    flagsSub(a, b, alu);
+    build Put;
+}
+:^Rd -= Src, "carry" is op=3 & $(ONE_WORD) & $(DATA) & Rd & Put & Src {
+    local a:2 = Rd;
+    build Src;
+    local b:2 = Src;
+    local c:1 = C_flag;
+    alu = a - b - zext(!c);
+    flagsSubCarry(a, b, c, alu);
+    build Put;
+}
+:cmp Rd, Src is op=4 & $(ONE_WORD) & $(DATA) & Rd & Src {
+    local a:2 = Rd;
+    build Src;
+    local b:2 = Src;
+    local result:2 = a - b;
+    flagsSub(a, b, result);
+}
+:^Rd "= -" Src is op=6 & $(ONE_WORD) & $(DATA) & Rd & Put & Src {
+    build Src;
+    alu = -Src;
+    flagsNZ(alu);
+    build Put;
+}
+:^Rd "^=" Src is op=8 & $(ONE_WORD) & $(DATA) & Rd & Put & Src {
+    local a:2 = Rd;
+    build Src;
+    alu = a ^ Src;
+    flagsNZ(alu);
+    build Put;
+}
+:^Rd "=" Src is op=9 & $(ONE_WORD) & $(DATA) & Rd & Put & Src {
+    build Src;
+    alu = Src;
+    flagsNZ(alu);
+    build Put;
+}
+:^Rd |= Src is op=10 & $(ONE_WORD) & $(DATA) & Rd & Put & Src {
+    local a:2 = Rd;
+    build Src;
+    alu = a | Src;
+    flagsNZ(alu);
+    build Put;
+}
+:^Rd &= Src is op=11 & $(ONE_WORD) & $(DATA) & Rd & Put & Src {
+    local a:2 = Rd;
+    build Src;
+    alu = a & Src;
+    flagsNZ(alu);
+    build Put;
+}
+:test Rd, Src is op=12 & $(ONE_WORD) & $(DATA) & Rd & Src {
+    local a:2 = Rd;
+    build Src;
+    local result:2 = a & Src;
+    flagsNZ(result);
+}
+:^Mem "=" Rd is op=13 & $(MEMORY) & Rd & Mem {
+    local a:2 = Rd;
+    build Mem;
+    Mem = a;
+}
+
+################################################################################
+# Rd = Rs op word
+
+:^Rd "=" Rs + Src16 is (op=0 & $(TWO_WORDS) & $(DATA) & Rd & Put & Rs) ... & Src16 {
+    local a:2 = Rs;
+    local b:2 = Src16;
+    alu = a + b;
+    flagsAdd(a, b, alu);
+    build Put;
+}
+:^Rd "=" Rs + Src16, "carry" is (op=1 & $(TWO_WORDS) & $(DATA) & Rd & Put & Rs) ... & Src16 {
+    local a:2 = Rs;
+    local b:2 = Src16;
+    local c:1 = C_flag;
+    alu = a + b + zext(c);
+    flagsAddCarry(a, b, c, alu);
+    build Put;
+}
+:^Rd "=" Rs - Src16 is (op=2 & $(TWO_WORDS) & $(DATA) & Rd & Put & Rs) ... & Src16 {
+    local a:2 = Rs;
+    local b:2 = Src16;
+    alu = a - b;
+    flagsSub(a, b, alu);
+    build Put;
+}
+:^Rd "=" Rs - Src16, "carry" is (op=3 & $(TWO_WORDS) & $(DATA) & Rd & Put & Rs) ... & Src16 {
+    local a:2 = Rs;
+    local b:2 = Src16;
+    local c:1 = C_flag;
+    alu = a - b - zext(!c);
+    flagsSubCarry(a, b, c, alu);
+    build Put;
+}
+:cmp Rs, Src16 is (op=4 & $(TWO_WORDS) & $(DATA) & Rs) ... & Src16 {
+    local a:2 = Rs;
+    local b:2 = Src16;
+    local result:2 = a - b;
+    flagsSub(a, b, result);
+}
+:^Rd "= -" Src16 is (op=6 & $(TWO_WORDS) & $(DATA) & Rd & Put) ... & Src16 {
+    alu = -Src16;
+    flagsNZ(alu);
+    build Put;
+}
+:^Rd "=" Rs "^" Src16 is (op=8 & $(TWO_WORDS) & $(DATA) & Rd & Put & Rs) ... & Src16 {
+    alu = Rs ^ Src16;
+    flagsNZ(alu);
+    build Put;
+}
+:^Rd "=" Src16 is (op=9 & $(TWO_WORDS) & $(DATA) & Rd & Put) ... & Src16 {
+    alu = Src16;
+    flagsNZ(alu);
+    build Put;
+}
+:^Rd "=" Rs | Src16 is (op=10 & $(TWO_WORDS) & $(DATA) & Rd & Put & Rs) ... & Src16 {
+    alu = Rs | Src16;
+    flagsNZ(alu);
+    build Put;
+}
+:^Rd "=" Rs & Src16 is (op=11 & $(TWO_WORDS) & $(DATA) & Rd & Put & Rs) ... & Src16 {
+    alu = Rs & Src16;
+    flagsNZ(alu);
+    build Put;
+}
+:test Rs, Src16 is (op=12 & $(TWO_WORDS) & $(DATA) & Rs) ... & Src16 {
+    local result:2 = Rs & Src16;
+    flagsNZ(result);
+}
+
+################################################################################
+# [A16] = Rs op Rd. The low register field is the left operand.
+
+:[Addr] "=" Rs + Rd is op=0 & mode=4 & n=3 & $(DATA) & Rd & Rs; Addr {
+    local a:2 = Rs;
+    local b:2 = Rd;
+    local result:2 = a + b;
+    flagsAdd(a, b, result);
+    Addr = result;
+}
+:[Addr] "=" Rs + Rd, "carry" is op=1 & mode=4 & n=3 & $(DATA) & Rd & Rs; Addr {
+    local a:2 = Rs;
+    local b:2 = Rd;
+    local c:1 = C_flag;
+    local result:2 = a + b + zext(c);
+    flagsAddCarry(a, b, c, result);
+    Addr = result;
+}
+:[Addr] "=" Rs - Rd is op=2 & mode=4 & n=3 & $(DATA) & Rd & Rs; Addr {
+    local a:2 = Rs;
+    local b:2 = Rd;
+    local result:2 = a - b;
+    flagsSub(a, b, result);
+    Addr = result;
+}
+:[Addr] "=" Rs - Rd, "carry" is op=3 & mode=4 & n=3 & $(DATA) & Rd & Rs; Addr {
+    local a:2 = Rs;
+    local b:2 = Rd;
+    local c:1 = C_flag;
+    local result:2 = a - b - zext(!c);
+    flagsSubCarry(a, b, c, result);
+    Addr = result;
+}
+:cmp Rs, Rd is op=4 & mode=4 & n=3 & $(DATA) & Rd & Rs; imm16 {
+    local a:2 = Rs;
+    local b:2 = Rd;
+    local result:2 = a - b;
+    flagsSub(a, b, result);
+}
+:[Addr] "= -" Rd is op=6 & mode=4 & n=3 & $(DATA) & Rd; Addr {
+    local result:2 = -Rd;
+    flagsNZ(result);
+    Addr = result;
+}
+:[Addr] "=" Rs "^" Rd is op=8 & mode=4 & n=3 & $(DATA) & Rd & Rs; Addr {
+    local result:2 = Rs ^ Rd;
+    flagsNZ(result);
+    Addr = result;
+}
+:[Addr] "=" Rd is op=9 & mode=4 & n=3 & $(DATA) & Rd; Addr {
+    local result:2 = Rd;
+    flagsNZ(result);
+    Addr = result;
+}
+:[Addr] "=" Rs | Rd is op=10 & mode=4 & n=3 & $(DATA) & Rd & Rs; Addr {
+    local result:2 = Rs | Rd;
+    flagsNZ(result);
+    Addr = result;
+}
+:[Addr] "=" Rs & Rd is op=11 & mode=4 & n=3 & $(DATA) & Rd & Rs; Addr {
+    local result:2 = Rs & Rd;
+    flagsNZ(result);
+    Addr = result;
+}
+:test Rs, Rd is op=12 & mode=4 & n=3 & $(DATA) & Rd & Rs; imm16 {
+    local result:2 = Rs & Rd;
+    flagsNZ(result);
+}
+:[Addr] "=" Rs is op=13 & mode=4 & (n=2 | n=3) & Rs; Addr { Addr = Rs; }
+
+################################################################################
+# PC as the destination: a jump inside the segment that leaves the flags alone
+
+:pc "=" Near is op=9 & rdn=7 & mode=4 & n=1; Near { goto Near; }
+
+:pc "=" [Addr] is op=9 & rdn=7 & mode=4 & n=2 & Cs; Addr {
+    local target:3 = segment(Cs:1, Addr);
+    goto [target];
+}
+:pc "=" Src is op=9 & $(PC_ONE_WORD) & rdn=7 & Src & Cs {
+    build Src;
+    local target:3 = segment(Cs:1, Src);
+    goto [target];
+}
+:pc += Src is op=0 & $(PC_ONE_WORD) & rdn=7 & Src & Cs & PcNow {
+    build Src;
+    build PcNow;
+    local offset:2 = pc + Src;
+    local target:3 = segment(Cs:1, offset);
+    goto [target];
+}
+:pc -= Src is op=2 & $(PC_ONE_WORD) & rdn=7 & Src & Cs & PcNow {
+    build Src;
+    build PcNow;
+    local offset:2 = pc - Src;
+    local target:3 = segment(Cs:1, offset);
+    goto [target];
+}
+:pc |= Src is op=10 & $(PC_ONE_WORD) & rdn=7 & Src & Cs & PcNow {
+    build Src;
+    build PcNow;
+    local offset:2 = pc | Src;
+    local target:3 = segment(Cs:1, offset);
+    goto [target];
+}
+:pc "=" Rs + Src16 is (op=0 & $(TWO_WORDS) & rdn=7 & Rs & Cs) ... & Src16 {
+    local offset:2 = Rs + Src16;
+    local target:3 = segment(Cs:1, offset);
+    goto [target];
+}
+:pc "=" Rs - Src16 is (op=2 & $(TWO_WORDS) & rdn=7 & Rs & Cs) ... & Src16 {
+    local offset:2 = Rs - Src16;
+    local target:3 = segment(Cs:1, offset);
+    goto [target];
+}
+:pc "=" Rs | Src16 is (op=10 & $(TWO_WORDS) & rdn=7 & Rs & Cs) ... & Src16 {
+    local offset:2 = Rs | Src16;
+    local target:3 = segment(Cs:1, offset);
+    goto [target];
+}
+
+################################################################################
+# Pushes, from Rd down, and pops, from the register after Rd up
+
+PushReady: is rdn<6                     { }
+PushReady: is rdn=6 & SrNow             { build SrNow; }
+PushReady: is rdn=7 & SrNow & PcNow     { build SrNow; build PcNow; }
+
+@define PUSH "op=13 & mode=2 & rs & rsn<6 & rd & PushReady"
+
+:push rd "to" [rs] is $(PUSH) & n=1 {
+    build PushReady;
+    push(rd, rs);
+}
+:push rdm1, rd "to" [rs] is $(PUSH) & n=2 & rdn>=1 & rdm1 {
+    build PushReady;
+    push(rd, rs); push(rdm1, rs);
+}
+:push rdm2, rd "to" [rs] is $(PUSH) & n=3 & rdn>=2 & rdm1 & rdm2 {
+    build PushReady;
+    push(rd, rs); push(rdm1, rs); push(rdm2, rs);
+}
+:push rdm3, rd "to" [rs] is $(PUSH) & n=4 & rdn>=3 & rdm1 & rdm2 & rdm3 {
+    build PushReady;
+    push(rd, rs); push(rdm1, rs); push(rdm2, rs); push(rdm3, rs);
+}
+:push rdm4, rd "to" [rs] is $(PUSH) & n=5 & rdn>=4 & rdm1 & rdm2 & rdm3 & rdm4 {
+    build PushReady;
+    push(rd, rs); push(rdm1, rs); push(rdm2, rs); push(rdm3, rs); push(rdm4, rs);
+}
+:push rdm5, rd "to" [rs] is $(PUSH) & n=6 & rdn>=5 & rdm1 & rdm2 & rdm3 & rdm4 & rdm5 {
+    build PushReady;
+    push(rd, rs); push(rdm1, rs); push(rdm2, rs); push(rdm3, rs); push(rdm4, rs); push(rdm5, rs);
+}
+:push rdm6, rd "to" [rs] is $(PUSH) & n=7 & rdn>=6 & rdm1 & rdm2 & rdm3 & rdm4 & rdm5 & rdm6 {
+    build PushReady;
+    push(rd, rs); push(rdm1, rs); push(rdm2, rs); push(rdm3, rs); push(rdm4, rs); push(rdm5, rs); push(rdm6, rs);
+}
+
+# What the last register popped means: SR sets the flags, PC returns.
+@define ENDS_SR "((n=1 & rdn=5) | (n=2 & rdn=4) | (n=3 & rdn=3) | (n=4 & rdn=2) | (n=5 & rdn=1) | (n=6 & rdn=0))"
+@define ENDS_PC "((n=2 & rdn=5) | (n=3 & rdn=4) | (n=4 & rdn=3) | (n=5 & rdn=2) | (n=6 & rdn=1) | (n=7 & rdn=0))"
+@define ENDS_LOW "((n=1 & rdn<5) | (n=2 & rdn<4) | (n=3 & rdn<3) | (n=4 & rdn<2) | (n=5 & rdn<1))"
+
+PopEnd: is $(ENDS_LOW)          { }
+PopEnd: is $(ENDS_SR)           { unpackSr(sr); }
+PopEnd: is n=1 & rdn=6 & Cs {
+    local target:3 = segment(Cs:1, pc);
+    return [target];
+}
+PopEnd: is $(ENDS_PC) {
+    unpackSr(sr);
+    local target:3 = segment(sr:1 & 0x3f, pc);
+    return [target];
+}
+
+@define POP "op=9 & mode=2 & rs & rsn<6 & rdp1 & PopEnd"
+
+:pop rdp1 "from" [rs] is $(POP) & n=1 {
+    pop(rdp1, rs);
+    build PopEnd;
+}
+:pop rdp1, rdp2 "from" [rs] is $(POP) & n=2 & rdp2 {
+    pop(rdp1, rs); pop(rdp2, rs);
+    build PopEnd;
+}
+:pop rdp1, rdp3 "from" [rs] is $(POP) & n=3 & rdp2 & rdp3 {
+    pop(rdp1, rs); pop(rdp2, rs); pop(rdp3, rs);
+    build PopEnd;
+}
+:pop rdp1, rdp4 "from" [rs] is $(POP) & n=4 & rdp2 & rdp3 & rdp4 {
+    pop(rdp1, rs); pop(rdp2, rs); pop(rdp3, rs); pop(rdp4, rs);
+    build PopEnd;
+}
+:pop rdp1, rdp5 "from" [rs] is $(POP) & n=5 & rdp2 & rdp3 & rdp4 & rdp5 {
+    pop(rdp1, rs); pop(rdp2, rs); pop(rdp3, rs); pop(rdp4, rs); pop(rdp5, rs);
+    build PopEnd;
+}
+:pop rdp1, rdp6 "from" [rs] is $(POP) & n=6 & rdp2 & rdp3 & rdp4 & rdp5 & rdp6 {
+    pop(rdp1, rs); pop(rdp2, rs); pop(rdp3, rs); pop(rdp4, rs); pop(rdp5, rs); pop(rdp6, rs);
+    build PopEnd;
+}
+:pop rdp1, rdp7 "from" [rs] is $(POP) & n=7 & rdp2 & rdp3 & rdp4 & rdp5 & rdp6 & rdp7 {
+    pop(rdp1, rs); pop(rdp2, rs); pop(rdp3, rs); pop(rdp4, rs); pop(rdp5, rs); pop(rdp6, rs); pop(rdp7, rs);
+    build PopEnd;
+}
+
+:retf is full=0x9a90 {
+    pop(sr, sp);
+    pop(pc, sp);
+    unpackSr(sr);
+    local target:3 = segment(sr:1 & 0x3f, pc);
+    return [target];
+}
+
+################################################################################
+# FR: the inner flags. Changing the bank bit exchanges R1-R4 with the second bank.
+
+macro packFr() {
+    fr = (zext(aq) << 14) | (zext(secbank) << 13) | (zext(fraction) << 12) | (zext(fir_mov) << 11)
+        | (zext(sb) << 7) | (zext(fiq_enable) << 6) | (zext(irq_enable) << 5) | (zext(irqnest) << 4) | zext(priority);
+}
+
+macro unpackFr(value) {
+    local other:1 = (value & 0x2000) != 0;
+    aq = (value & 0x4000) != 0;
+    fraction = (value & 0x1000) != 0;
+    fir_mov = (value & 0x800) != 0;
+    local buffer:2 = value >> 7;
+    sb = buffer:1 & 0xf;
+    fiq_enable = (value & 0x40) != 0;
+    irq_enable = (value & 0x20) != 0;
+    irqnest = (value & 0x10) != 0;
+    priority = value:1 & 0xf;
+    if (other == secbank) goto <unchanged>;
+    swapBanks();
+    secbank = other;
+    <unchanged>
+}
+
+# With nested interrupts on, the interrupt pushed FR as well.
+:reti is full=0x9a98 {
+    if (irqnest == 0) goto <flags>;
+    pop(fr, sp);
+    unpackFr(fr);
+    <flags>
+    pop(sr, sp);
+    pop(pc, sp);
+    unpackSr(sr);
+    local target:3 = segment(sr:1 & 0x3f, pc);
+    return [target];
+}
+
+################################################################################
+# Segment and flag registers, far calls and jumps
+
+:ds "=" bank is op=15 & f911=7 & mode=0 & bank     { ds = bank; }
+:^rs "=" "ds" is op=15 & mode=0 & sgnd=0 & n=4 & rs & rsn<6 { rs = zext(ds); }
+:ds "=" Rs is op=15 & mode=0 & sgnd=0 & n=5 & Rs   { ds = Rs:1 & 0x3f; }
+:^rs "=" "fr" is op=15 & mode=0 & sgnd=0 & n=6 & rs & rsn<6 {
+    packFr();
+    rs = fr;
+}
+:fr "=" Rs is op=15 & mode=0 & sgnd=0 & n=7 & Rs   { unpackFr(Rs); }
+
+:call Far is (op=15 & bit9=0 & mode=1 & SrPushed & Return) ... & Far {
+    build SrPushed;
+    push(Return, sp);
+    push(sr, sp);
+    call Far;
+}
+:call "mr" is op=15 & mode=5 & bit5=1 & ctl3=1 & SrPushed & Return {
+    local target:3 = segment(r4:1 & 0x3f, r3);
+    build SrPushed;
+    push(Return, sp);
+    push(sr, sp);
+    call [target];
+}
+:goto Far is (op=15 & f911=7 & mode=2) ... & Far { goto Far; }
+:goto "mr" is op=15 & f911=7 & mode=3 {
+    local target:3 = segment(r4:1 & 0x3f, r3);
+    goto [target];
+}
+
+################################################################################
+# Bit operations. All of them set Z from the bit's old value.
+
+@define REGISTER_BIT "((mode=0 & bit3=0) | mode=1)"
+@define MEMORY_BIT "((mode=4 & bit3=0) | (mode=5 & bit3=0) | mode>=6)"
+
+BitNo: bitno is op & bitno { export *[const]:1 bitno; }
+BitRs: Rs is Rs            { local number:1 = Rs:1 & 0xf; export number; }
+
+RegBit: BitRs is mode=0 & bit3=0 & BitRs { export BitRs; }
+RegBit: BitNo is mode=1 & BitNo          { export BitNo; }
+
+MemBit: [Rd], BitRs is mode=4 & bit3=0 & Rd & BitRs {
+    alu = zext(BitRs);
+    local address:3 = segment(0:1, Rd);
+    export *:2 address;
+}
+MemBit: "ds":[Rd], BitRs is mode=5 & bit3=0 & Rd & BitRs {
+    alu = zext(BitRs);
+    local address:3 = segment(ds, Rd);
+    export *:2 address;
+}
+MemBit: [Rd], BitNo is mode=6 & Rd & BitNo {
+    alu = zext(BitNo);
+    local address:3 = segment(0:1, Rd);
+    export *:2 address;
+}
+MemBit: "ds":[Rd], BitNo is mode=7 & Rd & BitNo {
+    alu = zext(BitNo);
+    local address:3 = segment(ds, Rd);
+    export *:2 address;
+}
+
+:tstb Rd, RegBit is op=14 & $(REGISTER_BIT) & bitop=0 & $(DATA) & Rd & RegBit {
+    Z_flag = (Rd & (1 << RegBit)) == 0;
+}
+:setb Rd, RegBit is op=14 & $(REGISTER_BIT) & bitop=1 & $(DATA) & Rd & Put & RegBit {
+    local value:2 = Rd;
+    local mask:2 = 1 << RegBit;
+    Z_flag = (value & mask) == 0;
+    alu = value | mask;
+    build Put;
+}
+:clrb Rd, RegBit is op=14 & $(REGISTER_BIT) & bitop=2 & $(DATA) & Rd & Put & RegBit {
+    local value:2 = Rd;
+    local mask:2 = 1 << RegBit;
+    Z_flag = (value & mask) == 0;
+    alu = value & ~mask;
+    build Put;
+}
+:invb Rd, RegBit is op=14 & $(REGISTER_BIT) & bitop=3 & $(DATA) & Rd & Put & RegBit {
+    local value:2 = Rd;
+    local mask:2 = 1 << RegBit;
+    Z_flag = (value & mask) == 0;
+    alu = value ^ mask;
+    build Put;
+}
+
+:tstb MemBit is op=14 & $(MEMORY_BIT) & bitop=0 & MemBit {
+    Z_flag = (MemBit & (1 << alu)) == 0;
+}
+:setb MemBit is op=14 & $(MEMORY_BIT) & bitop=1 & MemBit {
+    local value:2 = MemBit;
+    local mask:2 = 1 << alu;
+    Z_flag = (value & mask) == 0;
+    MemBit = value | mask;
+}
+:clrb MemBit is op=14 & $(MEMORY_BIT) & bitop=2 & MemBit {
+    local value:2 = MemBit;
+    local mask:2 = 1 << alu;
+    Z_flag = (value & mask) == 0;
+    MemBit = value & ~mask;
+}
+:invb MemBit is op=14 & $(MEMORY_BIT) & bitop=3 & MemBit {
+    local value:2 = MemBit;
+    local mask:2 = 1 << alu;
+    Z_flag = (value & mask) == 0;
+    MemBit = value ^ mask;
+}
+
+WordBit: [imm16] is dsbit=0; imm16 { export *[ram]:2 imm16; }
+WordBit: "ds":[imm16] is dsbit=1; imm16 {
+    local address:3 = segment(ds, imm16:2);
+    export *:2 address;
+}
+
+:tstb WordBit, BitNo is (op=15 & bit9=1 & mode=1 & sgnd=0 & bitop=0 & BitNo) ... & WordBit {
+    Z_flag = (WordBit & (1 << BitNo)) == 0;
+}
+:setb WordBit, BitNo is (op=15 & bit9=1 & mode=1 & sgnd=0 & bitop=1 & BitNo) ... & WordBit {
+    local value:2 = WordBit;
+    local mask:2 = 1 << BitNo;
+    Z_flag = (value & mask) == 0;
+    WordBit = value | mask;
+}
+:clrb WordBit, BitNo is (op=15 & bit9=1 & mode=1 & sgnd=0 & bitop=2 & BitNo) ... & WordBit {
+    local value:2 = WordBit;
+    local mask:2 = 1 << BitNo;
+    Z_flag = (value & mask) == 0;
+    WordBit = value & ~mask;
+}
+:invb WordBit, BitNo is (op=15 & bit9=1 & mode=1 & sgnd=0 & bitop=3 & BitNo) ... & WordBit {
+    local value:2 = WordBit;
+    local mask:2 = 1 << BitNo;
+    Z_flag = (value & mask) == 0;
+    WordBit = value ^ mask;
+}
+
+################################################################################
+# Shifts by a register; the low five bits count
+
+:^rd "=" same "asr" Rs   is op=14 & mode=4 & n=1 & rd & same & rdn<6 & Rs { rd = rd s>> (Rs & 0x1f); }
+:^rd "=" same "asror" Rs is op=14 & mode=4 & n=3 & rd & same & rdn<6 & Rs {
+    local wide:4 = (zext(rd) << 16) s>> (Rs & 0x1f);
+    r3 = r3 | wide:2;
+    r4 = wide(2);
+}
+:^rd "=" same "lsl" Rs   is op=14 & mode=4 & n=5 & rd & same & rdn<6 & Rs { rd = rd << (Rs & 0x1f); }
+:^rd "=" same "lslor" Rs is op=14 & mode=4 & n=7 & rd & same & rdn<6 & Rs {
+    local wide:4 = zext(rd) << (Rs & 0x1f);
+    r3 = wide:2;
+    r4 = r4 | wide(2);
+}
+:^rd "=" same "lsr" Rs   is op=14 & mode=5 & n=1 & rd & same & rdn<6 & Rs { rd = rd >> (Rs & 0x1f); }
+:^rd "=" same "lsror" Rs is op=14 & mode=5 & n=3 & rd & same & rdn<6 & Rs {
+    local wide:4 = (zext(rd) << 16) >> (Rs & 0x1f);
+    r3 = r3 | wide:2;
+    r4 = wide(2);
+}
+
+################################################################################
+# Multiplication into MR (R4:R3)
+
+:mr "=" Rd "*" Rs, "uu" is op=14 & mode=0 & n=1 & Rd & Rs { mr = zext(Rd) * zext(Rs); }
+:mr "=" Rd "*" Rs, "us" is op=15 & mode=0 & n=1 & Rd & Rs { mr = zext(Rd) * sext(Rs); }
+:mr "=" Rd "*" Rs, "ss" is op=15 & mode=4 & n=1 & Rd & Rs { mr = sext(Rd) * sext(Rs); }
+
+# The sum of products of two rows of words. "fir_mov on" also moves the first row up a word.
+macro finishSum(sum, x, y, size) {
+    if (fir_mov == 0) goto <still>;
+    local index:2 = size - 1;
+    <move>
+    if (index == 0) goto <still>;
+    local from:3 = segment(0:1, x + index - 1);
+    local to:3 = segment(0:1, x + index);
+    *:2 to = *:2 from;
+    index = index - 1;
+    goto <move>;
+    <still>
+    sb = 0;
+    x = x + size;
+    y = y + size;
+    mr = sum;
+}
+
+Size: count is f36=0 [ count = 16; ]     { export *[const]:2 count; }
+Size: f36 is f36                         { export *[const]:2 f36; }
+
+:mr "=" [rd]"*"[rs], "uu", Size is op=14 & sgnd=0 & f78=1 & rd & rdn<6 & rs & rsn<6 & Size {
+    local sum:4 = 0;
+    local i:2 = 0;
+    <next>
+    local first:3 = segment(0:1, rd + i);
+    local second:3 = segment(0:1, rs + i);
+    sum = sum + zext(*:2 first) * zext(*:2 second);
+    i = i + 1;
+    if (i < Size) goto <next>;
+    finishSum(sum, rd, rs, Size);
+}
+:mr "=" [rd]"*"[rs], "us", Size is op=15 & sgnd=0 & f78=1 & rd & rdn<6 & rs & rsn<6 & Size {
+    local sum:4 = 0;
+    local i:2 = 0;
+    <next>
+    local first:3 = segment(0:1, rd + i);
+    local second:3 = segment(0:1, rs + i);
+    sum = sum + zext(*:2 first) * sext(*:2 second);
+    i = i + 1;
+    if (i < Size) goto <next>;
+    finishSum(sum, rd, rs, Size);
+}
+:mr "=" [rd]"*"[rs], "ss", Size is op=15 & sgnd=1 & f78=3 & rd & rdn<6 & rs & rsn<6 & Size {
+    local sum:4 = 0;
+    local i:2 = 0;
+    <next>
+    local first:3 = segment(0:1, rd + i);
+    local second:3 = segment(0:1, rs + i);
+    sum = sum + sext(*:2 first) * sext(*:2 second);
+    i = i + 1;
+    if (i < Size) goto <next>;
+    finishSum(sum, rd, rs, Size);
+}
+
+################################################################################
+# Control. Interrupt changes also appear as a call, or the decompiler would drop them.
+
+@define CONTROL "op=15 & mode=5"
+
+:int "off"       is $(CONTROL) & ctl=0  { irq_enable = 0; fiq_enable = 0; set_interrupts(irq_enable, fiq_enable); }
+:int "irq"       is $(CONTROL) & ctl=1  { irq_enable = 1; fiq_enable = 0; set_interrupts(irq_enable, fiq_enable); }
+:int "fiq"       is $(CONTROL) & ctl=2  { irq_enable = 0; fiq_enable = 1; set_interrupts(irq_enable, fiq_enable); }
+:int "fiq,irq"   is $(CONTROL) & ctl=3  { irq_enable = 1; fiq_enable = 1; set_interrupts(irq_enable, fiq_enable); }
+:fir_mov "on"    is $(CONTROL) & ctl=4   { fir_mov = 1; }
+:fir_mov "off"   is $(CONTROL) & ctl=5   { fir_mov = 0; }
+:fraction "off"  is $(CONTROL) & ctl=6  { fraction = 0; }
+:fraction "on"   is $(CONTROL) & ctl=7  { fraction = 1; }
+:irq "off"       is $(CONTROL) & ctl=8  { irq_enable = 0; set_interrupts(irq_enable, fiq_enable); }
+:irq "on"        is $(CONTROL) & ctl=9  { irq_enable = 1; set_interrupts(irq_enable, fiq_enable); }
+:secbank "off"   is $(CONTROL) & ctl=10 {
+    if (secbank == 0) goto <unchanged>;
+    swapBanks();
+    <unchanged>
+    secbank = 0;
+}
+:secbank "on"    is $(CONTROL) & ctl=11 {
+    if (secbank != 0) goto <unchanged>;
+    swapBanks();
+    <unchanged>
+    secbank = 1;
+}
+:fiq "off"       is $(CONTROL) & ctl=12 { fiq_enable = 0; set_interrupts(irq_enable, fiq_enable); }
+:irqnest "off"   is $(CONTROL) & ctl=13 { irqnest = 0; }
+:fiq "on"        is $(CONTROL) & ctl=14 { fiq_enable = 1; set_interrupts(irq_enable, fiq_enable); }
+:irqnest "on"    is $(CONTROL) & ctl=15 { irqnest = 1; }
+
+:break is $(CONTROL) & bit5=1 & ctl3=0 { breakpoint(); }
+:divs "mr", "r2" is $(CONTROL) & bit5=1 & ctl3=2 { mr = divs(mr, r2); }
+:divq "mr", "r2" is $(CONTROL) & bit5=1 & ctl3=3 { mr = divq(mr, r2); }
+:r2 "=" "exp" "r4" is $(CONTROL) & bit5=1 & ctl3=4 {
+    # The number of sign bits after the first.
+    r2 = lzcount(r4 ^ (r4 s>> 15)) - 1;
+}
+:nop is $(CONTROL) & bit5=1 & ctl3=5 { }
+
+################################################################################
+# Extended instructions: FF80, a word with R8-R15, and for some an address or a number
+
+@define EXT_ONE_WORD "(ekind=0 | eform=2 | eform=3 | eform=6 | eform=7)"
+@define EXT_TWO_WORDS "(ekind=4 | ekind=6)"
+@define EXT_MEMORY "(eform=2 | eform=3 | eform=7)"
+
+ExtCs: cs is eop [ cs = (inst_start >> 16) & 0x3f; ] { export *[const]:2 cs; }
+
+ExtSr: is eop & ExtCs {
+    sr = (zext(ds) << 10) | (zext(N_flag) << 9) | (zext(Z_flag) << 8) | (zext(S_flag) << 7) | (zext(C_flag) << 6) | ExtCs;
+}
+ExtPc: after is eop [ after = inst_next & 0xffff; ] { pc = after; }
+
+Rb: erb is erb & (erbn<6 | erbn>=8) { export erb; }
+Rb: erb is erb & erbn=6 & ExtSr     { build ExtSr; export erb; }
+Rb: erb is erb & erbn=7 & ExtPc     { build ExtPc; export erb; }
+
+# As a destination only the general registers are supported.
+Ra: era is ehigh=0 & era & eran<6   { export era; }
+Ra: eraH is ehigh=1 & eraH          { export eraH; }
+
+Rx: Ra is ekind=0 & Ra              { export Ra; }
+Rx: erx is (eform=2 | eform=3 | eform=6 | eform=7) & erx { export erx; }
+
+ExtMem: [ery] is eform=2 & eds=0 & estep=0 & ery {
+    local address:3 = segment(0:1, ery);
+    export *:2 address;
+}
+ExtMem: [ery--] is eform=2 & eds=0 & estep=1 & ery {
+    local address:3 = segment(0:1, ery);
+    ery = ery - 1;
+    export *:2 address;
+}
+ExtMem: [ery++] is eform=2 & eds=0 & estep=2 & ery {
+    local address:3 = segment(0:1, ery);
+    ery = ery + 1;
+    export *:2 address;
+}
+ExtMem: [++ery] is eform=2 & eds=0 & estep=3 & ery {
+    ery = ery + 1;
+    local address:3 = segment(0:1, ery);
+    export *:2 address;
+}
+ExtMem: "ds":[ery] is eform=2 & eds=1 & estep=0 & ery {
+    local address:3 = segment(ds, ery);
+    export *:2 address;
+}
+ExtMem: "ds":[ery--] is eform=2 & eds=1 & estep=1 & ery {
+    local address:3 = segment(ds, ery);
+    ds = (ds - (ery == 0)) & 0x3f;
+    ery = ery - 1;
+    export *:2 address;
+}
+ExtMem: "ds":[ery++] is eform=2 & eds=1 & estep=2 & ery {
+    local address:3 = segment(ds, ery);
+    ery = ery + 1;
+    ds = (ds + (ery == 0)) & 0x3f;
+    export *:2 address;
+}
+ExtMem: "ds":[++ery] is eform=2 & eds=1 & estep=3 & ery {
+    ery = ery + 1;
+    ds = (ds + (ery == 0)) & 0x3f;
+    local address:3 = segment(ds, ery);
+    export *:2 address;
+}
+ExtMem: ["bp"+eimm6] is eform=3 & eimm6 {
+    local address:3 = segment(0:1, bp + eimm6);
+    export *:2 address;
+}
+ExtMem: [eimm6] is eform=7 & eimm6 { export *[ram]:2 eimm6; }
+
+ExtSrc: ExtMem is $(EXT_MEMORY) & ExtMem            { export ExtMem; }
+ExtSrc: eimm6 is eform=6 & eimm6    { export *[const]:2 eimm6; }
+ExtSrc: Rb is ekind=0 & Rb          { export Rb; }
+
+ExtSrc16: imm16 is ekind=4; imm16   { export *[const]:2 imm16; }
+ExtSrc16: [imm16] is ekind=6; imm16 { export *[ram]:2 imm16; }
+
+:^Rx += ExtSrc is full=0xff80; eop=0 & $(EXT_ONE_WORD) & Rx & ExtSrc {
+    local a:2 = Rx;
+    build ExtSrc;
+    local b:2 = ExtSrc;
+    local result:2 = a + b;
+    flagsAdd(a, b, result);
+    Rx = result;
+}
+:^Rx += ExtSrc, "carry" is full=0xff80; eop=1 & $(EXT_ONE_WORD) & Rx & ExtSrc {
+    local a:2 = Rx;
+    build ExtSrc;
+    local b:2 = ExtSrc;
+    local c:1 = C_flag;
+    local result:2 = a + b + zext(c);
+    flagsAddCarry(a, b, c, result);
+    Rx = result;
+}
+:^Rx -= ExtSrc is full=0xff80; eop=2 & $(EXT_ONE_WORD) & Rx & ExtSrc {
+    local a:2 = Rx;
+    build ExtSrc;
+    local b:2 = ExtSrc;
+    local result:2 = a - b;
+    flagsSub(a, b, result);
+    Rx = result;
+}
+:^Rx -= ExtSrc, "carry" is full=0xff80; eop=3 & $(EXT_ONE_WORD) & Rx & ExtSrc {
+    local a:2 = Rx;
+    build ExtSrc;
+    local b:2 = ExtSrc;
+    local c:1 = C_flag;
+    local result:2 = a - b - zext(!c);
+    flagsSubCarry(a, b, c, result);
+    Rx = result;
+}
+:cmp Rx, ExtSrc is full=0xff80; eop=4 & $(EXT_ONE_WORD) & Rx & ExtSrc {
+    local a:2 = Rx;
+    build ExtSrc;
+    local b:2 = ExtSrc;
+    local result:2 = a - b;
+    flagsSub(a, b, result);
+}
+:^Rx "= -" ExtSrc is full=0xff80; eop=6 & $(EXT_ONE_WORD) & Rx & ExtSrc {
+    build ExtSrc;
+    local result:2 = -ExtSrc;
+    flagsNZ(result);
+    Rx = result;
+}
+:^Rx "^=" ExtSrc is full=0xff80; eop=8 & $(EXT_ONE_WORD) & Rx & ExtSrc {
+    local a:2 = Rx;
+    build ExtSrc;
+    local result:2 = a ^ ExtSrc;
+    flagsNZ(result);
+    Rx = result;
+}
+:^Rx "=" ExtSrc is full=0xff80; eop=9 & $(EXT_ONE_WORD) & Rx & ExtSrc {
+    build ExtSrc;
+    local result:2 = ExtSrc;
+    flagsNZ(result);
+    Rx = result;
+}
+:^Rx |= ExtSrc is full=0xff80; eop=10 & $(EXT_ONE_WORD) & Rx & ExtSrc {
+    local a:2 = Rx;
+    build ExtSrc;
+    local result:2 = a | ExtSrc;
+    flagsNZ(result);
+    Rx = result;
+}
+:^Rx &= ExtSrc is full=0xff80; eop=11 & $(EXT_ONE_WORD) & Rx & ExtSrc {
+    local a:2 = Rx;
+    build ExtSrc;
+    local result:2 = a & ExtSrc;
+    flagsNZ(result);
+    Rx = result;
+}
+:test Rx, ExtSrc is full=0xff80; eop=12 & $(EXT_ONE_WORD) & Rx & ExtSrc {
+    local a:2 = Rx;
+    build ExtSrc;
+    local result:2 = a & ExtSrc;
+    flagsNZ(result);
+}
+:^ExtMem "=" erx is full=0xff80; eop=13 & $(EXT_MEMORY) & erx & ExtMem {
+    local a:2 = erx;
+    build ExtMem;
+    ExtMem = a;
+}
+
+:^Ra "=" Rb + ExtSrc16 is full=0xff80; (eop=0 & $(EXT_TWO_WORDS) & Ra & Rb) ... & ExtSrc16 {
+    local a:2 = Rb;
+    local b:2 = ExtSrc16;
+    local result:2 = a + b;
+    flagsAdd(a, b, result);
+    Ra = result;
+}
+:^Ra "=" Rb + ExtSrc16, "carry" is full=0xff80; (eop=1 & $(EXT_TWO_WORDS) & Ra & Rb) ... & ExtSrc16 {
+    local a:2 = Rb;
+    local b:2 = ExtSrc16;
+    local c:1 = C_flag;
+    local result:2 = a + b + zext(c);
+    flagsAddCarry(a, b, c, result);
+    Ra = result;
+}
+:^Ra "=" Rb - ExtSrc16 is full=0xff80; (eop=2 & $(EXT_TWO_WORDS) & Ra & Rb) ... & ExtSrc16 {
+    local a:2 = Rb;
+    local b:2 = ExtSrc16;
+    local result:2 = a - b;
+    flagsSub(a, b, result);
+    Ra = result;
+}
+:^Ra "=" Rb - ExtSrc16, "carry" is full=0xff80; (eop=3 & $(EXT_TWO_WORDS) & Ra & Rb) ... & ExtSrc16 {
+    local a:2 = Rb;
+    local b:2 = ExtSrc16;
+    local c:1 = C_flag;
+    local result:2 = a - b - zext(!c);
+    flagsSubCarry(a, b, c, result);
+    Ra = result;
+}
+:cmp Rb, ExtSrc16 is full=0xff80; (eop=4 & $(EXT_TWO_WORDS) & (ehigh=1 | eran<7) & Rb) ... & ExtSrc16 {
+    local a:2 = Rb;
+    local b:2 = ExtSrc16;
+    local result:2 = a - b;
+    flagsSub(a, b, result);
+}
+:^Ra "= -" ExtSrc16 is full=0xff80; (eop=6 & $(EXT_TWO_WORDS) & Ra) ... & ExtSrc16 {
+    local result:2 = -ExtSrc16;
+    flagsNZ(result);
+    Ra = result;
+}
+:^Ra "=" Rb "^" ExtSrc16 is full=0xff80; (eop=8 & $(EXT_TWO_WORDS) & Ra & Rb) ... & ExtSrc16 {
+    local result:2 = Rb ^ ExtSrc16;
+    flagsNZ(result);
+    Ra = result;
+}
+:^Ra "=" ExtSrc16 is full=0xff80; (eop=9 & $(EXT_TWO_WORDS) & Ra) ... & ExtSrc16 {
+    local result:2 = ExtSrc16;
+    flagsNZ(result);
+    Ra = result;
+}
+:^Ra "=" Rb | ExtSrc16 is full=0xff80; (eop=10 & $(EXT_TWO_WORDS) & Ra & Rb) ... & ExtSrc16 {
+    local result:2 = Rb | ExtSrc16;
+    flagsNZ(result);
+    Ra = result;
+}
+:^Ra "=" Rb & ExtSrc16 is full=0xff80; (eop=11 & $(EXT_TWO_WORDS) & Ra & Rb) ... & ExtSrc16 {
+    local result:2 = Rb & ExtSrc16;
+    flagsNZ(result);
+    Ra = result;
+}
+:test Rb, ExtSrc16 is full=0xff80; (eop=12 & $(EXT_TWO_WORDS) & (ehigh=1 | eran<7) & Rb) ... & ExtSrc16 {
+    local result:2 = Rb & ExtSrc16;
+    flagsNZ(result);
+}
+
+# [A16] = Rb op Ra: as in the base form, the low register field is the left operand.
+:[Addr] "=" Rb + Ra is full=0xff80; eop=0 & ekind=7 & Ra & Rb; Addr {
+    local a:2 = Rb;
+    local b:2 = Ra;
+    local result:2 = a + b;
+    flagsAdd(a, b, result);
+    Addr = result;
+}
+:[Addr] "=" Rb + Ra, "carry" is full=0xff80; eop=1 & ekind=7 & Ra & Rb; Addr {
+    local a:2 = Rb;
+    local b:2 = Ra;
+    local c:1 = C_flag;
+    local result:2 = a + b + zext(c);
+    flagsAddCarry(a, b, c, result);
+    Addr = result;
+}
+:[Addr] "=" Rb - Ra is full=0xff80; eop=2 & ekind=7 & Ra & Rb; Addr {
+    local a:2 = Rb;
+    local b:2 = Ra;
+    local result:2 = a - b;
+    flagsSub(a, b, result);
+    Addr = result;
+}
+:[Addr] "=" Rb - Ra, "carry" is full=0xff80; eop=3 & ekind=7 & Ra & Rb; Addr {
+    local a:2 = Rb;
+    local b:2 = Ra;
+    local c:1 = C_flag;
+    local result:2 = a - b - zext(!c);
+    flagsSubCarry(a, b, c, result);
+    Addr = result;
+}
+:cmp Rb, Ra is full=0xff80; eop=4 & ekind=7 & Ra & Rb; imm16 {
+    local a:2 = Rb;
+    local b:2 = Ra;
+    local result:2 = a - b;
+    flagsSub(a, b, result);
+}
+:[Addr] "= -" Ra is full=0xff80; eop=6 & ekind=7 & Ra; Addr {
+    local result:2 = -Ra;
+    flagsNZ(result);
+    Addr = result;
+}
+:[Addr] "=" Rb "^" Ra is full=0xff80; eop=8 & ekind=7 & Ra & Rb; Addr {
+    local result:2 = Rb ^ Ra;
+    flagsNZ(result);
+    Addr = result;
+}
+:[Addr] "=" Ra is full=0xff80; eop=9 & ekind=7 & Ra; Addr {
+    local result:2 = Ra;
+    flagsNZ(result);
+    Addr = result;
+}
+:[Addr] "=" Rb | Ra is full=0xff80; eop=10 & ekind=7 & Ra & Rb; Addr {
+    local result:2 = Rb | Ra;
+    flagsNZ(result);
+    Addr = result;
+}
+:[Addr] "=" Rb & Ra is full=0xff80; eop=11 & ekind=7 & Ra & Rb; Addr {
+    local result:2 = Rb & Ra;
+    flagsNZ(result);
+    Addr = result;
+}
+:test Rb, Ra is full=0xff80; eop=12 & ekind=7 & Ra & Rb; imm16 {
+    local result:2 = Rb & Ra;
+    flagsNZ(result);
+}
+:[Addr] "=" Rb is full=0xff80; eop=13 & (ekind=6 | ekind=7) & Rb; Addr { Addr = Rb; }
+
+################################################################################
+# Extended pushes and pops, one to eight registers
+
+@define EXT_PUSH "epush=1 & egroup=2 & erb & (erbn<6 | erbn>=8) & erx"
+
+:push erx "to" [erb] is full=0xff80; $(EXT_PUSH) & ecnt=1 {
+    push(erx, erb);
+}
+:push erxm1, erx "to" [erb] is full=0xff80; $(EXT_PUSH) & ecnt=2 & erxm1 {
+    push(erx, erb); push(erxm1, erb);
+}
+:push erxm2, erx "to" [erb] is full=0xff80; $(EXT_PUSH) & ecnt=3 & erxm1 & erxm2 {
+    push(erx, erb); push(erxm1, erb); push(erxm2, erb);
+}
+:push erxm3, erx "to" [erb] is full=0xff80; $(EXT_PUSH) & ecnt=4 & erxm1 & erxm2 & erxm3 {
+    push(erx, erb); push(erxm1, erb); push(erxm2, erb); push(erxm3, erb);
+}
+:push erxm4, erx "to" [erb] is full=0xff80; $(EXT_PUSH) & ecnt=5 & erxm1 & erxm2 & erxm3 & erxm4 {
+    push(erx, erb); push(erxm1, erb); push(erxm2, erb); push(erxm3, erb); push(erxm4, erb);
+}
+:push erxm5, erx "to" [erb] is full=0xff80; $(EXT_PUSH) & ecnt=6 & erxm1 & erxm2 & erxm3 & erxm4 & erxm5 {
+    push(erx, erb); push(erxm1, erb); push(erxm2, erb); push(erxm3, erb); push(erxm4, erb); push(erxm5, erb);
+}
+:push erxm6, erx "to" [erb] is full=0xff80; $(EXT_PUSH) & ecnt=7 & erxm1 & erxm2 & erxm3 & erxm4 & erxm5 & erxm6 {
+    push(erx, erb); push(erxm1, erb); push(erxm2, erb); push(erxm3, erb); push(erxm4, erb); push(erxm5, erb); push(erxm6, erb);
+}
+:push erxm7, erx "to" [erb] is full=0xff80; $(EXT_PUSH) & ecnt=0 & erxm1 & erxm2 & erxm3 & erxm4 & erxm5 & erxm6 & erxm7 {
+    push(erx, erb); push(erxm1, erb); push(erxm2, erb); push(erxm3, erb); push(erxm4, erb); push(erxm5, erb); push(erxm6, erb); push(erxm7, erb);
+}
+
+@define EXT_POP "epush=0 & egroup=2 & erb & (erbn<6 | erbn>=8) & erxp1"
+
+:pop erxp1 "from" [erb] is full=0xff80; $(EXT_POP) & ecnt=1 {
+    pop(erxp1, erb);
+}
+:pop erxp1, erxp2 "from" [erb] is full=0xff80; $(EXT_POP) & ecnt=2 & erxp2 {
+    pop(erxp1, erb); pop(erxp2, erb);
+}
+:pop erxp1, erxp3 "from" [erb] is full=0xff80; $(EXT_POP) & ecnt=3 & erxp2 & erxp3 {
+    pop(erxp1, erb); pop(erxp2, erb); pop(erxp3, erb);
+}
+:pop erxp1, erxp4 "from" [erb] is full=0xff80; $(EXT_POP) & ecnt=4 & erxp2 & erxp3 & erxp4 {
+    pop(erxp1, erb); pop(erxp2, erb); pop(erxp3, erb); pop(erxp4, erb);
+}
+:pop erxp1, erxp5 "from" [erb] is full=0xff80; $(EXT_POP) & ecnt=5 & erxp2 & erxp3 & erxp4 & erxp5 {
+    pop(erxp1, erb); pop(erxp2, erb); pop(erxp3, erb); pop(erxp4, erb); pop(erxp5, erb);
+}
+:pop erxp1, erxp6 "from" [erb] is full=0xff80; $(EXT_POP) & ecnt=6 & erxp2 & erxp3 & erxp4 & erxp5 & erxp6 {
+    pop(erxp1, erb); pop(erxp2, erb); pop(erxp3, erb); pop(erxp4, erb); pop(erxp5, erb); pop(erxp6, erb);
+}
+:pop erxp1, erxp7 "from" [erb] is full=0xff80; $(EXT_POP) & ecnt=7 & erxp2 & erxp3 & erxp4 & erxp5 & erxp6 & erxp7 {
+    pop(erxp1, erb); pop(erxp2, erb); pop(erxp3, erb); pop(erxp4, erb); pop(erxp5, erb); pop(erxp6, erb); pop(erxp7, erb);
+}
+:pop erxp1, erx "from" [erb] is full=0xff80; $(EXT_POP) & ecnt=0 & erx & erxp2 & erxp3 & erxp4 & erxp5 & erxp6 & erxp7 {
+    pop(erxp1, erb); pop(erxp2, erb); pop(erxp3, erb); pop(erxp4, erb); pop(erxp5, erb); pop(erxp6, erb); pop(erxp7, erb); pop(erx, erb);
+}

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<processor_spec>
+  <programcounter register="pcfull"/>
+  <segmentop space="ram" userop="segment" farpointer="yes">
+    <pcode>
+      <input name="base" size="1"/>
+      <input name="inner" size="2"/>
+      <output name="res" size="3"/>
+      <body><![CDATA[
+        res = (zext(base) << 16) + zext(inner);
+      ]]></body>
+    </pcode>
+    <constresolve>
+      <register name="ds"/>
+    </constresolve>
+  </segmentop>
+  <!-- What compiled code can rely on: the modes that only special routines switch on are off. -->
+  <context_data>
+    <tracked_set space="ram">
+      <set name="unseen" val="0xffff"/>
+      <set name="fir_mov" val="0"/>
+      <set name="secbank" val="0"/>
+      <set name="irqnest" val="0"/>
+    </tracked_set>
+  </context_data>
+  <register_data>
+    <register name="alu" hidden="true"/>
+    <register name="unseen" hidden="true"/>
+    <register name="pcfull" hidden="true"/>
+  </register_data>
+</processor_spec>

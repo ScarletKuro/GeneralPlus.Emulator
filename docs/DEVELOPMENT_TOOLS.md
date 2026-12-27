@@ -196,11 +196,12 @@ re-creation, the [guest debugger](../tool/GeneralPlus.Debug/README.md) offers:
 Look at memory while the game runs instead of at the image file: games copy code
 into RAM and switch flash banks, so an address means what is mapped there at that moment.
 
-There is no decompiler here. [ghidra-unSP](https://github.com/SamuelWAnderson45/ghidra-unSP)
-is a separate project that adds this CPU to Ghidra. By its own description it is
-incomplete and lacks the extended instructions (R8-R15), which these games use.
-[The CPU notes](CPU.md) and the opcode tests can help to complete it. It has not
-been tried with this project.
+To read a game as C code, install the [Ghidra module](../tool/GeneralPlus.Ghidra/README.md).
+After changing it, compare it with the emulated CPU:
+
+```powershell
+./scripts/check-ghidra.ps1 -Ghidra C:/path/to/ghidra -JavaHome C:/path/to/jdk
+```
 
 To check a re-creation against the original, record the original with Replay from an
 input scenario: screenshots, watched RAM and per-second traces.

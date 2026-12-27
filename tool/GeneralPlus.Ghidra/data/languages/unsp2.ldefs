@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<language_definitions>
+  <language processor="GeneralPlus-unSP"
+            endian="little"
+            size="16"
+            variant="2.0"
+            version="1.0"
+            slafile="unsp2.sla"
+            processorspec="unsp2.pspec"
+            id="GeneralPlus-unSP:LE:16:2.0">
+    <description>GeneralPlus u'nSP 2.0 (GPL951xx, GPL162xx)</description>
+    <compiler name="default" spec="unsp2.cspec" id="default"/>
+  </language>
+</language_definitions>
