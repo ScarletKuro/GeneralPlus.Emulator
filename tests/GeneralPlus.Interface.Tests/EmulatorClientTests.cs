@@ -282,6 +282,42 @@ public sealed class EmulatorClientTests
         Assert.Null(client.Error);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AFaultOfTheRunningGameOutlivesAFailedReplacement(bool stoppedBefore)
+    {
+        EmulatorClient client = await OpenedAsync();
+        if (stoppedBefore)
+        {
+            ((IEmulatorEvents)client).OnStopped("Existing fault");
+        }
+        _host.Opening = new TaskCompletionSource<string?>();
+
+        Task<bool> opening = client.OpenAsync("other.bin", new RomImage([4, 5, 6]), Profiles.Catalog());
+        ((IEmulatorEvents)client).OnStopped("New fault");
+        _host.Opening.SetException(new EmulatorHostException("Not a game"));
+        await Assert.ThrowsAsync<EmulatorHostException>(() => opening);
+
+        Assert.Equal("New fault", client.Error);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AFaultOfTheRestartedDeviceIsKept(bool otherProfile)
+    {
+        EmulatorClient client = await OpenedAsync();
+        ((IEmulatorEvents)client).OnStopped("Existing fault");
+        _host.Restarted = () => ((IEmulatorEvents)client).OnStopped("New fault");
+
+        await (otherProfile
+            ? client.SelectProfileAsync(Profiles.Catalog().Profiles.First(profile => client.RestartsDevice(profile.Id)).Id)
+            : client.ColdBootAsync());
+
+        Assert.Equal("New fault", client.Error);
+    }
+
     [Fact]
     public async Task AFaultOfTheGameBeingOpenedReplacesTheOldOne()
     {

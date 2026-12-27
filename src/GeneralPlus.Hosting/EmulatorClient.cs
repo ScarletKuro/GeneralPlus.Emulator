@@ -220,23 +220,24 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         return true;
     }
 
-    // The fault that stopped the running game goes with it, and stays when it does. It is taken away
-    // first: the new game may stop on a fault of its own at once.
-    private async Task<string?> ReplaceGameAsync(Func<Task<string?>> replace)
+    // The fault that stopped the running game goes with it, and stays when it does (no status). It is
+    // taken away first: either game may stop on a new fault meanwhile, which is the one to keep.
+    private async Task<T> ReplaceGameAsync<T>(Func<Task<T>> replace)
     {
         string? fault = Error;
-        string? status = null;
+        bool replaced = false;
         Error = null;
         try
         {
-            status = await replace();
+            T status = await replace();
+            replaced = status is not null;
             return status;
         }
         finally
         {
-            if (status is null)
+            if (!replaced)
             {
-                Error = fault;
+                Error ??= fault;
             }
         }
     }
@@ -268,7 +269,8 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         }
         ReleaseInputs();
         bool restarted = controls.Id != Controls?.Id;
-        string status = await _host.SelectProfileAsync(profile);
+        string status = restarted ? await ReplaceGameAsync(() => _host.SelectProfileAsync(profile))
+            : await _host.SelectProfileAsync(profile);
         if (restarted)
         {
             await StartDeviceMotionAsync(controls);
@@ -283,7 +285,6 @@ public sealed partial class EmulatorClient : IEmulatorEvents
             : await _host.CardAsync(new CardCommand(CardOperation.List));
         if (restarted)
         {
-            Error = null;
             Stats = default;
         }
         Status = status;
@@ -351,7 +352,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     private async Task ReplaceSaveAsync(Func<Task<string>> replace)
     {
         ReleaseInputs();
-        Status = await ReplaceGameAsync(async () => await replace()) ?? Status;
+        Status = await ReplaceGameAsync(replace);
         HasPreviousSave = await _host.HasPreviousSaveAsync();
         ResetAccessories();
         if (Controls?.CardSlot is not null)
@@ -372,9 +373,8 @@ public sealed partial class EmulatorClient : IEmulatorEvents
             throw new EmulatorHostException("Open a ROM before restarting the device.");
         }
         ReleaseInputs();
-        string status = await _host.ColdBootAsync();
+        string status = await ReplaceGameAsync(_host.ColdBootAsync);
         ResetAccessories();
-        Error = null;
         Stats = default;
         Status = status;
         Changed?.Invoke();

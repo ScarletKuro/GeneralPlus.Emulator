@@ -76,6 +76,9 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
 
     public string? ProfileFailure { get; set; }
 
+    /// <summary>Runs while the device restarts, before the host answers.</summary>
+    public Action? Restarted { get; set; }
+
     public LinkMethods Methods { get; set; } = LinkMethods.Nearby | LinkMethods.Internet;
 
     public LinkMethods LinkMethodsFor(LinkProfile link) => Methods;
@@ -154,6 +157,7 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
     public Task<string> ColdBootAsync()
     {
         ColdBoots++;
+        Restarted?.Invoke();
         return ColdBootFailure is null
             ? Task.FromResult("Device restarted (cold boot). Flash progress kept.")
             : throw new EmulatorHostException(ColdBootFailure);
@@ -179,6 +183,7 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
             throw new EmulatorHostException(ProfileFailure);
         }
         SelectedProfiles.Add(profile);
+        Restarted?.Invoke();
         return Task.FromResult("Device profile changed.");
     }
 
