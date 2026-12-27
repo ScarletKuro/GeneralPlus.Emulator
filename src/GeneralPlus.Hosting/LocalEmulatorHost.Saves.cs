@@ -59,28 +59,48 @@ public abstract partial class LocalEmulatorHost
     /// <inheritdoc/>
     public async Task ExportSaveAsync()
     {
-        (byte[] container, string name) = await RunAsync(() =>
+        (byte[] container, string name, string? failure) = await RunAsync(() =>
         {
             LocalSession session = _session ?? throw new EmulatorHostException("No game is open.");
-            // The card first, as for every save: the export must not resume against older card data.
-            if (!SaveCard())
-            {
-                throw new EmulatorHostException("The inserted card could not be saved, so the save was not exported.");
-            }
+            byte[] captured;
             try
             {
-                byte[] saved = session.Save();
-                RestartAutosave();
-                return (saved, session.Controls.Name);
+                captured = session.Capture();
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+            catch (InvalidDataException exception)
             {
                 throw new EmulatorHostException(exception.Message, exception);
             }
+            return (captured, session.Controls.Name, StoreForExport(session, captured));
         });
         string fileName = string.Concat(name.Select(
             character => Path.GetInvalidFileNameChars().Contains(character) ? '_' : character)) + ".sav";
         await ExportAsync(fileName, container);
+        if (failure is not null)
+        {
+            _events?.OnStatus(failure);
+        }
+    }
+
+    // Stores what is about to be exported. A failure, which this returns for the player, does not stop
+    // the export: the file is then the only way to keep the progress.
+    private string? StoreForExport(LocalSession session, byte[] container)
+    {
+        // The card first, as for every save: a stored session must not resume against older card data.
+        if (StoreCard() is { } cardFailure)
+        {
+            return ExportStatus.Describe(cardFailure, cardLost: true);
+        }
+        try
+        {
+            session.Store(container);
+            RestartAutosave();
+            return null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return ExportStatus.Describe(exception.Message, cardLost: false);
+        }
     }
 
     /// <inheritdoc/>

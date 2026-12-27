@@ -240,17 +240,37 @@ internal sealed partial class WorkerEmulator
         }
     }
 
-    /// <summary>Save, then send the save container to the page as a file to download.</summary>
+    /// <summary>
+    /// Save, and send the save container to the page as a file to download. When the browser does not
+    /// store it, the file is the only way to keep the progress.
+    /// </summary>
     public async Task ExportSaveAsync()
     {
-        if (_session is null)
+        await EnterSaveGateAsync();
+        try
         {
-            throw new InvalidOperationException("No game is open.");
+            BrowserSession session = _session ?? throw new InvalidOperationException("No game is open.");
+            CardSnapshot? card = _cards.Capture(session.Machine);
+            byte[] container = session.Capture();
+            bool cardStored = false;
+            try
+            {
+                await StoreCardAsync(card);
+                cardStored = true;
+                await StoreSessionAsync(session, container);
+            }
+            catch (Exception exception) when (exception is IOException or InvalidDataException or JSException)
+            {
+                WorkerBridge.PostStatus(ExportStatus.Describe(exception.Message, cardLost: !cardStored));
+            }
+            string name = string.Concat(session.Controls.Name.Select(
+                character => Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
+            WorkerBridge.PostSaveFile(container, name + ".sav");
         }
-        byte[] container = await SaveAsync() ?? throw new IOException("The game could not be saved.");
-        string name = string.Concat(_session.Controls.Name.Select(
-            character => Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
-        WorkerBridge.PostSaveFile(container, name + ".sav");
+        finally
+        {
+            _saveGate.Release();
+        }
     }
 
     /// <summary>Releases the generated code of the running game's machine, which is being replaced.</summary>
@@ -414,13 +434,8 @@ internal sealed partial class WorkerEmulator
             // stored first, so a failure leaves the previous save in place.
             CardSnapshot? card = _cards.Capture(session.Machine);
             byte[] container = session.Capture();
-            if (card is not null)
-            {
-                await _cards.StoreAsync(card);
-            }
-            await session.StoreAsync(container);
-            _framesSinceSave = 0;
-            ReportSaved(session);
+            await StoreCardAsync(card);
+            await StoreSessionAsync(session, container);
             return container;
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or JSException)
@@ -428,6 +443,18 @@ internal sealed partial class WorkerEmulator
             WorkerBridge.PostStatus($"Saving failed: {exception.Message}");
             return null;
         }
+    }
+
+    private Task StoreCardAsync(CardSnapshot? card)
+    {
+        return card is null ? Task.CompletedTask : _cards.StoreAsync(card);
+    }
+
+    private async Task StoreSessionAsync(BrowserSession session, byte[] container)
+    {
+        await session.StoreAsync(container);
+        _framesSinceSave = 0;
+        ReportSaved(session);
     }
 
     public void OnAnimationFrame(double now)

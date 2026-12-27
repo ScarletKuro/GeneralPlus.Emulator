@@ -83,7 +83,7 @@ public interface IEmulatorHost
     /// <summary>Restarts the firmware in place, retaining flash progress and the inserted card.</summary>
     Task<string> ColdBootAsync();
 
-    /// <summary>Saves and hands the player the save container.</summary>
+    /// <summary>Saves and hands the player the save container, also when it cannot be stored; the status then says so.</summary>
     Task ExportSaveAsync();
 
     /// <summary>Manage the current device's removable card and local card library.</summary>

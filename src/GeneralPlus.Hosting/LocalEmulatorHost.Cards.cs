@@ -38,20 +38,30 @@ public abstract partial class LocalEmulatorHost
     /// </summary>
     private bool SaveCard()
     {
-        if (_session is null)
+        if (StoreCard() is not { } failure)
         {
             return true;
+        }
+        _events?.OnStatus($"Saving the card failed, so the game was not saved: {failure}");
+        return false;
+    }
+
+    /// <summary>Store the inserted card's contents if they changed; returns why that failed, or null.</summary>
+    private string? StoreCard()
+    {
+        if (_session is null)
+        {
+            return null;
         }
         SettleAutosave();
         try
         {
             Cards.SaveAsync(_session.Machine).GetAwaiter().GetResult();
-            return true;
+            return null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            _events?.OnStatus($"Saving the card failed, so the game was not saved: {exception.Message}");
-            return false;
+            return exception.Message;
         }
     }
 

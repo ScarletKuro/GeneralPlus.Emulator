@@ -2,7 +2,8 @@
 // Checks saving in the real web app, in a headless Chromium browser: a game made here is opened,
 // saved and resumed after a reload; a file that is no game leaves it running; an import keeps the
 // save it replaces, which can be restored, and the game stands still until that is stored, as what
-// it wrote meanwhile would be lost; a refused import changes nothing; an import that cannot be
+// it wrote meanwhile would be lost; a refused import changes nothing; a game the browser does not
+// store can still be exported to a file; an import that cannot be
 // stored says so and leaves the inserted card to its other users, such as another tab; and an import
 // whose expansion card cannot be read from the browser's storage goes on without the card.
 // Usage: node check-web-saves.mjs BROWSER PUBLISHED_WWWROOT
@@ -265,6 +266,27 @@ try {
     await until('Restoring', says('Restored the previous save. Resumed'));
     expect(await stored('previous:') !== previous, 'the previous save is restored, and the imported one kept');
 
+    await evaluateInWorker(abortedStores);
+    const beforeExport = await stored('save:');
+    await evaluate(`(() => {
+        const create = URL.createObjectURL;
+        URL.createObjectURL = file => (self.exported = file, create.call(URL, file));
+        return true;
+    })()`);
+    await press('Export save');
+    await until('The warning', says('only an exported file has your current progress'), 10);
+    await until('The file', '!!self.exported', 10);
+    const exported = Buffer.from(await evaluate(`self.exported.arrayBuffer().then(bytes =>
+        btoa(Array.from(new Uint8Array(bytes), value => String.fromCharCode(value)).join('')))`), 'base64');
+    expect(await stored('save:') === beforeExport && !exported.equals(Buffer.from(beforeExport, 'base64')),
+        'a game that cannot be stored is exported as it is now');
+    await evaluateInWorker('(self.abortStores = false, true)');
+    const exportedFile = join(work, 'exported.sav');
+    writeFileSync(exportedFile, exported);
+    await choose(importSave, exportedFile);
+    await until('Importing the export', says('Imported the save. Resumed'), 10);
+    expect(true, 'that file continues the game');
+
     await evaluate(`document.querySelector('.profile-trigger').click()`);
     await until('The device list', `document.querySelector('#profile-dialog').open`, 10);
     await evaluate(`document.querySelector('input[name=device-profile][value=tamagotchi-smart]').click()`);
@@ -282,7 +304,7 @@ try {
     await writeCard(otherCardKey, 41);
     expect(await saveAgain() && await markerOf(otherCardKey) === 41, 'a save leaves alone what another tab wrote to the card');
     const beforeAbort = await stored('save:');
-    await evaluateInWorker(abortedStores);
+    await evaluateInWorker('self.abortStores = true');
     await choose(importSave, unstored);
     await until('The failure', says('unstored.sav could not be imported: The browser did not store the save.'), 10);
     expect(await stored('save:') === beforeAbort, 'an import that cannot be stored says so and replaces nothing');

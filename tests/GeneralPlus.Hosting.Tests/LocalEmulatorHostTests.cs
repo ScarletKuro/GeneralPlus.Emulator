@@ -162,7 +162,12 @@ public sealed class LocalEmulatorHostTests : IDisposable
         Directory.CreateDirectory(save);
 
         Assert.False(host.TrySave());
-        await Assert.ThrowsAsync<EmulatorHostException>(host.ExportSaveAsync);
+        // The file is then the only way to keep the progress.
+        await host.ExportSaveAsync();
+        Assert.NotNull(host.Exported);
+        Assert.Equal(0x1234, SaveMarker.Read(rom, host.Exported.Value.Container));
+        Assert.Empty(Directory.GetFileSystemEntries(save));
+        await Until(() => output.Status?.StartsWith("Saving failed, so only an exported file", StringComparison.Ordinal) == true);
         Assert.Null(await OpenAsync(host, "other.bin", other, "auto"));
         int pictures = output.Pictures;
         await Until(() => output.Pictures > pictures + 3);

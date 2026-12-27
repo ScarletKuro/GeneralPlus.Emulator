@@ -11,6 +11,7 @@ internal sealed class TestOutput : IVideoOutput, IAudioOutput, IEmulatorEvents
     private volatile int _loudest;
     private volatile int _discards;
     private volatile string? _stopped;
+    private volatile string? _status;
     private volatile string? _size;
 
     public int Pictures => _pictures;
@@ -66,9 +67,10 @@ internal sealed class TestOutput : IVideoOutput, IAudioOutput, IEmulatorEvents
 
     public void Dispose() => _disposed = true;
 
-    public void OnStatus(string text)
-    {
-    }
+    /// <summary>What the player was told last.</summary>
+    public string? Status => _status;
+
+    public void OnStatus(string text) => _status = text;
 
     public void OnStopped(string reason) => _stopped = reason;
 
