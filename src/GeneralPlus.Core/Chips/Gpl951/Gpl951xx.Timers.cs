@@ -317,13 +317,23 @@ public sealed partial class Gpl951xx
         int address = 0x78f0 + channel * 8;
         if ((_memory[address] & 0x2000) != 0 && _dacFifos[channel].TryDequeue(out ushort sample))
         {
-            _dac[channel] = (short)sample;
+            _dac[channel] = DacLevel(sample);
         }
         if ((_memory[address] & 0x6000) == 0x6000
             && _dacFifos[channel].Count <= ((_memory[address + 2] >> 4) & 15))
         {
             _memory[address] |= 0x8000;
         }
+    }
+
+    /// <summary>The level of a word sent to a DAC: two's complement, or offset binary with 0x8000 as silence.</summary>
+    /// <remarks>
+    /// Channel A's control has the format bit, C_AUDIO_Sign_En in the vendor's header. That bit of
+    /// channel B's control says something else, and firmware sends both channels the format A selects.
+    /// </remarks>
+    private short DacLevel(ushort word)
+    {
+        return (short)((_memory[0x78f0] & DacSigned) != 0 ? word : word ^ 0x8000);
     }
 
     private void AdvanceTimebases(ulong count)

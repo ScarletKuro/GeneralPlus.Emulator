@@ -130,7 +130,11 @@ public sealed class RandomNumberTests
         IMachine source = Machine(gpl951);
         Write(source, First, 0);
         Write(source, Last, 0);
-        foreach (uint version in gpl951 ? Gpl951xx.ReleasedCheckpointVersions : Gpl162xx.ReleasedCheckpointVersions)
+        // 4.0.0-preview.4 wrote layout 13 with this generator, whose registers firmware may set to zero.
+        IEnumerable<uint> versions = gpl951
+            ? Gpl951xx.ReleasedCheckpointVersions.Where(version => version < 13)
+            : Gpl162xx.ReleasedCheckpointVersions;
+        foreach (uint version in versions)
         {
             byte[] released = source is Gpl951xx spi
                 ? spi.CreateCheckpoint(version)

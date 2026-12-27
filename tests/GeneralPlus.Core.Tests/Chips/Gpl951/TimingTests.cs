@@ -233,7 +233,7 @@ public sealed partial class TimingTests
     {
         var sound = new TestSound();
         var machine = new Gpl951xx(sound: sound);
-        machine.Bus.Write(0x78f0, 0x2000);
+        machine.Bus.Write(0x78f0, 0x2800);
         machine.Bus.Write(0x78f1, 30000);
         machine.Bus.Write(0x78f8, 0x2000);
         machine.Bus.Write(0x78f9, unchecked((ushort)-30000));

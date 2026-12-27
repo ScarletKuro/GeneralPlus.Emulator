@@ -23,8 +23,8 @@ public sealed partial class Gpl951xx
 
     private static ReadOnlySpan<byte> CheckpointMagic => "CHIIRESM"u8;
 
-    // The current layout, which records the seedable random numbers and the lines a horizontal blank has drawn.
-    private const uint CheckpointVersion = 13;
+    // The current layout, whose DAC levels follow the sample format firmware selects.
+    private const uint CheckpointVersion = 14;
 
     // The first layout holding the LCD bus, microphone conversions and card slot.
     private const uint CardCheckpointVersion = 10;
@@ -35,10 +35,13 @@ public sealed partial class Gpl951xx
     // The first layout recording the motion sensor's model and connection, and the NFC reader.
     private const uint SensorCheckpointVersion = 12;
 
-    // The layouts tagged releases wrote (1.0.0-3.0.0, 3.1.0, 3.2.0-3.4.0 and
-    // 4.0.0-preview.1-3), which restore still reads. Other numbers were development layouts, rejected rather than misread.
+    // The first layout recording the seedable random numbers and the lines a horizontal blank has drawn.
+    private const uint RasterCheckpointVersion = 13;
+
+    // The layouts tagged releases wrote (1.0.0-3.0.0, 3.1.0, 3.2.0-3.4.0,
+    // 4.0.0-preview.1-3 and 4.0.0-preview.4), which restore still reads. Other numbers were development layouts, rejected rather than misread.
     internal static readonly uint[] ReleasedCheckpointVersions = 
-        [6, CardCheckpointVersion, BoardCheckpointVersion, SensorCheckpointVersion];
+        [6, CardCheckpointVersion, BoardCheckpointVersion, SensorCheckpointVersion, RasterCheckpointVersion];
 
     /// <summary>
     /// The host's identity for the board wiring this machine runs on: straps,
@@ -220,6 +223,21 @@ public sealed partial class Gpl951xx
     }
 
     /// <summary>
+    /// Earlier layouts recorded every DAC word as two's complement. A channel can hold such a level for as
+    /// long as the game runs, since firmware sends silence once. Zero is a DAC that has played nothing.
+    /// </summary>
+    private void CorrectReleasedDacLevels()
+    {
+        for (int channel = 0; channel < _dac.Length; channel++)
+        {
+            if (_dac[channel] != 0)
+            {
+                _dac[channel] = DacLevel((ushort)_dac[channel]);
+            }
+        }
+    }
+
+    /// <summary>
     /// Writes or reads the machine state in the current layout or a released
     /// one. Version 6 also held four unused reference CPU words and lacked the
     /// LCD bus, microphone FIFO and card slot.
@@ -251,7 +269,7 @@ public sealed partial class Gpl951xx
 
         archive.Values(_memory);
         archive.Values(Pixels);
-        ArchiveHorizontalBlank(archive, stored: version >= CheckpointVersion);
+        ArchiveHorizontalBlank(archive, stored: version >= RasterCheckpointVersion);
         archive.Values(Rtc.Registers);
         archive.Values(Adc);
         Cycles = archive.U64(Cycles);
@@ -266,6 +284,10 @@ public sealed partial class Gpl951xx
         archive.Values(_timerPhases);
         archive.Values(_timebasePhases);
         archive.Values(_dac);
+        if (archive.Reading && version < CheckpointVersion)
+        {
+            CorrectReleasedDacLevels();
+        }
         foreach (Queue<ushort> fifo in _dacFifos)
         {
             archive.Queue(fifo, 16);
@@ -273,7 +295,7 @@ public sealed partial class Gpl951xx
         Bus.Spi.ArchiveReceiveFifo(archive);
         Bus.Flash.ArchiveCommand(archive);
         archive.Values(_dma.Latched);
-        _random.Archive(archive, stored: version >= CheckpointVersion);
+        _random.Archive(archive, stored: version >= RasterCheckpointVersion);
         Bus.ArchiveVideoStorage(archive);
         sound.Archive(archive);
         Cpu.ArchiveInterruptShiftBuffers(archive);

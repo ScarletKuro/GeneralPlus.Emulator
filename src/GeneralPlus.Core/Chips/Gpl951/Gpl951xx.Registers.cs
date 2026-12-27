@@ -235,6 +235,8 @@ public sealed partial class Gpl951xx : IRegisterClock
         map.MapWrite(0x7af0, (address, _, value) => _memory[address] = (ushort)((value >> 8) | (value << 8)));
     }
 
+    private const ushort DacSigned = 0x0800;
+
     private void WriteSystemControl(uint address, ushort old, ushort value)
     {
         if ((old & 0x4000) != 0 && (value & 0x4000) == 0)

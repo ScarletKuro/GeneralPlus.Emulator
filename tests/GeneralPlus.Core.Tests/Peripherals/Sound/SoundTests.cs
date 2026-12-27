@@ -102,7 +102,7 @@ public sealed partial class SoundTests
         engine.WriteControl(1, 127);
         engine.WriteControl(0x0d, 0xc0);
         engine.WriteControl(0x10, 0xc000);
-        machine.Bus.Write(0x78f0, 0x2000);
+        machine.Bus.Write(0x78f0, 0x2800);
         machine.Bus.Write(0x78f1, 1000);
         machine.Bus.Write(0x78e2, 0xfffe);
         machine.Bus.Write(0x78e0, 0x2060);

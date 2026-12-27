@@ -18,6 +18,7 @@ public sealed class CheckpointTests
     [InlineData("3.1.0")]
     [InlineData("3.4.0")]
     [InlineData("4.0.0-preview.3")]
+    [InlineData("4.0.0-preview.4")]
     public void CheckpointsWrittenByReleasesRestore(string release)
     {
         using Stream? file = typeof(CheckpointTests).Assembly.GetManifestResourceStream($"release-{release}.checkpoint.gz");
