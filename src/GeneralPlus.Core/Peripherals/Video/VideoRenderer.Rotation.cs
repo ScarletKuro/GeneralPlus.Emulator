@@ -64,7 +64,7 @@ public sealed partial class VideoRenderer
         ReadOnlySpan<ushort> palette)
     {
         int top = sprite.FirstLine - sprite.MarginY;
-        int line = (int)((scanline - (uint)top) & (uint)sprite.Mask) - sprite.MarginY;
+        int line = (int)((scanline - (uint)top) & SpriteCoordinateMask) - sprite.MarginY;
         if (line >= sprite.DrawHeight + sprite.MarginY)
         {
             return;
@@ -97,7 +97,7 @@ public sealed partial class VideoRenderer
                     DecodeRotatedRow(in sprite, row, graphics, pixels);
                     decoded |= 1ul << row;
                 }
-                int destination = (sprite.X + offset) & sprite.Mask;
+                int destination = (sprite.X + offset) & SpriteCoordinateMask;
                 if (destination < sprite.ScreenWidth)
                 {
                     // Tile sizes are powers of two, so the exclusive or mirrors the column.

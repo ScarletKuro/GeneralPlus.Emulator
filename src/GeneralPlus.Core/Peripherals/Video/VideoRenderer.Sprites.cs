@@ -13,6 +13,11 @@ public sealed partial class VideoRenderer
     private const int SpriteCount = 256;
     private const int Priorities = 4;
 
+    // Sprite positions have ten bits, as the SPG290 programming guide gives them, and wrap at
+    // 1024. Firmware relies on it: it keeps the parts of large objects, and zoomed furniture of
+    // other floors, in sprite RAM at positions over 512 pixels away, where they are not visible.
+    private const int SpriteCoordinateMask = 0x3ff;
+
     // Sprites of the current frame render, by priority in sprite order.
     private readonly PreparedSprite[] _framePrepared = new PreparedSprite[SpriteCount];
     private readonly int[] _framePreparedStart = new int[Priorities + 1];
@@ -87,13 +92,13 @@ public sealed partial class VideoRenderer
         // The top six bits of the X and Y words hold the rotation angle and the
         // zoom when sprite control bits 6 and 7 enable them, and further corner
         // coordinates in the virtual 3D mode, where both flip bits set re-enable
-        // rotation and zoom instead. The coordinate is then the low ten bits.
+        // rotation and zoom instead. The coordinate is always the low ten bits.
         bool virtual3D = (_videoControl & 0x200) != 0;
         bool transforms = !virtual3D || (attributes & 0x0c) == 0x0c;
         bool rotates = transforms && (_spriteControl & 0x40) != 0;
         bool zooms = transforms && (_spriteControl & 0x80) != 0;
-        int x = virtual3D || rotates ? TenBitCoordinate(rawX) : (short)rawX;
-        int y = virtual3D || zooms ? TenBitCoordinate(rawY) : (short)rawY;
+        int x = rawX;
+        int y = rawY;
         int zoom = zooms ? SpriteZoom(rawY >> 10) : 32;
         if (tile == 0 || ((attributes & 0x3000) >> 12) != priority)
         {
@@ -102,11 +107,6 @@ public sealed partial class VideoRenderer
 
         const int screenWidth = 320;
         const int screenHeight = 256;
-        // Positions wrap in a 512-line space but a sprite whose
-        // coordinate words carry zoom or rotation has 10-bit coordinates and wraps
-        // at 1024: a game parks zoomed furniture of other floors at Y 550 and up,
-        // which the device does not show on its 240-line screen.
-        int mask = zooms || rotates ? 0x3ff : 0x1ff;
         int tileHeight = 8 << ((attributes & 0xc0) >> 6);
         int tileWidth = 8 << ((attributes & 0x30) >> 4);
         int drawWidth = Math.Max(1, tileWidth * zoom / 32);
@@ -130,8 +130,8 @@ public sealed partial class VideoRenderer
             y -= ZoomPivotOffset(tileHeight, drawHeight);
         }
 
-        x &= mask;
-        y &= mask;
+        x &= SpriteCoordinateMask;
+        y &= SpriteCoordinateMask;
         bool flipX = (attributes & 4) != 0;
         bool flipY = (attributes & 8) != 0;
         int bitsPerPixel = ((attributes & 3) + 1) << 1;
@@ -179,9 +179,8 @@ public sealed partial class VideoRenderer
             Tile = tile,
             X = x,
             FirstLine = y,
-            LastLine = (y + drawHeight - 1) & mask,
+            LastLine = (y + drawHeight - 1) & SpriteCoordinateMask,
             ScreenWidth = screenWidth,
-            Mask = mask,
             TileWidth = tileWidth,
             TileHeight = tileHeight,
             Zoom = zoom,
@@ -221,12 +220,6 @@ public sealed partial class VideoRenderer
         return size == 64 ? (drawSize - size) / 8 : 0;
     }
 
-    /// <summary>A coordinate in the low ten bits of a sprite word, signed.</summary>
-    private static int TenBitCoordinate(ushort word)
-    {
-        return ((word & 0x3ff) ^ 0x200) - 0x200;
-    }
-
     /// <summary>Draw the sprite's row on a scanline, if it covers it; sprites wrap vertically.</summary>
     private void DrawSpriteLine(in PreparedSprite sprite, uint scanline, uint graphics,
         ReadOnlySpan<ushort> palette)
@@ -247,7 +240,7 @@ public sealed partial class VideoRenderer
         }
         else
         {
-            int wrap = sprite.Mask + 1;
+            const int wrap = SpriteCoordinateMask + 1;
             DrawSpriteStrip(in sprite, sprite.FirstLine - wrap, sprite.LastLine, scanline, graphics, palette);
             DrawSpriteStrip(in sprite, sprite.FirstLine, sprite.LastLine + wrap, scanline, graphics, palette);
         }
@@ -261,22 +254,21 @@ public sealed partial class VideoRenderer
         {
             int row = sprite.FlipY ? sprite.TileHeight - 1 - line : line;
             uint address = unchecked(graphics + (uint)sprite.WordsPerTile * sprite.Tile + (uint)(sprite.WordsPerRow * row));
-            DrawTileRow(sprite.ScreenWidth, sprite.Mask, sprite.TileWidth, address, sprite.X, sprite.BitsPerPixel,
+            DrawTileRow(sprite.ScreenWidth, SpriteCoordinateMask, sprite.TileWidth, address, sprite.X, sprite.BitsPerPixel,
                 palette.Slice((int)sprite.PaletteOffset, 1 << sprite.BitsPerPixel), sprite.FlipX, sprite.Blend,
                 sprite.BlendLevel);
         }
     }
 
     /// <summary>
-    /// Every row of a zoomed sprite that falls on a scanline. Coordinates wrap
-    /// at the coordinate space, so a sprite zoomed taller than it covers some
-    /// scanlines with more than one row; later rows draw over earlier ones.
+    /// The row of a zoomed sprite that falls on a scanline, if any: at 8.75 times
+    /// its size the tallest sprite is still lower than the coordinate space.
     /// </summary>
     private void DrawZoomedSpriteLine(in PreparedSprite sprite, uint scanline, uint graphics,
         ReadOnlySpan<ushort> palette)
     {
-        int space = sprite.Mask + 1;
-        for (int line = (int)((scanline - (uint)sprite.FirstLine) & (uint)sprite.Mask); line < sprite.DrawHeight; line += space)
+        int line = (int)((scanline - (uint)sprite.FirstLine) & SpriteCoordinateMask);
+        if (line < sprite.DrawHeight)
         {
             DrawZoomedSpriteRow(in sprite, (uint)(line * 32 / sprite.Zoom), graphics, palette);
         }
@@ -317,7 +309,7 @@ public sealed partial class VideoRenderer
             {
                 column = sprite.TileWidth - 1 - column;
             }
-            int destination = (sprite.X + offset) & sprite.Mask;
+            int destination = (sprite.X + offset) & SpriteCoordinateMask;
             if (destination < sprite.ScreenWidth)
             {
                 Plot(destination, palette[(int)(sprite.PaletteOffset + row[column])], sprite.Blend, sprite.BlendLevel);

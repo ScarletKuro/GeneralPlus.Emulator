@@ -56,7 +56,7 @@ public sealed partial class VideoRenderingTests
         }
     }
 
-    // A sprite's row wraps around the 512-column coordinate space and is cut at the screen's edges.
+    // A sprite's row wraps around the 1024-column coordinate space and is cut at the screen's edges.
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -65,7 +65,7 @@ public sealed partial class VideoRenderingTests
     public void SpriteRowsMatchTheirPixelsLookedUpOneByOne(int bitsPerPixel)
     {
         var random = new Random(bitsPerPixel);
-        foreach (int left in new[] { 0, 1, 100, 256, 290, 319, 480, 505 })
+        foreach (int left in new[] { 0, 1, 100, 256, 290, 319, 480, 505, 512, 992, 1017 })
         {
             for (int flips = 0; flips < 4; flips++)
             {
@@ -89,7 +89,7 @@ public sealed partial class VideoRenderingTests
                     int row = (flips & 2) != 0 ? 7 - y : y;
                     for (int x = 0; x < 320; x++)
                     {
-                        int column = (x - left) & 511;
+                        int column = (x - left) & 1023;
                         int color = 0x8000;
                         if (column < 32)
                         {
@@ -103,6 +103,36 @@ public sealed partial class VideoRenderingTests
                 }
             }
         }
+    }
+
+    // Firmware leaves the parts of a large object in sprite RAM while they are far off the
+    // screen; at 512 pixels' distance they must not come back on the other side.
+    [Theory]
+    [InlineData(0, 0, true)]
+    [InlineData(1020, 1020, true)]
+    [InlineData(512, 0, false)]
+    [InlineData(0, 512, false)]
+    [InlineData(664, 581, false)]
+    public void SpritePositionsHaveTenBits(int left, int top, bool visible)
+    {
+        var memory = new ushort[0x80000];
+        memory.AsSpan((int)TileGraphics).Fill(0x1111);
+        memory[0x7042] = 3;
+        memory[0x707f] = 0x40;
+        memory[0x702d] = 1;
+        var palette = new ushort[4096];
+        palette[1] = 0x7fff;
+        var sprites = new ushort[4096];
+        sprites[0] = 1;
+        sprites[1] = (ushort)left;
+        sprites[2] = (ushort)top;
+        // 32 by 32 pixels in 16 colours.
+        sprites[3] = 0xa1;
+
+        var pixels = new uint[320 * 240];
+        new VideoRenderer(memory).Render(memory, palette, sprites, pixels, 320, 240);
+
+        Assert.Equal(visible, pixels.Distinct().Count() > 1);
     }
 
     private static ushort[] RandomTileMemory(Random random)

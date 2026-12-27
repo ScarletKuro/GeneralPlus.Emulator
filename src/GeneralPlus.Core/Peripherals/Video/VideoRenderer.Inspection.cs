@@ -85,8 +85,8 @@ public sealed partial class VideoRenderer
                     Priority = priority,
                     Tile = sprite.Tile,
                     GraphicsAddress = graphics + (uint)sprite.WordsPerTile * sprite.Tile,
-                    X = OnScreen(sprite.X, sprite.DrawWidth, sprite.Mask),
-                    Y = OnScreen(sprite.FirstLine, sprite.DrawHeight, sprite.Mask),
+                    X = OnScreen(sprite.X, sprite.DrawWidth),
+                    Y = OnScreen(sprite.FirstLine, sprite.DrawHeight),
                     Width = sprite.TileWidth,
                     Height = sprite.TileHeight,
                     DrawWidth = sprite.DrawWidth,
@@ -105,9 +105,9 @@ public sealed partial class VideoRenderer
     }
 
     // A sprite that wraps around the coordinate space starts left of or above the screen.
-    private static int OnScreen(int position, int size, int mask)
+    private static int OnScreen(int position, int size)
     {
-        return position + size > mask + 1 ? position - mask - 1 : position;
+        return position + size > SpriteCoordinateMask + 1 ? position - SpriteCoordinateMask - 1 : position;
     }
 
     /// <summary>A tile of a page; a picture with the page's registers must have been drawn.</summary>

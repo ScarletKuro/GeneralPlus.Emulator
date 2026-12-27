@@ -14,6 +14,8 @@ Evidence for behaviour that the references do not settle, or settle differently.
 
 **Text page sizes.** MAME reads two size bits. Firmware's layer setup writes a third, bit 0 of `0x70B0`-`0x70B3`, and its size table lists eight pages from 512 × 256 to 4096 × 4096; for the upper four it counts tile sizes from 32 pixels. Without the bit, rooms were drawn with large black areas.
 
+**Sprite positions.** MAME wraps sprites at 512 pixels in both directions. The SPG290 programming guide gives ten-bit positions, and firmware writes ten bits. With the wrap at 512, parts of a large tree standing left of the screen came back at its right edge, another tree appeared over a palm, and in a second game a message that had scrolled out on the left came in again on the right. The model wraps at 1024 on both chip families.
+
 **Stopping a voice.** Clearing a sound channel's enable bit sets its stop flag. The vendor driver disables a channel, waits until it reads as idle, and then enables all channels again. Without the flag the stopped voice restarts at once. A GPL951xx device with the same driver hummed in its menus for this reason; its game sounds are unchanged.
 
 **End of a one-shot sample.** A 16-bit PCM sample that ends sets its channel's stop flag, as 8-bit and ADPCM samples do. MAME omits it for 16-bit samples. The ROM device's sound driver leaves its channels enabled and starts the next note only by clearing that flag, so without it every channel plays once and the game falls silent after its title jingle. The rule is in the sound engine shared with the GPL951xx, whose tested games are unchanged.
