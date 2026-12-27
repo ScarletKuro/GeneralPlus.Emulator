@@ -9,7 +9,7 @@ define endian=little;
 define alignment=2;
 
 # Addresses count 16-bit words: 22 bits, a six-bit segment and a 16-bit offset.
-define space ram      type=ram_space      size=3 wordsize=2 default;
+define space ram      type=ram_space      size=4 wordsize=2 default;
 define space register type=register_space size=2;
 
 define register offset=0x00 size=2 [ sp r1 r2 r3 r4 bp sr pc ];
@@ -20,11 +20,11 @@ define register offset=0x28 size=2 [ fr alu ];                  # alu holds a re
 define register offset=0x30 size=4 [ pcfull ];
 
 # Zero when emulating. The processor specification tells the decompiler that all bits are set:
-# see SrPushed.
-define register offset=0x38 size=2 [ unseen ];
+# see SrPushed and setDs.
+define register offset=0x38 size=2 [ unseen ds ];
 
 # The parts of SR and FR. SR itself is only put together when an instruction reads it.
-define register offset=0x40 size=1 [ C_flag S_flag Z_flag N_flag ds ];
+define register offset=0x40 size=1 [ C_flag S_flag Z_flag N_flag ];
 define register offset=0x48 size=1 [ aq secbank fraction fir_mov sb fiq_enable irq_enable irqnest priority ];
 
 define pcodeop segment;
@@ -180,9 +180,21 @@ macro flagsSubCarry(a, b, c, result) {
     flagsNZ(result);
 }
 
+# DS has six bits. The decompiler sees all sixteen of the value: it then recognizes DS and the
+# register beside it as the two halves of one pointer, and shows calculations with them as one.
+macro setDs(value) {
+    ds = value & (0x3f | unseen);
+}
+
+# Splits a stepped far pointer into DS and the register that holds its lower half.
+macro farPointer(pointer, low) {
+    low = pointer:2;
+    local bankPart:2 = pointer(2);
+    setDs(bankPart);
+}
+
 macro unpackSr(value) {
-    local high:2 = value >> 10;
-    ds = high:1;
+    ds = value >> 10;
     N_flag = (value & 0x200) != 0;
     Z_flag = (value & 0x100) != 0;
     S_flag = (value & 0x80) != 0;
@@ -192,14 +204,14 @@ macro unpackSr(value) {
 # The stack and [Rs] always use segment 0.
 macro push(value, pointer) {
     local data:2 = value;
-    local address:3 = segment(0:1, pointer);
+    local address:4 = segment(0:1, pointer);
     *:2 address = data;
     pointer = pointer - 1;
 }
 
 macro pop(target, pointer) {
     pointer = pointer + 1;
-    local address:3 = segment(0:1, pointer);
+    local address:4 = segment(0:1, pointer);
     target = *:2 address;
 }
 
@@ -225,7 +237,7 @@ macro swapBanks() {
 Cs: cs is op [ cs = (inst_start >> 16) & 0x3f; ] { export *[const]:2 cs; }
 
 SrNow: is op & Cs {
-    sr = (zext(ds) << 10) | (zext(N_flag) << 9) | (zext(Z_flag) << 8) | (zext(S_flag) << 7) | (zext(C_flag) << 6) | Cs;
+    sr = (ds << 10) | (zext(N_flag) << 9) | (zext(Z_flag) << 8) | (zext(S_flag) << 7) | (zext(C_flag) << 6) | Cs;
 }
 
 # SR as a call pushes it. The decompiler sees no flags in it: otherwise every value that set a
@@ -257,48 +269,48 @@ Put: rd is rd & rdn=6           { unpackSr(alu); }
 # Operands
 
 Mem: ["bp"+imm6] is mode=0 & imm6 {
-    local address:3 = segment(0:1, bp + imm6);
+    local address:4 = segment(0:1, bp + imm6);
     export *:2 address;
 }
 Mem: [Rs] is mode=3 & right=0 & nn=0 & Rs {
-    local address:3 = segment(0:1, Rs);
+    local address:4 = segment(0:1, Rs);
     export *:2 address;
 }
 Mem: [rs--] is mode=3 & right=0 & nn=1 & rs & rsn<6 {
-    local address:3 = segment(0:1, rs);
+    local address:4 = segment(0:1, rs);
     rs = rs - 1;
     export *:2 address;
 }
 Mem: [rs++] is mode=3 & right=0 & nn=2 & rs & rsn<6 {
-    local address:3 = segment(0:1, rs);
+    local address:4 = segment(0:1, rs);
     rs = rs + 1;
     export *:2 address;
 }
 Mem: [++rs] is mode=3 & right=0 & nn=3 & rs & rsn<6 {
     rs = rs + 1;
-    local address:3 = segment(0:1, rs);
+    local address:4 = segment(0:1, rs);
     export *:2 address;
 }
 Mem: "ds":[Rs] is mode=3 & right=1 & nn=0 & Rs {
-    local address:3 = segment(ds, Rs);
+    local address:4 = (zext(ds) << 16) | zext(Rs);
     export *:2 address;
 }
 Mem: "ds":[rs--] is mode=3 & right=1 & nn=1 & rs & rsn<6 {
-    local address:3 = segment(ds, rs);
-    ds = (ds - (rs == 0)) & 0x3f;
-    rs = rs - 1;
+    local address:4 = (zext(ds) << 16) | zext(rs);
+    local next:4 = address - 1;
+    farPointer(next, rs);
     export *:2 address;
 }
 Mem: "ds":[rs++] is mode=3 & right=1 & nn=2 & rs & rsn<6 {
-    local address:3 = segment(ds, rs);
-    rs = rs + 1;
-    ds = (ds + (rs == 0)) & 0x3f;
+    local address:4 = (zext(ds) << 16) | zext(rs);
+    local next:4 = address + 1;
+    farPointer(next, rs);
     export *:2 address;
 }
 Mem: "ds":[++rs] is mode=3 & right=1 & nn=3 & rs & rsn<6 {
-    rs = rs + 1;
-    ds = (ds + (rs == 0)) & 0x3f;
-    local address:3 = segment(ds, rs);
+    local next:4 = ((zext(ds) << 16) | zext(rs)) + 1;
+    farPointer(next, rs);
+    local address:4 = (zext(ds) << 16) | zext(rs);
     export *:2 address;
 }
 Mem: [imm6] is mode=7 & imm6 { export *[ram]:2 imm6; }
@@ -623,48 +635,48 @@ Relative: target is mode=1 & imm6 [ target = inst_start + 1 - imm6; ] { export *
 :pc "=" Near is op=9 & rdn=7 & mode=4 & n=1; Near { goto Near; }
 
 :pc "=" [Addr] is op=9 & rdn=7 & mode=4 & n=2 & Cs; Addr {
-    local target:3 = segment(Cs:1, Addr);
+    local target:4 = segment(Cs:1, Addr);
     goto [target];
 }
 :pc "=" Src is op=9 & $(PC_ONE_WORD) & rdn=7 & Src & Cs {
     build Src;
-    local target:3 = segment(Cs:1, Src);
+    local target:4 = segment(Cs:1, Src);
     goto [target];
 }
 :pc += Src is op=0 & $(PC_ONE_WORD) & rdn=7 & Src & Cs & PcNow {
     build Src;
     build PcNow;
     local offset:2 = pc + Src;
-    local target:3 = segment(Cs:1, offset);
+    local target:4 = segment(Cs:1, offset);
     goto [target];
 }
 :pc -= Src is op=2 & $(PC_ONE_WORD) & rdn=7 & Src & Cs & PcNow {
     build Src;
     build PcNow;
     local offset:2 = pc - Src;
-    local target:3 = segment(Cs:1, offset);
+    local target:4 = segment(Cs:1, offset);
     goto [target];
 }
 :pc |= Src is op=10 & $(PC_ONE_WORD) & rdn=7 & Src & Cs & PcNow {
     build Src;
     build PcNow;
     local offset:2 = pc | Src;
-    local target:3 = segment(Cs:1, offset);
+    local target:4 = segment(Cs:1, offset);
     goto [target];
 }
 :pc "=" Rs + Src16 is (op=0 & $(TWO_WORDS) & rdn=7 & Rs & Cs) ... & Src16 {
     local offset:2 = Rs + Src16;
-    local target:3 = segment(Cs:1, offset);
+    local target:4 = segment(Cs:1, offset);
     goto [target];
 }
 :pc "=" Rs - Src16 is (op=2 & $(TWO_WORDS) & rdn=7 & Rs & Cs) ... & Src16 {
     local offset:2 = Rs - Src16;
-    local target:3 = segment(Cs:1, offset);
+    local target:4 = segment(Cs:1, offset);
     goto [target];
 }
 :pc "=" Rs | Src16 is (op=10 & $(TWO_WORDS) & rdn=7 & Rs & Cs) ... & Src16 {
     local offset:2 = Rs | Src16;
-    local target:3 = segment(Cs:1, offset);
+    local target:4 = segment(Cs:1, offset);
     goto [target];
 }
 
@@ -714,12 +726,12 @@ PushReady: is rdn=7 & SrNow & PcNow     { build SrNow; build PcNow; }
 PopEnd: is $(ENDS_LOW)          { }
 PopEnd: is $(ENDS_SR)           { unpackSr(sr); }
 PopEnd: is n=1 & rdn=6 & Cs {
-    local target:3 = segment(Cs:1, pc);
+    local target:4 = segment(Cs:1, pc);
     return [target];
 }
 PopEnd: is $(ENDS_PC) {
     unpackSr(sr);
-    local target:3 = segment(sr:1 & 0x3f, pc);
+    local target:4 = segment(sr:1 & 0x3f, pc);
     return [target];
 }
 
@@ -758,7 +770,7 @@ PopEnd: is $(ENDS_PC) {
     pop(sr, sp);
     pop(pc, sp);
     unpackSr(sr);
-    local target:3 = segment(sr:1 & 0x3f, pc);
+    local target:4 = segment(sr:1 & 0x3f, pc);
     return [target];
 }
 
@@ -796,7 +808,7 @@ macro unpackFr(value) {
     pop(sr, sp);
     pop(pc, sp);
     unpackSr(sr);
-    local target:3 = segment(sr:1 & 0x3f, pc);
+    local target:4 = segment(sr:1 & 0x3f, pc);
     return [target];
 }
 
@@ -804,8 +816,8 @@ macro unpackFr(value) {
 # Segment and flag registers, far calls and jumps
 
 :ds "=" bank is op=15 & f911=7 & mode=0 & bank     { ds = bank; }
-:^rs "=" "ds" is op=15 & mode=0 & sgnd=0 & n=4 & rs & rsn<6 { rs = zext(ds); }
-:ds "=" Rs is op=15 & mode=0 & sgnd=0 & n=5 & Rs   { ds = Rs:1 & 0x3f; }
+:^rs "=" "ds" is op=15 & mode=0 & sgnd=0 & n=4 & rs & rsn<6 { rs = ds; }
+:ds "=" Rs is op=15 & mode=0 & sgnd=0 & n=5 & Rs   { setDs(Rs); }
 :^rs "=" "fr" is op=15 & mode=0 & sgnd=0 & n=6 & rs & rsn<6 {
     packFr();
     rs = fr;
@@ -819,7 +831,7 @@ macro unpackFr(value) {
     call Far;
 }
 :call "mr" is op=15 & mode=5 & bit5=1 & ctl3=1 & SrPushed & Return {
-    local target:3 = segment(r4:1 & 0x3f, r3);
+    local target:4 = segment(r4:1 & 0x3f, r3);
     build SrPushed;
     push(Return, sp);
     push(sr, sp);
@@ -827,7 +839,7 @@ macro unpackFr(value) {
 }
 :goto Far is (op=15 & f911=7 & mode=2) ... & Far { goto Far; }
 :goto "mr" is op=15 & f911=7 & mode=3 {
-    local target:3 = segment(r4:1 & 0x3f, r3);
+    local target:4 = segment(r4:1 & 0x3f, r3);
     goto [target];
 }
 
@@ -845,22 +857,22 @@ RegBit: BitNo is mode=1 & BitNo          { export BitNo; }
 
 MemBit: [Rd], BitRs is mode=4 & bit3=0 & Rd & BitRs {
     alu = zext(BitRs);
-    local address:3 = segment(0:1, Rd);
+    local address:4 = segment(0:1, Rd);
     export *:2 address;
 }
 MemBit: "ds":[Rd], BitRs is mode=5 & bit3=0 & Rd & BitRs {
     alu = zext(BitRs);
-    local address:3 = segment(ds, Rd);
+    local address:4 = (zext(ds) << 16) | zext(Rd);
     export *:2 address;
 }
 MemBit: [Rd], BitNo is mode=6 & Rd & BitNo {
     alu = zext(BitNo);
-    local address:3 = segment(0:1, Rd);
+    local address:4 = segment(0:1, Rd);
     export *:2 address;
 }
 MemBit: "ds":[Rd], BitNo is mode=7 & Rd & BitNo {
     alu = zext(BitNo);
-    local address:3 = segment(ds, Rd);
+    local address:4 = (zext(ds) << 16) | zext(Rd);
     export *:2 address;
 }
 
@@ -913,7 +925,7 @@ MemBit: "ds":[Rd], BitNo is mode=7 & Rd & BitNo {
 
 WordBit: [imm16] is dsbit=0; imm16 { export *[ram]:2 imm16; }
 WordBit: "ds":[imm16] is dsbit=1; imm16 {
-    local address:3 = segment(ds, imm16:2);
+    local address:4 = (zext(ds) << 16) | zext(imm16:2);
     export *:2 address;
 }
 
@@ -974,8 +986,8 @@ macro finishSum(sum, x, y, size) {
     local index:2 = size - 1;
     <move>
     if (index == 0) goto <still>;
-    local from:3 = segment(0:1, x + index - 1);
-    local to:3 = segment(0:1, x + index);
+    local from:4 = segment(0:1, x + index - 1);
+    local to:4 = segment(0:1, x + index);
     *:2 to = *:2 from;
     index = index - 1;
     goto <move>;
@@ -993,8 +1005,8 @@ Size: f36 is f36                         { export *[const]:2 f36; }
     local sum:4 = 0;
     local i:2 = 0;
     <next>
-    local first:3 = segment(0:1, rd + i);
-    local second:3 = segment(0:1, rs + i);
+    local first:4 = segment(0:1, rd + i);
+    local second:4 = segment(0:1, rs + i);
     sum = sum + zext(*:2 first) * zext(*:2 second);
     i = i + 1;
     if (i < Size) goto <next>;
@@ -1004,8 +1016,8 @@ Size: f36 is f36                         { export *[const]:2 f36; }
     local sum:4 = 0;
     local i:2 = 0;
     <next>
-    local first:3 = segment(0:1, rd + i);
-    local second:3 = segment(0:1, rs + i);
+    local first:4 = segment(0:1, rd + i);
+    local second:4 = segment(0:1, rs + i);
     sum = sum + zext(*:2 first) * sext(*:2 second);
     i = i + 1;
     if (i < Size) goto <next>;
@@ -1015,8 +1027,8 @@ Size: f36 is f36                         { export *[const]:2 f36; }
     local sum:4 = 0;
     local i:2 = 0;
     <next>
-    local first:3 = segment(0:1, rd + i);
-    local second:3 = segment(0:1, rs + i);
+    local first:4 = segment(0:1, rd + i);
+    local second:4 = segment(0:1, rs + i);
     sum = sum + sext(*:2 first) * sext(*:2 second);
     i = i + 1;
     if (i < Size) goto <next>;
@@ -1074,7 +1086,7 @@ Size: f36 is f36                         { export *[const]:2 f36; }
 ExtCs: cs is eop [ cs = (inst_start >> 16) & 0x3f; ] { export *[const]:2 cs; }
 
 ExtSr: is eop & ExtCs {
-    sr = (zext(ds) << 10) | (zext(N_flag) << 9) | (zext(Z_flag) << 8) | (zext(S_flag) << 7) | (zext(C_flag) << 6) | ExtCs;
+    sr = (ds << 10) | (zext(N_flag) << 9) | (zext(Z_flag) << 8) | (zext(S_flag) << 7) | (zext(C_flag) << 6) | ExtCs;
 }
 ExtPc: after is eop [ after = inst_next & 0xffff; ] { pc = after; }
 
@@ -1090,48 +1102,48 @@ Rx: Ra is ekind=0 & Ra              { export Ra; }
 Rx: erx is (eform=2 | eform=3 | eform=6 | eform=7) & erx { export erx; }
 
 ExtMem: [ery] is eform=2 & eds=0 & estep=0 & ery {
-    local address:3 = segment(0:1, ery);
+    local address:4 = segment(0:1, ery);
     export *:2 address;
 }
 ExtMem: [ery--] is eform=2 & eds=0 & estep=1 & ery {
-    local address:3 = segment(0:1, ery);
+    local address:4 = segment(0:1, ery);
     ery = ery - 1;
     export *:2 address;
 }
 ExtMem: [ery++] is eform=2 & eds=0 & estep=2 & ery {
-    local address:3 = segment(0:1, ery);
+    local address:4 = segment(0:1, ery);
     ery = ery + 1;
     export *:2 address;
 }
 ExtMem: [++ery] is eform=2 & eds=0 & estep=3 & ery {
     ery = ery + 1;
-    local address:3 = segment(0:1, ery);
+    local address:4 = segment(0:1, ery);
     export *:2 address;
 }
 ExtMem: "ds":[ery] is eform=2 & eds=1 & estep=0 & ery {
-    local address:3 = segment(ds, ery);
+    local address:4 = (zext(ds) << 16) | zext(ery);
     export *:2 address;
 }
 ExtMem: "ds":[ery--] is eform=2 & eds=1 & estep=1 & ery {
-    local address:3 = segment(ds, ery);
-    ds = (ds - (ery == 0)) & 0x3f;
-    ery = ery - 1;
+    local address:4 = (zext(ds) << 16) | zext(ery);
+    local next:4 = address - 1;
+    farPointer(next, ery);
     export *:2 address;
 }
 ExtMem: "ds":[ery++] is eform=2 & eds=1 & estep=2 & ery {
-    local address:3 = segment(ds, ery);
-    ery = ery + 1;
-    ds = (ds + (ery == 0)) & 0x3f;
+    local address:4 = (zext(ds) << 16) | zext(ery);
+    local next:4 = address + 1;
+    farPointer(next, ery);
     export *:2 address;
 }
 ExtMem: "ds":[++ery] is eform=2 & eds=1 & estep=3 & ery {
-    ery = ery + 1;
-    ds = (ds + (ery == 0)) & 0x3f;
-    local address:3 = segment(ds, ery);
+    local next:4 = ((zext(ds) << 16) | zext(ery)) + 1;
+    farPointer(next, ery);
+    local address:4 = (zext(ds) << 16) | zext(ery);
     export *:2 address;
 }
 ExtMem: ["bp"+eimm6] is eform=3 & eimm6 {
-    local address:3 = segment(0:1, bp + eimm6);
+    local address:4 = segment(0:1, bp + eimm6);
     export *:2 address;
 }
 ExtMem: [eimm6] is eform=7 & eimm6 { export *[ram]:2 eimm6; }

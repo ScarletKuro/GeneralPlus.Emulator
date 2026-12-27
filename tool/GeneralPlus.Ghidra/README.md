@@ -1,7 +1,7 @@
 # u'nSP 2.0 for Ghidra
 
 Adds the CPU of the GPL951xx and GPL162xx to [Ghidra](https://github.com/NationalSecurityAgency/ghidra),
-to disassemble and decompile games.
+to disassemble and decompile games. [Decompile a game](../../docs/DECOMPILING.md) is the step-by-step guide.
 
 ## Install
 
@@ -24,7 +24,12 @@ quit
    `GeneralPlus-unSP:LE:16:2.0`.
 2. Open it, and answer **No** when Ghidra offers to analyze it.
 3. Open **Window → Script Manager** and run `LoadGeneralPlusExport.java`. It adds the replaced code,
-   functions, labels and register names, and analyzes the program.
+   functions, labels and register names, analyzes the program and declares the functions' parameters.
+
+Two more scripts are for later:
+
+- `DeclareParameters.java` declares parameters again after you add functions. It leaves alone what you declared.
+- `NameSourcesFromAssertions.java` finds the source files of functions in games that kept their assertions.
 
 Addresses count 16-bit words, as in the debugger. Where two pieces of code used the same place, the one
 that is not in `memory.bin` is in a block of its own, such as `overlay_1_000aeb`.
@@ -39,7 +44,8 @@ and compares registers, flags, memory writes and the next address. These are the
 - FIR_MOV, the second register bank and nested interrupts are assumed to be off when decompiling.
 - Unusual instructions that calculate into PC, or step SR or PC as a pointer, do not decode.
 - A function that starts with `halt_baddata` was usually never loaded while recording.
-- Far pointers, which combine DS with a register, often stay visible as calculations in the C code.
+- Far pointers in parameters are found. Those in structures and global variables stay visible as
+  calculations until you declare them, with a type such as `int *32`.
 
 ## License
 

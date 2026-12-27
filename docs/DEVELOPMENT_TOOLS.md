@@ -196,9 +196,8 @@ re-creation, the [guest debugger](../tool/GeneralPlus.Debug/README.md) offers:
 Look at memory while the game runs instead of at the image file: games copy code
 into RAM and switch flash banks, so an address means what is mapped there at that moment.
 
-To read a game as C code, record it with the debugger's `export` and open it with the
-[Ghidra module](../tool/GeneralPlus.Ghidra/README.md).
-After changing it, compare it with the emulated CPU:
+To read a game as C code, follow [Decompile a game](DECOMPILING.md).
+After changing the [Ghidra module](../tool/GeneralPlus.Ghidra/README.md), compare it with the emulated CPU:
 
 ```powershell
 ./scripts/check-ghidra.ps1 -Ghidra C:/path/to/ghidra -JavaHome C:/path/to/jdk
@@ -206,10 +205,6 @@ After changing it, compare it with the emulated CPU:
 
 To check a re-creation against the original, record the original with Replay from an
 input scenario: screenshots, watched RAM and per-second traces.
-
-The debugger cannot export its labels, mapped memory and executed code for other programs.
-If you are taking a game apart and need that, open a feature request and say which format
-would help.
 
 ## BenchmarkDotNet benchmarks
 

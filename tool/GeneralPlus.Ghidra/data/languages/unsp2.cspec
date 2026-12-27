@@ -2,6 +2,7 @@
 <compiler_spec>
   <!-- Sizes count bytes; every type fills at least one 16-bit word. -->
   <data_organization>
+    <absolute_max_alignment value="2"/>
     <machine_alignment value="2"/>
     <default_alignment value="2"/>
     <pointer_size value="2"/>
@@ -12,6 +13,13 @@
     <long_long_size value="8"/>
     <float_size value="4"/>
     <double_size value="8"/>
+    <!-- Longer values only need to start at a word. -->
+    <size_alignment_map>
+      <entry size="1" alignment="2"/>
+      <entry size="2" alignment="2"/>
+      <entry size="4" alignment="2"/>
+      <entry size="8" alignment="2"/>
+    </size_alignment_map>
   </data_organization>
   <global>
     <range space="ram"/>

@@ -97,6 +97,7 @@ public class LoadGeneralPlusExport extends GhidraScript {
 
         analyzeAll(currentProgram);
         removeByteStrings();
+        runScript("DeclareParameters.java");
 
         int missing = 0;
         for (String[] line : lines) {

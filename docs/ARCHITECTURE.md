@@ -254,6 +254,7 @@ describes the scripts and tools that check this, and the performance workflow.
 | --- | --- |
 | Device profiles | [INPUT_PROFILES.md](INPUT_PROFILES.md) |
 | The µ'nSP 2.0 CPU core: status, provenance and disassembler | [CPU.md](CPU.md) |
+| Turning a game into C code with the debugger and Ghidra | [DECOMPILING.md](DECOMPILING.md) |
 | GPL162xx devices, evidence and limits | [gpl162xx/COMPATIBILITY.md](gpl162xx/COMPATIBILITY.md), [gpl162xx/HARDWARE_STATUS.md](gpl162xx/HARDWARE_STATUS.md), [gpl162xx/REFERENCE_AUDIT.md](gpl162xx/REFERENCE_AUDIT.md) |
 | What the GPL951xx model rests on, and what is not established | [gpl951xx/HARDWARE_STATUS.md](gpl951xx/HARDWARE_STATUS.md) |
 | Provenance of GPL951xx reference-derived code, and deliberate differences | [gpl951xx/REFERENCE_AUDIT.md](gpl951xx/REFERENCE_AUDIT.md) |
