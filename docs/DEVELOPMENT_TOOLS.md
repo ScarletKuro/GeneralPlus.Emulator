@@ -181,6 +181,34 @@ Work through these from the guest to the host:
    inflate it in a CPU profile taken at the same time: profile CPU and allocations
    in separate runs.
 
+## Reverse engineer a game
+
+To understand how a game works, for documentation, a translation or a native
+re-creation, the [guest debugger](../tool/GeneralPlus.Debug/README.md) offers:
+
+- `disasm` with the vendor's register names, checked against the CPU for nearly every opcode
+- `xref` for the code that may use an address, and `watch` with `hits` for the accesses that happen
+- `profile` for the busiest code and the hardware registers it uses
+- `label` and `--labels FILE` to name functions and variables and keep the names
+- `video` and `sound` to see what is on screen and which channels play
+- `bookmark` to try something and return
+
+Look at memory while the game runs instead of at the image file: games copy code
+into RAM and switch flash banks, so an address means what is mapped there at that moment.
+
+There is no decompiler here. [ghidra-unSP](https://github.com/SamuelWAnderson45/ghidra-unSP)
+is a separate project that adds this CPU to Ghidra. By its own description it is
+incomplete and lacks the extended instructions (R8-R15), which these games use.
+[The CPU notes](CPU.md) and the opcode tests can help to complete it. It has not
+been tried with this project.
+
+To check a re-creation against the original, record the original with Replay from an
+input scenario: screenshots, watched RAM and per-second traces.
+
+The debugger cannot export its labels, mapped memory and executed code for other programs.
+If you are taking a game apart and need that, open a feature request and say which format
+would help.
+
 ## BenchmarkDotNet benchmarks
 
 All benchmarks use BenchmarkDotNet's generated process, warm-up, sampling and
