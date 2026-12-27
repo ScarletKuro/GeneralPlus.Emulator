@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Diagnostics.Disassembly;
+
 namespace GeneralPlus.Diagnostics.Code;
 
 /// <summary>
@@ -14,7 +16,7 @@ internal sealed class CodePage(int id, uint start)
 
     // For each word: 0 when it did not run, an instruction's length at its first word, or Continuation.
     private readonly byte[] _marks = new byte[Size];
-    private readonly CodeFlowKind[] _kinds = new CodeFlowKind[Size];
+    private readonly InstructionFlow[] _instructionFlows = new InstructionFlow[Size];
     private readonly List<CodeContext> _contexts = [];
 
     /// <summary>A number that tells pages with the same address apart.</summary>
@@ -52,15 +54,15 @@ internal sealed class CodePage(int id, uint start)
     /// <summary>The length of the instruction that ran from a word; 0 when none did.</summary>
     public int LengthAt(int offset) => _marks[offset] == Continuation ? 0 : _marks[offset];
 
-    public CodeFlowKind KindAt(int offset) => _kinds[offset];
+    public InstructionFlow FlowAt(int offset) => _instructionFlows[offset];
 
     public bool RanAt(int offset) => _marks[offset] != 0;
 
-    public void MarkInstruction(int offset, int length, CodeFlowKind kind)
+    public void MarkInstruction(int offset, int length, InstructionFlow flow)
     {
         Ran = true;
         _marks[offset] = (byte)length;
-        _kinds[offset] = kind;
+        _instructionFlows[offset] = flow;
     }
 
     public void MarkContinuation(int offset)

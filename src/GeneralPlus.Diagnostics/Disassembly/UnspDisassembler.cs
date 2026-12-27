@@ -21,7 +21,7 @@ namespace GeneralPlus.Diagnostics.Disassembly;
 /// Instruction groups live in partial files: <c>.Alu</c> for the base ALU forms,
 /// <c>.Exxx</c> for bit operations, multiplies and shifts, <c>.Fxxx</c> for
 /// control and far-transfer instructions, and <c>.Extended</c> for the 2.0
-/// extended-register group.
+/// extended-register group. <c>.Flow</c> tells the jumps, calls and returns among them.
 /// </remarks>
 public static partial class UnspDisassembler
 {
@@ -43,13 +43,15 @@ public static partial class UnspDisassembler
         address &= AddressMask;
         ushort Read(uint word) => peek(word & AddressMask);
         var output = new Output();
-        int length = DecodeInstruction(output, (int)address, Read(address), Read(address + 1), Read);
+        ushort opcode = Read(address);
+        ushort next = Read(address + 1);
+        int length = DecodeInstruction(output, (int)address, opcode, next, Read);
         var words = new ushort[length];
         for (int index = 0; index < length; index++)
         {
             words[index] = Read(address + (uint)index);
         }
-        return new DisassembledInstruction(address, words, output.ToString(), output.Target, output.Memory, output.Number);
+        return new DisassembledInstruction(address, words, output.ToString(), FlowOf(opcode, next), output.Target, output.Memory, output.Number);
     }
 
     /// <returns>The instruction's length in words.</returns>

@@ -9,7 +9,7 @@ namespace GeneralPlus.Diagnostics.Tests;
 
 /// <summary>
 /// The listing against the CPU: every opcode is executed, and must take as many
-/// words, change the registers and write the memory its text says.
+/// words, change the registers and write the memory its text says, and go where its flow says.
 /// </summary>
 public sealed class ListingExecutionTests
 {
@@ -84,6 +84,16 @@ public sealed class ListingExecutionTests
         if (length != listed.Words.Length && !readsAtProgramCounter)
         {
             problems.Add($"takes {length} words, listed as {listed.Words.Length}");
+        }
+        // Not told by the flow: a write to SR changes the segment, and PC as a pointer moves.
+        bool leaves = (ushort)cpu.ProgramCounter != (ushort)(Start + listed.Words.Length);
+        bool movesPointer = listed.Text.Contains("[pc", StringComparison.Ordinal) || listed.Text.Contains("[++pc", StringComparison.Ordinal);
+        // A branch may not be taken or lead to the next word, and PC may be set to what it is.
+        bool mayStay = listed.Flow is InstructionFlow.Branch or InstructionFlow.NearJump || listed.Text.Contains("pc", StringComparison.Ordinal);
+        bool valid = !listed.Text.Contains('<', StringComparison.Ordinal);
+        if (valid && (leaves ? listed.Flow == InstructionFlow.Next && !movesPointer : listed.Flow != InstructionFlow.Next && !mayStay))
+        {
+            problems.Add($"goes to {cpu.ProgramCounter:x6}, listed as {listed.Flow}");
         }
         uint[] before = [.. Registers];
         before[7] = (ushort)(Start + listed.Words.Length);

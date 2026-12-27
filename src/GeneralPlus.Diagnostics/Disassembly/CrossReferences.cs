@@ -113,7 +113,7 @@ public sealed class CrossReferences
     {
         if (instruction.Target == _target)
         {
-            return instruction.Text.StartsWith("call", StringComparison.Ordinal) ? CrossReferenceKind.Call : CrossReferenceKind.Jump;
+            return instruction.Flow == InstructionFlow.Call ? CrossReferenceKind.Call : CrossReferenceKind.Jump;
         }
         if (instruction.Memory is { } memory && memory.Address == _target)
         {
@@ -143,12 +143,21 @@ public sealed class CrossReferences
     /// <summary>Whether what follows need not be code: a return, or a jump always taken.</summary>
     private static bool EndsCode(DisassembledInstruction instruction)
     {
-        string text = instruction.Text;
-        return text is "retf" or "reti"
-            || text.StartsWith("goto", StringComparison.Ordinal)
-            || text.StartsWith("jmp", StringComparison.Ordinal)
-            || text.StartsWith("pc = ", StringComparison.Ordinal)
-            || text.StartsWith("pop", StringComparison.Ordinal) && text.Contains("pc", StringComparison.Ordinal);
+        return instruction.Flow is InstructionFlow.NearJump or InstructionFlow.FarJump or InstructionFlow.Return
+            || (instruction.Flow == InstructionFlow.CalculatedJump && !ChangesProgramCounterInPlace(instruction.Words[0]));
+    }
+
+    /// <summary>
+    /// Whether an instruction with PC as its result is arithmetic on PC itself, such as "pc += r1". It is a
+    /// valid jump, but data is full of them: taking one for the end of code lets more data pass for references.
+    /// </summary>
+    private static bool ChangesProgramCounterInPlace(ushort opcode)
+    {
+        const int Load = 9;
+        const int FirstOtherGroup = 0xe;
+        int operation = opcode >> 12;
+        bool threeOperands = (opcode & 0x01c0) == 0x0100 && ((opcode >> 3) & 7) is 1 or 2;
+        return operation < FirstOtherGroup && operation != Load && !threeOperands;
     }
 
     private static bool IsRegister(uint address)

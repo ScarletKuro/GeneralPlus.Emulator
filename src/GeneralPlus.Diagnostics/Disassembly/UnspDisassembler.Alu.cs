@@ -154,7 +154,7 @@ public static partial class UnspDisassembler
         {
             return "retf";
         }
-        if (op == 0x9a98)
+        if (op == InterruptReturn)
         {
             return "reti";
         }

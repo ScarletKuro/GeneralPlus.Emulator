@@ -54,7 +54,7 @@ public sealed class CodeRecorder
         VisitContinuation(page, offset);
         _page = page;
         _interrupt = null;
-        _flow = page.KindAt(offset) == CodeFlowKind.None ? null : (page, offset);
+        _flow = IsRecorded(page.FlowAt(offset)) ? (page, offset) : null;
     }
 
     /// <summary>The next instruction starts the handler of an interrupt.</summary>
@@ -92,7 +92,7 @@ public sealed class CodeRecorder
     /// <summary>Notes how execution got to an instruction, and its page in the function that runs.</summary>
     private void Follow(CodePage page, int offset, uint stackPointer, bool entered)
     {
-        bool isCall = _flow is { } flow && flow.Page.KindAt(flow.Offset) is CodeFlowKind.Call or CodeFlowKind.CalculatedCall;
+        bool isCall = _flow is { } flow && flow.Page.FlowAt(flow.Offset) is InstructionFlow.Call or InstructionFlow.CalculatedCall;
         if (_interrupt is not null || isCall)
         {
             page.Entries[offset] = _interrupt ?? page.Entries.GetValueOrDefault(offset);
@@ -171,7 +171,7 @@ public sealed class CodeRecorder
         {
             Instructions++;
         }
-        page.MarkInstruction(offset, length, KindOf(instruction));
+        page.MarkInstruction(offset, length, instruction.Flow);
         // Branches that never run can lead out of the pages that do.
         LoadBeside(machine, address - CodePage.Size);
         LoadBeside(machine, address + CodePage.Size);
@@ -258,20 +258,10 @@ public sealed class CodeRecorder
         _neighbours[string.Join(' ', run.Where(page => page.Ran).Select(page => page.Id))] = (_time++, run);
     }
 
-    private static CodeFlowKind KindOf(DisassembledInstruction instruction)
+    /// <summary>Whether where an instruction goes is worth recording: near jumps stay in the function.</summary>
+    private static bool IsRecorded(InstructionFlow flow)
     {
-        string text = instruction.Text;
-        if (text.StartsWith("call", StringComparison.Ordinal))
-        {
-            return instruction.Target is null ? CodeFlowKind.CalculatedCall : CodeFlowKind.Call;
-        }
-        if (text.StartsWith("goto", StringComparison.Ordinal) && instruction.Target is not null)
-        {
-            return CodeFlowKind.Jump;
-        }
-        bool calculated = instruction.Target is null
-            && (text.StartsWith("goto", StringComparison.Ordinal) || text.StartsWith("pc ", StringComparison.Ordinal));
-        return calculated ? CodeFlowKind.CalculatedJump : CodeFlowKind.None;
+        return flow is InstructionFlow.Call or InstructionFlow.CalculatedCall or InstructionFlow.FarJump or InstructionFlow.CalculatedJump;
     }
 
     private static int Offset(uint address) => (int)(address % CodePage.Size);

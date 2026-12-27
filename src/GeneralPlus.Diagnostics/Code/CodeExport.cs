@@ -2,6 +2,7 @@
 using System.Globalization;
 using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Diagnostics.Disassembly;
 
 namespace GeneralPlus.Diagnostics.Code;
 
@@ -141,7 +142,7 @@ public sealed class CodeExport
     {
         foreach (IGrouping<int, CodeFlow> flows in page.Flows.GroupBy(flow => flow.From).OrderBy(group => group.Key))
         {
-            CodeFlowKind kind = page.KindAt(flows.Key);
+            InstructionFlow kind = page.FlowAt(flows.Key);
             foreach (string from in Places(page, flows.Key))
             {
                 (string Place, uint Address)[] targets =
@@ -154,14 +155,14 @@ public sealed class CodeExport
                         .ThenBy(target => target.Item1, StringComparer.Ordinal)
                 ];
                 // The address in an instruction already says where it goes, unless that code was replaced.
-                bool isDirect = kind is CodeFlowKind.Call or CodeFlowKind.Jump;
+                bool isDirect = kind is InstructionFlow.Call or InstructionFlow.FarJump;
                 if (isDirect && Array.TrueForAll(targets, target => target.Place == DefaultPlace(from, target.Address)))
                 {
                     continue;
                 }
                 foreach ((string place, uint address) in targets)
                 {
-                    Line(list, kind is CodeFlowKind.Jump or CodeFlowKind.CalculatedJump ? "jump" : "call",
+                    Line(list, kind is InstructionFlow.FarJump or InstructionFlow.CalculatedJump ? "jump" : "call",
                         from, Hex(page.Start + (uint)flows.Key), place, Hex(address));
                 }
             }

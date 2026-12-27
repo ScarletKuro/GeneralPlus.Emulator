@@ -99,6 +99,33 @@ public sealed class CrossReferencesTests
         Assert.Equal((uint)from, found.Instruction.Address);
     }
 
+    /// <summary>What follows a jump through a table is the table, not code.</summary>
+    [Theory]
+    [InlineData(0x9fc4)] // pc = [04]
+    [InlineData(0xff80, 0x9e08)] // pc = r8
+    public void AReferenceBeforeACalculatedJumpIsFound(int first, int? second = null)
+    {
+        ushort[] jump = second is { } next ? [(ushort)first, (ushort)next] : [(ushort)first];
+        Place(0x9000, [0x9311, 0x1901, .. jump]); // r1 = [1901]
+
+        CrossReferences references = CrossReferences.Find(0x1901, address => _memory[address]);
+
+        Assert.Single(references.Found);
+        Assert.Equal(0, references.Unlikely);
+    }
+
+    /// <summary>Arithmetic on PC is common in data and does not make code of what is before it.</summary>
+    [Fact]
+    public void AReferenceBeforeArithmeticOnPcIsUnlikely()
+    {
+        Place(0x9000, 0x9311, 0x1901, 0x0f04); // r1 = [1901]; pc += r4
+
+        CrossReferences references = CrossReferences.Find(0x1901, address => _memory[address]);
+
+        Assert.Empty(references.Found);
+        Assert.Equal(1, references.Unlikely);
+    }
+
     /// <summary>The same words followed by no valid code are counted, not listed.</summary>
     [Fact]
     public void MatchesInDataAreCountedApart()

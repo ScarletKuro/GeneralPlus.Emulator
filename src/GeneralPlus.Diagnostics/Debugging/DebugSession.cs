@@ -406,11 +406,13 @@ public sealed partial class DebugSession(IMachine machine, DeviceInputs inputs)
     /// </summary>
     private static int CallLength(ushort opcode)
     {
-        if ((opcode & 0xf3c0) == 0xf040)
+        // Only extended instructions need the word after the first, and none of them calls.
+        return UnspDisassembler.FlowOf(opcode, 0) switch
         {
-            return 2;
-        }
-        return (opcode & 0xf1e7) == 0xf161 ? 1 : 0;
+            InstructionFlow.Call => 2,
+            InstructionFlow.CalculatedCall => 1,
+            _ => 0
+        };
     }
 
     /// <summary>

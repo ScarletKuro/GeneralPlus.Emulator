@@ -53,7 +53,7 @@ public static partial class UnspDisassembler
                 return 1;
             case 6:
                 // Some sources say FFC0, but software uses FF80 as the extended prefix.
-                if (op == 0xff80)
+                if (op == ExtendedPrefix)
                 {
                     return DecodeExtended(output, pc, ximm, read);
                 }
