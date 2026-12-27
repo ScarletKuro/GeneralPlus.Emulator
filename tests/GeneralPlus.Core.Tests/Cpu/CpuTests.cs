@@ -241,6 +241,27 @@ public sealed class CpuTests
         Assert.Equal(0x8006u, cpu.ProgramCounter);
     }
 
+    /// <summary>
+    /// [A16] = Rb # Ra in extended instructions as well: note v of the vendor's Instruction Set Summary
+    /// makes the register in bits 3-0 the left operand, and the one stored.
+    /// </summary>
+    [Theory]
+    [InlineData(0x2272, 0xfffa)] // [0200] = r2 - r1
+    [InlineData(0x6272, 0xfff7)] // [0200] = -r1
+    [InlineData(0x9272, 9)] // [0200] = r1, setting flags
+    [InlineData(0xd272, 3)] // [0200] = r2
+    public void ExtendedResultsWrittenToMemoryTakeTheLowRegisterFirst(int extension, int stored)
+    {
+        var (cpu, memory) = CreateProgram(0xff80, (ushort)extension, 0x0200);
+        cpu.State.Registers[1] = 9;
+        cpu.State.Registers[2] = 3;
+
+        cpu.Step();
+
+        Assert.Equal(stored, memory[0x200]);
+        Assert.Equal(0x8003u, cpu.ProgramCounter);
+    }
+
     /// <summary>A push of more registers than there are stays within the register file.</summary>
     [Fact]
     public void PushPastTheFirstRegisterWraps()

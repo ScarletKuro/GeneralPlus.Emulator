@@ -157,8 +157,7 @@ internal sealed partial class ListedInstruction
         bool fromMemory = destination.Contains('[', StringComparison.Ordinal);
         if (match.Groups[3].Success)
         {
-            string flagRegister = fromMemory ? match.Groups[4].Value : destination;
-            ushort result = Calculate(match.Groups[5].Value, Value(match.Groups[4].Value), Value(match.Groups[6].Value), withCarry, SetsFlags(flagRegister));
+            ushort result = Calculate(match.Groups[5].Value, Value(match.Groups[4].Value), Value(match.Groups[6].Value), withCarry, SetsFlags(destination));
             Store(destination, result);
             return true;
         }

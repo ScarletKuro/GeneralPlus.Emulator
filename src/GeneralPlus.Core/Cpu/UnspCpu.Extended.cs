@@ -146,8 +146,10 @@ public sealed partial class UnspCpu
                     ushort secondImm16 = ReadInstructionWord();
                     AddLpc(1);
 
-                    //[A16] = Ra op Rb
-                    // A    = B  op C
+                    // [A16] = Rb op Ra
+                    //  A    = B  op C
+                    // Written [A16] = Ra op Rb in assembly; the operand table of the vendor's
+                    // Instruction Set Summary (note v) makes Rb the left operand.
 
                     byte aluop = (byte)((ximm & 0xf000) >> 12);
                     byte rb = (byte)(ximm & 0x000f);
@@ -155,8 +157,8 @@ public sealed partial class UnspCpu
                     ra = (byte)(ra | ((ximm & 0x0100) >> 5));
 
                     ushort a = secondImm16;
-                    ushort b = (ushort)RegisterAt(ra);
-                    ushort c = (ushort)RegisterAt(rb);
+                    ushort b = (ushort)RegisterAt(rb);
+                    ushort c = (ushort)RegisterAt(ra);
                     uint lres = 0;
                     uint r2 = a;
 

@@ -16,7 +16,7 @@ Instruction dispatch is table-driven (`UnspCpu.Dispatch.cs`): each opcode maps o
 
 The interpreter follows .NET naming. Methods carried over from the C++ reference (`src/cpu/cpu.cpp` and the MAME u'nSP sources it adapts) keep the reference's words in PascalCase, so each maps directly to its original: `ExecuteRemaining` is `execute_remaining`, `ExecuteFxxx000Group` to `ExecuteFxxx111Group` and `ExecuteFxxx101Base` are the `execute_fxxx_*` sub-groups, `ExecuteExxxGroup`, `ExecuteExtendedGroup`, `ExecuteExtendedOperation`, `ExecuteDivq`, `ExecuteMuls`, `DoBasicAluOps`, `UpdateNz`, `UpdateNzsc`, `AddLpc`, `GetDs`/`SetDs`, `GetFr`/`SetFr`, `TriggerIrq`, `TriggerFiq`, `CheckIrqs`, `StandardIrqCallback`, `SetStateUnsynced` and `UnimplementedOpcode` likewise. `ExecuteInstruction` is the reference's `execute_one`. Register indices `REG_SP` to `REG_PC` are `SpIndex`, `R1Index` to `R4Index`, `BpIndex`, `SrIndex` and `PcIndex`, and `REG_SR1` to `REG_SR4` (the secondary bank) are `SecondaryR1Index` to `SecondaryR4Index`. The interrupt line and flag constants use the public `FiqLine`, `Irq0Line`, `BreakLine`, `Negative`, `Zero`, `Sign` and `Carry`, with `NegativeShift` to `CarryShift` for the flag positions. The reference fixes `m_iso`, the u'nSP instruction-set level, at 20 (ISA 2.0), so its `m_iso >= 12` and `m_iso >= 20` opcode guards were always true and are omitted; only ISA 2.0 is modelled.
 
-Base arithmetic with an `[A16]` destination computes `Rs # Rd`, with the register in bits 2-0 first. The guide (4.1.2) writes `[A16] = Rd # Rs`. Compiled code shows the order: for `x -= y` it loads x into the register in bits 2-0 and y into the one in bits 11-9, hundreds of times in three multi-game images. No tested image subtracts with the extended form, whose order (`Ra # Rb`) rests on the guide and the reference.
+Arithmetic with an `[A16]` destination takes the register in the lowest bits first: `Rs # Rd`, or `Rb # Ra` in the extended form. The guide writes `[A16] = Rd # Rs` (4.1.2) and `Ra # Rb` (6.2), but that is only the assembly syntax: note v of GeneralPlus's *u'nSP Instruction Set Summary* (V1.1, page 9) lists the operands of both forms in the order used here. For the base form compiled code shows the order: for `x -= y` it loads x into the register in bits 2-0 and y into the one in bits 11-9, hundreds of times in three multi-game images. No tested image appears to use the extended form with two different registers, so there the order rests on that table alone; the reference computes `Ra # Rb`.
 
 The guide's description of POP (page 69) says it sets N and Z from the last register popped. The CPU, like the reference, leaves the flags alone unless SR is popped; no hardware check exists.
 
@@ -42,7 +42,7 @@ group, with branch, call and far-jump targets also returned as data. It covers
 It no longer reproduces the reference's text, which disagrees with execution:
 
 - Extended forms that write to `[A16]` list the operands in the order the CPU uses,
-  `[A16] = Ra # Rb` as in the guide (6.2).
+  `[A16] = Rb # Ra`.
 - Two-word forms whose register fields differ are listed with both words instead of
   as a one-word `<BAD>`, which put everything after them out of step.
 - An extended register-mode store is listed as the memory write the CPU makes.

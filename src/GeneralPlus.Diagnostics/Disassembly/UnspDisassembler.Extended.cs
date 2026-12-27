@@ -49,7 +49,7 @@ public static partial class UnspDisassembler
                 return 3;
             case 0x07:
             case 0x17:
-                output.Append("(Extended group 3) " + Expression(operation, $"[{imm16}]", ra, rb, store: $"[{imm16}] = {ra}",
+                output.Append("(Extended group 3) " + Expression(operation, $"[{imm16}]", rb, ra, store: $"[{imm16}] = {rb}",
                     "<INVALID [A16] = Ra op Rb form>"));
                 if (valid && operation is not (Compare or Test))
                 {
@@ -83,6 +83,14 @@ public static partial class UnspDisassembler
             case 0x1e:
             case 0x1f:
                 output.Append("(Extended group 8) " + Assignment(operation, rx, $"[{imm6}]", store: true, "<INVALID A6 Rx=Rx op [A6] form>"));
+                if (operation == Store)
+                {
+                    output.Writes(ximm & 0x3f);
+                }
+                else if (valid)
+                {
+                    output.Reads(ximm & 0x3f);
+                }
                 return 2;
             default:
                 output.Append("<UNKNOWN EXTENDED>");

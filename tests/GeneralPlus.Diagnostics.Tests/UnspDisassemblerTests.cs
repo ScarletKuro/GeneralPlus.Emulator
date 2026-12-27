@@ -14,7 +14,7 @@ public sealed class UnspDisassemblerTests
     /// Pins the text; <see cref="ListingExecutionTests"/> checks its meaning. Change this only for a
     /// deliberate output change.
     /// </summary>
-    private const string ListingHash = "07F03C7A634A84B8F70066F5FBCE07A3742C3CE9BC949C663E07398FBCBEC7C9";
+    private const string ListingHash = "F5BE09B122A47F971348F37F1DD562E6D693FF429C22B4D785C47972297F92EF";
 
     // Extension words following the opcode: zero, ordinary, all ones and sign/bit-field edges.
     private static readonly (ushort First, ushort Second)[] Extensions =
