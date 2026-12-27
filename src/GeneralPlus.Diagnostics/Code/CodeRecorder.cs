@@ -14,6 +14,8 @@ public sealed class CodeRecorder
 {
     // Pages looked at on each side of one that was replaced: loaded code is far smaller.
     private const int Reach = 0x100;
+    // Pages a function is taken to fill at most.
+    private const int LongestFunction = 4;
 
     private readonly CodePage?[] _current = new CodePage?[(UnspArchitecture.ProgramCounterMask + 1) / CodePage.Size];
     private readonly Dictionary<uint, List<CodePage>> _pages = [];
@@ -35,6 +37,10 @@ public sealed class CodeRecorder
     /// <summary>Records the instruction about to run.</summary>
     public void BeforeInstruction(IMachine machine, uint address)
     {
+        if (_interrupt is not null || _flow is not null)
+        {
+            NoticeReplacements(machine, address);
+        }
         CodePage page = Find(machine, address);
         int offset = Offset(address);
         if (_interrupt is not null)
@@ -44,8 +50,9 @@ public sealed class CodeRecorder
         else if (_flow is { } flow)
         {
             CodeFlowKind kind = flow.Page.KindAt(flow.Offset);
-            flow.Page.Flows.Add(new CodeFlow(flow.Offset, page, offset, kind));
-            if (kind != CodeFlowKind.CalculatedJump)
+            int first = (int)(address / CodePage.Size);
+            flow.Page.AddFlow(flow.Offset, offset, kind, _current.AsSpan(first, Math.Min(LongestFunction, _current.Length - first)));
+            if (kind is CodeFlowKind.Call or CodeFlowKind.CalculatedCall)
             {
                 page.Entries.TryAdd(offset, null);
             }
@@ -80,6 +87,24 @@ public sealed class CodeRecorder
                     end++;
                 }
                 Keep(index, end);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Different functions often start alike, so the first instruction does not tell whether the code
+    /// entered is still the same: checks all that ran in its page and the pages after it,
+    /// and notes those not seen yet.
+    /// </summary>
+    private void NoticeReplacements(IMachine machine, uint address)
+    {
+        int first = (int)(address / CodePage.Size);
+        int end = Math.Min(first + LongestFunction, _current.Length);
+        for (int index = first; index < end; index++)
+        {
+            if (_current[index] is not { } page || page.Ran && !page.Matches(machine.Peek))
+            {
+                Load(machine, (uint)index * CodePage.Size);
             }
         }
     }
@@ -199,6 +224,10 @@ public sealed class CodeRecorder
         if (text.StartsWith("call", StringComparison.Ordinal))
         {
             return instruction.Target is null ? CodeFlowKind.CalculatedCall : CodeFlowKind.Call;
+        }
+        if (text.StartsWith("goto", StringComparison.Ordinal) && instruction.Target is not null)
+        {
+            return CodeFlowKind.Jump;
         }
         bool calculated = instruction.Target is null
             && (text.StartsWith("goto", StringComparison.Ordinal) || text.StartsWith("pc ", StringComparison.Ordinal));

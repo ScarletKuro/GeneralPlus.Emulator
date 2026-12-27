@@ -137,24 +137,57 @@ public sealed class CodeExport
 
     private void WriteFlows(StreamWriter list, CodePage page)
     {
-        foreach (CodeFlow flow in page.Flows.OrderBy(flow => flow.From).ThenBy(flow => flow.Target.Start + flow.To).ThenBy(flow => flow.Target.Id))
+        foreach (IGrouping<int, CodeFlow> flows in page.Flows.GroupBy(flow => flow.From).OrderBy(group => group.Key))
         {
-            string[] targets = [.. Places(flow.Target, flow.To)];
-            if (targets.Length == 0)
+            CodeFlowKind kind = page.KindAt(flows.Key);
+            foreach (string from in Places(page, flows.Key))
             {
-                continue;
-            }
-            foreach (string from in Places(page, flow.From))
-            {
-                string to = targets.Contains(from) ? from : targets[0];
-                // The address in a call already says where it goes, unless that code was replaced.
-                if (flow.Kind != CodeFlowKind.Call || to != from && to != Memory)
+                (string Place, uint Address)[] targets =
+                [
+                    .. flows.Select(flow => (Place: TargetOf(flow, from), flow.Address))
+                        .Where(target => target.Place is not null)
+                        .Select(target => (target.Place!, target.Address))
+                        .Distinct()
+                        .OrderBy(target => target.Address)
+                        .ThenBy(target => target.Item1, StringComparer.Ordinal)
+                ];
+                // The address in an instruction already says where it goes, unless that code was replaced.
+                bool isDirect = kind is CodeFlowKind.Call or CodeFlowKind.Jump;
+                if (isDirect && Array.TrueForAll(targets, target => target.Place == DefaultPlace(from, target.Address)))
                 {
-                    Line(list, flow.Kind == CodeFlowKind.CalculatedJump ? "jump" : "call",
-                        from, Hex(page.Start + (uint)flow.From), to, Hex(flow.Target.Start + (uint)flow.To));
+                    continue;
+                }
+                foreach ((string place, uint address) in targets)
+                {
+                    Line(list, kind is CodeFlowKind.Jump or CodeFlowKind.CalculatedJump ? "jump" : "call",
+                        from, Hex(page.Start + (uint)flows.Key), place, Hex(address));
                 }
             }
         }
+    }
+
+    /// <summary>Where the version is that a call or jump went to; null when the export does not have it.</summary>
+    private string? TargetOf(CodeFlow flow, string from)
+    {
+        CodeOverlay? overlay = _overlays
+            .Where(overlay => overlay.Contains(flow.Target, flow.To) && SharedPages(overlay, flow) > 0)
+            .OrderByDescending(overlay => SharedPages(overlay, flow))
+            .ThenByDescending(overlay => overlay.Name == from)
+            .FirstOrDefault();
+        return overlay is not null ? overlay.Name : Places(flow.Target, flow.To).FirstOrDefault();
+    }
+
+    /// <summary>How far the pages from the target on are those of the overlay; 0 when none of them was replaced.</summary>
+    private int SharedPages(CodeOverlay overlay, CodeFlow flow)
+    {
+        CodePage[] shared = [.. flow.Context.TakeWhile(page => Array.IndexOf(overlay.Pages, page) >= 0)];
+        return shared.Any(page => page.Ran && !_remaining.Contains(page)) ? shared.Length : 0;
+    }
+
+    /// <summary>What an address means to an instruction: the code around it first, then memory.bin.</summary>
+    private string DefaultPlace(string from, uint address)
+    {
+        return _overlays.Exists(overlay => overlay.Name == from && overlay.Contains(address)) ? from : Memory;
     }
 
     /// <summary>Where the export has a word that ran: memory.bin first, then overlays.</summary>

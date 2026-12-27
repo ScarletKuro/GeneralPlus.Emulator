@@ -10,6 +10,9 @@ namespace GeneralPlus.Diagnostics.Code;
 /// <param name="End">The word address after the last one, inside or after the last page.</param>
 internal sealed record CodeOverlay(string Name, CodePage[] Pages, uint Start, uint End)
 {
+    // Pages looked at for the start of a function that was replaced further on.
+    private const int LongestFunction = 4;
+
     /// <summary>
     /// Finds the replaced code in what the recorder kept. An overlay starts and ends at a function where
     /// one is known, so that no function is cut in two.
@@ -39,7 +42,7 @@ internal sealed record CodeOverlay(string Name, CodePage[] Pages, uint Start, ui
         return overlays;
     }
 
-    /// <summary>The replaced pages of a run, each group with the page before and after it.</summary>
+    /// <summary>The replaced pages of a run, each group with the start of the function it begins in and the page after it.</summary>
     public static IEnumerable<CodePage[]> Split(CodePage[] run, IReadOnlySet<CodePage> remaining)
     {
         int index = 0;
@@ -50,7 +53,7 @@ internal sealed record CodeOverlay(string Name, CodePage[] Pages, uint Start, ui
                 index++;
                 continue;
             }
-            int first = Math.Max(index - 1, 0);
+            int first = FirstWith(run, index, remaining);
             int end = index;
             // A single page that stayed does not separate two that were replaced.
             while (end < run.Length && (!Stayed(run[end], remaining) || end + 1 < run.Length && !Stayed(run[end + 1], remaining)))
@@ -62,14 +65,27 @@ internal sealed record CodeOverlay(string Name, CodePage[] Pages, uint Start, ui
         }
     }
 
+    private static int FirstWith(CodePage[] run, int replaced, IReadOnlySet<CodePage> remaining)
+    {
+        for (int first = replaced - 1; first >= Math.Max(replaced - LongestFunction, 0) && run[first].Ran && Stayed(run[first], remaining); first--)
+        {
+            if (run[first].Entries.Count > 0)
+            {
+                return first;
+            }
+        }
+        return Math.Max(replaced - 1, 0);
+    }
+
     private static uint StartOf(CodePage[] run, IReadOnlySet<CodePage> remaining, Func<uint, ushort> peek)
     {
         if (!Stayed(run[0], remaining))
         {
             return run[0].Start;
         }
-        // The replaced code may start in the middle of the second page, after functions that stayed.
-        uint changed = Replaced(run[1], peek).First();
+        // The replaced code may start in the middle of its first page, after functions that stayed.
+        CodePage replaced = Array.Find(run, page => !Stayed(page, remaining))!;
+        uint changed = Replaced(replaced, peek).DefaultIfEmpty(replaced.Start).First();
         return Entries(run).Where(entry => entry <= changed).DefaultIfEmpty(run[0].Start).Max();
     }
 
@@ -80,7 +96,7 @@ internal sealed record CodeOverlay(string Name, CodePage[] Pages, uint Start, ui
         {
             return end;
         }
-        uint changed = Replaced(run[^2], peek).Last();
+        uint changed = Replaced(run[^2], peek).DefaultIfEmpty(run[^1].Start - 1).Last();
         return Entries(run).Where(entry => entry > changed).DefaultIfEmpty(end).Min();
     }
 
@@ -100,7 +116,9 @@ internal sealed record CodeOverlay(string Name, CodePage[] Pages, uint Start, ui
 
     public bool Contains(CodePage page, int offset)
     {
-        uint address = page.Start + (uint)offset;
-        return address >= Start && address < End && Array.IndexOf(Pages, page) >= 0;
+        return Contains(page.Start + (uint)offset) && Array.IndexOf(Pages, page) >= 0;
     }
+
+    /// <summary>Whether it has something at an address, whichever code that is.</summary>
+    public bool Contains(uint address) => address >= Start && address < End;
 }

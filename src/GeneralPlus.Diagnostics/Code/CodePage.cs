@@ -15,6 +15,8 @@ internal sealed class CodePage(int id, uint start)
     // For each word: 0 when it did not run, an instruction's length at its first word, or Continuation.
     private readonly byte[] _marks = new byte[Size];
     private readonly CodeFlowKind[] _kinds = new CodeFlowKind[Size];
+    // By where they start, where they go and the page there.
+    private readonly Dictionary<(int From, int To, int Page), List<CodeFlow>> _flows = [];
 
     /// <summary>A number that tells pages with the same address apart.</summary>
     public int Id { get; } = id;
@@ -29,7 +31,24 @@ internal sealed class CodePage(int id, uint start)
     /// <summary>Where calls and interrupts entered, with the interrupt's name or null.</summary>
     public SortedDictionary<int, string?> Entries { get; } = [];
 
-    public HashSet<CodeFlow> Flows { get; } = [];
+    public IEnumerable<CodeFlow> Flows => _flows.Values.SelectMany(flows => flows);
+
+    /// <summary>Notes a call or jump from an offset; <paramref name="context"/> as in <see cref="CodeFlow"/>.</summary>
+    public void AddFlow(int from, int to, CodeFlowKind kind, ReadOnlySpan<CodePage?> context)
+    {
+        if (!_flows.TryGetValue((from, to, context[0]!.Id), out List<CodeFlow>? known))
+        {
+            _flows[(from, to, context[0]!.Id)] = known = [];
+        }
+        foreach (CodeFlow flow in known)
+        {
+            if (context.SequenceEqual(flow.Context))
+            {
+                return;
+            }
+        }
+        known.Add(new CodeFlow(from, to, kind, [.. context.ToArray().OfType<CodePage>()]));
+    }
 
     /// <summary>The length of the instruction that ran from a word; 0 when none did.</summary>
     public int LengthAt(int offset) => _marks[offset] == Continuation ? 0 : _marks[offset];

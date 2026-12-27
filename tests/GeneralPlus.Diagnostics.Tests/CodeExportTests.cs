@@ -94,6 +94,79 @@ public sealed class CodeExportTests
         Assert.Throws<IOException>(() => Export(debugger, directory.File("export")));
     }
 
+    [Fact]
+    public void CallsLeadToTheVersionThatRan()
+    {
+        // Both versions start with the same instruction and differ after it.
+        AssertCallsLeadToTheirVersion(0x400, [0x9443, 0x9241, 0x9a90], [0x9443, 0x9242, 0x9a90]);
+    }
+
+    [Fact]
+    public void AnInstructionAcrossPagesBelongsToItsVersion()
+    {
+        // r1 = 0x1234 or 0x5678, with the number in the next page.
+        AssertCallsLeadToTheirVersion(0x4ff, [0x9309, 0x1234, 0x9a90], [0x9309, 0x5678, 0x9a90]);
+    }
+
+    [Fact]
+    public void AFunctionThatContinuesInReplacedPagesBelongsToItsVersion()
+    {
+        ushort[] first = [.. Enumerable.Repeat((ushort)0x9241, 0x290), 0x9a90];
+        ushort[] second = [.. first];
+        second[0x280] = 0x9242;
+        AssertCallsLeadToTheirVersion(0x480, first, second);
+    }
+
+    [Fact]
+    public void ACallThatReachedTwoVersionsListsBoth()
+    {
+        using var directory = new TemporaryDirectory();
+        var debugger = new DebugSession(Machine(), TestMachine.Controls("chiikawa")) { Recorder = new CodeRecorder() };
+        Run(debugger, _first);
+        Run(debugger, _second);
+
+        Export(debugger, directory.File("export"));
+
+        string[] calls = [.. File.ReadAllLines(directory.File("export/code.txt")).Where(line => line.StartsWith("call", StringComparison.Ordinal))];
+        Assert.Equal(["call\tmemory\t000000\tmemory\t000400", "call\tmemory\t000000\toverlay_1_000400\t000400"], calls.Order());
+    }
+
+    /// <summary>Calls one version from 0, replaces it and calls the other from 3.</summary>
+    private static void AssertCallsLeadToTheirVersion(int address, ushort[] first, ushort[] second)
+    {
+        using var directory = new TemporaryDirectory();
+        Gpl951xx machine = TestMachine.Create();
+        ushort[] program = [0xf040, (ushort)address, 0x9241, 0xf040, (ushort)address, 0x9241, 0xee47]; // the last jumps to 0
+        program.CopyTo(machine.Bus.Memory, 0);
+        machine.Cpu.State.Registers[0] = 0x6000;
+        var debugger = new DebugSession(machine, TestMachine.Controls("chiikawa")) { Recorder = new CodeRecorder() };
+        first.CopyTo(machine.Bus.Memory, address);
+        RunTo(debugger, 3);
+        second.CopyTo(machine.Bus.Memory, address);
+        RunTo(debugger, 0);
+
+        CodeExportSummary summary = Export(debugger, directory.File("export"));
+
+        Assert.Equal(1, summary.Overlays);
+        string[] list = File.ReadAllLines(directory.File("export/code.txt"));
+        string[] overlay = Assert.Single(list, line => line.StartsWith("overlay", StringComparison.Ordinal)).Split('\t');
+        int start = Convert.ToInt32(overlay[2], 16);
+        Assert.Equal(first, Words(directory.File($"export/{overlay[4]}"), address - start, first.Length));
+        Assert.Equal(second, Words(directory.File("export/memory.bin"), address, second.Length));
+        Assert.Contains($"function\t{overlay[1]}\t{address:x6}\t-", list);
+        // The second call goes where its instruction says, so nothing is listed for it.
+        Assert.Equal([$"call\tmemory\t000000\t{overlay[1]}\t{address:x6}"], list.Where(line => line.StartsWith("call", StringComparison.Ordinal)));
+    }
+
+    private static void RunTo(DebugSession debugger, uint address)
+    {
+        for (int steps = 0; steps == 0 || debugger.Machine.Cpu.ProgramCounter != address; steps++)
+        {
+            Assert.True(steps < 10_000, "The program does not get there.");
+            debugger.Run(1);
+        }
+    }
+
     private static Gpl951xx Machine()
     {
         Gpl951xx machine = TestMachine.Create();

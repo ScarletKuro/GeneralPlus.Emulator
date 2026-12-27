@@ -42,12 +42,15 @@ Two more scripts are for later:
 - `NameSourcesFromAssertions.java` finds the source files of functions in games that kept their assertions.
 
 Addresses count 16-bit words, as in the debugger. Where two pieces of code used the same place, the one
-that is not in `memory.bin` is in a block of its own, such as `overlay_1_000aeb`.
+that is not in `memory.bin` is in a block of its own, such as `overlay_1_000aeb`. Calls lead to the version
+that ran. When one call reached several, the C code names the one the address leads to, and a comment
+above it lists them all.
 
 ## What to expect
 
 [check-ghidra.ps1](../../scripts/check-ghidra.ps1) runs every opcode in Ghidra and in the emulator's CPU
-and compares registers, flags, memory writes and the next address. These are the known limits:
+and compares registers, flags, memory writes and the next address. It also checks that calls in the C
+code of a small program lead to the right versions of replaced functions. These are the known limits:
 
 - A write to SR changes DS and the flags. The code segment (CS) it also contains is not followed.
 - `divs` and `divq` appear in the C code as functions with those names.

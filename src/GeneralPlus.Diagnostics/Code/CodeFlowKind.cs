@@ -12,6 +12,9 @@ internal enum CodeFlowKind : byte
     /// <summary>A call to an address in registers.</summary>
     CalculatedCall,
 
+    /// <summary>A jump to the full address in the instruction.</summary>
+    Jump,
+
     /// <summary>A jump to an address in registers or memory.</summary>
     CalculatedJump
 }

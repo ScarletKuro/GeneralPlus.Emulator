@@ -10,6 +10,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -23,9 +24,13 @@ import ghidra.program.model.data.StringDataType;
 import ghidra.program.model.data.TerminatedStringDataType;
 import ghidra.program.model.listing.CodeUnit;
 import ghidra.program.model.listing.Data;
+import ghidra.program.model.listing.FlowOverride;
 import ghidra.program.model.listing.Function;
+import ghidra.program.model.listing.Instruction;
 import ghidra.program.model.mem.MemoryBlock;
 import ghidra.program.model.symbol.RefType;
+import ghidra.program.model.symbol.Reference;
+import ghidra.program.model.symbol.ReferenceManager;
 import ghidra.program.model.symbol.SourceType;
 
 public class LoadGeneralPlusExport extends GhidraScript {
@@ -91,8 +96,17 @@ public class LoadGeneralPlusExport extends GhidraScript {
             addFunction(address(line[1], line[2]), line[3].equals("-") ? null : line[3]);
         }
 
+        // By the call or jump, all the places it went to.
+        Map<Address, List<Address>> flows = new LinkedHashMap<>();
         for (String[] line : lines) {
-            addName(line, memory);
+            if (line[0].equals("call") || line[0].equals("jump")) {
+                flows.computeIfAbsent(address(line[1], line[2]), from -> new ArrayList<>()).add(address(line[3], line[4]));
+            } else {
+                addName(line, memory);
+            }
+        }
+        for (Map.Entry<Address, List<Address>> flow : flows.entrySet()) {
+            addFlow(flow.getKey(), flow.getValue());
         }
 
         analyzeAll(currentProgram);
@@ -186,17 +200,60 @@ public class LoadGeneralPlusExport extends GhidraScript {
         }
     }
 
+    /**
+     * Leads a call or jump to where it went. The decompiler goes by the address in the instruction, or the
+     * one it works out, and that finds what was there last. Only an override makes it take replaced code.
+     */
+    private void addFlow(Address from, List<Address> targets) throws Exception {
+        Instruction instruction = getInstructionAt(from);
+        if (instruction == null) {
+            return;
+        }
+        boolean isCall = instruction.getFlowType().isCall();
+        Address[] known = instruction.getDefaultFlows();
+        boolean isDirect = known.length > 0;
+        boolean isReplaced = false;
+        List<String> places = new ArrayList<>();
+        for (Address target : targets) {
+            isReplaced |= isDirect ? !target.equals(known[0]) : target.getAddressSpace().isOverlaySpace();
+            places.add(target.toString());
+        }
+        // A jump inside an overlay stays inside its function.
+        boolean isInside = !isCall && targets.get(0).getAddressSpace().equals(from.getAddressSpace());
+        if (targets.size() == 1 && isReplaced && !isInside) {
+            override(instruction, targets.get(0), isCall, isDirect);
+            if (!isDirect) {
+                setPreComment(from, "Calculated; went to " + places.get(0));
+            }
+            return;
+        }
+
+        RefType type = isCall ? (isDirect ? RefType.UNCONDITIONAL_CALL : RefType.COMPUTED_CALL)
+            : isDirect ? RefType.UNCONDITIONAL_JUMP : RefType.COMPUTED_JUMP;
+        for (Address target : targets) {
+            currentProgram.getReferenceManager().addMemoryReference(from, target, type, SourceType.IMPORTED, CodeUnit.MNEMONIC);
+        }
+        if (isReplaced && targets.size() > 1) {
+            // The C code can name one of them only.
+            setPreComment(from, "Went to " + String.join(", ", places));
+        }
+    }
+
+    private void override(Instruction instruction, Address target, boolean isCall, boolean isDirect) throws Exception {
+        if (!isCall) {
+            // The decompiler cannot jump between memory and an overlay: a call and a return do the same.
+            addFunction(target, null);
+            instruction.setFlowOverride(FlowOverride.CALL_RETURN);
+        }
+        // It takes the place of the reference that Ghidra made from the instruction, which would win.
+        ReferenceManager references = currentProgram.getReferenceManager();
+        Reference reference = references.addMemoryReference(instruction.getAddress(), target,
+            RefType.CALL_OVERRIDE_UNCONDITIONAL, SourceType.IMPORTED, isDirect ? 0 : CodeUnit.MNEMONIC);
+        references.setPrimary(reference, true);
+    }
+
     private void addName(String[] line, AddressSpace memory) throws Exception {
         switch (line[0]) {
-            case "call":
-            case "jump":
-                boolean isDirect = getInstructionAt(address(line[1], line[2])) != null
-                    && getInstructionAt(address(line[1], line[2])).getFlows().length > 0;
-                RefType type = line[0].equals("jump") ? RefType.COMPUTED_JUMP
-                    : isDirect ? RefType.UNCONDITIONAL_CALL : RefType.COMPUTED_CALL;
-                currentProgram.getReferenceManager().addMemoryReference(
-                    address(line[1], line[2]), address(line[3], line[4]), type, SourceType.IMPORTED, CodeUnit.MNEMONIC);
-                break;
             case "register":
             case "label":
                 Address address = memory.getAddress(number(line[1]), true);

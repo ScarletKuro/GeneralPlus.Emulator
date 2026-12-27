@@ -216,7 +216,8 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   - `memory.bin`, the whole memory at the end. Code that was replaced is put back where no other
     code ran.
   - `overlay_*.bin`, replaced code that shares its place with other code.
-  - `code.txt`, a list of what ran, functions, calculated calls and jumps, labels and register names.
+  - `code.txt`, a list of what ran, functions, calculated calls and jumps, calls to replaced code, labels
+    and register names.
 
   Start before the code is loaded, best at a cold boot, and visit the parts of the game you want to
   read: code that was never loaded is not in the export. While it records, frames are stepped, which is

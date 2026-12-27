@@ -5,15 +5,20 @@ namespace GeneralPlus.GhidraCheck;
 
 /// <summary>
 /// Records what the emulated CPU does for every opcode, for CompareOpcodes.java to repeat in
-/// Ghidra. Started by scripts/check-ghidra.ps1.
+/// Ghidra, or exports a small program for CheckCalls.java. Started by scripts/check-ghidra.ps1.
 /// </summary>
 internal static class Program
 {
     private static int Main(string[] args)
     {
+        if (args is ["calls", string export])
+        {
+            CallProgram.Write(export);
+            return 0;
+        }
         if (args is not [string folder, string set, string group, string part, string parts])
         {
-            Console.Error.WriteLine("Usage: GeneralPlus.GhidraCheck FOLDER REGISTER-SET base|extended PART PARTS");
+            Console.Error.WriteLine("Usage: GeneralPlus.GhidraCheck FOLDER REGISTER-SET base|extended PART PARTS, or calls FOLDER");
             return 2;
         }
 

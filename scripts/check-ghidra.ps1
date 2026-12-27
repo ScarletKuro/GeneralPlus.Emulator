@@ -1,13 +1,15 @@
 #requires -Version 7.2
 <#
 .SYNOPSIS
-Compares the Ghidra processor module with the emulated CPU, opcode by opcode.
+Compares the Ghidra processor module with the emulated CPU, opcode by opcode, and checks an export.
 
 .DESCRIPTION
 Compiles tool/GeneralPlus.Ghidra, lets tool/GeneralPlus.GhidraCheck record what the CPU
 does for every base opcode and every extended opcode from three sets of registers, and
 repeats each in Ghidra's own emulator: registers, flags, memory writes and the next
-address must be the same. Takes a minute or two.
+address must be the same. Then loads the export of a small program that replaces its
+functions, and looks in the decompiled code for calls to the right versions. Takes a
+minute or two.
 
 The module is used from artifacts/ghidra, with separate Ghidra settings. The Ghidra
 installation is not changed; it must not contain the module already.
@@ -106,6 +108,24 @@ if ($failed.Count -ne 0) {
     throw "The module and the CPU differ, or a run did not finish. Details: $run"
 }
 
+$folder = Join-Path $run 'calls'
+dotnet $program calls $folder | Out-Host
+if ($LASTEXITCODE -ne 0) {
+    throw 'The program with replaced functions was not exported.'
+}
+
+$log = Join-Path $folder 'ghidra.log'
+$null | & $java "-Dghidra.external.modules=$module" "-Dapplication.settingsdir=$(Join-Path $folder 'settings')" @options `
+    ghidra.app.util.headless.AnalyzeHeadless $folder check -import (Join-Path $folder 'memory.bin') `
+    -processor 'GeneralPlus-unSP:LE:16:2.0' -noanalysis -deleteProject -scriptPath $project `
+    -postScript LoadGeneralPlusExport.java $folder -postScript CheckCalls.java $folder *> $log
+$calls = Select-String -Path $log -Pattern 'CALLS (\d+) found, 0 missing' | Select-Object -First 1
+if (-not $calls) {
+    Select-String -Path $log -Pattern 'MISSING .*|ERROR.*' | ForEach-Object { $_.Matches[0].Value } | Out-Host
+    throw "The decompiled code does not have the expected calls. Details: $log"
+}
+
+"Decompiled calls: $($calls.Matches[0].Groups[1].Value) as expected."
 $total = ($results | Measure-Object Compared -Sum).Sum
 $skipped = ($results | Measure-Object Skipped -Sum).Sum
 "Identical: $($total - $skipped) opcodes. Not compared: $skipped (division steps, unusual uses of SR and PC, and undocumented encodings)."
