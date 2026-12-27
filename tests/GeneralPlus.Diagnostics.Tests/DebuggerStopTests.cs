@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Peripherals.Dma;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Diagnostics.Debugging;
 using Xunit;
 
@@ -166,6 +167,37 @@ public sealed class DebuggerStopTests
         machine.Cpu.State.Registers[0] = 0x1000;
         machine.Cpu.State.EnableIrq = 1;
         return machine;
+    }
+
+    [Fact]
+    public void AWatchpointSeesAFetchOfCodeGoneFromMemory()
+    {
+        const int BlockSize = 512 * 1024;
+        const uint Watched = 0x9204;
+        var image = new byte[2 * BlockSize];
+        // In block 1: r1 = 0x01f8; [0x7841] = r1, which shows block 0 in its place; r2 = 0x1234; jump to self.
+        ushort[] code = [0x9309, 0x01f8, 0xd311, 0x7841, 0x9509, 0x1234, 0xee41];
+        for (int index = 0; index < code.Length; index++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(BlockSize + 2 * (0x9200 + index)), code[index]);
+        }
+        var machine = new Gpl162xx(image, CartridgeFormat.Rom);
+        machine.ConnectRomAddressPins();
+        machine.Write(0x787a, 0xfc00);
+        machine.Write(0x7879, 0x0400);
+        machine.Write(0x7841, 0);
+        machine.Cpu.SetProgramCounter(0x9200);
+        var debugger = new DebugSession(machine, TestMachine.Controls("behero"));
+        debugger.Watchpoints.Add(new MemoryWatchpoint(Watched, 1, "r"));
+
+        DebugStop stop = debugger.Run(4);
+
+        Assert.Equal("watchpoint", stop.Reason);
+        Assert.Equal(0x9206u, stop.ProgramCounter);
+        Assert.NotNull(stop.Access);
+        Assert.Equal(Watched, stop.Access.Address);
+        Assert.Equal(0x9509, stop.Access.Value);
+        Assert.Equal(0, machine.Peek(Watched));
     }
 
     [Fact]

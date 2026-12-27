@@ -49,6 +49,11 @@ public sealed partial class UnspCpu
     private ushort ReadSpecialInstructionWord(uint address)
     {
         AddMemoryWait(address, CpuMemoryAccess.Instruction);
-        return TryPeekHeldCode(address, out ushort word) ? word : ReadMemory(address);
+        if (!TryPeekHeldCode(address, out ushort word))
+        {
+            return ReadMemory(address);
+        }
+        _memoryObservation?.ReportFetch(address, word); // The bus, which reports the others, is not read.
+        return word;
     }
 }

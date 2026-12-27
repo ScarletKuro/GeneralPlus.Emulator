@@ -211,7 +211,7 @@ To go back to the list, press Start during a game, choose **Quit** and press A. 
 
 The console keeps no progress of its own. Tried so far: every entry of the three lists was started and run for some seconds with a few button presses, and almost all were left again through Quit. No pause menu was found in **Stone** and **Mobile Blocks**; **Restart device** leaves them. No game was played to its end.
 
-Three entries of the 90 and 108 lists cannot be played: **Angelwishes** (76) and **Collect Fruits** (78) show an empty wooden board, and **Hunting Monster** (89) a magenta screen. That is the maker's mistake: the list starts each with the number of a level that its game does not have.
+Three entries of the 90 and 108 lists cannot be played here: **Angelwishes** (76) and **Collect Fruits** (78) show an empty wooden board, and **Hunting Monster** (89) a magenta screen. The ROM's own list starts each with the number of a level that its game does not have, so the real handhelds most likely show the same, but that has not been checked on one.
 
 ## Bejeweled Deluxe
 

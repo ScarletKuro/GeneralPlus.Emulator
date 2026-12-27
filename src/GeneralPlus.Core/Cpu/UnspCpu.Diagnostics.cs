@@ -23,6 +23,7 @@ public sealed partial class UnspCpu
     {
         private readonly UnspCpu _cpu;
         private readonly CpuBus _bus;
+        private readonly Action<uint, ushort, bool> _observer;
         private readonly ushort[]? _ram;
         private readonly byte[]? _flash;
         private readonly bool _directWrites;
@@ -31,6 +32,7 @@ public sealed partial class UnspCpu
         {
             _cpu = cpu;
             _bus = cpu._bus;
+            _observer = observer;
             _ram = cpu._directRam;
             _flash = cpu._directFlash;
             _directWrites = cpu.DirectRamWrites;
@@ -40,6 +42,9 @@ public sealed partial class UnspCpu
             cpu.InvalidateDecodedBlocks();
             cpu._bus = new ObservedBus(_bus, observer);
         }
+
+        /// <summary>Reports an instruction word that did not come from the bus.</summary>
+        public void ReportFetch(uint address, ushort word) => _observer(address, word, false);
 
         public void Dispose()
         {
