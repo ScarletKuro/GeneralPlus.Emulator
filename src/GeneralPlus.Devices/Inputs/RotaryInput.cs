@@ -16,7 +16,7 @@ public sealed class RotaryInput(RotaryProfile profile)
     private int _pendingRate;
     private int _pressed;
     private ulong _nextDetent;
-    private readonly Queue<(int Steps, int Rate)> _movements = new();
+    private Queue<(int Steps, int Rate)> _movements = new();
 
     /// <summary>
     /// Turning direction while held: positive and negative turn opposite ways, zero stops. A handle
@@ -208,5 +208,13 @@ public sealed class RotaryInput(RotaryProfile profile)
         {
             profile.Pins[bit].Apply(machine, (profile.Phases[_phase] & (1 << bit)) != 0);
         }
+    }
+
+    /// <summary>An independent copy, movements under way included.</summary>
+    internal RotaryInput Copy()
+    {
+        var copy = (RotaryInput)MemberwiseClone();
+        copy._movements = new Queue<(int Steps, int Rate)>(_movements);
+        return copy;
     }
 }

@@ -26,8 +26,8 @@ internal sealed partial class DmaController(ushort[] registers, int channels, Fu
     /// <summary>Called after each transfer with the channel and the control word that started it.</summary>
     public Action<int, ushort>? Completed { get; set; }
 
-    /// <summary>Optional observer of each word moved.</summary>
-    public Action<DmaWord>? Moved { get; set; }
+    /// <summary>Optional observer of each word read and written.</summary>
+    public Action<DmaAccess>? Accessed { get; set; }
 
     /// <summary>
     /// Copies a block in one step where the chip can do so with the same outcome; false leaves it to be
@@ -116,15 +116,18 @@ internal sealed partial class DmaController(ushort[] registers, int channels, Fu
         int destinationStep = (mode & 0x40) != 0 ? 0 : (mode & 0x10) != 0 ? -1 : 1;
         bool byteSource = (mode & 0x1000) != 0;
         bool byteDestination = (mode & 0x2000) != 0;
-        Action<DmaWord>? moved = Moved;
+        Action<DmaAccess>? accessed = Accessed;
         for (uint i = 0; i < length; i++)
         {
             uint from = source;
             ushort value = read(source);
+            accessed?.Invoke(new DmaAccess(channel, from, value, Write: false, destination));
             if (byteSource)
             {
                 // Both reads intentionally use the same address, including FIFO side effects.
-                value = (ushort)((value & 255) | (read(source) << 8));
+                ushort high = read(source);
+                accessed?.Invoke(new DmaAccess(channel, from, high, Write: false, destination));
+                value = (ushort)((value & 255) | (high << 8));
                 i++;
             }
 
@@ -132,15 +135,15 @@ internal sealed partial class DmaController(ushort[] registers, int channels, Fu
             if (byteDestination)
             {
                 write(destination, (ushort)(value & 255));
-                moved?.Invoke(new DmaWord(channel, from, destination, (ushort)(value & 255)));
+                accessed?.Invoke(new DmaAccess(channel, destination, (ushort)(value & 255), Write: true, from));
                 destination = unchecked(destination + (uint)destinationStep);
                 write(destination, (ushort)(value >> 8));
-                moved?.Invoke(new DmaWord(channel, from, destination, (ushort)(value >> 8)));
+                accessed?.Invoke(new DmaAccess(channel, destination, (ushort)(value >> 8), Write: true, from));
             }
             else
             {
                 write(destination, value);
-                moved?.Invoke(new DmaWord(channel, from, destination, value));
+                accessed?.Invoke(new DmaAccess(channel, destination, value, Write: true, from));
             }
 
             destination = unchecked(destination + (uint)destinationStep);

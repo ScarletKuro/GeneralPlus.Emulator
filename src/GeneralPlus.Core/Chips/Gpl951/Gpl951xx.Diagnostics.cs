@@ -5,16 +5,19 @@ namespace GeneralPlus.Core.Chips.Gpl951;
 
 public sealed partial class Gpl951xx
 {
-    /// <summary>Optional observer of the words DMA and sprite copies move; it must not change the machine.</summary>
-    public Action<DmaWord>? DmaMoved
+    /// <summary>Optional observer of the words DMA and sprite copies read and write; it must not change the machine.</summary>
+    public Action<DmaAccess>? DmaAccessed
     {
-        get => _dma.Moved;
+        get => _dma.Accessed;
         set
         {
-            _dma.Moved = value;
+            _dma.Accessed = value;
             Bus.SpriteCopied = value;
         }
     }
+
+    /// <summary>The input levels a processor reset returns to, one word per GPIO port.</summary>
+    public ReadOnlySpan<ushort> InputDefaults => _inputDefaults;
 
     /// <summary>The CPU address of a word DMA addresses, or null beyond the CPU's address space.</summary>
     public static uint? CpuAddress(uint dmaAddress)

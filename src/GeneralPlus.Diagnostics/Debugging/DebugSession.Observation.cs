@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Peripherals.Dma;
 using GeneralPlus.Diagnostics.Traces;
 
@@ -7,13 +8,13 @@ namespace GeneralPlus.Diagnostics.Debugging;
 public sealed partial class DebugSession
 {
     /// <summary>Observes DMA until disposed, beside any observer already attached.</summary>
-    private Subscription ObserveDma(Action<DmaWord> observer, bool attach)
+    private Subscription ObserveDma(Action<DmaAccess> observer, bool attach)
     {
         if (!attach)
         {
             return new Subscription(static () => { });
         }
-        Action<DmaWord>? previous = MachineInspector.ExchangeDmaObserver(Machine, null);
+        Action<DmaAccess>? previous = MachineInspector.ExchangeDmaObserver(Machine, null);
         MachineInspector.ExchangeDmaObserver(Machine, previous + observer);
         return new Subscription(() => MachineInspector.ExchangeDmaObserver(Machine, previous));
     }
@@ -26,17 +27,29 @@ public sealed partial class DebugSession
         return new Subscription(() => Machine.Cpu.InterruptAcknowledged = previous);
     }
 
-    private HardwareEvent? DmaHit(MemoryWatchpoint point, DmaWord word, uint instruction)
+    private static HardwareEvent? DmaHit(MemoryWatchpoint[] points, IMachine machine, DmaAccess dma, uint instruction)
     {
         // A paced word moves when its device needs it, whatever the CPU executes then.
-        uint? starter = word.Paced ? null : instruction;
-        if (MachineInspector.CpuAddress(Machine, word.Source) is uint source && point.Matches(source, word.Value, write: false))
+        return MachineInspector.CpuAddress(machine, dma.Address) is uint address
+            ? Hit(points, machine, dma.Paced ? null : instruction, address, dma.Value, dma.Write, dma)
+            : null;
+    }
+
+    /// <summary>The access as the first watchpoint it hits sees it, by either CPU address of the word; null when it hits none.</summary>
+    private static HardwareEvent? Hit(MemoryWatchpoint[] points, IMachine machine, uint? instruction, uint address, ushort value, bool write,
+        DmaAccess? dma = null)
+    {
+        uint? alias = MachineInspector.CpuAlias(machine, address);
+        foreach (MemoryWatchpoint point in points)
         {
-            return new HardwareEvent(Machine.Cycles, starter, source, word.Value, Write: false, word);
-        }
-        if (MachineInspector.CpuAddress(Machine, word.Destination) is uint destination && point.Matches(destination, word.Value, write: true))
-        {
-            return new HardwareEvent(Machine.Cycles, starter, destination, word.Value, Write: true, word);
+            if (point.Matches(address, value, write))
+            {
+                return new HardwareEvent(machine.Cycles, instruction, address, value, write, dma);
+            }
+            if (alias is uint other && point.Matches(other, value, write))
+            {
+                return new HardwareEvent(machine.Cycles, instruction, other, value, write, dma);
+            }
         }
         return null;
     }

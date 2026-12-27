@@ -12,4 +12,4 @@ namespace GeneralPlus.Diagnostics.Traces;
 /// <param name="Write">Whether the access is a write.</param>
 /// <param name="Dma">The DMA transfer that made the access; null for the CPU's own.</param>
 public sealed record HardwareEvent(ulong Cycles, uint? ProgramCounter, uint Address, ushort Value, bool Write,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DmaWord? Dma = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DmaAccess? Dma = null);

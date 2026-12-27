@@ -33,7 +33,8 @@ internal sealed partial class DmaController
         }
         ref DmaBlock block = ref _blocks[channel * BlocksPerChannel];
         word = read(block.Source);
-        Moved?.Invoke(new DmaWord(channel, block.Source, destination, word, Paced: true));
+        Accessed?.Invoke(new DmaAccess(channel, block.Source, word, Write: false, destination, Paced: true));
+        Accessed?.Invoke(new DmaAccess(channel, destination, word, Write: true, block.Source, Paced: true));
         ushort mode = registers[ControlRegister(channel)];
         block = block with
         {

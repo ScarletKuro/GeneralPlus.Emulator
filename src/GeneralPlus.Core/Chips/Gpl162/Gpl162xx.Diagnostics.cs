@@ -11,11 +11,11 @@ public sealed partial class Gpl162xx
     /// <summary>Optional observer of hardware register accesses by CPU and DMA: word address, value and write flag.</summary>
     public Action<uint, ushort, bool>? RegisterAccessed { get; set; }
 
-    /// <summary>Optional observer of the words DMA and sprite copies move; it must not change the machine.</summary>
-    public Action<DmaWord>? DmaMoved
+    /// <summary>Optional observer of the words DMA and sprite copies read and write; it must not change the machine.</summary>
+    public Action<DmaAccess>? DmaAccessed
     {
-        get => _dma.Moved;
-        set => _dma.Moved = value;
+        get => _dma.Accessed;
+        set => _dma.Accessed = value;
     }
 
     /// <summary>The CPU address that now shows a word DMA addresses, or null while the bank window shows other memory.</summary>
@@ -31,6 +31,22 @@ public sealed partial class Gpl162xx
         }
         uint offset = unchecked(dmaAddress - (uint)(_memory[BankSwitch] & BankMask) * BankWindowStart);
         return offset < BankWindowStart ? BankWindowStart + offset : null;
+    }
+
+    /// <summary>The other CPU address of the same external word while the bank window repeats the direct part; otherwise null.</summary>
+    public uint? CpuAlias(uint cpuAddress)
+    {
+        if ((_memory[BankSwitch] & BankMask) != 0)
+        {
+            return null;
+        }
+        bool direct = cpuAddress < BankWindowStart;
+        uint physical = direct ? cpuAddress : cpuAddress - BankWindowStart;
+        if (!IsExternal(physical))
+        {
+            return null;
+        }
+        return direct ? cpuAddress + BankWindowStart : physical;
     }
 
     /// <summary>All memory words; hardware registers hold their last stored word.</summary>

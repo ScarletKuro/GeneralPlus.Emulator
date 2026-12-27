@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Diagnostics;
 using GeneralPlus.Diagnostics.Debugging;
 using GeneralPlus.Diagnostics.Sound;
@@ -16,7 +17,7 @@ internal sealed partial class DebugProtocol
         {
             throw new ArgumentException("bookmark needs a name.");
         }
-        _bookmarks[name] = _session.CreateBookmark();
+        _bookmarks[name] = _session.CreateBookmark(Debugger.Inputs);
         _lastBookmark = name;
         return _text.Bookmark(name, _bookmarks[name]);
     }
@@ -34,11 +35,11 @@ internal sealed partial class DebugProtocol
             throw new InvalidOperationException("A sound recording runs; end it with sound stop first.");
         }
         DiagnosticSession session = _session.Reopen(bookmark);
-        var debugger = new DebugSession(session.Device.Machine, session.Controls);
+        IMachine machine = session.Device.Machine;
+        var debugger = new DebugSession(machine, bookmark.Resume(machine));
         debugger.Breakpoints.UnionWith(Debugger.Breakpoints);
         debugger.Watchpoints.AddRange(Debugger.Watchpoints);
         debugger.Interrupts.UnionWith(Debugger.Interrupts);
-        bookmark.Resume(debugger.Machine);
         _coverage.Dispose();
         _coverage = new RegisterCoverage(debugger.Machine);
         _sound = new SoundInspector(debugger.Machine);

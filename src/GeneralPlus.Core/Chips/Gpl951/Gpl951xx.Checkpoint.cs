@@ -224,7 +224,9 @@ public sealed partial class Gpl951xx
 
     /// <summary>
     /// Earlier layouts recorded every DAC word as two's complement. A channel can hold such a level for as
-    /// long as the game runs, since firmware sends silence once. Zero is a DAC that has played nothing.
+    /// long as the game runs, since firmware sends silence once. Zero is taken for a DAC that
+    /// has played nothing, and the format for the one in use now. Those layouts recorded neither, so an
+    /// unsigned sample of zero, or a level sent before a format change, stays wrong until the next sample.
     /// </summary>
     private void CorrectReleasedDacLevels()
     {

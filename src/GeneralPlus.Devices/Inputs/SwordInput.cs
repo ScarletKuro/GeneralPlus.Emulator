@@ -166,4 +166,7 @@ public sealed class SwordInput
             _profile.EncoderPins[bit].Apply(machine, (phase & (1 << bit)) != 0);
         }
     }
+
+    /// <summary>An independent copy, movements under way included.</summary>
+    internal SwordInput Copy() => (SwordInput)MemberwiseClone();
 }

@@ -20,7 +20,7 @@ public sealed class TouchInput(TouchScreenProfile profile)
     // newest change always decides where the contact ends.
     private const int MaximumPending = 4;
 
-    private readonly Queue<int> _pending = new();
+    private Queue<int> _pending = new();
     private int _requested;
     private ulong _next;
 
@@ -61,5 +61,13 @@ public sealed class TouchInput(TouchScreenProfile profile)
         _requested = 0;
         _next = 0;
         machine.CapacitiveTouchMask = 0;
+    }
+
+    /// <summary>An independent copy, movements under way included.</summary>
+    internal TouchInput Copy()
+    {
+        var copy = (TouchInput)MemberwiseClone();
+        copy._pending = new Queue<int>(_pending);
+        return copy;
     }
 }

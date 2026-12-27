@@ -5,7 +5,7 @@ using Xunit;
 
 namespace GeneralPlus.Core.Tests.Chips.Gpl162;
 
-/// <summary>The words diagnostics see DMA move, and that seeing them changes nothing.</summary>
+/// <summary>The accesses diagnostics see DMA make, and that seeing them changes nothing.</summary>
 public sealed class DmaObserverTests
 {
     private static void Transfer(Gpl162xx chip, uint source, uint destination, ushort length, ushort mode)
@@ -24,8 +24,8 @@ public sealed class DmaObserverTests
     {
         Gpl162xx plain = NandTransferTests.Chip(byteByByte: false);
         Gpl162xx observed = NandTransferTests.Chip(byteByByte: false);
-        var words = new List<DmaWord>();
-        observed.DmaMoved = words.Add;
+        var words = new List<DmaAccess>();
+        observed.DmaAccessed = words.Add;
         foreach (Gpl162xx chip in new[] { plain, observed })
         {
             chip.Write(0x7851, 0);
@@ -34,9 +34,15 @@ public sealed class DmaObserverTests
             Transfer(chip, 0x7854, 0x30000, 512, 0x1081);
         }
 
-        Assert.Equal(256, words.Count);
-        Assert.All(words, (word, index) =>
-            Assert.Equal(new DmaWord(0, 0x7854, 0x30000 + (uint)index, observed.Memory[0x30000 + index]), word));
+        // Two bytes from the port make a word.
+        Assert.Equal(3 * 256, words.Count);
+        for (int index = 0; index < 256; index++)
+        {
+            DmaAccess[] word = words.GetRange(3 * index, 3).ToArray();
+            Assert.Equal((0x7854u, false, 0x7854u, false), (word[0].Address, word[0].Write, word[1].Address, word[1].Write));
+            Assert.Equal(new DmaAccess(0, 0x30000 + (uint)index, observed.Memory[0x30000 + index], true, 0x7854), word[2]);
+            Assert.Equal(word[2].Value, (ushort)(word[0].Value | (word[1].Value << 8)));
+        }
         Assert.Equal(plain.CreateCheckpoint(), observed.CreateCheckpoint());
     }
 
@@ -46,14 +52,20 @@ public sealed class DmaObserverTests
         Gpl162xx chip = NandTransferTests.Chip(byteByByte: false);
         chip.Write(0x300, 0x1234);
         chip.Write(0x301, 0x5678);
-        var words = new List<DmaWord>();
-        chip.DmaMoved = words.Add;
+        var words = new List<DmaAccess>();
+        chip.DmaAccessed = words.Add;
 
         chip.Write(0x7070, 0x300);
         chip.Write(0x7071, 0x10);
         chip.Write(0x7072, 1);
 
-        Assert.Equal([new DmaWord(DmaWord.SpriteCopy, 0x300, 0x7410, 0x1234), new DmaWord(DmaWord.SpriteCopy, 0x301, 0x7411, 0x5678)], words);
+        Assert.Equal(
+        [
+            new DmaAccess(DmaAccess.SpriteCopy, 0x300, 0x1234, false, 0x7410),
+            new DmaAccess(DmaAccess.SpriteCopy, 0x7410, 0x1234, true, 0x300),
+            new DmaAccess(DmaAccess.SpriteCopy, 0x301, 0x5678, false, 0x7411),
+            new DmaAccess(DmaAccess.SpriteCopy, 0x7411, 0x5678, true, 0x301)
+        ], words);
     }
 
     [Theory]
@@ -74,6 +86,25 @@ public sealed class DmaObserverTests
             chip.Write(0x300, 0xbeef);
             Transfer(chip, 0x300, address, 1, 0x0001);
             Assert.Equal(0xbeef, chip.Peek(visible));
+        }
+    }
+
+    [Theory]
+    [InlineData(0, 0x30000u, 0x230000u)]
+    [InlineData(0, 0x230000u, 0x30000u)]
+    [InlineData(0, 0x0300u, null)] // the window shows only external memory
+    [InlineData(1, 0x30000u, null)]
+    [InlineData(2, 0x230000u, null)]
+    public void OnlyBankZeroRepeatsTheDirectPart(int bank, uint address, uint? expected)
+    {
+        Gpl162xx chip = NandTransferTests.Chip(byteByByte: false);
+        chip.Write(0x7810, (ushort)bank);
+
+        Assert.Equal(expected, chip.CpuAlias(address));
+        if (expected is uint alias)
+        {
+            chip.Write(address, 0xbeef);
+            Assert.Equal(0xbeef, chip.Peek(alias));
         }
     }
 }

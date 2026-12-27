@@ -22,7 +22,7 @@ public sealed class SessionBookmarkTests
         machine.Bus.Memory[0x300] = 1;
         inputs.SetButton(0, down: true);
         ushort[] held = [.. machine.Buttons];
-        SessionBookmark bookmark = session.CreateBookmark();
+        SessionBookmark bookmark = session.CreateBookmark(inputs);
 
         machine.Bus.Memory[0x300] = 2;
         inputs.Release();
@@ -31,7 +31,6 @@ public sealed class SessionBookmarkTests
         DiagnosticSession reopened = session.Reopen(bookmark);
 
         var restored = Assert.IsType<Gpl951xx>(reopened.Device.Machine);
-        _ = new DeviceInputs(restored, reopened.Controls);
         Assert.NotEqual(held, restored.Buttons);
         bookmark.Resume(restored);
         Assert.Equal(held, restored.Buttons);
@@ -40,6 +39,47 @@ public sealed class SessionBookmarkTests
         Assert.Equal((CardHash, "card.bin"), (restored.RemovableFlashHash, restored.RemovableFlashName));
         // The session it was made in runs on where it was.
         Assert.Equal((2, bookmark.Frame + 1), (machine.Bus.Memory[0x300], machine.Frames));
+    }
+
+    /// <summary>Pressing the other way against a held lever stops it, which needs to know that it is held.</summary>
+    [Fact]
+    public void AHeldLeverAnswersTheSameAfterGoingBack()
+    {
+        using var directory = new TemporaryDirectory();
+        var session = new DiagnosticSession(ToolTests.Game(directory), boot: null, save: null, "fuwatcho-uncho");
+        var inputs = new DeviceInputs(session.Device.Machine, session.Controls);
+        inputs.SetDirection(0, down: true);
+        SessionBookmark bookmark = session.CreateBookmark(inputs);
+        IMachine restored = session.Reopen(bookmark).Device.Machine;
+        DeviceInputs resumed = bookmark.Resume(restored);
+
+        foreach (bool down in new[] { true, false })
+        {
+            inputs.SetDirection(1, down);
+            resumed.SetDirection(1, down);
+            Assert.Equal(session.Device.Machine.Buttons, restored.Buttons);
+        }
+    }
+
+    /// <summary>A fitted accessory keeps its contacts closed when the processor resets.</summary>
+    [Fact]
+    public void AFittedAccessoryOutlivesAResetAfterGoingBack()
+    {
+        using var directory = new TemporaryDirectory();
+        var session = new DiagnosticSession(ToolTests.Game(directory), boot: null, save: null, "monster-ball");
+        var machine = Assert.IsType<Gpl951xx>(session.Device.Machine);
+        var inputs = new DeviceInputs(machine, session.Controls);
+        ushort[] empty = machine.InputDefaults.ToArray();
+        inputs.SelectAccessory(1);
+        machine.RunFrame();
+        Assert.NotEqual(empty, machine.InputDefaults.ToArray());
+        SessionBookmark bookmark = session.CreateBookmark(inputs);
+
+        var restored = Assert.IsType<Gpl951xx>(session.Reopen(bookmark).Device.Machine);
+        DeviceInputs resumed = bookmark.Resume(restored);
+
+        Assert.Equal(1, resumed.SelectedAccessory);
+        Assert.Equal(machine.InputDefaults.ToArray(), restored.InputDefaults.ToArray());
     }
 
     [Fact]
@@ -57,10 +97,9 @@ public sealed class SessionBookmarkTests
         machine.Bus.Write(0x780d, 0x500a);
         Assert.True(machine.Sleeping);
         byte[] asleep = machine.CreateCheckpoint();
-        SessionBookmark bookmark = session.CreateBookmark();
+        SessionBookmark bookmark = session.CreateBookmark(inputs);
 
         IMachine restored = session.Reopen(bookmark).Device.Machine;
-        _ = new DeviceInputs(restored, session.Controls);
         bookmark.Resume(restored);
 
         Assert.True(restored.Sleeping);
@@ -74,12 +113,13 @@ public sealed class SessionBookmarkTests
         using var directory = new TemporaryDirectory();
         var session = new DiagnosticSession(ToolTests.Game(directory), boot: null, save: null, "tamagotchi-smart");
         var machine = Assert.IsType<Gpl951xx>(session.Device.Machine);
+        var inputs = new DeviceInputs(machine, session.Controls);
         byte[] written = new byte[0x20000];
         written[5] = 0x42;
         // Inserted with the identity of its original image, as a card written to is.
         machine.InsertRemovableFlash(written, CardHash, "card.bin");
 
-        var restored = Assert.IsType<Gpl951xx>(session.Reopen(session.CreateBookmark()).Device.Machine);
+        var restored = Assert.IsType<Gpl951xx>(session.Reopen(session.CreateBookmark(inputs)).Device.Machine);
 
         Assert.NotNull(restored.RemovableFlash);
         Assert.Equal(written, restored.RemovableFlash.Data.ToArray());
@@ -92,7 +132,7 @@ public sealed class SessionBookmarkTests
         using var directory = new TemporaryDirectory();
         string rom = ToolTests.Game(directory);
         var session = new DiagnosticSession(rom, boot: null, save: null, "tamagotchi-smart");
-        SessionBookmark bookmark = session.CreateBookmark();
+        SessionBookmark bookmark = session.CreateBookmark(new DeviceInputs(session.Device.Machine, session.Controls));
         byte[] changed = File.ReadAllBytes(rom);
         changed[^1] ^= 1;
         File.WriteAllBytes(rom, changed);

@@ -230,15 +230,15 @@ internal sealed partial class DebugText(DebugLabels labels)
         string by = access.ProgramCounter is uint pc ? $" by {labels.Code(pc)}" : "";
         if (access.Dma is { } dma)
         {
-            by = Dma(dma, access.Write) + (by.Length == 0 ? ", paced by its device" : $", started{by}");
+            by = Dma(dma) + (by.Length == 0 ? ", paced by its device" : $", started{by}");
         }
         return $"{(access.Write ? "write" : "read")} [{labels.Data(access.Address)}] = {Word(access.Value)}{by}";
     }
 
-    private string Dma(DmaWord word, bool write)
+    private string Dma(DmaAccess access)
     {
-        string unit = word.Channel == DmaWord.SpriteCopy ? "the sprite copy" : Invariant($"DMA channel {word.Channel}");
-        return write ? $" by {unit} from [{labels.Data(word.Source)}]" : $" by {unit} to [{labels.Data(word.Destination)}]";
+        string unit = access.Channel == DmaAccess.SpriteCopy ? "the sprite copy" : Invariant($"DMA channel {access.Channel}");
+        return $" by {unit} {(access.Write ? "from" : "to")} [{labels.Data(access.OtherAddress)}]";
     }
 
     /// <summary>Address, words and text, with the label of a jump or call target: "019d68  4e09  jne 19d72  <move+0x1>".</summary>

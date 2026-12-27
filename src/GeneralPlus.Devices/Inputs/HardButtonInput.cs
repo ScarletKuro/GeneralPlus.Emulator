@@ -125,4 +125,7 @@ public sealed class HardButtonInput(FlipProfile profile)
             signal.Apply(machine, active);
         }
     }
+
+    /// <summary>An independent copy, movements under way included.</summary>
+    internal HardButtonInput Copy() => (HardButtonInput)MemberwiseClone();
 }

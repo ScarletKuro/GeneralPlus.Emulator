@@ -9,11 +9,13 @@ namespace GeneralPlus.Diagnostics;
 public sealed class SessionBookmark
 {
     private readonly byte[] _checkpoint;
+    private readonly InputSnapshot _inputs;
     private readonly ushort[] _levels;
+    private readonly ushort[]? _defaults;
     private readonly short _microphone;
     private readonly (byte[] Contents, string Hash, string Name)? _card;
 
-    internal SessionBookmark(DeviceSession device)
+    internal SessionBookmark(DeviceSession device, DeviceInputs inputs)
     {
         IMachine machine = device.Machine;
         // Without a host time, so that returning adds no time away.
@@ -21,7 +23,9 @@ public sealed class SessionBookmark
         _checkpoint = machine.CreateCheckpoint();
         Frame = machine.Frames;
         ProgramCounter = machine.Cpu.ProgramCounter;
+        _inputs = inputs.Capture();
         _levels = [.. machine.Buttons];
+        _defaults = (machine as Gpl951xx)?.InputDefaults.ToArray();
         _microphone = machine is IAccessoryMachine accessories ? accessories.MicrophoneSample : (short)0;
         // A save names the inserted card without holding what the game wrote to it.
         _card = machine is Gpl951xx { RemovableFlash: { } card } board
@@ -38,12 +42,13 @@ public sealed class SessionBookmark
     internal byte[] Save { get; }
 
     /// <summary>
-    /// Undoes what creating <see cref="DeviceInputs"/> on the machine did, which releases every input and
-    /// so can wake a sleeping device, and holds the inputs that were held, which no save records.
+    /// Puts a reopened machine at this moment exactly: opening it released every input, which can wake a
+    /// sleeping device, and no save records what is held.
     /// </summary>
     /// <param name="machine">The machine of the reopened session.</param>
+    /// <returns>The machine's inputs, held and moving as they were.</returns>
     /// <exception cref="InvalidDataException">The machine is not of a session reopened from this bookmark.</exception>
-    public void Resume(IMachine machine)
+    public DeviceInputs Resume(IMachine machine)
     {
         ArgumentNullException.ThrowIfNull(machine);
         if (!machine.TryRestoreCheckpoint(_checkpoint, out string? error))
@@ -51,11 +56,16 @@ public sealed class SessionBookmark
             throw new InvalidDataException(error);
         }
         InsertCard(machine);
+        if (machine is Gpl951xx board && _defaults is not null)
+        {
+            board.SetInputDefaults(_defaults);
+        }
         _levels.CopyTo(machine.Buttons, 0);
         if (machine is IAccessoryMachine accessories)
         {
             accessories.MicrophoneSample = _microphone;
         }
+        return _inputs.Resume(machine);
     }
 
     internal void InsertCard(IMachine machine)

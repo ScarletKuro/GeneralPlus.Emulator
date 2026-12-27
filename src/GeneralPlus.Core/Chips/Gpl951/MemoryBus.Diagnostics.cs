@@ -14,8 +14,8 @@ public sealed partial class MemoryBus
     /// </remarks>
     public Action<uint, ushort, bool>? RegisterAccessed { get; set; }
 
-    /// <summary>Optional observer of the words sprite copies move; set through the machine.</summary>
-    internal Action<DmaWord>? SpriteCopied { get; set; }
+    /// <summary>Optional observer of the words sprite copies read and write; set through the machine.</summary>
+    internal Action<DmaAccess>? SpriteCopied { get; set; }
 
     /// <summary>Inspects CPU-visible memory without executing register reads or advancing machine time.</summary>
     /// <remarks>Peripheral addresses return their stored register shadows, not FIFO, ADC or RNG reads.</remarks>

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Peripherals.Dma;
 using GeneralPlus.Diagnostics.Debugging;
@@ -40,7 +42,7 @@ public sealed class DebuggerStopTests
         Assert.Equal("watchpoint", stop.Reason);
         Assert.NotNull(stop.Access);
         Assert.Equal((0x0502u, (ushort)0xa2, true, 1u), (stop.Access.Address, stop.Access.Value, stop.Access.Write, stop.Access.ProgramCounter));
-        Assert.Equal(new DmaWord(0, 0x0402, 0x0502, 0xa2), stop.Access.Dma);
+        Assert.Equal(new DmaAccess(0, 0x0502, 0xa2, true, 0x0402), stop.Access.Dma);
         Assert.Equal(2, stop.Steps);
     }
 
@@ -63,13 +65,13 @@ public sealed class DebuggerStopTests
         DebugSession debugger = Session(machine);
         debugger.Watchpoints.Add(new MemoryWatchpoint(0x0504));
         int seen = 0;
-        machine.DmaMoved = _ => seen++;
-        Action<DmaWord>? own = machine.DmaMoved;
+        machine.DmaAccessed = _ => seen++;
+        Action<DmaAccess>? own = machine.DmaAccessed;
 
         Assert.Equal("limit", debugger.Run(100).Reason);
 
-        Assert.Equal(4, seen);
-        Assert.Same(own, machine.DmaMoved);
+        Assert.Equal(8, seen);
+        Assert.Same(own, machine.DmaAccessed);
     }
 
     [Fact]
@@ -85,7 +87,71 @@ public sealed class DebuggerStopTests
         DebugStop stop = debugger.Run(100);
 
         Assert.NotNull(stop.Access);
-        Assert.Equal(new DmaWord(DmaWord.SpriteCopy, 0x0401, 0x7421, 0xa1), stop.Access.Dma);
+        Assert.Equal(new DmaAccess(DmaAccess.SpriteCopy, 0x7421, 0xa1, true, 0x0401), stop.Access.Dma);
+    }
+
+    /// <summary>A transfer that splits words writes bytes, but reads whole words.</summary>
+    [Theory]
+    [InlineData(0x0400u, "r", 0x1234, true)]
+    [InlineData(0x0400u, "r", 0x0034, false)]
+    [InlineData(0x0500u, "w", 0x0034, true)]
+    [InlineData(0x0501u, "w", 0x0012, true)]
+    [InlineData(0x0500u, "w", 0x1234, false)]
+    public void EachEndOfASplitWordKeepsItsOwnValue(uint address, string access, int value, bool hit)
+    {
+        Gpl951xx machine = Transfer(0x0500);
+        machine.Bus.Write(0x0400, 0x1234);
+        machine.Bus.Write(0x7a83, 1);
+        machine.Bus.Memory[0] = 0x9309; // r1 = 0x2001: bytes at the destination
+        machine.Bus.Memory[1] = 0x2001;
+        machine.Bus.Memory[2] = 0xd319; // [0x7a80] = r1
+        machine.Bus.Memory[3] = 0x7a80;
+        machine.Bus.Memory[4] = 0xee41; // jump to self
+        DebugSession debugger = Session(machine);
+        debugger.Watchpoints.Add(new MemoryWatchpoint(address, 1, access, (ushort)value));
+
+        Assert.Equal(hit ? "watchpoint" : "limit", debugger.Run(100).Reason);
+        Assert.Equal((0x34, 0x12), (machine.Bus.Memory[0x0500], machine.Bus.Memory[0x0501]));
+    }
+
+    /// <summary>Bank 0 shows external memory at two addresses; a watchpoint on either sees CPU and DMA writes.</summary>
+    [Theory]
+    [InlineData(0x030000u, false)]
+    [InlineData(0x230000u, false)]
+    [InlineData(0x030000u, true)]
+    [InlineData(0x230000u, true)]
+    public void AWatchpointSeesAWordByItsOtherAddress(uint watched, bool dma)
+    {
+        var image = new byte[4 * 528];
+        "PGandnandn"u8.CopyTo(image);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(20), 0x300);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(24), 1);
+        var chip = new Gpl162xx(image);
+        chip.Write(0x7810, 0);
+        ushort[] program = dma
+            ? [0x9241, 0xd319, 0x7a80, 0xee41] // r1 = 1; [0x7a80] = r1; jump to self
+            : [0x9240, 0xd4e1, 0xee41]; // r1 = 0; ds:[r1] = r2; jump to self
+        chip.Cpu.DataSegment = 3;
+        if (dma)
+        {
+            chip.Write(0x7a81, 0x0400);
+            chip.Write(0x7a82, 0);
+            chip.Write(0x7a85, 3);
+            chip.Write(0x7a83, 1);
+        }
+        for (uint index = 0; index < program.Length; index++)
+        {
+            chip.Write(0x300 + index, program[index]);
+        }
+        chip.Cpu.SetProgramCounter(0x300);
+        var debugger = new DebugSession(chip, TestMachine.Controls("behero"));
+        debugger.Watchpoints.Add(new MemoryWatchpoint(watched));
+
+        DebugStop stop = debugger.Run(100);
+
+        Assert.Equal("watchpoint", stop.Reason);
+        Assert.NotNull(stop.Access);
+        Assert.Equal((watched, dma), (stop.Access.Address, stop.Access.Dma is not null));
     }
 
     /// <summary>The program runs with timer A, on IRQ4, about to expire.</summary>

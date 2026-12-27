@@ -57,8 +57,9 @@ public sealed class DiagnosticSession
         Resumed = Device.Resumed;
     }
 
-    /// <summary>Remembers this moment: the machine, its storage and card, and the inputs held.</summary>
-    public SessionBookmark CreateBookmark() => new(Device);
+    /// <summary>Remembers this moment: the machine, its storage and card, and what is held.</summary>
+    /// <param name="inputs">The inputs driving the machine.</param>
+    public SessionBookmark CreateBookmark(DeviceInputs inputs) => new(Device, inputs);
 
     /// <summary>
     /// Opens the game again where a bookmark was made. This session stays as it is, so a failure loses nothing.

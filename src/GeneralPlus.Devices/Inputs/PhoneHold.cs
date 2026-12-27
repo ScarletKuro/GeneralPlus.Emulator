@@ -101,4 +101,7 @@ internal sealed class PhoneHold(int restDegrees)
         (float sine, float cosine) = MathF.SinCos(Quarter - _hold);
         return new Vector3(vector.X, vector.Y * cosine - vector.Z * sine, vector.Y * sine + vector.Z * cosine);
     }
+
+    /// <summary>An independent copy, movements under way included.</summary>
+    internal PhoneHold Copy() => (PhoneHold)MemberwiseClone();
 }

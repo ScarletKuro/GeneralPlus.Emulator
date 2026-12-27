@@ -10,14 +10,20 @@ namespace GeneralPlus.Diagnostics.Debugging;
 
 /// <summary>A bounded, persistent guest debugger. Every step uses the machine scheduler.</summary>
 /// <param name="machine">The machine to step and inspect.</param>
-/// <param name="controls">The board wiring its inputs drive.</param>
-public sealed partial class DebugSession(IMachine machine, HandheldControls controls)
+/// <param name="inputs">The board wiring its inputs drive.</param>
+public sealed partial class DebugSession(IMachine machine, DeviceInputs inputs)
 {
+    /// <summary>A session whose inputs start released.</summary>
+    public DebugSession(IMachine machine, HandheldControls controls)
+        : this(machine, new DeviceInputs(machine, controls))
+    {
+    }
+
     /// <summary>The machine the session steps.</summary>
     public IMachine Machine { get; } = machine;
 
     /// <summary>Device inputs applied between steps and by played scenarios.</summary>
-    public DeviceInputs Inputs { get; } = new(machine, controls);
+    public DeviceInputs Inputs { get; } = inputs;
 
     /// <summary>Word addresses that stop a run before the instruction there executes.</summary>
     public HashSet<uint> Breakpoints { get; } = [];
@@ -254,26 +260,13 @@ public sealed partial class DebugSession(IMachine machine, HandheldControls cont
         using IDisposable observation = Machine.Cpu.ObserveMemoryAccesses((address, value, write) =>
         {
             onAccess?.Invoke(address, value, write);
-            if (hit is not null)
+            if (hit is not null || watchpoints.Length == 0)
             {
                 return;
             }
-            foreach (MemoryWatchpoint point in watchpoints)
-            {
-                if (point.Matches(address, value, write))
-                {
-                    hit = new HardwareEvent(Machine.Cycles, instructionPc, address, value, write);
-                    return;
-                }
-            }
+            hit = Hit(watchpoints, Machine, instructionPc, address, value, write);
         });
-        using IDisposable dma = ObserveDma(word =>
-        {
-            foreach (MemoryWatchpoint point in watchpoints)
-            {
-                hit ??= DmaHit(point, word, instructionPc);
-            }
-        }, watchpoints.Length > 0);
+        using IDisposable dma = ObserveDma(access => hit ??= DmaHit(watchpoints, Machine, access, instructionPc), watchpoints.Length > 0);
         string? interrupt = null;
         using IDisposable interrupts = ObserveInterrupts(line =>
         {

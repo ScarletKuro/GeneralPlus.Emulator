@@ -243,7 +243,8 @@ public sealed partial class MemoryBus : CpuBus
                 uint source = Memory[0x7070] + i;
                 ushort value = Read(source);
                 Write(0x7400 + destination + i, value);
-                SpriteCopied?.Invoke(new DmaWord(DmaWord.SpriteCopy, source, 0x7400 + destination + i, value));
+                SpriteCopied?.Invoke(new DmaAccess(DmaAccess.SpriteCopy, source, value, Write: false, 0x7400 + destination + i));
+                SpriteCopied?.Invoke(new DmaAccess(DmaAccess.SpriteCopy, 0x7400 + destination + i, value, Write: true, source));
             }
         }
 

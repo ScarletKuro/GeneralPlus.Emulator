@@ -45,7 +45,8 @@ public sealed partial class Gpl162xx
         {
             ushort value = Read(source + i);
             _sprites[SpriteIndex(0x7400 + destination + i)] = value;
-            _dma.Moved?.Invoke(new DmaWord(DmaWord.SpriteCopy, source + i, 0x7400 + destination + i, value));
+            _dma.Accessed?.Invoke(new DmaAccess(DmaAccess.SpriteCopy, source + i, value, Write: false, 0x7400 + destination + i));
+            _dma.Accessed?.Invoke(new DmaAccess(DmaAccess.SpriteCopy, 0x7400 + destination + i, value, Write: true, source + i));
         }
         _memory[0x7072] = 0;
         if ((_memory[VideoInterruptEnable] & SpriteTransferFlag) != 0)

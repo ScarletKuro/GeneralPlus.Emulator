@@ -21,8 +21,8 @@ public sealed class StrawInput(StrawProfile profile)
     private const int Middle = -1;
 
     // Always takes turns between a side and the middle.
-    private readonly Queue<int> _pending = new();
-    private readonly bool[] _held = new bool[2];
+    private Queue<int> _pending = new();
+    private bool[] _held = new bool[2];
     private int _requested = Middle;
     private ulong _next;
 
@@ -87,5 +87,14 @@ public sealed class StrawInput(StrawProfile profile)
         {
             signal.Apply(machine, active);
         }
+    }
+
+    /// <summary>An independent copy, movements under way included.</summary>
+    internal StrawInput Copy()
+    {
+        var copy = (StrawInput)MemberwiseClone();
+        copy._pending = new Queue<int>(_pending);
+        copy._held = [.. _held];
+        return copy;
     }
 }

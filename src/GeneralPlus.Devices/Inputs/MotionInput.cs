@@ -25,7 +25,7 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
     // How hard a hand speeds up and slows down in a movement, clearly less than in a throw.
     private const int HandMovement = 1300;
 
-    private readonly bool[] _directions = new bool[4];
+    private bool[] _directions = new bool[4];
     private Hand _hand;
     private MotionGesture _gesture;
     private ulong _start;
@@ -221,4 +221,13 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
     private static int ShakeSide(ulong elapsed, ulong second) => elapsed / (second / 12) % 2 == 0 ? 1 : -1;
 
     private static int Root(int square) => (int)Math.Sqrt(square);
+
+    /// <summary>An independent copy, movements under way included.</summary>
+    internal MotionInput Copy()
+    {
+        var copy = (MotionInput)MemberwiseClone();
+        copy._directions = [.. _directions];
+        copy._phone = _phone?.Copy();
+        return copy;
+    }
 }

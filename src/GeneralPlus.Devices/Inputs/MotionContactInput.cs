@@ -64,4 +64,7 @@ public sealed class MotionContactInput(MotionContactProfile profile)
             signal.Apply(machine, _closed);
         }
     }
+
+    /// <summary>An independent copy, movements under way included.</summary>
+    internal MotionContactInput Copy() => (MotionContactInput)MemberwiseClone();
 }

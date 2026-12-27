@@ -73,19 +73,19 @@ internal static class MachineInspector
         }
     }
 
-    /// <summary>Exchanges the observer of words moved by DMA, returning the previous one.</summary>
-    public static Action<DmaWord>? ExchangeDmaObserver(IMachine machine, Action<DmaWord>? observer)
+    /// <summary>Exchanges the observer of DMA accesses, returning the previous one.</summary>
+    public static Action<DmaAccess>? ExchangeDmaObserver(IMachine machine, Action<DmaAccess>? observer)
     {
-        Action<DmaWord>? previous;
+        Action<DmaAccess>? previous;
         switch (machine)
         {
             case Gpl951xx chip:
-                previous = chip.DmaMoved;
-                chip.DmaMoved = observer;
+                previous = chip.DmaAccessed;
+                chip.DmaAccessed = observer;
                 return previous;
             case Gpl162xx chip:
-                previous = chip.DmaMoved;
-                chip.DmaMoved = observer;
+                previous = chip.DmaAccessed;
+                chip.DmaAccessed = observer;
                 return previous;
             default:
                 throw Unsupported();
@@ -99,6 +99,9 @@ internal static class MachineInspector
         Gpl162xx chip => chip.CpuAddress(dmaAddress),
         _ => throw Unsupported()
     };
+
+    /// <summary>A second CPU address of the same word, or null when it has only one.</summary>
+    public static uint? CpuAlias(IMachine machine, uint cpuAddress) => machine is Gpl162xx chip ? chip.CpuAlias(cpuAddress) : null;
 
     private static NotSupportedException Unsupported() => new("Diagnostics do not support this machine.");
 }

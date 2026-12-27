@@ -14,6 +14,7 @@ public sealed class NfcInput(NfcReaderProfile profile, Gpl951xx machine)
     private NfcCardMaker? _maker;
     private ulong _end;
     private bool _started;
+    private int _number;
 
     /// <summary>Whether a card is in the slot.</summary>
     public bool Moving { get; private set; }
@@ -24,8 +25,8 @@ public sealed class NfcInput(NfcReaderProfile profile, Gpl951xx machine)
     /// </summary>
     public void Slash(int number)
     {
-        _maker ??= NfcCardMaker.Find(machine.Bus.Flash.Data.Span);
-        machine.NfcReader?.Present(_maker?.Make((byte)number));
+        _number = number;
+        Present();
         profile.Contact.Apply(machine, true);
         _started = false;
         Moving = true;
@@ -58,5 +59,29 @@ public sealed class NfcInput(NfcReaderProfile profile, Gpl951xx machine)
         Moving = false;
         machine.NfcReader?.Present(null);
         profile.Contact.Apply(machine, false);
+    }
+
+    /// <summary>An independent copy for a board, whose antenna stays empty until <see cref="PresentAgain"/>.</summary>
+    internal NfcInput Copy(Gpl951xx board) => new(profile, board)
+    {
+        _end = _end,
+        _started = _started,
+        _number = _number,
+        Moving = Moving
+    };
+
+    /// <summary>Puts a card that was passing back at the antenna; the reader has to start on it afresh.</summary>
+    internal void PresentAgain()
+    {
+        if (Moving)
+        {
+            Present();
+        }
+    }
+
+    private void Present()
+    {
+        _maker ??= NfcCardMaker.Find(machine.Bus.Flash.Data.Span);
+        machine.NfcReader?.Present(_maker?.Make((byte)_number));
     }
 }

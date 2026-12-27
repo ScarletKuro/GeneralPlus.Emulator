@@ -86,7 +86,8 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   watchpoints starting there.
 - A DMA access names the channel (or the copy into sprite RAM), the other end of the
   transfer and the instruction that started it:
-  `write [7410] = 0123 by DMA channel 0 from [030010], started by 01a2c4`. A transfer
+  `write [7410] = 0123 by DMA channel 0 from [030010], started by 01a2c4`. One
+  that packs or splits words shows at each end the value really read or written there. A transfer
   finishes within that instruction, so a stop reports the first word that hit, and
   `hits` counts it once. A device that takes its words one at a time, such as an audio
   output, paces the transfer; whatever the CPU executes then is unrelated and not named.
@@ -156,11 +157,11 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   ```
 
   A bookmark holds the machine, its storage and clock, the inserted card with what the game
-  wrote to it, and the buttons held. Breakpoints, watchpoints, interrupt stops, labels and the memory search
-  carry on, so a search can compare the two moments. Movements under way (a turning wheel, a
-  shake, a card being swiped) are not kept: accessories start at rest, as after loading a save.
-  The register gaps `peripherals` lists start anew. Bookmarks end with the session; `save PATH`
-  keeps a moment for longer.
+  wrote to it, and the inputs: what is held, and movements under way such as a turning wheel or
+  a shake. Only an NFC card passing the reader starts its reading over. Breakpoints,
+  watchpoints, interrupt stops, labels and the memory search carry on, so a search can compare
+  the two moments. The register gaps `peripherals` lists start anew. Bookmarks end with the
+  session; `save PATH` keeps a moment for longer.
 - `video` takes the picture apart, as the PPU registers describe it at the stop:
   - `video` lists the background pages with their sizes, scroll, addresses and effects.
   - `video sprites` lists the sprites that have a pixel on the screen.

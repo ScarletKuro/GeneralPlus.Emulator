@@ -24,7 +24,7 @@ public sealed class BarcodeInput(BarcodeReaderProfile profile)
         [3, 2, 1, 1], [2, 2, 2, 1], [2, 1, 2, 2], [1, 4, 1, 1], [1, 1, 3, 2],
         [1, 2, 3, 1], [1, 1, 1, 4], [1, 3, 1, 2], [1, 2, 1, 3], [3, 1, 1, 2]
     ];
-    private readonly int[] _widths = new int[4 + 4 * Digits];
+    private int[] _widths = new int[4 + 4 * Digits];
     private int _position;
     private ulong _nextEdge;
     private bool _started;
@@ -91,5 +91,13 @@ public sealed class BarcodeInput(BarcodeReaderProfile profile)
     {
         Moving = false;
         profile.Signal.Apply(machine, false);
+    }
+
+    /// <summary>An independent copy, movements under way included.</summary>
+    internal BarcodeInput Copy()
+    {
+        var copy = (BarcodeInput)MemberwiseClone();
+        copy._widths = [.. _widths];
+        return copy;
     }
 }
