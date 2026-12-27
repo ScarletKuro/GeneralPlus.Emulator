@@ -94,7 +94,7 @@ Progress and running sessions are saved automatically, and continue when the sam
 
 The desktop app keeps everything in a `GeneralPlusData` folder beside itself: settings, and saves named after their ROM files in `saves`. To move to another computer or a new version, copy that folder along. A save names its game inside, so it can be renamed, and one from somebody else only has to be put in the folder. Where the system does not allow writing beside the app, such as under `Program Files`, the folder is `%LOCALAPPDATA%\GeneralPlus` (`~/.local/share/GeneralPlus` on Linux, `~/Library/Application Support/GeneralPlus` on macOS) and the app says so when it starts. `--data DIRECTORY` chooses another one. Saves of version 3.4.0 and earlier, from the `Saves` folder beside that app, can be copied into `saves` as they are.
 
-Saves in older formats do not load; [save migration](tool/GeneralPlus.SaveMigration/README.md) converts them while keeping the originals.
+Saves in older formats do not load; [save migration](tool/GeneralPlus.SaveMigration/README.md) converts them while keeping the originals. Releases after 4.0.0-preview.4 include it in the [tools archive](tool/README.md).
 
 ## Building from source
 

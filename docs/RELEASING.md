@@ -14,11 +14,11 @@ then:
 1. checks the tag is a version that has no release yet;
 2. runs the CI workflow (`ci.yml`) on the tagged commit: every check that needs no game images. It also builds the desktop archives with
    that version (`scripts/publish-player.ps1`, two each for Windows, Linux and macOS)
-   and starts each packed app;
+   and starts each packed app, and the tools archive (`scripts/publish-tools.ps1`);
 3. builds the Android app with that version (`ApplicationDisplayVersion`) and a
    version code that grows with every release run (`ApplicationVersion`), signed
    with the release key;
-4. publishes a GitHub release for the tag with the APK, the desktop archives and the commits since
+4. publishes a GitHub release for the tag with the APK, the desktop and tools archives and the commits since
    the nearest earlier version tag. A version with a pre-release part is
    published as a pre-release.
 
@@ -42,6 +42,16 @@ the first seconds of a game have fewer gaps in the sound. The macOS app is
 signed ad hoc, which Apple silicon requires; without a paid Apple developer account
 it cannot be notarized, so macOS asks users to allow it. The Windows executables are
 unsigned.
+
+## Tools archive
+
+`GeneralPlus-tools-*.zip` holds save migration, the debugger and Replay. They are ordinary .NET
+programs, so one archive serves every system; users install the .NET runtime themselves. The
+archive's guide is [`tool/README.md`](../tool/README.md). To make it locally:
+
+```powershell
+./scripts/publish-tools.ps1 -Output artifacts/tools -Version 1.2.0
+```
 
 ## Android signing key
 

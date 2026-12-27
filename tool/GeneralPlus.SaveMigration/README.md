@@ -10,6 +10,8 @@ For SPI flash games it preserves flash changes, the running checkpoint, RTC and 
 
 Close the emulator before migrating. Use the exact original ROM that the old save belongs to.
 
+The [tools archive](../README.md) of a release holds this tool ready to run: there, replace `dotnet run --project tool/GeneralPlus.SaveMigration -c Release --` with `dotnet GeneralPlus.SaveMigration.dll`.
+
 From the repository root, for a version 1 container or an independent-boot legacy save:
 
 ```powershell

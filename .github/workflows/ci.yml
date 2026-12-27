@@ -145,6 +145,30 @@ jobs:
             artifacts/player/*.tar.gz
           if-no-files-found: error
 
+  # One archive for every system; the release workflow publishes it too.
+  tools:
+    name: Tools
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ inputs.version || '0.0.0-ci' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+      - name: Build, pack and start
+        shell: pwsh
+        run: ./scripts/publish-tools.ps1 -Output artifacts/tools -Version $env:VERSION
+      - name: Upload archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: generalplus-tools
+          path: artifacts/tools/*.zip
+          if-no-files-found: error
+
   android:
     name: Android app
     runs-on: ubuntu-latest
