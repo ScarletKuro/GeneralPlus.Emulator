@@ -194,8 +194,7 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
 Debug stepping prioritizes observation over speed: about a microsecond per
 instruction, against tens of nanoseconds when running frames. It disables CPU
 direct memory access while observing it. Normal emulation keeps its optimized
-execution paths. The disassembler is a managed adaptation of the retained MAME
-reference. Maintain the C# source directly; the optional
-`scripts/verify-disassembler.cjs` compares it with the standalone native reference.
+execution paths. Listings are tested against what
+the CPU does with every opcode.
 
 `card PATH` inserts a validated expansion image into a supported profile's external SPI slot. `card-info` prints its original image identity and current header, including pairing writes. `eject` removes it. Input card files are read only. `save PATH` records which card is inserted and its SPI transaction, not its contents; after loading such a save, `card PATH` with the same image file continues the transaction.

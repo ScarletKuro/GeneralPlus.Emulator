@@ -14,8 +14,8 @@ using System.Globalization;
 namespace GeneralPlus.Diagnostics.Disassembly;
 
 /// <summary>
-/// Disassembles µ'nSP 2.0 instructions in the text format of the retained MAME
-/// reference (<c>unsp_20_disassembler</c>), so listings compare with it line for line.
+/// Disassembles µ'nSP 2.0 instructions in the text style of the MAME
+/// reference (<c>unsp_20_disassembler</c>), corrected where that text disagrees with execution.
 /// </summary>
 /// <remarks>
 /// Instruction groups live in partial files: <c>.Alu</c> for the base ALU forms,

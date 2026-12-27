@@ -11,10 +11,10 @@ public sealed class UnspDisassemblerTests
     /// <summary>
     /// SHA-256 of <see cref="Listing"/>: the disassembly of every opcode with
     /// each extension pair at each address, and of every extended instruction.
-    /// Formatting matches the retained MAME reference; change this only for a
+    /// Pins the text; <see cref="ListingExecutionTests"/> checks its meaning. Change this only for a
     /// deliberate output change.
     /// </summary>
-    private const string ListingHash = "72FD0D5054BB0500BE373509F30D654460D704277C03E6D92F1ED74D49DE50A1";
+    private const string ListingHash = "07F03C7A634A84B8F70066F5FBCE07A3742C3CE9BC949C663E07398FBCBEC7C9";
 
     // Extension words following the opcode: zero, ordinary, all ones and sign/bit-field edges.
     private static readonly (ushort First, ushort Second)[] Extensions =
@@ -68,7 +68,7 @@ public sealed class UnspDisassemblerTests
     /// mismatch the listing is written to the temporary directory for diffing.
     /// </summary>
     [Fact]
-    public void EveryOpcodeDecodesAsTheReferenceListing()
+    public void EveryOpcodeDecodesAsBefore()
     {
         string listing = Listing();
         string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(listing)));

@@ -22,7 +22,7 @@ public static partial class UnspDisassembler
         {
             case 0x00:
             case 0x10:
-                output.Append("(Extended group 0) " + Assignment(operation, ra, rb, store: true, "<INVALID Ra = Ra op Rb form>"));
+                output.Append("(Extended group 0) " + Assignment(operation, ra, operation == Store ? $"[{ra}]" : rb, store: true, "<INVALID Ra = Ra op Rb form>"));
                 return 2;
             case 0x02:
                 output.Append(ExtendedPushPop(ximm));
@@ -38,7 +38,7 @@ public static partial class UnspDisassembler
                 return 3;
             case 0x07:
             case 0x17:
-                output.Append("(Extended group 3) " + Expression(operation, $"[{imm16}]", rb, ra, store: $"[{imm16}] = {rb}",
+                output.Append("(Extended group 3) " + Expression(operation, $"[{imm16}]", ra, rb, store: $"[{imm16}] = {ra}",
                     "<INVALID [A16] = Ra op Rb form>"));
                 return 3;
             case 0x08:

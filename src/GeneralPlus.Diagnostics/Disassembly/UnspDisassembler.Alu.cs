@@ -42,7 +42,8 @@ public static partial class UnspDisassembler
         if (operation is 5 or 7)
         {
             output.Append("<BAD>");
-            return 1;
+            // Undefined operations still take their operand word.
+            return mode == 4 && n is >= 1 and <= 3 ? 2 : 1;
         }
         bool store = operation == Store;
         switch (mode)
@@ -69,7 +70,7 @@ public static partial class UnspDisassembler
                     : AluAssignment(operation, registerA, Indirect(n, registerB)));
                 return 1;
             case 4:
-                return store ? DecodeDirectStore(output, registerA, n, registerB, ximm) : DecodeRegisterMode(output, operation, registerA, n, registerB, ximm);
+                return store ? DecodeWordStore(output, n, registerB, ximm) : DecodeRegisterMode(output, operation, registerA, n, registerB, ximm);
             case 5:
                 output.Append(store ? "<BAD>" : AluAssignment(operation, registerA, Shifted(registerB, (n & 4) == 0 ? "lsl" : "lsr", n)));
                 return 1;
@@ -87,8 +88,6 @@ public static partial class UnspDisassembler
     /// <summary>Mode 4: a register operand, a 16-bit immediate or address in the next word, or an arithmetic shift.</summary>
     private static int DecodeRegisterMode(Output output, int operation, int registerA, int n, int registerB, int ximm)
     {
-        // Compare, test and negate read a single operand, so A and B must match.
-        bool singleOperand = operation is Compare or Test or Negate;
         bool assigns = operation is not (Compare or Test);
         switch (n)
         {
@@ -97,21 +96,11 @@ public static partial class UnspDisassembler
                 return 1;
             case 1:
             case 2:
-                if (singleOperand && registerA != registerB)
-                {
-                    output.Append("<BAD>");
-                    return 1;
-                }
                 string operand = n == 1 ? Hex(ximm, 4) : $"[{Hex(ximm, 4)}]";
                 output.Append((assigns ? $"{Register(registerA)} = " : "") + AluExpression(operation, registerB) + operand + Carry(operation));
                 return 2;
             case 3:
-                if (!assigns || (operation is Negate or Load && registerA != registerB))
-                {
-                    output.Append("<BAD>");
-                    return 1;
-                }
-                output.Append($"[{Hex(ximm, 4)}] = " + AluExpression(operation, registerB) + Register(registerA) + Carry(operation));
+                output.Append((assigns ? $"[{Hex(ximm, 4)}] = " : "") + AluExpression(operation, registerB) + Register(registerA) + Carry(operation));
                 return 2;
             default:
                 output.Append(AluAssignment(operation, registerA, $"{Register(registerB)} asr {Hex((n & 3) + 1)}"));
@@ -119,16 +108,22 @@ public static partial class UnspDisassembler
         }
     }
 
-    /// <summary>Store in mode 4: only "[A16] = B" with A and B the same register is valid.</summary>
-    private static int DecodeDirectStore(Output output, int registerA, int n, int registerB, int ximm)
+    /// <summary>Store in mode 4: "[A16] = B". Assemblers name the register in both fields; the CPU stores B.</summary>
+    private static int DecodeWordStore(Output output, int n, int registerB, int ximm)
     {
-        if (n != 3 || registerA != registerB)
+        switch (n)
         {
-            output.Append("<BAD>");
-            return 1;
+            case 1:
+                output.Append("<BAD>");
+                return 2;
+            case 2:
+            case 3:
+                output.Append($"[{Hex(ximm, 4)}] = {Register(registerB)}");
+                return 2;
+            default:
+                output.Append("<BAD>");
+                return 1;
         }
-        output.Append($"[{Hex(ximm, 4)}] = {Register(registerB)}");
-        return 2;
     }
 
     /// <summary>POP: registers A + 1 through A + N from the stack at B; RETF and RETI are its PC forms.</summary>
@@ -142,7 +137,7 @@ public static partial class UnspDisassembler
         {
             return "reti";
         }
-        return registerA + 1 < 8 && registerA + n < 8
+        return n > 0 && registerA + n < 8
             ? $"pop {Register(registerA + 1)}, {Register(registerA + n)} from [{Register(registerB)}]"
             : "<BAD>";
     }
@@ -150,7 +145,7 @@ public static partial class UnspDisassembler
     /// <summary>PUSH: registers A + 1 - N through A to the stack at B.</summary>
     private static string Push(int registerA, int n, int registerB)
     {
-        return registerA + 1 >= n && registerA < n + 7
+        return n > 0 && registerA + 1 >= n
             ? $"push {Register(registerA + 1 - n)}, {Register(registerA)} to [{Register(registerB)}]"
             : "<BAD>";
     }

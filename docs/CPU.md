@@ -16,6 +16,10 @@ Instruction dispatch is table-driven (`UnspCpu.Dispatch.cs`): each opcode maps o
 
 The interpreter follows .NET naming. Methods carried over from the C++ reference (`src/cpu/cpu.cpp` and the MAME u'nSP sources it adapts) keep the reference's words in PascalCase, so each maps directly to its original: `ExecuteRemaining` is `execute_remaining`, `ExecuteFxxx000Group` to `ExecuteFxxx111Group` and `ExecuteFxxx101Base` are the `execute_fxxx_*` sub-groups, `ExecuteExxxGroup`, `ExecuteExtendedGroup`, `ExecuteExtendedOperation`, `ExecuteDivq`, `ExecuteMuls`, `DoBasicAluOps`, `UpdateNz`, `UpdateNzsc`, `AddLpc`, `GetDs`/`SetDs`, `GetFr`/`SetFr`, `TriggerIrq`, `TriggerFiq`, `CheckIrqs`, `StandardIrqCallback`, `SetStateUnsynced` and `UnimplementedOpcode` likewise. `ExecuteInstruction` is the reference's `execute_one`. Register indices `REG_SP` to `REG_PC` are `SpIndex`, `R1Index` to `R4Index`, `BpIndex`, `SrIndex` and `PcIndex`, and `REG_SR1` to `REG_SR4` (the secondary bank) are `SecondaryR1Index` to `SecondaryR4Index`. The interrupt line and flag constants use the public `FiqLine`, `Irq0Line`, `BreakLine`, `Negative`, `Zero`, `Sign` and `Carry`, with `NegativeShift` to `CarryShift` for the flag positions. The reference fixes `m_iso`, the u'nSP instruction-set level, at 20 (ISA 2.0), so its `m_iso >= 12` and `m_iso >= 20` opcode guards were always true and are omitted; only ISA 2.0 is modelled.
 
+Base arithmetic with an `[A16]` destination computes `Rs # Rd`, with the register in bits 2-0 first. The guide (4.1.2) writes `[A16] = Rd # Rs`. Compiled code shows the order: for `x -= y` it loads x into the register in bits 2-0 and y into the one in bits 11-9, hundreds of times in three multi-game images. No tested image subtracts with the extended form, whose order (`Ra # Rb`) rests on the guide and the reference.
+
+The guide's description of POP (page 69) says it sets N and Z from the last register popped. The CPU, like the reference, leaves the flags alone unless SR is popped; no hardware check exists.
+
 MULS advances its two pointers by the operand count. The reference added to wider variables and addressed [rd + i] without wrapping, so a pointer near 0xffff left a register above 16 bits, which later multiplies read in full. The registers are 16 bits and the operands lie in the first 64K words without DS: `ExecuteMulsSs` wraps the pointers and the operand addresses at 0xffff.
 
 A DS-relative pointer that wraps steps DS (SR bits 15-10). The reference adds or subtracts 0x400 on SR held in a wider variable, so a step past DS 63 or below 0 leaves bits above 15 that no guest read sees (every DS read masks to six bits) and that the next PC write cleared; only diagnostics observed them, and every execution path had to clear them alike. SR is a 16-bit register, so `StepDataSegment` keeps it at 16 bits: DS wraps within its six bits, with identical guest behaviour.
@@ -30,21 +34,22 @@ The timing implementation accounts for instruction width/addressing, taken branc
 
 ## Disassembler
 
-The diagnostics disassembler adapts the retained MAME `unspdasm*.cpp` reference at
-revision `ef4b85092f1b3709ddca0ee74ce5cc5de5d2793e` and reproduces the text of its
-`unsp_20_disassembler`. It is restructured rather than ported line by line: partial
-files by opcode group, table-driven control instructions and parameterized extended
-forms, with branch, call and far-jump targets also returned as data. The reference
-describes ISA 1.0 in its base class and overrides it for 1.2 and 2.0; the 1.0 fallbacks
-that 2.0 overrides (`<UNKNOWN EXTENDED>`, `<DUNNO>`) and MAME's opcode-alignment hook
-are not represented, since GPL951xx is µ'nSP 2.0 and the CPU core implements only 2.0.
-The C# source is maintained directly. Instruction semantics and CPU timing are not
-taken from the disassembler.
+The diagnostics disassembler adapts MAME's `unspdasm*.cpp` at revision
+`ef4b85092f1b3709ddca0ee74ce5cc5de5d2793e`, restructured into partial files by opcode
+group, with branch, call and far-jump targets also returned as data. It covers
+µ'nSP 2.0 only and is maintained directly.
 
-The optional `verify-disassembler.cjs` check compares addresses and text with the
-standalone native disassembler over synthetic images containing every base opcode
-with three extension patterns, and the extended prefix with every second word:
-702,245 decoded instructions matched. The managed tests pin a hash of the listing of
-every opcode with four extension pairs at two addresses and of every extended
-instruction, and cover unsigned backward-branch formatting. No vendor firmware or extracted game assets
-are included in these checks.
+It no longer reproduces the reference's text, which disagrees with execution:
+
+- Extended forms that write to `[A16]` list the operands in the order the CPU uses,
+  `[A16] = Ra # Rb` as in the guide (6.2).
+- Two-word forms whose register fields differ are listed with both words instead of
+  as a one-word `<BAD>`, which put everything after them out of step.
+- An extended register-mode store is listed as the memory write the CPU makes.
+- A push or pop of no registers is `<BAD>`.
+
+`ListingExecutionTests` runs every base and extended opcode and carries out its listing
+separately, from the text alone: length, registers, flags and memory writes must
+agree. Not compared are encodings the CPU does not implement, control operations,
+MULS and divisions, and PC as an operand of two-word instructions. A second test pins
+the text itself.

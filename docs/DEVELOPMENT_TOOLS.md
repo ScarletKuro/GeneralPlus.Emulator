@@ -445,8 +445,5 @@ with `-RomDirectory`, every game image compiled and interpreted side by side,
 compared after every frame. Run it after any change to the translator or to
 compiled execution; see `tool/GeneralPlus.CompilationCheck/README.md`.
 
-For optional disassembler parity against the standalone C++ reference, run
-`node scripts/verify-disassembler.cjs PATH_TO_NATIVE_DISASM`. It generates synthetic
-images and compares 702,245 decoded instructions over all base opcodes with three
-extension patterns and every extended instruction. Node.js and the native reference are only needed for this optional
-check. Maintain the C# disassembler directly; normal .NET tool use requires neither.
+The disassembler is checked against the CPU: `ListingExecutionTests` runs every opcode
+and compares what happened with what its listing says (see [CPU](CPU.md#disassembler)).
