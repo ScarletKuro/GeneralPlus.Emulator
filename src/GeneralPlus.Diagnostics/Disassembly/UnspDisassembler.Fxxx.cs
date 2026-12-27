@@ -98,6 +98,18 @@ public static partial class UnspDisassembler
         {
             string segment = (op & 0x0400) != 0 ? "ds:" : "";
             output.Append($"{BitOperations[(op >> 4) & 3]} {segment}[{Hex(ximm, 4)}],{Decimal(op & 0xf)}");
+            if (segment.Length == 0)
+            {
+                // The first bit operation only tests.
+                if ((op & 0x30) == 0)
+                {
+                    output.Reads(ximm);
+                }
+                else
+                {
+                    output.Modifies(ximm);
+                }
+            }
             return 2;
         }
         output.Append("<DUNNO>");

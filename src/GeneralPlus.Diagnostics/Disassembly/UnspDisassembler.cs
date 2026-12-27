@@ -49,7 +49,7 @@ public static partial class UnspDisassembler
         {
             words[index] = Read(address + (uint)index);
         }
-        return new DisassembledInstruction(address, words, output.ToString(), output.Target);
+        return new DisassembledInstruction(address, words, output.ToString(), output.Target, output.Memory, output.Number);
     }
 
     /// <returns>The instruction's length in words.</returns>

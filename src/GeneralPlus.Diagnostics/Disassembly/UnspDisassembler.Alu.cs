@@ -97,10 +97,22 @@ public static partial class UnspDisassembler
             case 1:
             case 2:
                 string operand = n == 1 ? Hex(ximm, 4) : $"[{Hex(ximm, 4)}]";
+                if (n == 1)
+                {
+                    output.Number = (ushort)ximm;
+                }
+                else
+                {
+                    output.Reads(ximm);
+                }
                 output.Append((assigns ? $"{Register(registerA)} = " : "") + AluExpression(operation, registerB) + operand + Carry(operation));
                 return 2;
             case 3:
                 output.Append((assigns ? $"[{Hex(ximm, 4)}] = " : "") + AluExpression(operation, registerB) + Register(registerA) + Carry(operation));
+                if (assigns)
+                {
+                    output.Writes(ximm);
+                }
                 return 2;
             default:
                 output.Append(AluAssignment(operation, registerA, $"{Register(registerB)} asr {Hex((n & 3) + 1)}"));
@@ -119,6 +131,7 @@ public static partial class UnspDisassembler
             case 2:
             case 3:
                 output.Append($"[{Hex(ximm, 4)}] = {Register(registerB)}");
+                output.Writes(ximm);
                 return 2;
             default:
                 output.Append("<BAD>");

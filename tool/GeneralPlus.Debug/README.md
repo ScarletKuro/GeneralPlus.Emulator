@@ -103,6 +103,12 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   `--labels FILE`, labels load from the file and each change rewrites it sorted, so
   findings carry over between sessions; comment lines are not kept. Keep label
   files with the game images, outside tracked source.
+- Hardware registers have the vendor's names, such as `P_IOA_Data` or `P_SPU_ChPan[3]`, wherever
+  a data address is printed, and commands take them as addresses. Disassembly adds the name of
+  the memory an instruction uses, `r1 = [78f0]  ; P_CHA_Ctrl`, and a question mark when the
+  instruction only holds the number, `r3 = 7860  ; P_IOA_Data?`. A label replaces the name. The lists are in
+  `src/GeneralPlus.Diagnostics/Registers`; no register header for GPL162xx is public, so
+  its list has only the registers this project's model confirms.
 - A stop prints its reason, the scheduler steps stepped (omitted when frames ran at full speed), frame and PC, the access for a watchpoint, the call
   stack and the last 16 instructions stepped (decoded from memory as it is at the
   stop). The call stack lists the return addresses of the calls in progress,

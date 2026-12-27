@@ -153,7 +153,7 @@ internal sealed partial class DebugText(DebugLabels labels)
         }
         foreach (UnansweredRead read in unanswered)
         {
-            text.Append(Invariant($"\n  [{Address(read.Address)}] {read.Reads} reads, first in frame {read.FirstFrame}"));
+            text.Append(Invariant($"\n  [{labels.Data(read.Address)}] {read.Reads} reads, first in frame {read.FirstFrame}"));
         }
         text.Append("\nread before written ").Append(AddressList(coverage.ReadBeforeWritten()));
         text.Append("\nread back only ").Append(AddressList(coverage.ReadBack()));
@@ -246,7 +246,18 @@ internal sealed partial class DebugText(DebugLabels labels)
     {
         string words = string.Join(' ', instruction.Words.Select(word => Word(word)));
         string target = instruction.Target is uint address && labels.CodeName(address) is string name ? $"  <{name}>" : "";
-        return $"{Address(instruction.Address)}  {words,-15} {instruction.Text}{target}";
+        return $"{Address(instruction.Address)}  {words,-15} {instruction.Text}{target}{DataComment(instruction)}";
+    }
+
+    /// <summary>The name of the memory an instruction uses; with a question mark, of a register whose address it holds as a number.</summary>
+    private string DataComment(DisassembledInstruction instruction)
+    {
+        if (instruction.Memory is { } memory)
+        {
+            return labels.DataName(memory.Address) is string name ? $"  ; {name}" : "";
+        }
+        return instruction.Number is >= (ushort)RegisterMap.First and <= (ushort)RegisterMap.Last
+            && labels.DataName(instruction.Number.Value) is string register ? $"  ; {register}?" : "";
     }
 
     private static string Word(uint value)

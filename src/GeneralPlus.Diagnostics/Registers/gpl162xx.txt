@@ -1,0 +1,236 @@
+# GPL162xx registers this project's model confirms. No header for the family is public:
+# picture and sound are named as in GeneralPlus's GPL951_Body.h, the rest as in GPL162002.h,
+# an older relative, at this family's addresses. Same format as gpl951xx.txt.
+7000 P_Tx3_X_Position
+7001 P_Tx3_Y_Position
+7002 P_Tx3_X_Offset
+7003 P_Tx3_Y_Offset
+7004 P_Tx3_Attribute
+7005 P_Tx3_Control
+7006 P_Tx3_N_PTR
+7007 P_Tx3_A_PTR
+7010 P_Tx1_X_Position
+7011 P_Tx1_Y_Position
+7012 P_Tx1_Attribute
+7013 P_Tx1_Control
+7014 P_Tx1_N_PTR
+7015 P_Tx1_A_PTR
+7016 P_Tx2_X_Position
+7017 P_Tx2_Y_Position
+7018 P_Tx2_Attribute
+7019 P_Tx2_Control
+701a P_Tx2_N_PTR
+701b P_Tx2_A_PTR
+701c P_VComp_Value
+701d P_VComp_Offset
+701e P_VComp_Step
+7020 P_Segment_Tx1
+7021 P_Segment_Tx2
+7022 P_Segment_Sp
+7023 P_Segment_Tx3
+702a P_Blending
+702b P_Segment_Tx1H
+702c P_Segment_Tx2H
+702d P_Segment_SpH
+702e P_Segment_Tx3H
+7030 P_Fade_Control
+703a P_Palette_Control
+7042 P_Sp_Control
+7062 P_PPU_IRQ_Control
+7063 P_PPU_IRQ_Status
+7064 P_US_Ctrl
+7065 P_US_Hscaling
+7066 P_US_Vscaling
+7067 P_US_Width
+7068 P_US_Height
+7069 P_US_Hoffset
+706a P_US_Voffset
+7070 P_SPDMA_Source
+7071 P_SPDMA_Target
+7072 P_SPDMA_Number
+7073 P_HB_Ctrl
+7074 P_HB_GO
+707d P_BLD_Color
+707e P_PPU_RAM_Bank
+707f P_PPU_Enable
+7100 P_Tx_HVoffset 256 1
+7200 P_HComp_Value 256 1
+7300 P_Palette 256 1
+7400 P_Sprite_CharNum 256 4
+7401 P_Sprite_X 256 4
+7402 P_Sprite_Y 256 4
+7403 P_Sprite_Attribute0 256 4
+7800 P_BodyID
+7804 P_CLK_Ctrl0
+7805 P_CLK_Ctrl1
+7806 P_Reset_Flag
+7807 P_Clock_Ctrl
+7808 P_LVR_Ctrl
+780a P_WatchDog_Ctrl
+780b P_WatchDog_Clear
+780c P_WAIT
+780d P_HALT
+780e P_SLEEP
+780f P_Power_State
+7810 P_BankSwitch
+7816 P_MAPSEL
+7817 P_PLLN
+7819 P_Cache_Ctrl
+7850 P_NF_Ctrl
+7851 P_NF_CMD
+7852 P_NF_AddrL
+7853 P_NF_AddrH
+7854 P_NF_Data
+7860 P_IOA_Data
+7861 P_IOA_Buffer
+7862 P_IOA_Dir
+7863 P_IOA_Attrib
+7868 P_IOB_Data
+7869 P_IOB_Buffer
+786a P_IOB_Dir
+786b P_IOB_Attrib
+786c P_IOB_Latch
+7870 P_IOC_Data
+7871 P_IOC_Buffer
+7872 P_IOC_Dir
+7873 P_IOC_Attrib
+7878 P_IOD_Data
+7879 P_IOD_Buffer
+787a P_IOD_Dir
+787b P_IOD_Attrib
+78a0 P_INT_Status1
+78a1 P_INT_Status2
+78a3 P_INT_Status3
+78a4 P_INT_Priority1
+78a5 P_INT_Priority2
+78a6 P_INT_Priority3
+78a8 P_MINT_Ctrl
+78b0 P_TimeBaseA_Ctrl
+78b1 P_TimeBaseB_Ctrl
+78b2 P_TimeBaseC_Ctrl
+78b8 P_TimeBase_Reset
+78c0 P_TimerA_Ctrl
+78c1 P_TimerA_CCP_Ctrl
+78c2 P_TimerA_Preload
+78c3 P_TimerA_CCP_Reg
+78c4 P_TimerA_CCP_UpCount
+78c8 P_TimerB_Ctrl
+78c9 P_TimerB_CCP_Ctrl
+78ca P_TimerB_Preload
+78cb P_TimerB_CCP_Reg
+78cc P_TimerB_CCP_UpCount
+78d0 P_TimerC_Ctrl
+78d1 P_TimerC_CCP_Ctrl
+78d2 P_TimerC_Preload
+78d3 P_TimerC_CCP_Reg
+78d4 P_TimerC_UpCount
+78d8 P_TimerD_Ctrl
+78da P_TimerD_Preload
+78dc P_TimerD_UpCount
+78e0 P_TimerE_Ctrl
+78e2 P_TimerE_Preload
+78e4 P_TimerE_UpCount
+78e8 P_TimerF_Ctrl
+78ea P_TimerF_Preload
+78ec P_TimerF_UpCount
+78f0 P_CHA_Ctrl
+78f1 P_CHA_Data
+78f2 P_CHA_FIFO
+78f8 P_CHB_Ctrl
+78f9 P_CHB_Data
+78fa P_CHB_FIFO
+7a80 P_DMA_Ctrl0
+7a81 P_DMA_SRC_AddrL0
+7a82 P_DMA_TAR_AddrL0
+7a83 P_DMA_TCountL0
+7a84 P_DMA_SRC_AddrH0
+7a85 P_DMA_TAR_AddrH0
+7a86 P_DMA_TCountH0
+7a87 P_DMA_MISC0
+7a88 P_DMA_Ctrl1
+7a89 P_DMA_SRC_AddrL1
+7a8a P_DMA_TAR_AddrL1
+7a8b P_DMA_TCountL1
+7a8c P_DMA_SRC_AddrH1
+7a8d P_DMA_TAR_AddrH1
+7a8e P_DMA_TCountH1
+7a8f P_DMA_MISC1
+7a90 P_DMA_Ctrl2
+7a91 P_DMA_SRC_AddrL2
+7a92 P_DMA_TAR_AddrL2
+7a93 P_DMA_TCountL2
+7a94 P_DMA_SRC_AddrH2
+7a95 P_DMA_TAR_AddrH2
+7a96 P_DMA_TCountH2
+7a97 P_DMA_MISC2
+7a98 P_DMA_Ctrl3
+7a99 P_DMA_SRC_AddrL3
+7a9a P_DMA_TAR_AddrL3
+7a9b P_DMA_TCountL3
+7a9c P_DMA_SRC_AddrH3
+7a9d P_DMA_TAR_AddrH3
+7a9e P_DMA_TCountH3
+7a9f P_DMA_MISC3
+7ab0 P_DMA_SPRISize0
+7ab1 P_DMA_SPRISize1
+7ab2 P_DMA_SPRISize2
+7ab3 P_DMA_SPRISize3
+7ab8 P_DMA_Transpar0
+7ab9 P_DMA_Transpar1
+7aba P_DMA_Transpar2
+7abb P_DMA_Transpar3
+7abd P_DMA_LineLenght
+7abe P_DMA_SS
+7abf P_DMA_INT
+7af0 P_Byte_Swap
+7af1 P_Nibble_Swap
+7af2 P_TowBit_Swap
+7af3 P_Bit_Reverse
+7b80 P_SPU_CtrChEn
+7b81 P_SPU_CtrMainVol
+7b82 P_SPU_CtrChFiqEn
+7b83 P_SPU_CtrChFiqSts
+7b84 P_SPU_CtrBeatBase
+7b85 P_SPU_CtrBeatCnt
+7b86 P_SPU_CtrEnvClkSel0
+7b87 P_SPU_CtrEnvClkSel1
+7b88 P_SPU_CtrEnvClkSel2
+7b89 P_SPU_CtrEnvClkSel3
+7b8a P_SPU_CtrEnvRampDown
+7b8b P_SPU_CtrChStopSts
+7b8c P_SPU_CtrChZeroCrossEn
+7b8d P_SPU_CtrFlag
+7b8e P_SPU_CtrDummy
+7b8f P_SPU_CtrChSts
+7b90 P_SPU_CtrWaveInL
+7b91 P_SPU_CtrWaveInR
+7b92 P_SPU_CtrWaveOutL
+7b93 P_SPU_CtrWaveOutR
+7b94 P_SPU_CtrChRepeatEn
+7b95 P_SPU_CtrChEnvMode
+7b96 P_SPU_CtrChToneRelease
+7b97 P_SPU_CtrChEnvIrqSts
+7b98 P_SPU_CtrChPitchBendEn
+7b9a P_SPU_CtrAttRelTime
+7b9f P_SPU_CtrWaveBankAddr
+7c00 P_SPU_ChWaveAddr 32 16
+7c01 P_SPU_ChMode 32 16
+7c02 P_SPU_ChLoopAddr 32 16
+7c03 P_SPU_ChPan 32 16
+7c04 P_SPU_ChEnvelop0 32 16
+7c05 P_SPU_ChEnvelopData 32 16
+7c06 P_SPU_ChEnvelop1 32 16
+7c07 P_SPU_ChEnvelopSeg 32 16
+7c08 P_SPU_ChEnvelopOffset 32 16
+7c09 P_SPU_ChWaveData0 32 16
+7c0a P_SPU_ChEnvelopLoop 32 16
+7c0b P_SPU_ChWaveData1 32 16
+7c0d P_SPU_ChAdpcmSel 32 16
+7e00 P_SPU_ChPhaseHi 32 16
+7e01 P_SPU_ChPhaseAccumHi 32 16
+7e02 P_SPU_ChTargetPhaseHi 32 16
+7e03 P_SPU_ChRampDownClk 32 16
+7e04 P_SPU_ChPhase 32 16
+7e05 P_SPU_ChPhaseAccum 32 16
+7e06 P_SPU_ChTargetPhase 32 16
+7e07 P_SPU_ChPhaseControl 32 16

@@ -13,6 +13,27 @@ public static partial class UnspDisassembler
         /// <summary>Target of a relative jump, call or far jump; null for other instructions and register-indirect transfers.</summary>
         public uint? Target { get; set; }
 
+        /// <summary>Memory the instruction names by a 16-bit address.</summary>
+        public MemoryOperand? Memory { get; private set; }
+
+        /// <summary>A 16-bit number in the instruction.</summary>
+        public ushort? Number { get; set; }
+
+        public void Reads(int address)
+        {
+            Memory = new MemoryOperand((uint)address, true, false);
+        }
+
+        public void Writes(int address)
+        {
+            Memory = new MemoryOperand((uint)address, false, true);
+        }
+
+        public void Modifies(int address)
+        {
+            Memory = new MemoryOperand((uint)address, true, true);
+        }
+
         public void Append(string text)
         {
             _text.Append(text);

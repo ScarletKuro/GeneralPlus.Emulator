@@ -16,6 +16,10 @@
     <VerifyReferenceAotCompatibility>true</VerifyReferenceAotCompatibility>
   </PropertyGroup>
 
+  <ItemGroup Label="Register names">
+    <EmbeddedResource Include="Registers/*.txt" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup Label="Project references">
     <ProjectReference Include="../GeneralPlus.Core/GeneralPlus.Core.csproj" />
     <ProjectReference Include="../GeneralPlus.Devices/GeneralPlus.Devices.csproj" />

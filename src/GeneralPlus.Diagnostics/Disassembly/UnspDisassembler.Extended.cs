@@ -17,7 +17,9 @@ public static partial class UnspDisassembler
         string rx = ExtendedRegisters[(ximm >> 9) & 7];
         string indirect = string.Format(null, IndirectForms[(ximm >> 3) & 3], ExtendedRegisters[ximm & 7]);
         string imm6 = Hex(ximm & 0x3f, 2);
-        string imm16 = Hex(read((uint)(pc + 2)), 4);
+        ushort third = read((uint)(pc + 2));
+        string imm16 = Hex(third, 4);
+        bool valid = operation is not (5 or 7 or 14 or 15);
         switch ((ximm >> 4) & 0x1f)
         {
             case 0x00:
@@ -30,16 +32,29 @@ public static partial class UnspDisassembler
             case 0x04:
             case 0x14:
                 output.Append("(Extended group 1) " + Expression(operation, ra, rb, imm16, store: null, "<INVALID Ra=Rb op IMM16 form>"));
+                output.Number = valid && operation != Store ? third : null;
                 return 3;
             case 0x06:
             case 0x16:
                 output.Append("(Extended group 2) " + Expression(operation, ra, rb, $"[{imm16}]", store: $"[{imm16}] = {rb}",
                     "<INVALID Ra = Rb op [A16] form>"));
+                if (operation == Store)
+                {
+                    output.Writes(third);
+                }
+                else if (valid)
+                {
+                    output.Reads(third);
+                }
                 return 3;
             case 0x07:
             case 0x17:
                 output.Append("(Extended group 3) " + Expression(operation, $"[{imm16}]", ra, rb, store: $"[{imm16}] = {ra}",
                     "<INVALID [A16] = Ra op Rb form>"));
+                if (valid && operation is not (Compare or Test))
+                {
+                    output.Writes(third);
+                }
                 return 3;
             case 0x08:
             case 0x09:

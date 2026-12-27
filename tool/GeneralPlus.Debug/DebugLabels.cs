@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Globalization;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Diagnostics.Registers;
 
 namespace GeneralPlus.Debug;
 
@@ -8,7 +9,8 @@ namespace GeneralPlus.Debug;
 /// Names for guest addresses, kept in a per-game text file so findings carry
 /// over between sessions: one "ADDRESS NAME [note]" per line, hexadecimal
 /// addresses, '#' comments. Code addresses show the nearest label before them
-/// with an offset; data addresses show only an exact label.
+/// with an offset; data addresses show an exact label, or the vendor's name of
+/// a hardware register.
 /// </summary>
 internal sealed class DebugLabels
 {
@@ -17,18 +19,20 @@ internal sealed class DebugLabels
 
     private readonly SortedList<uint, (string Name, string Note)> _labels = [];
     private readonly string? _path;
+    private readonly RegisterNames _registers;
 
-    private DebugLabels(string? path)
+    private DebugLabels(string? path, RegisterNames registers)
     {
         _path = path;
+        _registers = registers;
     }
 
     public int Count => _labels.Count;
 
     /// <summary>Reads the label file; a missing file starts empty and is created by the first label.</summary>
-    public static DebugLabels Load(string? path)
+    public static DebugLabels Load(string? path, RegisterNames registers)
     {
-        var labels = new DebugLabels(path is null ? null : Path.GetFullPath(path));
+        var labels = new DebugLabels(path is null ? null : Path.GetFullPath(path), registers);
         if (path is null || !File.Exists(path))
         {
             return labels;
@@ -72,7 +76,7 @@ internal sealed class DebugLabels
         return removed;
     }
 
-    /// <summary>The address a label names, so commands accept names in place of addresses.</summary>
+    /// <summary>The address a label or register names, so commands accept names in place of addresses.</summary>
     public bool TryFind(string name, out uint address)
     {
         foreach (var label in _labels)
@@ -83,8 +87,7 @@ internal sealed class DebugLabels
                 return true;
             }
         }
-        address = 0;
-        return false;
+        return _registers.TryFind(name, out address);
     }
 
     /// <summary>The exact label at an address, if any.</summary>
@@ -116,10 +119,16 @@ internal sealed class DebugLabels
         return address == start ? name : string.Create(CultureInfo.InvariantCulture, $"{name}+0x{address - start:x}");
     }
 
-    /// <summary>A data address with its exact label: "001901 player_x".</summary>
+    /// <summary>The exact label at a data address, or the name of the register there.</summary>
+    public string? DataName(uint address)
+    {
+        return At(address) ?? _registers.At(address);
+    }
+
+    /// <summary>A data address with its name: "001901 player_x".</summary>
     public string Data(uint address)
     {
-        return At(address) is string name ? $"{Hex(address)} {name}" : Hex(address);
+        return DataName(address) is string name ? $"{Hex(address)} {name}" : Hex(address);
     }
 
     public string List()
