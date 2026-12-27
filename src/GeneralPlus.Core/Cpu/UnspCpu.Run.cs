@@ -115,7 +115,7 @@ public sealed partial class UnspCpu
                 executed += count - 1;
                 romInstruction = block.RomInstruction;
             }
-            else if (ObserveEveryInstruction && blocks && MemoryWaitCycles is null && FindCachedBlock(pc) is { } recorded
+            else if (ObserveEveryInstruction && blocks && !_specialFetches && FindCachedBlock(pc) is { } recorded
                 && !InterruptAcceptable())
             {
                 // The host records a loop iteration: its decoded blocks run, reporting every instruction.

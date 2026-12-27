@@ -73,7 +73,15 @@ public sealed partial class UnspCpu
     }
 
     /// <summary>Additional CPU cycles imposed by the memory controller; zero means ready without wait states.</summary>
-    public Func<uint, CpuMemoryAccess, int>? MemoryWaitCycles { get; set; }
+    public Func<uint, CpuMemoryAccess, int>? MemoryWaitCycles
+    {
+        get;
+        set
+        {
+            field = value;
+            UpdateSpecialFetches();
+        }
+    }
 
     /// <summary>Identifies shared memory buses for parallel MULS operands. Equal identifiers contend.</summary>
     public Func<uint, int>? MemoryRegion { get; set; }
@@ -86,13 +94,12 @@ public sealed partial class UnspCpu
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private ushort ReadInstructionWord(uint address)
     {
-        AddMemoryWait(address, CpuMemoryAccess.Instruction);
-        return ReadMemory(address);
+        return _specialFetches ? ReadSpecialInstructionWord(address) : ReadMemory(address);
     }
 
     /// <summary>Charge memory-controller wait cycles for an access, when a wait model is configured.</summary>
     /// <remarks>
-    /// The machine configures none, so this is a null check on every fetch and
+    /// The machine configures none, so this is a null check on every
     /// data access. Ahead-of-time compilers do not inline the full charge, so it
     /// lives out of line.
     /// </remarks>

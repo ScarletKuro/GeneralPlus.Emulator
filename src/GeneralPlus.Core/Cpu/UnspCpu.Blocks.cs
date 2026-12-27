@@ -132,11 +132,11 @@ public sealed partial class UnspCpu
         return pending != 0 && (pending & AcceptableInterruptLines()) != 0;
     }
 
-    /// <summary>Whether blocks may run now: no wait-state model or loop recording.</summary>
+    /// <summary>Whether blocks may run now: no wait-state model, held code or loop recording.</summary>
     private bool BlocksAllowed
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        get => MemoryWaitCycles is null && !ObserveEveryInstruction && DirectRamWrites;
+        get => !_specialFetches && !ObserveEveryInstruction && DirectRamWrites;
     }
 
     /// <summary>The block starting at an address, decoding it on first use; null where none can start.</summary>

@@ -65,6 +65,12 @@ public interface IMachine : IInputPins
     ushort Peek(uint address);
 
     /// <summary>
+    /// The word the CPU would fetch as an instruction from an address: as <see cref="Peek"/>, except
+    /// where the CPU still has the words of code that has since gone from memory.
+    /// </summary>
+    ushort PeekInstruction(uint address) => Peek(address);
+
+    /// <summary>
     /// The host's identity for the board wiring this machine runs on. Checkpoints
     /// record it, and a restore sets it to the recorded value, so a host can tell
     /// whether a checkpoint came from the same board; zero when unknown. The

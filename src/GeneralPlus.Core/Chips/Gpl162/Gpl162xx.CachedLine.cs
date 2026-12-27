@@ -6,15 +6,16 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 // Code in the ROM can move the ROM away under itself: the CPU goes on from its instruction
 // cache. Firmware that returns to a menu this way jumps there a few words after the write,
 // in the same line of eight words or in the next. So the line and the one read ahead are kept
-// until the CPU leaves them. That is inferred from such firmware; the rest of the cache is
-// not modelled, and code elsewhere is fetched anew.
+// until the CPU leaves them, for its fetches only: data reads and DMA see the ROM as it is now.
+// That is inferred from such firmware; the rest of the cache is not modelled, and code
+// elsewhere is fetched anew.
 public sealed partial class Gpl162xx
 {
     private const int CacheLineWords = 8;
     private const int CachedWords = 2 * CacheLineWords;
 
     private readonly ushort[] _cachedLine = new ushort[CachedWords];
-    // The address of the lines memory still shows as they were, or zero.
+    // The address of the lines the CPU still has as they were, or zero.
     private uint _cachedLineStart;
     // The blocks shown before the code moved the ROM, until the next instruction's address is known.
     private int[]? _blocksBeforeMove;
@@ -44,30 +45,21 @@ public sealed partial class Gpl162xx
             {
                 words.CopyTo(_cachedLine);
                 _cachedLineStart = line;
-                ShowCachedLine();
+                HoldCachedLine();
             }
         }
         else if (_cachedLineStart != 0 && (Cpu.State.Irq | Cpu.State.Fiq) == 0
             && Cpu.ProgramCounter - _cachedLineStart >= CachedWords)
         {
-            RomLine(_romBlocks, _cachedLineStart).CopyTo(_memory.AsSpan((int)_cachedLineStart));
             _cachedLineStart = 0;
-            Cpu.InvalidateDecodedBlocks();
+            Cpu.ReleaseCode();
         }
     }
 
     private static uint LineOf(uint address) => address & ~(CacheLineWords - 1u);
 
-    /// <summary>Puts the kept lines over what memory shows now.</summary>
-    private void ShowCachedLine()
-    {
-        if (_cachedLineStart != 0)
-        {
-            int count = RomLine(_romBlocks, _cachedLineStart).Length;
-            _cachedLine.AsSpan(0, count).CopyTo(_memory.AsSpan((int)_cachedLineStart));
-            Cpu.InvalidateDecodedBlocks();
-        }
-    }
+    private void HoldCachedLine()
+        => Cpu.HoldCode(_cachedLineStart, _cachedLine, RomLine(_romBlocks, _cachedLineStart).Length);
 
     /// <summary>
     /// A line of the ROM and the next as an arrangement of blocks shows them; only the first at the
@@ -104,6 +96,7 @@ public sealed partial class Gpl162xx
         {
             _blocksBeforeMove = null;
             _cachedLineStart = RomLine(_romBlocks, line).IsEmpty ? 0 : line;
+            HoldCachedLine();
         }
     }
 }

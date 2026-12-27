@@ -202,6 +202,53 @@ public sealed class RomAddressPinTests
     }
 
     [Fact]
+    public void OnlyTheCpusFetchesSeeTheCache()
+    {
+        const int Kept = MoveRoutine + 5; // 0x1234 in the code that moves the ROM, 0x7777 in the ROM it shows then.
+        Gpl162xx chip = Mover(1000);
+        chip.StepInstruction();
+        chip.StepInstruction();
+        byte[] checkpoint = chip.CreateCheckpoint();
+        Gpl162xx restored = Mover(1);
+        Assert.True(restored.TryRestoreCheckpoint(checkpoint, out string? error), error);
+
+        foreach (Gpl162xx machine in new[] { chip, restored })
+        {
+            Assert.Equal(0x1234, machine.PeekInstruction(Kept));
+            Assert.Equal(0x7777, machine.Peek(Kept));
+            Assert.Equal(0x7777, machine.Read(Kept));
+            Assert.Equal(0x7777, CopyByDma(machine, Kept));
+
+            machine.RunFrame();
+
+            AssertMoved(machine);
+            Assert.Equal(0x7777, machine.PeekInstruction(Kept));
+        }
+    }
+
+    [Fact]
+    public void AResetForgetsTheCache()
+    {
+        Gpl162xx chip = Mover(1000);
+        chip.StepInstruction();
+        chip.StepInstruction();
+        chip.Reset();
+        Assert.Equal(0x7777, chip.PeekInstruction(MoveRoutine + 5));
+    }
+
+    private static ushort CopyByDma(Gpl162xx chip, uint source)
+    {
+        const ushort Target = 0x1000;
+        chip.Write(0x7a81, (ushort)source);
+        chip.Write(0x7a84, 2);
+        chip.Write(0x7a82, Target);
+        chip.Write(0x7a85, 0);
+        chip.Write(0x7a83, 1);
+        chip.Write(0x7a80, 0x0089);
+        return chip.Read(Target);
+    }
+
+    [Fact]
     public void ACheckpointInsideTheCacheLineGoesOnInIt()
     {
         for (int steps = 1; steps <= 5; steps++)

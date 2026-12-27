@@ -108,6 +108,17 @@ public sealed class CodeExportTests
         AssertCallsLeadToTheirVersion(0x4ff, [0x9309, 0x1234, 0x9a90], [0x9309, 0x5678, 0x9a90]);
     }
 
+    [Fact]
+    public void AJumpWithItsTargetInTheNextPageBelongsToItsVersion()
+    {
+        // goto 0x600 or 0x700. Execution never gets to the page with the target's address, which alone differs.
+        AssertCallsLeadToTheirVersion(0x4ff, [0xfe80, 0x600], [0xfe80, 0x700], memory =>
+        {
+            _first.CopyTo(memory, 0x600);
+            _second.CopyTo(memory, 0x700);
+        });
+    }
+
     [Theory]
     [InlineData(0x290, 0x280)] // differs near the end
     [InlineData(0x590, 0x580)]
@@ -136,12 +147,14 @@ public sealed class CodeExportTests
     }
 
     /// <summary>Calls one version from 0, replaces it and calls the other from 3.</summary>
-    private static void AssertCallsLeadToTheirVersion(int address, ushort[] first, ushort[] second)
+    private static void AssertCallsLeadToTheirVersion(
+        int address, ushort[] first, ushort[] second, Action<ushort[]>? prepare = null)
     {
         using var directory = new TemporaryDirectory();
         Gpl951xx machine = TestMachine.Create();
         ushort[] program = [0xf040, (ushort)address, 0x9241, 0xf040, (ushort)address, 0x9241, 0xee47]; // the last jumps to 0
         program.CopyTo(machine.Bus.Memory, 0);
+        prepare?.Invoke(machine.Bus.Memory);
         machine.Cpu.State.Registers[0] = 0x6000;
         var debugger = new DebugSession(machine, TestMachine.Controls("chiikawa")) { Recorder = new CodeRecorder() };
         first.CopyTo(machine.Bus.Memory, address);

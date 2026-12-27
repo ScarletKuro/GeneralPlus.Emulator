@@ -40,7 +40,7 @@ public sealed partial class Gpl162xx
         // Pending cycles are machine time on this chip, and every edge can raise an interrupt.
         protected override ulong NextVisibleEdge => (ulong)machine.Cpu.EventCycleBudget;
 
-        protected override ushort Peek(uint address) => machine.Peek(address);
+        protected override ushort Peek(uint address) => machine.PeekInstruction(address);
 
         protected override void Observe(IBusAccessObserver? observer)
         {

@@ -43,7 +43,7 @@ public sealed class CodeRecorder
         uint stackPointer = machine.Cpu.State.Registers[0];
         bool entered = CloseReturned(stackPointer) || _interrupt is not null || _flow is not null
             || _page is null || address - _page.Start >= CodePage.Size;
-        if (entered && _current[address / CodePage.Size] is { Ran: true } known && !known.Matches(machine.Peek))
+        if (entered && _current[address / CodePage.Size] is { Ran: true } known && !known.Matches(machine.PeekInstruction))
         {
             // Different functions often start alike: the first instruction would not tell.
             Load(machine, address);
@@ -51,6 +51,7 @@ public sealed class CodeRecorder
         CodePage page = Find(machine, address);
         int offset = Offset(address);
         Follow(page, offset, stackPointer, entered);
+        VisitContinuation(page, offset);
         _page = page;
         _interrupt = null;
         _flow = page.KindAt(offset) == CodeFlowKind.None ? null : (page, offset);
@@ -117,6 +118,16 @@ public sealed class CodeRecorder
         }
     }
 
+    /// <summary>Notes the next page in the function when the instruction ends there: execution may never get to it.</summary>
+    private void VisitContinuation(CodePage page, int offset)
+    {
+        if (offset + page.LengthAt(offset) > CodePage.Size
+            && _current[Wrap(page.Start + CodePage.Size) / CodePage.Size] is { } next)
+        {
+            _frames.Peek().Visit(next, 0);
+        }
+    }
+
     /// <summary>Closes the calls that returned; whether there were any.</summary>
     private bool CloseReturned(uint stackPointer)
     {
@@ -148,7 +159,7 @@ public sealed class CodeRecorder
             return page;
         }
 
-        DisassembledInstruction instruction = UnspDisassembler.Decode(address, machine.Peek);
+        DisassembledInstruction instruction = UnspDisassembler.Decode(address, machine.PeekInstruction);
         length = instruction.Words.Length;
         for (int index = length - 1; index > 0; index--)
         {
@@ -181,7 +192,7 @@ public sealed class CodeRecorder
         for (int index = 0; index < length; index++)
         {
             uint word = Wrap(address + (uint)index);
-            if (_current[word / CodePage.Size] is not { } page || page.Words[Offset(word)] != machine.Peek(word))
+            if (_current[word / CodePage.Size] is not { } page || page.Words[Offset(word)] != machine.PeekInstruction(word))
             {
                 return false;
             }
@@ -194,7 +205,7 @@ public sealed class CodeRecorder
     {
         int index = (int)(address / CodePage.Size);
         CodePage? page = _current[index];
-        if (page is null || page.Ran && !page.Matches(machine.Peek))
+        if (page is null || page.Ran && !page.Matches(machine.PeekInstruction))
         {
             if (page is not null)
             {
@@ -205,7 +216,7 @@ public sealed class CodeRecorder
             {
                 _pages[start] = seen = [];
             }
-            page = seen.Find(candidate => candidate.Matches(machine.Peek));
+            page = seen.Find(candidate => candidate.Matches(machine.PeekInstruction));
             if (page is null)
             {
                 page = new CodePage(_pageCount++, start);
@@ -214,7 +225,7 @@ public sealed class CodeRecorder
             _current[index] = page;
         }
         // The parts that did not run yet may have been loaded since.
-        page.Copy(machine.Peek);
+        page.Copy(machine.PeekInstruction);
         return page;
     }
 
@@ -234,7 +245,7 @@ public sealed class CodeRecorder
         Keep(first, end);
         for (int near = first; near < end; near++)
         {
-            if (_current[near] is { } page && !page.Matches(machine.Peek))
+            if (_current[near] is { } page && !page.Matches(machine.PeekInstruction))
             {
                 _current[near] = null;
             }

@@ -76,4 +76,11 @@ public sealed partial class Gpl162xx
             _ => UsesOtherBank(address) ? PeekBanked(address) : _memory[address]
         };
     }
+
+    /// <inheritdoc/>
+    public ushort PeekInstruction(uint address)
+    {
+        address &= UnspCpu.ProgramCounterMask;
+        return Cpu.TryPeekHeldCode(address, out ushort word) ? word : Peek(address);
+    }
 }

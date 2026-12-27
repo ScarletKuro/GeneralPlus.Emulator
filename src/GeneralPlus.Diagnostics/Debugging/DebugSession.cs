@@ -297,7 +297,7 @@ public sealed partial class DebugSession(IMachine machine, DeviceInputs inputs)
                 beforeInstruction?.Invoke(instructionPc);
                 Recorder?.BeforeInstruction(Machine, instructionPc);
             }
-            int callLength = executing ? CallLength(Machine.Peek(instructionPc)) : 0;
+            int callLength = executing ? CallLength(Machine.PeekInstruction(instructionPc)) : 0;
             uint stackPointer = StackPointer;
             try
             {
@@ -338,7 +338,7 @@ public sealed partial class DebugSession(IMachine machine, DeviceInputs inputs)
         for (int index = 0; index < count; index++)
         {
             uint address = _recent[(_recentCount - count + index) % _recent.Length];
-            result[index] = UnspDisassembler.Decode(address, Machine.Peek);
+            result[index] = UnspDisassembler.Decode(address, Machine.PeekInstruction);
         }
         return result;
     }
@@ -354,7 +354,7 @@ public sealed partial class DebugSession(IMachine machine, DeviceInputs inputs)
         var result = new DisassembledInstruction[count];
         for (int index = 0; index < count; index++)
         {
-            result[index] = UnspDisassembler.Decode(address, Machine.Peek);
+            result[index] = UnspDisassembler.Decode(address, Machine.PeekInstruction);
             address = (address + (uint)result[index].Words.Length) & UnspArchitecture.ProgramCounterMask;
         }
         return result;

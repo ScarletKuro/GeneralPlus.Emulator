@@ -53,10 +53,11 @@ public sealed partial class Gpl162xx
         _memory[AddressControl] = AddressPinMask << FirstAddressEnable;
         _blocksBeforeMove = null;
         _cachedLineStart = 0;
+        Cpu.ReleaseCode();
         ShowRomBlocks();
     }
 
-    /// <summary>Shows what the restored registers select, with the line the CPU was in.</summary>
+    /// <summary>Shows what the restored registers select.</summary>
     private void ResumeRomBlocks()
     {
         if (_romBlocks.Length != 0)
@@ -107,7 +108,6 @@ public sealed partial class Gpl162xx
         {
             RomWords(_romBlocks[0] * RomBlockWords + RomMirrorStart, RomMirrorEnd - RomMirrorStart)
                 .CopyTo(_memory.AsSpan(RomMirrorStart));
-            ShowCachedLine();
             _loops.Cancel();
             Cpu.InvalidateDecodedBlocks();
         }
