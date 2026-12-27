@@ -209,6 +209,16 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   free, so one track can hold several; the sample addresses tell them apart. To find what makes a noise, listen to the channels alone, look
   up its sample address in `notes.csv`, and `watch` the channel's registers (0x7c00 plus 16
   words a channel) for the code that starts it. Recording does not change the game.
+- `export` writes the game's code for [Ghidra](../GeneralPlus.Ghidra/README.md), which shows it as C.
+  `export start` records every instruction that runs, `export stop NEW_DIRECTORY` writes:
+  - `memory.bin`, the whole memory at the end. Code that was replaced is put back where no other
+    code ran.
+  - `overlay_*.bin`, replaced code that shares its place with other code.
+  - `code.txt`, a list of what ran, functions, calculated calls and jumps, labels and register names.
+
+  Start before the code is loaded, best at a cold boot, and visit the parts of the game you want to
+  read: code that was never loaded is not in the export. While it records, frames are stepped, which is
+  slower; `back` carries on recording.
 - `capture PATH` and `save PATH` require a new filename; existing files are preserved.
 - A guest execution error leaves the session available for inspection, but further
   execution requires going `back` to a bookmark or a fresh debugger process.

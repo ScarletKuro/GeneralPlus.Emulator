@@ -2,6 +2,7 @@
 using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices;
+using GeneralPlus.Diagnostics.Code;
 using GeneralPlus.Diagnostics.Disassembly;
 using GeneralPlus.Diagnostics.Scenarios;
 using GeneralPlus.Diagnostics.Traces;
@@ -33,6 +34,9 @@ public sealed partial class DebugSession(IMachine machine, DeviceInputs inputs)
 
     /// <summary>CPU interrupt lines (see <see cref="InterruptLine"/>) that stop a run before their handler's first instruction.</summary>
     public HashSet<int> Interrupts { get; } = [];
+
+    /// <summary>Collects the code that runs; null when nothing is recorded, so that frames run at full speed.</summary>
+    public CodeRecorder? Recorder { get; set; }
 
     // Calls in progress, innermost on top: each call's return address and
     // the stack pointer just after it pushed its return frame.
@@ -68,7 +72,7 @@ public sealed partial class DebugSession(IMachine machine, DeviceInputs inputs)
             throw new ArgumentOutOfRangeException(nameof(frames), "Use 1 through 1000 frames per command.");
         }
         ulong target = Machine.Frames + (ulong)frames;
-        if (Watchpoints.Count > 0 || Interrupts.Count > 0 || (stopAtBreakpoints && Breakpoints.Count > 0))
+        if (Recorder is not null || Watchpoints.Count > 0 || Interrupts.Count > 0 || (stopAtBreakpoints && Breakpoints.Count > 0))
         {
             return RunCore(long.MaxValue, stopAtBreakpoints, target);
         }
@@ -270,6 +274,7 @@ public sealed partial class DebugSession(IMachine machine, DeviceInputs inputs)
         string? interrupt = null;
         using IDisposable interrupts = ObserveInterrupts(line =>
         {
+            Recorder?.Interrupted(InterruptLine.Name(line));
             if (Interrupts.Contains(line))
             {
                 interrupt = InterruptLine.Name(line);
@@ -290,6 +295,7 @@ public sealed partial class DebugSession(IMachine machine, DeviceInputs inputs)
             {
                 _recent[_recentCount++ % _recent.Length] = instructionPc;
                 beforeInstruction?.Invoke(instructionPc);
+                Recorder?.BeforeInstruction(Machine, instructionPc);
             }
             int callLength = executing ? CallLength(Machine.Peek(instructionPc)) : 0;
             uint stackPointer = StackPointer;

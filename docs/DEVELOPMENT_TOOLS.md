@@ -196,7 +196,8 @@ re-creation, the [guest debugger](../tool/GeneralPlus.Debug/README.md) offers:
 Look at memory while the game runs instead of at the image file: games copy code
 into RAM and switch flash banks, so an address means what is mapped there at that moment.
 
-To read a game as C code, install the [Ghidra module](../tool/GeneralPlus.Ghidra/README.md).
+To read a game as C code, record it with the debugger's `export` and open it with the
+[Ghidra module](../tool/GeneralPlus.Ghidra/README.md).
 After changing it, compare it with the emulated CPU:
 
 ```powershell

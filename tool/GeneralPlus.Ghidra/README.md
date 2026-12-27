@@ -8,10 +8,26 @@ to disassemble and decompile games.
 Tested with Ghidra 12.2. Copy this folder into `Ghidra/Processors` of the Ghidra installation and
 restart Ghidra. The first use takes a few seconds longer, because Ghidra compiles the module.
 
-Import memory as **Raw Binary** and choose the language `GeneralPlus-unSP:LE:16:2.0`. Addresses count
-16-bit words, as in the [debugger](../GeneralPlus.Debug/README.md).
+## Open a game
 
-A game's image file is not its memory: games copy code into RAM and switch flash banks.
+A game's image file is not its memory: games copy code into RAM and switch flash banks. Record the code
+while the game runs instead, with the [debugger](../GeneralPlus.Debug/README.md):
+
+```text
+export start
+play D:\Debug\play-a-while.txt
+export stop D:\Debug\game
+quit
+```
+
+1. In Ghidra, import `memory.bin` from that directory as **Raw Binary** with the language
+   `GeneralPlus-unSP:LE:16:2.0`.
+2. Open it, and answer **No** when Ghidra offers to analyze it.
+3. Open **Window → Script Manager** and run `LoadGeneralPlusExport.java`. It adds the replaced code,
+   functions, labels and register names, and analyzes the program.
+
+Addresses count 16-bit words, as in the debugger. Where two pieces of code used the same place, the one
+that is not in `memory.bin` is in a block of its own, such as `overlay_1_000aeb`.
 
 ## What to expect
 
@@ -22,6 +38,7 @@ and compares registers, flags, memory writes and the next address. These are the
 - `divs` and `divq` appear in the C code as functions with those names.
 - FIR_MOV, the second register bank and nested interrupts are assumed to be off when decompiling.
 - Unusual instructions that calculate into PC, or step SR or PC as a pointer, do not decode.
+- A function that starts with `halt_baddata` was usually never loaded while recording.
 - Far pointers, which combine DS with a register, often stay visible as calculations in the C code.
 
 ## License

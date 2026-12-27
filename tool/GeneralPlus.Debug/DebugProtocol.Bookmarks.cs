@@ -40,6 +40,8 @@ internal sealed partial class DebugProtocol
         debugger.Breakpoints.UnionWith(Debugger.Breakpoints);
         debugger.Watchpoints.AddRange(Debugger.Watchpoints);
         debugger.Interrupts.UnionWith(Debugger.Interrupts);
+        debugger.Recorder = Debugger.Recorder;
+        debugger.Recorder?.Break();
         _coverage.Dispose();
         _coverage = new RegisterCoverage(debugger.Machine);
         _sound = new SoundInspector(debugger.Machine);

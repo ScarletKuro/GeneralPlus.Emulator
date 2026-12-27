@@ -37,6 +37,9 @@ public sealed class RegisterNames
         return _names.GetValueOrDefault(address);
     }
 
+    /// <summary>Every named register, by address.</summary>
+    public IEnumerable<KeyValuePair<uint, string>> All => _names.OrderBy(name => name.Key);
+
     /// <summary>The address of a register by its name, in any case.</summary>
     public bool TryFind(string name, out uint address)
     {

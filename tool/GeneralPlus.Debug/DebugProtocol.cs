@@ -21,6 +21,7 @@ internal sealed partial class DebugProtocol(DiagnosticSession session, DebugLabe
         + "search start [ADDR WORDS], search = VALUE, search != VALUE, search changed|same|up|down, search +N, search -N, search, search undo\n"
         + "bookmark NAME, back [NAME], bookmarks\n"
         + "video, video sprites, video pixel X Y, video dump NEW_DIRECTORY\n"
+        + "export start, export stop NEW_DIRECTORY\n"
         + "sound, sound start, sound stop NEW_DIRECTORY\n"
         + "label ADDR NAME [note], unlabel ADDR, labels, capture PATH, save PATH, card PATH, card-info, eject, quit; ADDR may be a label or register name\n"
         + "Numbers are decimal or 0x hexadecimal. hits N counts watchpoint hits: to count how often code runs, watch ADDR 1 r (reads include fetches), then hits N.";
@@ -151,6 +152,8 @@ internal sealed partial class DebugProtocol(DiagnosticSession session, DebugLabe
                 return Search(request);
             case "sound":
                 return Sound(request);
+            case "export":
+                return Export(request);
             case "save":
                 string save = NewPath(request.Text);
                 using (var file = new FileStream(save, FileMode.CreateNew, FileAccess.Write))
@@ -379,6 +382,7 @@ internal sealed partial class DebugProtocol(DiagnosticSession session, DebugLabe
                     request.Action = string.Concat(fields.Skip(1));
                 }
                 break;
+            case "export":
             case "sound":
             case "video":
                 request.Action = fields.Length > 1 ? fields[1] : null;

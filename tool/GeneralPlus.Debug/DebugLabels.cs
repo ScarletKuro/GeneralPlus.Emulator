@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Globalization;
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Diagnostics.Code;
 using GeneralPlus.Diagnostics.Registers;
 
 namespace GeneralPlus.Debug;
@@ -28,6 +29,12 @@ internal sealed class DebugLabels
     }
 
     public int Count => _labels.Count;
+
+    /// <summary>The labels as an export names them.</summary>
+    public IEnumerable<CodeName> Names => _labels.Select(label => new CodeName(label.Key, label.Value.Name, label.Value.Note));
+
+    /// <summary>The hardware registers as an export names them.</summary>
+    public IEnumerable<CodeName> RegisterNames => _registers.All.Select(register => new CodeName(register.Key, register.Value));
 
     /// <summary>Reads the label file; a missing file starts empty and is created by the first label.</summary>
     public static DebugLabels Load(string? path, RegisterNames registers)
