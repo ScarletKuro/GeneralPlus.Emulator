@@ -111,6 +111,19 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   do not consume FIFOs, read the RNG or advance time; shadows can differ from a
   live peripheral read.
 - `input ACTION [VALUE]` accepts the [shared device actions](../../docs/DEVELOPMENT_TOOLS.md).
+- `video` takes the picture apart, as the PPU registers describe it at the stop:
+  - `video` lists the background pages with their sizes, scroll, addresses and effects.
+  - `video sprites` lists the sprites that have a pixel on the screen.
+  - `video pixel X Y` names everything at a place of the captured picture, the topmost
+    first: the page, tile, map entry and graphics address, or the sprite, and the palette
+    entry. `watch` on the map or graphics address then finds the code that wrote it.
+  - `video dump NEW_DIRECTORY` writes the picture, each page, the sprites and the palette
+    as PNG files. Layers are unblended and unfaded, magenta where they have no pixel.
+
+  It draws with the machine's own renderer from a copy of the registers, so it does not
+  change the machine. Where a line interrupt changes registers down the screen, only the
+  last settings are known; `video pixel` says when its colour is not the one shown. Boards
+  with an external LCD have no PPU picture.
 - `capture PATH` and `save PATH` require a new filename; existing files are preserved.
 - A guest execution error leaves the session available for inspection, but further
   execution requires a fresh debugger process.

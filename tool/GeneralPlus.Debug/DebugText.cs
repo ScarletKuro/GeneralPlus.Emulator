@@ -17,7 +17,7 @@ namespace GeneralPlus.Debug;
 /// hexadecimal, named by the session's labels, and the context a reader needs
 /// at a stop (access, callers and the last instructions).
 /// </summary>
-internal sealed class DebugText(DebugLabels labels)
+internal sealed partial class DebugText(DebugLabels labels)
 {
     public string Stop(DebugStop stop)
     {
