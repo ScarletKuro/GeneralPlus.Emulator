@@ -38,10 +38,10 @@ public sealed class DeviceSession
     }
 
     /// <summary>Copy persistent storage and the running machine, to encode as a save while the game runs on.</summary>
-    public SaveCapture CaptureSave(long now) => _session.CaptureSave(now);
+    public SaveCapture CaptureSave(long? now) => _session.CaptureSave(now);
 
     /// <summary>Capture and encode persistent storage and the running machine for the host at once.</summary>
-    public byte[] CreateSaveContainer(long now) => _session.CreateSaveContainer(now);
+    public byte[] CreateSaveContainer(long? now) => _session.CreateSaveContainer(now);
 
     /// <summary>The wiring selected from the original cartridge image.</summary>
     public HandheldControls Controls { get; }

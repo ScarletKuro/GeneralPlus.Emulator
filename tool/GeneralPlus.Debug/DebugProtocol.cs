@@ -125,7 +125,8 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
                 string save = NewPath(request.Text);
                 using (var file = new FileStream(save, FileMode.CreateNew, FileAccess.Write))
                 {
-                    file.Write(session.CreateSaveContainer(0));
+                    // Without a host time: an app that resumes the save must not add the time since to the guest's clock.
+                    file.Write(session.CreateSaveContainer(null));
                 }
                 return $"saved {save}";
             case "quit":
@@ -204,7 +205,7 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
                 break;
             case "input":
                 request.Action = fields.Length > 1 ? fields[1] : null;
-                request.Value = fields.Length > 2 ? Integer(fields[2]) : 1;
+                request.Value = fields.Length > 2 ? SignedInteger(fields[2]) : 1;
                 break;
             case "play":
             case "save":
@@ -221,6 +222,9 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
     {
         return labels.TryFind(text, out uint address) ? address : checked((uint)AssertionEvaluator.ParseNumber(text));
     }
+
+    // Tilts and turns have a direction.
+    private static int SignedInteger(string text) => text.StartsWith('-') ? -Integer(text[1..]) : Integer(text);
 
     // Counts, like addresses, are decimal or 0x hexadecimal.
     private static int Integer(string text)

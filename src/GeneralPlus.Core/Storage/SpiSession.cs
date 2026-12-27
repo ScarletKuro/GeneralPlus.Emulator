@@ -49,15 +49,15 @@ public sealed partial class SpiSession : ICartridgeSession
     /// Captures flash changes, RTC state and a checkpoint of the running machine
     /// as a save container. The session itself still resumes from the save it was opened with.
     /// </summary>
-    /// <param name="hostSeconds">Host time in Unix seconds, recorded so the next load can measure time away.</param>
+    /// <param name="hostSeconds">Host time in Unix seconds, recorded so the next load can measure time away; null when that is not wanted.</param>
     /// <returns>The container, in the same format as <c>.sav</c> files.</returns>
-    public byte[] CreateSaveContainer(long hostSeconds)
+    public byte[] CreateSaveContainer(long? hostSeconds)
     {
         return CaptureSave(hostSeconds).Finish();
     }
 
     /// <inheritdoc/>
-    public SaveCapture CaptureSave(long hostSeconds)
+    public SaveCapture CaptureSave(long? hostSeconds)
     {
         // The checkpoint first: taking it brings the clock up to the present.
         byte[] checkpoint = Machine.CaptureCheckpoint();

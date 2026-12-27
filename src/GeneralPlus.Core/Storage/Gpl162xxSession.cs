@@ -93,14 +93,14 @@ public sealed class Gpl162xxSession : ICartridgeSession
     }
 
     /// <inheritdoc/>
-    public SaveCapture CaptureSave(long hostSeconds)
+    public SaveCapture CaptureSave(long? hostSeconds)
     {
         byte[] checkpoint = Machine.CaptureCheckpoint();
         return new SaveCapture(Encode(CreateHeader(_romHash, Storage, checkpoint.Length), checkpoint));
     }
 
     /// <inheritdoc/>
-    public byte[] CreateSaveContainer(long hostSeconds) => CaptureSave(hostSeconds).Finish();
+    public byte[] CreateSaveContainer(long? hostSeconds) => CaptureSave(hostSeconds).Finish();
 
     /// <summary>Builds a save of a cartridge from its EEPROM contents; the firmware starts anew with it.</summary>
     /// <exception cref="InvalidDataException">The contents have a size no board uses.</exception>

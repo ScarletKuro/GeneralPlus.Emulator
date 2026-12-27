@@ -41,6 +41,11 @@ internal static class Program
             {
                 ReplayReport.CompareTrace(baseline, result.Seconds);
             }
+            if (options.ExportSave is string export && result.Save is byte[] save)
+            {
+                using var file = new FileStream(export, FileMode.CreateNew, FileAccess.Write);
+                file.Write(save);
+            }
             string start = result.Resumed ? "resumed the save" : options.Save is null ? "booted" : "booted with the save's flash";
             string where = options.Output is null ? "" : $"; output in {Path.GetFullPath(options.Output)}";
             Console.WriteLine($"{result.Device}: {start}, {result.Scenario}{where}.");

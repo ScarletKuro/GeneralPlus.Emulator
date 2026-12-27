@@ -50,7 +50,7 @@ internal static class Program
                     }
                 }
                 catch (Exception exception) when (exception is ArgumentException or IOException or FormatException or InvalidOperationException
-                    or InvalidDataException or NotSupportedException or OverflowException)
+                    or InvalidDataException or NotSupportedException or OverflowException or UnauthorizedAccessException or JsonException)
                 {
                     failed = true;
                     Console.WriteLine($"error: {exception.Message}");

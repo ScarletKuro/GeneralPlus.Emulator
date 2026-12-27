@@ -7,7 +7,7 @@ using Xunit;
 
 namespace GeneralPlus.Diagnostics.Tests;
 
-public sealed class ToolTests
+public sealed partial class ToolTests
 {
     private static string Game(TemporaryDirectory directory)
     {

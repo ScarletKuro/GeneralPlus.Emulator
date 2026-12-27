@@ -82,6 +82,7 @@ The Chiikawa scenarios were exercised with the local original dump in independen
 boot mode; their RAM assertions are specific to that firmware's layout.
 
 `--export-save NEW_PATH` exports a new compact save after successful verification.
+Saves of the tools carry no host time, so an app that opens one does not advance its clock.
 Use it with `--scenario resume --save NEW_PATH` to continue an investigation. Input
 ROMs and saves are never written by the command-line tools. Host input models are
 not saved in the compact container; use a scenario to preserve an entire timed
@@ -96,7 +97,8 @@ dotnet run --project tool/GeneralPlus.Replay -c Release -- --rom D:\Games\game.b
 dotnet run --project tool/GeneralPlus.Replay -c Release -- --rom D:\Games\game.bin --script play.json --output artifacts/after --expect artifacts/before
 ```
 
-Replay always writes `frames.csv`, `frames.jsonl` fingerprints, `metadata.json`,
+A run first removes what an earlier replay wrote into its output directory, so an archive
+always belongs to the report beside it. Replay always writes `frames.csv`, `frames.jsonl` fingerprints, `metadata.json`,
 `run.json` and `report.json`, plus screenshots at requested frames and the end.
 `--diagnostics` also writes `frames.jsonl.gz`: a streaming identity header followed
 by complete frame observations. Repeated runs create this archive automatically and

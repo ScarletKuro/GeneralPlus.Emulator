@@ -23,17 +23,13 @@ internal sealed class ReplayRunner(ReplayOptions options)
 {
     private const int FramesPerSecond = 30;
 
-    private static readonly string[] OutputNames =
-        ["run.json", "metadata.json", "report.json", "frames.csv", "frames.jsonl", "frames.jsonl.gz", "trace.txt"];
-
     public ReplayResult Run()
     {
         DiagnosticSession first = OpenSession();
         string? output = options.Output;
         if (output is not null)
         {
-            OutputProtection.EnsureDistinct(OutputNames.Select(name => Path.Combine(output, name)), options.Inputs);
-            Directory.CreateDirectory(output);
+            ReplayOutput.Prepare(output, options.Inputs);
             File.WriteAllText(Path.Combine(output, "report.json"), DiagnosticJson.Serialize(
                 new ReplayReportDocument(1, Passed: false, Status: "running"), ReplayJsonContext.Default.ReplayReportDocument));
             RunEnvironment.Write(output);
@@ -52,7 +48,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
         for (int run = 1; run < options.Repeat; run++)
         {
             ReplayResult result = RunOnce(OpenSession(), run, archive);
-            best = best with { Frames = Fastest(best.Frames, result.Frames) };
+            best = best with { Frames = Fastest(best.Frames, result.Frames), Save = result.Save };
         }
         return best with { Seconds = HostTimes(best.Seconds, best.Frames) };
     }
@@ -89,7 +85,7 @@ internal sealed class ReplayRunner(ReplayOptions options)
             File.WriteAllText(Path.Combine(output, "metadata.json"), DiagnosticJson.Serialize(metadata, DiagnosticJsonContext.Default.TraceMetadata));
         }
         ScenarioPlayback? playback = scenario is null ? null : new(scenario, new DeviceInputs(machine, controls));
-        string divergence = Path.Combine(output ?? "", "divergence");
+        string divergence = Path.Combine(output ?? "", ReplayOutput.Divergence);
         using FrameTraceWriter? writer = archive is not null && run == 0 && (options.Diagnostics || options.Repeat > 1) ? new(archive, metadata) : null;
         using FrameVerifier? repeated = run > 0 && archive is not null ? new(archive, metadata, divergence) : null;
         using FrameVerifier? expected = options.Expect is null ? null : new(options.Expect, metadata, divergence);
@@ -167,13 +163,11 @@ internal sealed class ReplayRunner(ReplayOptions options)
         }
         repeated?.Complete();
         expected?.Complete();
-        if (run == options.Repeat - 1 && options.ExportSave is string export)
-        {
-            using var file = new FileStream(export, FileMode.CreateNew, FileAccess.Write);
-            file.Write(loaded.Device.CreateSaveContainer(0));
-        }
+        // Without a host time: an app that resumes the save must not add the time since to the guest's clock.
+        byte[]? save = run == options.Repeat - 1 && options.ExportSave is not null
+            ? loaded.Device.CreateSaveContainer(null) : null;
         return new ReplayResult(controls.Name, scenario?.Name ?? "attract", loaded.Resumed, frames, seconds.ToArray(),
-            machine.LoopRecordings);
+            machine.LoopRecordings, save);
     }
 
     /// <summary>Without a script: press the profile's second button every three seconds and its first every 1.5 seconds.</summary>

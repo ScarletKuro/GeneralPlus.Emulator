@@ -17,10 +17,10 @@ public interface ICartridgeSession
     bool RestoreSession();
 
     /// <summary>Copies storage and the running machine, to encode as a save container while the machine runs on.</summary>
-    /// <param name="hostSeconds">Host time in Unix seconds, kept by boards with a real-time clock.</param>
-    SaveCapture CaptureSave(long hostSeconds);
+    /// <param name="hostSeconds">Host time in Unix seconds, kept by boards with a real-time clock; null records none, so a later load counts no time away.</param>
+    SaveCapture CaptureSave(long? hostSeconds);
 
     /// <summary>Captures and encodes a save container at once.</summary>
-    /// <param name="hostSeconds">Host time in Unix seconds, kept by boards with a real-time clock.</param>
-    byte[] CreateSaveContainer(long hostSeconds);
+    /// <param name="hostSeconds">Host time in Unix seconds, kept by boards with a real-time clock; null records none, so a later load counts no time away.</param>
+    byte[] CreateSaveContainer(long? hostSeconds);
 }

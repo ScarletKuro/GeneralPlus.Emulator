@@ -8,7 +8,9 @@ Runs tool/GeneralPlus.Replay for each *.bin below -RomDirectory (except the
 boot ROM and expansion-card images, recognised by the header signatures of
 the profiles' card slots), in reference-BIOS mode when -Boot is given and in independent
 mode. Traces are written to -Output. With -Baseline, each trace must match
-the fingerprints recorded there, proving a change emulates identically.
+the fingerprints recorded there, proving a change emulates identically; a
+game the baseline has but this run no longer supports, or whose image is
+missing, fails too.
 With -MaxHostMs, any emulated second slower than that on the host fails.
 
 Speed figures are only meaningful with -ThrottleLimit 1 (the default);
@@ -58,8 +60,10 @@ $results = $jobs | ForEach-Object -ThrottleLimit $ThrottleLimit -Parallel {
     if ($job.Mode -eq 'reference') {
         $arguments += @('--boot', $using:bootPath)
     }
-    if ($using:Baseline) {
-        $arguments += @('--expect-trace', (Join-Path $using:Baseline "$($job.Name).$($job.Mode).trace"))
+    $expected = $using:Baseline ? (Join-Path $using:Baseline "$($job.Name).$($job.Mode).trace") : $null
+    $recorded = $expected -and (Test-Path -LiteralPath $expected)
+    if ($recorded) {
+        $arguments += @('--expect-trace', $expected)
     }
     if ($using:MaxHostMs) {
         $arguments += @('--max-host-ms', $using:MaxHostMs)
@@ -69,10 +73,28 @@ $results = $jobs | ForEach-Object -ThrottleLimit $ThrottleLimit -Parallel {
         0 { 'ok' }
         2 { 'MISMATCH' }
         3 { 'TOO SLOW' }
-        4 { 'unsupported' }
+        4 { $recorded ? 'LOST SUPPORT' : 'unsupported' }
         default { 'FAILED' }
     }
+    if ($status -eq 'ok' -and $expected -and -not $recorded) {
+        $status = 'NOT IN BASELINE'
+    }
     [pscustomobject]@{ Game = $job.Name; Mode = $job.Mode; Status = $status; Detail = "$message" }
+}
+
+if ($Baseline) {
+    $modes = $bootPath ? 'reference', 'independent' : @('independent')
+    $played = @($results | ForEach-Object { "$($_.Game).$($_.Mode).trace" })
+    $results = @($results) + @(Get-ChildItem -LiteralPath $Baseline -Filter '*.trace' |
+        Where-Object { $_.Name -notin $played -and [IO.Path]::GetExtension($_.BaseName).TrimStart('.') -in $modes } |
+        ForEach-Object {
+            [pscustomobject]@{
+                Game = [IO.Path]::GetFileNameWithoutExtension($_.BaseName)
+                Mode = [IO.Path]::GetExtension($_.BaseName).TrimStart('.')
+                Status = 'MISSING IMAGE'
+                Detail = 'The baseline has a trace of it.'
+            }
+        })
 }
 
 $results | Sort-Object Game, Mode | Format-Table -AutoSize | Out-Host
