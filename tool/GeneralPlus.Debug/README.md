@@ -48,7 +48,7 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   (default: the PC and 16 instructions) accept at most 4,096 words or instructions.
 - `play SCRIPT` plays a [Replay](../GeneralPlus.Replay/README.md) text script or
   JSON scenario from the current state, frame by frame as `frames` runs them: at
-  full speed when nothing is set to stop at. A breakpoint or watchpoint stops it
+  full speed when nothing is set to stop at. A breakpoint, watchpoint or interrupt stops it
   part-way, reporting the frames played; playing again starts from the script's
   first frame. The scenario's initial save, profile and assertions are not used.
 - Numbers (addresses, counts, steps) are decimal or `0x` hexadecimal, so
@@ -56,13 +56,13 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
 - `step N` and `run N` accept 1–10,000,000 scheduler steps; the default is 1. Sleeping
   steps advance peripheral time without executing a CPU instruction. `step` ignores
   breakpoints.
-- `frames N` (1–1,000) runs to the frame boundary N frames ahead. With no breakpoint
-  or watchpoint set it runs at full emulation speed; the calls made meanwhile are
+- `frames N` (1–1,000) runs to the frame boundary N frames ahead. With no breakpoint,
+  watchpoint or interrupt stop set it runs at full emulation speed; the calls made meanwhile are
   then unknown, so the call stack and instruction history start afresh. Otherwise it
-  steps and stops at the first breakpoint or watchpoint.
+  steps and stops at the first of them.
 - `hits N [STEPS]` steps until the watchpoints have been hit N times (1–10,000),
   printing each hit's frame, access, writer and call stack. It ends early at a
-  breakpoint or after STEPS scheduler steps (default 10,000,000). N is a count, not an
+  breakpoint, at an interrupt stop or after STEPS scheduler steps (default 10,000,000). N is a count, not an
   address. To count how often code runs, or find who calls it, watch the code address
   with reads (`watch ADDR 1 r`, since reads include instruction fetches) and use
   `hits`; `break ADDR` stops only once per command.
@@ -70,18 +70,30 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   64-word code regions and instruction addresses, by share of instructions executed,
   and the most accessed hardware registers per frame. Stepping executes every
   instruction, so loops that fast-forward when running count in full: it shows the
-  work the guest does. Breakpoints and watchpoints end it early.
+  work the guest does. Breakpoints, watchpoints and interrupt stops end it early.
 - `trace [STEPS]` (1–10,000, default 100) steps and prints each instruction executed
   with its data accesses, as `R[address]=value` and `W[address]=value`, leaving out the
-  fetches of its own words. Breakpoints and watchpoints end it early.
+  fetches of its own words; words moved by DMA are not listed. Breakpoints, watchpoints and
+  interrupt stops end it early.
 - Breakpoints stop **before** the instruction, including the current PC. Use
   `step 1` to leave a breakpoint. `unbreak ADDRESS` removes one; `clear` removes
-  all breakpoints and watchpoints.
+  all breakpoints, watchpoints and interrupt stops.
 - `watch ADDRESS [WORDS] [r|w|rw] [=VALUE]` stops **after** the accessing
   instruction; with `=VALUE`, only at an access that reads or writes that value.
   `r` includes instruction fetches; `w` includes writes even when the value stays
-  the same. These are CPU accesses, including interrupt stack/vector accesses, not
-  DMA or renderer accesses. `unwatch ADDRESS` removes watchpoints starting there.
+  the same. CPU accesses, including interrupt stack/vector accesses, and DMA count; what
+  the renderer and the sound channels read does not. `unwatch ADDRESS` removes
+  watchpoints starting there.
+- A DMA access names the channel (or the copy into sprite RAM), the other end of the
+  transfer and the instruction that started it:
+  `write [7410] = 0123 by DMA channel 0 from [030010], started by 01a2c4`. A transfer
+  finishes within that instruction, so a stop reports the first word that hit, and
+  `hits` counts it once. A device that takes its words one at a time, such as an audio
+  output, paces the transfer; whatever the CPU executes then is unrelated and not named.
+- `interrupt fiq`, `interrupt irq0` … `irq7` or `interrupt any` stops when the CPU enters
+  that interrupt, before its handler's first instruction; the last instruction listed is
+  the one it interrupted. Several can be set; `interrupt` lists them and `interrupt off`
+  removes them.
 - `label ADDRESS NAME [note]` names an address, `unlabel ADDRESS` removes the name
   and `labels` lists them. Code addresses (PCs, callers, breakpoints) show the
   nearest label at most 0x1000 words before them with an offset, such as
@@ -97,7 +109,7 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   tracks the calls it steps, so the list is exact but starts at the first call
   stepped: calls already in progress when stepping began are not known.
 - `state` prints frame, cycle and instruction counts, the PC and run mode,
-  registers, interrupt enables, input levels, breakpoints and watchpoints; on
+  registers, interrupt enables, input levels, breakpoints, watchpoints and interrupt stops; on
   GPL951xx also RTC ticks, the microphone and ADC levels. `peripherals` prints the
   non-zero register **shadows** at 0x7000–0x7FFF, then the serial flash state and RTC
   ticks, or on GPL162xx the NAND position, NAND and EEPROM bytes transferred, completed
@@ -144,7 +156,7 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   ```
 
   A bookmark holds the machine, its storage and clock, the inserted card with what the game
-  wrote to it, and the buttons held. Breakpoints, watchpoints, labels and the memory search
+  wrote to it, and the buttons held. Breakpoints, watchpoints, interrupt stops, labels and the memory search
   carry on, so a search can compare the two moments. Movements under way (a turning wheel, a
   shake, a card being swiped) are not kept: accessories start at rest, as after loading a save.
   The register gaps `peripherals` lists start anew. Bookmarks end with the session; `save PATH`

@@ -16,7 +16,7 @@ internal sealed partial class DebugProtocol(DiagnosticSession session, DebugLabe
 {
     public const string Help =
         "state, step [N], run [N], frames [N], play SCRIPT, hits N [steps], profile [FRAMES], trace [N], memory ADDR [N]\n"
-        + "peripherals, disasm [ADDR] [N], backtrace, break ADDR, unbreak ADDR, watch ADDR [N] [r|w|rw] [=VALUE], unwatch ADDR, clear, input ACTION [VALUE]\n"
+        + "peripherals, disasm [ADDR] [N], backtrace, break ADDR, unbreak ADDR, watch ADDR [N] [r|w|rw] [=VALUE], unwatch ADDR, interrupt [fiq|irq0-irq7|any|off], clear, input ACTION [VALUE]\n"
         + "search start [ADDR WORDS], search = VALUE, search != VALUE, search changed|same|up|down, search +N, search -N, search, search undo\n"
         + "bookmark NAME, back [NAME], bookmarks\n"
         + "video, video sprites, video pixel X Y, video dump NEW_DIRECTORY\n"
@@ -112,9 +112,12 @@ internal sealed partial class DebugProtocol(DiagnosticSession session, DebugLabe
                 return Debugger.Watchpoints.RemoveAll(existing => existing.Address == watched) > 0
                     ? _text.Watchpoints(Debugger.Watchpoints)
                     : "no such watchpoint";
+            case "interrupt":
+                return Interrupt(request.Text);
             case "clear":
                 Debugger.Breakpoints.Clear();
                 Debugger.Watchpoints.Clear();
+                Debugger.Interrupts.Clear();
                 return "cleared";
             case "input":
                 var command = new InputCommand(request.Action ?? throw new ArgumentException("input needs an action."), request.Value);
@@ -158,6 +161,25 @@ internal sealed partial class DebugProtocol(DiagnosticSession session, DebugLabe
             default:
                 throw new ArgumentException($"Unknown command '{request.Command}'; try help.");
         }
+    }
+
+    private string Interrupt(string? name)
+    {
+        switch (name)
+        {
+            case null:
+                break;
+            case "any":
+                Debugger.Interrupts.UnionWith(InterruptLine.All);
+                break;
+            case "off":
+                Debugger.Interrupts.Clear();
+                break;
+            default:
+                Debugger.Interrupts.Add(InterruptLine.Parse(name));
+                break;
+        }
+        return DebugText.Interrupts(Debugger.Interrupts);
     }
 
     private string Search(DebugRequest request)
@@ -314,6 +336,9 @@ internal sealed partial class DebugProtocol(DiagnosticSession session, DebugLabe
                         request.Count = Integer(field);
                     }
                 }
+                break;
+            case "interrupt":
+                request.Text = fields.Length > 1 ? fields[1] : null;
                 break;
             case "label":
                 request.Address = fields.Length > 1 ? fields[1] : null;

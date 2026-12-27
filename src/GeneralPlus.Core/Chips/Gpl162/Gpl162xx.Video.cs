@@ -3,6 +3,7 @@
 // BSD-3-Clause, copyright David Haywood and Ryan Holtz.
 using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Peripherals;
+using GeneralPlus.Core.Peripherals.Dma;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
@@ -42,7 +43,9 @@ public sealed partial class Gpl162xx
         uint destination = _memory[0x7071] & 0x3ffu;
         for (uint i = 0; i <= (count & 0x3ff) && destination + i < 0x400; i++)
         {
-            _sprites[SpriteIndex(0x7400 + destination + i)] = Read(source + i);
+            ushort value = Read(source + i);
+            _sprites[SpriteIndex(0x7400 + destination + i)] = value;
+            _dma.Moved?.Invoke(new DmaWord(DmaWord.SpriteCopy, source + i, 0x7400 + destination + i, value));
         }
         _memory[0x7072] = 0;
         if ((_memory[VideoInterruptEnable] & SpriteTransferFlag) != 0)

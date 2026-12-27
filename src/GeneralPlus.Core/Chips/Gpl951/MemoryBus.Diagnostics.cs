@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Peripherals.Dma;
+
 namespace GeneralPlus.Core.Chips.Gpl951;
 
 public sealed partial class MemoryBus
@@ -11,6 +13,9 @@ public sealed partial class MemoryBus
     /// while loops are being recorded), and the loop path stays a single call.
     /// </remarks>
     public Action<uint, ushort, bool>? RegisterAccessed { get; set; }
+
+    /// <summary>Optional observer of the words sprite copies move; set through the machine.</summary>
+    internal Action<DmaWord>? SpriteCopied { get; set; }
 
     /// <summary>Inspects CPU-visible memory without executing register reads or advancing machine time.</summary>
     /// <remarks>Peripheral addresses return their stored register shadows, not FIFO, ADC or RNG reads.</remarks>

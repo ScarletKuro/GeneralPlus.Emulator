@@ -6,6 +6,7 @@ using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.External;
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Peripherals.Dma;
 using GeneralPlus.Diagnostics;
 using GeneralPlus.Diagnostics.Debugging;
 using GeneralPlus.Diagnostics.Disassembly;
@@ -28,6 +29,10 @@ internal sealed partial class DebugText(DebugLabels labels)
         if (stop.Access is { } access)
         {
             text.Append('\n').Append(Access(access));
+        }
+        if (stop.Interrupt is { } interrupt)
+        {
+            text.Append("\nentered ").Append(interrupt);
         }
         text.Append('\n').Append(Calls(stop.CallStack));
         foreach (DisassembledInstruction instruction in stop.RecentInstructions)
@@ -111,7 +116,8 @@ internal sealed partial class DebugText(DebugLabels labels)
             Invariant($"irq {(machine.Cpu.State.EnableIrq != 0 ? "on" : "off")}, fiq {(machine.Cpu.State.EnableFiq != 0 ? "on" : "off")}{(spi is null ? "" : Invariant($", rtc {spi.Rtc.Ticks}, microphone {spi.MicrophoneSample}"))}"),
             $"buttons {string.Join(' ', machine.Buttons.Select(word => Word(word)))}{(spi is null ? "" : $", adc {string.Join(' ', spi.Adc.Select(word => Word(word)))}")}",
             Breakpoints(debugger.Breakpoints),
-            Watchpoints(debugger.Watchpoints));
+            Watchpoints(debugger.Watchpoints),
+            Interrupts(debugger.Interrupts));
     }
 
     /// <summary>The state of the chip's storage and other devices behind its registers.</summary>
@@ -208,6 +214,12 @@ internal sealed partial class DebugText(DebugLabels labels)
         return $"watchpoints {(list.Length == 0 ? "none" : list)}";
     }
 
+    public static string Interrupts(IEnumerable<int> lines)
+    {
+        string list = string.Join(", ", lines.Order().Select(InterruptLine.Name));
+        return $"interrupts {(list.Length == 0 ? "none" : list)}";
+    }
+
     public static string Address(uint address)
     {
         return DebugLabels.Hex(address);
@@ -216,7 +228,17 @@ internal sealed partial class DebugText(DebugLabels labels)
     private string Access(HardwareEvent access)
     {
         string by = access.ProgramCounter is uint pc ? $" by {labels.Code(pc)}" : "";
+        if (access.Dma is { } dma)
+        {
+            by = Dma(dma, access.Write) + (by.Length == 0 ? ", paced by its device" : $", started{by}");
+        }
         return $"{(access.Write ? "write" : "read")} [{labels.Data(access.Address)}] = {Word(access.Value)}{by}";
+    }
+
+    private string Dma(DmaWord word, bool write)
+    {
+        string unit = word.Channel == DmaWord.SpriteCopy ? "the sprite copy" : Invariant($"DMA channel {word.Channel}");
+        return write ? $" by {unit} from [{labels.Data(word.Source)}]" : $" by {unit} to [{labels.Data(word.Destination)}]";
     }
 
     /// <summary>Address, words and text, with the label of a jump or call target: "019d68  4e09  jne 19d72  <move+0x1>".</summary>

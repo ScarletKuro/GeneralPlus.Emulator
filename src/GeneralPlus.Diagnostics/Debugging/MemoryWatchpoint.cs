@@ -2,10 +2,10 @@
 namespace GeneralPlus.Diagnostics.Debugging;
 
 /// <summary>
-/// CPU accesses to a word range; with <paramref name="Value"/>, only accesses
+/// CPU and DMA accesses to a word range; with <paramref name="Value"/>, only accesses
 /// that read or write that value.
 /// </summary>
-/// <param name="Address">First watched word address.</param>
+/// <param name="Address">First watched word address, as the CPU addresses memory.</param>
 /// <param name="Length">Number of watched words.</param>
 /// <param name="Access"><c>r</c> for reads (including instruction fetches), <c>w</c> for writes, or <c>rw</c> for both.</param>
 /// <param name="Value">The value an access must read or write; null for any value.</param>
@@ -21,7 +21,7 @@ public sealed record MemoryWatchpoint(uint Address, uint Length = 1, string Acce
         }
     }
 
-    /// <summary>Whether a CPU access hits this watchpoint.</summary>
+    /// <summary>Whether an access hits this watchpoint.</summary>
     /// <param name="address">Word address accessed.</param>
     /// <param name="value">Value read or written.</param>
     /// <param name="write">Whether the access is a write.</param>

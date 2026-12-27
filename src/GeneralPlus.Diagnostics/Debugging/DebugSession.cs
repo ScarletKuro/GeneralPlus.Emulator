@@ -11,7 +11,7 @@ namespace GeneralPlus.Diagnostics.Debugging;
 /// <summary>A bounded, persistent guest debugger. Every step uses the machine scheduler.</summary>
 /// <param name="machine">The machine to step and inspect.</param>
 /// <param name="controls">The board wiring its inputs drive.</param>
-public sealed class DebugSession(IMachine machine, HandheldControls controls)
+public sealed partial class DebugSession(IMachine machine, HandheldControls controls)
 {
     /// <summary>The machine the session steps.</summary>
     public IMachine Machine { get; } = machine;
@@ -22,8 +22,11 @@ public sealed class DebugSession(IMachine machine, HandheldControls controls)
     /// <summary>Word addresses that stop a run before the instruction there executes.</summary>
     public HashSet<uint> Breakpoints { get; } = [];
 
-    /// <summary>Memory ranges whose CPU accesses stop a run after the accessing instruction.</summary>
+    /// <summary>Memory ranges whose CPU or DMA accesses stop a run after the instruction that made or started them.</summary>
     public List<MemoryWatchpoint> Watchpoints { get; } = [];
+
+    /// <summary>CPU interrupt lines (see <see cref="InterruptLine"/>) that stop a run before their handler's first instruction.</summary>
+    public HashSet<int> Interrupts { get; } = [];
 
     // Calls in progress, innermost on top: each call's return address and
     // the stack pointer just after it pushed its return frame.
@@ -59,7 +62,7 @@ public sealed class DebugSession(IMachine machine, HandheldControls controls)
             throw new ArgumentOutOfRangeException(nameof(frames), "Use 1 through 1000 frames per command.");
         }
         ulong target = Machine.Frames + (ulong)frames;
-        if (Watchpoints.Count > 0 || (stopAtBreakpoints && Breakpoints.Count > 0))
+        if (Watchpoints.Count > 0 || Interrupts.Count > 0 || (stopAtBreakpoints && Breakpoints.Count > 0))
         {
             return RunCore(long.MaxValue, stopAtBreakpoints, target);
         }
@@ -107,7 +110,7 @@ public sealed class DebugSession(IMachine machine, HandheldControls controls)
 
     /// <summary>
     /// Runs until the watchpoints have been hit <paramref name="count"/> times,
-    /// recording each hit with its frame and call stack; a breakpoint or
+    /// recording each hit with its frame and call stack; a breakpoint, an interrupt or
     /// <paramref name="maximumSteps"/> ends it early.
     /// </summary>
     public DebugHits CollectHits(int count, long maximumSteps)
@@ -127,12 +130,15 @@ public sealed class DebugSession(IMachine machine, HandheldControls controls)
         {
             DebugStop stop = RunCore(maximumSteps - steps, stopAtBreakpoints: true, ulong.MaxValue);
             steps += stop.Steps;
-            if (stop.Reason != "watchpoint" || stop.Access is not { } access)
+            if (stop.Access is { } access)
             {
-                reason = stop.Reason;
+                hits.Add(new DebugHit(stop.Frame, access, stop.CallStack));
+            }
+            if (stop.Interrupt is not null || stop.Access is null)
+            {
+                reason = stop.Interrupt is null ? stop.Reason : "interrupt";
                 break;
             }
-            hits.Add(new DebugHit(stop.Frame, access, stop.CallStack));
         }
         return new DebugHits(hits.Count == count ? "count" : reason, steps, hits.ToArray());
     }
@@ -229,7 +235,7 @@ public sealed class DebugSession(IMachine machine, HandheldControls controls)
     }
 
     /// <param name="maximumSteps">Scheduler steps to run at most.</param>
-    /// <param name="stopAtBreakpoints">Whether breakpoints stop the run; watchpoints always do.</param>
+    /// <param name="stopAtBreakpoints">Whether breakpoints stop the run; watchpoints and interrupts always do.</param>
     /// <param name="frameTarget">Frame count at which the run stops.</param>
     /// <param name="beforeInstruction">Called with the PC before each instruction the CPU executes; idle steps call nothing.</param>
     /// <param name="onAccess">Called with every CPU access, instruction fetches included: address, value, write.</param>
@@ -259,6 +265,21 @@ public sealed class DebugSession(IMachine machine, HandheldControls controls)
                     hit = new HardwareEvent(Machine.Cycles, instructionPc, address, value, write);
                     return;
                 }
+            }
+        });
+        using IDisposable dma = ObserveDma(word =>
+        {
+            foreach (MemoryWatchpoint point in watchpoints)
+            {
+                hit ??= DmaHit(point, word, instructionPc);
+            }
+        }, watchpoints.Length > 0);
+        string? interrupt = null;
+        using IDisposable interrupts = ObserveInterrupts(line =>
+        {
+            if (Interrupts.Contains(line))
+            {
+                interrupt = InterruptLine.Name(line);
             }
         });
         long steps = 0;
@@ -295,6 +316,11 @@ public sealed class DebugSession(IMachine machine, HandheldControls controls)
                 reason = "watchpoint";
                 break;
             }
+            if (interrupt is not null)
+            {
+                reason = "interrupt";
+                break;
+            }
             if (Machine.Frames >= frameTarget)
             {
                 reason = "frames";
@@ -302,7 +328,7 @@ public sealed class DebugSession(IMachine machine, HandheldControls controls)
             }
         }
         return new(reason, steps, Machine.Cpu.ProgramCounter, Machine.Instructions, Machine.Cycles, Machine.Frames, hit,
-            RecentInstructions(), CallStack());
+            RecentInstructions(), CallStack(), interrupt);
     }
 
     /// <summary>The last instructions stepped, oldest first, decoded from memory as it is now.</summary>

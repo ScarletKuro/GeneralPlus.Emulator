@@ -10,7 +10,7 @@ public sealed class NandTransferTests
 {
     private const uint Destination = 0x30000;
 
-    private static Gpl162xx Chip(bool byteByByte)
+    internal static Gpl162xx Chip(bool byteByByte)
     {
         var image = new byte[4 * 528];
         "PGandnandn"u8.CopyTo(image);

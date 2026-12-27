@@ -21,7 +21,7 @@ internal sealed partial class DebugProtocol
         return _text.Bookmark(name, _bookmarks[name]);
     }
 
-    /// <summary>Continues from a bookmark, the last one used without a name; breakpoints, watchpoints and the memory search stay.</summary>
+    /// <summary>Continues from a bookmark, the last one used without a name; breakpoints, watchpoints, interrupt stops and the memory search stay.</summary>
     private string Back(string? name)
     {
         name ??= _lastBookmark ?? throw new InvalidOperationException("There is no bookmark; bookmark NAME makes one.");
@@ -37,6 +37,7 @@ internal sealed partial class DebugProtocol
         var debugger = new DebugSession(session.Device.Machine, session.Controls);
         debugger.Breakpoints.UnionWith(Debugger.Breakpoints);
         debugger.Watchpoints.AddRange(Debugger.Watchpoints);
+        debugger.Interrupts.UnionWith(Debugger.Interrupts);
         bookmark.Resume(debugger.Machine);
         _coverage.Dispose();
         _coverage = new RegisterCoverage(debugger.Machine);

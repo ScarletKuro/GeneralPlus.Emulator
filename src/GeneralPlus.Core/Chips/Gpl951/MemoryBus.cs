@@ -5,6 +5,7 @@ using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.External;
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Peripherals.Dma;
 
 namespace GeneralPlus.Core.Chips.Gpl951;
 
@@ -239,7 +240,10 @@ public sealed partial class MemoryBus : CpuBus
         {
             if (destination + i < 0x400)
             {
-                Write(0x7400 + destination + i, Read(Memory[0x7070] + i));
+                uint source = Memory[0x7070] + i;
+                ushort value = Read(source);
+                Write(0x7400 + destination + i, value);
+                SpriteCopied?.Invoke(new DmaWord(DmaWord.SpriteCopy, source, 0x7400 + destination + i, value));
             }
         }
 

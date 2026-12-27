@@ -26,6 +26,9 @@ internal sealed partial class DmaController(ushort[] registers, int channels, Fu
     /// <summary>Called after each transfer with the channel and the control word that started it.</summary>
     public Action<int, ushort>? Completed { get; set; }
 
+    /// <summary>Optional observer of each word moved.</summary>
+    public Action<DmaWord>? Moved { get; set; }
+
     /// <summary>
     /// Copies a block in one step where the chip can do so with the same outcome; false leaves it to be
     /// copied word by word.
@@ -92,7 +95,7 @@ internal sealed partial class DmaController(ushort[] registers, int channels, Fu
         {
             if (CopyWhole?.Invoke(mode, new DmaBlock(source, destination, length)) != true)
             {
-                Copy(mode, source, destination, length);
+                Copy(channel, mode, source, destination, length);
             }
         }
         finally
@@ -107,14 +110,16 @@ internal sealed partial class DmaController(ushort[] registers, int channels, Fu
         Completed?.Invoke(channel, mode);
     }
 
-    private void Copy(ushort mode, uint source, uint destination, uint length)
+    private void Copy(int channel, ushort mode, uint source, uint destination, uint length)
     {
         int sourceStep = SourceStep(mode);
         int destinationStep = (mode & 0x40) != 0 ? 0 : (mode & 0x10) != 0 ? -1 : 1;
         bool byteSource = (mode & 0x1000) != 0;
         bool byteDestination = (mode & 0x2000) != 0;
+        Action<DmaWord>? moved = Moved;
         for (uint i = 0; i < length; i++)
         {
+            uint from = source;
             ushort value = read(source);
             if (byteSource)
             {
@@ -127,12 +132,15 @@ internal sealed partial class DmaController(ushort[] registers, int channels, Fu
             if (byteDestination)
             {
                 write(destination, (ushort)(value & 255));
+                moved?.Invoke(new DmaWord(channel, from, destination, (ushort)(value & 255)));
                 destination = unchecked(destination + (uint)destinationStep);
                 write(destination, (ushort)(value >> 8));
+                moved?.Invoke(new DmaWord(channel, from, destination, (ushort)(value >> 8)));
             }
             else
             {
                 write(destination, value);
+                moved?.Invoke(new DmaWord(channel, from, destination, value));
             }
 
             destination = unchecked(destination + (uint)destinationStep);

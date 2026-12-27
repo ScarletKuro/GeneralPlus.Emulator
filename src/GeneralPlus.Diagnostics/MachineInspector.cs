@@ -2,6 +2,7 @@
 using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Peripherals.Dma;
 
 namespace GeneralPlus.Diagnostics;
 
@@ -71,6 +72,33 @@ internal static class MachineInspector
                 throw Unsupported();
         }
     }
+
+    /// <summary>Exchanges the observer of words moved by DMA, returning the previous one.</summary>
+    public static Action<DmaWord>? ExchangeDmaObserver(IMachine machine, Action<DmaWord>? observer)
+    {
+        Action<DmaWord>? previous;
+        switch (machine)
+        {
+            case Gpl951xx chip:
+                previous = chip.DmaMoved;
+                chip.DmaMoved = observer;
+                return previous;
+            case Gpl162xx chip:
+                previous = chip.DmaMoved;
+                chip.DmaMoved = observer;
+                return previous;
+            default:
+                throw Unsupported();
+        }
+    }
+
+    /// <summary>The CPU address of a word DMA addresses, or null where the CPU does not see it.</summary>
+    public static uint? CpuAddress(IMachine machine, uint dmaAddress) => machine switch
+    {
+        Gpl951xx => Gpl951xx.CpuAddress(dmaAddress),
+        Gpl162xx chip => chip.CpuAddress(dmaAddress),
+        _ => throw Unsupported()
+    };
 
     private static NotSupportedException Unsupported() => new("Diagnostics do not support this machine.");
 }
