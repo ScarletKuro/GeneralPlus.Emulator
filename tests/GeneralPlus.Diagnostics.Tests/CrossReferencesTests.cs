@@ -45,6 +45,49 @@ public sealed class CrossReferencesTests
         Assert.All(references.Found, reference => Assert.Equal(CrossReferenceKind.Jump, reference.Kind));
     }
 
+    [Theory]
+    [InlineData(CrossReferenceKind.Read, 0x95c9)] // r2 = [09]
+    [InlineData(CrossReferenceKind.Write, 0xd3c9)] // [09] = r1
+    [InlineData(CrossReferenceKind.Read, 0xff80, 0x91c9)] // r8 = [09]
+    [InlineData(CrossReferenceKind.Write, 0xff80, 0xd1c9)] // [09] = r8
+    public void ASixBitAddressIsFound(CrossReferenceKind kind, int first, int second = Return)
+    {
+        Place(0x9000, (ushort)first, (ushort)second, Return);
+
+        CrossReference found = Assert.Single(CrossReferences.Find(9, address => _memory[address]).Found);
+
+        Assert.Equal(kind, found.Kind);
+        Assert.Equal(0x9000u, found.Instruction.Address);
+    }
+
+    /// <summary>The number FF80 before an instruction is not the prefix of an extended one.</summary>
+    [Theory]
+    [InlineData(0x9309, 0xff80)] // r1 = ff80
+    [InlineData(0xff80, 0x9148, 0xff80)] // r8 = ff80
+    public void AnInstructionAfterThePrefixAsANumberIsFound(int first, int second, int? third = null)
+    {
+        ushort[] before = third is { } last ? [(ushort)first, (ushort)second, (ushort)last] : [(ushort)first, (ushort)second];
+        Place(0x9000, [.. before, 0xd311, 0x1901, Return]); // [1901] = r1
+
+        CrossReference found = Assert.Single(CrossReferences.Find(0x1901, address => _memory[address]).Found);
+
+        Assert.Equal(CrossReferenceKind.Write, found.Kind);
+        Assert.Equal(0x9000u + (uint)before.Length, found.Instruction.Address);
+    }
+
+    [Theory]
+    [InlineData(0x3fffff, 0xee02, 2)] // jmp 000002
+    [InlineData(0x000001, 0xee44, 0x3ffffe)] // jmp 3ffffe
+    public void AJumpAcrossTheEndOfMemoryIsFound(int from, int jump, uint target)
+    {
+        Place(from, (ushort)jump);
+
+        CrossReference found = Assert.Single(CrossReferences.Find(target, address => _memory[address]).Found);
+
+        Assert.Equal(CrossReferenceKind.Jump, found.Kind);
+        Assert.Equal((uint)from, found.Instruction.Address);
+    }
+
     /// <summary>The same words followed by no valid code are counted, not listed.</summary>
     [Fact]
     public void MatchesInDataAreCountedApart()

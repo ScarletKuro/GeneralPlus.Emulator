@@ -24,7 +24,7 @@ public sealed class CrossReferences
     private CrossReferences(uint target, Func<uint, ushort> peek)
     {
         _target = target;
-        _peek = peek;
+        _peek = address => peek(address & (MemoryWords - 1));
     }
 
     /// <summary>The possible references, by address.</summary>
@@ -51,10 +51,11 @@ public sealed class CrossReferences
         ushort next = _peek(1);
         for (uint address = 0; address < MemoryWords; address++)
         {
-            ushort afterNext = _peek((address + 2) & (MemoryWords - 1));
-            bool named = next == low || word == ExtendedPrefix && afterNext == low;
-            // The second word of an extended instruction is not an instruction of its own.
-            if ((named || IsNearJump(address, word)) && previous != ExtendedPrefix && !IsRegister(address))
+            ushort afterNext = _peek(address + 2);
+            bool named = next == low || NamesInSixBits(word)
+                || word == ExtendedPrefix && (afterNext == low || NamesInSixBits(next));
+            if ((named || IsNearJump(address, word)) && !IsRegister(address)
+                && (previous != ExtendedPrefix || IsOperand(address - 1)))
             {
                 Consider(address);
             }
@@ -66,7 +67,27 @@ public sealed class CrossReferences
 
     private bool IsNearJump(uint address, ushort word)
     {
-        return (word & 0x0f80) == 0x0e00 && _target + JumpReach >= address && address + JumpReach >= _target;
+        // Jumps wrap around the ends of memory.
+        return (word & 0x0f80) == 0x0e00 && ((_target - address + JumpReach) & (MemoryWords - 1)) <= 2 * JumpReach;
+    }
+
+    private bool NamesInSixBits(ushort word)
+    {
+        return _target < 0x40 && (word & 0x1ff) == (0x1c0 | _target);
+    }
+
+    /// <summary>
+    /// Whether the word can be the last of an instruction before it. An FF80 that cannot is a prefix,
+    /// and the word after it is not an instruction of its own.
+    /// </summary>
+    private bool IsOperand(uint address)
+    {
+        return Length(address - 1) == 2 || Length(address - 2) == 3;
+    }
+
+    private int Length(uint address)
+    {
+        return UnspDisassembler.Decode(address & (MemoryWords - 1), _peek).Words.Length;
     }
 
     private void Consider(uint address)

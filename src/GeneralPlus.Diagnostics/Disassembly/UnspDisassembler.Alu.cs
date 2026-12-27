@@ -81,6 +81,14 @@ public static partial class UnspDisassembler
                 output.Append(store
                     ? $"[{Hex(immediate, 2)}] = {Register(registerA)}"
                     : AluAssignment(operation, registerA, $"[{Hex(immediate, 2)}]"));
+                if (store)
+                {
+                    output.Writes(immediate);
+                }
+                else
+                {
+                    output.Reads(immediate);
+                }
                 return 1;
         }
     }

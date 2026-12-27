@@ -121,8 +121,9 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
 
   It decodes all memory as it is mapped now, so banks not switched in are not searched,
   and data can look like an instruction; matches followed by invalid instructions are only
-  counted. Accesses through a register or DS are not found: `watch` and `hits` show those,
-  and which of the listed ones really happen.
+  counted. Memory below 40 can be named in a single word, which data matches easily, so
+  expect many false results there. Accesses through a register or DS are not found, nor
+  numbers held in six bits: `watch` and `hits` show the accesses that really happen.
 - A stop prints its reason, the scheduler steps stepped (omitted when frames ran at full speed), frame and PC, the access for a watchpoint, the call
   stack and the last 16 instructions stepped (decoded from memory as it is at the
   stop). The call stack lists the return addresses of the calls in progress,
