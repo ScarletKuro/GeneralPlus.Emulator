@@ -351,10 +351,6 @@ public sealed partial class SpgSoundProcessor
 
             // machine().debug_break();
             m_audio_ctrl_regs[offset] = (ushort)(m_audio_ctrl_regs[offset] & (~(data & AUDIO_CHANNEL_FIQ_STATUS_MASK)));
-            if (!IsSet(m_audio_ctrl_regs[offset]))
-            {
-                m_ch_irq_cb(0);
-            }
             break;
 
         case AUDIO_BEAT_BASE_COUNT:
@@ -363,20 +359,12 @@ public sealed partial class SpgSoundProcessor
             m_audio_curr_beat_base_count = m_audio_ctrl_regs[offset];
             break;
 
-        case AUDIO_BEAT_COUNT: {
+        case AUDIO_BEAT_COUNT:
 
-            ushort old = m_audio_ctrl_regs[offset];
             m_audio_ctrl_regs[offset] = (ushort)(m_audio_ctrl_regs[offset] & (~(data & AUDIO_BIS_MASK)));
             m_audio_ctrl_regs[offset] &= AUDIO_BIS_MASK;
             m_audio_ctrl_regs[offset] = (ushort)(m_audio_ctrl_regs[offset] | (data & ~AUDIO_BIS_MASK));
-            ushort changed = (ushort)(old ^ m_audio_ctrl_regs[offset]);
-            if (IsSet(changed & (AUDIO_BIS_MASK | AUDIO_BIE_MASK)))
-            {
-
-                check_irqs((ushort)(changed & (AUDIO_BIS_MASK | AUDIO_BIE_MASK)));
-            }
             break;
-        }
 
         case AUDIO_ENVCLK0:
         case AUDIO_ENVCLK1: {

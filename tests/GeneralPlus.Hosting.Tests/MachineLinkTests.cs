@@ -2,6 +2,7 @@
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
+using GeneralPlus.Testing;
 using Xunit;
 
 namespace GeneralPlus.Hosting.Tests;

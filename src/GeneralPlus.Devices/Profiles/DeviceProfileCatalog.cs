@@ -17,12 +17,6 @@ public sealed class DeviceProfileCatalog
         ["gpl162xx"] = ChipFamily.Gpl162xx
     };
 
-    private static readonly Lazy<DeviceProfileCatalog> DefaultCatalog = new(() =>
-        LoadDirectory(Path.Combine(AppContext.BaseDirectory, "profiles")));
-
-    /// <summary>The profiles directory beside the application.</summary>
-    public static DeviceProfileCatalog Default => DefaultCatalog.Value;
-
     /// <summary>The loaded profiles, ordered by file or source name.</summary>
     public IReadOnlyList<HandheldControls> Profiles { get; }
 

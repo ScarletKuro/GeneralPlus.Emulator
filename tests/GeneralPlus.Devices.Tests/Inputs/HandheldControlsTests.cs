@@ -13,7 +13,7 @@ public sealed class HandheldControlsTests
     public void HandheldProfilesDriveContactsMicrophoneAndWake()
     {
         var machine = SyntheticMachine.Create(timerInterrupt: true);
-        HandheldControls controls = DeviceProfileCatalog.Default.Resolve(new RomImage([]), "punirunes");
+        HandheldControls controls = TestProfiles.Catalog.Resolve(new RomImage([]), "punirunes");
         controls.Release(machine);
         Assert.True((machine.Bus.Read(0x7868) & 0x20) == 0, "Finger release uses the inactive low level.");
         controls.SetButton(machine, 1, true);
@@ -40,15 +40,15 @@ public sealed class HandheldControlsTests
             "Confirm wakes through port F and records the matching key-change flag.");
         machine.Bus.Write(0x78ae, 0x8000);
         Assert.True(machine.Bus.Read(0x78ae) == 0, "Port F key-change flags acknowledge by writing one.");
-        Assert.True(DeviceProfileCatalog.Default.Resolve(new RomImage([]), "punirunes") == controls
-            && DeviceProfileCatalog.Default.Resolve(new RomImage([]), "auto") == DeviceProfileCatalog.Default.Resolve(new RomImage([]), "chiikawa"), "Manual selection and unknown-ROM fallback work.");
-        controls = DeviceProfileCatalog.Default.Resolve(new RomImage([]), "chiikawa");
+        Assert.True(TestProfiles.Catalog.Resolve(new RomImage([]), "punirunes") == controls
+            && TestProfiles.Catalog.Resolve(new RomImage([]), "auto") == TestProfiles.Catalog.Resolve(new RomImage([]), "chiikawa"), "Manual selection and unknown-ROM fallback work.");
+        controls = TestProfiles.Catalog.Resolve(new RomImage([]), "chiikawa");
         controls.ConfigureHardware(machine);
         ushort released = machine.Buttons[1];
         controls.SetButton(machine, 3, true);
         Assert.True(controls.ButtonCount == 3 && machine.Buttons[1] == released,
             "The board exposes its three physical buttons without a fictional fourth GPIO contact.");
-        controls = DeviceProfileCatalog.Default.Resolve(new RomImage([]), "monster-ball");
+        controls = TestProfiles.Catalog.Resolve(new RomImage([]), "monster-ball");
         var inputs = new DeviceInputs(machine, controls);
         controls.Release(machine);
         Assert.True((machine.Buttons[0] & 15) == 0, "At idle no button is pressed and the lid is open.");
@@ -80,8 +80,8 @@ public sealed class HandheldControlsTests
             "The microphone ADC exposes the external signed input sample.");
         machine.MicrophoneSample = 0;
         Assert.True(machine.Bus.Read(0x79b4) == 0, "Microphone release supplies silence.");
-        controls = DeviceProfileCatalog.Default.Resolve(new RomImage([]), "kenshi-no-michi");
-        Assert.True(controls == DeviceProfileCatalog.Default.Resolve(new RomImage([]), "kenshi-no-michi"),
+        controls = TestProfiles.Catalog.Resolve(new RomImage([]), "kenshi-no-michi");
+        Assert.True(controls == TestProfiles.Catalog.Resolve(new RomImage([]), "kenshi-no-michi"),
             "Sword controls can be selected independently of ROM detection.");
         machine.Bus.Write(0x7809, 0x4000);
         controls.SetButton(machine, 1, true);
@@ -104,7 +104,7 @@ public sealed class HandheldControlsTests
         foreach (string profile in new[] { "arcade-dig-dug", "arcade-galaga", "arcade-pac-man",
             "arcade-ms-pac-man", "arcade-spy-hunter", "arcade-tetris", "arcade-fix-it-felix", "carmen-sandiego" })
         {
-            controls = DeviceProfileCatalog.Default.Resolve(new RomImage([]), profile);
+            controls = TestProfiles.Catalog.Resolve(new RomImage([]), profile);
             controls.ConfigureHardware(machine);
             Assert.True(machine.Buttons[2] == 0x1000 && machine.UsesExternalLcd == (profile == "arcade-tetris"),
                 "Arcade boards configure their display controller and inactive demonstration strap.");
@@ -116,38 +116,38 @@ public sealed class HandheldControlsTests
             controls.Release(machine);
             Assert.True(machine.Buttons[2] == 0x1000, "Releasing arcade input preserves the board strap.");
         }
-        controls = DeviceProfileCatalog.Default.Resolve(new RomImage([]), "arcade-tetris");
+        controls = TestProfiles.Catalog.Resolve(new RomImage([]), "arcade-tetris");
         controls.ConfigureHardware(machine);
         controls.SetButton(machine, controls.ButtonIndex("A"), true);
         controls.SetButton(machine, controls.ButtonIndex("C"), true);
         Assert.True(machine.Buttons[2] == 0x7000,
             "Rotation buttons drive C13/C14, leaving the firmware's C3 output alone.");
-        controls = DeviceProfileCatalog.Default.Resolve(new RomImage([]), "arcade-spy-hunter");
+        controls = TestProfiles.Catalog.Resolve(new RomImage([]), "arcade-spy-hunter");
         controls.ConfigureHardware(machine);
         Assert.True(controls.ButtonIndex("A") == -1,
             "The board has no extra action on the unused C13 contact.");
         controls.SetButton(machine, controls.ButtonIndex("C"), true);
         Assert.True(machine.Buttons[2] == 0x5000,
             "The Fire button drives C14 without asserting C13 or C3.");
-        controls = DeviceProfileCatalog.Default.Resolve(new RomImage([]), "carmen-sandiego");
+        controls = TestProfiles.Catalog.Resolve(new RomImage([]), "carmen-sandiego");
         controls.ConfigureHardware(machine);
         controls.SetButton(machine, controls.ButtonIndex("A"), true);
         controls.SetButton(machine, controls.ButtonIndex("C"), true);
         Assert.True(machine.Buttons[2] == 0x7000,
             "Back and Menu buttons use C13/C14; its firmware ignores C3.");
         controls.Release(machine);
-        controls = DeviceProfileCatalog.Default.Resolve(new RomImage([]), "arcade-fix-it-felix");
+        controls = TestProfiles.Catalog.Resolve(new RomImage([]), "arcade-fix-it-felix");
         controls.ConfigureHardware(machine);
         controls.SetButton(machine, controls.ButtonIndex("A"), true);
         Assert.True(machine.Buttons[2] == 0x1008, "The action button uses C3.");
         controls.Release(machine);
-        Assert.True(DeviceProfileCatalog.Default.Resolve(new RomImage([]), "arcade-dig-dug").ButtonCount == 2
-            && DeviceProfileCatalog.Default.Resolve(new RomImage([]), "arcade-galaga").ButtonCount == 2
-            && DeviceProfileCatalog.Default.Resolve(new RomImage([]), "arcade-spy-hunter").ButtonCount == 2
-            && DeviceProfileCatalog.Default.Resolve(new RomImage([]), "arcade-fix-it-felix").ButtonCount == 2
-            && DeviceProfileCatalog.Default.Resolve(new RomImage([]), "carmen-sandiego").ButtonCount == 3
-            && DeviceProfileCatalog.Default.Resolve(new RomImage([]), "arcade-pac-man").ButtonCount == 1
-            && DeviceProfileCatalog.Default.Resolve(new RomImage([]), "arcade-ms-pac-man").ButtonCount == 1,
+        Assert.True(TestProfiles.Catalog.Resolve(new RomImage([]), "arcade-dig-dug").ButtonCount == 2
+            && TestProfiles.Catalog.Resolve(new RomImage([]), "arcade-galaga").ButtonCount == 2
+            && TestProfiles.Catalog.Resolve(new RomImage([]), "arcade-spy-hunter").ButtonCount == 2
+            && TestProfiles.Catalog.Resolve(new RomImage([]), "arcade-fix-it-felix").ButtonCount == 2
+            && TestProfiles.Catalog.Resolve(new RomImage([]), "carmen-sandiego").ButtonCount == 3
+            && TestProfiles.Catalog.Resolve(new RomImage([]), "arcade-pac-man").ButtonCount == 1
+            && TestProfiles.Catalog.Resolve(new RomImage([]), "arcade-ms-pac-man").ButtonCount == 1,
             "Arcade profiles expose game buttons instead of copied unused action contacts.");
     }
 }

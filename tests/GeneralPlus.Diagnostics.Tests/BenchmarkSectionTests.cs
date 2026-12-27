@@ -39,17 +39,16 @@ public sealed class BenchmarkSectionTests
     public void RewindingLeavesNoKeyChangesOrPowerKeyPresses()
     {
         HandheldControls controls = Load("gpl951xx", "");
-        Gpl951xx machine = PortReader(controls);
-        // Key-change detection is on only after the button was used.
-        machine.RenderFrame += () =>
-        {
-            if (machine.Frames == 2)
-            {
-                machine.Bus.Write(0x7867, 4);
-            }
-        };
+        // Key-change detection is on only after the button was used: wait for a press, then its release,
+        // write 4 to 0x7867 and keep reading port A.
+        Gpl951xx machine = Program(controls,
+            0x9311, 0x7860, 0xb244, 0x4e44,
+            0x9311, 0x7860, 0xb244, 0x5e44,
+            0x9309, 0x0004, 0xd311, 0x7867,
+            0x9311, 0x7860, 0xee43);
         BenchmarkSection section = Section(machine, controls, new InputEvent(0, "button.A", 1), new InputEvent(1, "button.A", 0));
         section.Run();
+        Assert.Equal(4, machine.Bus.Memory[0x7867]);
         ushort flags = machine.Bus.Memory[0x78ab];
         Assert.True(section.TryRewind());
         Assert.Equal(flags, machine.Bus.Memory[0x78ab]);

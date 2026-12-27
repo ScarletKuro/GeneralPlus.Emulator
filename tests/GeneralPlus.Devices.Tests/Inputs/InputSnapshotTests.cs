@@ -15,13 +15,13 @@ public sealed class InputSnapshotTests
 {
     private const BindingFlags Fields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
-    public static TheoryData<string> Profiles => [.. DeviceProfileCatalog.Default.Profiles.Select(profile => profile.Id)];
+    public static TheoryData<string> Profiles => [.. TestProfiles.Catalog.Profiles.Select(profile => profile.Id)];
 
     [Theory]
     [MemberData(nameof(Profiles))]
     public void EveryModelIsCopiedWholeAndSharesNothing(string id)
     {
-        HandheldControls controls = DeviceProfileCatalog.Default.Resolve(new RomImage([]), id);
+        HandheldControls controls = TestProfiles.Catalog.Resolve(new RomImage([]), id);
         var inputs = new DeviceInputs(Machine(controls), controls);
         // Fields still at their defaults would match without being copied.
         Disturb(inputs);
@@ -34,7 +34,7 @@ public sealed class InputSnapshotTests
     [Fact]
     public void ASnapshotKeepsItsMomentWhileTheInputsGoOn()
     {
-        HandheldControls controls = DeviceProfileCatalog.Default.Resolve(new RomImage([]), "fuwatcho-uncho");
+        HandheldControls controls = TestProfiles.Catalog.Resolve(new RomImage([]), "fuwatcho-uncho");
         IInputPins machine = Machine(controls);
         var inputs = new DeviceInputs(machine, controls);
         inputs.SetDirection(0, down: true);

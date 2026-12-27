@@ -89,14 +89,13 @@ public sealed class IndependentBootTests
         string gamePath = Path.Combine(directory.Path, "game.bin");
         string savePath = Path.Combine(directory.Path, "independent.sav");
         File.WriteAllBytes(gamePath, game);
-        Assert.ThrowsAny<ArgumentNullException>(() => SpiSession.Load(null!, gamePath));
-        SpiSession session = SpiSession.LoadIndependent(gamePath, savePath);
+        SpiSession session = SpiSession.LoadFile(new CartridgeFile(gamePath), null, savePath);
         session.Machine.RunFrame();
         AtomicFile.Write(savePath, session.CreateSaveContainer(1000));
-        SpiSession reopened = SpiSession.LoadIndependent(gamePath, savePath);
+        SpiSession reopened = SpiSession.LoadFile(new CartridgeFile(gamePath), null, savePath);
         Assert.True(reopened.RestoreSession() && reopened.Machine.Frames == 1 && reopened.OfflineSeconds(1025) == 25,
             "File-backed save, restore and time-away work without any boot ROM file.");
-        Assert.Throws<InvalidDataException>(() => SpiSession.LoadIndependent(gamePath, gamePath));
+        Assert.Throws<InvalidDataException>(() => SpiSession.LoadFile(new CartridgeFile(gamePath), null, gamePath));
         Assert.True(!File.Exists(Path.Combine(directory.Path, "gpl951.bin"))
             && PersistenceHash.Compute(File.ReadAllBytes(gamePath)) == sourceHash
             && PersistenceHash.Compute(game) == sourceHash, "Independent mode preserves sources and creates no vendor BIOS file.");

@@ -122,12 +122,6 @@ public sealed partial class RegisterMap
         return DeclaredEntry(address).Timing;
     }
 
-    /// <summary>The register's writer, or null when writes only store or are queued; lets a caller wrap it.</summary>
-    public RegisterWriter? WriterOf(uint address)
-    {
-        return DeclaredEntry(address).Writer;
-    }
-
     /// <summary>The entry for a register address; the bus checks <see cref="Entry.Declared"/>.</summary>
     internal ref readonly Entry this[uint address] => ref _entries[address - First];
 

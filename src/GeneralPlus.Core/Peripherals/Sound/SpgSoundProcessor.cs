@@ -33,10 +33,6 @@ public sealed partial class SpgSoundProcessor : ISoundProcessor
     public short RightSample { get; private set; }
     /// <summary>Fractional progress, in internal sample periods, towards the next 70.3125 kHz SPU mixing step.</summary>
     public double OutputPhase { get; private set; }
-    /// <summary>Invoked with the new request level when the beat-counter interrupt is asserted or cleared.</summary>
-    public Action<bool>? BeatInterrupt { get; set; }
-    /// <summary>Invoked with <see langword="true"/> when a channel timer sets that channel's FIQ status bit.</summary>
-    public Action<bool>? ChannelInterrupt { get; set; }
 
     /// <summary>Creates a sound processor in its reset state.</summary>
     /// <param name="read">Reads a sample, ADPCM header or envelope word from the system address space during playback.</param>
@@ -87,16 +83,6 @@ public sealed partial class SpgSoundProcessor : ISoundProcessor
             sound_stream_update();
             OutputPhase -= 1;
         }
-    }
-
-    private void m_irq_cb(bool state)
-    {
-        BeatInterrupt?.Invoke(state);
-    }
-
-    private void m_ch_irq_cb(int state)
-    {
-        ChannelInterrupt?.Invoke(state != 0 || _upper?.ChannelInterruptPending == true);
     }
 
     private static uint Bit(int value, int bit)

@@ -30,9 +30,7 @@ internal sealed class SaveTestFiles : IDisposable
 
     public SpiSession Load(bool reference = false, string? savePath = null)
     {
-        return reference
-            ? SpiSession.Load(BootPath, RomPath, savePath ?? SavePath)
-            : SpiSession.LoadIndependent(RomPath, savePath ?? SavePath);
+        return SpiSession.LoadFile(new CartridgeFile(RomPath), reference ? BootPath : null, savePath ?? SavePath);
     }
 
     /// <summary>Stores a save as the apps do.</summary>

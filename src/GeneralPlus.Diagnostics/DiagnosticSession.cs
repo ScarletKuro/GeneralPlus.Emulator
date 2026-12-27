@@ -14,10 +14,6 @@ public sealed class DiagnosticSession
     /// <summary>The loaded board, whatever its chip; its save files are never written.</summary>
     public DeviceSession Device { get; }
 
-    /// <summary>The SPI session, for checkpoints and GPL951xx diagnostics.</summary>
-    /// <exception cref="NotSupportedException">The cartridge is not SPI flash.</exception>
-    public SpiSession Session => Device.SpiSession;
-
     /// <summary>The board wiring resolved for the ROM, already configured on the machine.</summary>
     public HandheldControls Controls { get; }
 

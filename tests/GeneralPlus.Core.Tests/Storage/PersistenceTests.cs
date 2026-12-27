@@ -27,7 +27,7 @@ public sealed class PersistenceTests
         File.WriteAllBytes(gamePath, game);
         File.WriteAllText(savePath + ".tmp", "keep existing temp file");
 
-        SpiSession session = SpiSession.Load(bootPath, gamePath, savePath);
+        SpiSession session = SpiSession.LoadFile(new CartridgeFile(gamePath), bootPath, savePath);
         Assert.True(session.OfflineSeconds(1000) is null, "New saves never guess an offline interval.");
         ProgramFlash(session.Machine, 0x123, 0x42);
         session.Machine.Bus.Write(0x123, 0x5678);
@@ -48,7 +48,7 @@ public sealed class PersistenceTests
             "Atomic writes do not truncate a pre-existing fixed-name temporary file.");
         Assert.True(File.ReadAllBytes(gamePath).AsSpan().SequenceEqual(game), "Source ROM remains unchanged by flash writes.");
 
-        SpiSession resumed = SpiSession.Load(bootPath, gamePath, savePath);
+        SpiSession resumed = SpiSession.LoadFile(new CartridgeFile(gamePath), bootPath, savePath);
         Assert.True(resumed.Machine.Frames == 0, "Loading files does not silently restore a running checkpoint.");
         Assert.True(resumed.OfflineSeconds(1000 + 25 * 3600) == 25 * 3600UL,
             "Offline intervals survive process-style reload across midnight.");
@@ -69,7 +69,7 @@ public sealed class PersistenceTests
         Assert.True(resumed.OfflineSeconds(2000) is null, "RTC changes invalidate an already-used timestamp anchor.");
         resumed.Machine.Bus.Write(0x780d, 0x500a);
         AtomicFile.Write(savePath, resumed.CreateSaveContainer(2000));
-        SpiSession sleeping = SpiSession.Load(bootPath, gamePath, savePath);
+        SpiSession sleeping = SpiSession.LoadFile(new CartridgeFile(gamePath), bootPath, savePath);
         Assert.True(sleeping.RestoreSession() && sleeping.Machine.Sleeping, "Sleeping checkpoints survive a process-style restart.");
         sleeping.Machine.SetButton(1, true);
         Assert.True(!sleeping.Machine.Sleeping, "Restored standby wakes from an enabled GPIO edge.");
@@ -88,15 +88,15 @@ public sealed class PersistenceTests
 
         string legacyPath = Path.Combine(directory.Path, "legacy.sav");
         LegacySaveFixture.Write(resumed.Machine, legacyPath, 2000);
-        Assert.ThrowsAny<InvalidDataException>(() => SpiSession.Load(bootPath, gamePath, legacyPath));
-        SpiSession migrated = SpiSession.Load(bootPath, gamePath,
+        Assert.ThrowsAny<InvalidDataException>(() => SpiSession.LoadFile(new CartridgeFile(gamePath), bootPath, legacyPath));
+        SpiSession migrated = SpiSession.LoadFile(new CartridgeFile(gamePath), bootPath,
             LegacySaveFixture.Import(bootPath, gamePath, legacyPath));
         Assert.True(migrated.OfflineSeconds(3000) == 1000 && migrated.RestoreSession(),
             "A migrated legacy save keeps its checkpoint and timestamp.");
 
-        Assert.ThrowsAny<InvalidDataException>(() => SpiSession.Load(bootPath, gamePath, gamePath));
+        Assert.ThrowsAny<InvalidDataException>(() => SpiSession.LoadFile(new CartridgeFile(gamePath), bootPath, gamePath));
         File.WriteAllBytes(savePath, [1]);
-        Assert.ThrowsAny<InvalidDataException>(() => SpiSession.Load(bootPath, gamePath, savePath));
+        Assert.ThrowsAny<InvalidDataException>(() => SpiSession.LoadFile(new CartridgeFile(gamePath), bootPath, savePath));
         Assert.True(File.ReadAllBytes(bootPath).AsSpan().SequenceEqual(boot) && File.ReadAllBytes(gamePath).AsSpan().SequenceEqual(game),
             "Persistence tests leave source boot and game images unchanged.");
     }

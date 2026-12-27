@@ -13,7 +13,7 @@ public sealed class SharedPowerKeyTests
     public void ThePowerKeyStaysHeldUntilTheLastInputSharingItIsReleased()
     {
         var machine = SyntheticMachine.Create(timerInterrupt: true);
-        HandheldControls controls = DeviceProfileCatalog.Default.Resolve(new RomImage([]), "punirunes-sanrio");
+        HandheldControls controls = TestProfiles.Catalog.Resolve(new RomImage([]), "punirunes-sanrio");
         controls.ConfigureHardware(machine);
         Assert.False(machine.PowerKeyPressed);
         Assert.Equal(0, machine.Buttons[5] & 0xe000);
@@ -32,7 +32,7 @@ public sealed class SharedPowerKeyTests
     public void TheFingerStaysInsideWhenItSwitchesTheDeviceOn()
     {
         var machine = SyntheticMachine.Create(timerInterrupt: true);
-        HandheldControls controls = DeviceProfileCatalog.Default.Resolve(new RomImage([]), "punirunes-sanrio");
+        HandheldControls controls = TestProfiles.Catalog.Resolve(new RomImage([]), "punirunes-sanrio");
         controls.ConfigureHardware(machine);
         machine.Bus.Write(0x7809, 0x4000);
         machine.Bus.Write(0x7809, 0);

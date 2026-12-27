@@ -7,15 +7,6 @@ namespace GeneralPlus.Core.Storage;
 
 public sealed partial class SpiSession
 {
-    /// <summary>Loads a SPI/XIP cartridge without opening or requiring a vendor boot ROM.</summary>
-    /// <param name="gamePath">SPI flash image.</param>
-    /// <param name="savePath">Save container to read if it exists, or <see langword="null"/> to start without one.</param>
-    /// <returns>A session whose machine has been reset.</returns>
-    public static SpiSession LoadIndependent(string gamePath, string? savePath = null)
-    {
-        return LoadFile(new CartridgeFile(gamePath), null, savePath);
-    }
-
     /// <summary>
     /// Loads a SPI/XIP cartridge held in memory, without a vendor boot ROM.
     /// </summary>

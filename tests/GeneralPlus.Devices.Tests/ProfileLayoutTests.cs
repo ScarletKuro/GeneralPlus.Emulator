@@ -20,7 +20,7 @@ public sealed class ProfileLayoutTests
         Assert.Contains(catalog.Profiles, profile => profile.Family == ChipFamily.Gpl951xx);
         Assert.Contains(catalog.Profiles, profile => profile.Family == ChipFamily.Gpl162xx);
         Assert.Equal(catalog.Profiles.Select(profile => profile.Id),
-            DeviceProfileCatalog.Default.Profiles.Select(profile => profile.Id));
+            TestProfiles.Catalog.Profiles.Select(profile => profile.Id));
     }
 
     [Fact]

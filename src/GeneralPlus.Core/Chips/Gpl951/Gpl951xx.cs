@@ -120,9 +120,6 @@ public sealed partial class Gpl951xx : IAccessoryMachine
     /// <summary>How reset reaches the game's startup code: through a vendor boot ROM or directly.</summary>
     public BootMode BootMode { get; }
 
-    /// <summary>Called at the end of each <see cref="RunFrame"/>, after <see cref="Pixels"/> is rendered.</summary>
-    public Action? RenderFrame { get; set; }
-
     ulong ITimedInputMachine.CyclesPerSecond => TimebaseHz;
 
     /// <summary>
@@ -281,7 +278,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
 
     /// <summary>
     /// Run the machine for <see cref="FrameCycles"/> master ticks, collecting
-    /// <see cref="Audio"/>, then render <see cref="Pixels"/> and invoke <see cref="RenderFrame"/>.
+    /// <see cref="Audio"/>, then render <see cref="Pixels"/>.
     /// </summary>
     public void RunFrame()
     {
@@ -320,7 +317,6 @@ public sealed partial class Gpl951xx : IAccessoryMachine
         UpdateInterrupts();
         _horizontalBlank.CompletePicture();
         Render();
-        RenderFrame?.Invoke();
         Frames++;
         _nextFrame = unchecked(_nextFrame + FrameCycles);
     }

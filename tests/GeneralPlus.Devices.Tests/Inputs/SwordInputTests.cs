@@ -14,7 +14,7 @@ public sealed class SwordInputTests
     public void ASwordChosenWhileTheLastSlidesOutGoesInAfterIt()
     {
         var machine = SyntheticMachine.Create(timerInterrupt: true);
-        SwordProfile? profile = DeviceProfileCatalog.Default.Resolve(new RomImage([]), "kenshi-no-michi").Sword;
+        SwordProfile? profile = TestProfiles.Catalog.Resolve(new RomImage([]), "kenshi-no-michi").Sword;
         Assert.NotNull(profile);
         var sword = new SwordInput(profile);
         sword.Reset(machine);
@@ -57,7 +57,7 @@ public sealed class SwordInputTests
     public void IdentityAndEncoderTrackInsertionWithdrawalAndCancellation()
     {
         var machine = SyntheticMachine.Create(timerInterrupt: true);
-        var sword = new SwordInput(DeviceProfileCatalog.Default.Resolve(new RomImage([]), "kenshi-no-michi").Sword!);
+        var sword = new SwordInput(TestProfiles.Catalog.Resolve(new RomImage([]), "kenshi-no-michi").Sword!);
         sword.Reset(machine);
         Assert.True((machine.Buttons[0] & 0x19) == 0x18 && (machine.Buttons[5] & 0x8000) == 0,
             "An empty slot releases identity contacts and rests both encoder signals low.");

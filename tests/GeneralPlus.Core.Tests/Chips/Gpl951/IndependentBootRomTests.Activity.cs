@@ -30,15 +30,13 @@ public sealed partial class IndependentBootRomTests
         Gpl951xx? mirror = null;
         void Observe(Gpl951xx machine)
         {
-            RegisterWriter write = machine.Bus.Registers.WriterOf(0x79f3)!;
-            machine.Bus.Registers.MapWrite(0x79f3, (address, oldValue, value) =>
+            machine.Bus.RegisterAccessed = (address, value, write) =>
             {
-                if (address == 0x79f3 && (value & 1) != 0 && machine.Bus.Memory[0x79f1] == 0x15)
+                if (write && address == 0x79f3 && (value & 1) != 0 && machine.Bus.Memory[0x79f1] == 0x15)
                 {
                     reloads++;
                 }
-                write(address, oldValue, value);
-            });
+            };
         }
         Observe(session.Machine);
         for (int frame = 0; frame < 2100; frame++)

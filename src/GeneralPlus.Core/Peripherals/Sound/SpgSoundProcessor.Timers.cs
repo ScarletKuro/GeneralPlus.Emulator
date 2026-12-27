@@ -40,25 +40,6 @@ public sealed partial class SpgSoundProcessor
         {
             m_audio_ctrl_regs[AUDIO_CHANNEL_FIQ_STATUS] =
                 (ushort)(m_audio_ctrl_regs[AUDIO_CHANNEL_FIQ_STATUS] | ((1 << param)));
-            m_ch_irq_cb(1);
-        }
-    }
-
-    private void check_irqs(ushort changed)
-    {
-        if (IsSet(changed & (AUDIO_BIS_MASK | AUDIO_BIE_MASK))) // Beat IRQ
-        {
-            if ((m_audio_ctrl_regs[AUDIO_BEAT_COUNT] & (AUDIO_BIS_MASK | AUDIO_BIE_MASK)) ==
-                (AUDIO_BIS_MASK | AUDIO_BIE_MASK))
-            {
-
-                m_irq_cb(true);
-            }
-            else
-            {
-
-                m_irq_cb(false);
-            }
         }
     }
 
@@ -137,9 +118,7 @@ public sealed partial class SpgSoundProcessor
             {
                 if (IsSet(m_audio_ctrl_regs[AUDIO_BEAT_COUNT] & AUDIO_BIE_MASK))
                 {
-
                     m_audio_ctrl_regs[AUDIO_BEAT_COUNT] |= AUDIO_BIS_MASK;
-                    check_irqs(AUDIO_BIS_MASK);
                 }
             }
         }

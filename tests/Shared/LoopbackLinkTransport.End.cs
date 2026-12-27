@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-namespace GeneralPlus.Devices;
+using GeneralPlus.Devices;
 
-public static partial class LoopbackLinkTransport
+namespace GeneralPlus.Testing;
+
+internal static partial class LoopbackLinkTransport
 {
     private sealed class End : ILinkTransport
     {

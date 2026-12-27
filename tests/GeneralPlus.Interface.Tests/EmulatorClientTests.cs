@@ -605,7 +605,7 @@ public sealed class EmulatorClientTests
     private async Task<EmulatorClient> OpenedAsync(string profile = "auto")
     {
         var client = new EmulatorClient(_host);
-        await client.OpenAsync("game.bin", new RomImage([1, 2, 3, 4]), profile == "auto" ? Profiles.Catalog() : DeviceProfileCatalog.Default, profile);
+        await client.OpenAsync("game.bin", new RomImage([1, 2, 3, 4]), Profiles.Catalog(), profile);
         return client;
     }
 

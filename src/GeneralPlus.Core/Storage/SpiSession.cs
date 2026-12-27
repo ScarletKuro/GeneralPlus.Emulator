@@ -34,17 +34,6 @@ public sealed partial class SpiSession : ICartridgeSession
         _bootIdentity = bootIdentity;
     }
 
-    /// <summary>Loads a cartridge that boots through the reference boot ROM, applying the save container if it exists.</summary>
-    /// <param name="bootPath">Boot ROM image.</param>
-    /// <param name="gamePath">SPI flash image.</param>
-    /// <param name="savePath">Save container to read if it exists, or <see langword="null"/> to start without one.</param>
-    /// <returns>A session whose machine has been reset.</returns>
-    public static SpiSession Load(string bootPath, string gamePath, string? savePath = null)
-    {
-        ArgumentNullException.ThrowIfNull(bootPath);
-        return LoadFile(new CartridgeFile(gamePath), bootPath, savePath);
-    }
-
     /// <summary>
     /// Captures flash changes, RTC state and a checkpoint of the running machine
     /// as a save container. The session itself still resumes from the save it was opened with.

@@ -18,7 +18,7 @@ public sealed partial class IndependentBootRomTests
         ulong sourceHash = PersistenceHash.Compute(File.ReadAllBytes(game));
         using var directory = new PersistenceTestDirectory();
         string save = Path.Combine(directory.Path, "independent.sav");
-        SpiSession session = SpiSession.LoadIndependent(game, save);
+        SpiSession session = SpiSession.LoadFile(new CartridgeFile(game), null, save);
         for (int frame = 0; frame < 1500; frame++)
         {
             if (frame >= 300 && frame % 120 == 60)
@@ -41,7 +41,7 @@ public sealed partial class IndependentBootRomTests
     {
         AtomicFile.Write(save, session.CreateSaveContainer(1000 + (long)session.Machine.Frames));
         byte[] expected = session.Machine.CreateCheckpoint();
-        SpiSession reopened = SpiSession.LoadIndependent(game, save);
+        SpiSession reopened = SpiSession.LoadFile(new CartridgeFile(game), null, save);
         Assert.True(reopened.RestoreSession(), reopened.LastRestoreError);
         Assert.Equal(expected, reopened.Machine.CreateCheckpoint());
         return reopened;

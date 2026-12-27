@@ -18,4 +18,9 @@
     <ProjectReference Include="../../src/GeneralPlus.Hosting/GeneralPlus.Hosting.csproj" />
   </ItemGroup>
 
+  <ItemGroup Label="Shared test support">
+    <Compile Include="../Shared/LoopbackLinkTransport.cs" Link="LoopbackLinkTransport.cs" />
+    <Compile Include="../Shared/LoopbackLinkTransport.End.cs" Link="LoopbackLinkTransport.End.cs" />
+  </ItemGroup>
+
 </Project>

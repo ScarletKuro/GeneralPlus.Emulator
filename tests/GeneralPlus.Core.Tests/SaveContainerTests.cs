@@ -353,6 +353,6 @@ public sealed class SaveContainerTests
     {
         using var files = new SaveTestFiles();
 
-        Assert.Throws<InvalidDataException>(() => SpiSession.LoadIndependent(files.RomPath, files.RomPath));
+        Assert.Throws<InvalidDataException>(() => files.Load(savePath: files.RomPath));
     }
 }

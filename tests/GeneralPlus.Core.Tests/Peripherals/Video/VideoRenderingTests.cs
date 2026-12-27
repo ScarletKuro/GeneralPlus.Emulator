@@ -137,15 +137,13 @@ public sealed partial class VideoRenderingTests
             Gpl951xx machine = TileMachine();
             machine.Bus.Write(0x7020, graphics);
             machine.Bus.Write(0x7300, 0x03e0);
-            SpgSoundState before = ((SpgSoundProcessor)machine.Sound).CaptureState();
             machine.Render();
-            SpgSoundState after = ((SpgSoundProcessor)machine.Sound).CaptureState();
+            byte[] before = machine.CreateCheckpoint();
+            machine.Render();
             Assert.True(machine.Pixels[0] == 0xff00ff00,
                 "Tile rendering can read the upper voice and phase register windows.");
-            Assert.True(before.VoiceRegisters.SequenceEqual(after.VoiceRegisters)
-                && before.PhaseRegisters.SequenceEqual(after.PhaseRegisters)
-                && before.ChannelRates.SequenceEqual(after.ChannelRates),
-                "Rendering sound registers does not change playback state.");
+            // Reading sound registers changes nothing, playback included.
+            Assert.Equal(before, machine.CreateCheckpoint());
         }
     }
 
@@ -177,13 +175,8 @@ public sealed partial class VideoRenderingTests
         Assert.True(machine.Pixels[0] == 0xff10218c, "Colour field 1 reads hi-color linemap words as RGB565.");
 
         machine = TileMachine();
-        bool frameReady = false;
-        machine.RenderFrame = () =>
-        {
-            frameReady = machine.Frames == 0 && machine.Pixels[0] == 0xffff0000;
-        };
         machine.RunFrame();
-        Assert.True(frameReady && machine.Frames == 1, "The frame callback receives completed pixels before the frame counter increments.");
+        Assert.True(machine.Frames == 1 && machine.Pixels[0] == 0xffff0000, "A completed frame has its picture.");
     }
 
     private static Gpl951xx TileMachine()

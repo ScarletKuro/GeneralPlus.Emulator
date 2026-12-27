@@ -11,9 +11,6 @@ public sealed partial class SoundTests
     public void ResetAndRegisterWindowsPreserveHardwareDefaultsAndMasks()
     {
         var sound = new SpgSoundProcessor(_ => 0);
-        SpgSoundState initial = sound.CaptureState();
-        Assert.True(initial.EnvelopeFrames.All(value => value == 4),
-            "Register reset starts the envelope counters at the shortest interval.");
         Assert.True(sound.ReadControl(0x14) == 0x3f && sound.ReadControl(0x15) == 0x3f,
             "Register reset sets reference repeat and envelope-mode defaults.");
         sound.WriteRegister(3, 0xffff);
@@ -52,19 +49,17 @@ public sealed partial class SoundTests
         sound.Tick();
         Assert.True(sound.LeftSample == 0 && sound.RightSample == 0, "A reset engine stays silent.");
 
-        bool beatAsserted = false;
-        sound.BeatInterrupt = asserted => beatAsserted = asserted;
         sound.WriteControl(4, 1);
         sound.WriteControl(5, 0x8001);
         sound.Tick();
-        Assert.True(beatAsserted && (sound.ReadControl(5) & 0x4000) != 0,
-            "Beat expiry records status and invokes the enabled IRQ callback.");
+        Assert.True(sound.BeatInterruptPending && (sound.ReadControl(5) & 0x4000) != 0,
+            "Beat expiry records status and raises the enabled interrupt.");
         sound.WriteControl(5, 0x4001);
-        Assert.True(!beatAsserted, "Beat acknowledgement clears the callback level.");
+        Assert.True(!sound.BeatInterruptPending, "Beat acknowledgement clears the interrupt.");
     }
 
     [Fact]
-    public void OneShotVoicesTerminateAndResetClearsDecoderHistory()
+    public void OneShotVoicesTerminate()
     {
         var sound = Voice(_ => 0xffff, 0x5000);
         sound.Tick();
@@ -74,19 +69,43 @@ public sealed partial class SoundTests
         sound.Tick();
         Assert.True(sound.ReadControl(15) == 0 && (sound.ReadControl(11) & 1) == 1,
             "One-shot ADPCM terminates on FFFF and sets the stop flag.");
-        sound = Voice(_ => 0, 0x8000);
-        sound.WriteRegister(11, 0x1234);
-        for (int i = 0; i < 16; i++)
+    }
+
+    /// <summary>A checkpoint holds the decoders, which starting a channel clears as well.</summary>
+    [Fact]
+    public void ResetLeavesNothingOfAPlayingDecoder()
+    {
+        var machine = new Gpl951xx();
+        Array.Fill(machine.Bus.Memory, (ushort)0x7777, 0, 0x100);
+        byte[] fresh = machine.CreateCheckpoint();
+        var sound = (SpgSoundProcessor)machine.Sound;
+        Start(sound, 0x9000);
+        for (int i = 0; i < 100; i++)
         {
             sound.Tick();
         }
-        int signal = sound.CaptureState().ImaDecoders[0].Signal;
-        Assert.True(signal != 0, "Software ADPCM updates the decoder signal.");
+        Assert.NotEqual(0, sound.LeftSample);
+
         sound.Reset();
-        Assert.True(sound.CaptureState().ImaDecoders[0].Signal == 0, "Reset clears the decoder history.");
-        SpgSoundState detached = sound.CaptureState();
-        detached.ControlRegisters[1] = 0xffff;
-        Assert.True(sound.ReadControl(1) == 0, "Diagnostic snapshots do not expose mutable engine arrays.");
+
+        Assert.Equal(fresh, machine.CreateCheckpoint());
+    }
+
+    /// <summary>Clearing the envelope clocks restarts their counters at the shortest interval, where reset leaves them.</summary>
+    [Fact]
+    public void ResetStartsTheEnvelopeCountersAtTheShortestInterval()
+    {
+        var machine = new Gpl951xx();
+        byte[] reset = machine.CreateCheckpoint();
+        var sound = (SpgSoundProcessor)machine.Sound;
+        foreach (ushort clocks in new ushort[] { 0xffff, 0 })
+        {
+            for (uint register = 6; register <= 9; register++)
+            {
+                sound.WriteControl(register, clocks);
+            }
+            Assert.Equal(clocks == 0, reset.AsSpan().SequenceEqual(machine.CreateCheckpoint()));
+        }
     }
 
     [Fact]
@@ -114,6 +133,12 @@ public sealed partial class SoundTests
     private static SpgSoundProcessor Voice(Func<uint, ushort> read, ushort mode)
     {
         var sound = new SpgSoundProcessor(read);
+        Start(sound, mode);
+        return sound;
+    }
+
+    private static void Start(SpgSoundProcessor sound, ushort mode)
+    {
         sound.WriteRegister(1, mode);
         sound.WriteRegister(3, 0x407f);
         sound.WriteRegister(5, 127);
@@ -123,7 +148,6 @@ public sealed partial class SoundTests
         sound.WriteControl(0x0d, 0x200);
         sound.WriteControl(0x15, 0xffff);
         sound.WriteControl(0, 1);
-        return sound;
     }
 
     [Theory]
