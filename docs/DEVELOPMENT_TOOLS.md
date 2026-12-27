@@ -297,7 +297,7 @@ node --experimental-wasm-exnref main.mjs --game D:\Games\game.bin --save D:\Save
 
 `--script SCENARIO` plays a shared-format input scenario from independent boot
 on every run and times its last `--seconds`, so a measurement can cover gameplay
-without a save. `scenarios/benchmarks/` holds one per device profile, named by the
+without a save. `scenarios/benchmarks/` holds one for many of the device profiles, named by the
 profile's ID, that starts play from the title and keeps playing; the timed seconds
 must fit inside it (8 seconds do for all of them). Check a new one with Replay's
 screenshots (`--rom GAME --script scenarios/benchmarks/PROFILE.json --output DIR`)

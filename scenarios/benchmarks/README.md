@@ -1,6 +1,6 @@
 # Gameplay benchmark scenarios
 
-One input scenario per device profile, named by the profile's ID, for
+Input scenarios for many of the device profiles, named by the profile's ID, for
 `tool/GeneralPlus.RuntimeBench --script` and `scripts/compare-runtimes.ps1
 -Script`. Each starts from independent boot, NAND boards with erased storage,
 gets past the title and intro screens, starts play and keeps playing with a
