@@ -75,6 +75,17 @@ public sealed class CrossReferencesTests
         Assert.Equal(0x9000u + (uint)before.Length, found.Instruction.Address);
     }
 
+    /// <summary>Data that reads FF80 does not hide an instruction it cannot be the prefix of.</summary>
+    [Fact]
+    public void AnInstructionAfterSkippedDataIsFound()
+    {
+        Place(0x9040, 0xee01, 0xff80, 0xd311, 0x1901, Return); // jmp 9042, data, [1901] = r1
+
+        CrossReference found = Assert.Single(CrossReferences.Find(0x1901, address => _memory[address]).Found);
+
+        Assert.Equal(0x9042u, found.Instruction.Address);
+    }
+
     [Theory]
     [InlineData(0x3fffff, 0xee02, 2)] // jmp 000002
     [InlineData(0x000001, 0xee44, 0x3ffffe)] // jmp 3ffffe

@@ -55,7 +55,7 @@ public sealed class CrossReferences
             bool named = next == low || NamesInSixBits(word)
                 || word == ExtendedPrefix && (afterNext == low || NamesInSixBits(next));
             if ((named || IsNearJump(address, word)) && !IsRegister(address)
-                && (previous != ExtendedPrefix || IsOperand(address - 1)))
+                && (previous != ExtendedPrefix || !IsPrefix(address - 1)))
             {
                 Consider(address);
             }
@@ -77,17 +77,19 @@ public sealed class CrossReferences
     }
 
     /// <summary>
-    /// Whether the word can be the last of an instruction before it. An FF80 that cannot is a prefix,
-    /// and the word after it is not an instruction of its own.
+    /// Whether an FF80 is taken for a prefix, so that the word after it is not an instruction of its own:
+    /// the two make a valid instruction, and the FF80 cannot be the last word of one before it.
     /// </summary>
-    private bool IsOperand(uint address)
+    private bool IsPrefix(uint address)
     {
-        return Length(address - 1) == 2 || Length(address - 2) == 3;
+        return !Decode(address).Text.Contains('<', StringComparison.Ordinal)
+            && Decode(address - 1).Words.Length != 2
+            && Decode(address - 2).Words.Length != 3;
     }
 
-    private int Length(uint address)
+    private DisassembledInstruction Decode(uint address)
     {
-        return UnspDisassembler.Decode(address & (MemoryWords - 1), _peek).Words.Length;
+        return UnspDisassembler.Decode(address & (MemoryWords - 1), _peek);
     }
 
     private void Consider(uint address)

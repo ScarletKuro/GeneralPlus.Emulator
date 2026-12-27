@@ -123,7 +123,8 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   and data can look like an instruction; matches followed by invalid instructions are only
   counted. Memory below 40 can be named in a single word, which data matches easily, so
   expect many false results there. Accesses through a register or DS are not found, nor
-  numbers held in six bits: `watch` and `hits` show the accesses that really happen.
+  numbers held in six bits, nor an instruction after data that ends in FF80 when the two
+  read as one extended instruction: `watch` and `hits` show the accesses that really happen.
 - A stop prints its reason, the scheduler steps stepped (omitted when frames ran at full speed), frame and PC, the access for a watchpoint, the call
   stack and the last 16 instructions stepped (decoded from memory as it is at the
   stop). The call stack lists the return addresses of the calls in progress,
