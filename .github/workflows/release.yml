@@ -1,7 +1,7 @@
 name: Release
 
 # Pushing a version tag (such as 1.2.0 or 1.3.0-beta.1) releases it: CI runs
-# on the tagged commit and builds the desktop and tools archives, the Android app is
+# on the tagged commit and builds the desktop, tools and Ghidra archives, the Android app is
 # built with that version, and a GitHub release is published with all of them
 # and the changes since the previous version tag. An existing tag can also be released from the Actions tab.
 # See docs/RELEASING.md for the signing secrets.
@@ -141,7 +141,7 @@ jobs:
           pattern: generalplus-desktop-*
           path: ${{ runner.temp }}/desktop
           merge-multiple: true
-      - name: Download tools archive
+      - name: Download tools and Ghidra archives
         uses: actions/download-artifact@v8
         with:
           name: generalplus-tools
@@ -177,8 +177,13 @@ jobs:
             echo "::error::Expected 6 desktop archives, found ${#desktop[@]}."
             exit 1
           fi
+          ghidra=("$RUNNER_TEMP"/tools/GeneralPlus-ghidra*-"$VERSION".zip)
+          if [[ ${#ghidra[@]} -ne 1 || ! -f "${ghidra[0]}" ]]; then
+            echo "::error::Expected one Ghidra extension."
+            exit 1
+          fi
           gh release create "$VERSION" "$RUNNER_TEMP/GeneralPlus-$VERSION.apk" "${desktop[@]}" \
-            "$RUNNER_TEMP/tools/GeneralPlus-tools-$VERSION.zip" \
+            "$RUNNER_TEMP/tools/GeneralPlus-tools-$VERSION.zip" "${ghidra[0]}" \
             --verify-tag \
             --title "GeneralPlus $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" \

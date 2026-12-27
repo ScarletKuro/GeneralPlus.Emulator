@@ -145,7 +145,7 @@ jobs:
             artifacts/player/*.tar.gz
           if-no-files-found: error
 
-  # One archive for every system; the release workflow publishes it too.
+  # Archives for every system; the release workflow publishes them too.
   tools:
     name: Tools
     runs-on: ubuntu-latest
@@ -162,7 +162,10 @@ jobs:
       - name: Build, pack and start
         shell: pwsh
         run: ./scripts/publish-tools.ps1 -Output artifacts/tools -Version $env:VERSION
-      - name: Upload archive
+      - name: Pack the Ghidra extension
+        shell: pwsh
+        run: ./scripts/publish-ghidra.ps1 -Output artifacts/tools -Version $env:VERSION
+      - name: Upload archives
         uses: actions/upload-artifact@v7
         with:
           name: generalplus-tools

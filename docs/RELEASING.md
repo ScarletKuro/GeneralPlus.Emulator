@@ -14,11 +14,12 @@ then:
 1. checks the tag is a version that has no release yet;
 2. runs the CI workflow (`ci.yml`) on the tagged commit: every check that needs no game images. It also builds the desktop archives with
    that version (`scripts/publish-player.ps1`, two each for Windows, Linux and macOS)
-   and starts each packed app, and the tools archive (`scripts/publish-tools.ps1`);
+   and starts each packed app, the tools archive (`scripts/publish-tools.ps1`)
+   and the Ghidra extension (`scripts/publish-ghidra.ps1`);
 3. builds the Android app with that version (`ApplicationDisplayVersion`) and a
    version code that grows with every release run (`ApplicationVersion`), signed
    with the release key;
-4. publishes a GitHub release for the tag with the APK, the desktop and tools archives and the commits since
+4. publishes a GitHub release for the tag with the APK, the desktop, tools and Ghidra archives and the commits since
    the nearest earlier version tag. A version with a pre-release part is
    published as a pre-release.
 
@@ -52,6 +53,20 @@ archive's guide is [`tool/README.md`](../tool/README.md). To make it locally:
 ```powershell
 ./scripts/publish-tools.ps1 -Output artifacts/tools -Version 1.2.0
 ```
+
+## Ghidra extension
+
+`GeneralPlus-ghidra12.2-*.zip` holds only our module, for users to install into their own Ghidra. An
+extension belongs to one Ghidra version, which is part of its name. CI packs it without Ghidra, so after
+changing the module, compare it with the CPU and try the archive in a real Ghidra:
+
+```powershell
+./scripts/check-ghidra.ps1 -Ghidra C:/path/to/ghidra -JavaHome C:/path/to/jdk
+./scripts/publish-ghidra.ps1 -Output artifacts/tools -Version 1.2.0 -Ghidra C:/path/to/ghidra -JavaHome C:/path/to/jdk
+```
+
+When a new Ghidra is released, run both with it (the second with `-GhidraVersion`), then change that
+parameter's default and the version in the [module's guide](../tool/GeneralPlus.Ghidra/README.md).
 
 ## Android signing key
 

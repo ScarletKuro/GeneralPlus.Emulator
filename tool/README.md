@@ -26,3 +26,7 @@ Then open the game in the emulator and choose **Options → Import save…**. Th
 [Replay](https://github.com/ScarletKuro/GeneralPlus.Emulator/blob/master/tool/GeneralPlus.Replay/README.md).
 They run the tools from the source code: where they say `dotnet run --project tool/GeneralPlus.Debug -c Release --`,
 type `dotnet GeneralPlus.Debug.dll`.
+
+To read a game as C code, follow
+[Decompile a game](https://github.com/ScarletKuro/GeneralPlus.Emulator/blob/master/docs/DECOMPILING.md). It uses the
+debugger and a separate download, the Ghidra extension `GeneralPlus-ghidra12.2-VERSION.zip`.
