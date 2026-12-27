@@ -42,13 +42,12 @@ public sealed class DiagnosticSession
         Resumed = Device.Resumed;
     }
 
-    private DiagnosticSession(DiagnosticSession source, SessionBookmark bookmark)
+    private DiagnosticSession(DiagnosticSession source, byte[] save, CheckpointPolicy policy)
     {
         _rom = source._rom;
         _boot = source._boot;
-        Device = DeviceSession.Open(new CartridgeFile(_rom).Image, source.Controls, bookmark.Save, CheckpointPolicy.RequireResume,
+        Device = DeviceSession.Open(new CartridgeFile(_rom).Image, source.Controls, save, policy,
             _boot is null ? null : File.ReadAllBytes(_boot));
-        bookmark.InsertCard(Device.Machine);
         Controls = Device.Controls;
         Resumed = Device.Resumed;
     }
@@ -66,6 +65,17 @@ public sealed class DiagnosticSession
     public DiagnosticSession Reopen(SessionBookmark bookmark)
     {
         ArgumentNullException.ThrowIfNull(bookmark);
-        return new DiagnosticSession(this, bookmark);
+        var session = new DiagnosticSession(this, bookmark.Save, CheckpointPolicy.RequireResume);
+        bookmark.InsertCard(session.Device.Machine);
+        return session;
+    }
+
+    /// <summary>Opens the game again from another save. This session stays as it is, so a failure loses nothing.</summary>
+    /// <param name="save">A save container of the same game; the file is only read.</param>
+    /// <returns>The new session.</returns>
+    /// <exception cref="InvalidDataException">The save cannot be restored, or belongs to another game or different hardware.</exception>
+    public DiagnosticSession OpenSave(string save)
+    {
+        return new DiagnosticSession(this, File.ReadAllBytes(save), CheckpointPolicy.Strict);
     }
 }

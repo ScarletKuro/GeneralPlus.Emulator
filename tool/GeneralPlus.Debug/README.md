@@ -184,6 +184,8 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   watchpoints, interrupt stops, labels and the memory search carry on, so a search can compare
   the two moments. The register gaps `peripherals` lists start anew. Bookmarks end with the
   session; `save PATH` keeps a moment for longer.
+- `load PATH` continues from another save of the same game, which is only read. Everything set stays, as
+  after `back`. A save from before a chapter, a shop or a fight is the quickest way to reach its code.
 - `video` takes the picture apart, as the PPU registers describe it at the stop:
   - `video` lists the background pages with their sizes, scroll, addresses and effects.
   - `video sprites` lists the sprites that have a pixel on the screen.
@@ -218,7 +220,7 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
 
   Start before the code is loaded, best at a cold boot, and visit the parts of the game you want to
   read: code that was never loaded is not in the export. While it records, frames are stepped, which is
-  slower; `back` carries on recording.
+  slower. `back` and `load` carry on recording, so one export can cover several saves.
 - `capture PATH` and `save PATH` require a new filename; existing files are preserved.
 - A guest execution error leaves the session available for inspection, but further
   execution requires going `back` to a bookmark or a fresh debugger process.

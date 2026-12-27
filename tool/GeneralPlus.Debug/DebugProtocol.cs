@@ -23,7 +23,7 @@ internal sealed partial class DebugProtocol(DiagnosticSession session, DebugLabe
         + "video, video sprites, video pixel X Y, video dump NEW_DIRECTORY\n"
         + "export start, export stop NEW_DIRECTORY\n"
         + "sound, sound start, sound stop NEW_DIRECTORY\n"
-        + "label ADDR NAME [note], unlabel ADDR, labels, capture PATH, save PATH, card PATH, card-info, eject, quit; ADDR may be a label or register name\n"
+        + "label ADDR NAME [note], unlabel ADDR, labels, capture PATH, save PATH, load PATH, card PATH, card-info, eject, quit; ADDR may be a label or register name\n"
         + "Numbers are decimal or 0x hexadecimal. hits N counts watchpoint hits: to count how often code runs, watch ADDR 1 r (reads include fetches), then hits N.";
 
     private readonly DebugText _text = new(labels);
@@ -148,6 +148,8 @@ internal sealed partial class DebugProtocol(DiagnosticSession session, DebugLabe
                 return Back(request.Text);
             case "bookmarks":
                 return Bookmarks();
+            case "load":
+                return Load(request.Text);
             case "search":
                 return Search(request);
             case "sound":
@@ -398,6 +400,7 @@ internal sealed partial class DebugProtocol(DiagnosticSession session, DebugLabe
                 break;
             case "play":
             case "save":
+            case "load":
             case "capture":
             case "card":
                 request.Text = fields.Length > 1 ? line.Trim()[fields[0].Length..].Trim().Trim('"') : null;

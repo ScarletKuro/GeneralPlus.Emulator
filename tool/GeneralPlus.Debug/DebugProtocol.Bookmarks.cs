@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Core.Machine;
+using System.Globalization;
 using GeneralPlus.Diagnostics;
 using GeneralPlus.Diagnostics.Debugging;
 using GeneralPlus.Diagnostics.Sound;
@@ -30,13 +30,34 @@ internal sealed partial class DebugProtocol
         {
             throw new ArgumentException($"There is no bookmark '{name}'; bookmarks lists them.");
         }
+        RequireNoSoundRecording();
+        DiagnosticSession session = _session.Reopen(bookmark);
+        ContinueIn(session, new DebugSession(session.Device.Machine, bookmark.Resume(session.Device.Machine)));
+        _lastBookmark = name;
+        return $"back at {_text.Bookmark(name, bookmark)}";
+    }
+
+    /// <summary>Continues from a save file; what is set and recorded stays, as when going back to a bookmark.</summary>
+    private string Load(string? path)
+    {
+        path = Path.GetFullPath(path ?? throw new ArgumentException("load needs a save's path."));
+        RequireNoSoundRecording();
+        DiagnosticSession session = _session.OpenSave(path);
+        ContinueIn(session, new DebugSession(session.Device.Machine, session.Controls));
+        return string.Create(CultureInfo.InvariantCulture,
+            $"loaded {path}: frame {Debugger.Machine.Frames}, pc {DebugLabels.Hex(Debugger.Machine.Cpu.ProgramCounter)}{(session.Resumed ? "" : ", booting")}");
+    }
+
+    private void RequireNoSoundRecording()
+    {
         if (_sound.Recording)
         {
             throw new InvalidOperationException("A sound recording runs; end it with sound stop first.");
         }
-        DiagnosticSession session = _session.Reopen(bookmark);
-        IMachine machine = session.Device.Machine;
-        var debugger = new DebugSession(machine, bookmark.Resume(machine));
+    }
+
+    private void ContinueIn(DiagnosticSession session, DebugSession debugger)
+    {
         debugger.Breakpoints.UnionWith(Debugger.Breakpoints);
         debugger.Watchpoints.AddRange(Debugger.Watchpoints);
         debugger.Interrupts.UnionWith(Debugger.Interrupts);
@@ -48,8 +69,6 @@ internal sealed partial class DebugProtocol
         _search.ContinueOn(debugger.Machine);
         _session = session;
         Debugger = debugger;
-        _lastBookmark = name;
-        return $"back at {_text.Bookmark(name, bookmark)}";
     }
 
     private string Bookmarks() => _bookmarks.Count == 0
