@@ -191,6 +191,45 @@ public sealed class VideoInspectorTests
         Assert.Empty(video.Pixel(0, 0).Sources);
     }
 
+    /// <summary>A bitmap of colours over a red tile page: only RGB555 has transparent pixels, and black is a colour.</summary>
+    [Theory]
+    [InlineData(0x8000, false, false, 0xffff0000)]
+    [InlineData(0xffff, false, false, 0xffff0000)]
+    [InlineData(0x0000, false, true, 0xff000000)]
+    [InlineData(0x4000, false, true, 0xff840000)]
+    [InlineData(0x001f, false, true, 0xff0000ff)]
+    [InlineData(0x8000, true, true, 0xff840000)]
+    [InlineData(0x0000, true, true, 0xff000000)]
+    public void ABitmapOfColorsHidesWhatIsUnderItOnlyWhereItIsOpaque(int word, bool rgb565, bool opaque, uint shown)
+    {
+        const int Bitmap = 0x4000;
+        Gpl951xx machine = Machine(new Random(1), 0);
+        ushort[] memory = machine.Bus.Memory;
+        Array.Fill(memory, (ushort)1, TileMap, 0x800);
+        Array.Fill(memory, (ushort)0x3333, Graphics + 16, 16);
+        machine.Bus.Palette[3] = 0x7c00;
+        memory[0x7012] = 1;
+        memory[0x7013] = 0x0a;
+        memory[0x7014] = TileMap;
+        // The lines' addresses are zero: each shows the segment's first words.
+        Array.Clear(memory, 0x3000, 0x800);
+        Array.Fill(memory, (ushort)word, Bitmap, 512);
+        memory[0x7018] = (ushort)(0x1000 | (rgb565 ? 1 : 0));
+        memory[0x7019] = 0x89;
+        memory[0x701a] = 0x3000;
+        memory[0x701b] = 0x3400;
+        memory[0x7021] = Bitmap / 64;
+        machine.Render();
+        var video = new VideoInspector(machine);
+
+        VideoPixel pixel = video.Pixel(20, 8);
+
+        Assert.Equal((shown, shown), (pixel.Shown, pixel.Drawn));
+        Assert.Equal(opaque ? [1, 0] : [0], pixel.Sources.Select(source => Array.IndexOf(video.Pages, source.Page)));
+        Assert.Equal(!opaque, pixel.Sources[^1].Visible);
+        Assert.Equal(opaque ? shown : 0xffff00ff, video.PagePicture(video.Pages[1])[8 * machine.PixelWidth + 20]);
+    }
+
     [Fact]
     public void InspectingLeavesTheMachineAsItWas()
     {

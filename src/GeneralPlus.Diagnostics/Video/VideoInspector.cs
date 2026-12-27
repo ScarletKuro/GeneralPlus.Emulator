@@ -58,13 +58,13 @@ public sealed class VideoInspector
     {
         ArgumentNullException.ThrowIfNull(page);
         VideoState alone = Unmixed(OnlyPage(page));
-        return Turn(MarkUncovered(alone, page.Bitmap && page.BitsPerPixel == 16));
+        return Turn(HoldsColors(page) ? MarkTransparent(alone, page) : MarkUncovered(alone));
     }
 
     /// <summary>All sprites without the pages, as shown, unblended and unfaded; magenta where there is none.</summary>
     public uint[] SpritePicture()
     {
-        return Turn(MarkUncovered(Unmixed(OnlySprites()), direct: false));
+        return Turn(MarkUncovered(Unmixed(OnlySprites())));
     }
 
     /// <summary>How many pixels of the screen each sprite of <see cref="Sprites"/> has, also where another one covers it.</summary>
@@ -119,10 +119,10 @@ public sealed class VideoInspector
         if (page.Bitmap)
         {
             bool blend = (page.Control & 0x100) != 0;
-            if (page.BitsPerPixel == 16)
+            if (HoldsColors(page))
             {
-                // Such a pixel names no palette entry, and a transparent one looks black.
-                return new VideoSource(page, null, null, null, Rgb555(DrawPixel(probe, column, line)), blend, visible);
+                // Such a pixel names no palette entry.
+                return IsTransparent(DrawPixel(TransparencyProbe(probe, page), column, line)) ? null : new VideoSource(page, null, null, null, Rgb555(DrawPixel(probe, column, line)), blend, visible);
             }
             return PaletteIndex(probe, column, line) is int entry
                 ? new VideoSource(page, null, null, entry, _state.Palette[entry], blend, visible) : null;
@@ -233,13 +233,9 @@ public sealed class VideoInspector
         return state;
     }
 
-    private uint[] MarkUncovered(VideoState state, bool direct)
+    private uint[] MarkUncovered(VideoState state)
     {
         uint[] picture = Draw(state);
-        if (direct)
-        {
-            return picture;
-        }
         uint[] probe = Draw(Probe(state));
         for (int i = 0; i < picture.Length; i++)
         {
@@ -250,6 +246,42 @@ public sealed class VideoInspector
         }
         return picture;
     }
+
+    private static uint[] MarkTransparent(VideoState state, VideoPage page)
+    {
+        uint[] picture = Draw(state);
+        uint[] probe = Draw(TransparencyProbe(state, page));
+        for (int i = 0; i < picture.Length; i++)
+        {
+            if (IsTransparent(probe[i]))
+            {
+                picture[i] = Uncovered;
+            }
+        }
+        return picture;
+    }
+
+    /// <summary>Whether a page is a bitmap of colours instead of palette entries. It covers the whole screen.</summary>
+    private static bool HoldsColors(VideoPage page) => page.Bitmap && page.BitsPerPixel == 16;
+
+    /// <summary>
+    /// Shows which pixels of a bitmap of colours are transparent, for <see cref="IsTransparent"/>. Read as
+    /// RGB565, which has no transparency, the bit that marks an RGB555 pixel becomes the top bit of red.
+    /// </summary>
+    private static VideoState TransparencyProbe(VideoState state, VideoPage page)
+    {
+        VideoState probe = state.Copy();
+        ref ushort attributes = ref probe.Registers[page.AttributeRegister];
+        if ((attributes & 3) == 1)
+        {
+            // Already RGB565: nothing is transparent.
+            probe.Registers[page.AttributeRegister + 1] &= unchecked((ushort)~8);
+        }
+        attributes = (ushort)(attributes & ~3 | 1);
+        return probe;
+    }
+
+    private static bool IsTransparent(uint probed) => (Rgb555(probed) & 0x4000) != 0;
 
     private static int? PaletteIndex(VideoState probe, int column, int line)
     {
