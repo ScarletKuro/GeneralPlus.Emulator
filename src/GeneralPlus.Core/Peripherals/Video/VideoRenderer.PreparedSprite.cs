@@ -32,6 +32,8 @@ public sealed partial class VideoRenderer
         public int BitsPerPixel;
         public int WordsPerRow;
         public int WordsPerTile;
+        // Source columns and rows are drawn in blocks of this many and one: 0, 1, 3 or 7.
+        public int MosaicMask;
         public byte BlendLevel;
         public bool Blend;
         public bool FlipX;

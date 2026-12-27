@@ -127,8 +127,7 @@ public sealed partial class VideoRenderer
     private void DecodeRotatedRow(in PreparedSprite sprite, int row, uint graphics, Span<byte> pixels)
     {
         Span<ushort> source = stackalloc ushort[RotatedTile];
-        DecodeTileRow(graphics, sprite.Tile, (uint)row, sprite.FlipY, sprite.TileHeight,
-            sprite.TileWidth, sprite.BitsPerPixel, sprite.WordsPerRow, sprite.WordsPerTile, source);
+        DecodeSpriteRow(in sprite, (uint)row, graphics, source);
         Span<byte> target = pixels.Slice(row * RotatedTile, sprite.TileWidth);
         for (int column = 0; column < target.Length; column++)
         {

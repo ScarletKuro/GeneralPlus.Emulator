@@ -94,7 +94,8 @@ internal sealed partial class DebugText
         string drawn = sprite.DrawWidth == sprite.Width && sprite.DrawHeight == sprite.Height ? ""
             : Invariant($" zoomed to {sprite.DrawWidth}x{sprite.DrawHeight}");
         string turned = sprite.Angle == 0 ? "" : Invariant($" turned {sprite.Angle * 5.625} degrees");
-        return Invariant($"sprite {sprite.Index} priority {sprite.Priority} at {sprite.X} {sprite.Y}, {sprite.Width}x{sprite.Height} {sprite.BitsPerPixel}bpp{drawn}{turned}, ")
+        string mosaic = sprite.Mosaic == 1 ? "" : Invariant($" mosaic {sprite.Mosaic}x{sprite.Mosaic}");
+        return Invariant($"sprite {sprite.Index} priority {sprite.Priority} at {sprite.X} {sprite.Y}, {sprite.Width}x{sprite.Height} {sprite.BitsPerPixel}bpp{drawn}{turned}{mosaic}, ")
             + Invariant($"tile {sprite.Tile:x4}, graphics {sprite.GraphicsAddress:x6}, palette {sprite.PaletteOffset:x3}{Marks(sprite.FlipX, sprite.FlipY, sprite.Blend)}");
     }
 

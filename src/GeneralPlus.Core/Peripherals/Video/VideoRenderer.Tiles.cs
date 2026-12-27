@@ -154,9 +154,12 @@ public sealed partial class VideoRenderer
         tileControl = control;
         if ((_videoControl & 4) != 0 || (control & 2) == 0)
         {
-            ushort extra = (control & 4) != 0
-                ? ReadMemory(extraMap)
-                : ReadMemory(extraMap + tileAddress / 2);
+            if ((control & 4) != 0)
+            {
+                // Wallpaper repeats the first tile with the first tile's attributes.
+                tileAddress = 0;
+            }
+            ushort extra = ReadMemory(extraMap + tileAddress / 2);
             // A map row holds an even number of tiles, so the address has the column's parity.
             if ((tileAddress & 1) != 0)
             {
@@ -411,7 +414,8 @@ public sealed partial class VideoRenderer
         int pageSize = PageSize(attributes, attributeHigh);
         uint lines = (uint)PageHeight(pageSize);
         int columns = PageWidth(pageSize);
-        uint mapLine = (scanline + scroll[1]) & (lines - 1);
+        // Wallpaper repeats the first line.
+        uint mapLine = (control & 4) != 0 ? 0 : (scanline + scroll[1]) & (lines - 1);
         bool color16 = (control & 0x80) != 0;
         int bitsPerPixel = color16 ? 16 : ((int)(attributes & 3) + 1) << 1;
         uint address;

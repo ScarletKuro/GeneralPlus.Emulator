@@ -37,6 +37,9 @@ public sealed record VideoSprite
     /// <summary>Clockwise turn in steps of 5.625 degrees, 0 to 63.</summary>
     public required int Angle { get; init; }
 
+    /// <summary>Width and height in graphics pixels of the blocks its mosaic draws; 1 without mosaic.</summary>
+    public required int Mosaic { get; init; }
+
     /// <summary>Bits per pixel.</summary>
     public required int BitsPerPixel { get; init; }
 

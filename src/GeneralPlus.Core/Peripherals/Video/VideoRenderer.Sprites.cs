@@ -191,6 +191,7 @@ public sealed partial class VideoRenderer
             BitsPerPixel = bitsPerPixel,
             WordsPerRow = wordsPerRow,
             WordsPerTile = wordsPerTile,
+            MosaicMask = (_spriteControl & 0x20) != 0 ? (1 << (extra >> 14)) - 1 : 0,
             BlendLevel = (_spriteControl & 4) != 0
                 ? (byte)(((extra & 0x3f00) >> 8) >> 1)
                 : BlendLevels[_blendControl & 3],
@@ -229,7 +230,7 @@ public sealed partial class VideoRenderer
             DrawRotatedSpriteLine(in sprite, scanline, graphics, palette);
             return;
         }
-        if (sprite.Zoom != 32)
+        if (sprite.Zoom != 32 || sprite.MosaicMask != 0)
         {
             DrawZoomedSpriteLine(in sprite, scanline, graphics, palette);
             return;
@@ -261,7 +262,7 @@ public sealed partial class VideoRenderer
     }
 
     /// <summary>
-    /// The row of a zoomed sprite that falls on a scanline, if any: at 8.75 times
+    /// The row of a zoomed or mosaic sprite that falls on a scanline, if any: at 8.75 times
     /// its size the tallest sprite is still lower than the coordinate space.
     /// </summary>
     private void DrawZoomedSpriteLine(in PreparedSprite sprite, uint scanline, uint graphics,
@@ -271,6 +272,32 @@ public sealed partial class VideoRenderer
         if (line < sprite.DrawHeight)
         {
             DrawZoomedSpriteRow(in sprite, (uint)(line * 32 / sprite.Zoom), graphics, palette);
+        }
+    }
+
+    /// <summary>
+    /// The palette entries of a sprite's row, before mirroring its columns. Sprite control bit 5
+    /// enables mosaic, and bits 14-15 of the extended attributes choose blocks of 2, 4 or 8
+    /// pixels in both directions, each in one colour.
+    /// </summary>
+    /// <remarks>
+    /// The block sizes are the GPL951xx driver manual's. That a block takes the colour of its first
+    /// pixel, and that blocks lie in the sprite's graphics, so that they mirror, grow and turn with
+    /// it, is assumed.
+    /// </remarks>
+    private void DecodeSpriteRow(in PreparedSprite sprite, uint row, uint graphics, Span<ushort> pixels)
+    {
+        uint mask = (uint)sprite.MosaicMask;
+        // A block's first row in the graphics is its last one in a sprite mirrored top to bottom.
+        row = sprite.FlipY ? row | mask : row & ~mask;
+        DecodeTileRow(graphics, sprite.Tile, row, sprite.FlipY, sprite.TileHeight,
+            sprite.TileWidth, sprite.BitsPerPixel, sprite.WordsPerRow, sprite.WordsPerTile, pixels);
+        if (mask != 0)
+        {
+            for (int column = 0; column < sprite.TileWidth; column++)
+            {
+                pixels[column] = pixels[column & ~sprite.MosaicMask];
+            }
         }
     }
 
@@ -295,13 +322,12 @@ public sealed partial class VideoRenderer
         return n == 0 ? 32 : n;
     }
 
-    /// <summary>One screen row of a zoomed sprite: a source row decoded, then each screen pixel taken from its source column.</summary>
+    /// <summary>One screen row of a zoomed or mosaic sprite: a source row decoded, then each screen pixel taken from its source column.</summary>
     private void DrawZoomedSpriteRow(in PreparedSprite sprite, uint sourceLine, uint graphics,
         ReadOnlySpan<ushort> palette)
     {
         Span<ushort> row = stackalloc ushort[64];
-        DecodeTileRow(graphics, sprite.Tile, sourceLine, sprite.FlipY, sprite.TileHeight,
-            sprite.TileWidth, sprite.BitsPerPixel, sprite.WordsPerRow, sprite.WordsPerTile, row);
+        DecodeSpriteRow(in sprite, sourceLine, graphics, row);
         for (int offset = 0; offset < sprite.DrawWidth; offset++)
         {
             int column = offset * 32 / sprite.Zoom;

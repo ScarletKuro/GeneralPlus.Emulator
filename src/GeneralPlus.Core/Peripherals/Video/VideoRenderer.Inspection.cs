@@ -92,6 +92,7 @@ public sealed partial class VideoRenderer
                     DrawWidth = sprite.DrawWidth,
                     DrawHeight = sprite.DrawHeight,
                     Angle = sprite.Angle,
+                    Mosaic = sprite.MosaicMask + 1,
                     BitsPerPixel = sprite.BitsPerPixel,
                     PaletteOffset = (int)sprite.PaletteOffset,
                     FlipX = sprite.FlipX,
