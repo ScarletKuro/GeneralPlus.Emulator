@@ -109,6 +109,7 @@ public sealed partial class Gpl162xx
             int right = (_dacB.Enabled ? _dacB : _dacA).Sample + _sound.RightSample;
             Audio.Add((short)Math.Clamp(left, short.MinValue, short.MaxValue));
             Audio.Add((short)Math.Clamp(right, short.MinValue, short.MaxValue));
+            _soundRecorder?.EndSample(left - _sound.LeftSample, right - _sound.RightSample, left, right);
         }
     }
 

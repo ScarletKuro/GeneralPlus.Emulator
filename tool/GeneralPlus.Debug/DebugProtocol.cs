@@ -7,6 +7,7 @@ using GeneralPlus.Devices;
 using GeneralPlus.Diagnostics;
 using GeneralPlus.Diagnostics.Debugging;
 using GeneralPlus.Diagnostics.Scenarios;
+using GeneralPlus.Diagnostics.Sound;
 using GeneralPlus.Diagnostics.Video;
 
 namespace GeneralPlus.Debug;
@@ -17,6 +18,7 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
         "state, step [N], run [N], frames [N], play SCRIPT, hits N [steps], profile [FRAMES], trace [N], memory ADDR [N]\n"
         + "peripherals, disasm [ADDR] [N], backtrace, break ADDR, unbreak ADDR, watch ADDR [N] [r|w|rw] [=VALUE], unwatch ADDR, clear, input ACTION [VALUE]\n"
         + "video, video sprites, video pixel X Y, video dump NEW_DIRECTORY\n"
+        + "sound, sound start, sound stop NEW_DIRECTORY\n"
         + "label ADDR NAME [note], unlabel ADDR, labels, capture PATH, save PATH, card PATH, card-info, eject, quit; ADDR may be a label name\n"
         + "Numbers are decimal or 0x hexadecimal. hits N counts watchpoint hits: to count how often code runs, watch ADDR 1 r (reads include fetches), then hits N.";
 
@@ -24,6 +26,8 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
 
     // Attached for the whole session: a gap shows only if every earlier write was seen.
     private readonly RegisterCoverage _coverage = new(session.Machine);
+
+    private readonly SoundInspector _sound = new(session.Machine);
 
     public DebugSession Debugger { get; } = new(session.Machine, session.Controls);
 
@@ -125,6 +129,8 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
                 return string.Create(CultureInfo.InvariantCulture, $"captured {machine.PixelWidth}x{machine.PixelHeight} {capture}");
             case "video":
                 return Video(new VideoInspector(machine), request);
+            case "sound":
+                return Sound(request);
             case "save":
                 string save = NewPath(request.Text);
                 using (var file = new FileStream(save, FileMode.CreateNew, FileAccess.Write))
@@ -137,6 +143,23 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
                 return "bye";
             default:
                 throw new ArgumentException($"Unknown command '{request.Command}'; try help.");
+        }
+    }
+
+    private string Sound(DebugRequest request)
+    {
+        switch (request.Action)
+        {
+            case null:
+                return DebugText.SoundChannels(_sound);
+            case "start":
+                _sound.Start();
+                return "recording every sound source; run or play, then sound stop NEW_DIRECTORY";
+            case "stop":
+                string directory = Path.GetFullPath(request.Text ?? throw new ArgumentException("sound stop needs a new directory."));
+                return DebugText.SoundTracks(_sound.Stop(directory), directory);
+            default:
+                throw new ArgumentException($"Unknown sound command '{request.Action}'; try help.");
         }
     }
 
@@ -229,9 +252,10 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
                 request.Action = fields.Length > 1 ? fields[1] : null;
                 request.Value = fields.Length > 2 ? SignedInteger(fields[2]) : 1;
                 break;
+            case "sound":
             case "video":
                 request.Action = fields.Length > 1 ? fields[1] : null;
-                if (request.Action == "pixel")
+                if (request.Command == "video" && request.Action == "pixel")
                 {
                     request.Value = fields.Length == 4 ? Integer(fields[2]) : throw new ArgumentException("video pixel needs a column and a line.");
                     request.Count = Integer(fields[3]);

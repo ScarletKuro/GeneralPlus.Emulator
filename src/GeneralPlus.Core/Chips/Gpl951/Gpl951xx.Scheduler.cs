@@ -294,6 +294,7 @@ public sealed partial class Gpl951xx : ICpuHost
             int right = _dac[1] + Sound.RightSample;
             Audio.Add((short)Math.Clamp(left, short.MinValue, short.MaxValue));
             Audio.Add((short)Math.Clamp(right, short.MinValue, short.MaxValue));
+            _soundRecorder?.EndSample(_dac[0], _dac[1], left, right);
             _nextSample = unchecked(_nextSample + SampleTicks);
         }
         AdvanceTimers(unchecked(Cycles - time), Cycles, FirstDacTimer, 7);

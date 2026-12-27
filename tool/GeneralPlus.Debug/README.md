@@ -124,6 +124,18 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   change the machine. Where a line interrupt changes registers down the screen, only the
   last settings are known; `video pixel` says when its colour is not the one shown. Boards
   with an external LCD have no PPU picture.
+- `sound` lists the channels playing at the stop: sample address, format, rate, volume and
+  envelope. `sound start` records every source apart while the game runs, steps or plays a
+  script, and `sound stop NEW_DIRECTORY` writes:
+  - `mix.wav`, what the game played;
+  - `channel-NN.wav` for each channel heard, at the volume it has in the mix;
+  - `dac.wav` and `software.wav` for sound that firmware makes itself;
+  - `notes.csv`, each start of a channel with its time, sample address and settings.
+
+  All tracks start together. Music drivers often play an instrument on whichever channel is
+  free, so one track can hold several; the sample addresses tell them apart. To find what makes a noise, listen to the channels alone, look
+  up its sample address in `notes.csv`, and `watch` the channel's registers (0x7c00 plus 16
+  words a channel) for the code that starts it. Recording does not change the game.
 - `capture PATH` and `save PATH` require a new filename; existing files are preserved.
 - A guest execution error leaves the session available for inspection, but further
   execution requires a fresh debugger process.

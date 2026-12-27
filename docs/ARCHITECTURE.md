@@ -11,7 +11,7 @@ the end.
 flowchart BT
     core["GeneralPlus.Core<br/>machine, CPU, bus, peripherals,<br/>video, audio, saves"]
     devices["GeneralPlus.Devices<br/>device profiles, input wiring"]
-    diagnostics["GeneralPlus.Diagnostics<br/>sessions, traces, scenarios,<br/>debugger, graphics inspector,<br/>disassembler"]
+    diagnostics["GeneralPlus.Diagnostics<br/>sessions, traces, scenarios,<br/>debugger, graphics and sound inspectors,<br/>disassembler"]
     compilation["GeneralPlus.Compilation<br/>block translator"]
     wasm["GeneralPlus.Compilation.Wasm"]
     il["GeneralPlus.Compilation.IL"]
@@ -49,7 +49,7 @@ interface without a machine (dashed).
 | --- | --- | --- |
 | `GeneralPlus.Core` | The GPL951xx machine and experimental GPL162xx NAND boot, shared CPU, memory bus, registers and peripherals, video rendering, sound, SPI flash, RTC, checkpoints and the save container. The compiler contract (`Cpu/Compilation/`). | Games, device boards, frontends, code formats. |
 | `GeneralPlus.Devices` | Device profiles (`profiles/<chip family>/*.json`): display, flash, board straps, which GPIO pins, ADC channels and sensors buttons and controls drive. Turns logical inputs into hardware signals. Validates expansion-card images and manages their local library through host-provided storage. | How a host reads its keyboard or touch screen. |
-| `GeneralPlus.Diagnostics` | Read-only sessions for tools, per-second traces, input scenarios, the debugger, graphics inspector and disassembler. | Any frontend. |
+| `GeneralPlus.Diagnostics` | Read-only sessions for tools, per-second traces, input scenarios, the debugger, graphics and sound inspectors and disassembler. | Any frontend. |
 | `GeneralPlus.Compilation`, `.Wasm`, `.IL` | Compiling hot guest code: one translator, two backends ([Recompiler](RECOMPILER.md)). | Core internals: they use the public contract only. |
 | `GeneralPlus.Hosting` | What every player-facing app shares without a UI framework: the host contract (`IEmulatorHost`, `IEmulatorEvents`), the interface's state (`EmulatorClient`) and default keys, and `LocalEmulatorHost`, which runs the machine on its own thread in the app's process with saves, cards and links. | Razor, platforms and code formats: an app supplies picture (`IVideoOutput`), sound (`IAudioOutput`), profiles, export and the compiler. |
 | `GeneralPlus.Interface` | The player-facing interface as a Razor class library: `EmulatorApp`, touch controls, options, styles and the page script for input (`interface.js`). It sends commands through `EmulatorClient` and shows the state it holds. | The machine and where it runs. |

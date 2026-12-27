@@ -2,13 +2,13 @@
 using System.Buffers.Binary;
 using GeneralPlus.Core.Machine;
 
-namespace GeneralPlus.Replay;
+namespace GeneralPlus.Diagnostics.Sound;
 
 /// <summary>
 /// Writes the machine's interleaved stereo samples, 16-bit at <see cref="PcmFormat.SampleRate"/>,
 /// to a new WAV file, completing the header when disposed.
 /// </summary>
-internal sealed class WaveWriter : IDisposable
+public sealed class WaveWriter : IDisposable
 {
     private const int HeaderBytes = 44;
     private readonly FileStream _file;
@@ -33,6 +33,7 @@ internal sealed class WaveWriter : IDisposable
         _dataBytes += samples.Length * 2L;
     }
 
+    /// <summary>Completes the header and closes the file.</summary>
     public void Dispose()
     {
         Span<byte> header = stackalloc byte[HeaderBytes];

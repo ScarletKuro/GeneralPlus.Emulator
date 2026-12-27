@@ -43,6 +43,7 @@ public sealed partial class SpgSoundProcessor
         {
             m_adpcm36_state[channel] = default;
         }
+        _recorder?.StartNote(DescribeChannel(channel));
     }
 
     private void stop_channel(int channel)

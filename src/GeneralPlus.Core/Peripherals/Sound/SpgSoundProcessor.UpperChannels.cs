@@ -21,6 +21,7 @@ public sealed partial class SpgSoundProcessor
         {
             _upper = new SpgSoundProcessor(memory)
             {
+                _firstChannel = 16,
                 IdleChanged = _ => ReportIdle(),
                 ChannelInterrupt = _ => ChannelInterrupt?.Invoke(ChannelInterruptPending)
             };

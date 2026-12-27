@@ -9,22 +9,27 @@ public sealed partial class SpgSoundProcessor
 {
     private void sound_stream_update()
     {
+        bool interpolate = !IsSet(m_audio_ctrl_regs[AUDIO_CONTROL] & AUDIO_CONTROL_NOINT_MASK);
+        if (_recorder is not null)
+        {
+            MixRecorded(_recorder, interpolate);
+            return;
+        }
         int left_total = 0;
         int right_total = 0;
-        bool interpolate = !IsSet(m_audio_ctrl_regs[AUDIO_CONTROL] & AUDIO_CONTROL_NOINT_MASK);
-        MixChannels(interpolate, ref left_total, ref right_total);
-        _upper?.MixChannels(interpolate, ref left_total, ref right_total);
+        MixChannels(0, 16, interpolate, ref left_total, ref right_total);
+        _upper?.MixChannels(0, 16, interpolate, ref left_total, ref right_total);
         ApplyOutputVolume(left_total, right_total);
         MixWaveInputs();
     }
 
-    private void MixChannels(bool interpolate, ref int left_total, ref int right_total)
+    private void MixChannels(int first, int end, bool interpolate, ref int left_total, ref int right_total)
     {
         if (!AnyChannelPlaying)
         {
             return;
         }
-        for (int channel = 0; channel < 16; channel++)
+        for (int channel = first; channel < end; channel++)
         {
             if (!IsSet(get_channel_status(channel)))
             {
