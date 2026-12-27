@@ -14,7 +14,7 @@ public sealed class UnspDisassemblerTests
     /// Pins the text; <see cref="ListingExecutionTests"/> checks its meaning. Change this only for a
     /// deliberate output change.
     /// </summary>
-    private const string ListingHash = "F5BE09B122A47F971348F37F1DD562E6D693FF429C22B4D785C47972297F92EF";
+    private const string ListingHash = "E09064A731573D407EC6E9F2EA270D049221C0986765074DEEB1A7EC220A747D";
 
     // Extension words following the opcode: zero, ordinary, all ones and sign/bit-field edges.
     private static readonly (ushort First, ushort Second)[] Extensions =
@@ -58,9 +58,9 @@ public sealed class UnspDisassemblerTests
     }
 
     [Fact]
-    public void BackwardBranchFormattingPreservesUnsignedReferenceAddress()
+    public void ABranchPastTheStartOfMemoryShowsTheWrappedAddress()
     {
-        Assert.Equal("jmp ffffffc2", UnspDisassembler.Decode(0, _ => 0xee7f).Text);
+        Assert.Equal("jmp 3fffc2", UnspDisassembler.Decode(0, _ => 0xee7f).Text);
     }
 
     /// <summary>

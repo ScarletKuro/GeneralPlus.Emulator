@@ -23,6 +23,7 @@ public sealed class CodeExport
     private const string Memory = "memory";
 
     private readonly CodeRecorder _recorder;
+    private readonly CodeContext[] _contexts;
     private readonly Func<uint, ushort> _peek;
     private readonly HashSet<CodePage> _remaining;
     private readonly Dictionary<uint, CodePage> _restored = [];
@@ -35,9 +36,10 @@ public sealed class CodeExport
             ? page.Words[address % CodePage.Size]
             : machine.Peek(address);
         recorder.Finish();
+        _contexts = [.. recorder.Contexts];
         _remaining = [.. recorder.Pages.Where(page => page.Ran && page.Matches(_peek))];
         Restore();
-        _overlays = CodeOverlay.Find(recorder.Neighbours, _remaining, _peek);
+        _overlays = CodeOverlay.Find(recorder.Neighbours, _contexts, _remaining, _peek);
     }
 
     /// <summary>Writes the export to a new directory.</summary>
@@ -67,7 +69,7 @@ public sealed class CodeExport
     private void Restore()
     {
         HashSet<uint> taken = [.. _remaining.Select(page => page.Start)];
-        foreach (CodePage[] run in _recorder.Neighbours.SelectMany(run => CodeOverlay.Split(run, _remaining)).ToArray())
+        foreach (CodePage[] run in _recorder.Neighbours.SelectMany(run => CodeOverlay.Split(run, _contexts, _remaining)).ToArray())
         {
             CodePage[] replaced = [.. run.Where(page => page.Ran && !_remaining.Contains(page))];
             if (replaced.Any(page => taken.Contains(page.Start)))
@@ -177,11 +179,11 @@ public sealed class CodeExport
         return overlay is not null ? overlay.Name : Places(flow.Target, flow.To).FirstOrDefault();
     }
 
-    /// <summary>How far the pages from the target on are those of the overlay; 0 when none of them was replaced.</summary>
+    /// <summary>How much of what ran after a call or jump is in the overlay; 0 when none of that was replaced.</summary>
     private int SharedPages(CodeOverlay overlay, CodeFlow flow)
     {
-        CodePage[] shared = [.. flow.Context.TakeWhile(page => Array.IndexOf(overlay.Pages, page) >= 0)];
-        return shared.Any(page => page.Ran && !_remaining.Contains(page)) ? shared.Length : 0;
+        CodePage[] shared = [.. overlay.Pages.Where(flow.Context.Contains)];
+        return Array.Exists(shared, page => !_remaining.Contains(page)) ? shared.Length : 0;
     }
 
     /// <summary>What an address means to an instruction: the code around it first, then memory.bin.</summary>

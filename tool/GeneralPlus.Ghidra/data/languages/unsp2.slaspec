@@ -233,18 +233,21 @@ macro swapBanks() {
 ################################################################################
 # Registers as operands
 
-# The segment the instruction is in: the low six bits of SR.
-Cs: cs is op [ cs = (inst_start >> 16) & 0x3f; ] { export *[const]:2 cs; }
+# The code segment, the low six bits of SR, once the instruction's first word has been read.
+Cs: cs is op [ cs = ((inst_start + 1) >> 16) & 0x3f; ] { export *[const]:2 cs; }
 
 SrNow: is op & Cs {
     sr = (ds << 10) | (zext(N_flag) << 9) | (zext(Z_flag) << 8) | (zext(S_flag) << 7) | (zext(C_flag) << 6) | Cs;
 }
 
+# The code segment after the whole instruction, which a call returns to.
+NextCs: cs is op [ cs = (inst_next >> 16) & 0x3f; ] { export *[const]:2 cs; }
+
 # SR as a call pushes it. The decompiler sees no flags in it: otherwise every value that set a
 # flag or DS would look used by the call, and would not be recognized as an argument.
-SrPushed: is SrNow & Cs {
+SrPushed: is SrNow & NextCs {
     build SrNow;
-    sr = (sr & ~unseen) | Cs;
+    sr = (sr & 0xffc0 & ~unseen) | NextCs;
 }
 
 # PC reads as the address after the instruction's first word.
@@ -363,14 +366,14 @@ Src16: imm16 is mode=4 & n=1; imm16     { export *[const]:2 imm16; }
 Src16: [imm16] is mode=4 & n=2; imm16   { export *[ram]:2 imm16; }
 
 Addr: imm16 is imm16    { export *[ram]:2 imm16; }
-Near: target is imm16 [ target = (inst_start & 0x3f0000) | imm16; ] { export *[ram]:2 target; }
+Near: target is imm16 [ target = (inst_next & 0x3f0000) | imm16; ] { export *[ram]:2 target; }
 Far: target is bank; imm16 [ target = (bank << 16) | imm16; ]       { export *[ram]:2 target; }
 
 ################################################################################
-# Relative jumps
+# Relative jumps, which wrap at the ends of the 22-bit address space
 
-Relative: target is mode=0 & imm6 [ target = inst_start + 1 + imm6; ] { export *[ram]:2 target; }
-Relative: target is mode=1 & imm6 [ target = inst_start + 1 - imm6; ] { export *[ram]:2 target; }
+Relative: target is mode=0 & imm6 [ target = (inst_start + 1 + imm6) & 0x3fffff; ] { export *[ram]:2 target; }
+Relative: target is mode=1 & imm6 [ target = (inst_start + 1 - imm6) & 0x3fffff; ] { export *[ram]:2 target; }
 
 :jb Relative  is op=0  & rdn=7 & Relative { if (!C_flag) goto Relative; }
 :jae Relative is op=1  & rdn=7 & Relative { if (C_flag) goto Relative; }
@@ -634,8 +637,8 @@ Relative: target is mode=1 & imm6 [ target = inst_start + 1 - imm6; ] { export *
 
 :pc "=" Near is op=9 & rdn=7 & mode=4 & n=1; Near { goto Near; }
 
-:pc "=" [Addr] is op=9 & rdn=7 & mode=4 & n=2 & Cs; Addr {
-    local target:4 = segment(Cs:1, Addr);
+:pc "=" [Addr] is op=9 & rdn=7 & mode=4 & n=2 & NextCs; Addr {
+    local target:4 = segment(NextCs:1, Addr);
     goto [target];
 }
 :pc "=" Src is op=9 & $(PC_ONE_WORD) & rdn=7 & Src & Cs {
@@ -664,19 +667,19 @@ Relative: target is mode=1 & imm6 [ target = inst_start + 1 - imm6; ] { export *
     local target:4 = segment(Cs:1, offset);
     goto [target];
 }
-:pc "=" Rs + Src16 is (op=0 & $(TWO_WORDS) & rdn=7 & Rs & Cs) ... & Src16 {
+:pc "=" Rs + Src16 is (op=0 & $(TWO_WORDS) & rdn=7 & Rs & NextCs) ... & Src16 {
     local offset:2 = Rs + Src16;
-    local target:4 = segment(Cs:1, offset);
+    local target:4 = segment(NextCs:1, offset);
     goto [target];
 }
-:pc "=" Rs - Src16 is (op=2 & $(TWO_WORDS) & rdn=7 & Rs & Cs) ... & Src16 {
+:pc "=" Rs - Src16 is (op=2 & $(TWO_WORDS) & rdn=7 & Rs & NextCs) ... & Src16 {
     local offset:2 = Rs - Src16;
-    local target:4 = segment(Cs:1, offset);
+    local target:4 = segment(NextCs:1, offset);
     goto [target];
 }
-:pc "=" Rs | Src16 is (op=10 & $(TWO_WORDS) & rdn=7 & Rs & Cs) ... & Src16 {
+:pc "=" Rs | Src16 is (op=10 & $(TWO_WORDS) & rdn=7 & Rs & NextCs) ... & Src16 {
     local offset:2 = Rs | Src16;
-    local target:4 = segment(Cs:1, offset);
+    local target:4 = segment(NextCs:1, offset);
     goto [target];
 }
 
@@ -1083,7 +1086,7 @@ Size: f36 is f36                         { export *[const]:2 f36; }
 @define EXT_TWO_WORDS "(ekind=4 | ekind=6)"
 @define EXT_MEMORY "(eform=2 | eform=3 | eform=7)"
 
-ExtCs: cs is eop [ cs = (inst_start >> 16) & 0x3f; ] { export *[const]:2 cs; }
+ExtCs: cs is eop [ cs = (inst_next >> 16) & 0x3f; ] { export *[const]:2 cs; }
 
 ExtSr: is eop & ExtCs {
     sr = (ds << 10) | (zext(N_flag) << 9) | (zext(Z_flag) << 8) | (zext(S_flag) << 7) | (zext(C_flag) << 6) | ExtCs;

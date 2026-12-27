@@ -14,14 +14,14 @@ public sealed class CodeRecorder
 {
     // Pages looked at on each side of one that was replaced: loaded code is far smaller.
     private const int Reach = 0x100;
-    // Pages a function is taken to fill at most.
-    private const int LongestFunction = 4;
 
     private readonly CodePage?[] _current = new CodePage?[(UnspArchitecture.ProgramCounterMask + 1) / CodePage.Size];
     private readonly Dictionary<uint, List<CodePage>> _pages = [];
     // By the pages in it that ran.
     private readonly Dictionary<string, (int Time, CodePage[] Pages)> _neighbours = [];
+    private readonly Stack<CodeFrame> _frames = new();
     private (CodePage Page, int Offset)? _flow;
+    private CodePage? _page;
     private string? _interrupt;
     private int _pageCount;
     private int _time;
@@ -34,29 +34,24 @@ public sealed class CodeRecorder
     /// <summary>Runs of adjacent pages that were in memory together, before one of them was replaced; the latest first.</summary>
     internal IEnumerable<CodePage[]> Neighbours => _neighbours.Values.OrderByDescending(run => run.Time).Select(run => run.Pages);
 
+    internal IEnumerable<CodeContext> Contexts => Pages.SelectMany(page => page.Contexts);
+
     /// <summary>Records the instruction about to run.</summary>
     public void BeforeInstruction(IMachine machine, uint address)
     {
-        if (_interrupt is not null || _flow is not null)
+        ArgumentNullException.ThrowIfNull(machine);
+        uint stackPointer = machine.Cpu.State.Registers[0];
+        bool entered = CloseReturned(stackPointer) || _interrupt is not null || _flow is not null
+            || _page is null || address - _page.Start >= CodePage.Size;
+        if (entered && _current[address / CodePage.Size] is { Ran: true } known && !known.Matches(machine.Peek))
         {
-            NoticeReplacements(machine, address);
+            // Different functions often start alike: the first instruction would not tell.
+            Load(machine, address);
         }
         CodePage page = Find(machine, address);
         int offset = Offset(address);
-        if (_interrupt is not null)
-        {
-            page.Entries[offset] = _interrupt;
-        }
-        else if (_flow is { } flow)
-        {
-            CodeFlowKind kind = flow.Page.KindAt(flow.Offset);
-            int first = (int)(address / CodePage.Size);
-            flow.Page.AddFlow(flow.Offset, offset, kind, _current.AsSpan(first, Math.Min(LongestFunction, _current.Length - first)));
-            if (kind is CodeFlowKind.Call or CodeFlowKind.CalculatedCall)
-            {
-                page.Entries.TryAdd(offset, null);
-            }
-        }
+        Follow(page, offset, stackPointer, entered);
+        _page = page;
         _interrupt = null;
         _flow = page.KindAt(offset) == CodeFlowKind.None ? null : (page, offset);
     }
@@ -70,6 +65,7 @@ public sealed class CodeRecorder
     /// <summary>The next instruction does not follow from the last one, as after a return to a bookmark.</summary>
     public void Break()
     {
+        CloseFrames();
         _flow = null;
         _interrupt = null;
     }
@@ -77,6 +73,7 @@ public sealed class CodeRecorder
     /// <summary>Notes the pages in memory now, as before a replacement.</summary>
     internal void Finish()
     {
+        CloseFrames();
         for (int index = 0; index < _current.Length; index++)
         {
             if (_current[index] is not null && (index == 0 || _current[index - 1] is null))
@@ -91,22 +88,54 @@ public sealed class CodeRecorder
         }
     }
 
-    /// <summary>
-    /// Different functions often start alike, so the first instruction does not tell whether the code
-    /// entered is still the same: checks all that ran in its page and the pages after it,
-    /// and notes those not seen yet.
-    /// </summary>
-    private void NoticeReplacements(IMachine machine, uint address)
+    /// <summary>Notes how execution got to an instruction, and its page in the function that runs.</summary>
+    private void Follow(CodePage page, int offset, uint stackPointer, bool entered)
     {
-        int first = (int)(address / CodePage.Size);
-        int end = Math.Min(first + LongestFunction, _current.Length);
-        for (int index = first; index < end; index++)
+        bool isCall = _flow is { } flow && flow.Page.KindAt(flow.Offset) is CodeFlowKind.Call or CodeFlowKind.CalculatedCall;
+        if (_interrupt is not null || isCall)
         {
-            if (_current[index] is not { } page || page.Ran && !page.Matches(machine.Peek))
+            page.Entries[offset] = _interrupt ?? page.Entries.GetValueOrDefault(offset);
+            // Calls that were left without a return.
+            while (_frames.Count > 1 && _frames.Peek().StackPointer <= stackPointer)
             {
-                Load(machine, (uint)index * CodePage.Size);
+                _frames.Pop().Close();
             }
+            _frames.Push(new CodeFrame(stackPointer, new CodeContext(page, offset), _interrupt is null ? _flow : null));
+            return;
         }
+        if (_frames.Count == 0)
+        {
+            _frames.Push(new CodeFrame(uint.MaxValue, new CodeContext(page, offset), null));
+        }
+        if (entered || page != _page)
+        {
+            _frames.Peek().Visit(page, offset);
+        }
+        if (_flow is { } jump)
+        {
+            _frames.Peek().Jump(jump, page, offset);
+        }
+    }
+
+    /// <summary>Closes the calls that returned; whether there were any.</summary>
+    private bool CloseReturned(uint stackPointer)
+    {
+        bool closed = false;
+        while (_frames.Count > 0 && stackPointer > _frames.Peek().StackPointer)
+        {
+            _frames.Pop().Close();
+            closed = true;
+        }
+        return closed;
+    }
+
+    private void CloseFrames()
+    {
+        while (_frames.TryPop(out CodeFrame? frame))
+        {
+            frame.Close();
+        }
+        _page = null;
     }
 
     private CodePage Find(IMachine machine, uint address)

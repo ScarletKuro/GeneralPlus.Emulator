@@ -10,16 +10,14 @@ namespace GeneralPlus.Diagnostics.Code;
 /// <param name="End">The word address after the last one, inside or after the last page.</param>
 internal sealed record CodeOverlay(string Name, CodePage[] Pages, uint Start, uint End)
 {
-    // Pages looked at for the start of a function that was replaced further on.
-    private const int LongestFunction = 4;
-
     /// <summary>
     /// Finds the replaced code in what the recorder kept. An overlay starts and ends at a function where
     /// one is known, so that no function is cut in two.
     /// </summary>
-    public static List<CodeOverlay> Find(IEnumerable<CodePage[]> neighbours, IReadOnlySet<CodePage> remaining, Func<uint, ushort> peek)
+    public static List<CodeOverlay> Find(IEnumerable<CodePage[]> neighbours, IReadOnlyList<CodeContext> contexts,
+        IReadOnlySet<CodePage> remaining, Func<uint, ushort> peek)
     {
-        List<CodePage[]> runs = [.. neighbours.SelectMany(run => Split(run, remaining)).OrderByDescending(run => run.Length)];
+        List<CodePage[]> runs = [.. neighbours.SelectMany(run => Split(run, contexts, remaining)).OrderByDescending(run => run.Length)];
         var kept = new List<CodePage[]>();
         foreach (CodePage[] run in runs)
         {
@@ -42,39 +40,53 @@ internal sealed record CodeOverlay(string Name, CodePage[] Pages, uint Start, ui
         return overlays;
     }
 
-    /// <summary>The replaced pages of a run, each group with the start of the function it begins in and the page after it.</summary>
-    public static IEnumerable<CodePage[]> Split(CodePage[] run, IReadOnlySet<CodePage> remaining)
+    /// <summary>
+    /// The replaced pages of a run, each group with the page before and after it and the rest of the
+    /// functions that ran through it.
+    /// </summary>
+    public static IEnumerable<CodePage[]> Split(CodePage[] run, IReadOnlyList<CodeContext> contexts, IReadOnlySet<CodePage> remaining)
     {
-        int index = 0;
-        while (index < run.Length)
+        var groups = new List<(int First, int Last)>();
+        for (int index = 0; index < run.Length; index++)
         {
             if (Stayed(run[index], remaining))
             {
-                index++;
                 continue;
             }
-            int first = FirstWith(run, index, remaining);
-            int end = index;
-            // A single page that stayed does not separate two that were replaced.
-            while (end < run.Length && (!Stayed(run[end], remaining) || end + 1 < run.Length && !Stayed(run[end + 1], remaining)))
+            (int first, int last) = Extent(run, index, contexts);
+            while (groups.Count > 0 && groups[^1].Last >= first)
             {
-                end++;
+                first = Math.Min(first, groups[^1].First);
+                last = Math.Max(last, groups[^1].Last);
+                groups.RemoveAt(groups.Count - 1);
             }
-            yield return run[first..Math.Min(end + 1, run.Length)];
-            index = end;
+            groups.Add((first, last));
         }
+        return groups.Select(group => run[group.First..(group.Last + 1)]);
     }
 
-    private static int FirstWith(CodePage[] run, int replaced, IReadOnlySet<CodePage> remaining)
+    private static (int First, int Last) Extent(CodePage[] run, int replaced, IReadOnlyList<CodeContext> contexts)
     {
-        for (int first = replaced - 1; first >= Math.Max(replaced - LongestFunction, 0) && run[first].Ran && Stayed(run[first], remaining); first--)
+        int first = Math.Max(replaced - 1, 0);
+        int last = Math.Min(replaced + 1, run.Length - 1);
+        foreach (CodeContext context in contexts.Where(context => context.Contains(run[replaced])))
         {
-            if (run[first].Entries.Count > 0)
+            // Up to code of other functions; pages that did not run are parts it skipped.
+            int start = replaced;
+            while (start > 0 && run[start].Start > context.Target.Start && (context.Contains(run[start - 1]) || !run[start - 1].Ran))
             {
-                return first;
+                start--;
+            }
+            if (run[start] == context.Target)
+            {
+                first = Math.Min(first, start);
+            }
+            for (int end = replaced + 1; end < run.Length && (context.Contains(run[end]) || !run[end].Ran); end++)
+            {
+                last = context.Contains(run[end]) ? Math.Max(last, end) : last;
             }
         }
-        return Math.Max(replaced - 1, 0);
+        return (first, last);
     }
 
     private static uint StartOf(CodePage[] run, IReadOnlySet<CodePage> remaining, Func<uint, ushort> peek)
@@ -96,7 +108,8 @@ internal sealed record CodeOverlay(string Name, CodePage[] Pages, uint Start, ui
         {
             return end;
         }
-        uint changed = Replaced(run[^2], peek).DefaultIfEmpty(run[^1].Start - 1).Last();
+        CodePage replaced = Array.FindLast(run, page => !Stayed(page, remaining))!;
+        uint changed = Replaced(replaced, peek).DefaultIfEmpty(replaced.Start + CodePage.Size - 1).Last();
         return Entries(run).Where(entry => entry > changed).DefaultIfEmpty(end).Min();
     }
 

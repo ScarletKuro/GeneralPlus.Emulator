@@ -71,6 +71,8 @@ $jobs = foreach ($set in 0..2) {
     foreach ($part in 0..1) {
         [pscustomobject]@{ Name = "extended-$set-$part"; Arguments = @($set, 'extended', $part, 2) }
     }
+
+    [pscustomobject]@{ Name = "edges-$set"; Arguments = @($set, 'edges', 0, 1) }
 }
 
 $results = $jobs | ForEach-Object -ThrottleLimit $ThrottleLimit -Parallel {

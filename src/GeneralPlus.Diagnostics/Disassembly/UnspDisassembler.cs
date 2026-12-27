@@ -83,10 +83,9 @@ public static partial class UnspDisassembler
     private static int DecodeJump(Output output, int pc, int op)
     {
         int displacement = op & 0x3f;
-        // The reference prints the target unwrapped; the CPU wraps it to the address space.
-        int target = (op & 0x40) == 0 ? pc + 1 + displacement : pc + 1 - displacement;
+        int target = ((op & 0x40) == 0 ? pc + 1 + displacement : pc + 1 - displacement) & (int)AddressMask;
         output.Append($"{Jumps[op >> 12]} {Hex(target, 4)}");
-        output.Target = (uint)target & AddressMask;
+        output.Target = (uint)target;
         return 1;
     }
 

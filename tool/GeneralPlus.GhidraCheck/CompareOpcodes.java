@@ -6,6 +6,8 @@ import java.io.PrintWriter;
 import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Set;
 
 import ghidra.app.emulator.EmulatorHelper;
 import ghidra.app.script.GhidraScript;
@@ -18,7 +20,6 @@ import ghidra.program.model.address.AddressSetView;
 import ghidra.program.model.address.AddressSpace;
 
 public class CompareOpcodes extends GhidraScript {
-    private static final int OPCODES_PER_EMULATOR = 2000;
     private static final int SR = 6;
     private static final int PC = 7;
     private static final int FR = 16;
@@ -45,13 +46,18 @@ public class CompareOpcodes extends GhidraScript {
         int count = 0;
         int different = 0;
         int skipped = 0;
+        // The emulator keeps decoded instructions by address.
+        Set<String> used = new HashSet<>();
         try (PrintWriter report = new PrintWriter(folder.resolve("different.txt").toFile())) {
             for (String line : Files.readAllLines(folder.resolve("opcodes.txt"))) {
-                if (count++ % OPCODES_PER_EMULATOR == 0) {
+                String[] fields = line.split(" ", 7);
+                count++;
+                if (emulator == null || !used.add(fields[0])) {
                     startEmulator();
+                    used.clear();
+                    used.add(fields[0]);
                 }
 
-                String[] fields = line.split(" ", 7);
                 String expectation = fields[5];
                 String difference = compare(fields);
                 if (difference == null) {
@@ -178,7 +184,8 @@ public class CompareOpcodes extends GhidraScript {
         compareParts(SR_PARTS, expected[SR], difference);
         compareParts(FR_PARTS, expected[FR], difference);
         long next = emulator.getExecutionAddress().getAddressableWordOffset();
-        long mask = ignoreSegment ? 0xffff : 0x3fffff;
+        // An address outside the memory is an error too, even if the rest of it is right.
+        long mask = ignoreSegment ? 0xffff : -1;
         if ((next & mask) != (expected[PC] & mask)) {
             difference.append("pc; ");
         }

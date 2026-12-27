@@ -108,12 +108,16 @@ public sealed class CodeExportTests
         AssertCallsLeadToTheirVersion(0x4ff, [0x9309, 0x1234, 0x9a90], [0x9309, 0x5678, 0x9a90]);
     }
 
-    [Fact]
-    public void AFunctionThatContinuesInReplacedPagesBelongsToItsVersion()
+    [Theory]
+    [InlineData(0x290, 0x280)] // differs near the end
+    [InlineData(0x590, 0x580)]
+    [InlineData(0x1a00, 0x19f0)]
+    [InlineData(0x1a00, 0x10)] // and near the start
+    public void AFunctionBelongsToItsVersionHoweverLongItIs(int length, int difference)
     {
-        ushort[] first = [.. Enumerable.Repeat((ushort)0x9241, 0x290), 0x9a90];
+        ushort[] first = [.. Enumerable.Repeat((ushort)0x9241, length), 0x9a90];
         ushort[] second = [.. first];
-        second[0x280] = 0x9242;
+        second[difference] = 0x9242;
         AssertCallsLeadToTheirVersion(0x480, first, second);
     }
 

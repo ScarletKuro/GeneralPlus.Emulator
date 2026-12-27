@@ -18,18 +18,19 @@ internal static class Program
         }
         if (args is not [string folder, string set, string group, string part, string parts])
         {
-            Console.Error.WriteLine("Usage: GeneralPlus.GhidraCheck FOLDER REGISTER-SET base|extended PART PARTS, or calls FOLDER");
+            Console.Error.WriteLine("Usage: GeneralPlus.GhidraCheck FOLDER REGISTER-SET base|extended|edges PART PARTS, or calls FOLDER");
             return 2;
         }
 
         Directory.CreateDirectory(folder);
         OpcodeRecorder.WriteMemory(Path.Combine(folder, "memory.bin"));
-        int count = OpcodeRecorder.WriteOpcodes(
-            Path.Combine(folder, "opcodes.txt"),
-            CpuSetup.All[int.Parse(set, CultureInfo.InvariantCulture)],
-            extended: group == "extended",
-            int.Parse(part, CultureInfo.InvariantCulture),
-            int.Parse(parts, CultureInfo.InvariantCulture));
+        string path = Path.Combine(folder, "opcodes.txt");
+        CpuSetup setup = CpuSetup.All[int.Parse(set, CultureInfo.InvariantCulture)];
+        int first = int.Parse(part, CultureInfo.InvariantCulture);
+        int step = int.Parse(parts, CultureInfo.InvariantCulture);
+        int count = group == "edges"
+            ? OpcodeRecorder.WriteEdges(path, setup, first, step)
+            : OpcodeRecorder.WriteOpcodes(path, setup, extended: group == "extended", first, step);
         Console.WriteLine($"{count} opcodes");
         return 0;
     }

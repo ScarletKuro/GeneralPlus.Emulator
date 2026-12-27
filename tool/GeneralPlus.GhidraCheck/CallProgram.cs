@@ -25,10 +25,13 @@ internal static class CallProgram
     private const int JumpsEarlier = 0x0290;
     private const int JumpsLater = 0x02a0;
     private const int Continued = 0x1200;
+    // Its versions differ only at the end, many pages after the start.
+    private const int Long = 0x2080;
+    private const int LongLength = 0x590;
 
     private const ushort Return = 0x9a90;
     private const ushort PushR1 = 0xd288;
-    private const int MaximumSteps = 1000;
+    private const int MaximumSteps = 10_000;
 
     private static readonly int[] ReplacedPlaces = [Replaced, ReplacedCalculated, AcrossPages, Either, Continued];
 
@@ -53,9 +56,11 @@ internal static class CallProgram
             .. Call(Ordinary), .. CallCalculated(Calculated),
             .. Push(0x0012), .. Push(0x3456), .. Call(FarReader), 0x0042, // sp += 2
             .. Push(0x0777), .. Push(0x0666), .. Call(Adder), 0x0042,
-            .. Call(Replaced), .. CallCalculated(ReplacedCalculated), .. Call(AcrossPages), .. Call(CallsEither), .. Call(JumpsEarlier)
+            .. Call(Replaced), .. CallCalculated(ReplacedCalculated), .. Call(AcrossPages), .. Call(CallsEither), .. Call(JumpsEarlier),
+            .. Call(Long)
         ];
-        ushort[] second = [.. Call(Replaced), .. Call(ReplacedCalculated), .. Call(AcrossPages), .. Call(CallsEither), .. Call(JumpsLater), Return];
+        ushort[] second = [.. Call(Replaced), .. Call(ReplacedCalculated), .. Call(AcrossPages), .. Call(CallsEither), .. Call(JumpsLater),
+            .. Call(Long), Return];
         Put(memory, Main, [.. first, .. second]);
         Put(memory, Start, [.. Call(Main), 0xee41]);
         machine.Cpu.State.Registers[0] = 0x6000;
@@ -70,8 +75,8 @@ internal static class CallProgram
         File.WriteAllLines(Path.Combine(folder, "expected.txt"),
         [
             Expect(Main, Current(Ordinary), Current(Calculated), Current(FarReader) + "((undefined2 *)0x123456)", Current(Adder) + "(0x666,0x777)",
-                Earlier(Replaced), Earlier(ReplacedCalculated), Earlier(AcrossPages), Current(CallsEither), Current(JumpsEarlier),
-                Current(Replaced), Current(ReplacedCalculated), Current(AcrossPages), Current(CallsEither), Current(JumpsLater)),
+                Earlier(Replaced), Earlier(ReplacedCalculated), Earlier(AcrossPages), Current(CallsEither), Current(JumpsEarlier), Earlier(Long),
+                Current(Replaced), Current(ReplacedCalculated), Current(AcrossPages), Current(CallsEither), Current(JumpsLater), Current(Long)),
             Expect(CallsEither, "Went to", "::", Current(Either)),
             Expect(JumpsEarlier, Earlier(Continued)),
             Expect(JumpsLater, "0x22")
@@ -85,6 +90,7 @@ internal static class CallProgram
         {
             Put(memory, place, [0x9309, value, Return]);
         }
+        Put(memory, Long, [.. Enumerable.Repeat((ushort)0x9241, LongLength), 0x9309, value, Return]);
     }
 
     private static void RunTo(IMachine machine, CodeRecorder recorder, uint address)

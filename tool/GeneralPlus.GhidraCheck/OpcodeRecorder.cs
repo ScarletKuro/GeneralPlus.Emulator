@@ -55,6 +55,46 @@ internal static partial class OpcodeRecorder
         return count;
     }
 
+    /// <summary>
+    /// Writes the same for instructions whose own address matters, placed where it wraps: at the
+    /// first address, at the ends of segments and at the end of memory.
+    /// </summary>
+    public static int WriteEdges(string path, CpuSetup setup, int part, int parts)
+    {
+        uint[] starts =
+        [
+            0, 1, AddressSpace - 2,
+            .. Enumerable.Range(1, 62).SelectMany(segment => new[] { ((uint)segment << 16) - 2, ((uint)segment << 16) - 1, (uint)segment << 16 })
+        ];
+        using var output = new StreamWriter(path);
+        int count = 0;
+        for (int opcode = part; opcode <= ushort.MaxValue; opcode += parts)
+        {
+            foreach (ushort[] words in new ushort[][] { [(ushort)opcode, 0x0234, 0x0567], [ExtendedPrefix, (ushort)opcode, 0x0234] })
+            {
+                DisassembledInstruction instruction = UnspDisassembler.Decode(FirstAddress, address => words[address - FirstAddress]);
+                if (opcode == ExtendedPrefix || !UsesOwnAddress().IsMatch(instruction.Text))
+                {
+                    continue;
+                }
+
+                // Jumps run at the start, at the end and at one of the other addresses, which take turns.
+                uint turn = starts[count % starts.Length];
+                IEnumerable<uint> places = instruction.Text.StartsWith('j') ? starts.Take(3).Append(turn).Distinct() : [turn];
+                foreach (uint start in places.Where(start => start + instruction.Words.Length <= AddressSpace - 1))
+                {
+                    if (Record(start, words, setup) is string line)
+                    {
+                        output.WriteLine(line);
+                        count++;
+                    }
+                }
+            }
+        }
+
+        return count;
+    }
+
     private static string? Record(uint start, ushort[] words, CpuSetup setup)
     {
         var memory = new PatternMemory(start, words);
@@ -66,7 +106,6 @@ internal static partial class OpcodeRecorder
 
         var cpu = new UnspCpu(memory, Gpl951xx.MemoryLayout);
         cpu.Reset();
-        cpu.SetProgramCounter(start);
         cpu.Flags = setup.InnerFlags;
         for (int index = 0; index < setup.Registers.Length; index++)
         {
@@ -76,6 +115,8 @@ internal static partial class OpcodeRecorder
             }
         }
 
+        // After SR, which holds its upper bits.
+        cpu.SetProgramCounter(start);
         memory.Writes.Clear();
         try
         {
@@ -150,6 +191,9 @@ internal static partial class OpcodeRecorder
 
     [GeneratedRegex(@"^(\(.*\) )?((sr|(setb|clrb|invb) sr)\b|pop .*\bsr from)")]
     private static partial Regex WritesSr();
+
+    [GeneratedRegex(@"^(j|call|goto|ret)|\b(sr|pc)\b")]
+    private static partial Regex UsesOwnAddress();
 
     [GeneratedRegex(@"\b(sr|pc)\b")]
     private static partial Regex UsesSrOrPc();
