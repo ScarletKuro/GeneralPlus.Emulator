@@ -1,0 +1,38 @@
+{
+  "id": "go-gamer-portable",
+  "name": "My Arcade Go Gamer Portable (220-in-1)",
+  "help": {
+    "start": "Press A at the title, then choose a sport with Left and Right and press A. One step Left of Tennis is Mini Game, with six lists of games; one more step is Education.",
+    "controls": {
+      "A": "Choose; the main action in most games",
+      "B": "Back in menus; a second action in some games",
+      "C": "Pause, resume or leave a game",
+      "directions": "Move and choose"
+    },
+    "tips": [
+      "In games with a pointer, move it with the directions and click with A.",
+      "Like the real console, it switches itself off after a few minutes without a button press. Choose Restart device to switch it on again."
+    ]
+  },
+  "romSha1": ["E99007CCC45A268267B4EA0EFAF22E3117F5A6BD"],
+  "cartridge": "rom",
+  "romBankPins": [
+    { "port": "D", "bit": 15 },
+    { "port": "D", "bit": 1 },
+    { "port": "D", "bit": 2 }
+  ],
+  "portDefaults": { "B": 65439 },
+  "buttons": {
+    "A": [{ "port": "C", "bit": 9, "activeLow": true }],
+    "B": [{ "port": "C", "bit": 10, "activeLow": true }],
+    "C": [{ "port": "C", "bit": 11, "activeLow": true }]
+  },
+  "controller": { "C": "select" },
+  "labels": { "C": "Start" },
+  "directions": {
+    "up": [{ "port": "C", "bit": 5, "activeLow": true }],
+    "down": [{ "port": "C", "bit": 6, "activeLow": true }],
+    "left": [{ "port": "C", "bit": 7, "activeLow": true }],
+    "right": [{ "port": "C", "bit": 8, "activeLow": true }]
+  }
+}
