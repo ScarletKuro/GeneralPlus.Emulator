@@ -111,6 +111,25 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   do not consume FIFOs, read the RNG or advance time; shadows can differ from a
   live peripheral read.
 - `input ACTION [VALUE]` accepts the [shared device actions](../../docs/DEVELOPMENT_TOOLS.md).
+- `search` finds where the game keeps a value, such as lives or money, by how it changes:
+
+  ```text
+  search start
+  search = 100
+  play D:\Debug\buy-something.txt
+  search = 99
+  ```
+
+  - `search start` takes every word of internal RAM, `search start ADDRESS WORDS` a range,
+    as external RAM of GPL162xx boards.
+  - `search = VALUE` and `search != VALUE` compare with a number.
+  - `search changed`, `same`, `up`, `down`, `+N` and `-N` compare with the last search, for
+    values the screen shows only as a bar or picture.
+  - `search` lists what is left, and `search undo` takes the last step back.
+
+  Run the game between two searches without changing the value and use `search same` to drop
+  counters and timers. Then `watch` an address that is left for the code that uses it. A game
+  can keep a score as separate digits, or two small values in one word; search by change then.
 - `video` takes the picture apart, as the PPU registers describe it at the stop:
   - `video` lists the background pages with their sizes, scroll, addresses and effects.
   - `video sprites` lists the sprites that have a pixel on the screen.

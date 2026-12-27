@@ -17,6 +17,7 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
     public const string Help =
         "state, step [N], run [N], frames [N], play SCRIPT, hits N [steps], profile [FRAMES], trace [N], memory ADDR [N]\n"
         + "peripherals, disasm [ADDR] [N], backtrace, break ADDR, unbreak ADDR, watch ADDR [N] [r|w|rw] [=VALUE], unwatch ADDR, clear, input ACTION [VALUE]\n"
+        + "search start [ADDR WORDS], search = VALUE, search != VALUE, search changed|same|up|down, search +N, search -N, search, search undo\n"
         + "video, video sprites, video pixel X Y, video dump NEW_DIRECTORY\n"
         + "sound, sound start, sound stop NEW_DIRECTORY\n"
         + "label ADDR NAME [note], unlabel ADDR, labels, capture PATH, save PATH, card PATH, card-info, eject, quit; ADDR may be a label name\n"
@@ -28,6 +29,8 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
     private readonly RegisterCoverage _coverage = new(session.Machine);
 
     private readonly SoundInspector _sound = new(session.Machine);
+
+    private readonly MemorySearch _search = new(session.Machine);
 
     public DebugSession Debugger { get; } = new(session.Machine, session.Controls);
 
@@ -129,6 +132,8 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
                 return string.Create(CultureInfo.InvariantCulture, $"captured {machine.PixelWidth}x{machine.PixelHeight} {capture}");
             case "video":
                 return Video(new VideoInspector(machine), request);
+            case "search":
+                return Search(request);
             case "sound":
                 return Sound(request);
             case "save":
@@ -143,6 +148,64 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
                 return "bye";
             default:
                 throw new ArgumentException($"Unknown command '{request.Command}'; try help.");
+        }
+    }
+
+    private string Search(DebugRequest request)
+    {
+        string condition = request.Action ?? "";
+        switch (condition)
+        {
+            case "":
+                break;
+            case "start" when request.Address is null:
+                _search.Start();
+                return $"search {_search.Count} words of internal RAM; change the value in the game, then search again";
+            case "start":
+                _search.Start(ResolveAddress(request.Address), request.Count);
+                return $"search {_search.Count} words; change the value in the game, then search again";
+            case "undo":
+                _search.Undo();
+                break;
+            case "changed":
+                _search.Keep((before, now) => now != before);
+                break;
+            case "same":
+                _search.Keep((before, now) => now == before);
+                break;
+            case "up":
+                _search.Keep((before, now) => MemorySearch.Change(before, now) > 0);
+                break;
+            case "down":
+                _search.Keep((before, now) => MemorySearch.Change(before, now) < 0);
+                break;
+            default:
+                SearchValue(condition);
+                break;
+        }
+        return _text.Search(_search);
+    }
+
+    private void SearchValue(string condition)
+    {
+        if (condition.StartsWith("!=", StringComparison.Ordinal))
+        {
+            ushort value = WordValue(condition[2..]);
+            _search.Keep((_, now) => now != value);
+        }
+        else if (condition.StartsWith('='))
+        {
+            ushort value = WordValue(condition[1..]);
+            _search.Keep((_, now) => now == value);
+        }
+        else if (condition[0] is '+' or '-')
+        {
+            ushort step = WordValue(condition.TrimStart('+'));
+            _search.Keep((before, now) => (ushort)(now - before) == step);
+        }
+        else
+        {
+            throw new ArgumentException($"Unknown search '{condition}'; try help.");
         }
     }
 
@@ -252,6 +315,24 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
                 request.Action = fields.Length > 1 ? fields[1] : null;
                 request.Value = fields.Length > 2 ? SignedInteger(fields[2]) : 1;
                 break;
+            case "search":
+                if (fields.Length > 1 && fields[1] == "start")
+                {
+                    request.Action = "start";
+                    request.Address = fields.Length > 2 ? fields[2] : null;
+                    request.Count = fields.Length switch
+                    {
+                        2 => 1,
+                        4 => Integer(fields[3]),
+                        _ => throw new ArgumentException("search start takes an address and a number of words, or nothing.")
+                    };
+                }
+                else
+                {
+                    // "= 99" and "=99" alike.
+                    request.Action = string.Concat(fields.Skip(1));
+                }
+                break;
             case "sound":
             case "video":
                 request.Action = fields.Length > 1 ? fields[1] : null;
@@ -283,6 +364,15 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
 
     // Tilts and turns have a direction.
     private static int SignedInteger(string text) => text.StartsWith('-') ? -Integer(text[1..]) : Integer(text);
+
+    // A word of memory, also written as a negative number.
+    private static ushort WordValue(string text)
+    {
+        int value = SignedInteger(text);
+        return value is >= short.MinValue and <= ushort.MaxValue
+            ? (ushort)value
+            : throw new ArgumentException($"'{text}' does not fit in a word.");
+    }
 
     // Counts, like addresses, are decimal or 0x hexadecimal.
     private static int Integer(string text)
