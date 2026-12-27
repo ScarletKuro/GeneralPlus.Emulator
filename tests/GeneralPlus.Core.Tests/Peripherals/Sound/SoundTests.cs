@@ -108,6 +108,46 @@ public sealed partial class SoundTests
         }
     }
 
+    /// <summary>At the shortest interval an envelope steps on every fourth of the 1500 mixing steps in 1024 ticks, the first included.</summary>
+    [Fact]
+    public void AnEnvelopeStepsEveryFourMixingStepsAfterReset()
+    {
+        var sound = new SpgSoundProcessor(_ => 0);
+        Start(sound, 0);
+        sound.WriteRegister(4, 0x0181); // Down by 1 at a time, to 1.
+        sound.WriteControl(0x15, 0xfffe); // Channel 0 follows its envelope.
+        for (int tick = 1; tick <= 128; tick++)
+        {
+            sound.Tick();
+            int steps = tick * 1500 / 1024;
+            Assert.Equal(127 - steps / 4, sound.ReadRegister(5) & 0x7f);
+        }
+    }
+
+    /// <summary>Firmware feeds software ADPCM through the wave data register, where the decoded sample appears.</summary>
+    [Fact]
+    public void SoftwareAdpcmDecodesWhatTheWaveDataRegisterIsGiven()
+    {
+        var sound = Voice(_ => throw new InvalidOperationException("Software samples do not come from memory."), 0x8000);
+        // One sample every four mixing steps, so no tick takes two.
+        sound.WritePhaseRegister(0, 0);
+        sound.WritePhaseRegister(4, 0x8000);
+        var decoded = new List<int>();
+        while (decoded.Count < 4)
+        {
+            sound.WriteRegister(11, 0x4444);
+            sound.Tick();
+            ushort data = sound.ReadRegister(11);
+            if (data != 0x4444)
+            {
+                decoded.Add(data - 0x8000);
+            }
+        }
+
+        // IMA ADPCM: 4 adds the step and an eighth of it, and moves two steps up (7, 9, 11, 13).
+        Assert.Equal([7, 17, 29, 43], decoded);
+    }
+
     [Fact]
     public void TimerDacAndSoundEngineMixAtTheSampleBoundary()
     {
