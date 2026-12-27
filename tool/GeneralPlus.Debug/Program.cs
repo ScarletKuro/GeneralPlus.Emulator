@@ -30,7 +30,7 @@ internal static class Program
             var loaded = new DiagnosticSession(options.GetValueOrDefault("--rom") ?? throw new ArgumentException("--rom is required."),
                 options.GetValueOrDefault("--boot"), options.GetValueOrDefault("--save"), options.GetValueOrDefault("--profile", "auto"),
                 options.GetValueOrDefault("--profiles"));
-            var protocol = new DebugProtocol(loaded.Device, DebugLabels.Load(options.GetValueOrDefault("--labels")));
+            var protocol = new DebugProtocol(loaded, DebugLabels.Load(options.GetValueOrDefault("--labels")));
             using TextReader input = options.TryGetValue("--commands", out string? path) ? File.OpenText(path) : Console.In;
             bool failed = false;
             while (input.ReadLine() is { } line)

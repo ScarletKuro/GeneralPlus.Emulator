@@ -8,6 +8,9 @@ namespace GeneralPlus.Diagnostics;
 /// <summary>Shared, read-only loading of a ROM and optional save; no offline clock advancement.</summary>
 public sealed class DiagnosticSession
 {
+    private readonly string _rom;
+    private readonly string? _boot;
+
     /// <summary>The loaded board, whatever its chip; its save files are never written.</summary>
     public DeviceSession Device { get; }
 
@@ -36,8 +39,36 @@ public sealed class DiagnosticSession
             throw new FileNotFoundException("Initial save does not exist.", save);
         }
         var catalog = DeviceProfileCatalog.LoadDirectory(profilesDirectory ?? Path.Combine(AppContext.BaseDirectory, "profiles"));
+        _rom = rom;
+        _boot = boot;
         Device = DeviceSession.OpenFile(catalog, profile, rom, boot, save, CheckpointPolicy.Strict);
         Controls = Device.Controls;
         Resumed = Device.Resumed;
+    }
+
+    private DiagnosticSession(DiagnosticSession source, SessionBookmark bookmark)
+    {
+        _rom = source._rom;
+        _boot = source._boot;
+        Device = DeviceSession.Open(new CartridgeFile(_rom).Image, source.Controls, bookmark.Save, CheckpointPolicy.RequireResume,
+            _boot is null ? null : File.ReadAllBytes(_boot));
+        bookmark.InsertCard(Device.Machine);
+        Controls = Device.Controls;
+        Resumed = Device.Resumed;
+    }
+
+    /// <summary>Remembers this moment: the machine, its storage and card, and the inputs held.</summary>
+    public SessionBookmark CreateBookmark() => new(Device);
+
+    /// <summary>
+    /// Opens the game again where a bookmark was made. This session stays as it is, so a failure loses nothing.
+    /// </summary>
+    /// <param name="bookmark">A bookmark of this session, or of one it was reopened from.</param>
+    /// <returns>The new session. Its inputs are released until <see cref="SessionBookmark.Resume"/>.</returns>
+    /// <exception cref="InvalidDataException">The ROM file is no longer the one the bookmark was made with.</exception>
+    public DiagnosticSession Reopen(SessionBookmark bookmark)
+    {
+        ArgumentNullException.ThrowIfNull(bookmark);
+        return new DiagnosticSession(this, bookmark);
     }
 }

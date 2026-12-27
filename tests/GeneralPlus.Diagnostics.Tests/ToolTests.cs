@@ -9,7 +9,7 @@ namespace GeneralPlus.Diagnostics.Tests;
 
 public sealed partial class ToolTests
 {
-    private static string Game(TemporaryDirectory directory)
+    internal static string Game(TemporaryDirectory directory)
     {
         byte[] image = new byte[0x100000];
         "GP-SPIF-HEADER--0123456789abcdef"u8.CopyTo(image);

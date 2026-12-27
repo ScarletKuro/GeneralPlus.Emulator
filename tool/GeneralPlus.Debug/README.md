@@ -130,6 +130,25 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   Run the game between two searches without changing the value and use `search same` to drop
   counters and timers. Then `watch` an address that is left for the code that uses it. A game
   can keep a score as separate digits, or two small values in one word; search by change then.
+- `bookmark NAME` remembers the moment and `back NAME` returns to it, as often as you like, to
+  try something else from the same place; `back` alone returns to the last one used, and
+  `bookmarks` lists them:
+
+  ```text
+  bookmark door
+  search start
+  play D:\Debug\buy-something.txt
+  search down
+  back door
+  search up
+  ```
+
+  A bookmark holds the machine, its storage and clock, the inserted card with what the game
+  wrote to it, and the buttons held. Breakpoints, watchpoints, labels and the memory search
+  carry on, so a search can compare the two moments. Movements under way (a turning wheel, a
+  shake, a card being swiped) are not kept: accessories start at rest, as after loading a save.
+  The register gaps `peripherals` lists start anew. Bookmarks end with the session; `save PATH`
+  keeps a moment for longer.
 - `video` takes the picture apart, as the PPU registers describe it at the stop:
   - `video` lists the background pages with their sizes, scroll, addresses and effects.
   - `video sprites` lists the sprites that have a pixel on the screen.
@@ -157,7 +176,7 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   words a channel) for the code that starts it. Recording does not change the game.
 - `capture PATH` and `save PATH` require a new filename; existing files are preserved.
 - A guest execution error leaves the session available for inspection, but further
-  execution requires a fresh debugger process.
+  execution requires going `back` to a bookmark or a fresh debugger process.
 
 Debug stepping prioritizes observation over speed: about a microsecond per
 instruction, against tens of nanoseconds when running frames. It disables CPU

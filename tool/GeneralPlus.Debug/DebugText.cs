@@ -6,6 +6,7 @@ using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.External;
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Diagnostics;
 using GeneralPlus.Diagnostics.Debugging;
 using GeneralPlus.Diagnostics.Disassembly;
 using GeneralPlus.Diagnostics.Traces;
@@ -190,6 +191,9 @@ internal sealed partial class DebugText(DebugLabels labels)
     {
         return callStack.Length == 0 ? "calls none" : $"calls {string.Join(" < ", callStack.Select(labels.Code))}";
     }
+
+    public string Bookmark(string name, SessionBookmark bookmark) =>
+        Invariant($"{name}: frame {bookmark.Frame}, pc {labels.Code(bookmark.ProgramCounter)}");
 
     public string Breakpoints(IEnumerable<uint> breakpoints)
     {

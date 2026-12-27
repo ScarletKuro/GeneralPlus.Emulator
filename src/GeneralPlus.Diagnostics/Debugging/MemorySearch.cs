@@ -11,6 +11,7 @@ namespace GeneralPlus.Diagnostics.Debugging;
 /// <param name="machine">The machine to search; searching does not change it.</param>
 public sealed class MemorySearch(IMachine machine)
 {
+    private IMachine _machine = machine;
     private const long AddressSpace = UnspArchitecture.ProgramCounterMask + 1L;
     private readonly Stack<(uint[] Addresses, ushort[] Values)> _steps = new();
 
@@ -25,7 +26,7 @@ public sealed class MemorySearch(IMachine machine)
         : throw new InvalidOperationException("No memory search runs; search start begins one.");
 
     /// <summary>Starts over with every word of the chip's internal RAM.</summary>
-    public void Start() => Start(0, checked((int)machine.Cpu.Layout.RamEnd));
+    public void Start() => Start(0, checked((int)_machine.Cpu.Layout.RamEnd));
 
     /// <summary>Starts over with every word of a range.</summary>
     /// <param name="address">Its first word address.</param>
@@ -52,6 +53,14 @@ public sealed class MemorySearch(IMachine machine)
         _steps.Push(([.. kept.Select(match => match.Address)], [.. kept.Select(match => match.Now)]));
     }
 
+    /// <summary>Searches on in another machine, such as the same game at another moment, against the values kept so far.</summary>
+    /// <param name="machine">The machine to search from now on.</param>
+    public void ContinueOn(IMachine machine)
+    {
+        ArgumentNullException.ThrowIfNull(machine);
+        _machine = machine;
+    }
+
     /// <summary>Takes back the last <see cref="Keep"/>, with the values it compared to.</summary>
     /// <exception cref="InvalidOperationException">There is none.</exception>
     public void Undo()
@@ -67,7 +76,7 @@ public sealed class MemorySearch(IMachine machine)
     public IEnumerable<MemoryMatch> Matches()
     {
         (uint[] addresses, ushort[] values) = Current;
-        return addresses.Select((address, i) => new MemoryMatch(address, values[i], machine.Peek(address)));
+        return addresses.Select((address, i) => new MemoryMatch(address, values[i], _machine.Peek(address)));
     }
 
     /// <summary>
@@ -76,5 +85,5 @@ public sealed class MemorySearch(IMachine machine)
     /// </summary>
     public static int Change(ushort before, ushort now) => (short)(now - before);
 
-    private ushort[] Read(uint[] addresses) => [.. addresses.Select(machine.Peek)];
+    private ushort[] Read(uint[] addresses) => [.. addresses.Select(_machine.Peek)];
 }

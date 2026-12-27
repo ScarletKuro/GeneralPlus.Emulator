@@ -12,30 +12,33 @@ using GeneralPlus.Diagnostics.Video;
 
 namespace GeneralPlus.Debug;
 
-internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
+internal sealed partial class DebugProtocol(DiagnosticSession session, DebugLabels labels)
 {
     public const string Help =
         "state, step [N], run [N], frames [N], play SCRIPT, hits N [steps], profile [FRAMES], trace [N], memory ADDR [N]\n"
         + "peripherals, disasm [ADDR] [N], backtrace, break ADDR, unbreak ADDR, watch ADDR [N] [r|w|rw] [=VALUE], unwatch ADDR, clear, input ACTION [VALUE]\n"
         + "search start [ADDR WORDS], search = VALUE, search != VALUE, search changed|same|up|down, search +N, search -N, search, search undo\n"
+        + "bookmark NAME, back [NAME], bookmarks\n"
         + "video, video sprites, video pixel X Y, video dump NEW_DIRECTORY\n"
         + "sound, sound start, sound stop NEW_DIRECTORY\n"
         + "label ADDR NAME [note], unlabel ADDR, labels, capture PATH, save PATH, card PATH, card-info, eject, quit; ADDR may be a label name\n"
         + "Numbers are decimal or 0x hexadecimal. hits N counts watchpoint hits: to count how often code runs, watch ADDR 1 r (reads include fetches), then hits N.";
 
     private readonly DebugText _text = new(labels);
+    private readonly MemorySearch _search = new(session.Device.Machine);
+
+    // Going back to a bookmark replaces these with those of the reopened game.
+    private DiagnosticSession _session = session;
 
     // Attached for the whole session: a gap shows only if every earlier write was seen.
-    private readonly RegisterCoverage _coverage = new(session.Machine);
+    private RegisterCoverage _coverage = new(session.Device.Machine);
 
-    private readonly SoundInspector _sound = new(session.Machine);
+    private SoundInspector _sound = new(session.Device.Machine);
 
-    private readonly MemorySearch _search = new(session.Machine);
-
-    public DebugSession Debugger { get; } = new(session.Machine, session.Controls);
+    public DebugSession Debugger { get; private set; } = new(session.Device.Machine, session.Controls);
 
     /// <summary>The chip whose external SPI slot takes cards.</summary>
-    private Gpl951xx CardMachine => session.Machine as Gpl951xx
+    private Gpl951xx CardMachine => _session.Device.Machine as Gpl951xx
         ?? throw new NotSupportedException("This device has no card slot.");
 
     /// <summary>Runs one command and returns its text result.</summary>
@@ -49,7 +52,7 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
             case "card":
                 string path = request.Text ?? throw new ArgumentException("Supply a card image path.");
                 byte[] image = File.ReadAllBytes(path);
-                CardImage.Validate(image, session.Controls.CardSlot
+                CardImage.Validate(image, _session.Controls.CardSlot
                     ?? throw new ArgumentException("This device has no card slot."));
                 CardMachine.InsertRemovableFlash(image, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(image)), Path.GetFileName(path));
                 return $"inserted {CardMachine.RemovableFlashName}";
@@ -72,7 +75,7 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
                 return _text.Stop(Debugger.RunFrames(request.Count));
             case "play":
                 string script = Path.GetFullPath(request.Text ?? throw new ArgumentException("play needs a script path."));
-                return _text.Played(Debugger.Play(ScenarioFile.Read(script, session.Controls)));
+                return _text.Played(Debugger.Play(ScenarioFile.Read(script, _session.Controls)));
             case "hits":
                 return _text.Hits(Debugger.CollectHits(request.Count, request.Limit), request.Count);
             case "profile":
@@ -132,6 +135,12 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
                 return string.Create(CultureInfo.InvariantCulture, $"captured {machine.PixelWidth}x{machine.PixelHeight} {capture}");
             case "video":
                 return Video(new VideoInspector(machine), request);
+            case "bookmark":
+                return Bookmark(request.Text);
+            case "back":
+                return Back(request.Text);
+            case "bookmarks":
+                return Bookmarks();
             case "search":
                 return Search(request);
             case "sound":
@@ -141,7 +150,7 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
                 using (var file = new FileStream(save, FileMode.CreateNew, FileAccess.Write))
                 {
                     // Without a host time: an app that resumes the save must not add the time since to the guest's clock.
-                    file.Write(session.CreateSaveContainer(null));
+                    file.Write(_session.Device.CreateSaveContainer(null));
                 }
                 return $"saved {save}";
             case "quit":
@@ -310,6 +319,14 @@ internal sealed class DebugProtocol(DeviceSession session, DebugLabels labels)
                 request.Address = fields.Length > 1 ? fields[1] : null;
                 request.Text = fields.Length > 2 ? fields[2] : null;
                 request.Note = string.Join(' ', fields.Skip(3));
+                break;
+            case "bookmark":
+            case "back":
+                request.Text = fields.Length > 1 ? fields[1] : null;
+                if (fields.Length > 2)
+                {
+                    throw new ArgumentException("A bookmark's name has no spaces.");
+                }
                 break;
             case "input":
                 request.Action = fields.Length > 1 ? fields[1] : null;
