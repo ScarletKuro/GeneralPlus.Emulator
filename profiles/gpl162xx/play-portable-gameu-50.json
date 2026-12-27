@@ -1,0 +1,40 @@
+{
+  "id": "play-portable-gameu-50",
+  "name": "Play Portable Color GameU+ (50-in-1)",
+  "help": {
+    "start": "Choose a game from the list and press Start. Press Start again at the game's title.",
+    "controls": {
+      "A": "The main action; confirm in the pause menu",
+      "B": "A second action in some games",
+      "C": "Start a game; pause it",
+      "directions": "Move and choose. In the list, Left and Right turn a page of five games"
+    },
+    "tips": [
+      "To go back to the list, press Start during a game, choose Quit and press A. Start does nothing while a game is still counting down."
+    ]
+  },
+  "romSha1": ["F769CEABB8AB4E60C0D663DFFD5CCA91C6AEC206"],
+  "cartridge": "rom",
+  "romAddressPins": true,
+  "challengeChip": {
+    "data": { "port": "A", "bit": 8 },
+    "clock": { "port": "A", "bit": 12 },
+    "mode": [
+      { "port": "A", "bit": 10 },
+      { "port": "A", "bit": 11 }
+    ]
+  },
+  "buttons": {
+    "A": [{ "port": "C", "bit": 10, "activeLow": true }],
+    "B": [{ "port": "C", "bit": 11, "activeLow": true }],
+    "C": [{ "port": "C", "bit": 9, "activeLow": true }]
+  },
+  "controller": { "C": "select" },
+  "labels": { "C": "Start" },
+  "directions": {
+    "up": [{ "port": "C", "bit": 5, "activeLow": true }],
+    "down": [{ "port": "C", "bit": 6, "activeLow": true }],
+    "left": [{ "port": "C", "bit": 7, "activeLow": true }],
+    "right": [{ "port": "C", "bit": 8, "activeLow": true }]
+  }
+}

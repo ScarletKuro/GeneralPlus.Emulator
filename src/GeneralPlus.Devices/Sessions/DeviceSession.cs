@@ -121,6 +121,14 @@ public sealed class DeviceSession
         {
             session.Machine.ConnectRomBanks([.. bankPins.Select(pin => pin.Pin)]);
         }
+        if (controls.Definition.RomAddressPins)
+        {
+            session.Machine.ConnectRomAddressPins();
+        }
+        if (controls.Definition.ChallengeChip is { } challenge)
+        {
+            session.Machine.ConnectChallengeChip(challenge.Data.Pin, challenge.Clock.Pin, challenge.Mode[0].Pin, challenge.Mode[1].Pin);
+        }
         if (controls.Definition.Blinker is { } blinker)
         {
             session.Machine.ConnectBlinker(blinker.Output.Pin, blinker.HalfPeriod, [.. blinker.Stops.Select(pin => pin.Pin)]);

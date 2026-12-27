@@ -37,7 +37,7 @@ public sealed partial class Gpl162xx
                 _memory[address + 1] = value;
                 UpdatePort(address);
             });
-            map.MapWrite(data + 1, data + 2, (address, _, _) => UpdatePort(address & ~7u));
+            map.MapWrite(data + 1, data + 3, (address, _, _) => UpdatePort(address & ~7u));
         }
     }
 
@@ -51,7 +51,12 @@ public sealed partial class Gpl162xx
         int port = (int)(address - 0x7860) / 8;
         ushort latch = _memory[address + 1];
         ushort direction = _memory[address + 2];
-        return (ushort)((latch & direction) | (ExternalLevels(port) & ~direction));
+        int levels = (latch & direction) | (ExternalLevels(port) & ~direction);
+        if (_challenge is { Drives: true } && port == _challengeData.Port)
+        {
+            levels = WithLevel(levels, 1 << _challengeData.Bit, _challenge.Output);
+        }
+        return (ushort)levels;
     }
 
     private void UpdatePort(uint data)
@@ -62,6 +67,8 @@ public sealed partial class Gpl162xx
         }
         UpdateBlinker();
         UpdateRomBank();
+        UpdateRomBlocks();
+        UpdateChallengeChip();
         UpdateInfraredLed();
     }
 }

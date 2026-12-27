@@ -361,6 +361,8 @@ public sealed partial class DeviceProfile
         PinProfile[] circuitPins =
         [
             .. RomBankPins,
+            .. RomAddressPins ? Enumerable.Range(10, 6).Select(bit => new PinProfile { Port = "D", Bit = bit }) : [],
+            .. ChallengeChip?.Pins ?? [],
             .. Blinker is null ? [] : (PinProfile[])[Blinker.Output, .. Blinker.Stops],
             .. Link?.Infrared is { } infrared ? (PinProfile[])[infrared.Led, infrared.Receiver] : []
         ];
@@ -396,9 +398,10 @@ public sealed partial class DeviceProfile
         {
             case ChipFamily.Gpl951xx:
                 if (Cartridge != CartridgeFormat.Spi || Eeprom is not null || RomBankPins.Length != 0 || Blinker is not null
+                    || RomAddressPins || ChallengeChip is not null
                     || Link?.Infrared is not null)
                 {
-                    throw new InvalidDataException("The GPL951xx model boots SPI cartridges and has no serial EEPROM, ROM bank pins, oscillator or infrared link.");
+                    throw new InvalidDataException("The GPL951xx model boots SPI cartridges and has no serial EEPROM, ROM pins, oscillator, challenge chip or infrared link.");
                 }
                 break;
             case ChipFamily.Gpl162xx:

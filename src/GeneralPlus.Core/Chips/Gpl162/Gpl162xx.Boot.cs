@@ -4,6 +4,7 @@
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using GeneralPlus.Core.External;
+using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
@@ -41,7 +42,11 @@ public sealed partial class Gpl162xx
     /// words the CPU sees, and so does every interrupt vector that is set. A ROM
     /// has no other mark, so unrelated data can pass by chance.
     /// </summary>
-    public static bool CanStartFrom(ReadOnlySpan<byte> image)
+    /// <remarks>Words in a known board's scrambled order count as what the chip reads.</remarks>
+    public static bool CanStartFrom(ReadOnlySpan<byte> image) => ParallelRomEncoding.Key(image) is not null;
+
+    /// <summary>Whether the vectors are valid once each word is decoded.</summary>
+    internal static bool HasValidVectors(ReadOnlySpan<byte> image, Func<ushort, ushort> decode)
     {
         if (!IsSupportedRomSize(image.Length))
         {
@@ -49,7 +54,7 @@ public sealed partial class Gpl162xx
         }
         for (int vector = ResetVector - 1; vector < RomMirrorEnd; vector++)
         {
-            ushort target = BinaryPrimitives.ReadUInt16LittleEndian(image[(2 * vector)..]);
+            ushort target = decode(BinaryPrimitives.ReadUInt16LittleEndian(image[(2 * vector)..]));
             bool unused = vector != ResetVector && target is 0 or 0xffff;
             if (!unused && target is < RomMirrorStart or >= ResetVector - 1)
             {
@@ -65,13 +70,15 @@ public sealed partial class Gpl162xx
         {
             throw new InvalidDataException("Expected a ROM image from 128 KiB to 8 MiB, or a multiple of 8 MiB up to 128 MiB.");
         }
-        // Words are little-endian in the image, as on every supported host.
-        ReadOnlySpan<byte> bank = image.Length <= SmallestRomBank
-            ? image : image.Slice(_romBank * _romBankSize, _romBankSize);
-        ReadOnlySpan<ushort> words = MemoryMarshal.Cast<byte, ushort>(bank);
+        ReadOnlySpan<ushort> words = image.Length <= SmallestRomBank
+            ? RomWords(0, image.Length / 2) : RomWords(_romBank * (_romBankSize / 2), _romBankSize / 2);
         words[RomMirrorStart..RomMirrorEnd].CopyTo(_memory.AsSpan(RomMirrorStart));
         words.CopyTo(_memory.AsSpan((int)ExternalStart));
     }
+
+    /// <summary>Words of the ROM, which are little-endian in the image, as on every supported host.</summary>
+    private ReadOnlySpan<ushort> RomWords(int start, int count)
+        => MemoryMarshal.Cast<byte, ushort>(_image.Span).Slice(start, count);
 
     /// <summary>Does what the internal loader would with a NAND.</summary>
     private uint LoadFromNand(SmallPageNand nand)

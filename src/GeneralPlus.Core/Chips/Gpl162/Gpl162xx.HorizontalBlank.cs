@@ -10,6 +10,8 @@ public sealed partial class Gpl162xx
     private const int FieldLines = 262;
     private const int BlankLines = 22;
 
+    private const long BlankPeriod = (long)FramePeriod * BlankLines / FieldLines;
+
     private readonly HorizontalBlank _horizontalBlank;
 
     // Stops up to this time have been handled.
@@ -18,7 +20,7 @@ public sealed partial class Gpl162xx
     /// <summary>The next time the PPU stops before its line, or never.</summary>
     private long NextHorizontalBlank()
     {
-        if (!_horizontalBlank.Enabled || _horizontalBlank.Line >= PixelHeight)
+        if (!_horizontalBlank.Enabled || _horizontalBlank.Line >= ScreenHeight)
         {
             return long.MaxValue;
         }
@@ -38,7 +40,7 @@ public sealed partial class Gpl162xx
         _horizontalBlank.Stop();
         if ((_memory[VideoControl] & FrameBase) == 0)
         {
-            Render(Pixels, PixelWidth, PixelHeight, _horizontalBlank.DrawnLines, _horizontalBlank.Line);
+            Render(_screen, ScreenWidth, ScreenHeight, _horizontalBlank.DrawnLines, _horizontalBlank.Line);
             _horizontalBlank.KeepDrawnLines();
         }
     }
@@ -48,9 +50,9 @@ public sealed partial class Gpl162xx
     {
         if (stored)
         {
-            _horizontalBlank.Archive(archive, PixelHeight);
+            _horizontalBlank.Archive(archive, ScreenHeight);
             _horizontalBlankTime = archive.I64(_horizontalBlankTime);
-            archive.Values(Pixels.AsSpan(0, _horizontalBlank.DrawnLines * PixelWidth));
+            archive.Values(_screen.AsSpan(0, _horizontalBlank.DrawnLines * ScreenWidth));
         }
         else if (archive.Reading)
         {

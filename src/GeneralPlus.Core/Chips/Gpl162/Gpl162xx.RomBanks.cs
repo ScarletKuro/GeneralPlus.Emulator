@@ -45,7 +45,11 @@ public sealed partial class Gpl162xx
         UpdateRomBank();
     }
 
-    /// <summary>Shows the part of the ROM the pins select. Lines the chip does not drive are pulled low, so it starts in part 0.</summary>
+    /// <summary>Shows the part of the ROM the pins select, starting in part 0.</summary>
+    /// <remarks>
+    /// The board pulls lines the chip does not drive low, and wins over the input's own pull:
+    /// firmware makes the pins inputs pulled high while it runs from part 0.
+    /// </remarks>
     private void UpdateRomBank()
     {
         if (_romBankPins.Length == 0)

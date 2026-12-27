@@ -12,6 +12,9 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [I'm Game! GP120 (120-in-1)](#im-game-gp120-120-in-1) | `im-game-gp120` | ✅ |
 | [TaiKee Mini Arcade Games Console (220-in-1)](#taikee-mini-arcade-games-console-220-in-1) | `taikee-mini-arcade-220` | ✅ |
 | [My Arcade Go Gamer Portable (220-in-1)](#my-arcade-go-gamer-portable-220-in-1) | `go-gamer-portable` | ✅ |
+| [Play Portable Color GameU+ (50-in-1)](#play-portable-color-gameu) | `play-portable-gameu-50` | ✅ |
+| [Play Portable Color GameU+ (90-in-1)](#play-portable-color-gameu) | `play-portable-gameu-90` | ✅ |
+| [Play Portable Color GameU+ (108-in-1)](#play-portable-color-gameu) | `play-portable-gameu-108` | ✅ |
 | [Bejeweled Deluxe](#bejeweled-deluxe) | `bejeweled-deluxe` | ✅ |
 | [Power Rangers to the Rescue](#power-rangers-to-the-rescue) | `power-rangers-to-the-rescue` | ✅ |
 
@@ -192,6 +195,23 @@ The Reset button of the real console is **Restart device** here.
 After a little over three minutes without a button press the console switches itself off, as the firmware does on the real one: the screen goes dark. **Restart device** switches it on again.
 
 Tried so far: every one of the 220 games was started from the menu and run for some seconds with a few button presses, and Rally was driven for a quarter of a minute. None was played to its end.
+
+## Play Portable Color GameU+
+
+Three YSN handhelds with 50, 90 and 108 games. Many games are on more than one of them, and the larger lists repeat some games with other levels.
+
+| Control | Key | In the game |
+| --- | --- | --- |
+| Direction pad | Arrows | Move, choose; in the list, Left and Right turn a page of five games |
+| A | Z | The main action; confirm in the pause menu |
+| B | X | A second action in some games |
+| Start | C | Start a game from the list and at its title; pause it |
+
+To go back to the list, press Start during a game, choose **Quit** and press A. Start does nothing while a game is still counting down.
+
+The console keeps no progress of its own. Tried so far: every entry of the three lists was started and run for some seconds with a few button presses, and almost all were left again through Quit. No pause menu was found in **Stone** and **Mobile Blocks**; **Restart device** leaves them. No game was played to its end.
+
+Three entries of the 90 and 108 lists cannot be played: **Angelwishes** (76) and **Collect Fruits** (78) show an empty wooden board, and **Hunting Monster** (89) a magenta screen. That is the maker's mistake: the list starts each with the number of a level that its game does not have.
 
 ## Bejeweled Deluxe
 

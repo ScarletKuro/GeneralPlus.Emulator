@@ -12,6 +12,9 @@ public sealed partial class Gpl162xx
     private const uint VideoInterruptEnable = 0x7062;
     private const uint VideoInterruptStatus = 0x7063;
     private const ushort VerticalBlankFlags = 0x0801;
+    // Set with the blank's interrupt, for which some firmware tests it, and cleared by the end of
+    // the blank: other firmware acknowledges only the interrupt, then waits for this bit to go.
+    private const ushort FrameEndFlag = 0x0800;
     private const ushort SpriteTransferFlag = 0x0004;
     private readonly ushort[] _palette = new ushort[4096];
     private readonly ushort[] _sprites = new ushort[4096];
@@ -35,6 +38,20 @@ public sealed partial class Gpl162xx
         MapFrameBufferRegisters(map);
         _random.Map(map);
         _horizontalBlank.Map(map);
+    }
+
+    private long BlankEnd => VerticalBlanks * FramePeriod + BlankPeriod;
+
+    /// <summary>When the vertical blank under way ends, if its flag is still set, or never.</summary>
+    private long NextBlankEnd()
+        => (_memory[VideoInterruptStatus] & FrameEndFlag) != 0 && Cpu.PendingCycles < BlankEnd ? BlankEnd : long.MaxValue;
+
+    private void AdvanceBlank()
+    {
+        if (Cpu.PendingCycles >= BlankEnd)
+        {
+            _memory[VideoInterruptStatus] &= unchecked((ushort)~FrameEndFlag);
+        }
     }
 
     private void CopySprites(ushort count)

@@ -31,6 +31,7 @@ public sealed partial class Gpl162xx : CpuBus
     public Gpl162xx(ReadOnlyMemory<byte> image, CartridgeFormat format = CartridgeFormat.Nand)
     {
         _image = image;
+        Pixels = _screen;
         _memory = new ushort[format == CartridgeFormat.Rom && image.Length > SmallestRomBank ? BankedMemoryWords : MemoryWords];
         _nand = format == CartridgeFormat.Nand ? new SmallPageNand(image) : null;
         _readOnlyExternal = _nand is null;
@@ -59,8 +60,9 @@ public sealed partial class Gpl162xx : CpuBus
         Array.Clear(_palette);
         Array.Clear(_sprites);
         Array.Clear(_rotationTable);
-        Array.Fill(Pixels, 0xff000000u);
+        Array.Fill(_screen, 0xff000000u);
         _renderer.Reset();
+        FollowPanel();
         _nand?.Reset();
         _dma.Reset();
         _dmaInterrupts = 0;
@@ -84,6 +86,7 @@ public sealed partial class Gpl162xx : CpuBus
         SyncInfraredLed();
         _blinkerStart = BlinkerStopped;
         _romBank = 0;
+        _challenge?.Reset();
         ResetExternalInterrupt();
         _memory[BankSwitch] = DirectBank;
 
@@ -91,6 +94,7 @@ public sealed partial class Gpl162xx : CpuBus
         if (_nand is null)
         {
             LoadRom(_image.Span);
+            ResetRomBlocks();
         }
         else
         {

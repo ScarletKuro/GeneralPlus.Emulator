@@ -16,6 +16,15 @@ public sealed partial class DeviceProfile
     /// <summary>The oscillator the board's firmware checks for, if any.</summary>
     public BlinkerProfile? Blinker { get; init; }
 
+    /// <summary>
+    /// Whether the ROM's address lines from A18 run through the pins they share with D10 to
+    /// D15, which the firmware takes over to show a game anywhere in the ROM.
+    /// </summary>
+    public bool RomAddressPins { get; init; }
+
+    /// <summary>The chip the board's firmware questions, if any.</summary>
+    public ChallengeChipProfile? ChallengeChip { get; init; }
+
     /// <summary>Whether another board has the same storage and circuits, so that a running machine can take its controls.</summary>
     internal bool HasCircuitsOf(DeviceProfile other)
     {
@@ -24,7 +33,7 @@ public sealed partial class DeviceProfile
             && Link?.Infrared == other.Link?.Infrared;
     }
 
-    /// <summary>The ROM bank pins and oscillator as text for the hardware identity; empty on boards with neither.</summary>
+    /// <summary>The board's circuits as text for the hardware identity; empty on boards without any.</summary>
     private string DescribeCircuits()
     {
         var text = new StringBuilder();
@@ -36,6 +45,14 @@ public sealed partial class DeviceProfile
         {
             text.Append(CultureInfo.InvariantCulture,
                 $"|Blinker{DescribePins([Blinker.Output])}{DescribePins(Blinker.Stops)} {Blinker.HalfPeriod}");
+        }
+        if (RomAddressPins)
+        {
+            text.Append("|RomAddressPins");
+        }
+        if (ChallengeChip is not null)
+        {
+            text.Append("|ChallengeChip").Append(DescribePins(ChallengeChip.Pins));
         }
         return text.ToString();
     }
@@ -51,6 +68,14 @@ public sealed partial class DeviceProfile
             || (RomBankPins.Length != 0 && Cartridge != CartridgeFormat.Rom))
         {
             throw new InvalidDataException("Up to four pins of ports A through D select the bank of a parallel ROM.");
+        }
+        if (RomAddressPins && (RomBankPins.Length != 0 || Cartridge != CartridgeFormat.Rom))
+        {
+            throw new InvalidDataException("The shared address pins belong to a parallel ROM without bank pins.");
+        }
+        if (ChallengeChip is not null && (ChallengeChip.Mode.Length != 2 || ChallengeChip.Pins.Any(pin => !pin.IsValid)))
+        {
+            throw new InvalidDataException("A board's challenge chip needs a data, a clock and two mode pins of ports A through D.");
         }
         if (Blinker is not null
             && (!Blinker.Output.IsValid || Blinker.Output is { Port: "B", Bit: 8 } || Blinker.Stops.Length == 0

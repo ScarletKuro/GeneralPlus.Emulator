@@ -49,7 +49,7 @@ public sealed class Gpl162xxSession : ICartridgeSession
     /// <exception cref="InvalidDataException">The save is damaged, of another version or for another cartridge.</exception>
     public Gpl162xxSession(RomImage image, CartridgeFormat format, int eepromSize, byte[]? save)
     {
-        Machine = new Gpl162xx(image.Contents, format);
+        Machine = new Gpl162xx(format == CartridgeFormat.Rom ? ParallelRomEncoding.Normalize(image.Contents) : image.Contents, format);
         _romHash = image.Fingerprint.Sha256Bytes();
         _checkpoint = [];
         if (save is not null)

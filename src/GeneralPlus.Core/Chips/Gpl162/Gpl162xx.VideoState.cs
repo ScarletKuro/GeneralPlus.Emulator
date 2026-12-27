@@ -10,6 +10,6 @@ public sealed partial class Gpl162xx
     public VideoState CaptureVideo()
     {
         return new VideoState(() => new VideoRenderer(_memory) { MemoryAddressMask = _renderer.MemoryAddressMask },
-            _memory[..0x10000], [.. _palette], [.. _sprites], PixelWidth, PixelHeight, extendedPages: true, [.. _rotationTable]);
+            _memory[..0x10000], [.. _palette], [.. _sprites], ScreenWidth, ScreenHeight, extendedPages: true, [.. _rotationTable]);
     }
 }

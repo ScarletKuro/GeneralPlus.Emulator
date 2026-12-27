@@ -13,6 +13,7 @@ public sealed class RomBankTests
     private const uint PortBDirection = 0x786a;
     private const uint PortDBuffer = 0x7879;
     private const uint PortDDirection = 0x787a;
+    private const uint PortDAttribute = 0x787b;
     private const uint Routine = 0x9100;
     private const uint External = 0x30000;
     private const int ExternalStart = 0x20000;
@@ -66,10 +67,13 @@ public sealed class RomBankTests
     }
 
     [Fact]
-    public void LinesTheChipDoesNotDriveAreLow()
+    public void LinesTheChipDoesNotDriveAreLowWhateverTheInputsPull()
     {
         Gpl162xx chip = Chip();
         chip.Write(PortDBuffer, 0x8000);
+        chip.Write(PortDAttribute, 0); // Pulled high.
+        Assert.Equal(0, chip.RomBank);
+        chip.Write(PortDAttribute, 0x8000); // Floating.
         Assert.Equal(0, chip.RomBank);
         chip.Write(PortDDirection, 0x8000);
         Assert.Equal(1, chip.RomBank);

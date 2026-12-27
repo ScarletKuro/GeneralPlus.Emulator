@@ -15,15 +15,6 @@ public sealed partial class Gpl162xx
     public ulong Instructions => Cpu.InstructionCount;
 
     /// <inheritdoc/>
-    public int PixelWidth => 320;
-
-    /// <inheritdoc/>
-    public int PixelHeight => 240;
-
-    /// <inheritdoc/>
-    public uint[] Pixels { get; } = new uint[320 * 240];
-
-    /// <inheritdoc/>
     public List<short> Audio { get; } = [];
 
     /// <inheritdoc/>
@@ -60,9 +51,10 @@ public sealed partial class Gpl162xx
     /// <inheritdoc/>
     public void Render()
     {
+        FollowPanel();
         if (Sleeping)
         {
-            Array.Fill(Pixels, 0xff000000u);
+            Array.Fill(_screen, 0xff000000u);
         }
         else if ((_memory[VideoControl] & FrameBase) != 0)
         {
@@ -70,7 +62,8 @@ public sealed partial class Gpl162xx
         }
         else
         {
-            Render(Pixels, PixelWidth, PixelHeight, _horizontalBlank.DrawnLines, PixelHeight);
+            Render(_screen, ScreenWidth, ScreenHeight, _horizontalBlank.DrawnLines, PixelHeight);
         }
+        ShowPanel();
     }
 }

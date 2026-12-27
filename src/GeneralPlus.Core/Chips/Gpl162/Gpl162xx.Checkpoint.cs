@@ -144,6 +144,7 @@ public sealed partial class Gpl162xx
         else if (archive.Reading)
         {
             UpdateRomBank();
+            ResumeRomBlocks();
         }
     }
 
@@ -191,6 +192,8 @@ public sealed partial class Gpl162xx
         DmaTransfers = archive.I64(DmaTransfers);
         ArchiveEeprom(archive);
         ArchiveBlinker(archive);
+        ArchiveChallengeChip(archive);
+        ArchiveCachedLine(archive);
         if (archive.Reading)
         {
             SyncInfraredLed();

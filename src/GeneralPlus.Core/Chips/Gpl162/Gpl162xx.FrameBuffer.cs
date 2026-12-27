@@ -21,7 +21,7 @@ public sealed partial class Gpl162xx
     private const ushort FrameBase = 0x0080;
     // RGBG and the monochrome formats; the only modelled one is RGB565.
     private const ushort OtherFrameFormats = 0x0d00;
-    private const int FrameWords = 320 * 240;
+    private const int FrameWords = ScreenWidth * ScreenHeight;
 
     private readonly uint[] _drawnPixels = new uint[FrameWords];
 
@@ -53,7 +53,7 @@ public sealed partial class Gpl162xx
         {
             return;
         }
-        Render(_drawnPixels, PixelWidth, PixelHeight);
+        Render(_drawnPixels, ScreenWidth, ScreenHeight);
         for (int i = 0; i < buffer.Length; i++)
         {
             uint color = _drawnPixels[i];
@@ -72,7 +72,7 @@ public sealed partial class Gpl162xx
             uint red = word >> 11;
             uint green = (word >> 5) & 0x3f;
             uint blue = word & 0x1f;
-            Pixels[i] = 0xff000000
+            _screen[i] = 0xff000000
                 | (((red << 3) | (red >> 2)) << 16)
                 | (((green << 2) | (green >> 4)) << 8)
                 | ((blue << 3) | (blue >> 2));

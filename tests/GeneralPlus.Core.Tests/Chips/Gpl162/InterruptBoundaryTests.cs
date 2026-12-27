@@ -120,6 +120,24 @@ public sealed class InterruptBoundaryTests
     }
 
     [Fact]
+    public void TheFrameEndFlagGoesWithTheBlankWithoutBeingAcknowledged()
+    {
+        // set: r3 = [0x7063]; r3 &= 0x0800; je set; clear: r3 = [0x7063]; r3 &= 0x0800; jne clear;
+        // r2 = [Passes]; r2 += 1; [Passes] = r2. The handler acknowledges only the interrupt.
+        ushort[] program =
+        [
+            0x9711, 0x7063, 0xb70b, 0x0800, 0x5e45, 0x9711, 0x7063, 0xb70b, 0x0800, 0x4e45,
+            0x9511, (ushort)Passes, 0x0441, 0xd512, (ushort)Passes, .. Idle
+        ];
+
+        Sweep(program, chip =>
+        {
+            Assert.Equal(1, chip.Read(Passes));
+            Assert.Equal(chip.VerticalBlanks, chip.Read(Blanks));
+        });
+    }
+
+    [Fact]
     public void ADmaTransferCompletingAtTheEdgeKeepsBothInterrupts()
     {
         // r1 = 0x0101; [0x7a80] = r1; r1 = 4; [0x7a83] = r1

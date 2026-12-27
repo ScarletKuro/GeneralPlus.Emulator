@@ -7,12 +7,14 @@ using Xunit;
 
 namespace GeneralPlus.Devices.Tests.Sessions;
 
-/// <summary>Boards with ROM bank pins and an oscillator.</summary>
+/// <summary>Boards with circuits beside the chip and its ROM.</summary>
 public sealed class Gpl162xxCircuitTests
 {
     private const int BankSize = 8 * 1024 * 1024;
     private const string Banks = """ "romBankPins":[{"port":"D","bit":15}], """;
     private const string Blinker = """ "blinker":{"output":{"port":"C","bit":12},"stops":[{"port":"C","bit":1}],"halfPeriod":200}, """;
+    private const string AddressPins = """ "romAddressPins":true, """;
+    private const string Challenge = """ "challengeChip":{"data":{"port":"A","bit":8},"clock":{"port":"A","bit":12},"mode":[{"port":"A","bit":10},{"port":"A","bit":11}]}, """;
     private const string Infrared = """ "link":{"infrared":{"led":{"port":"C","bit":6},"receiver":{"port":"C","bit":7}}}, """;
     private const string OtherInfrared = """ "link":{"infrared":{"led":{"port":"C","bit":6},"receiver":{"port":"C","bit":8}}}, """;
 
@@ -62,6 +64,35 @@ public sealed class Gpl162xxCircuitTests
     }
 
     [Fact]
+    public void ASaveContinuesAtTheSamePlaceOfTheRomWithTheChipsAnswer()
+    {
+        byte[] image = Image(4);
+        HandheldControls controls = Controls(AddressPins + Challenge);
+        DeviceSession session = DeviceSession.Open(new RomImage(image), controls, null);
+        Gpl162xx chip = Assert.IsType<Gpl162xx>(session.Machine);
+        chip.Write(0x787a, 0x8000);
+        chip.Write(0x7879, 0x8000);
+        chip.Write(0x7841, 0x00f8); // All shared lines but the highest carry the address.
+        Assert.Equal(3, chip.Read(0xa000));
+        chip.Write(0x7862, 0x1c00);
+        foreach (int mode in new[] { 1, 0, 3 })
+        {
+            chip.Write(0x7861, (ushort)(mode << 10));
+            chip.Write(0x7861, (ushort)(0x1000 | mode << 10));
+        }
+        chip.Write(0x7861, 0);
+        chip.Write(0x7861, 0x1000);
+        Assert.NotEqual(0, chip.Read(0x7860) & 0x0100); // The second bit of 0x5a, the answer for zero.
+
+        DeviceSession resumed = DeviceSession.Open(new RomImage(image), controls, session.CreateSaveContainer(0));
+
+        Assert.True(resumed.Resumed);
+        Gpl162xx copy = Assert.IsType<Gpl162xx>(resumed.Machine);
+        Assert.Equal(3, copy.Read(0xa000));
+        Assert.NotEqual(0, copy.Read(0x7860) & 0x0100);
+    }
+
+    [Fact]
     public void ASmallRomRunsOnABoardWithBankPins()
     {
         DeviceSession session = DeviceSession.Open(new RomImage(Image(1)), Controls(Banks), null);
@@ -74,10 +105,15 @@ public sealed class Gpl162xxCircuitTests
         HandheldControls plain = Controls("");
         HandheldControls banked = Controls(Banks);
         HandheldControls both = Controls(Banks + Blinker);
+        HandheldControls addressed = Controls(AddressPins);
+        HandheldControls questioned = Controls(AddressPins + Challenge);
         Assert.True(both.CanSwitchTo(Controls(Banks + Blinker)));
+        Assert.True(questioned.CanSwitchTo(Controls(AddressPins + Challenge)));
         Assert.False(plain.CanSwitchTo(banked));
         Assert.False(banked.CanSwitchTo(both));
-        Assert.Equal(3, new[] { plain, banked, both }.Select(board => board.Definition.HardwareIdentity).Distinct().Count());
+        Assert.False(plain.CanSwitchTo(addressed));
+        Assert.False(addressed.CanSwitchTo(questioned));
+        Assert.Equal(5, new[] { plain, banked, both, addressed, questioned }.Select(board => board.Definition.HardwareIdentity).Distinct().Count());
     }
 
     [Fact]
@@ -103,6 +139,10 @@ public sealed class Gpl162xxCircuitTests
     [InlineData(""" "romBankPins":[{"port":"C","bit":7}], "link":{"infrared":{"led":{"port":"C","bit":6},"receiver":{"port":"C","bit":7}}}, """)]
     [InlineData(""" "romBankPins":[{"port":"E","bit":0}], """)]
     [InlineData(""" "romBankPins":[{"port":"D","bit":1}], """)]
+    [InlineData(""" "romBankPins":[{"port":"D","bit":2}], "romAddressPins":true, """)]
+    [InlineData(""" "romAddressPins":true, "directions":{"up":[{"port":"D","bit":10}],"down":[{"port":"D","bit":11}],"left":[{"port":"D","bit":12}],"right":[{"port":"D","bit":13}]}, """)]
+    [InlineData(""" "challengeChip":{"data":{"port":"A","bit":8},"clock":{"port":"A","bit":12},"mode":[{"port":"A","bit":10}]}, """)]
+    [InlineData(""" "challengeChip":{"data":{"port":"D","bit":1},"clock":{"port":"A","bit":12},"mode":[{"port":"A","bit":10},{"port":"A","bit":11}]}, """)]
     [InlineData(""" "romBankPins":[{"port":"D","bit":4},{"port":"D","bit":4}], """)]
     [InlineData(""" "blinker":{"output":{"port":"B","bit":8},"stops":[{"port":"C","bit":1}],"halfPeriod":200}, """)]
     [InlineData(""" "blinker":{"output":{"port":"C","bit":12},"stops":[],"halfPeriod":200}, """)]
