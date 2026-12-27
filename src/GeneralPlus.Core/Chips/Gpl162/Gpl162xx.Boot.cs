@@ -54,7 +54,12 @@ public sealed partial class Gpl162xx
         }
         for (int vector = ResetVector - 1; vector < RomMirrorEnd; vector++)
         {
-            ushort target = decode(BinaryPrimitives.ReadUInt16LittleEndian(image[(2 * vector)..]));
+            ushort stored = BinaryPrimitives.ReadUInt16LittleEndian(image[(2 * vector)..]);
+            if (vector == ResetVector && stored is 0 or 0xffff)
+            {
+                return false; // Blank, whatever decoding makes of it.
+            }
+            ushort target = decode(stored);
             bool unused = vector != ResetVector && target is 0 or 0xffff;
             if (!unused && target is < RomMirrorStart or >= ResetVector - 1)
             {

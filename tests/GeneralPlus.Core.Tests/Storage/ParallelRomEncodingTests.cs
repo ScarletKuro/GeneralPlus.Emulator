@@ -65,4 +65,17 @@ public sealed class ParallelRomEncodingTests
         Assert.False(Gpl162xx.CanStartFrom(data));
         Assert.Same(data, ParallelRomEncoding.Normalize(data));
     }
+
+    /// <summary>Decoding turns a blank file into one repeated word, which can look like an address.</summary>
+    [Theory]
+    [InlineData(0xff)]
+    [InlineData(0x00)]
+    public void ABlankFileIsNoRom(byte fill)
+    {
+        var blank = new byte[0x100000];
+        Array.Fill(blank, fill);
+
+        Assert.False(Gpl162xx.CanStartFrom(blank));
+        Assert.Same(blank, ParallelRomEncoding.Normalize(blank));
+    }
 }
