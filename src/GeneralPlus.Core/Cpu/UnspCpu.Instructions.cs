@@ -16,7 +16,8 @@ public sealed partial class UnspCpu
         int stack = op & 7;
         while (count-- != 0)
         {
-            Push(RegisterAt(register--), ref RegisterAt(stack));
+            // Counts past the first register are undefined; wrap within the register file.
+            Push(RegisterAt(register-- & 7), ref RegisterAt(stack));
         }
     }
 

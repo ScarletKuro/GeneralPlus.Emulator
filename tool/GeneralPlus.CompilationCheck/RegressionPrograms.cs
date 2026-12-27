@@ -79,6 +79,21 @@ internal static class RegressionPrograms
         // back into the operands let an earlier version fall into a zero
         // cycle. Extended register operations on R8-R15, including a
         // compare, write R9, R10 and R3; products and R10 go to RAM.
+        ("results written to memory", [
+            0x9309, 0x8421, // r1 = 0x8421
+            0x9509, 0x0123, // r2 = 0x123
+            0x231a, 0x0300, // loop: [0300] = r2 - r1
+            0x331a, 0x0301, // [0301] = r2 - r1, carry
+            0x631a, 0x0302, // [0302] = -r1
+            0x831a, 0x0303, // [0303] = r1 ^ r2
+            0x931a, 0x0304, // [0304] = r1
+            0x431a, 0x0000, // cmp r2, r1
+            0x1703,         // r3 += r3, carry
+            0xd71b, 0x0305, // [0305] = r3
+            0x0245,         // r1 += 5
+            0x0443,         // r2 += 3
+            0xee52,         // jmp loop
+        ], false),
         ("multiplies and extended registers", [
             0x9b09, 0x0300, // bp = 0x300
             0x9309, 0x8421, // r1 = 0x8421

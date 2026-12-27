@@ -217,6 +217,47 @@ public sealed class CpuTests
         Assert.True(cpu.State.ShiftBuffer == 3, "Nested IRQ restores SB through stacked FR.");
     }
 
+    /// <summary>
+    /// [A16] = Rs # Rd: the register in bits 2-0 is the left operand. The Programmer's Guide (4.1.2) writes
+    /// Rd # Rs, but compiled code subtracts from a variable in this way, holding the variable in bits 2-0.
+    /// </summary>
+    [Fact]
+    public void ResultsWrittenToMemoryTakeTheLowRegisterFirst()
+    {
+        var (cpu, memory) = CreateProgram(
+            0x9311, 0x0200, // r1 = [0200]
+            0x9512, 0x0201, // r2 = [0201]
+            0x2519, 0x0200); // [0200] = r1 - r2
+        memory[0x200] = 10;
+        memory[0x201] = 3;
+
+        for (int count = 0; count < 3; count++)
+        {
+            cpu.Step();
+        }
+
+        Assert.Equal(7, memory[0x200]);
+        Assert.Equal(UnspCpu.Carry, cpu.State.Registers[6] & UnspCpu.Carry);
+        Assert.Equal(0x8006u, cpu.ProgramCounter);
+    }
+
+    /// <summary>A push of more registers than there are stays within the register file.</summary>
+    [Fact]
+    public void PushPastTheFirstRegisterWraps()
+    {
+        // push of seven registers from r1 down, to [sp]
+        var (cpu, memory) = CreateProgram(0xd2b8);
+        cpu.State.Registers[0] = 0x2000;
+        cpu.State.Registers[1] = 0x1111;
+        cpu.State.Registers[5] = 0x5555;
+
+        cpu.Step();
+
+        Assert.Equal(0x1111, memory[0x2000]);
+        Assert.Equal(0x5555, memory[0x1ffc]);
+        Assert.Equal(0x1ff9u, cpu.State.Registers[0]);
+    }
+
     private static (UnspCpu Cpu, ushort[] Memory) CreateProgram(params ushort[] program)
     {
         var memory = new ushort[0x400000];
