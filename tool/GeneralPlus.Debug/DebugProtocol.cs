@@ -6,6 +6,7 @@ using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices;
 using GeneralPlus.Diagnostics;
 using GeneralPlus.Diagnostics.Debugging;
+using GeneralPlus.Diagnostics.Disassembly;
 using GeneralPlus.Diagnostics.Scenarios;
 using GeneralPlus.Diagnostics.Sound;
 using GeneralPlus.Diagnostics.Video;
@@ -16,7 +17,7 @@ internal sealed partial class DebugProtocol(DiagnosticSession session, DebugLabe
 {
     public const string Help =
         "state, step [N], run [N], frames [N], play SCRIPT, hits N [steps], profile [FRAMES], trace [N], memory ADDR [N]\n"
-        + "peripherals, disasm [ADDR] [N], backtrace, break ADDR, unbreak ADDR, watch ADDR [N] [r|w|rw] [=VALUE], unwatch ADDR, interrupt [fiq|irq0-irq7|any|off], clear, input ACTION [VALUE]\n"
+        + "peripherals, disasm [ADDR] [N], xref ADDR, backtrace, break ADDR, unbreak ADDR, watch ADDR [N] [r|w|rw] [=VALUE], unwatch ADDR, interrupt [fiq|irq0-irq7|any|off], clear, input ACTION [VALUE]\n"
         + "search start [ADDR WORDS], search = VALUE, search != VALUE, search changed|same|up|down, search +N, search -N, search, search undo\n"
         + "bookmark NAME, back [NAME], bookmarks\n"
         + "video, video sprites, video pixel X Y, video dump NEW_DIRECTORY\n"
@@ -90,6 +91,8 @@ internal sealed partial class DebugProtocol(DiagnosticSession session, DebugLabe
                     + "\n" + DebugText.Devices(machine) + "\n" + _text.Coverage(_coverage);
             case "disasm":
                 return _text.Disassembly(Debugger.Disassemble(request.Address is null ? machine.Cpu.ProgramCounter : Address(), request.Count));
+            case "xref":
+                return _text.References(Address(), CrossReferences.Find(Address(), machine.Peek));
             case "backtrace":
                 return _text.Calls(Debugger.CallStack());
             case "break":
@@ -313,6 +316,7 @@ internal sealed partial class DebugProtocol(DiagnosticSession session, DebugLabe
                 request.Address = fields.Length > 1 ? fields[1] : null;
                 request.Count = fields.Length > 2 ? Integer(fields[2]) : request.Command == "disasm" ? 16 : 1;
                 break;
+            case "xref":
             case "break":
             case "unbreak":
             case "unwatch":

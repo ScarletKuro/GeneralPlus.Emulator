@@ -109,6 +109,20 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
   instruction only holds the number, `r3 = 7860  ; P_IOA_Data?`. A label replaces the name. The lists are in
   `src/GeneralPlus.Diagnostics/Registers`; no register header for GPL162xx is public, so
   its list has only the registers this project's model confirms.
+- `xref ADDRESS` lists the instructions that may call, jump to, read, write or modify an
+  address, or hold it as a number, which can be a pointer:
+
+  ```text
+  > xref player_x
+  possible references to 001901 player_x: 2
+    read   019d60 move  r1 = [1901]
+    write  019d71 move+0x11  [1901] = r1
+  ```
+
+  It decodes all memory as it is mapped now, so banks not switched in are not searched,
+  and data can look like an instruction; matches followed by invalid instructions are only
+  counted. Accesses through a register or DS are not found: `watch` and `hits` show those,
+  and which of the listed ones really happen.
 - A stop prints its reason, the scheduler steps stepped (omitted when frames ran at full speed), frame and PC, the access for a watchpoint, the call
   stack and the last 16 instructions stepped (decoded from memory as it is at the
   stop). The call stack lists the return addresses of the calls in progress,
