@@ -226,8 +226,9 @@ frame 10124  write [001901 player_x] = 00a1 by 019d71  calls 019e51 read_input+0
 - A guest execution error leaves the session available for inspection, but further
   execution requires going `back` to a bookmark or a fresh debugger process.
 
-Debug stepping prioritizes observation over speed: about a microsecond per
-instruction, against tens of nanoseconds when running frames. It disables CPU
+Debug stepping prioritizes observation over speed: around 50 to 110 nanoseconds per
+instruction on a desktop PC. Running frames with nothing to stop at is faster, also because
+waiting loops are skipped. Stepping disables CPU
 direct memory access while observing it. Normal emulation keeps its optimized
 execution paths. Listings are tested against what
 the CPU does with every opcode.

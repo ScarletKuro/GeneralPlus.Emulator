@@ -22,6 +22,7 @@ internal static class Program
             Console.WriteLine("         [--script SCRIPT | --scenario NAME | --seconds N] [--output DIR] [--trace FILE]");
             Console.WriteLine("         [--watch HEX,HEX...] [--repeat N] [--diagnostics] [--expect BASELINE_DIR_OR_GZIP]");
             Console.WriteLine("         [--expect-trace TRACE] [--max-host-ms N] [--export-save NEW_SAVE] [--step-check]");
+            Console.WriteLine("         [--audio NEW_WAV]");
             Console.WriteLine("Plays SCRIPT (a JSON scenario, or lines of \"FRAMES INPUTS\" such as \"30 right\" or \"4 up,A\")");
             Console.WriteLine("from SAVE or from boot; without a script, presses the first two buttons periodically for N");
             Console.WriteLine("seconds (default 20). Omit --boot for independent mode. DIR receives a screenshot per step,");

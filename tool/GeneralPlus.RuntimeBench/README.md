@@ -34,7 +34,7 @@ then rewinds the same machine to the first timed frame, keeping its compiled cod
 in continued play. If the timed frames write to the cartridge, or the board has an input that moves over
 time, such as an encoder or motion sensor, the machine cannot be rewound: runs then play the scenario from the start, and `replayed_runs` counts them.
 Without a scenario every run boots a fresh machine, so its time includes startup.
-`scenarios/benchmarks/` has one per device profile, for example:
+`scenarios/benchmarks/` has gameplay scenarios for many of the devices, for example:
 
 ```powershell
 node --experimental-wasm-exnref main.mjs --game D:\Games\game.bin --script scenarios/benchmarks/arcade-tetris.json --seconds 8 --runs 3 --compiled

@@ -8,7 +8,7 @@ to disassemble and decompile games. [Decompile a game](../../docs/DECOMPILING.md
 Tested with Ghidra 12.2.
 
 1. Download `GeneralPlus-ghidra12.2-VERSION.zip` from the
-   [releases](https://github.com/ScarletKuro/GeneralPlus.Emulator/releases) after 4.0.0-preview.4. Do not unpack it.
+   [releases](https://github.com/ScarletKuro/GeneralPlus.Emulator/releases), 4.0.0-rc.1 or later. Do not unpack it.
 2. In Ghidra's project window, choose **File → Install Extensions**, press **+** and pick the archive.
 3. Restart Ghidra.
 
