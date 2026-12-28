@@ -30,7 +30,6 @@ public sealed partial class Gpl162xx
     private const ushort PictureScan = VgaPicture | 0x0020;
     private const ushort FieldFlag = 0x4000;
     private const ushort DrawingStarted = 0x0001;
-    private uint[] _drawnPixels = [];
 
     private int FrameWords => ScreenWidth * ScreenHeight;
 
@@ -75,18 +74,9 @@ public sealed partial class Gpl162xx
         {
             return;
         }
-        if (_drawnPixels.Length != buffer.Length)
-        {
-            _drawnPixels = new uint[buffer.Length];
-        }
-        int width = ScreenWidth;
         int first = DrawsFields && (_memory[FrameBufferStart] & FieldFlag) != 0 ? 1 : 0;
         int step = DrawsFields ? 2 : 1;
-        Render(_drawnPixels, width, ScreenHeight, first, ScreenHeight, step);
-        for (int line = first; line < ScreenHeight; line += step)
-        {
-            Rgb565.Pack(_drawnPixels.AsSpan(line * width, width), buffer.Slice(line * width, width));
-        }
+        _renderer.RenderRgb565(_memory, _palette, _sprites, buffer, ScreenWidth, ScreenHeight, extendedPages: true, _rotationTable, first, step);
         Cpu.OnCodeMemoryChanged(address, (uint)FrameWords);
     }
 

@@ -4,7 +4,7 @@ using System.Runtime.Intrinsics;
 
 namespace GeneralPlus.Core.Peripherals.Video;
 
-/// <summary>Converts whole rows of pixels between RGB565 and opaque 32-bit colours.</summary>
+/// <summary>Converts pixels between RGB565 and 32-bit colours.</summary>
 internal static class Rgb565
 {
     /// <summary>Widens RGB565 pixels; the upper bits of each colour repeat in its new lower ones.</summary>
@@ -32,29 +32,6 @@ internal static class Rgb565
         }
     }
 
-    /// <summary>Drops the lower bits of each colour.</summary>
-    /// <param name="source">The 0xffrrggbb pixels.</param>
-    /// <param name="target">The RGB565 pixels, at least as many.</param>
-    public static void Pack(ReadOnlySpan<uint> source, Span<ushort> target)
-    {
-        target = target[..source.Length];
-        int converted = 0;
-        if (Vector128.IsHardwareAccelerated)
-        {
-            ReadOnlySpan<Vector128<uint>> colors = MemoryMarshal.Cast<uint, Vector128<uint>>(source);
-            Span<Vector128<ushort>> words = MemoryMarshal.Cast<ushort, Vector128<ushort>>(target);
-            for (int i = 0; i < words.Length; i++)
-            {
-                words[i] = Vector128.Narrow(Pack(colors[2 * i]), Pack(colors[2 * i + 1]));
-            }
-            converted = words.Length * Vector128<ushort>.Count;
-        }
-        for (int i = converted; i < source.Length; i++)
-        {
-            target[i] = (ushort)Pack(source[i]);
-        }
-    }
-
     private static uint Expand(uint word)
     {
         return 0xff000000
@@ -71,13 +48,9 @@ internal static class Rgb565
             | (word & Vector128.Create(0x001fu)) << 3 | (word & Vector128.Create(0x001cu)) >>> 2;
     }
 
-    private static uint Pack(uint color)
+    /// <summary>Drops the lower bits of each colour of a 0xrrggbb pixel; bits above them do not matter.</summary>
+    public static ushort Pack(uint color)
     {
-        return color >> 8 & 0xf800 | color >> 5 & 0x07e0 | color >> 3 & 0x001f;
-    }
-
-    private static Vector128<uint> Pack(Vector128<uint> color)
-    {
-        return color >>> 8 & Vector128.Create(0xf800u) | color >>> 5 & Vector128.Create(0x07e0u) | color >>> 3 & Vector128.Create(0x001fu);
+        return (ushort)(color >> 8 & 0xf800 | color >> 5 & 0x07e0 | color >> 3 & 0x001f);
     }
 }

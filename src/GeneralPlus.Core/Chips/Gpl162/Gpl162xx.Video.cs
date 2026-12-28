@@ -98,9 +98,9 @@ public sealed partial class Gpl162xx
         Render(pixels, width, height, 0, height);
     }
 
-    private void Render(Span<uint> pixels, int width, int height, int firstLine, int endLine, int lineStep = 1)
+    private void Render(Span<uint> pixels, int width, int height, int firstLine, int endLine)
     {
         _renderer.Render(_memory, _palette, _sprites, pixels, width, height, extendedPages: true,
-            thirdPageRotation: _rotationTable, firstLine, endLine, lineStep);
+            thirdPageRotation: _rotationTable, firstLine, endLine);
     }
 }

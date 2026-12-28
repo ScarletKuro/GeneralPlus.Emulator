@@ -14,12 +14,12 @@ public sealed partial class VideoRenderer
     private readonly MemoryBus? _bus;
     // Without a bus, the whole address space of a machine that keeps it in one array.
     private readonly ushort[] _memory = [];
-    private static readonly uint[] Rgb555 = CreateRgb555();
+    private static readonly uint[] Rgb555Colors = CreateRgb555();
     /// <summary>Alpha bits of a rendered frame pixel.</summary>
     private const uint Opaque = 0xff000000;
     // PPU control bit 4, on chips that can show 640x480 pixels.
     private const ushort VgaPicture = 0x0010;
-    private uint[] _currentColors = Rgb555;
+    private uint[] _currentColors = Rgb555Colors;
     private uint[]? _adjustedColors;
     private static readonly ushort[] NoAttributeHigh = new ushort[4];
     private readonly uint[] _verticalLines = new uint[480];
@@ -215,12 +215,35 @@ public sealed partial class VideoRenderer
     /// <param name="thirdPageRotation">Cosine and sine of the third tile page, on chips that turn it.</param>
     /// <param name="firstLine">The first line to draw; those above it keep their pixels.</param>
     /// <param name="endLine">The line to stop before, or -1 to draw to the bottom.</param>
-    /// <param name="lineStep">2 to draw only the lines of one field, or 1 for all.</param>
     public void Render(ushort[] memory, ushort[] palette, ushort[] sprites, Span<uint> pixels, int width = 128, int height = 128, bool extendedPages = false,
-        ReadOnlySpan<ushort> thirdPageRotation = default, int firstLine = 0, int endLine = -1, int lineStep = 1)
+        ReadOnlySpan<ushort> thirdPageRotation = default, int firstLine = 0, int endLine = -1)
+    {
+        Render(memory, palette, sprites, pixels, default, width, height, extendedPages, thirdPageRotation, firstLine, endLine, lineStep: 1);
+    }
+
+    /// <summary>Renders as <see cref="Render(ushort[], ushort[], ushort[], Span{uint}, int, int, bool, ReadOnlySpan{ushort}, int, int)"/> does, but to RGB565 pixels.</summary>
+    /// <param name="memory">Internal RAM and register words.</param>
+    /// <param name="palette">Palette RAM.</param>
+    /// <param name="sprites">Sprite RAM.</param>
+    /// <param name="pixels">Destination of RGB565 pixels, row by row.</param>
+    /// <param name="width">Visible columns.</param>
+    /// <param name="height">Visible scanlines.</param>
+    /// <param name="extendedPages">Enable the fourth tile page and the high registers.</param>
+    /// <param name="thirdPageRotation">Cosine and sine of the third tile page.</param>
+    /// <param name="firstLine">The first line to draw.</param>
+    /// <param name="lineStep">2 to draw only the lines of one field, or 1 for all.</param>
+    public void RenderRgb565(ushort[] memory, ushort[] palette, ushort[] sprites, Span<ushort> pixels, int width, int height, bool extendedPages,
+        ReadOnlySpan<ushort> thirdPageRotation, int firstLine, int lineStep)
+    {
+        Render(memory, palette, sprites, default, pixels, width, height, extendedPages, thirdPageRotation, firstLine, height, lineStep);
+    }
+
+    // Lines go to the 32-bit pixels or, if there are any, to the RGB565 words.
+    private void Render(ushort[] memory, ushort[] palette, ushort[] sprites, Span<uint> pixels, Span<ushort> words, int width, int height, bool extendedPages,
+        ReadOnlySpan<ushort> thirdPageRotation, int firstLine, int endLine, int lineStep)
     {
         if (width is < 1 or > 640 || height is < 1 or > 480
-            || memory.Length < 0x9000 || palette.Length < 4096 || sprites.Length < 4096 || pixels.Length < width * height)
+            || memory.Length < 0x9000 || palette.Length < 4096 || sprites.Length < 4096 || Math.Max(pixels.Length, words.Length) < width * height)
         {
             throw new ArgumentException("The renderer requires complete memory, video buffers and a supported frame size.");
         }
@@ -305,7 +328,14 @@ public sealed partial class VideoRenderer
                 DrawFrameSprites(priority, y, spriteBase, palette);
             }
 
-            ApplyPalette(pixels.Slice((int)y * width, width), clip);
+            if (words.IsEmpty)
+            {
+                ApplyPalette(pixels.Slice((int)y * width, width), clip);
+            }
+            else
+            {
+                ApplyPalette(words.Slice((int)y * width, width), clip);
+            }
         }
     }
 
@@ -329,6 +359,22 @@ public sealed partial class VideoRenderer
         {
             // The line never holds a transparent colour.
             row[x] = colors[line[x]] | Opaque;
+        }
+    }
+
+    /// <summary>Converts the composed scanline to RGB565 with the fade applied.</summary>
+    private void ApplyPalette(Span<ushort> row, ClipRectangle clip)
+    {
+        ReadOnlySpan<ushort> line = _line.AsSpan(clip.MinX, row.Length);
+        uint[] colors = _currentColors;
+        if (colors == Rgb555Colors)
+        {
+            Rgb555.ToRgb565(line, row);
+            return;
+        }
+        for (int x = 0; x < line.Length; x++)
+        {
+            row[x] = Rgb565.Pack(colors[line[x]]);
         }
     }
 
@@ -371,15 +417,15 @@ public sealed partial class VideoRenderer
         // Allocate a private table only when this instance fades.
         if (_fade == 0)
         {
-            _currentColors = Rgb555;
+            _currentColors = Rgb555Colors;
             _colorsDirty = false;
             return;
         }
-        _currentColors = _adjustedColors ??= new uint[Rgb555.Length];
+        _currentColors = _adjustedColors ??= new uint[Rgb555Colors.Length];
 
-        for (int i = 0; i < Rgb555.Length; i++)
+        for (int i = 0; i < Rgb555Colors.Length; i++)
         {
-            uint source = Rgb555[i];
+            uint source = Rgb555Colors[i];
             byte red = (byte)(source >> 16);
             byte green = (byte)(source >> 8);
             byte blue = (byte)source;
