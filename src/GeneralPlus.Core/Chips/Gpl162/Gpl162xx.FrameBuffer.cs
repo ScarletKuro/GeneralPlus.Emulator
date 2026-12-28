@@ -2,6 +2,7 @@
 // Register names from MAME generalplus_gpl162xx_soc_video.cpp, BSD-3-Clause,
 // copyright David Haywood and Ryan Holtz, which does not implement this mode.
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Peripherals.Video;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
@@ -84,18 +85,9 @@ public sealed partial class Gpl162xx
         Render(_drawnPixels, width, ScreenHeight, first, ScreenHeight, step);
         for (int line = first; line < ScreenHeight; line += step)
         {
-            StoreLine(_drawnPixels.AsSpan(line * width, width), buffer.Slice(line * width, width));
+            Rgb565.Pack(_drawnPixels.AsSpan(line * width, width), buffer.Slice(line * width, width));
         }
         Cpu.OnCodeMemoryChanged(address, (uint)FrameWords);
-    }
-
-    private static void StoreLine(ReadOnlySpan<uint> pixels, Span<ushort> buffer)
-    {
-        for (int i = 0; i < buffer.Length; i++)
-        {
-            uint color = pixels[i];
-            buffer[i] = (ushort)(((color >> 8) & 0xf800) | ((color >> 5) & 0x07e0) | ((color >> 3) & 0x001f));
-        }
     }
 
     /// <summary>Ends the field firmware started drawing, when the next one can follow.</summary>
@@ -110,18 +102,7 @@ public sealed partial class Gpl162xx
     /// <summary>Copies the input buffer to the screen.</summary>
     private void ShowFrameBuffer()
     {
-        ReadOnlySpan<ushort> buffer = FrameBuffer(InputBufferAddress, out _);
-        for (int i = 0; i < buffer.Length; i++)
-        {
-            uint word = buffer[i];
-            uint red = word >> 11;
-            uint green = (word >> 5) & 0x3f;
-            uint blue = word & 0x1f;
-            _screen[i] = 0xff000000
-                | (((red << 3) | (red >> 2)) << 16)
-                | (((green << 2) | (green >> 4)) << 8)
-                | ((blue << 3) | (blue >> 2));
-        }
+        Rgb565.Expand(FrameBuffer(InputBufferAddress, out _), _screen);
     }
 
     /// <summary>The buffer an address register pair selects; empty outside the modelled external RAM.</summary>
