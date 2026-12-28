@@ -12,9 +12,6 @@ let image = null;
 let imageBytes = null;
 let audioPort = null;
 let database = null;
-// The phone's newest sensor reading, which the next frame takes: on a slow phone, readings
-// must not queue up behind the game.
-let phoneReading = null;
 // The last link packet the emulator has, and where to wait for the next (link-waiter.js) if the page prepared it.
 let lastLinkPacket = 0;
 let linkWaitAddress = null;
@@ -42,18 +39,14 @@ self.addEventListener('message', event => {
             callbacks.SelectAccessory(message.index);
             break;
         case 'command':
-            if (message.action === 'motion.phone') {
-                phoneReading = null;
-            }
             callbacks.SendInput(message.action, message.value);
             break;
         case 'motionActivity':
             callbacks.SetMotionActivity(message.activity);
             break;
         case 'phoneMotion':
-            // The last value is the time since the reading before, also when that one was never taken.
-            message.reading[6] += phoneReading?.[6] ?? 0;
-            phoneReading = message.reading;
+            // Every one counts, also several between two frames: each turns the device for its own time.
+            callbacks.FollowPhone(...message.reading);
             break;
         case 'linked':
             lastLinkPacket = 0;
@@ -111,10 +104,6 @@ async function start({ dotnetUrl, canvas, profileNames, profileTexts, compiledCo
 // the display as on the page. A timer-driven loop, which does not wait for
 // refreshes, measured the same frame gaps in Edge.
 function onAnimationFrame(now) {
-    if (phoneReading !== null) {
-        callbacks.FollowPhone(...phoneReading);
-        phoneReading = null;
-    }
     callbacks.Frame(now);
     self.requestAnimationFrame(onAnimationFrame);
 }

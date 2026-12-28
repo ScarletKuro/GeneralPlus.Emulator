@@ -125,6 +125,19 @@ test('following sends every reading with its time, holds the picture and ends wi
     assert.deepEqual(calls, ['portrait-primary', 'unlock']);
 });
 
+test('a reading after a gap does not turn the phone for all of it', async () => {
+    const f = fixture();
+    const ready = f.source.enable(false, true);
+    const accelerationIncludingGravity = { x: 0, y: 9.80665, z: 0 }, rotationRate = { alpha: 0, beta: 0, gamma: 220 };
+    f.emit({ timeStamp: 100, accelerationIncludingGravity, rotationRate });
+    await ready;
+    f.emit({ timeStamp: 400, accelerationIncludingGravity, rotationRate });
+    f.emit({ timeStamp: 5000, accelerationIncludingGravity, rotationRate });
+    f.emit({ timeStamp: 5016, accelerationIncludingGravity, rotationRate });
+    assert.deepEqual(f.readings.slice(1), [[0, 1000, 0, 0, 0, 220, 300], [0, 1000, 0, 0, 0, 0, 1000], [0, 1000, 0, 0, 0, 220, 16]]);
+    f.source.stop();
+});
+
 test('a browser that cannot hold the picture still follows, and Safari signs are put right', async () => {
     const f = fixture();
     f.env.navigator = { userAgent: 'iPhone' };

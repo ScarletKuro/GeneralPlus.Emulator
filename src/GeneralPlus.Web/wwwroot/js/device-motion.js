@@ -38,6 +38,9 @@ function isSafariOnTouch(env) {
         || /Macintosh/.test(navigator?.userAgent ?? '') && navigator.maxTouchPoints > 1;
 }
 
+// How many milliseconds a reading's rotation may stand for; browsers send many readings in that time.
+const LongestTurn = 300;
+
 export class DeviceMotionSource {
     #environment;
     #send;
@@ -129,6 +132,8 @@ export class DeviceMotionSource {
         const now = event.timeStamp ?? 0;
         const elapsed = this.#lastReadingAt === null ? 0 : Math.round(Math.max(0, Math.min(1000, now - this.#lastReadingAt)));
         this.#lastReadingAt = now;
+        // After a gap, as when the page was hidden, nobody knows how the phone turned meanwhile.
+        if (elapsed > LongestTurn) reading = [...reading.slice(0, 3), 0, 0, 0];
         this.#sendReading([...reading, elapsed]);
         return true;
     }

@@ -90,6 +90,22 @@ public sealed class PhoneMotionTests
         Assert.True(board.Inputs.TurnedOver);
     }
 
+    // Hosts pass on every reading: one of the way back, for the time of both, would turn the device over.
+    [Theory]
+    [InlineData(Leaned)]
+    [InlineData(Upright)]
+    public void AQuickTurnAndItsReturnDoNotTurnTheDeviceOver(string profile)
+    {
+        Board board = new(profile);
+        board.Hold(0);
+        (int x, int y, int z) = board.Felt();
+        board.Inputs.FollowPhone(new PhoneMotion(1000, 0, 0, 0, 0, 900, 100));
+        Assert.False(board.Inputs.TurnedOver);
+        board.Inputs.FollowPhone(new PhoneMotion(0, 1000, 0, 0, 0, -900, 100));
+        Assert.False(board.Inputs.TurnedOver);
+        board.Expect(x, y, z);
+    }
+
     // The ball lies in the hand with its screen up: gravity on X, the player's right on Y, away from them on Z.
     [Fact]
     public void ASlantedPhoneIsAWavedDeviceLyingFlat()
