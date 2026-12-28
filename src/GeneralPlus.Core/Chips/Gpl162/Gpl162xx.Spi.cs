@@ -124,7 +124,10 @@ public sealed partial class Gpl162xx : IMotionMachine
             throw new InvalidDataException("Invalid SPI receive buffer.");
         }
         byte[] received = new byte[count];
-        _spiReceived.CopyTo(received, 0);
+        if (!archive.Reading)
+        {
+            _spiReceived.CopyTo(received, 0);
+        }
         archive.Values(received);
         if (archive.Reading)
         {

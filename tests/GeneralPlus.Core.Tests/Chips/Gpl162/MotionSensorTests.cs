@@ -163,4 +163,34 @@ public sealed class MotionSensorTests
         chip.Write(TransmitData, 0x80);
         Assert.Equal(["SPI without a known device"], chip.UnmodelledFeatures);
     }
+
+    /// <summary>Unread answers of the running machine, more or fewer than the saved ones, are replaced.</summary>
+    [Fact]
+    public void ACheckpointReplacesTheReceivedBytes()
+    {
+        for (int saved = 0; saved <= 8; saved++)
+        {
+            Gpl162xx source = Queued(saved);
+            byte[] checkpoint = source.CreateCheckpoint();
+            for (int running = 0; running <= 8; running++)
+            {
+                Gpl162xx chip = Queued(running);
+
+                Assert.True(chip.TryRestoreCheckpoint(checkpoint, out string? error), error);
+
+                Assert.Equal(saved, chip.Read(ReceiveStatus));
+                Assert.Equal(checkpoint, chip.CreateCheckpoint());
+            }
+        }
+
+        static Gpl162xx Queued(int count)
+        {
+            Gpl162xx chip = Chip();
+            for (int sent = 0; sent < count; sent++)
+            {
+                chip.Write(TransmitData, (ushort)sent);
+            }
+            return chip;
+        }
+    }
 }
