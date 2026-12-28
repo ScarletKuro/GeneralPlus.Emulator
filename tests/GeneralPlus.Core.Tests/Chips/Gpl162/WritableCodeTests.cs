@@ -14,6 +14,8 @@ public sealed class WritableCodeTests
     private const uint External = 0x120000;
     private const uint Handler = External + 0x100;
     private const uint Internal = 0x0200;
+    // Where devices that start from a ROM show its first words.
+    private const uint RomMirror = 0x9000;
     private const uint Window = 0x210000;
     private const uint BankSwitch = 0x7810;
 
@@ -60,6 +62,7 @@ public sealed class WritableCodeTests
     [Theory]
     [InlineData(External, 0xd4e1)] // ds:[r1] = r2
     [InlineData(Internal, 0xd4c1)] // [r1] = r2
+    [InlineData(RomMirror, 0xd4c1)]
     public void AnInstructionOverwrittenJustBeforeItRunsTakesEffect(uint start, int store)
     {
         // r2 = [0x101]; r2 += 1; [0x101] = r2; r1 = &immediate; store; r3 = immediate; [0x102] = r3; jmp
@@ -80,6 +83,7 @@ public sealed class WritableCodeTests
     [Theory]
     [InlineData(External)]
     [InlineData(Internal)]
+    [InlineData(RomMirror)]
     public void DmaOverDecodedCodeTakesEffect(uint start)
     {
         Gpl162xx blocks = Chip(start, StoresOne);
@@ -135,6 +139,7 @@ public sealed class WritableCodeTests
     [Theory]
     [InlineData(Handler)]
     [InlineData(Internal)]
+    [InlineData(RomMirror)]
     public void ACounterInsideDecodedCodeTakesEffect(uint handlerStart)
     {
         // int irq; r1 = &counter; count: r2 = ds:[r1]; r2 += 1; ds:[r1] = r2; jmp count
@@ -159,6 +164,7 @@ public sealed class WritableCodeTests
     [Theory]
     [InlineData(External)]
     [InlineData(Internal)]
+    [InlineData(RomMirror)]
     public void ARestoredCheckpointReplacesDecodedCode(uint start)
     {
         Gpl162xx blocks = Chip(start, StoresOne);

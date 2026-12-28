@@ -20,7 +20,7 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 /// </remarks>
 public sealed partial class Gpl162xx : CpuBus
 {
-    private static readonly UnspMemoryLayout Layout = new(0x7000, 0xf000, 0x10000, ExternalStart, BankWindowStart - ExternalStart, 0xfff7);
+    private static readonly UnspMemoryLayout Layout = new(0x7000, RomMirrorStart, RomMirrorEnd, ExternalStart, BankWindowStart - ExternalStart, 0xfff7);
     private readonly ushort[] _memory;
     private readonly SmallPageNand? _nand;
     private readonly ReadOnlyMemory<byte> _image;
