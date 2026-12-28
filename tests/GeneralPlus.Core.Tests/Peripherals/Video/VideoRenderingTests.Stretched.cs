@@ -25,8 +25,8 @@ public sealed partial class VideoRenderingTests
         sprites[2] = (ushort)(y0 & 0x3ff | (y2 & 0x3f) << 10);
         sprites[3] = (ushort)(0x51 | flips << 2);
         sprites[0x401] = (ushort)(x1 & 0x3ff | (y3 & 0x3f) << 10);
-        sprites[0x402] = (ushort)(x2 & 0x3ff | (y1 >> 6 & 0x0f) << 10 | (y2 >> 6 & 3) << 14);
-        sprites[0x403] = (ushort)(x3 & 0x3ff | (y3 >> 6 & 0x0f) << 10 | (y2 >> 8 & 3) << 14);
+        sprites[0x402] = (ushort)(x2 & 0x3ff | (y1 >> 6 & 0x0f) << 10 | (y3 >> 6 & 3) << 14);
+        sprites[0x403] = (ushort)(x3 & 0x3ff | (y2 >> 6 & 0x0f) << 10 | (y3 >> 8 & 3) << 14);
 
         var pixels = new uint[320 * 240];
         new VideoRenderer(memory).Render(memory, palette, sprites, pixels, 320, 240);
@@ -97,6 +97,29 @@ public sealed partial class VideoRenderingTests
                 Assert.Equal(StretchedPixel(memory, palette, StretchedSize - 1, row), pixels[y * 320 + 160 + half]);
             }
         }
+    }
+
+    // The entry of a tilted wheel's top right quarter, as firmware writes it: its lower corners are
+    // 125 and 145 lines below the middle, in different 64-line parts of the picture.
+    [Fact]
+    public void ATiltedSpriteKeepsItsShape()
+    {
+        var random = new Random(4);
+        ushort[] memory = RandomTileMemory(random);
+        ushort[] palette = [.. RandomPalette(random).Select(color => (ushort)(color & 0x7fff | 0x0421))];
+        var sprites = new ushort[4096];
+        memory[0x7042] = 1;
+        memory[0x707f] = 0x250;
+        memory[0x702d] = 1;
+        new ushort[] { 1, 0x03ec, 0x0fac, 0x51 }.CopyTo(sprites, 0);
+        new ushort[] { 0, 0xbc28, 0x7c3d, 0xf800 }.CopyTo(sprites, 0x400);
+
+        var pixels = new uint[640 * 480];
+        new VideoRenderer(memory).Render(memory, palette, sprites, pixels, 640, 480);
+
+        int[] drawn = [.. Enumerable.Range(0, pixels.Length).Where(index => pixels[index] != 0xff000000)];
+        Assert.Equal((304, 385), (drawn[0] / 640, drawn[^1] / 640));
+        Assert.Equal((300, 381), (drawn.Min(index => index % 640), drawn.Max(index => index % 640)));
     }
 
     /// <summary>Both flip bits select an ordinary sprite in this mode, which they do not turn.</summary>

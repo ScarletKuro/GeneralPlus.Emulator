@@ -31,8 +31,8 @@ public sealed partial class VideoRenderer
         int x2 = sprites[address + 0x402];
         int x3 = sprites[address + 0x403];
         int y1 = x0 >> 10 | (x2 >> 10 & 0x0f) << 6;
-        int y2 = y0 >> 10 | (x2 >> 14) << 6 | (x3 >> 14) << 8;
-        int y3 = x1 >> 10 | (x3 >> 10 & 0x0f) << 6;
+        int y2 = y0 >> 10 | (x3 >> 10 & 0x0f) << 6;
+        int y3 = x1 >> 10 | (x2 >> 14) << 6 | (x3 >> 14) << 8;
 
         Span<(int X, int Y)> corners = _corners.AsSpan(slot * Corners, Corners);
         corners[0] = PlaceCorner(x0, y0);
