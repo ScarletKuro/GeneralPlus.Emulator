@@ -34,21 +34,32 @@ public sealed partial class VideoRenderer
         uint mask = (1u << bitsPerPixel) - 1;
         uint loaded = uint.MaxValue;
         uint bits = 0;
+        int shown = -1;
+        ushort color = 0;
         var source = new CompressedColumns(clip.MinX, scroll, movement, divisor, _lineEntryShift, columns);
         for (int x = clip.MinX; x <= clip.MaxX; x++)
         {
             int column = source.Next();
-            // Pixels of 6 bits can cross into the next word.
-            uint position = (uint)(column * bitsPerPixel);
-            uint word = position / 16;
-            if (word != loaded)
+            // Widened lines and the edges beside the page show a column several times.
+            if (column != shown)
             {
-                loaded = word;
-                bits = ((uint)ReadBitmapWord(address + word, bitsPerPixel) << 16)
-                    | ReadBitmapWord(address + word + 1, bitsPerPixel);
+                shown = column;
+                uint position = (uint)(column * bitsPerPixel);
+                uint word = position / 16;
+                if (word != loaded)
+                {
+                    loaded = word;
+                    bits = (uint)ReadBitmapWord(address + word, bitsPerPixel) << 16;
+                    if (bitsPerPixel == 6)
+                    {
+                        // These pixels can cross into the next word.
+                        bits |= ReadBitmapWord(address + word + 1, bitsPerPixel);
+                    }
+                }
+                uint pixel = (bits >> (int)(32 - bitsPerPixel - (position & 15))) & mask;
+                color = BitmapColor(pixel, rgb565, palette);
             }
-            uint pixel = (bits >> (int)(32 - bitsPerPixel - (position & 15))) & mask;
-            Plot(x, BitmapColor(pixel, rgb565, palette), blend, blendLevel);
+            Plot(x, color, blend, blendLevel);
         }
     }
 
