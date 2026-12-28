@@ -61,11 +61,14 @@ public sealed class HandheldControls
     /// <summary>Whether the directions lean the device.</summary>
     public bool Leaned => Definition.Lean is not null;
 
+    /// <summary>Whether the device is a steering wheel, which left and right turn.</summary>
+    public bool Steered => Definition.Lean?.WheelDegrees is not null;
+
     /// <summary>Whether moving the player's own phone can move the device.</summary>
     public bool MovesWithPhone => Motion is not null || MotionContact is not null;
 
     /// <summary>Whether the device can be turned upside down.</summary>
-    public bool TurnsOver => Flip is not null || Leaned;
+    public bool TurnsOver => Flip is not null || (Leaned && !Steered);
 
     /// <summary>What turning the device upside down changes, or null when nothing does.</summary>
     public FlipProfile? Flip => Definition.Flip;
@@ -110,8 +113,8 @@ public sealed class HandheldControls
     public bool HasDirections => Kind is ControlKind.Joystick or ControlKind.Finger or ControlKind.Lever or ControlKind.Straw
         or ControlKind.Motion or ControlKind.Rotary;
 
-    /// <summary>Whether only left and right act: a lever or a rotating handle.</summary>
-    public bool HorizontalOnly => Kind is ControlKind.Lever or ControlKind.Rotary
+    /// <summary>Whether only left and right act: a lever, a rotating handle or a steering wheel.</summary>
+    public bool HorizontalOnly => Kind is ControlKind.Lever or ControlKind.Rotary || Steered
         || (Kind == ControlKind.Joystick && !Definition.Directions.ContainsKey("up"));
 
     /// <summary>Whether only up and down drive anything: a joystick wired as an up/down rocker.</summary>
@@ -237,8 +240,8 @@ public sealed class HandheldControls
     }
 
     /// <summary>
-    /// Presses or releases a joystick or finger direction; ignored on boards whose
-    /// directions drive the motion sensor or rotary encoder instead.
+    /// Presses or releases a joystick or finger direction, or a steering wheel's button for it; ignored
+    /// on boards whose directions only drive the motion sensor or rotary encoder.
     /// </summary>
     /// <param name="machine">The emulated SoC whose input ports are driven.</param>
     /// <param name="direction">0 left, 1 right, 2 up, 3 down.</param>
@@ -266,7 +269,7 @@ public sealed class HandheldControls
             case ControlKind.Finger when Finger is { } finger:
                 Apply(machine, finger.Directions[DirectionNames[direction]], down);
                 break;
-            case ControlKind.Joystick when Definition.Directions.TryGetValue(DirectionNames[direction], out InputSignal[]? signals):
+            case ControlKind.Joystick or ControlKind.Motion when Definition.Directions.TryGetValue(DirectionNames[direction], out InputSignal[]? signals):
                 Apply(machine, signals, down);
                 break;
         }

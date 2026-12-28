@@ -39,7 +39,7 @@ public sealed partial class Gpl162xx
         if (size != _romBankSize)
         {
             _romBankSize = size;
-            _externalWords = (uint)size / 2;
+            SetExternalWords((uint)size / 2);
             LoadRom(_image.Span);
         }
         UpdateRomBank();

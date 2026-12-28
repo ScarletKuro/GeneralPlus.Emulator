@@ -82,7 +82,7 @@ public sealed class ControllerMap
 
     private void AddButtons(HandheldControls device)
     {
-        ControllerButton[] usual = device.Kind == ControlKind.Joystick && !device.VerticalOnly ? Console : Row;
+        ControllerButton[] usual = (device.Kind == ControlKind.Joystick && !device.VerticalOnly) || device.Steered ? Console : Row;
         // A device with a single button uses it for everything.
         if (device.ButtonCount == 1)
         {

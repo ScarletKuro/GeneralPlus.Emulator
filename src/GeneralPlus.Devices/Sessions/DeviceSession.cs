@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.External;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.Machine;
@@ -71,7 +72,7 @@ public sealed class DeviceSession
         RequireBootable(cartridge.Image, controls, bootPath is not null);
         return controls.Family switch
         {
-            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(Gpl162xxSession.OpenFile(cartridge, controls.Cartridge, controls.Definition.Eeprom?.Size ?? 0, savePath), controls)),
+            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(Gpl162xxSession.OpenFile(cartridge, controls.Cartridge, controls.Definition.Eeprom?.Size ?? 0, savePath, controls.Definition.ExternalRam), controls)),
             _ => new DeviceSession(controls, policy, WithoutDumpedSave(SpiSession.LoadFile(cartridge, bootPath, savePath), cartridge.Image, controls))
         };
     }
@@ -86,7 +87,7 @@ public sealed class DeviceSession
         RequireBootable(game, controls, bootRom is not null);
         return controls.Family switch
         {
-            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(new Gpl162xxSession(game, controls.Cartridge, controls.Definition.Eeprom?.Size ?? 0, save), controls)),
+            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(new Gpl162xxSession(game, controls.Cartridge, controls.Definition.Eeprom?.Size ?? 0, save, controls.Definition.ExternalRam), controls)),
             _ => new DeviceSession(controls, policy, WithoutDumpedSave(
                 bootRom is null ? SpiSession.LoadIndependent(game, save) : SpiSession.Load(bootRom, game, save), game, controls))
         };
@@ -124,6 +125,10 @@ public sealed class DeviceSession
         if (controls.Definition.RomAddressPins)
         {
             session.Machine.ConnectRomAddressPins();
+        }
+        if (controls.Definition.MotionSelect is { } select)
+        {
+            session.Machine.ConnectMotionSensor(new Bma150(), select.Pin);
         }
         if (controls.Definition.ChallengeChip is { } challenge)
         {

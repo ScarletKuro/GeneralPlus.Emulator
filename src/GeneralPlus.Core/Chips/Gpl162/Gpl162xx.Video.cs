@@ -11,13 +11,19 @@ public sealed partial class Gpl162xx
 {
     private const uint VideoInterruptEnable = 0x7062;
     private const uint VideoInterruptStatus = 0x7063;
-    private const ushort VerticalBlankFlags = 0x0801;
+    private const ushort VerticalBlankFlag = 0x0001;
     // Set with the blank's interrupt, for which some firmware tests it, and cleared by the end of
     // the blank: other firmware acknowledges only the interrupt, then waits for this bit to go.
+    // In frame-base mode the TV reads the buffer on its own while the PPU draws, and firmware takes
+    // the two interrupts one at a time, counting TV frames in this one. It is raised there at the end
+    // of the blank instead, and stays until acknowledged.
     private const ushort FrameEndFlag = 0x0800;
     private const ushort SpriteTransferFlag = 0x0004;
     private readonly ushort[] _palette = new ushort[4096];
     private readonly ushort[] _sprites = new ushort[4096];
+
+    // The time up to which ends of the blank have been handled.
+    private long _blankTime;
 
     private readonly RandomNumberGenerator _random;
 
@@ -42,15 +48,28 @@ public sealed partial class Gpl162xx
 
     private long BlankEnd => VerticalBlanks * FramePeriod + BlankPeriod;
 
-    /// <summary>When the vertical blank under way ends, if its flag is still set, or never.</summary>
+    private bool DrawsIntoBuffer => (_memory[VideoControl] & FrameBase) != 0;
+
+    /// <summary>When the vertical blank under way ends, if that changes its flag, or never.</summary>
     private long NextBlankEnd()
-        => (_memory[VideoInterruptStatus] & FrameEndFlag) != 0 && Cpu.PendingCycles < BlankEnd ? BlankEnd : long.MaxValue;
+        => (DrawsIntoBuffer || (_memory[VideoInterruptStatus] & FrameEndFlag) != 0) && Cpu.PendingCycles < BlankEnd
+            ? BlankEnd
+            : long.MaxValue;
 
     private void AdvanceBlank()
     {
-        if (Cpu.PendingCycles >= BlankEnd)
+        bool ended = _blankTime < BlankEnd && Cpu.PendingCycles >= BlankEnd;
+        _blankTime = Cpu.PendingCycles;
+        if (!DrawsIntoBuffer)
         {
-            _memory[VideoInterruptStatus] &= unchecked((ushort)~FrameEndFlag);
+            if (Cpu.PendingCycles >= BlankEnd)
+            {
+                _memory[VideoInterruptStatus] &= unchecked((ushort)~FrameEndFlag);
+            }
+        }
+        else if (ended)
+        {
+            _memory[VideoInterruptStatus] |= FrameEndFlag;
         }
     }
 
@@ -79,9 +98,9 @@ public sealed partial class Gpl162xx
         Render(pixels, width, height, 0, height);
     }
 
-    private void Render(Span<uint> pixels, int width, int height, int firstLine, int endLine)
+    private void Render(Span<uint> pixels, int width, int height, int firstLine, int endLine, int lineStep = 1)
     {
         _renderer.Render(_memory, _palette, _sprites, pixels, width, height, extendedPages: true,
-            thirdPageRotation: _rotationTable, firstLine, endLine);
+            thirdPageRotation: _rotationTable, firstLine, endLine, lineStep);
     }
 }

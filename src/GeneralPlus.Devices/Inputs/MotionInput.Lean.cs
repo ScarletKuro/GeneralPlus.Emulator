@@ -20,23 +20,28 @@ public sealed partial class MotionInput
 
     private readonly Mounting? _mounting = lean is null ? null : new Mounting(lean);
     // How far the device leans to the right, and its top away from the player.
-    private Swing _side = new(0, DegreesPerSecond);
+    private Swing _side = new(0, DegreesPerSecond * (lean?.WheelDegrees ?? LeanDegrees) / LeanDegrees);
     private Swing _back = new(lean?.RestDegrees ?? 0, DegreesPerSecond);
     // How far it is turned over in the hands, with the screen still towards the player.
     private Swing _over = new(0, DegreesPerSecond);
 
+    // A wheel is turned further than a device is leaned, in the same time.
+    private int SideDegrees => lean?.WheelDegrees ?? LeanDegrees;
+    private int SideDegreesPerSecond => DegreesPerSecond * SideDegrees / LeanDegrees;
+    private bool Steered => lean?.WheelDegrees is not null;
     private int RestDegrees => _mounting?.RestDegrees ?? 0;
     private int OverDegrees => Flipped ? 180 : 0;
 
-    private void Lean(int side, int lift, IAccessoryMachine machine)
+    private void Lean(int side, int lift, IMotionMachine machine)
     {
         int back = lift switch
         {
+            _ when Steered => RestDegrees,
             > 0 => FlatDegrees,
             < 0 => RestDegrees - LeanDegrees,
             _ => RestDegrees
         };
-        _side.MoveTo(side * LeanDegrees, machine.Cycles, machine.CyclesPerSecond);
+        _side.MoveTo(side * SideDegrees, machine.Cycles, machine.CyclesPerSecond);
         _back.MoveTo(back, machine.Cycles, machine.CyclesPerSecond);
         _over.MoveTo(OverDegrees, machine.Cycles, machine.CyclesPerSecond);
         _moving = true;
@@ -44,7 +49,7 @@ public sealed partial class MotionInput
 
     private void StraightenUp()
     {
-        _side = new Swing(0, DegreesPerSecond);
+        _side = new Swing(0, SideDegreesPerSecond);
         _back = new Swing(RestDegrees, DegreesPerSecond);
         _over = new Swing(OverDegrees, DegreesPerSecond);
     }

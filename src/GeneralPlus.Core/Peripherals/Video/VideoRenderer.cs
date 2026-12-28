@@ -17,6 +17,8 @@ public sealed partial class VideoRenderer
     private static readonly uint[] Rgb555 = CreateRgb555();
     /// <summary>Alpha bits of a rendered frame pixel.</summary>
     private const uint Opaque = 0xff000000;
+    // PPU control bit 4, on chips that can show 640x480 pixels.
+    private const ushort VgaPicture = 0x0010;
     private uint[] _currentColors = Rgb555;
     private uint[]? _adjustedColors;
     private static readonly ushort[] NoAttributeHigh = new ushort[4];
@@ -38,6 +40,12 @@ public sealed partial class VideoRenderer
     private bool _colorsDirty;
     // Width of the centred sprite coordinate space: the free-size width, or 320.
     private int _spriteCoordinateWidth = 320;
+    private int _spriteCoordinateHeight = 256;
+    // Whether bitmap pages with both horizontal size bits have no line table.
+    private bool _computesBitmapLines;
+    private int _spriteScreenWidth = 320;
+    // The per-line tables have an entry for each of 240 lines, or for every two lines in VGA.
+    private int _lineEntryShift;
 
     /// <summary>Mask applied to graphics word addresses.</summary>
     public uint MemoryAddressMask { get; set; } = 0x3fffff;
@@ -189,8 +197,9 @@ public sealed partial class VideoRenderer
     /// <param name="thirdPageRotation">Cosine and sine of the third tile page, on chips that turn it.</param>
     /// <param name="firstLine">The first line to draw; those above it keep their pixels.</param>
     /// <param name="endLine">The line to stop before, or -1 to draw to the bottom.</param>
+    /// <param name="lineStep">2 to draw only the lines of one field, or 1 for all.</param>
     public void Render(ushort[] memory, ushort[] palette, ushort[] sprites, Span<uint> pixels, int width = 128, int height = 128, bool extendedPages = false,
-        ReadOnlySpan<ushort> thirdPageRotation = default, int firstLine = 0, int endLine = -1)
+        ReadOnlySpan<ushort> thirdPageRotation = default, int firstLine = 0, int endLine = -1, int lineStep = 1)
     {
         if (width is < 1 or > 640 || height is < 1 or > 480
             || memory.Length < 0x9000 || palette.Length < 4096 || sprites.Length < 4096 || pixels.Length < width * height)
@@ -202,6 +211,7 @@ public sealed partial class VideoRenderer
             endLine = height;
         }
         ArgumentOutOfRangeException.ThrowIfNegative(firstLine);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(lineStep);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(endLine, height);
         if (firstLine >= endLine)
         {
@@ -216,11 +226,22 @@ public sealed partial class VideoRenderer
         SetSpriteControl(memory[0x7042]);
         SetVideoControl(memory[0x707f]);
         _paletteSelection = (memory[0x703a] & 0x10) != 0;
+        _computesBitmapLines = !extendedPages;
         bool freeSize = (memory[0x707f] & 0x40) != 0
             && memory[0x70dc] is > 0 and <= 640 && memory[0x70db] is > 0 and <= 512;
         // It changes only the horizontal origin; the vertical one stays 128, including on
         // 128-line LCDs.
         _spriteCoordinateWidth = freeSize ? memory[0x70dc] : 320;
+        _spriteCoordinateHeight = 256;
+        _spriteScreenWidth = 320;
+        _lineEntryShift = 0;
+        if ((memory[0x707f] & VgaPicture) != 0 && width == 640 && height == 480)
+        {
+            _spriteCoordinateWidth = width;
+            _spriteCoordinateHeight = height;
+            _spriteScreenWidth = width;
+            _lineEntryShift = 1;
+        }
 
         uint spriteBase = (memory[0x707f] & 0x40) != 0
             ? ((uint)(memory[0x702d] & 0x7ff) << 16) | memory[0x7022]
@@ -234,7 +255,7 @@ public sealed partial class VideoRenderer
         int secondPriority = PagePriority(memory[0x7018], memory[0x7019]);
         int thirdPriority = PagePriority(memory[0x7004], memory[0x7005]);
         int fourthPriority = extendedPages ? PagePriority(memory[0x700c], memory[0x700d]) : -1;
-        for (uint y = (uint)firstLine; y < endLine; y++)
+        for (uint y = (uint)firstLine; y < endLine; y += (uint)lineStep)
         {
             BeginLine(clip);
             for (int priority = 0; priority < 4; priority++)

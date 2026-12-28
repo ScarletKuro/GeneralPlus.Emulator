@@ -26,7 +26,10 @@ public sealed partial class VideoRenderer
         // How far a rotated sprite reaches beyond its unrotated box on each side.
         public int MarginX;
         public int MarginY;
-        // Where a rotated sprite keeps its decoded pixels during the frame.
+        // Whether its picture is stretched between four corners, and where those are kept.
+        public bool IsStretched;
+        public int CornerSlot;
+        // Where a rotated or stretched sprite keeps its decoded pixels during the frame.
         public int RotatedSlot;
         public uint PaletteOffset;
         public int BitsPerPixel;

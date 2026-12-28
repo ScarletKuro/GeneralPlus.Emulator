@@ -71,6 +71,10 @@ public sealed partial class Gpl162xx
         {
             ArchivePageHashes(state, ExternalMemory);
         }
+        else if (_externalRamWords != 0)
+        {
+            ArchivePageHashes(state, ExternalRam);
+        }
         state.Values(Buttons);
         return state.ToArray();
     }
@@ -130,6 +134,7 @@ public sealed partial class Gpl162xx
         finally
         {
             InputsRestUntil = 0;
+            SelectCodeBank();
             Cpu.InvalidateDecodedBlocks();
         }
     }
@@ -140,8 +145,13 @@ public sealed partial class Gpl162xx
         if (!_readOnlyExternal)
         {
             archive.SparseWords(ExternalMemory);
+            return;
         }
-        else if (archive.Reading)
+        if (_externalRamWords != 0)
+        {
+            archive.SparseWords(ExternalRam);
+        }
+        if (archive.Reading)
         {
             UpdateRomBank();
             ResumeRomBlocks();
@@ -193,9 +203,12 @@ public sealed partial class Gpl162xx
         ArchiveEeprom(archive);
         ArchiveBlinker(archive);
         ArchiveChallengeChip(archive);
+        ArchiveSpi(archive);
         ArchiveCachedLine(archive);
         if (archive.Reading)
         {
+            // Both are always handled together.
+            _blankTime = _horizontalBlankTime;
             SyncInfraredLed();
         }
     }

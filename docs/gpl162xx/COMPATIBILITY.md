@@ -17,6 +17,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [Play Portable Color GameU+ (108-in-1)](#play-portable-color-gameu) | `play-portable-gameu-108` | ✅ |
 | [Bejeweled Deluxe](#bejeweled-deluxe) | `bejeweled-deluxe` | ✅ |
 | [Power Rangers to the Rescue](#power-rangers-to-the-rescue) | `power-rangers-to-the-rescue` | ✅ |
+| [SpongeBob SquarePants Bikini Bottom 500](#spongebob-squarepants-bikini-bottom-500) | `bikini-bottom-500` | ✅ |
 
 The status holds for the desktop app, the browser and Android alike, except where it says otherwise. See [what each app supports](../APP_FEATURES.md) for features that depend on the app.
 
@@ -116,6 +117,28 @@ A JAKKS Pacific TV game on the same board as the one above.
 Press B and C together to switch between weapon and fists, and A then Up for an uppercut. **Options → Help** in the game shows every move.
 
 The high scores are kept in the game's EEPROM. Tried so far: the menus, options and the first fights of Rescue Mode.
+
+## SpongeBob SquarePants Bikini Bottom 500
+
+A JAKKS Pacific TV game in the shape of a steering wheel.
+
+| Control | Key | In the game |
+| --- | --- | --- |
+| Left, Right | Arrows | Turn the wheel while held; choose in menus |
+| A | Z | Hold to accelerate; choose in menus |
+| B | X | Fire the weapon you picked up; back in menus |
+| C | C | Pause |
+| Shake | B | Jerk the wheel towards you |
+
+**Big jumps.** Just before some ramps the game shows PULL and then NOW!. Shake while it says NOW! to jump far; too early or too late gives only a small hop.
+
+**Repairs.** Press Left and Right in turn, as fast as you can, until the bar is full.
+
+On a phone, turn on **Use phone motion** in the options and turn the phone like a wheel.
+
+The three save slots are kept in the game's EEPROM. A new game starts with a short story; press A to go on to the garage, where the Race Map leads to the races.
+
+Tried so far: the menus, a whole race with its result, a repair, big jumps, and continuing a saved game after a restart.
 
 ## Beijue 16 Bit Handheld Games (220-in-1)
 

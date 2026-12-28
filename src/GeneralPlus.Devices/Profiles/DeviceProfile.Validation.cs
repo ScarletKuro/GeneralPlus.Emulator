@@ -55,9 +55,11 @@ public sealed partial class DeviceProfile
         }
         // A joystick, or a rocker on one axis: up and down, or left and right.
         string[][] directionSets = [["left", "right", "up", "down"], ["up", "down"], ["left", "right"]];
+        // A steering wheel may have buttons for left and right as well, which its directions then press as they turn it.
+        bool wheelButtons = Lean?.WheelDegrees is not null && Directions?.ContainsKey("up") == false;
         if (Directions is null || (Directions.Count != 0
                                    && (!directionSets.Any(set => set.Length == Directions.Count && set.All(Directions.ContainsKey))
-                                       || Finger is not null || Motion is not null || Rotary is not null || Selector is not null
+                                       || Finger is not null || (Motion is not null && !wheelButtons) || Rotary is not null || Selector is not null
                                        || Sword is not null || TouchScreen is not null)))
         {
             throw new InvalidDataException("Joystick directions must contain left, right, up and down, or one axis (up and down, or left and right), and are the board's only special control.");
@@ -160,7 +162,7 @@ public sealed partial class DeviceProfile
                 }
             }
         }
-        if (Motion is not null)
+        if (Motion is not null && MotionSelect is null)
         {
             if (Motion is { Clock: { } clock, Data: { } data })
             {
@@ -364,6 +366,7 @@ public sealed partial class DeviceProfile
             .. RomAddressPins ? Enumerable.Range(10, 6).Select(bit => new PinProfile { Port = "D", Bit = bit }) : [],
             .. ChallengeChip?.Pins ?? [],
             .. Blinker is null ? [] : (PinProfile[])[Blinker.Output, .. Blinker.Stops],
+            .. MotionSelect is null ? [] : (PinProfile[])[MotionSelect],
             .. Link?.Infrared is { } infrared ? (PinProfile[])[infrared.Led, infrared.Receiver] : []
         ];
         foreach (PinProfile pin in circuitPins)
@@ -398,10 +401,10 @@ public sealed partial class DeviceProfile
         {
             case ChipFamily.Gpl951xx:
                 if (Cartridge != CartridgeFormat.Spi || Eeprom is not null || RomBankPins.Length != 0 || Blinker is not null
-                    || RomAddressPins || ChallengeChip is not null
+                    || RomAddressPins || ChallengeChip is not null || ExternalRam != 0 || MotionSelect is not null
                     || Link?.Infrared is not null)
                 {
-                    throw new InvalidDataException("The GPL951xx model boots SPI cartridges and has no serial EEPROM, ROM pins, oscillator, challenge chip or infrared link.");
+                    throw new InvalidDataException("The GPL951xx model boots SPI cartridges and has no serial EEPROM, ROM pins, external RAM, oscillator, challenge chip or infrared link.");
                 }
                 break;
             case ChipFamily.Gpl162xx:
@@ -416,12 +419,12 @@ public sealed partial class DeviceProfile
                     throw new InvalidDataException("A GPL162xx board's EEPROM needs two distinct pins of one port and holds 512 or 1024 bytes.");
                 }
                 ValidateCircuits();
-                if (CardSlot is not null || NfcReader is not null || Link is { Infrared: null } || Finger is not null || Motion is not null
+                if (CardSlot is not null || NfcReader is not null || Link is { Infrared: null } || Finger is not null
                     || MotionContact is not null || Microphone is not null || Selector is not null || Rotary is not null
                     || Lever is not null || Straw is not null || Sword is not null || TouchScreen is not null
                     || Display is not { ExternalLcd: false, Rotation: 0, SyncPin: null })
                 {
-                    throw new InvalidDataException("The GPL162xx model supports GPIO buttons, directions, a barcode reader, an infrared link and the internal display only.");
+                    throw new InvalidDataException("The GPL162xx model supports GPIO buttons, directions, a motion sensor, a barcode reader, an infrared link and the internal display only.");
                 }
                 if (Link is { Infrared.IsValid: false })
                 {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Chips.Gpl951;
+using GeneralPlus.Core.Machine;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using Xunit;
@@ -356,7 +357,9 @@ public sealed class DeviceInputTests
         foreach (HandheldControls controls in DeviceProfileCatalog.LoadDirectory(
             Path.Combine(AppContext.BaseDirectory, "profiles")).Profiles)
         {
-            var machine = TestMachine.Create(controls.Id);
+            IMachine machine = controls.Family == ChipFamily.Gpl162xx
+                ? TestMachine.CreateGpl162xx(controls)
+                : TestMachine.Create(controls.Id);
             var inputs = new DeviceInputs(machine, controls);
             inputs.Apply(new InputCommand("button." + controls.ButtonId(0)));
             inputs.Apply(new InputCommand("button." + controls.ButtonId(0), 0));

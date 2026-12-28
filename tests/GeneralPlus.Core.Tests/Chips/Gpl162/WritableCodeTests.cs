@@ -14,6 +14,8 @@ public sealed class WritableCodeTests
     private const uint External = 0x120000;
     private const uint Handler = External + 0x100;
     private const uint Internal = 0x0200;
+    private const uint Window = 0x210000;
+    private const uint BankSwitch = 0x7810;
 
     // Counts in [0x101] and stores r3, an immediate, to [0x102].
     private static readonly ushort[] StoresOne =
@@ -165,5 +167,62 @@ public sealed class WritableCodeTests
 
         AssertSameExecution(blocks, other);
         Assert.Equal(2, blocks.Read(0x0102));
+    }
+
+    /// <summary>Code in the bank window that switches the bank continues in the other bank's code.</summary>
+    [Fact]
+    public void CodeThatSwitchesItsOwnBankContinuesInTheOtherOne()
+    {
+        Gpl162xx blocks = Banked(SwitchTo(2, 1), SwitchTo(1, 2));
+
+        AssertSameExecution(blocks, Banked(SwitchTo(2, 1), SwitchTo(1, 2)));
+
+        Assert.Equal(1, blocks.Read(0x0111));
+        Assert.Equal(2, blocks.Read(0x0112));
+
+        // r1 = bank; [0x7810] = r1; r3 = value; [0x110 + value] = r3; jmp
+        static ushort[] SwitchTo(ushort bank, ushort value) =>
+            [0x9309, bank, 0xd311, 0x7810, 0x970b, value, 0xd713, (ushort)(0x0110 + value), 0xee49];
+    }
+
+    /// <summary>Each bank keeps its decoded code, and a write to one of them is seen although another is shown.</summary>
+    [Fact]
+    public void CodeInABankChangedWhileAnotherIsShownTakesEffect()
+    {
+        ushort[] storesThree = [.. StoresOne];
+        storesThree[6] = 3;
+        Gpl162xx blocks = Banked(StoresOne, storesThree);
+        Gpl162xx stepped = Banked(StoresOne, storesThree);
+        AssertSameExecution(blocks, stepped);
+        Assert.Equal(1, blocks.Read(0x0102));
+
+        foreach (Gpl162xx chip in new[] { blocks, stepped })
+        {
+            chip.Write(BankSwitch, 2);
+        }
+        AssertSameExecution(blocks, stepped);
+        Assert.Equal(3, blocks.Read(0x0102));
+
+        foreach (Gpl162xx chip in new[] { blocks, stepped })
+        {
+            // The same address in bank 0 is another word of memory, so nothing changes in bank 1.
+            chip.Write(BankSwitch, 0);
+            chip.Write(Window + 6, 0x7777);
+            chip.Write(BankSwitch, 1);
+            chip.Write(Window + 6, 5);
+        }
+        AssertSameExecution(blocks, stepped);
+        Assert.Equal(5, blocks.Read(0x0102));
+    }
+
+    private static Gpl162xx Banked(ushort[] first, ushort[] second)
+    {
+        Gpl162xx chip = Chip(External, StoresOne);
+        chip.Write(BankSwitch, 2);
+        Load(chip, Window, second);
+        chip.Write(BankSwitch, 1);
+        Load(chip, Window, first);
+        chip.Cpu.SetProgramCounter(Window);
+        return chip;
     }
 }

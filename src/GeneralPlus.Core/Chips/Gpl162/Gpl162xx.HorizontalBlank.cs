@@ -40,7 +40,7 @@ public sealed partial class Gpl162xx
         _horizontalBlank.Stop();
         if ((_memory[VideoControl] & FrameBase) == 0)
         {
-            Render(_screen, ScreenWidth, ScreenHeight, _horizontalBlank.DrawnLines, _horizontalBlank.Line);
+            Render(Screen, ScreenWidth, ScreenHeight, _horizontalBlank.DrawnLines, _horizontalBlank.Line);
             _horizontalBlank.KeepDrawnLines();
         }
     }
@@ -52,7 +52,7 @@ public sealed partial class Gpl162xx
         {
             _horizontalBlank.Archive(archive, ScreenHeight);
             _horizontalBlankTime = archive.I64(_horizontalBlankTime);
-            archive.Values(_screen.AsSpan(0, _horizontalBlank.DrawnLines * ScreenWidth));
+            archive.Values(Screen.AsSpan(0, _horizontalBlank.DrawnLines * ScreenWidth));
         }
         else if (archive.Reading)
         {

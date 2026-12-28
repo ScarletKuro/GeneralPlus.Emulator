@@ -16,11 +16,16 @@ public sealed class LeanProfile
     public string Front { get; init; } = "z";
     /// <summary>How far the top leans back, away from the player, while the device is held at rest: 0–60 degrees.</summary>
     public int RestDegrees { get; init; }
+    /// <summary>
+    /// For a steering wheel, how far left and right turn it: 30–90 degrees. A wheel is only turned,
+    /// so it is neither laid flat nor held upside down; null for a device that is.
+    /// </summary>
+    public int? WheelDegrees { get; init; }
     /// <summary>Two buttons, one on each side, that firmware reads the other way round once the device is upside down; empty when none do.</summary>
     public string[] Swap { get; init; } = [];
 
-    /// <summary>Checks the resting angle, and that the sides name three axes a real sensor can point that way.</summary>
-    /// <exception cref="InvalidDataException">The angle or an axis is not valid.</exception>
+    /// <summary>Checks the angles, and that the sides name three axes a real sensor can point that way.</summary>
+    /// <exception cref="InvalidDataException">An angle or an axis is not valid.</exception>
     internal void Validate()
     {
         (int right, int rightSign) = Axis(Right);
@@ -32,6 +37,10 @@ public sealed class LeanProfile
         if (RestDegrees is < 0 or > 60 || rightSign * topSign * frontSign != (inOrder ? 1 : reversed ? -1 : 0))
         {
             throw new InvalidDataException("A leaned device needs a resting angle of 0–60 degrees and three sensor axes that fit one sensor.");
+        }
+        if (WheelDegrees is < 30 or > 90 || (WheelDegrees is not null && Swap is not { Length: 0 }))
+        {
+            throw new InvalidDataException("A steering wheel turns 30–90 degrees and swaps no buttons.");
         }
     }
 

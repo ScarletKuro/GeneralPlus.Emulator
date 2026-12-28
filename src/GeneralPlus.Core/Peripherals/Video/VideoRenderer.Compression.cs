@@ -10,15 +10,67 @@ public sealed partial class VideoRenderer
     // The table's entries have nine bits.
     private const int ScaleMask = 0x1ff;
 
-    // The column that stays in place, the middle of a 320-pixel line.
+    // The column that stays in place, the middle of a 320-pixel line. VGA scales in the same
+    // coordinates, each two pixels wide: firmware scrolls a 1024-pixel road by 512 - 160 to centre it,
+    // and sets scales at which the road reaches the objects beside it only then.
     private const int ScaleCentre = 160;
+
+    private int LineEntry(uint scanline) => (int)((scanline >> _lineEntryShift) & 255);
 
     // Tiles of the widest pages are up to 256 pixels wide.
     private const int LargestTile = 256;
 
     /// <summary>
+    /// Draws a line of a horizontally compressed bitmap page, scaled like the lines of tile pages.
+    /// </summary>
+    private void DrawCompressedBitmapLine(ClipRectangle clip, ushort scale, int scroll, int movement, int columns, uint address,
+        int bitsPerPixel, bool rgb565, ReadOnlySpan<ushort> palette, bool blend, byte blendLevel)
+    {
+        int divisor = scale & ScaleMask;
+        if (divisor == 0)
+        {
+            return;
+        }
+        uint mask = (1u << bitsPerPixel) - 1;
+        uint loaded = uint.MaxValue;
+        uint bits = 0;
+        var source = new CompressedColumns(clip.MinX, scroll, movement, divisor, _lineEntryShift, columns);
+        for (int x = clip.MinX; x <= clip.MaxX; x++)
+        {
+            int column = source.Next();
+            // Pixels of 6 bits can cross into the next word.
+            uint position = (uint)(column * bitsPerPixel);
+            uint word = position / 16;
+            if (word != loaded)
+            {
+                loaded = word;
+                bits = ((uint)ReadBitmapWord(address + word, bitsPerPixel) << 16)
+                    | ReadBitmapWord(address + word + 1, bitsPerPixel);
+            }
+            uint pixel = (bits >> (int)(32 - bitsPerPixel - (position & 15))) & mask;
+            Plot(x, BitmapColor(pixel, rgb565, palette), blend, blendLevel);
+        }
+    }
+
+    // The first pixel is in the low byte, except of direct colours, which fill the word.
+    private ushort ReadBitmapWord(uint address, int bitsPerPixel)
+    {
+        ushort value = ReadMemory(address & MemoryAddressMask);
+        return bitsPerPixel == 16 ? value : (ushort)((value << 8) | (value >> 8));
+    }
+
+    private static ushort BitmapColor(uint pixel, bool rgb565, ReadOnlySpan<ushort> palette)
+    {
+        if (!palette.IsEmpty)
+        {
+            return palette[(int)pixel];
+        }
+        return rgb565 ? (ushort)(((pixel >> 1) & 0x7fe0) | (pixel & 31)) : (ushort)pixel;
+    }
+
+    /// <summary>
     /// Draws a line of a horizontally compressed tile page (text control bit 5): the line
-    /// is <paramref name="scale"/> / 128 of its width. Scroll and line movement shift the
+    /// is <paramref name="scale"/> / 128 of its width. Line movement shifts the
     /// line before it is scaled about its middle.
     /// </summary>
     /// <remarks>
@@ -28,7 +80,7 @@ public sealed partial class VideoRenderer
     /// width with a movement of 80: 160 + (80 - 160) * 2 = 0. Which source pixel a screen
     /// pixel takes between whole steps is assumed.
     /// </remarks>
-    private void DrawCompressedLine(int screenWidth, ushort scale, int scroll, int totalWidth,
+    private void DrawCompressedLine(int screenWidth, ushort scale, int scroll, int movement, int totalWidth,
         int tileWidth, int tileHeight, uint tileY, uint tileLine, uint tileMap, uint extraMap,
         uint attributes, uint control, uint graphics, int bitsPerPixel, int wordsPerRow, int wordsPerTile,
         ReadOnlySpan<ushort> palette, byte blendLevel)
@@ -45,10 +97,10 @@ public sealed partial class VideoRenderer
         bool blend = false;
         bool flipX = false;
         uint paletteOffset = 0;
+        var source = new CompressedColumns(0, scroll, movement, divisor, _lineEntryShift, totalWidth);
         for (int x = 0; x < screenWidth; x++)
         {
-            int column = ScaleCentre + (int)Math.Floor((x + scroll - ScaleCentre) * (double)FullScale / divisor);
-            column &= totalWidth - 1;
+            int column = source.Next();
             int mapX = column / tileWidth;
             if (mapX != decoded)
             {

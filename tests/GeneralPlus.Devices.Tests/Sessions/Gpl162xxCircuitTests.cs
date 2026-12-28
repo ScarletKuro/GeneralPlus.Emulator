@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
 using GeneralPlus.Core.Chips.Gpl162;
+using GeneralPlus.Core.External;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices.Profiles;
 using Xunit;
@@ -15,6 +16,8 @@ public sealed class Gpl162xxCircuitTests
     private const string Blinker = """ "blinker":{"output":{"port":"C","bit":12},"stops":[{"port":"C","bit":1}],"halfPeriod":200}, """;
     private const string AddressPins = """ "romAddressPins":true, """;
     private const string Challenge = """ "challengeChip":{"data":{"port":"A","bit":8},"clock":{"port":"A","bit":12},"mode":[{"port":"A","bit":10},{"port":"A","bit":11}]}, """;
+    private const string Ram = """ "externalRam":8388608, """;
+    private const string Sensor = """ "motion":{"sensor":"bma150"}, "motionSelect":{"port":"B","bit":3}, """;
     private const string Infrared = """ "link":{"infrared":{"led":{"port":"C","bit":6},"receiver":{"port":"C","bit":7}}}, """;
     private const string OtherInfrared = """ "link":{"infrared":{"led":{"port":"C","bit":6},"receiver":{"port":"C","bit":8}}}, """;
 
@@ -93,6 +96,33 @@ public sealed class Gpl162xxCircuitTests
     }
 
     [Fact]
+    public void ASaveKeepsTheRamAndTheSensorsSettings()
+    {
+        const uint bankSwitch = 0x7810;
+        const uint ram = 0x220000; // The first word behind an 8 MiB ROM, through the window at bank 2.
+        const byte range = 0x14;
+        byte[] image = Image(1);
+        HandheldControls controls = Controls(Ram + Sensor);
+        DeviceSession session = DeviceSession.Open(new RomImage(image), controls, null);
+        Gpl162xx chip = Assert.IsType<Gpl162xx>(session.Machine);
+        chip.Write(bankSwitch, 2);
+        chip.Write(ram, 0x1234);
+        MotionSensor? sensor = chip.MotionSensor;
+        Assert.NotNull(sensor);
+        sensor.WriteRegister(range, 0x10);
+        chip.RunFrame();
+
+        DeviceSession resumed = DeviceSession.Open(new RomImage(image), controls, session.CreateSaveContainer(0));
+
+        Assert.True(resumed.Resumed);
+        Gpl162xx copy = Assert.IsType<Gpl162xx>(resumed.Machine);
+        Assert.Equal(0x1234, copy.Read(ram));
+        MotionSensor? restored = copy.MotionSensor;
+        Assert.NotNull(restored);
+        Assert.Equal(0x10, restored.ReadRegister(range));
+    }
+
+    [Fact]
     public void ASmallRomRunsOnABoardWithBankPins()
     {
         DeviceSession session = DeviceSession.Open(new RomImage(Image(1)), Controls(Banks), null);
@@ -107,13 +137,18 @@ public sealed class Gpl162xxCircuitTests
         HandheldControls both = Controls(Banks + Blinker);
         HandheldControls addressed = Controls(AddressPins);
         HandheldControls questioned = Controls(AddressPins + Challenge);
+        HandheldControls extended = Controls(Ram);
+        HandheldControls moved = Controls(Ram + Sensor);
         Assert.True(both.CanSwitchTo(Controls(Banks + Blinker)));
         Assert.True(questioned.CanSwitchTo(Controls(AddressPins + Challenge)));
         Assert.False(plain.CanSwitchTo(banked));
         Assert.False(banked.CanSwitchTo(both));
         Assert.False(plain.CanSwitchTo(addressed));
         Assert.False(addressed.CanSwitchTo(questioned));
-        Assert.Equal(5, new[] { plain, banked, both, addressed, questioned }.Select(board => board.Definition.HardwareIdentity).Distinct().Count());
+        Assert.False(plain.CanSwitchTo(extended));
+        Assert.False(extended.CanSwitchTo(moved));
+        Assert.True(moved.CanSwitchTo(Controls(Ram + Sensor)));
+        Assert.Equal(7, new[] { plain, banked, both, addressed, questioned, extended, moved }.Select(board => board.Definition.HardwareIdentity).Distinct().Count());
     }
 
     [Fact]

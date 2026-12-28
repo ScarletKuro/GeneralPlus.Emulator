@@ -27,7 +27,7 @@ public sealed partial class DeviceInputs
     {
         Require(Motion is not null, "phone motion");
         bool turnedOver = Motion.TurnedOver;
-        Motion.FollowPhone(reading, Accessories);
+        Motion.FollowPhone(reading, MotionBoard);
         ReleaseFingerWhenTurned(turnedOver);
     }
 
@@ -63,7 +63,7 @@ public sealed partial class DeviceInputs
     public void Gesture(MotionGesture gesture)
     {
         Require(Motion is not null && (gesture == MotionGesture.Shake || _controls.HandMoved), $"{gesture} gesture");
-        Motion.Gesture(gesture, Accessories.Cycles);
+        Motion.Gesture(gesture, MotionBoard.Cycles);
         UpdateSampling();
     }
 
@@ -73,7 +73,7 @@ public sealed partial class DeviceInputs
     {
         Require(Motion is not null && _controls.Flip is not null
             && percent is >= -MotionInput.MaximumTilt and <= MotionInput.MaximumTilt, InputActions.MotionTilt);
-        Motion.SetTilt(percent, Accessories);
+        Motion.SetTilt(percent, MotionBoard);
         UpdateSampling();
     }
 
@@ -88,7 +88,7 @@ public sealed partial class DeviceInputs
         }
         _controls.Release(_pins);
         HardButton?.Stop(_pins);
-        Motion.Flip(flipped, Accessories);
+        Motion.Flip(flipped, MotionBoard);
         UpdateSampling();
     }
 }

@@ -26,6 +26,18 @@ Evidence for behaviour that the references do not settle, or settle differently.
 
 **Code after the ROM moved.** On leaving a game, one handheld's firmware writes `0x7841` from the ROM it is about to move and jumps to the list a few words later. In eleven of its games that code is in ROM, and in two of them the jump lies in the next line of eight words. Read from the new place, those words are not code, and execution stops on an invalid opcode. `0x7819`, MAME's `Cache_Ctrl`, reads as switched on at that point. The model therefore keeps two lines for the CPU's fetches; the line size and the reading ahead are the least that explains all eleven, not a documented layout.
 
+**RAM next to a ROM.** A motion game with an 8 MiB ROM copies its program to the chip select after the ROM's and runs it there through the bank window. It keeps its two frame buffers at the end of the same 8 MiB. MAME lists the game as not working.
+
+**Fields of a 640 × 480 picture.** With frame buffers, each write to `0x707C` draws one field, every second line. Bit 14 of the register says which one is next and changes when a field that was started ends. The same firmware enables the interrupts of bit 0 and bit 11 and expects them apart: the first at the blank, the second at its end.
+
+**Line tables at 640 × 480.** The tables at `0x7100` and `0x7200` keep 240 entries, one for two lines. Firmware bends its road with them. The line's movement is added before the line is scaled about its middle; the other order tears the road's edges.
+
+**Stretched sprites.** With bit 9 of `0x707F` set, the second bank of sprite memory holds four corners for each sprite, and firmware draws its cars and scenery that way. A sprite with both flip bits set is an ordinary, unflipped one.
+
+**Motion sensor on SPI.** The game reads a BMA150 through `0x7940`-`0x7945` with IOB3 low, and switches it from 4 g to 8 g. Its wheel reaches full lock at about 64 degrees.
+
+**Its EEPROM.** Firmware clocks a two-wire bus on IOA6 and IOA7 and reads four records from the 512 bytes of a 24C04. Without an answer it still plays, but every save slot stays empty.
+
 **Challenge chip.** The same handhelds question a chip on port A and compare its answers with a table. MAME has no such chip; for two of them it replaces with no-ops the calls firmware makes when the check has failed, noting only that the program otherwise jumps to 0. The two functions were worked out from the questions and the table: XOR with 0x5A, and one step of an 8-bit shift register with inverted feedback. The ROMs run unchanged.
 
 **Panel window.** MAME disables resolution control for these handhelds. Their firmware sets bit 0 of `0x7050` and writes 128 to `0x706D` and 159 to `0x706F`; firmware for 320 × 240 panels writes 240 and 320 there. The model reads them as the row after the last and the last column, limited to the picture. No firmware seen moves the window's start.

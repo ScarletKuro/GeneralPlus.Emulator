@@ -53,8 +53,8 @@ public sealed partial class UnspCpu
     // A return target no block predicted.
     internal const uint NoTarget = uint.MaxValue;
 
-    private readonly DecodedBlock?[] _blockCache = new DecodedBlock?[BlockCacheSets];
-    private readonly DecodedBlock?[] _olderBlocks = new DecodedBlock?[BlockCacheSets];
+    private DecodedBlock?[] _blockCache = new DecodedBlock?[BlockCacheSets];
+    private DecodedBlock?[] _olderBlocks = new DecodedBlock?[BlockCacheSets];
 
     // The 4 KB flash sectors decoded blocks hold code from. Games save to
     // flash while running, one byte per program command; only writes to
@@ -88,6 +88,14 @@ public sealed partial class UnspCpu
         AbandonAllCompilations();
         Array.Clear(_blockCache);
         Array.Clear(_olderBlocks);
+        foreach ((_, DecodedBlock?[] recent, DecodedBlock?[] older) in _codeBanks)
+        {
+            if (recent != _blockCache)
+            {
+                Array.Clear(recent);
+                Array.Clear(older);
+            }
+        }
         Array.Clear(_decodedFlashSectors);
         if (_decodedCodeWords is not null)
         {
@@ -118,7 +126,12 @@ public sealed partial class UnspCpu
     {
         if (_decodedCodeWords is not null)
         {
-            _decodedCodeWords[address >> CodeWordShift] |= 1UL << (int)address;
+            uint word = CodeWord(address);
+            // A bank without memory always reads the same.
+            if (word >> CodeWordShift < (uint)_decodedCodeWords.Length)
+            {
+                _decodedCodeWords[word >> CodeWordShift] |= 1UL << (int)word;
+            }
             return;
         }
         _decodedFlashSectors[(int)((((address - _flashStart) * 2) & _directFlashMask) >> FlashSectorShift)] = true;
@@ -195,6 +208,11 @@ public sealed partial class UnspCpu
         {
             regionStart = _flashStart;
             regionEnd = _flashStart + _flashSize;
+        }
+        else if (start >= _codeWindowStart)
+        {
+            regionStart = _codeWindowStart;
+            regionEnd = ProgramCounterMask + 1;
         }
         else
         {

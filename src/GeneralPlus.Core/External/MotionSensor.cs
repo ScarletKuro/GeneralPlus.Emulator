@@ -38,11 +38,11 @@ public abstract class MotionSensor
         _rotation[2] = Math.Clamp(z, -2000, 2000);
     }
 
-    /// <summary>Read a register over I²C.</summary>
+    /// <summary>Read a register over the bus.</summary>
     /// <param name="register">Register address.</param>
     public abstract byte ReadRegister(byte register);
 
-    /// <summary>Write a register over I²C.</summary>
+    /// <summary>Write a register over the bus.</summary>
     /// <param name="register">Register address.</param>
     /// <param name="value">Byte written by the firmware.</param>
     public abstract void WriteRegister(byte register, byte value);

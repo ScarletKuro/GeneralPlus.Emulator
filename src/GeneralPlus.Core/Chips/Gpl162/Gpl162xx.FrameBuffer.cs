@@ -12,6 +12,11 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 /// on screen while it loads graphics. Without the bit the display shows what the
 /// PPU registers describe.
 /// </summary>
+/// <remarks>
+/// In interlaced VGA every start draws the lines of one field, and firmware swaps the buffers after
+/// both. Which field is next is a bit of the start register, which changes when a field is finished:
+/// firmware prepares the other field's lines as soon as it has started one.
+/// </remarks>
 public sealed partial class Gpl162xx
 {
     private const uint InputBufferAddress = 0x7078;
@@ -21,15 +26,27 @@ public sealed partial class Gpl162xx
     private const ushort FrameBase = 0x0080;
     // RGBG and the monochrome formats; the only modelled one is RGB565.
     private const ushort OtherFrameFormats = 0x0d00;
-    private const int FrameWords = ScreenWidth * ScreenHeight;
+    private const ushort PictureScan = VgaPicture | 0x0020;
+    private const ushort FieldFlag = 0x4000;
+    private const ushort DrawingStarted = 0x0001;
+    private uint[] _drawnPixels = [];
 
-    private readonly uint[] _drawnPixels = new uint[FrameWords];
+    private int FrameWords => ScreenWidth * ScreenHeight;
+
+    private bool DrawsFields => (_memory[VideoControl] & (FrameBase | PictureScan)) == (FrameBase | VgaPicture);
 
     private void MapFrameBufferRegisters(RegisterMap map)
     {
-        map.MapRead(FrameBufferStart, static _ => 0x8000); // Drawing completes at once.
-        map.MapWrite(FrameBufferStart, (_, _, value) =>
+        // The mode decides when the frame end is raised.
+        map.Declare(VideoControl, VideoControl, RegisterTiming.WriteCompletesElapsedTime | RegisterTiming.WriteMovesEdges);
+        // The display takes a new input buffer at once.
+        map.MapRead(FrameBufferStart, address => (ushort)(0x8000 | (DrawsFields ? _memory[address] & FieldFlag : 0)));
+        map.MapWrite(FrameBufferStart, (address, old, value) =>
         {
+            if (DrawsFields)
+            {
+                _memory[address] = (ushort)((old & FieldFlag) | (value & DrawingStarted));
+            }
             if ((value & 1) != 0 && (_memory[VideoControl] & FrameBase) != 0)
             {
                 DrawFrameBuffer();
@@ -40,6 +57,10 @@ public sealed partial class Gpl162xx
     /// <summary>Draws the picture the PPU registers describe into the output buffer.</summary>
     private void DrawFrameBuffer()
     {
+        if ((_memory[VideoControl] & PictureScan) == PictureScan)
+        {
+            NoteUnmodelled("640 x 240 picture");
+        }
         if ((_memory[VideoControl] & OtherFrameFormats) != 0)
         {
             NoteUnmodelled("frame buffer format");
@@ -49,17 +70,41 @@ public sealed partial class Gpl162xx
             NoteUnmodelled("horizontal blank while drawing a frame buffer");
         }
         Span<ushort> buffer = FrameBuffer(OutputBufferAddress, out uint address);
-        if (buffer.IsEmpty || _readOnlyExternal)
+        if (buffer.IsEmpty || (_readOnlyExternal && !IsExternalRam(address)))
         {
             return;
         }
-        Render(_drawnPixels, ScreenWidth, ScreenHeight);
+        if (_drawnPixels.Length != buffer.Length)
+        {
+            _drawnPixels = new uint[buffer.Length];
+        }
+        int width = ScreenWidth;
+        int first = DrawsFields && (_memory[FrameBufferStart] & FieldFlag) != 0 ? 1 : 0;
+        int step = DrawsFields ? 2 : 1;
+        Render(_drawnPixels, width, ScreenHeight, first, ScreenHeight, step);
+        for (int line = first; line < ScreenHeight; line += step)
+        {
+            StoreLine(_drawnPixels.AsSpan(line * width, width), buffer.Slice(line * width, width));
+        }
+        Cpu.OnCodeMemoryChanged(address, (uint)FrameWords);
+    }
+
+    private static void StoreLine(ReadOnlySpan<uint> pixels, Span<ushort> buffer)
+    {
         for (int i = 0; i < buffer.Length; i++)
         {
-            uint color = _drawnPixels[i];
+            uint color = pixels[i];
             buffer[i] = (ushort)(((color >> 8) & 0xf800) | ((color >> 5) & 0x07e0) | ((color >> 3) & 0x001f));
         }
-        Cpu.OnCodeMemoryChanged(address, FrameWords);
+    }
+
+    /// <summary>Ends the field firmware started drawing, when the next one can follow.</summary>
+    private void FinishField()
+    {
+        if (DrawsFields && (_memory[FrameBufferStart] & DrawingStarted) != 0)
+        {
+            _memory[FrameBufferStart] ^= FieldFlag | DrawingStarted;
+        }
     }
 
     /// <summary>Copies the input buffer to the screen.</summary>

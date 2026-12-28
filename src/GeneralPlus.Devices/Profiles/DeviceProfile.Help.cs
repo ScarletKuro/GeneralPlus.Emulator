@@ -19,7 +19,7 @@ public sealed partial class DeviceProfile
             ("throw", Motion is not null && Flip is null && Lean is null),
             ("jump", Motion is not null && Flip is null && Lean is null),
             ("tilt", Flip is not null),
-            ("flip", Flip is not null || Lean is not null),
+            ("flip", Flip is not null || Lean is { WheelDegrees: null }),
             ("press", Flip is not null),
             ("insert", Sword is not null),
             ("depth", Sword is not null || Selector?.Encoder is not null),

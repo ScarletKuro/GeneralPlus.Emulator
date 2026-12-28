@@ -49,7 +49,11 @@ public sealed partial class VideoRenderer
                 if (TryPrepareSprite(paletteBank, priority, index * 4, sprites,
                     out PreparedSprite sprite))
                 {
-                    if (sprite.Angle != 0)
+                    if (sprite.IsStretched)
+                    {
+                        sprite.RotatedSlot = AddRotatedSprite();
+                    }
+                    else if (sprite.Angle != 0)
                     {
                         sprite.RotatedSlot = AddRotatedSprite();
                         SetRotatedMargins(ref sprite);
@@ -90,8 +94,8 @@ public sealed partial class VideoRenderer
         ushort rawY = sprites[address + 2];
         ushort attributes = sprites[address + 3];
         // The top six bits of the X and Y words hold the rotation angle and the
-        // zoom when sprite control bits 6 and 7 enable them, and further corner
-        // coordinates in the virtual 3D mode, where both flip bits set re-enable
+        // zoom when sprite control bits 6 and 7 enable them, and parts of further
+        // corners in the virtual 3D mode, where both flip bits set re-enable
         // rotation and zoom instead. The coordinate is always the low ten bits.
         bool virtual3D = (_videoControl & 0x200) != 0;
         bool transforms = !virtual3D || (attributes & 0x0c) == 0x0c;
@@ -105,8 +109,6 @@ public sealed partial class VideoRenderer
             return false;
         }
 
-        const int screenWidth = 320;
-        const int screenHeight = 256;
         int tileHeight = 8 << ((attributes & 0xc0) >> 6);
         int tileWidth = 8 << ((attributes & 0x30) >> 4);
         int drawWidth = Math.Max(1, tileWidth * zoom / 32);
@@ -114,7 +116,7 @@ public sealed partial class VideoRenderer
         if ((_spriteControl & 2) == 0)
         {
             x = _spriteCoordinateWidth / 2 + x - drawWidth / 2;
-            y = screenHeight / 2 - y - drawHeight / 2;
+            y = _spriteCoordinateHeight / 2 - y - drawHeight / 2;
         }
         else
         {
@@ -180,7 +182,7 @@ public sealed partial class VideoRenderer
             X = x,
             FirstLine = y,
             LastLine = (y + drawHeight - 1) & SpriteCoordinateMask,
-            ScreenWidth = screenWidth,
+            ScreenWidth = _spriteScreenWidth,
             TileWidth = tileWidth,
             TileHeight = tileHeight,
             Zoom = zoom,
@@ -199,6 +201,10 @@ public sealed partial class VideoRenderer
             FlipX = flipX,
             FlipY = flipY
         };
+        if (!transforms)
+        {
+            PrepareCorners(ref sprite, sprites, address, address / 4);
+        }
         return true;
     }
 
@@ -225,6 +231,11 @@ public sealed partial class VideoRenderer
     private void DrawSpriteLine(in PreparedSprite sprite, uint scanline, uint graphics,
         ReadOnlySpan<ushort> palette)
     {
+        if (sprite.IsStretched)
+        {
+            DrawStretchedSpriteLine(in sprite, (int)scanline, graphics, palette);
+            return;
+        }
         if (sprite.Angle != 0)
         {
             DrawRotatedSpriteLine(in sprite, scanline, graphics, palette);

@@ -35,7 +35,7 @@ public sealed partial class Gpl162xx
         }
         if (_image.Length > SmallestRomBank)
         {
-            _externalWords = LargestRomBank / 2;
+            SetExternalWords(LargestRomBank / 2);
         }
         _romBlocks = new int[Math.Min((int)_externalWords, _image.Length / 2) / RomBlockWords];
         ResetRomBlocks();

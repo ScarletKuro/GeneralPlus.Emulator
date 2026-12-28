@@ -57,8 +57,8 @@ public sealed partial class VideoRenderer
         ReadOnlySpan<ushort> pagePalette = palette[TextPalette(graphicsHigh)..];
         if ((control & 1) != 0)
         {
-            DrawBitmapLine(clip, scanline, graphics, scroll, map, pagePalette, rowScroll, tileMap, extraMap,
-                attributeHigh);
+            DrawBitmapLine(clip, scanline, graphics, scroll, map, pagePalette, rowScroll, horizontalScale,
+                tileMap, extraMap, attributeHigh);
             return;
         }
 
@@ -98,13 +98,13 @@ public sealed partial class VideoRenderer
         {
             // One entry per screen line: firmware fills only 240 of them for a page whose
             // vertical compression shows 480 map lines.
-            realScroll += (short)rowScroll[(int)(scanline & 255)];
+            realScroll += (short)rowScroll[LineEntry(scanline)];
         }
 
         if ((control & 0x20) != 0 && !horizontalScale.IsEmpty)
         {
-            DrawCompressedLine(screenWidth, horizontalScale[(int)(scanline & 255)], realScroll, totalWidth,
-                tileWidth, tileHeight, tileY, tileLine, tileMap, extraMap, attributes, control, graphics,
+            DrawCompressedLine(screenWidth, horizontalScale[LineEntry(scanline)], scroll[0],
+                realScroll - scroll[0], totalWidth, tileWidth, tileHeight, tileY, tileLine, tileMap, extraMap, attributes, control, graphics,
                 bitsPerPixel, wordsPerRow, wordsPerTile, pagePalette, blendLevel);
             return;
         }
@@ -387,9 +387,10 @@ public sealed partial class VideoRenderer
     /// One scanline of a bitmap page (text control bit 0), following the GPL951xx PPU driver.
     /// Each map line has its own start address: number array entry n holds its low word and
     /// byte n of the attribute array its high byte (even lines in the low byte), offsets from
-    /// the page's segment. A page whose attribute sets both horizontal size bits (4-5) instead
-    /// has the PPU compute line n at n times a line of 320, 640, 512 or 1024 pixels, chosen
-    /// by the vertical size bits (6-7); the driver uses that "special" mode for those widths.
+    /// the page's segment. On the GPL951xx a page whose attribute sets both horizontal size bits (4-5)
+    /// instead has the PPU compute line n at n times a line of 320, 640, 512 or 1024 pixels, chosen
+    /// by the vertical size bits (6-7); the driver uses that "special" mode for those widths. Firmware
+    /// for the GPL162xx sets the same bits and still supplies a line table.
     /// The page size (attribute bits 14-15) gives 256, 512, 512 or 1024 map lines and 512 or
     /// 1024 columns, which the vertical and horizontal scroll and line movement wrap within.
     /// Pixels use the palette depth (2, 4, 6 or 8 bits, bytes swapped as in tiles) or, with
@@ -405,6 +406,7 @@ public sealed partial class VideoRenderer
         ReadOnlySpan<ushort> map,
         ReadOnlySpan<ushort> palette,
         ReadOnlySpan<ushort> rowScroll,
+        ReadOnlySpan<ushort> horizontalScale,
         uint tileMap,
         uint extraMap,
         ushort attributeHigh)
@@ -419,7 +421,7 @@ public sealed partial class VideoRenderer
         bool color16 = (control & 0x80) != 0;
         int bitsPerPixel = color16 ? 16 : ((int)(attributes & 3) + 1) << 1;
         uint address;
-        if ((attributes & 0x30) == 0x30)
+        if (_computesBitmapLines && (attributes & 0x30) == 0x30)
         {
             columns = ((attributes >> 6) & 3) switch
             {
@@ -441,7 +443,7 @@ public sealed partial class VideoRenderer
         int horizontal = scroll[0];
         if ((control & 0x10) != 0)
         {
-            horizontal += (short)rowScroll[(int)(scanline & 255)];
+            horizontal += (short)rowScroll[LineEntry(scanline)];
         }
         bool blend = (control & 0x100) != 0;
         byte blendLevel = (control & 0x200) != 0
@@ -451,6 +453,14 @@ public sealed partial class VideoRenderer
         paletteOffset = (paletteOffset >> bitsPerPixel) << bitsPerPixel;
         bool rgb565 = color16 && (attributes & 3) == 1;
         uint mask = bitsPerPixel == 16 ? 0xffffu : (1u << bitsPerPixel) - 1;
+
+        if ((control & 0x20) != 0 && !horizontalScale.IsEmpty)
+        {
+            DrawCompressedBitmapLine(clip, horizontalScale[LineEntry(scanline)], scroll[0],
+                horizontal - scroll[0], columns, address,
+                bitsPerPixel, rgb565, color16 ? default : palette[(int)paletteOffset..], blend, blendLevel);
+            return;
+        }
 
         // Read the line as a bit stream from the first visible column, restarting at
         // column 0 when the scroll wraps past the line's end.

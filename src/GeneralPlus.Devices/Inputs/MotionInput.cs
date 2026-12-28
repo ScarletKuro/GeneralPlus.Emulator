@@ -46,7 +46,7 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
     /// <param name="direction">0 left, 1 right, 2 up, 3 down.</param>
     /// <param name="down">True while the hand is held there.</param>
     /// <param name="machine">The machine whose time the movement follows.</param>
-    public void SetDirection(int direction, bool down, IAccessoryMachine machine)
+    public void SetDirection(int direction, bool down, IMotionMachine machine)
     {
         if (upright)
         {
@@ -68,7 +68,7 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
     /// <summary>Leans an upright device sideways, as the player sees it.</summary>
     /// <param name="percent">-100 fully left to 100 fully right.</param>
     /// <param name="machine">The machine whose time the movement follows.</param>
-    public void SetTilt(int percent, IAccessoryMachine machine)
+    public void SetTilt(int percent, IMotionMachine machine)
     {
         FollowClock(machine.Cycles);
         int target = Math.Clamp(percent, -MaximumTilt, MaximumTilt) * TiltRange / MaximumTilt;
@@ -79,7 +79,7 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
     /// <summary>Turns an upright or leaned device upside down or back.</summary>
     /// <param name="flipped">True for upside down.</param>
     /// <param name="machine">The machine whose time the movement follows.</param>
-    public void Flip(bool flipped, IAccessoryMachine machine)
+    public void Flip(bool flipped, IMotionMachine machine)
     {
         FollowClock(machine.Cycles);
         Flipped = flipped;
@@ -128,7 +128,7 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
     /// </summary>
     /// <param name="machine">The emulated SoC; nothing happens when it has no motion sensor.</param>
     /// <param name="cycles">Current machine cycle count.</param>
-    public void Sample(IAccessoryMachine machine, ulong cycles)
+    public void Sample(IMotionMachine machine, ulong cycles)
     {
         FollowClock(cycles);
         MotionSensor? sensor = machine.MotionSensor;

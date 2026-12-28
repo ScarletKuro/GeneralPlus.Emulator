@@ -3,11 +3,14 @@ using GeneralPlus.Core.External;
 
 namespace GeneralPlus.Devices.Profiles;
 
-/// <summary>A motion sensor on the chip's I²C controller, or on two GPIO pins that firmware drives as a bus.</summary>
+/// <summary>A motion sensor on the chip's I²C controller, on two GPIO pins that firmware drives as a bus, or on the SPI controller.</summary>
 /// <remarks>The hardware identity in released saves holds this record's text, so new properties must not join it.</remarks>
 public sealed record MotionProfile
 {
-    /// <summary>Sensor model: <c>sh3001</c>, <c>da217</c> or <c>lis3dh</c>.</summary>
+    /// <summary>The sensor boards connect to an SPI controller; see <see cref="DeviceProfile.MotionSelect"/>.</summary>
+    internal const string Bma150 = "bma150";
+
+    /// <summary>Sensor model: <c>sh3001</c>, <c>da217</c> or <c>lis3dh</c> on an I²C bus, <c>bma150</c> on the SPI controller.</summary>
     public string Sensor { get; init; } = "sh3001";
     /// <summary>The raw GPIO pin carrying the I²C clock, with <c>activeLow: false</c>; omitted together with <see cref="Data"/> for the chip's I²C controller.</summary>
     public InputSignal? Clock { get; init; }

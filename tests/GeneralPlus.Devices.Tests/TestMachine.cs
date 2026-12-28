@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices.Profiles;
@@ -17,6 +19,24 @@ internal static class TestMachine
         machine.Bus.Memory[3] = 0xee44; // jump backwards to word 0
         machine.Cpu.SetProgramCounter(0);
         return machine;
+    }
+
+    /// <summary>A board of the profile whose ROM only loops.</summary>
+    public static Gpl162xx CreateGpl162xx(HandheldControls controls)
+    {
+        if (controls.Cartridge != CartridgeFormat.Rom)
+        {
+            var nand = new byte[528];
+            "PGandnandn"u8.CopyTo(nand);
+            BinaryPrimitives.WriteUInt32LittleEndian(nand.AsSpan(20), 0x300);
+            BinaryPrimitives.WriteUInt16LittleEndian(nand.AsSpan(24), 1);
+            BinaryPrimitives.WriteUInt16LittleEndian(nand.AsSpan(64), 0xee41); // jump to self
+            return new Gpl162xx(nand);
+        }
+        var rom = new byte[8 * 1024 * 1024];
+        BinaryPrimitives.WriteUInt16LittleEndian(rom.AsSpan(2 * 0xfff7), 0x9000);
+        BinaryPrimitives.WriteUInt16LittleEndian(rom.AsSpan(2 * 0x9000), 0xee41);
+        return (Gpl162xx)DeviceSession.Open(new RomImage(rom), controls, null).Machine;
     }
 
     public static HandheldControls Controls(string profile) => DeviceProfileCatalog.LoadDirectory(

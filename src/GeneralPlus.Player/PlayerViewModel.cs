@@ -382,6 +382,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
                 ControlKind.Lever => $"{keys} Lever",
                 ControlKind.Straw => $"{keys} Straw",
                 ControlKind.Rotary => $"{keys} Turn",
+                ControlKind.Motion when controls.Steered => $"{keys} Steer",
                 ControlKind.Motion when controls.Leaned => $"{keys} Tilt",
                 ControlKind.Motion => $"{keys} Move",
                 ControlKind.Finger => $"{Keys.NameFor("KeyV")} + {keys} Rub",

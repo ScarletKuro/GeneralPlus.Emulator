@@ -18,17 +18,31 @@ public sealed partial class UnspCpu
 
     // Null where code is read-only (directly mapped flash tracks sectors instead).
     private ulong[]? _decodedCodeWords;
+    // No address reaches it on chips that map no external memory.
+    private uint _externalStart = uint.MaxValue;
+    private uint _externalWords;
 
     /// <summary>
     /// Map RAM words for direct access and decode blocks from the rest of the
     /// memory, which the owner's bus writes. The owner must report every other
     /// change with <see cref="OnCodeMemoryChanged(uint)"/>.
     /// </summary>
-    internal void MapWritableCode(ushort[] memory)
+    /// <param name="memory">All memory, banks included.</param>
+    /// <param name="windowStart">From here on, addresses show the bank chosen with <see cref="SelectCodeBank"/>, at first the memory at the same place.</param>
+    /// <param name="externalStart">The first word of external memory, which has no access side effects.</param>
+    /// <param name="externalWords">The words of external memory; the window shows zeros elsewhere.</param>
+    internal void MapWritableCode(ushort[] memory, uint windowStart, uint externalStart, uint externalWords)
     {
         MapDirectMemory(memory, []);
-        _decodedCodeWords = new ulong[(ProgramCounterMask + 1) >> CodeWordShift];
+        _decodedCodeWords = new ulong[memory.Length >> CodeWordShift];
+        _codeWindowStart = windowStart;
+        _externalStart = externalStart;
+        _externalWords = externalWords;
+        _codeBanks.Add((0, _blockCache, _olderBlocks));
     }
+
+    /// <summary>The board has another amount of external memory.</summary>
+    internal void SetExternalWords(uint words) => _externalWords = words;
 
     /// <summary>A memory word changed: forget decoded blocks if any was decoded from it.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -42,12 +56,16 @@ public sealed partial class UnspCpu
 
     /// <summary>
     /// A range of memory words changed, as <see cref="OnCodeMemoryChanged(uint)"/>; words
-    /// beyond the CPU's address space hold no code.
+    /// beyond the memory hold no code.
     /// </summary>
     internal void OnCodeMemoryChanged(uint address, uint count)
     {
-        uint end = Math.Min(address + count, ProgramCounterMask + 1);
-        if (_decodedCodeWords is not { } words || address >= end)
+        if (_decodedCodeWords is not { } words)
+        {
+            return;
+        }
+        uint end = Math.Min(address + count, (uint)words.Length << CodeWordShift);
+        if (address >= end)
         {
             return;
         }

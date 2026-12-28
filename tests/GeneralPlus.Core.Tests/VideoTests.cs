@@ -320,12 +320,10 @@ public sealed class VideoTests
         }
     }
 
-    // Virtual 3D mode (P_PPU_Enable bit 9) uses the Y word's top bits as a
-    // corner coordinate; both flip bits set use them as the zoom again.
-    [Theory]
-    [InlineData(0x0000, 8)]
-    [InlineData(0x000c, 16)]
-    public void VirtualThreeDSpritesZoomOnlyWithBothFlipBits(int flip, int size)
+    // Virtual 3D mode (P_PPU_Enable bit 9) uses the Y word's top bits as part of a
+    // corner; both flip bits set use them as the zoom again.
+    [Fact]
+    public void VirtualThreeDSpritesZoomWithBothFlipBits()
     {
         var video = new VideoRenderer(GraphicsMemory.Create(_ => 0x5555));
         var memory = new ushort[0x9000];
@@ -338,9 +336,10 @@ public sealed class VideoTests
         sprites[0] = 1;
         sprites[1] = 10;
         sprites[2] = (ushort)((36 << 10) | 10);
-        sprites[3] = (ushort)(0x1000 | flip);
-        // Zoomed, the sprite grows about its centre.
-        int start = size == 8 ? 10 : 6;
+        sprites[3] = 0x100c;
+        // The sprite grows about its centre.
+        const int start = 6;
+        const int size = 16;
 
         video.Render(memory, palette, sprites, pixels);
 

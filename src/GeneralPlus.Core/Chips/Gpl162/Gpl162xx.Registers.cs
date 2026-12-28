@@ -30,6 +30,7 @@ public sealed partial class Gpl162xx
         MapInterruptRegisters(_registers);
         MapExternalInterrupt(_registers);
         MapSoundRegisters(_registers);
+        MapSpiRegisters(_registers);
         const RegisterTiming dmaTiming = RegisterTiming.WriteCompletesElapsedTime | RegisterTiming.WriteMovesEdges;
         _registers.Declare(0x7a80, 0x7a9f, dmaTiming);
         _registers.Declare(DmaInterruptStatus, DmaInterruptStatus, dmaTiming | RegisterTiming.ReadsCurrentTime);
@@ -71,6 +72,7 @@ public sealed partial class Gpl162xx
         map.MapRead(0x7819, address => (ushort)(_memory[address] & ~2)); // Cache flush completes at once.
         map.MapRead(0x7af0, address => BinaryPrimitives.ReverseEndianness(_memory[address]));
         map.MapWrite(AddressControl, (_, _, _) => UpdateRomBlocks());
+        map.MapWrite(BankSwitch, (_, _, _) => SelectCodeBank());
         MapWaitRegister(map);
         map.MapWrite(0x780d, (_, _, _) => NoteUnmodelled("CPU HALT"));
         MapSleepRegister(map);

@@ -116,6 +116,19 @@ public sealed partial class UnspCpu
             return BinaryPrimitives.ReadUInt16LittleEndian(
                 MemoryMarshal.CreateReadOnlySpan(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(flash), offset), 2));
         }
+        return ReadBeyondDirectMemory(address);
+    }
+
+    /// <summary>A word of external memory on chips that map it as plain words, or a bus read.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private ushort ReadBeyondDirectMemory(uint address)
+    {
+        // As internal RAM, external memory is read through the bus while direct reads are suspended.
+        if (address >= _externalStart && _directRam is { } memory)
+        {
+            uint word = CodeWord(address);
+            return word - _externalStart < _externalWords ? memory[word] : (ushort)0;
+        }
         _busAccess = true;
         return _bus.Read(address);
     }

@@ -18,8 +18,8 @@ public sealed partial class Gpl162xx
     private const uint ExternalEnd = 0x440000;
     // A power of two beyond it, as the renderer needs; the words after the end stay zero.
     private const uint MemoryWords = 0x800000;
-    // The same for ROMs in parts, which can have 16 MiB each.
-    private const uint BankedMemoryWords = 0x1000000;
+    // The same for ROMs in parts, which can have 16 MiB each, and for boards with RAM next to the ROM.
+    private const uint LargeMemoryWords = 0x1000000;
     private const uint BankWindowStart = 0x200000;
     private const uint BankSwitch = 0x7810;
     private const ushort BankMask = 0x3f;
@@ -30,12 +30,22 @@ public sealed partial class Gpl162xx
 
     private uint _externalWords = ExternalEnd - ExternalStart;
 
+    // The CPU reads external memory directly and has to know where it ends.
+    private void SetExternalWords(uint words)
+    {
+        _externalWords = words;
+        Cpu.SetExternalWords(words);
+    }
+
     private bool UsesOtherBank(uint address)
         => address >= BankWindowStart && (_memory[BankSwitch] & BankMask) != DirectBank;
 
     /// <summary>The physical address the bank window shows at a CPU address.</summary>
     private uint BankedAddress(uint address)
         => address - BankWindowStart + (uint)(_memory[BankSwitch] & BankMask) * BankWindowStart;
+
+    // The CPU decodes code in the window once per bank.
+    private void SelectCodeBank() => Cpu.SelectCodeBank(unchecked(BankedAddress(BankWindowStart) - BankWindowStart));
 
     private bool IsExternal(uint physical) => physical >= ExternalStart && physical < ExternalStart + _externalWords;
 
@@ -65,15 +75,12 @@ public sealed partial class Gpl162xx
     /// <summary>Stores a word outside the registers, unless it belongs to a ROM.</summary>
     private void StoreMemory(uint physical, ushort value)
     {
-        if (_memory[physical] == value || (_readOnlyExternal && physical >= RomMirrorStart))
+        if (_memory[physical] == value || (_readOnlyExternal && physical >= RomMirrorStart && !IsExternalRam(physical)))
         {
             return;
         }
         _memory[physical] = value;
-        if (physical <= UnspCpu.ProgramCounterMask)
-        {
-            Cpu.OnCodeMemoryChanged(physical);
-        }
+        Cpu.OnCodeMemoryChanged(physical);
     }
 
     private ushort ReadForDma(uint address)

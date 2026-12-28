@@ -20,9 +20,12 @@ public sealed partial class DeviceInputs
 {
     private readonly IInputPins _pins;
     private readonly IAccessoryMachine? _accessories;
+    private readonly IMotionMachine? _motionBoard;
     private readonly ITimedInputMachine? _timed;
     private IAccessoryMachine Accessories => _accessories
         ?? throw new NotSupportedException("This chip does not support timed accessories.");
+    private IMotionMachine MotionBoard => _motionBoard
+        ?? throw new NotSupportedException("This chip does not support motion sensors.");
     private readonly HandheldControls _controls;
     private readonly Action<ulong> _sample;
     private readonly bool[] _directions = new bool[4];
@@ -34,6 +37,7 @@ public sealed partial class DeviceInputs
     {
         _pins = machine;
         _accessories = machine as IAccessoryMachine;
+        _motionBoard = machine as IMotionMachine;
         _timed = machine as ITimedInputMachine;
         _controls = controls;
         _sample = Sample;
@@ -240,7 +244,7 @@ public sealed partial class DeviceInputs
         }
         if (Motion is not null)
         {
-            Motion.SetDirection(direction, down, Accessories);
+            Motion.SetDirection(direction, down, MotionBoard);
             UpdateSampling();
         }
         if (Rotary is not null)
@@ -547,6 +551,10 @@ public sealed partial class DeviceInputs
         {
             Nfc.Sample(cycles);
         }
+        if (Motion is { Moving: true })
+        {
+            Motion.Sample(MotionBoard, cycles);
+        }
         if (_accessories is { } machine)
         {
             SampleAccessories(machine, cycles);
@@ -557,10 +565,6 @@ public sealed partial class DeviceInputs
     private void SampleAccessories(IAccessoryMachine machine, ulong cycles)
     {
         Sword?.Sample(machine, cycles);
-        if (Motion is { Moving: true })
-        {
-            Motion.Sample(machine, cycles);
-        }
         if (HardButton is { Inside: true })
         {
             HardButton.Sample(machine, cycles);

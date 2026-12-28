@@ -11,6 +11,7 @@ public sealed partial class DeviceInputs
     {
         _pins = machine;
         _accessories = machine as IAccessoryMachine;
+        _motionBoard = machine as IMotionMachine;
         _timed = machine as ITimedInputMachine;
         _controls = source._controls;
         _sample = Sample;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Globalization;
 using System.Text;
+using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Devices.Profiles;
@@ -24,6 +25,12 @@ public sealed partial class DeviceProfile
 
     /// <summary>The chip the board's firmware questions, if any.</summary>
     public ChallengeChipProfile? ChallengeChip { get; init; }
+
+    /// <summary>The bytes of RAM a board that starts from a ROM has next to it; 0 without any.</summary>
+    public int ExternalRam { get; init; }
+
+    /// <summary>The pin that selects a motion sensor on the SPI controller while low; null for a sensor on an I²C bus or none.</summary>
+    public PinProfile? MotionSelect { get; init; }
 
     /// <summary>Whether another board has the same storage and circuits, so that a running machine can take its controls.</summary>
     internal bool HasCircuitsOf(DeviceProfile other)
@@ -54,6 +61,14 @@ public sealed partial class DeviceProfile
         {
             text.Append("|ChallengeChip").Append(DescribePins(ChallengeChip.Pins));
         }
+        if (ExternalRam != 0)
+        {
+            text.Append(CultureInfo.InvariantCulture, $"|ExternalRam {ExternalRam}");
+        }
+        if (MotionSelect is not null)
+        {
+            text.Append(CultureInfo.InvariantCulture, $"|MotionSelect{DescribePins([MotionSelect])} {Motion?.Sensor}");
+        }
         return text.ToString();
     }
 
@@ -76,6 +91,16 @@ public sealed partial class DeviceProfile
         if (ChallengeChip is not null && (ChallengeChip.Mode.Length != 2 || ChallengeChip.Pins.Any(pin => !pin.IsValid)))
         {
             throw new InvalidDataException("A board's challenge chip needs a data, a clock and two mode pins of ports A through D.");
+        }
+        if (ExternalRam != 0 && (Cartridge != CartridgeFormat.Rom || RomBankPins.Length != 0 || RomAddressPins
+            || ExternalRam is < 0 or > Gpl162xx.MaximumExternalRamSize || !int.IsPow2(ExternalRam)))
+        {
+            throw new InvalidDataException("RAM next to a parallel ROM without bank or address pins is a power of two of bytes the external bus reaches.");
+        }
+        if ((MotionSelect is null) != (Motion is null) || MotionSelect is { IsValid: false }
+            || (Motion is not null && Motion is not { Sensor: MotionProfile.Bma150, Clock: null, Data: null }))
+        {
+            throw new InvalidDataException("A GPL162xx board's motion sensor is a bma150 on the SPI controller, selected by a pin of ports A through D.");
         }
         if (Blinker is not null
             && (!Blinker.Output.IsValid || Blinker.Output is { Port: "B", Bit: 8 } || Blinker.Stops.Length == 0

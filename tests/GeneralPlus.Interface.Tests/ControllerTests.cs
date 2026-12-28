@@ -50,6 +50,8 @@ public sealed class ControllerTests
     [InlineData("behero", ControllerButton.A, "KeyZ")] // a console goes by its letters
     [InlineData("behero", ControllerButton.X, "KeyV")] // the button marked X
     [InlineData("gormiti-game-arena", ControllerButton.Select, "KeyV")] // the game's own start button
+    [InlineData("bikini-bottom-500", ControllerButton.A, "KeyZ")] // a wheel is held like a console
+    [InlineData("bikini-bottom-500", ControllerButton.B, "KeyX")]
     [InlineData("scsa-d-ark", ControllerButton.A, "KeyC")] // where the device confirms
     [InlineData("monster-ball", ControllerButton.Left, "KeyZ")] // the profile's own place
     public void ButtonsAreWhereOneExpectsThem(string profile, ControllerButton button, string code)

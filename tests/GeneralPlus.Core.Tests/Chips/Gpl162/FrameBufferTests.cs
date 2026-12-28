@@ -126,6 +126,62 @@ public sealed class FrameBufferTests
         Assert.Equal(Blue, restored.Pixels[0]);
     }
 
+    /// <summary>Interlaced VGA draws every second line, and the start register tells which come next.</summary>
+    [Fact]
+    public void EachStartDrawsOneFieldOfAnInterlacedPicture()
+    {
+        const int width = 640;
+        Gpl162xx chip = Chip();
+        chip.Write(0x707f, 0xd3);
+        // The tile's second line, too.
+        chip.Write(9, 0xffff);
+        Select(chip, 0x7078, LowerBuffer);
+        Assert.Equal(0x8000, chip.Read(0x707c));
+        Draw(chip, LowerBuffer, 0x7c00);
+        // The field changes once the started one is finished, and only then.
+        Assert.Equal(0x8000, chip.Read(0x707c));
+        chip.RunFrame();
+        Assert.Equal(0xc000, chip.Read(0x707c));
+        chip.RunFrame();
+        Assert.Equal(0xc000, chip.Read(0x707c));
+        Assert.Equal((0xf800, 0), (chip.Peek(LowerBuffer), chip.Peek(LowerBuffer + width)));
+
+        Draw(chip, LowerBuffer, 0x001f);
+        Assert.Equal((0xf800, 0x001f), (chip.Peek(LowerBuffer), chip.Peek(LowerBuffer + width)));
+        chip.RunFrame();
+        Assert.Equal(0x8000, chip.Read(0x707c));
+        Assert.Empty(chip.UnmodelledFeatures);
+    }
+
+    /// <summary>The TV reads the buffer on its own, so its frame's end is an interrupt apart from the drawing's.</summary>
+    [Theory]
+    [InlineData(0x43, 0x0801, 0x0000)]
+    [InlineData(0xc3, 0x0001, 0x0800)]
+    public void WithFrameBuffersTheFrameEndFollowsTheBlank(ushort control, int atBlank, int afterBlank)
+    {
+        const int flags = 0x0801;
+        Gpl162xx chip = Chip();
+        chip.Write(0x707f, control);
+        long blanks = chip.VerticalBlanks;
+        while (chip.VerticalBlanks == blanks)
+        {
+            chip.Write(0x7063, flags);
+            chip.StepInstruction();
+        }
+        Assert.Equal(atBlank, chip.Read(0x7063) & flags);
+        chip.Write(0x7063, flags);
+        Assert.Equal(0, chip.Read(0x7063) & flags & ~afterBlank);
+
+        blanks = chip.VerticalBlanks;
+        int seen = 0;
+        while (chip.VerticalBlanks == blanks)
+        {
+            seen |= chip.Read(0x7063) & flags;
+            chip.StepInstruction();
+        }
+        Assert.Equal(afterBlank, seen);
+    }
+
     [Theory]
     [InlineData(0x01c3, UpperBuffer, "frame buffer format")]
     [InlineData(0x00c3, 0x7f00000u, "frame buffer address")]

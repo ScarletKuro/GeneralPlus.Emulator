@@ -28,12 +28,12 @@ public sealed partial class MotionInput
     /// <summary>Moves the device as the phone moves, from now until <see cref="LetGoOfPhone"/>.</summary>
     /// <param name="reading">The phone's sensors.</param>
     /// <param name="machine">The machine whose sensor feels it.</param>
-    public void FollowPhone(PhoneMotion reading, IAccessoryMachine machine)
+    public void FollowPhone(PhoneMotion reading, IMotionMachine machine)
     {
         FollowClock(machine.Cycles);
         _phone ??= new PhoneHold(WavedInHand ? FlatDegrees : RestDegrees);
         _phone.Follow(reading);
-        if (!WavedInHand)
+        if (!WavedInHand && !Steered)
         {
             float top = _phone.DeviceUp.Y;
             TurnedOver = TurnedOver ? top < TurnedOverShare : top < -TurnedOverShare;

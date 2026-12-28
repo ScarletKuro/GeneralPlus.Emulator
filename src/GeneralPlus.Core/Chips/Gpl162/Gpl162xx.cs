@@ -28,16 +28,25 @@ public sealed partial class Gpl162xx : CpuBus
     private readonly List<string> _unmodelled = [];
 
     /// <summary>Starts the chip from a raw NAND image including spare bytes, or from a ROM on the external bus.</summary>
-    public Gpl162xx(ReadOnlyMemory<byte> image, CartridgeFormat format = CartridgeFormat.Nand)
+    /// <param name="image">The cartridge's contents.</param>
+    /// <param name="format">What it boots from.</param>
+    /// <param name="externalRamSize">Bytes of RAM next to a ROM of up to 8 MiB, or 0 without any.</param>
+    public Gpl162xx(ReadOnlyMemory<byte> image, CartridgeFormat format = CartridgeFormat.Nand, int externalRamSize = 0)
     {
         _image = image;
         Pixels = _screen;
-        _memory = new ushort[format == CartridgeFormat.Rom && image.Length > SmallestRomBank ? BankedMemoryWords : MemoryWords];
+        _externalRamWords = ExternalRamWords(externalRamSize, image.Length, format);
+        bool large = _externalRamWords != 0 || (format == CartridgeFormat.Rom && image.Length > SmallestRomBank);
+        _memory = new ushort[large ? LargeMemoryWords : MemoryWords];
+        if (_externalRamWords != 0)
+        {
+            _externalWords = ExternalRamStart + _externalRamWords - ExternalStart;
+        }
         _nand = format == CartridgeFormat.Nand ? new SmallPageNand(image) : null;
         _readOnlyExternal = _nand is null;
         _romIdentity = PersistenceHash.Compute(image.Span);
         Cpu = new UnspCpu(this, Layout);
-        Cpu.MapWritableCode(_memory);
+        Cpu.MapWritableCode(_memory, BankWindowStart, ExternalStart, _externalWords);
         _loops = new ChipLoopFastForward(this);
         _random = new RandomNumberGenerator(_memory);
         _horizontalBlank = new HorizontalBlank(_memory);
@@ -74,6 +83,7 @@ public sealed partial class Gpl162xx : CpuBus
         _timerTime = 0;
         VerticalBlanks = 0;
         _horizontalBlankTime = 0;
+        _blankTime = 0;
         _horizontalBlank.DiscardPicture();
         DmaTransfers = 0;
         NandReads = 0;
@@ -87,6 +97,7 @@ public sealed partial class Gpl162xx : CpuBus
         _blinkerStart = BlinkerStopped;
         _romBank = 0;
         _challenge?.Reset();
+        ResetSpi();
         ResetExternalInterrupt();
         _memory[BankSwitch] = DirectBank;
 
@@ -100,6 +111,7 @@ public sealed partial class Gpl162xx : CpuBus
         {
             entry = LoadFromNand(_nand);
         }
+        SelectCodeBank();
         Cpu.InvalidateDecodedBlocks();
         Cpu.Reset();
         ReevaluateEdges();

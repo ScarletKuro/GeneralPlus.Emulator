@@ -192,4 +192,39 @@ public sealed class RomBankTests
         Assert.Equal(1, chip.RomBankCount);
         Assert.Throws<InvalidOperationException>(() => chip.ConnectRomBanks(new PortPin(3, 15)));
     }
+
+    /// <summary>Instructions read the same words as the bus, up to the end of a 16 MiB part and beyond it.</summary>
+    [Theory]
+    [InlineData(1, 0x3f0000, 0x4321)]
+    [InlineData(3, 0x3f0000, 0x5678)]
+    [InlineData(4, 0x21fffe, 0x7654)]
+    [InlineData(4, 0x230000, 0)]
+    [InlineData(0, 0x230000, 0x1357)]
+    [InlineData(0, 0x203000, 0)]
+    public void InstructionsReadTheWholePartThroughTheWindow(ushort bank, int address, int expected)
+    {
+        var image = new byte[4 * BankSize];
+        Put(image, 0xfff7, 0x9000);
+        Put(image, 0x9000, 0xee41); // jump to self
+        Put(image, 0x3f0000 - ExternalStart, 0x4321);
+        Put(image, 0x7f0000 - ExternalStart, 0x5678);
+        Put(image, 0x81fffe - ExternalStart, 0x7654);
+        Put(image, 0x30000 - ExternalStart, 0x1357);
+        var chip = new Gpl162xx(image, CartridgeFormat.Rom);
+        chip.ConnectRomBanks(new PortPin(3, 15));
+        chip.Write(0x3000, 0x2468); // Internal RAM is not part of bank 0.
+        chip.Write(0x7810, bank);
+        ushort[] program = [0x9309, (ushort)address, 0x96e1, 0xd713, 0x0102, 0xee41]; // r1 = address; r3 = ds:[r1]; [0x102] = r3; jump to self
+        for (uint word = 0; word < program.Length; word++)
+        {
+            chip.Write(0x200 + word, program[word]);
+        }
+        chip.Cpu.DataSegment = (ushort)(address >> 16);
+        chip.Cpu.SetProgramCounter(0x200);
+
+        chip.RunFrame();
+
+        Assert.Equal(expected, chip.Read(0x0102));
+        Assert.Equal(expected, chip.Read((uint)address));
+    }
 }

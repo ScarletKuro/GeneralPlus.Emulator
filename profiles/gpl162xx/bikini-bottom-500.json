@@ -1,0 +1,36 @@
+{
+  "id": "bikini-bottom-500",
+  "name": "SpongeBob SquarePants Bikini Bottom 500",
+  "help": {
+    "start": "Press A at the title, choose New Game and an empty slot, then a driver. After the story, the Race Map in the garage leads to the races. Next time, choose Continue.",
+    "controls": {
+      "A": "Hold to accelerate; choose in menus",
+      "B": "Fire the weapon you picked up; back in menus",
+      "C": "Pause a race, to turn the music off or to leave",
+      "directions": "Turn the steering wheel while held, and choose in menus",
+      "shake": "Jerks the wheel towards you, for a big jump: do it when PULL turns to NOW! just before a ramp"
+    },
+    "tips": [
+      "On a phone, turn on Use phone motion in the options to steer by turning the phone like a wheel, and jerk it for a jump.",
+      "To repair the car, rock the wheel left and right as fast as you can until the bar is full."
+    ]
+  },
+  "romSha1": ["1BB3E4D02C7B35DD4D336971C6A9F82071CC6CE1"],
+  "cartridge": "rom",
+  "externalRam": 8388608,
+  "eeprom": { "port": "A", "clock": 6, "data": 7, "size": 512 },
+  "motion": { "sensor": "bma150" },
+  "motionSelect": { "port": "B", "bit": 3 },
+  "lean": { "right": "x", "top": "y", "front": "z", "restDegrees": 45, "wheelDegrees": 65 },
+  "directions": {
+    "left": [{ "port": "A", "bit": 10, "activeLow": true }],
+    "right": [{ "port": "A", "bit": 11, "activeLow": true }]
+  },
+  "buttons": {
+    "A": [{ "port": "A", "bit": 13, "activeLow": true }],
+    "B": [{ "port": "A", "bit": 12, "activeLow": true }],
+    "C": [{ "port": "A", "bit": 15, "activeLow": true }]
+  },
+  "labels": { "A": "Go", "B": "Fire", "C": "Pause" },
+  "controller": { "C": "select" }
+}
