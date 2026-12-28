@@ -63,4 +63,40 @@ public sealed partial class VideoRenderingTests
                 $"Column {x}: {pixels[line * width + x]:x8}, expected {expected:x8}.");
         }
     }
+
+    /// <summary>A line whose words continue at the start of memory looks like one in the middle.</summary>
+    [Fact]
+    public void ACompressedLineContinuesPastTheEndOfMemory()
+    {
+        const int width = 320;
+        const int height = 240;
+        const int size = 0x80000;
+        const int columns = 1024;
+        Assert.Equal(Draw(0x20000), Draw(size - 100));
+
+        static uint[] Draw(int bitmap)
+        {
+            var random = new Random(3);
+            ushort[] palette = RandomPalette(random);
+            var memory = new ushort[size];
+            for (int word = 0; word < columns / 2; word++)
+            {
+                memory[(bitmap + word) % size] = (ushort)random.Next(0x10000);
+            }
+            memory[0x707f] = 0x41;
+            memory[0x7012] = 0x8033;
+            memory[0x7013] = 0x0029;
+            memory[0x7014] = 0x1000;
+            // The table with the lines' upper address bits, clear of the wrapped picture.
+            memory[0x7015] = 0x1800;
+            memory[0x7010] = 352;
+            memory[0x702b] = (ushort)(bitmap >> 16);
+            memory[0x7020] = (ushort)bitmap;
+            memory.AsSpan(0x7200, height).Fill(100);
+            var pixels = new uint[width * height];
+            new VideoRenderer(memory).Render(memory, palette, new ushort[4096], pixels, width, height, extendedPages: true);
+            Assert.True(pixels.Distinct().Count() > 50);
+            return pixels[..width];
+        }
+    }
 }

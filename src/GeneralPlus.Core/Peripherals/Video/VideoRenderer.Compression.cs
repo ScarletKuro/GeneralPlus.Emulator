@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+
 namespace GeneralPlus.Core.Peripherals.Video;
 
 // Horizontal compression.
@@ -31,6 +34,12 @@ public sealed partial class VideoRenderer
         {
             return;
         }
+        if (bitsPerPixel == 8 && TryGetWords(address, columns / 2, out ReadOnlySpan<ushort> words))
+        {
+            DrawCompressedBytes(_line.AsSpan(clip.MinX, clip.MaxX - clip.MinX + 1), MemoryMarshal.AsBytes(words),
+                new CompressedColumns(clip.MinX, scroll, movement, divisor, _lineEntryShift, columns), palette[..256], blend, blendLevel);
+            return;
+        }
         uint mask = (1u << bitsPerPixel) - 1;
         uint loaded = uint.MaxValue;
         uint bits = 0;
@@ -60,6 +69,20 @@ public sealed partial class VideoRenderer
                 color = BitmapColor(pixel, rgb565, palette);
             }
             Plot(x, color, blend, blendLevel);
+        }
+    }
+
+    // The first pixel is in the low byte, so on a little-endian host a page's bytes are its columns.
+    private static void DrawCompressedBytes(Span<ushort> pixels, ReadOnlySpan<byte> page, CompressedColumns source,
+        ReadOnlySpan<ushort> palette, bool blend, byte blendLevel)
+    {
+        // The columns stay within the page, and the palette has an entry for every byte: neither needs a bounds check.
+        ref byte columns = ref MemoryMarshal.GetReference(page);
+        ref ushort colors = ref MemoryMarshal.GetReference(palette);
+        for (int x = 0; x < pixels.Length; x++)
+        {
+            nint pixel = Unsafe.Add(ref columns, (nint)source.Next());
+            Plot(ref pixels[x], Unsafe.Add(ref colors, pixel), blend, blendLevel);
         }
     }
 

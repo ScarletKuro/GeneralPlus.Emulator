@@ -74,6 +74,24 @@ public sealed partial class VideoRenderer
         return _bus?.ReadDevice(address) ?? FlatMemory.Read(_memory, address);
     }
 
+    /// <summary>The words from an address on, when they lie in one piece of an array and need no bus.</summary>
+    private bool TryGetWords(uint address, int count, out ReadOnlySpan<ushort> words)
+    {
+        words = default;
+        address &= MemoryAddressMask;
+        if (_memory is null || address + (uint)count - 1 > MemoryAddressMask)
+        {
+            return false;
+        }
+        int start = (int)(address & (uint)(_memory.Length - 1));
+        if (start + count > _memory.Length)
+        {
+            return false;
+        }
+        words = _memory.AsSpan(start, count);
+        return true;
+    }
+
     private static uint[] CreateRgb555()
     {
         var colors = new uint[0x8000];
