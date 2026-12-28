@@ -70,6 +70,18 @@ public sealed class FrameBufferTests
         Assert.Empty(chip.UnmodelledFeatures);
     }
 
+    /// <summary>Each line is stored before the next is drawn, so a buffer over the tile map changes the later ones.</summary>
+    [Theory]
+    [InlineData(LowerBuffer, 0xf800)]
+    [InlineData(0x31234, 0)]
+    public void LinesAreStoredAsTheyAreDrawn(uint buffer, int second)
+    {
+        Gpl162xx chip = Chip();
+        chip.Write(9, 0xffff);
+        Draw(chip, buffer, 0x7c00);
+        Assert.Equal((0xf800, second), (chip.Peek(buffer), chip.Peek(buffer + 320)));
+    }
+
     [Fact]
     public void WithoutFrameBaseModeTheScreenFollowsTheRegisters()
     {
