@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Diagnostics;
 using GeneralPlus.Diagnostics.Scenarios;
 
 namespace GeneralPlus.RuntimeBench;
@@ -98,12 +99,10 @@ internal sealed class BenchmarkSection
     private string State()
     {
         ulong hash = 14695981039346656037UL;
-        if (_machine is Gpl951xx gpl951)
+        ReadOnlySpan<ushort> memory = _machine is Gpl951xx gpl951 ? gpl951.Bus.Memory : GuestRam.Copy(_machine);
+        foreach (ushort word in memory)
         {
-            foreach (ushort word in gpl951.Bus.Memory)
-            {
-                hash = (hash ^ word) * 1099511628211UL;
-            }
+            hash = (hash ^ word) * 1099511628211UL;
         }
         foreach (uint pixel in _machine.Pixels)
         {

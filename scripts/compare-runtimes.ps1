@@ -204,7 +204,13 @@ function Invoke-Benchmark($benchmark, [bool]$compiled, $workload, [int]$emulated
     $state = ($lines | Select-String '^state=(\S+)').Matches[0].Groups[1].Value
     $median = [double]($lines | Select-String 'median_ms=(\d+)').Matches[0].Groups[1].Value
     $fastest = [double]($lines | Select-String 'min_ms=(\d+)').Matches[0].Groups[1].Value
-    [pscustomobject]@{ MedianMs = $median; FastestMs = $fastest; State = $state }
+    $blocks = $lines | Select-String '^compiled_blocks=(\d+)'
+    [pscustomobject]@{
+        MedianMs = $median
+        FastestMs = $fastest
+        State = $state
+        CompiledBlocks = $blocks ? [int]$blocks.Matches[0].Groups[1].Value : 0
+    }
 }
 
 function Get-Median([double[]]$values) {
@@ -273,11 +279,13 @@ $results = foreach ($target in $Runtime) {
         $fastest = @{ base = [double]::MaxValue; new = [double]::MaxValue }
         $medians = @{ base = @(); new = @() }
         $states = @{}
+        $compiledBlocks = 0
         for ($round = 0; $round -lt $Rounds; $round++) {
             $order = if ($round % 2 -eq 0) { @('base', 'new') } else { @('new', 'base') }
             foreach ($side in $order) {
                 $run = Invoke-Benchmark $benchmarks["$build-$side"] $compiled $workload $timedSeconds $Runs
                 $states[$side] = $run.State
+                $compiledBlocks = [Math]::Max($compiledBlocks, $run.CompiledBlocks)
                 $fastest[$side] = [Math]::Min($fastest[$side], $run.FastestMs)
                 $medians[$side] += $run.MedianMs
             }
@@ -303,6 +311,9 @@ $results = foreach ($target in $Runtime) {
         }
         # A long comparison shows each game as it finishes; the table follows at the end.
         Write-Host ("{0} {1}: {2} -> {3} ms ({4}), state {5}" -f $row.Runtime, $row.Game, $row.BaselineMs, $row.WorkingTreeMs, $row.Change, $row.State)
+        if ($compiled -and $compiledBlocks -eq 0) {
+            Write-Host "  No guest code was compiled: these are times of the interpreter, as with Wasm."
+        }
         $row
     }
     if ($workloads.Count -gt 1) {

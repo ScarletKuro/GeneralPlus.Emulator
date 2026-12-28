@@ -261,7 +261,8 @@ below `-RomDirectory` from independent boot:
 
 `-Runtime` selects `WasmCompiled` (guest code compiled to WebAssembly, as the
 browser runs it, each build with its own translator), `Wasm` (interpreted) and
-`Native`; all three by default. Each game runs at least `-Seconds` emulated
+`Native`; all three by default. GPL162xx games run from writable memory and are never compiled,
+so `WasmCompiled` times the interpreter for them and says so. Each game runs at least `-Seconds` emulated
 seconds per run, lengthened until a calibration run of the baseline takes
 `-MinimumMs` of host time (1500 by default): a light game timed for only a
 fraction of a second is dominated by host hiccups. `-Quick` runs 2 rounds of 2
