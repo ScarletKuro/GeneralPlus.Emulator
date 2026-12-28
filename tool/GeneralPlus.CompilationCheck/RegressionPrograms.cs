@@ -274,7 +274,7 @@ internal static class RegressionPrograms
             Console.WriteLine($"{name}: {Frames} frames match ({compiled.Cpu.CompiledBlocks} blocks compiled, {compiled.Cpu.UncompilableBlocks} not compilable, {compiled.Instructions} instructions)");
             compiled.Cpu.BlockCompiler = null;
         }
-        return 0;
+        return BankedCodeProgram.Run(compiler);
     }
 
     /// <summary>A machine booting <paramref name="program"/> from the boot ROM at 48 MHz.</summary>

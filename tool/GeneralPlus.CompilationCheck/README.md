@@ -26,7 +26,7 @@ node --experimental-wasm-exnref main.mjs regressions
 node --experimental-wasm-exnref main.mjs verify D:\Games\game.bin --save D:\Saves\game.sav --frames 150
 ```
 
-- `regressions` runs small boot-ROM programs for cases found in review,
+- `regressions` runs small programs for cases found in review,
   compiled and interpreted, compared after every frame. A program fails too if
   nothing compiled or its observation point was never reached.
 - `verify GAME` runs the game compiled and interpreted side by side from

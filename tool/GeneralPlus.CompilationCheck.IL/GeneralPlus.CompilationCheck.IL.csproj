@@ -17,6 +17,7 @@
     <Compile Include="../GeneralPlus.CompilationCheck/CompiledVerifier.cs" Link="Check/CompiledVerifier.cs" />
     <Compile Include="../GeneralPlus.CompilationCheck/GameMachines.cs" Link="Check/GameMachines.cs" />
     <Compile Include="../GeneralPlus.CompilationCheck/RegressionPrograms.cs" Link="Check/RegressionPrograms.cs" />
+    <Compile Include="../GeneralPlus.CompilationCheck/BankedCodeProgram.cs" Link="Check/BankedCodeProgram.cs" />
     <Compile Include="../GeneralPlus.CompilationCheck/RandomizedPrograms.cs" Link="Check/RandomizedPrograms.cs" />
   </ItemGroup>
 

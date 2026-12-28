@@ -17,11 +17,10 @@ public sealed partial class UnspCpu
     private readonly List<DecodedBlock?> _compiledByNumber = [];
     private readonly Stack<int> _freeBlockNumbers = new();
     // Pinned, so generated code reads them by address: allocated with the first compiled block.
+    // This table has the blocks outside the banked window; a bank with compiled blocks has its own.
     private byte[]? _chainTable;
     // The context block of this CPU's compiled calls, then their queued-write buffer.
     private byte[]? _compiledContext;
-
-    private unsafe byte* ChainTableAddress => (byte*)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(_chainTable!));
 
     private unsafe byte* CompiledContextAddress => (byte*)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(_compiledContext!));
 
@@ -44,14 +43,27 @@ public sealed partial class UnspCpu
         // WebAssembly. A compiler for a 64-bit host needs 8-byte address slots
         // in CompiledContext; these casts would silently truncate.
         *(nint*)(context + CompiledContext.Queue) = (nint)(context + CompiledContext.Size);
-        *(nint*)(context + CompiledContext.ChainTable) = (nint)ChainTableAddress;
         *(int*)(context + CompiledContext.ChainMask) = ChainTable.Entries - 1;
         *(nint*)(context + CompiledContext.MutedTargets) = (nint)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(_mutedLoopTargets));
         *(nint*)(context + CompiledContext.MutedUntil) = (nint)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(_mutedLoopUntil));
         *(int*)(context + CompiledContext.MutedMask) = MutedLoopSlots - 1;
+        SelectChainTable();
     }
 
-    /// <summary>Numbers a newly compiled block and enters it in the chain table.</summary>
+    /// <summary>Has generated code use the chain table of the bank the window shows.</summary>
+    private unsafe void SelectChainTable()
+    {
+        if (_compiledContext is not null)
+        {
+            byte[] table = _codeBank?.ChainTable ?? _chainTable!;
+            *(nint*)(CompiledContextAddress + CompiledContext.ChainTable) = (nint)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(table));
+        }
+    }
+
+    /// <summary>
+    /// Numbers a newly compiled block and enters it in the chain tables: a block in the
+    /// window in that of the bank shown, where it was just compiled, any other in all.
+    /// </summary>
     private void AddCompiled(DecodedBlock block)
     {
         if (_freeBlockNumbers.TryPop(out int number))
@@ -66,22 +78,44 @@ public sealed partial class UnspCpu
         block.Number = number;
         EnsureCompiledMemory();
         // Stable registers are read for the block C# enters, so blocks reading them are entered from C# only.
-        if (block.CachedRegisters!.Length == 0)
+        if (block.CachedRegisters!.Length != 0)
         {
-            WriteChainEntry(block);
+            return;
+        }
+        if (block.Start >= _codeWindowStart)
+        {
+            WriteChainEntry(BankChainTable(_codeBank!), block);
+            return;
+        }
+        WriteChainEntry(_chainTable!, block);
+        foreach (CodeBank bank in _codeBanks)
+        {
+            if (bank.ChainTable is { } table)
+            {
+                WriteChainEntry(table, block);
+            }
         }
     }
 
-    /// <summary>Removes a block from the chain table and frees its number, before its function is released.</summary>
-    private unsafe void RemoveCompiled(DecodedBlock block)
+    /// <summary>The chain table of the bank shown, which starts with the blocks outside the window.</summary>
+    private byte[] BankChainTable(CodeBank bank)
     {
-        if (_chainTable is not null)
+        if (bank.ChainTable is null)
         {
-            byte* entry = ChainEntry(block.Start);
-            if (*(uint*)(entry + ChainTable.Start) == block.Start && *(int*)(entry + ChainTable.Block) == block.Number)
-            {
-                *(uint*)(entry + ChainTable.Start) = ChainTable.Empty;
-            }
+            bank.ChainTable = GC.AllocateUninitializedArray<byte>(_chainTable!.Length, pinned: true);
+            _chainTable.CopyTo(bank.ChainTable, 0);
+            SelectChainTable();
+        }
+        return bank.ChainTable;
+    }
+
+    /// <summary>Removes a block from the chain tables and frees its number, before its function is released.</summary>
+    private void RemoveCompiled(DecodedBlock block)
+    {
+        RemoveChainEntry(_chainTable, block);
+        foreach (CodeBank bank in _codeBanks)
+        {
+            RemoveChainEntry(bank.ChainTable, block);
         }
         _compiledByNumber[block.Number] = null;
         _freeBlockNumbers.Push(block.Number);
@@ -100,23 +134,40 @@ public sealed partial class UnspCpu
         }
         _compiledByNumber.Clear();
         _freeBlockNumbers.Clear();
-        if (_chainTable is not null)
+        MemoryMarshal.Cast<byte, uint>(_chainTable.AsSpan()).Fill(ChainTable.Empty);
+        foreach (CodeBank bank in _codeBanks)
         {
-            MemoryMarshal.Cast<byte, uint>(_chainTable.AsSpan()).Fill(ChainTable.Empty);
+            MemoryMarshal.Cast<byte, uint>(bank.ChainTable.AsSpan()).Fill(ChainTable.Empty);
         }
     }
 
-    private unsafe byte* ChainEntry(uint start)
+    /// <summary>The slot of a block starting at an address, in a pinned table.</summary>
+    private static unsafe byte* ChainEntry(byte[] table, uint start)
     {
-        return ChainTableAddress + (ChainTable.Index(start) & (ChainTable.Entries - 1)) * ChainTable.EntrySize;
+        return (byte*)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(table))
+            + (ChainTable.Index(start) & (ChainTable.Entries - 1)) * ChainTable.EntrySize;
+    }
+
+    // Another block may have taken the slot since: numbers tell them apart.
+    private static unsafe void RemoveChainEntry(byte[]? table, DecodedBlock block)
+    {
+        if (table is null)
+        {
+            return;
+        }
+        byte* entry = ChainEntry(table, block.Start);
+        if (*(uint*)(entry + ChainTable.Start) == block.Start && *(int*)(entry + ChainTable.Block) == block.Number)
+        {
+            *(uint*)(entry + ChainTable.Start) = ChainTable.Empty;
+        }
     }
 
     // What the run loop and the block executor would compute on entering the block.
-    private unsafe void WriteChainEntry(DecodedBlock block)
+    private static unsafe void WriteChainEntry(byte[] table, DecodedBlock block)
     {
         DecodedInstruction[] instructions = block.Instructions;
         ref readonly DecodedInstruction first = ref instructions[0];
-        byte* entry = ChainEntry(block.Start);
+        byte* entry = ChainEntry(table, block.Start);
         *(uint*)(entry + ChainTable.Start) = block.Start;
         *(int*)(entry + ChainTable.Function) = block.Compiled;
         *(int*)(entry + ChainTable.Block) = block.Number;

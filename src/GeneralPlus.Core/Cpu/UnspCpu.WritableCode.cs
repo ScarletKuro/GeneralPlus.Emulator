@@ -44,7 +44,8 @@ public sealed partial class UnspCpu
         _codeWindowStart = windowStart;
         _externalStart = externalStart;
         _externalWords = externalWords;
-        _codeBanks.Add((0, _blockCache, _olderBlocks));
+        _codeBank = new CodeBank(0, _blockCache, _olderBlocks);
+        _codeBanks.Add(_codeBank);
     }
 
     /// <summary>The board has another amount of external memory.</summary>

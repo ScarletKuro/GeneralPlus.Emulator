@@ -166,6 +166,11 @@ entry stalls from the hazards the block leaves, and returns the next function
 negated; the backend's call loop runs it. On a title screen, chaining cut entries
 from C# from 23 million to 2.4 million per 8 emulated seconds.
 
+Where a window shows banks of a larger memory, the same address holds other code
+in each bank. A bank with compiled blocks of its own has its own chain table,
+which also lists the blocks outside the window; selecting a bank selects its
+table together with its decoded blocks.
+
 Blocks that cache stable registers are not chain targets: C# fills their cache
 per call for the block it enters. A resting block (see the review) stays in the
 table: taking it out was measured slower, up to a third on some games, because

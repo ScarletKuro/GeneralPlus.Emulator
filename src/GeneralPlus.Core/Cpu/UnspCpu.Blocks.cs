@@ -88,12 +88,12 @@ public sealed partial class UnspCpu
         AbandonAllCompilations();
         Array.Clear(_blockCache);
         Array.Clear(_olderBlocks);
-        foreach ((_, DecodedBlock?[] recent, DecodedBlock?[] older) in _codeBanks)
+        foreach (CodeBank bank in _codeBanks)
         {
-            if (recent != _blockCache)
+            if (bank != _codeBank)
             {
-                Array.Clear(recent);
-                Array.Clear(older);
+                Array.Clear(bank.Recent);
+                Array.Clear(bank.Older);
             }
         }
         Array.Clear(_decodedFlashSectors);
