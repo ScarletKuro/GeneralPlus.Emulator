@@ -187,6 +187,18 @@ public sealed class WritableCodeTests
 
     /// <summary>Each bank keeps its decoded code, and a write to one of them is seen although another is shown.</summary>
     [Fact]
+    public void BanksWithoutMemoryNeedNoCacheOfTheirOwn()
+    {
+        Gpl162xx chip = Banked(StoresOne, StoresOne);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (ushort bank = 0; bank < 64; bank++)
+        {
+            chip.Write(BankSwitch, bank);
+        }
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 8 * 1024 * 1024);
+    }
+
+    [Fact]
     public void CodeInABankChangedWhileAnotherIsShownTakesEffect()
     {
         ushort[] storesThree = [.. StoresOne];
