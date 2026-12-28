@@ -6,6 +6,7 @@
 // A user gesture dispatches 'generalplus-gesture' on the document, for hosts
 // that may only start audio then.
 import { TouchJoystick } from './joystick.js';
+import { PressButtons } from './press-button.js';
 import { RotaryWheel } from './rotary.js';
 import { AccessorySlider } from './slider.js';
 import { SpringLever } from './lever.js';
@@ -32,6 +33,7 @@ let reportScreen = () => {};
 const heldKeys = new Set();
 const heldPointers = new Map();
 const heldButtonKeys = new Map();
+const pressButtons = new PressButtons();
 
 export function start(dotnet) {
     callbacks = dotnet;
@@ -50,6 +52,7 @@ export function start(dotnet) {
     window.addEventListener('keydown', event => onKey(event, true));
     window.addEventListener('keyup', event => onKey(event, false));
     document.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('click', event => pressButtons.click(event), true);
     document.addEventListener('pointermove', event => {
         touchScreen.move(event);
         joystick.move(event);
@@ -402,14 +405,18 @@ function onPointerDown(event) {
         || joystick.press(event)) {
         return;
     }
-    const button = event.target.closest('button[data-input]');
+    const button = event.target.closest('button:is([data-input], [data-press])');
     if (!button || event.button !== 0 || heldPointers.has(event.pointerId)) {
         return;
     }
     event.preventDefault();
     button.setPointerCapture(event.pointerId);
     heldPointers.set(event.pointerId, button);
-    sendInput(Number(button.dataset.input), true);
+    if (button.dataset.input === undefined) {
+        pressButtons.press(button);
+    } else {
+        sendInput(Number(button.dataset.input), true);
+    }
     updatePressed(button);
     gesture();
 }
@@ -433,8 +440,14 @@ function releasePointer(event) {
         return;
     }
     heldPointers.delete(event.pointerId);
-    sendInput(Number(button.dataset.input), false);
+    releaseInput(button);
     updatePressed(button);
+}
+
+function releaseInput(button) {
+    if (button.dataset.input !== undefined) {
+        sendInput(Number(button.dataset.input), false);
+    }
 }
 
 function updateKeyPressed(code) {
@@ -481,7 +494,7 @@ function releaseHeldInputs() {
     const pointers = [...heldPointers];
     heldPointers.clear();
     for (const [pointerId, button] of pointers) {
-        sendInput(Number(button.dataset.input), false);
+        releaseInput(button);
         if (button.hasPointerCapture(pointerId)) {
             button.releasePointerCapture(pointerId);
         }

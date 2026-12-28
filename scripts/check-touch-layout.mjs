@@ -71,6 +71,41 @@ const click = async selector => {
 };
 
 const problems = [];
+// A one-shot button such as Shake acts once when tapped, also while another finger holds a game button.
+const twoFingers = async name => {
+    const points = await evaluate(`(() => {
+        const centre = element => { const r = element.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+        const held = document.querySelector('.touch-controls .action-button[data-input]');
+        const tapped = document.querySelector('.touch-controls [data-press]');
+        if (!held || !tapped) return null;
+        window.tapsCounted = 0;
+        document.addEventListener('click', event => { if (event.target.closest('[data-press]')) window.tapsCounted++; });
+        return { held: { ...centre(held), id: 1 }, tapped: { ...centre(tapped), id: 2 } };
+    })()`);
+    if (!points) {
+        return;
+    }
+    const touch = async (type, ...touchPoints) => {
+        await send('Input.dispatchTouchEvent', { type, touchPoints });
+        await sleep(100);
+    };
+    await touch('touchStart', points.held);
+    await touch('touchStart', points.held, points.tapped);
+    // The end of a touch names the finger that leaves.
+    await touch('touchEnd', points.tapped);
+    if (!await evaluate('document.querySelector(".touch-controls .action-button[data-input]").hasAttribute("data-pressed")')) {
+        problems.push(`${name}: a second finger lets go of the held button`);
+    }
+    await touch('touchEnd', points.held);
+    const both = await evaluate('window.tapsCounted');
+    await touch('touchStart', points.tapped);
+    await touch('touchEnd');
+    await sleep(500);
+    const alone = await evaluate('window.tapsCounted') - both;
+    if (both !== 1 || alone !== 1) {
+        problems.push(`${name}: a tapped button acted ${both} times while another was held and ${alone} times alone, not once`);
+    }
+};
 const check = async name => {
     await sleep(1500);
     const shot = await send('Page.captureScreenshot', { format: 'png' });
@@ -288,6 +323,7 @@ try {
     await cards('landscape-short', 200);
     await send('Emulation.setDeviceMetricsOverride', landscape);
     await sleep(500);
+    await twoFingers('landscape');
     // A computer's window, large and as small as browsers allow, used with a mouse.
     if (await evaluate('!!document.querySelector(".card-trigger")')) {
         await send('Emulation.setTouchEmulationEnabled', { enabled: false });
