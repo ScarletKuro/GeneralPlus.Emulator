@@ -34,6 +34,8 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
     private Swing _tilt = new(0, TiltRange * 8);
     private Swing _turn = new(Gravity, Gravity * 6);
     private bool _moving = true;
+    // How far a steering wheel is turned by hand, in percent.
+    private int _wheel;
 
     /// <summary>Whether an upright or leaned device is turned upside down.</summary>
     public bool Flipped { get; private set; }
@@ -54,7 +56,7 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
         }
         FollowClock(machine.Cycles);
         _directions[direction] = down;
-        int side = (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);
+        int side = HeldSide;
         int lift = (_directions[2] ? 1 : 0) - (_directions[3] ? 1 : 0);
         if (_mounting is not null)
         {
@@ -65,13 +67,21 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
         _moving = true;
     }
 
-    /// <summary>Leans an upright device sideways, as the player sees it.</summary>
+    /// <summary>Leans an upright device sideways, as the player sees it, or turns a steering wheel.</summary>
+    /// <remarks>A held direction turns the wheel all the way instead.</remarks>
     /// <param name="percent">-100 fully left to 100 fully right.</param>
     /// <param name="machine">The machine whose time the movement follows.</param>
     public void SetTilt(int percent, IMotionMachine machine)
     {
         FollowClock(machine.Cycles);
-        int target = Math.Clamp(percent, -MaximumTilt, MaximumTilt) * TiltRange / MaximumTilt;
+        percent = Math.Clamp(percent, -MaximumTilt, MaximumTilt);
+        if (Steered)
+        {
+            _wheel = percent;
+            Lean(HeldSide, 0, machine);
+            return;
+        }
+        int target = percent * TiltRange / MaximumTilt;
         _tilt.MoveTo(target, machine.Cycles, machine.CyclesPerSecond);
         _moving = true;
     }
@@ -107,6 +117,7 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
     public void Stop()
     {
         _gesture = MotionGesture.None;
+        _wheel = 0;
         _tilt = new Swing(0, TiltRange * 8);
         _moving = true;
         _hand = default;
@@ -217,6 +228,8 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
         int z = gravity * Root(Gravity * Gravity - turn * turn) / Gravity;
         sensor.SetAcceleration(Flipped ? -x : x, y, z);
     }
+
+    private int HeldSide => (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);
 
     private static int ShakeSide(ulong elapsed, ulong second) => elapsed / (second / 12) % 2 == 0 ? 1 : -1;
 

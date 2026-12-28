@@ -1,0 +1,27 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+
+@* A steering wheel: dragged sideways it turns that far, pulled down it jerks; let go, it straightens (tilt.js). *@
+<div class="tilt-control">
+    <div class="tilt-bar steering @(Live ? "motion-live" : "")" data-tilt data-pull data-left-key="ArrowLeft" data-right-key="ArrowRight"
+         role="group" aria-label="Steering wheel" aria-describedby="steering-help" title="Drag left or right to steer (← / →), down to pull (B)">
+        <svg viewBox="-66 -44 132 88" aria-hidden="true">
+            <rect class="tilt-track" x="-65" y="-43" width="130" height="86" rx="43" />
+            <path class="tilt-arrow left" d="M-51 -6 L-57 0 L-51 6" />
+            <path class="tilt-arrow right" d="M51 -6 L57 0 L51 6" />
+            <path class="tilt-arrow down" d="M-6 34 L0 39 L6 34" />
+            <g class="steering-wheel">
+                <circle class="steering-rim" r="25" />
+                <path class="steering-spokes" d="M-22 0 H22 M0 0 V22" />
+                <circle class="steering-hub" r="7" />
+            </g>
+        </svg>
+    </div>
+    <span class="tilt-label" aria-hidden="true">Steer · Pull ↓</span>
+    <span id="steering-help" class="sr-only">Drag left or right to steer; let go to straighten. Pull down for a jerk. The arrow keys and B do the same.</span>
+</div>
+
+@code {
+    /// <summary>Whether turning the phone turns the wheel too.</summary>
+    [Parameter]
+    public bool Live { get; set; }
+}

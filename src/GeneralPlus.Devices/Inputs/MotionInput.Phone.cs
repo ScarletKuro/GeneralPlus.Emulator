@@ -23,7 +23,7 @@ public sealed partial class MotionInput
 
     private bool WavedInHand => !upright && _mounting is null;
 
-    private bool MovedFromScreen => _gesture != MotionGesture.None || _tilt.Target != 0 || Array.IndexOf(_directions, true) >= 0;
+    private bool MovedFromScreen => _gesture != MotionGesture.None || _tilt.Target != 0 || _wheel != 0 || Array.IndexOf(_directions, true) >= 0;
 
     /// <summary>Moves the device as the phone moves, from now until <see cref="LetGoOfPhone"/>.</summary>
     /// <param name="reading">The phone's sensors.</param>

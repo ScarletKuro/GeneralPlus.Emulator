@@ -71,7 +71,7 @@ public sealed class DeviceHelp
             ControlKind.Lever => ("Lever", "Drag it and hold; it springs back when released."),
             ControlKind.Straw => ("Straw", "Drag it from side to side to stir, and down to push."),
             ControlKind.Rotary => ("Handle", "Drag around it to turn."),
-            ControlKind.Motion when _device.Steered => ("Steer", "Turns the wheel while held; let go to straighten it."),
+            ControlKind.Motion when _device.Steered => ("Steer", "Drag the wheel sideways, as far as you want to turn, and pull it down for a jerk; let go to straighten it. The keys turn it all the way."),
             ControlKind.Motion when _device.Leaned => ("Tilt", "Leans the device that way while held; up lays it on its back."),
             ControlKind.Motion => ("Move", "Moves the device in your hand: go to and fro for a shake, around for a circle, and from corner to corner for a shape."),
             ControlKind.Finger => ("Rub", "Rubs with the finger that is on the touchpad."),

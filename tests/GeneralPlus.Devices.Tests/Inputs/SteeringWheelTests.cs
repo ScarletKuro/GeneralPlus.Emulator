@@ -54,6 +54,37 @@ public sealed class SteeringWheelTests
         Assert.Equal(rest, Acceleration());
     }
 
+    /// <summary>Dragged, the wheel turns as far as the hand does, and only a far turn presses the arrow button.</summary>
+    [Fact]
+    public void TheWheelTurnsAsFarAsItIsDragged()
+    {
+        Run(frames: 30);
+        ushort released = _machine.Read(PortAData);
+        _inputs.SetTilt(40);
+        Run(frames: 30);
+        Assert.InRange(Acceleration().X, -Gravity * 47 / 100, -Gravity * 41 / 100);
+        Assert.Equal(released, _machine.Read(PortAData));
+
+        _inputs.SetTilt(100);
+        Assert.Equal(1 << 11, released ^ _machine.Read(PortAData));
+        _inputs.SetTilt(50);
+        Assert.Equal(1 << 11, released ^ _machine.Read(PortAData));
+        Run(frames: 30);
+        Assert.InRange(Acceleration().X, -Turned + 1, -1);
+
+        // A key turns it all the way, and the hand still has it afterwards.
+        _inputs.SetDirection(Left, true);
+        Run(frames: 30);
+        Assert.Equal(Turned, Acceleration().X);
+        _inputs.SetDirection(Left, false);
+        Assert.Equal(1 << 11, released ^ _machine.Read(PortAData));
+
+        _inputs.SetTilt(0);
+        Run(frames: 30);
+        Assert.Equal((0, 90, 90), Acceleration());
+        Assert.Equal(released, _machine.Read(PortAData));
+    }
+
     /// <summary>The far turn takes no longer than leaning a device does.</summary>
     [Fact]
     public void TheWheelReachesItsTurnWithinTenFrames()

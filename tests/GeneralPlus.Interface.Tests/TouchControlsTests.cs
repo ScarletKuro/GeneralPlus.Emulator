@@ -123,6 +123,21 @@ public sealed class TouchControlsTests
     }
 
     [Fact]
+    public void ASteeringWheelIsDraggedInsteadOfPressingArrows()
+    {
+        using var context = new BunitContext();
+        HandheldControls controls = Profiles.Catalog().Resolve(new RomImage([]), "bikini-bottom-500");
+        var view = context.Render<TouchControls>(parameters => parameters.Add(component => component.Controls, controls));
+
+        Assert.Single(view.FindAll("[data-tilt][data-pull]"));
+        Assert.Empty(view.FindAll(".rocker, .direction-pad, [data-joystick]"));
+        // Acts for a second finger too, except while the browser needs a whole tap to ask for the sensor.
+        Assert.True(view.Find("button[aria-label=Shake]").HasAttribute("data-press"));
+        view.Render(parameters => parameters.Add(component => component.MotionStatus, DeviceMotionStatus.PermissionRequired));
+        Assert.False(view.Find("button[aria-label=Shake]").HasAttribute("data-press"));
+    }
+
+    [Fact]
     public void UpsideDownAHardButtonTakesTheTouchpadsPlace()
     {
         using var context = new BunitContext();

@@ -34,11 +34,11 @@ public sealed partial class EmulatorClient
         Changed?.Invoke();
     }
 
-    /// <summary>Leans the device sideways until told otherwise; the control draws the lean itself.</summary>
+    /// <summary>Leans the device sideways, or turns its steering wheel, until told otherwise; the control draws that itself.</summary>
     public void SetTilt(int percent)
     {
         percent = Math.Clamp(percent, -MotionInput.MaximumTilt, MotionInput.MaximumTilt);
-        if (Controls?.Flip is null || percent == Tilt)
+        if (Controls is not ({ Flip: not null } or { Steered: true }) || percent == Tilt)
         {
             return;
         }

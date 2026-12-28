@@ -891,6 +891,19 @@
     }
     .tilt-bar[data-active] .tilt-device { transition: none; }
     .tilt-screen { fill: #0b111b; stroke: none; }
+
+    /* A steering wheel in place of the leaning device. */
+    .steering { --pull: 0; }
+    .steering-wheel {
+        fill: none; stroke: #a7c3ff;
+        transform: translate(calc(var(--tilt) * 27px), calc(var(--pull) * 8px)) rotate(calc(var(--tilt) * 65deg));
+        transition: transform 110ms ease-out;
+    }
+    .steering[data-active] .steering-wheel { transition: none; }
+    .steering-rim { stroke-width: 7; }
+    .steering-spokes { stroke-width: 5; stroke: #5c7093; }
+    .steering-hub { fill: #5c7093; stroke-width: 1.5; }
+    .steering[data-pulled] .tilt-arrow.down { stroke: var(--accent); }
     .tilt-label { font-size: .65rem; line-height: 1; color: var(--muted); }
 
     .joystick {

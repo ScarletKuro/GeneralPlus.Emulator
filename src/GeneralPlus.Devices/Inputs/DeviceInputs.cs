@@ -238,6 +238,10 @@ public sealed partial class DeviceInputs
             Straw.Lean(Accessories, direction, down);
             UpdateSampling();
         }
+        else if (_controls.Steered)
+        {
+            UpdateWheelButtons();
+        }
         else if (!UpsideDown)
         {
             _controls.SetDirection(_pins, direction, down);
@@ -381,6 +385,7 @@ public sealed partial class DeviceInputs
     {
         _scheduled.Clear();
         Array.Clear(_directions);
+        _wheelSide = 0;
         _controls.Release(_pins);
         if (_accessories is { } accessories)
         {

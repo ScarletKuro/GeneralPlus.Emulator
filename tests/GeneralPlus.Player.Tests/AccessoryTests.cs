@@ -9,6 +9,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Hosting;
@@ -497,6 +498,44 @@ public sealed class AccessoryTests : WindowTest
             window.Close();
 
             IEnumerable<T> Shown<T>() => window.Buttons.GetVisualDescendants().OfType<T>();
+        });
+    }
+
+    [Fact]
+    public Task ASteeringWheelIsDraggedToTurnAndPulledDown()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            MainWindow window = await OpenWindowAsync();
+            DeviceProfileCatalog catalog = DeviceProfileCatalog.LoadDirectory(Path.Combine(AppContext.BaseDirectory, "profiles"));
+            Assert.True(await window.Player.Client.OpenAsync("game.bin", new RomImage(ParallelRom()), catalog, "bikini-bottom-500"));
+            await Until(() => window.Buttons.GetVisualDescendants().OfType<TiltBar>().Any());
+            await Task.Delay(100);
+            Point middle = Center(window.Buttons.GetVisualDescendants().OfType<TiltBar>().Single(), window);
+            window.MouseDown(middle, MouseButton.Left);
+            window.MouseMove(middle + new Point(20, 0));
+            Assert.InRange(window.Player.Client.Tilt, 40, 70);
+            await CaptureAsync(window, "steering");
+            window.MouseUp(middle, MouseButton.Left);
+            Assert.Equal(0, window.Player.Client.Tilt);
+            window.Close();
+
+            int pulls = 0;
+            var wheel = new TiltBar(_ => { }, () => pulls++);
+            var plain = new Window { Width = 300, Height = 300, Content = wheel };
+            plain.Show();
+            Point start = Center(wheel, plain);
+            plain.MouseDown(start, MouseButton.Left);
+            plain.MouseMove(start + new Point(60, 45));
+            Assert.Equal(0, pulls);
+            plain.MouseMove(start + new Point(5, 45));
+            plain.MouseMove(start + new Point(5, 60));
+            Assert.Equal(1, pulls);
+            plain.MouseMove(start);
+            plain.MouseMove(start + new Point(0, 45));
+            Assert.Equal(2, pulls);
+            plain.MouseUp(start, MouseButton.Left);
+            plain.Close();
         });
     }
 

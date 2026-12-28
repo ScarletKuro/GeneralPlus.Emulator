@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Devices;
 using GeneralPlus.Hosting;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.JSInterop;
@@ -62,6 +63,13 @@ public sealed class InterfaceCallbacks
     public void Slide(int depth, bool settled)
     {
         _client.Slide(depth, settled);
+    }
+
+    /// <summary>The steering wheel was pulled towards the player.</summary>
+    [JSInvokable]
+    public void Pull()
+    {
+        _client.Send(new InputCommand(InputActions.MotionShake));
     }
 
     /// <summary>The device is leaned sideways, from -100 (left) to 100 (right).</summary>

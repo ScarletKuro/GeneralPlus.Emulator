@@ -7,8 +7,8 @@
       "A": "Hold to accelerate; choose in menus",
       "B": "Fire the weapon you picked up; back in menus",
       "C": "Pause a race, to turn the music off or to leave",
-      "directions": "Turn the steering wheel while held, and choose in menus",
-      "shake": "Jerks the wheel towards you, for a big jump: do it when PULL turns to NOW! just before a ramp"
+      "directions": "Steer: drag the wheel as far as you want to turn, or hold a key to turn all the way; also chooses in menus",
+      "shake": "Jerks the wheel towards you, for a big jump: do it when PULL turns to NOW! just before a ramp. Pulling the wheel on the screen down does the same"
     },
     "tips": [
       "On a phone, turn on Use phone motion in the options to steer by turning the phone like a wheel, and jerk it for a jump.",

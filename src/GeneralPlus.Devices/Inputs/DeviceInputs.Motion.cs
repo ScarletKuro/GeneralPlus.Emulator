@@ -12,6 +12,12 @@ public sealed partial class DeviceInputs
     /// <summary>The hard button of a device that is played both ways up, or null.</summary>
     public HardButtonInput? HardButton { get; }
 
+    private const int WheelPressPercent = 60;
+    private const int WheelReleasePercent = 45;
+
+    // The arrow button a turned steering wheel holds: -1 left, 1 right.
+    private int _wheelSide;
+
     // Upside down, the finger reaches the hard button and the side buttons have changed places.
     private bool Flipped => Motion is { Flipped: true };
 
@@ -71,10 +77,29 @@ public sealed partial class DeviceInputs
     /// <param name="percent">-100 fully left to 100 fully right; 0 holds it straight.</param>
     public void SetTilt(int percent)
     {
-        Require(Motion is not null && _controls.Flip is not null
+        Require(Motion is not null && (_controls.Flip is not null || _controls.Steered)
             && percent is >= -MotionInput.MaximumTilt and <= MotionInput.MaximumTilt, InputActions.MotionTilt);
         Motion.SetTilt(percent, MotionBoard);
+        if (_controls.Steered)
+        {
+            TurnWheel(percent);
+        }
         UpdateSampling();
+    }
+
+    // Turned far enough, the wheel presses its arrow buttons, which menus need; it lets go a
+    // little later than it pressed, so a hand resting there does not press twice.
+    private void TurnWheel(int percent)
+    {
+        int limit = _wheelSide == 0 ? WheelPressPercent : WheelReleasePercent;
+        _wheelSide = percent <= -limit ? -1 : percent >= limit ? 1 : 0;
+        UpdateWheelButtons();
+    }
+
+    private void UpdateWheelButtons()
+    {
+        _controls.SetDirection(_pins, 0, _directions[0] || _wheelSide < 0);
+        _controls.SetDirection(_pins, 1, _directions[1] || _wheelSide > 0);
     }
 
     /// <summary>Turns the device upside down or back, which lets go of its buttons.</summary>

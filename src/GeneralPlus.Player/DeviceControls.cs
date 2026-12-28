@@ -133,6 +133,10 @@ internal sealed class DeviceControls : Panel
         {
             return Finger(controls);
         }
+        if (controls.Steered)
+        {
+            return SteeringWheel();
+        }
         if (controls.VerticalOnly || controls.HorizontalOnly)
         {
             return Rocker(controls);
@@ -174,6 +178,16 @@ internal sealed class DeviceControls : Panel
             Spacing = 2,
             Children = { bar, new TextBlock { Classes = { "key" }, Text = $"Tilt  {_layout.NamesFor("KeyQ", "KeyE")}" } }
         };
+    }
+
+    private StackPanel SteeringWheel()
+    {
+        var wheel = new TiltBar(percent => _client?.SetTilt(percent), () => _client?.Send(new InputCommand(InputActions.MotionShake)));
+        AutomationProperties.SetName(wheel, "Steering wheel");
+        ToolTip.SetTip(wheel, $"Drag left or right to steer ({_layout.NamesFor("ArrowLeft", "ArrowRight")}), down to pull ({_layout.NameFor("KeyB")})");
+        _keys["ArrowLeft"] = down => wheel.ShowKey(-1, down);
+        _keys["ArrowRight"] = down => wheel.ShowKey(1, down);
+        return new StackPanel { Spacing = 2, Children = { wheel, new TextBlock { Classes = { "key" }, Text = "Steer · Pull ↓" } } };
     }
 
     // The game lets go of everything held when the device is turned over, so the drawings do too.

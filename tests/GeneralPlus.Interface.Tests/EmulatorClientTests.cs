@@ -445,6 +445,19 @@ public sealed class EmulatorClientTests
         Assert.Equal((false, 0), (client.Flipped, client.Tilt));
     }
 
+    [Fact]
+    public async Task OnlyDevicesThatLeanOrSteerTakeATilt()
+    {
+        EmulatorClient client = await OpenedAsync("bikini-bottom-500");
+        client.SetTilt(-35);
+        Assert.Equal([new("motion.tilt", -35)], _host.Commands);
+
+        await client.SelectProfileAsync("behero");
+        _host.Commands.Clear();
+        client.SetTilt(50);
+        Assert.Empty(_host.Commands);
+    }
+
     // A key held since before the device was turned over no longer counts when it comes up.
     [Fact]
     public async Task ReleasingAKeyFromBeforeTurningOverLeavesNewHoldsAlone()

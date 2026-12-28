@@ -44,7 +44,7 @@ export function start(dotnet) {
     lever = new SpringLever((input, down) => sendInput(input, down));
     straw = new Straw((input, down) => sendInput(input, down));
     fingerPad = new FingerPad((input, down) => sendInput(input, down));
-    tiltBar = new TiltBar(percent => invoke('Tilt', percent));
+    tiltBar = new TiltBar(percent => invoke('Tilt', percent), () => invoke('Pull'));
     const controllers = new ControllerReader((...held) => invoke('Controller', ...held),
         connected => invoke('ControllerConnected', connected));
     window.addEventListener('gamepadconnected', () => controllers.connect());

@@ -41,7 +41,8 @@ public sealed partial class MotionInput
             < 0 => RestDegrees - LeanDegrees,
             _ => RestDegrees
         };
-        _side.MoveTo(side * SideDegrees, machine.Cycles, machine.CyclesPerSecond);
+        int sideDegrees = side == 0 ? _wheel * SideDegrees / MaximumTilt : side * SideDegrees;
+        _side.MoveTo(sideDegrees, machine.Cycles, machine.CyclesPerSecond);
         _back.MoveTo(back, machine.Cycles, machine.CyclesPerSecond);
         _over.MoveTo(OverDegrees, machine.Cycles, machine.CyclesPerSecond);
         _moving = true;

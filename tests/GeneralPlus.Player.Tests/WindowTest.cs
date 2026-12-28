@@ -76,6 +76,16 @@ public abstract class WindowTest : IDisposable
         }
     }
 
+    /// <summary>A ROM for the external bus of a GPL162xx: its reset vector leads to an endless loop.</summary>
+    protected static byte[] ParallelRom()
+    {
+        var rom = new byte[0x20000];
+        Array.Fill(rom, byte.MaxValue);
+        BinaryPrimitives.WriteUInt16LittleEndian(rom.AsSpan(2 * 0x9000), 0xee41);
+        BinaryPrimitives.WriteUInt16LittleEndian(rom.AsSpan(2 * 0xfff7), 0x9000);
+        return rom;
+    }
+
     protected static byte[] Rom()
     {
         var rom = new byte[0x100000];

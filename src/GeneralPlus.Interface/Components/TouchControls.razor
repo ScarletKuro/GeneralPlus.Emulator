@@ -96,6 +96,10 @@
             }
         </div>
     }
+    else if (Controls.Steered)
+    {
+        <SteeringControl Live="Live" />
+    }
     else if (Controls.VerticalOnly || Controls.HorizontalOnly)
     {
         @* A rocker on one axis: its two ends, labelled with what they do. *@
