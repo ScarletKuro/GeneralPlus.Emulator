@@ -30,7 +30,9 @@ Evidence for behaviour that the references do not settle, or settle differently.
 
 **Fields of a 640 × 480 picture.** With frame buffers, each write to `0x707C` draws one field, every second line. Bit 14 of the register says which one is next and changes when a field that was started ends. The same firmware enables the interrupts of bit 0 and bit 11 and expects them apart: the first at the blank, the second at its end.
 
-**Line tables at 640 × 480.** The tables at `0x7100` and `0x7200` keep 240 entries, one for two lines. Firmware bends its road with them. The line's movement is added before the line is scaled about its middle; the other order tears the road's edges.
+**Line tables at 640 × 480.** The tables at `0x7100` and `0x7200` keep 240 entries, one for two lines. Firmware bends its road with them. The line's movement is added before the line is scaled about its middle; the other order tears the road's edges. It counts twice as much as at 320 × 240: only then do the fences keep their distance from the road in curves, within 3 pixels on average over 400 frames of a race against 18, and the curves look as in videos of the toy.
+
+**Middle of the picture at 640 × 480.** Centred sprites are placed around line 256, as they are around line 128 at 320 × 240, not around the middle of the visible lines. In a video of the toy at the start of a race, the sprites, the sky and the road then all lie within 3 pixels of the emulated picture; around line 240 the scenery floats 16 pixels above the ground.
 
 **Beside a scaled line.** The road's picture is 1024 pixels wide and fades to one flat green at both edges. Far away it is scaled to a third of the screen, and videos of the toy show plain grass beside it: the pixel at the page's edge continues, where an unscaled page would repeat. The road pictures in the SPG290 programming guide do not repeat either.
 

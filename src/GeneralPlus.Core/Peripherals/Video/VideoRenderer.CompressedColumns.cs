@@ -7,7 +7,8 @@ public sealed partial class VideoRenderer
 {
     /// <summary>
     /// The columns of a page that the pixels of a horizontally compressed line show, from left to right:
-    /// centre + scroll + floor((x + movement - centre) * 128 / scale). Beyond the page
+    /// centre + scroll + floor((x + movement - centre) * 128 / scale). In VGA x counts pairs of pixels
+    /// and the movement counts twice, which keeps firmware's road beside its fences in curves. Beyond the page
     /// its edge columns continue. A long division is carried along instead of dividing for every pixel.
     /// </summary>
     private struct CompressedColumns
@@ -30,7 +31,7 @@ public sealed partial class VideoRenderer
             _lastColumn = width - 1;
             _divisor = scale << shift;
             (_step, _remainderStep) = Math.DivRem(FullScale, _divisor);
-            long position = (x + ((long)(movement - ScaleCentre) << shift)) * FullScale;
+            long position = (x + ((((long)movement << shift) - ScaleCentre) << shift)) * FullScale;
             (long column, long remainder) = Math.DivRem(position, _divisor);
             if (remainder < 0)
             {

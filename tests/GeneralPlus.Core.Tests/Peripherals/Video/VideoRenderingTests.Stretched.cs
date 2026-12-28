@@ -118,7 +118,7 @@ public sealed partial class VideoRenderingTests
         new VideoRenderer(memory).Render(memory, palette, sprites, pixels, 640, 480);
 
         int[] drawn = [.. Enumerable.Range(0, pixels.Length).Where(index => pixels[index] != 0xff000000)];
-        Assert.Equal((304, 385), (drawn[0] / 640, drawn[^1] / 640));
+        Assert.Equal((320, 401), (drawn[0] / 640, drawn[^1] / 640));
         Assert.Equal((300, 381), (drawn.Min(index => index % 640), drawn.Max(index => index % 640)));
     }
 
@@ -137,7 +137,7 @@ public sealed partial class VideoRenderingTests
         Assert.Equal(StretchedPixel(memory, palette, last, last), pixels[last * 320 + 40 + last]);
     }
 
-    /// <summary>VGA places centred sprites around the middle of 640 by 480 pixels.</summary>
+    /// <summary>VGA places centred sprites around the middle of 640 by 512 pixels.</summary>
     [Fact]
     public void CentredSpritesFollowThePictureSize()
     {
@@ -155,6 +155,6 @@ public sealed partial class VideoRenderingTests
         new VideoRenderer(memory).Render(memory, palette, sprites, pixels, 640, 480);
 
         int[] drawn = [.. Enumerable.Range(0, pixels.Length).Where(index => pixels[index] != 0xff000000)];
-        Assert.Equal((232 * 640 + 312, 247 * 640 + 327), (drawn[0], drawn[^1]));
+        Assert.Equal((248 * 640 + 312, 263 * 640 + 327), (drawn[0], drawn[^1]));
     }
 }

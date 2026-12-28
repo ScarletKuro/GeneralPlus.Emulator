@@ -238,7 +238,8 @@ public sealed partial class VideoRenderer
         if ((memory[0x707f] & VgaPicture) != 0 && width == 640 && height == 480)
         {
             _spriteCoordinateWidth = width;
-            _spriteCoordinateHeight = height;
+            // Twice the 256 lines of the smaller picture, whose middle is line 128 of 240 too.
+            _spriteCoordinateHeight = 512;
             _spriteScreenWidth = width;
             _lineEntryShift = 1;
         }

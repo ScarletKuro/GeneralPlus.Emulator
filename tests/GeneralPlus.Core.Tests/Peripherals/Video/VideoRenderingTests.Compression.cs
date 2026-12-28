@@ -9,7 +9,7 @@ public sealed partial class VideoRenderingTests
     /// <summary>
     /// A 1024-pixel bitmap page in 256 colours whose column n has colour n modulo 251, on a page
     /// scaled to a part of its width around the middle of the line. The page is not repeated: its
-    /// first and last column continue to the sides.
+    /// first and last column continue to the sides. In VGA the line's movement counts twice.
     /// </summary>
     [Theory]
     [InlineData(320, 128, 0, 0)]
@@ -56,7 +56,7 @@ public sealed partial class VideoRenderingTests
 
         for (int x = 0; x < width; x++)
         {
-            double position = (vga ? x / 2.0 : x) + movement - 160;
+            double position = (vga ? x / 2.0 + 2 * movement : x + movement) - 160;
             int column = Math.Clamp(160 + scroll + (int)Math.Floor(position * 128 / scale), 0, columns - 1);
             uint expected = ExpectedColor(palette[column % colors], blend: false, 32);
             Assert.True(pixels[line * width + x] == expected,
