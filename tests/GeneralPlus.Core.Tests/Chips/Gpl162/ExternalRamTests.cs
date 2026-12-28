@@ -46,6 +46,19 @@ public sealed class ExternalRamTests
         Assert.Equal(0, without.Read(FirstRamWord));
     }
 
+    /// <summary>The RAM ends in bank 4; the banks behind it share one block cache.</summary>
+    [Fact]
+    public void BanksBehindTheRamNeedNoCacheOfTheirOwn()
+    {
+        Gpl162xx chip = Chip();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (ushort bank = 5; bank < 64; bank++)
+        {
+            chip.Write(BankSwitch, bank);
+        }
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 3 * 1024 * 1024 / 2);
+    }
+
     [Fact]
     public void CodeRunsFromTheRamAndCanBeReplaced()
     {

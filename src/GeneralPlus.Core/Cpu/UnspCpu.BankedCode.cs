@@ -23,7 +23,7 @@ public sealed partial class UnspCpu
         {
             return;
         }
-        bool empty = _decodedCodeWords is { } words && offset + _codeWindowStart >= (uint)words.Length << CodeWordShift;
+        bool empty = offset + _codeWindowStart >= _externalStart + _externalWords;
         uint key = empty ? EmptyBank : offset;
         int bank = _codeBanks.FindIndex(known => known.Offset == key);
         if (bank < 0)
