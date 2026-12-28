@@ -50,6 +50,12 @@ public abstract class MotionSensor
     /// <summary>The register that follows one in a transfer of several bytes.</summary>
     internal virtual byte NextRegister(byte register) => (byte)(register + 1);
 
+    /// <summary>Restores the power-on state, still held the same way.</summary>
+    internal virtual void Reset()
+    {
+        Registers.Clear();
+    }
+
     internal virtual void Archive(SessionArchive archive)
     {
         archive.Values(_registers);

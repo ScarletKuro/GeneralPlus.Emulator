@@ -103,6 +103,7 @@ public sealed class FlipInputTests
         Run(frames: 60);
         Assert.Null(_machine.SampleInputs);
         _machine.Reset();
+        sensor.WriteRegister(0x11, 0); // The sensor restarts asleep.
         _inputs.SetTilt(-100);
         Run(frames: 2);
         // Still upside down: the restart does not turn it again.

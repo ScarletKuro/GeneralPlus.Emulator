@@ -224,6 +224,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
         Bus.Reset();
         _memory[0x7817] = PllSelectionResetValue;
         _memory[BankSwitchRegister] = BankSwitchResetValue;
+        MotionSensor?.Reset();
         ResetMotionBus();
         _spi0Receive.Clear();
         _spi0Command = false;

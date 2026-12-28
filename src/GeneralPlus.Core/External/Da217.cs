@@ -37,7 +37,6 @@ public sealed class Da217 : MotionSensor
     /// <summary>Create a sensor in its power-on state: suspended, with a range of 2 g.</summary>
     public Da217()
     {
-        Registers[Configuration] = 0x81;
         Reset();
     }
 
@@ -70,7 +69,7 @@ public sealed class Da217 : MotionSensor
             Registers[Configuration] = (byte)(value & ~SoftReset);
             if ((value & SoftReset) != 0)
             {
-                Reset();
+                RestoreDefaults();
             }
             return;
         }
@@ -88,7 +87,15 @@ public sealed class Da217 : MotionSensor
         Registers[register] = value;
     }
 
-    private void Reset()
+    /// <inheritdoc/>
+    internal override void Reset()
+    {
+        base.Reset();
+        Registers[Configuration] = 0x81;
+        RestoreDefaults();
+    }
+
+    private void RestoreDefaults()
     {
         Registers[1..].Clear();
         foreach ((byte register, byte value) in Defaults)

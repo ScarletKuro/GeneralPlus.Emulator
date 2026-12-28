@@ -8,6 +8,24 @@ namespace GeneralPlus.Core.Tests;
 
 public sealed class MotionSensorTests
 {
+    [Theory]
+    [InlineData(MotionSensorModel.Sh3001, 0x25)]
+    [InlineData(MotionSensorModel.Da217, 0x0f)]
+    [InlineData(MotionSensorModel.Lis3dh, 0x23)]
+    public void AMachineResetRestartsTheSensor(MotionSensorModel model, byte settings)
+    {
+        var machine = SyntheticMachine.Create();
+        machine.ConfigureMotionSensor(new MotionSensorWiring(model, 0x36, new I2cPins(5, 13, 5, 14)));
+        Assert.NotNull(machine.MotionSensor);
+        byte initial = machine.MotionSensor.ReadRegister(settings);
+        machine.MotionSensor.WriteRegister(settings, (byte)(initial ^ 0x30));
+        Assert.NotEqual(initial, machine.MotionSensor.ReadRegister(settings));
+
+        machine.Reset();
+
+        Assert.Equal(initial, machine.MotionSensor.ReadRegister(settings));
+    }
+
     [Fact]
     public void GyroscopeRangeControlsSensitivityAndSaturation()
     {

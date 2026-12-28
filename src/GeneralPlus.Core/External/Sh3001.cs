@@ -8,6 +8,13 @@ public sealed class Sh3001 : MotionSensor
     /// <summary>Create a sensor at rest with 1 g on +Z and its accelerometer and gyroscope range registers at power-on defaults.</summary>
     public Sh3001()
     {
+        Reset();
+    }
+
+    /// <inheritdoc/>
+    internal override void Reset()
+    {
+        base.Reset();
         Registers[0x25] = 5;
         Registers[0x8f] = 6;
         Registers[0x9f] = 6;

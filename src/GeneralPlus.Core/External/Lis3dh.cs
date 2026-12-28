@@ -36,7 +36,15 @@ public sealed class Lis3dh : MotionSensor
     /// <summary>Creates a sensor in its power-on state: powered down, with its axes enabled.</summary>
     public Lis3dh()
     {
+        Reset();
+    }
+
+    /// <inheritdoc/>
+    internal override void Reset()
+    {
+        base.Reset();
         Registers[Control1] = AxisEnables;
+        Array.Clear(_heldSamples);
     }
 
     private bool PoweredDown => (Registers[Control1] & DataRate) == 0;

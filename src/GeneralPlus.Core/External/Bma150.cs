@@ -76,9 +76,10 @@ public sealed class Bma150 : MotionSensor
         Registers[register] = value;
     }
 
-    private void Reset()
+    /// <inheritdoc/>
+    internal override void Reset()
     {
-        Registers.Clear();
+        base.Reset();
         Registers[Settings] = 0x0e;
         Registers[Interface] = 0x80;
         Array.Clear(_heldSamples);

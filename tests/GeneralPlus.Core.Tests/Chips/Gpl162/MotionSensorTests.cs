@@ -193,4 +193,22 @@ public sealed class MotionSensorTests
             return chip;
         }
     }
+
+    [Fact]
+    public void AResetRestartsTheSensorHeldTheSameWay()
+    {
+        Gpl162xx chip = Chip();
+        Assert.NotNull(chip.MotionSensor);
+        Transfer(chip, 0x14, 0x10);
+        Transfer(chip, 0x0a, 1); // Sleep.
+        chip.MotionSensor.SetAcceleration(1000, 0, 0);
+        Assert.NotEqual((128, 0, 0), Sample(chip));
+
+        chip.Reset();
+        chip.Write(PortBOutput, Select);
+        chip.Write(PortBDirection, Select);
+        chip.Write(PortBAttribute, Select);
+
+        Assert.Equal((128, 0, 0), Sample(chip)); // The range at power-on is 4 g.
+    }
 }

@@ -97,6 +97,7 @@ public sealed partial class Gpl162xx : CpuBus
         _blinkerStart = BlinkerStopped;
         _romBank = 0;
         _challenge?.Reset();
+        MotionSensor?.Reset();
         ResetSpi();
         ResetExternalInterrupt();
         _memory[BankSwitch] = DirectBank;
