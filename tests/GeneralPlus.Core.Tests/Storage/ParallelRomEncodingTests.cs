@@ -66,6 +66,30 @@ public sealed class ParallelRomEncodingTests
         Assert.Same(data, ParallelRomEncoding.Normalize(data));
     }
 
+    /// <summary>An encoded word can look blank: 0xcf15 is stored as 0xffff.</summary>
+    [Fact]
+    public void AScrambledResetVectorMayLookBlank()
+    {
+        byte[] plain = Rom();
+        BinaryPrimitives.WriteUInt16LittleEndian(plain.AsSpan(2 * 0xfff7), 0xcf15);
+        byte[] scrambled = Scramble(plain);
+        Assert.Equal(0xffff, BinaryPrimitives.ReadUInt16LittleEndian(scrambled.AsSpan(2 * 0xfff7)));
+
+        Assert.True(Gpl162xx.CanStartFrom(scrambled));
+        Assert.Equal(plain, ParallelRomEncoding.Normalize(scrambled));
+    }
+
+    /// <summary>Data for another chip often ends in padding where a ROM has its vectors.</summary>
+    [Fact]
+    public void DataWithBlankVectorsIsNoRom()
+    {
+        byte[] data = Rom();
+        data.AsSpan(2 * 0xfff6, 20).Fill(0xff);
+
+        Assert.False(Gpl162xx.CanStartFrom(data));
+        Assert.Same(data, ParallelRomEncoding.Normalize(data));
+    }
+
     /// <summary>Decoding turns a blank file into one repeated word, which can look like an address.</summary>
     [Theory]
     [InlineData(0xff)]

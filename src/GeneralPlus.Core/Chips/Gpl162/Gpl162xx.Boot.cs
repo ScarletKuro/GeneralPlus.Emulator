@@ -45,21 +45,25 @@ public sealed partial class Gpl162xx
     /// <remarks>Words in a known board's scrambled order count as what the chip reads.</remarks>
     public static bool CanStartFrom(ReadOnlySpan<byte> image) => ParallelRomEncoding.Key(image) is not null;
 
-    /// <summary>Whether the vectors are valid once each word is decoded.</summary>
+    /// <summary>
+    /// Whether the vectors are valid once each word is decoded. Decoding can turn blank
+    /// words into an address, so an image without any vector is refused first; a single
+    /// blank word may be an encoded one.
+    /// </summary>
     internal static bool HasValidVectors(ReadOnlySpan<byte> image, Func<ushort, ushort> decode)
     {
         if (!IsSupportedRomSize(image.Length))
         {
             return false;
         }
+        ReadOnlySpan<byte> vectors = image[(2 * (ResetVector - 1))..(2 * RomMirrorEnd)];
+        if (!vectors.ContainsAnyExcept((byte)0) || !vectors.ContainsAnyExcept((byte)0xff))
+        {
+            return false;
+        }
         for (int vector = ResetVector - 1; vector < RomMirrorEnd; vector++)
         {
-            ushort stored = BinaryPrimitives.ReadUInt16LittleEndian(image[(2 * vector)..]);
-            if (vector == ResetVector && stored is 0 or 0xffff)
-            {
-                return false; // Blank, whatever decoding makes of it.
-            }
-            ushort target = decode(stored);
+            ushort target = decode(BinaryPrimitives.ReadUInt16LittleEndian(image[(2 * vector)..]));
             bool unused = vector != ResetVector && target is 0 or 0xffff;
             if (!unused && target is < RomMirrorStart or >= ResetVector - 1)
             {
