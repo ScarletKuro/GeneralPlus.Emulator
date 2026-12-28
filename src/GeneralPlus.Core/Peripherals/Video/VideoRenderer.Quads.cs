@@ -105,6 +105,10 @@ public sealed partial class VideoRenderer
         const int half = 1 << (Fraction - 1);
         int start = Math.Max((left.X + half) >> Fraction, 0);
         int end = Math.Min((right.X + half) >> Fraction, sprite.ScreenWidth - 1);
+        if (start > end)
+        {
+            return;
+        }
         int width = Math.Max(right.X - left.X, 1);
         int columnStep = (int)(((long)(right.Column - left.Column) << Fraction) / width);
         int rowStep = (int)(((long)(right.Row - left.Row) << Fraction) / width);
@@ -114,6 +118,33 @@ public sealed partial class VideoRenderer
 
         Span<byte> pixels = _rotatedPixels.AsSpan(sprite.RotatedSlot * RotatedTile * RotatedTile, RotatedTile * RotatedTile);
         ulong decoded = _rotatedRows[sprite.RotatedSlot];
+        ReadOnlySpan<ushort> colors = palette[(int)sprite.PaletteOffset..];
+        // Positions advance evenly, so when both ends of the line lie in the picture, all of it does.
+        int steps = end - start;
+        if (IsInside(column, columnStep, steps, sprite.TileWidth) && IsInside(row, rowStep, steps, sprite.TileHeight))
+        {
+            int shown = -1;
+            ReadOnlySpan<byte> line = default;
+            foreach (ref ushort pixel in _line.AsSpan(start, steps + 1))
+            {
+                int sourceRow = row >> Fraction;
+                if (sourceRow != shown)
+                {
+                    shown = sourceRow;
+                    if ((decoded >> sourceRow & 1) == 0)
+                    {
+                        DecodeRotatedRow(in sprite, sourceRow, graphics, pixels);
+                        decoded |= 1ul << sourceRow;
+                    }
+                    line = pixels.Slice(sourceRow * RotatedTile, RotatedTile);
+                }
+                Plot(ref pixel, colors[line[column >> Fraction]], sprite.Blend, sprite.BlendLevel);
+                column += columnStep;
+                row += rowStep;
+            }
+            _rotatedRows[sprite.RotatedSlot] = decoded;
+            return;
+        }
         for (int x = start; x <= end; x++)
         {
             int sourceRow = Math.Clamp(row >> Fraction, 0, sprite.TileHeight - 1);
@@ -124,11 +155,18 @@ public sealed partial class VideoRenderer
                 decoded |= 1ul << sourceRow;
             }
             int source = pixels[sourceRow * RotatedTile + sourceColumn];
-            Plot(x, palette[(int)sprite.PaletteOffset + source], sprite.Blend, sprite.BlendLevel);
+            Plot(x, colors[source], sprite.Blend, sprite.BlendLevel);
             column += columnStep;
             row += rowStep;
         }
         _rotatedRows[sprite.RotatedSlot] = decoded;
+    }
+
+    // Whether a position and the one a number of steps on, in 65536ths, are both within a size.
+    private static bool IsInside(int position, int step, int steps, int size)
+    {
+        long last = position + (long)step * steps;
+        return position >= 0 && last >= 0 && position >> Fraction < size && last >> Fraction < size;
     }
 
     // The point a share of the way, in 65536ths, along the edge from a corner to the next one.
