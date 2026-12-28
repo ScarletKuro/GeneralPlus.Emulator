@@ -5,7 +5,7 @@
             <h2 id="help-title">How to play</h2>
             <p>@Help?.Name</p>
         </div>
-        <div class="help-body @(NeedsKeyboard ? "needs-keyboard" : "")" tabindex="0" autofocus role="region" aria-labelledby="help-title">
+        <div class="help-body" tabindex="0" autofocus role="region" aria-labelledby="help-title">
             @if (Help is not null)
             {
                 @if (Help.Start.Length != 0)
@@ -26,10 +26,6 @@
                             </li>
                         }
                     </ul>
-                    @if (NeedsKeyboard)
-                    {
-                        <p class="help-touch-note">On a touch screen, some of these have no buttons yet and need a keyboard.</p>
-                    }
                 </section>
                 @if (Help.Tips.Count != 0)
                 {
@@ -79,8 +75,4 @@
     /// <summary>Whether a game controller is connected, whose buttons are then shown too.</summary>
     [Parameter]
     public bool Controller { get; set; }
-
-    /// <summary>Whether the device has controls that only a keyboard reaches here.</summary>
-    [Parameter]
-    public bool NeedsKeyboard { get; set; }
 }

@@ -11,9 +11,6 @@ public partial class EmulatorApp
 
     private DeviceHelp? Help => Client.Controls is { } controls ? DeviceHelp.For(controls, Client.CanLink) : null;
 
-    // The touch controls have no gestures.
-    private bool HelpNeedsKeyboard => Client.Controls is { Kind: ControlKind.Motion };
-
     // One dialog at a time.
     private bool DialogOpen => _helpOpen || _cardsOpen || _linkOpen || _profilePickerOpen || _confirming;
 

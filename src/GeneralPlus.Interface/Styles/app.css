@@ -319,13 +319,11 @@
     .help-controls .help-keys { margin-left: auto; }
     .help-controls .controller-keys { width: 5rem; margin-left: 0; }
     .help-list { @apply list-disc space-y-1.5 pl-4 leading-relaxed; color: #a9b5ca; }
-    .help-touch-note { @apply mt-3 hidden text-xs leading-relaxed; color: var(--muted); }
     .help-footer { @apply flex shrink-0 justify-end px-6 py-4; }
 
-    /* Without a keyboard, only controls that need one show their keys. */
+    /* Without a keyboard, no keys are shown. */
     @media (hover: none) and (pointer: coarse) {
-        .help-body:not(.needs-keyboard) .help-keys:not(.controller-keys), .help-body:has(.controller-keys) .help-keys:not(.controller-keys), .help-emulator-keys { display: none; }
-        .help-touch-note { display: block; }
+        .help-keys:not(.controller-keys), .help-emulator-keys { display: none; }
     }
 
     /* A phone on its side: leave the height to the text. */
