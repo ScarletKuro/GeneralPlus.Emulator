@@ -150,11 +150,11 @@ public sealed partial class UnspCpu
         return false;
     }
 
-    /// <summary>Write a 22-bit word address, directly for RAM when permitted.</summary>
+    /// <summary>Write a 22-bit word address, directly for RAM above decoded code when permitted.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void WriteMemory(uint address, ushort value)
     {
-        if (address < _ramEnd && DirectRamWrites && _directRam is { } ram)
+        if (address - _directWriteStart < _ramEnd - _directWriteStart && DirectRamWrites && _directRam is { } ram)
         {
             Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(ram), (nint)address) = value;
             return;

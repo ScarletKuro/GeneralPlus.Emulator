@@ -100,6 +100,7 @@ public sealed partial class UnspCpu
         if (_decodedCodeWords is not null)
         {
             Array.Clear(_decodedCodeWords);
+            _directWriteStart = 0;
         }
         _busAccess = true;
         _leaveBlock = true;
@@ -131,6 +132,10 @@ public sealed partial class UnspCpu
             if (word >> CodeWordShift < (uint)_decodedCodeWords.Length)
             {
                 _decodedCodeWords[word >> CodeWordShift] |= 1UL << (int)word;
+            }
+            if (word < RamCodeEnd)
+            {
+                _directWriteStart = Math.Max(_directWriteStart, word + 1);
             }
             return;
         }
@@ -214,9 +219,15 @@ public sealed partial class UnspCpu
             regionStart = _codeWindowStart;
             regionEnd = ProgramCounterMask + 1;
         }
+        else if (start < RamCodeEnd && _decodedCodeWords is not null && _compiler is null)
+        {
+            // Compiled code stores to RAM directly, so with it nothing would notice changed code.
+            regionStart = 0;
+            regionEnd = RamCodeEnd;
+        }
         else
         {
-            // Code running from internal RAM, which may change: cached as empty, so
+            // Other code running from internal RAM, which may change: cached as empty, so
             // finding that out again stays cheap.
             return DecodedBlock.Empty(start);
         }

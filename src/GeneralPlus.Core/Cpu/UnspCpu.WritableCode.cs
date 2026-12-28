@@ -9,18 +9,24 @@ namespace GeneralPlus.Core.Cpu;
 /// word discards the blocks, as a flash write to decoded code does.
 /// </summary>
 /// <remarks>
-/// Internal RAM is excluded: its writes bypass the bus (<see cref="WriteMemory"/>),
-/// and code there runs one instruction at a time.
+/// Writes to internal RAM bypass the bus (<see cref="WriteMemory"/>), except below the end of
+/// the code decoded there. Only the first words of RAM are decoded, where firmware keeps
+/// routines it calls often: further up, the stack and variables below the code would
+/// lose their direct writes. Code elsewhere in RAM runs one instruction at a time.
 /// </remarks>
 public sealed partial class UnspCpu
 {
     private const int CodeWordShift = 6;
+    // Code decoded from internal RAM lies below this address.
+    private const uint RamCodeEnd = DirectPageSize;
 
     // Null where code is read-only (directly mapped flash tracks sectors instead).
     private ulong[]? _decodedCodeWords;
     // No address reaches it on chips that map no external memory.
     private uint _externalStart = uint.MaxValue;
     private uint _externalWords;
+    // RAM writes from here on bypass the bus: one past the last word decoded from internal RAM.
+    private uint _directWriteStart;
 
     /// <summary>
     /// Map RAM words for direct access and decode blocks from the rest of the

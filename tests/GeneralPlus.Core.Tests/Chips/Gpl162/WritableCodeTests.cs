@@ -77,11 +77,13 @@ public sealed class WritableCodeTests
         Assert.InRange(blocks.Read(0x0101) - blocks.Read(0x0102), 0, 1);
     }
 
-    [Fact]
-    public void DmaOverDecodedCodeTakesEffect()
+    [Theory]
+    [InlineData(External)]
+    [InlineData(Internal)]
+    public void DmaOverDecodedCodeTakesEffect(uint start)
     {
-        Gpl162xx blocks = Chip(External, StoresOne);
-        Gpl162xx stepped = Chip(External, StoresOne);
+        Gpl162xx blocks = Chip(start, StoresOne);
+        Gpl162xx stepped = Chip(start, StoresOne);
         AssertSameExecution(blocks, stepped);
         Assert.Equal(1, blocks.Read(0x0102));
 
@@ -92,12 +94,12 @@ public sealed class WritableCodeTests
             Load(chip, 0x130000, storesTwo);
             chip.Write(0x7a81, 0x0000);
             chip.Write(0x7a84, 0x0013);
-            chip.Write(0x7a82, unchecked((ushort)External));
-            chip.Write(0x7a85, (ushort)(External >> 16));
+            chip.Write(0x7a82, unchecked((ushort)start));
+            chip.Write(0x7a85, (ushort)(start >> 16));
             chip.Write(0x7a80, 0x0001);
             chip.Write(0x7a83, (ushort)storesTwo.Length);
         }
-        Assert.Equal(2, blocks.Read(External + 6));
+        Assert.Equal(2, blocks.Read(start + 6));
 
         AssertSameExecution(blocks, stepped);
         Assert.Equal(2, blocks.Read(0x0102));
@@ -130,18 +132,21 @@ public sealed class WritableCodeTests
     }
 
     /// <summary>A skipped loop counts in the immediate of an instruction the interrupt handler runs.</summary>
-    [Fact]
-    public void ACounterInsideDecodedCodeTakesEffect()
+    [Theory]
+    [InlineData(Handler)]
+    [InlineData(Internal)]
+    public void ACounterInsideDecodedCodeTakesEffect(uint handlerStart)
     {
         // int irq; r1 = &counter; count: r2 = ds:[r1]; r2 += 1; ds:[r1] = r2; jmp count
-        ushort[] program = [0xf141, 0x9309, unchecked((ushort)(Handler + 1)), 0x94e1, 0x0441, 0xd4e1, 0xee44];
+        ushort[] program = [0xf141, 0x9309, unchecked((ushort)(handlerStart + 1)), 0x94e1, 0x0441, 0xd4e1, 0xee44];
         // r3 = counter; [0x103] = r3; r3 = 1; [0x7063] = r3; reti
         ushort[] handler = [0x970b, 0x0000, 0xd713, 0x0103, 0x970b, 0x0001, 0xd713, 0x7063, 0x9a98];
         Gpl162xx[] chips = [Chip(External, program), Chip(External, program)];
         foreach (Gpl162xx chip in chips)
         {
-            Load(chip, Handler, handler);
-            Load(chip, 0x6ffa, [(ushort)(0xfe80 | (Handler >> 16)), unchecked((ushort)Handler)]);
+            chip.Cpu.DataSegment = (ushort)(handlerStart >> 16);
+            Load(chip, handlerStart, handler);
+            Load(chip, 0x6ffa, [(ushort)(0xfe80 | (handlerStart >> 16)), unchecked((ushort)handlerStart)]);
             chip.Write(0x7062, 1);
         }
 
@@ -151,14 +156,16 @@ public sealed class WritableCodeTests
         Assert.True(chips[0].SkippedLoopInstructions > chips[0].Instructions / 2);
     }
 
-    [Fact]
-    public void ARestoredCheckpointReplacesDecodedCode()
+    [Theory]
+    [InlineData(External)]
+    [InlineData(Internal)]
+    public void ARestoredCheckpointReplacesDecodedCode(uint start)
     {
-        Gpl162xx blocks = Chip(External, StoresOne);
+        Gpl162xx blocks = Chip(start, StoresOne);
         blocks.RunFrame();
         ushort[] storesTwo = [.. StoresOne];
         storesTwo[6] = 2;
-        Gpl162xx other = Chip(External, storesTwo);
+        Gpl162xx other = Chip(start, storesTwo);
         other.RunFrame();
 
         Assert.True(blocks.TryRestoreCheckpoint(other.CreateCheckpoint(), out string? error), error);
@@ -167,6 +174,28 @@ public sealed class WritableCodeTests
 
         AssertSameExecution(blocks, other);
         Assert.Equal(2, blocks.Read(0x0102));
+    }
+
+    /// <summary>
+    /// External code calls a routine in internal RAM and changes its immediate for the next call.
+    /// </summary>
+    [Fact]
+    public void ARoutineInInternalRamChangedBetweenCallsTakesEffect()
+    {
+        // sp = 0x6000; again: r1 = &immediate; r2 = [r1]; r2 += 1; [r1] = r2; call routine; jmp again
+        ushort[] program = [0x9108, 0x6000, 0x9309, (ushort)(Internal + 1), 0x94c1, 0x0441, 0xd4c1, 0xf040, (ushort)Internal, 0xee48];
+        // r3 = immediate; [0x102] = r3; retf
+        ushort[] routine = [0x970b, 0x0000, 0xd713, 0x0102, 0x9a90];
+        Gpl162xx[] chips = [Chip(External, program), Chip(External, program)];
+        foreach (Gpl162xx chip in chips)
+        {
+            Load(chip, Internal, routine);
+        }
+
+        AssertSameExecution(chips[0], chips[1]);
+
+        Assert.True(chips[0].Read(0x0102) > 100);
+        Assert.InRange(chips[0].Read(Internal + 1) - chips[0].Read(0x0102), 0, 1);
     }
 
     /// <summary>Code in the bank window that switches the bank continues in the other bank's code.</summary>
@@ -185,7 +214,6 @@ public sealed class WritableCodeTests
             [0x9309, bank, 0xd311, 0x7810, 0x970b, value, 0xd713, (ushort)(0x0110 + value), 0xee49];
     }
 
-    /// <summary>Each bank keeps its decoded code, and a write to one of them is seen although another is shown.</summary>
     [Fact]
     public void BanksWithoutMemoryNeedNoCacheOfTheirOwn()
     {
@@ -198,6 +226,7 @@ public sealed class WritableCodeTests
         Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 8 * 1024 * 1024);
     }
 
+    /// <summary>Each bank keeps its decoded code, and a write to one of them is seen although another is shown.</summary>
     [Fact]
     public void CodeInABankChangedWhileAnotherIsShownTakesEffect()
     {
