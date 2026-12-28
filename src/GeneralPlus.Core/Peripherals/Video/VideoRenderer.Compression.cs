@@ -75,7 +75,9 @@ public sealed partial class VideoRenderer
     /// </summary>
     /// <remarks>
     /// The scale is documented in the SPG290 programming guide, whose picture of a road
-    /// narrowing line by line keeps its middle at column 160. That line movement comes before
+    /// narrowing line by line keeps its middle at column 160 and does not repeat the page beside it.
+    /// Firmware draws a road that fades to one flat colour at both edges of its page, for the
+    /// edges to continue to the sides of the screen. That line movement comes before
     /// scaling follows from firmware that shows a 480-pixel map from its first column at half
     /// width with a movement of 80: 160 + (80 - 160) * 2 = 0. Which source pixel a screen
     /// pixel takes between whole steps is assumed.

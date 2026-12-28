@@ -599,19 +599,33 @@ public sealed class VideoTests
         Assert.Equal(0xff00ff00u, pixels[160]);
     }
 
-    // A page 512 pixels wide on a wider picture: it repeats from column 512, scaled or not.
+    // A page 512 pixels wide on a wider picture: it repeats from column 512. A scaled one
+    // continues with its last column instead.
     [Theory]
     [InlineData(480)]
     [InlineData(640)]
-    public void APageFillsAWidePictureAndRepeats(int width)
+    public void APageFillsAWidePicture(int width)
     {
         uint[] plain = RenderHalves(control: 0x5a, scale: 0x80, movement: 3, width);
         uint[] scaled = RenderHalves(control: 0x7a, scale: 0x80, movement: 3, width);
 
-        Assert.Equal(plain, scaled);
         for (int x = 0; x < width; x++)
         {
+            Assert.Equal(x + 3 < 240 ? 0xffff0000u : 0xff00ff00u, scaled[x]);
             Assert.Equal((x + 3) % 512 < 240 ? 0xffff0000u : 0xff00ff00u, plain[x]);
+        }
+    }
+
+    // At an eighth of its width the 512-pixel page ends 20 pixels left and 44 right of the
+    // middle; its edges continue instead of the other half.
+    [Fact]
+    public void ANarrowedLineDoesNotRepeatThePage()
+    {
+        uint[] pixels = RenderHalves(control: 0x7a, scale: 0x10, movement: 0);
+
+        for (int x = 0; x < 240; x++)
+        {
+            Assert.Equal(x < 170 ? 0xffff0000u : 0xff00ff00u, pixels[x]);
         }
     }
 

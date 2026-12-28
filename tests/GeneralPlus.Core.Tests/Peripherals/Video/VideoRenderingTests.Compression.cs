@@ -8,7 +8,8 @@ public sealed partial class VideoRenderingTests
 {
     /// <summary>
     /// A 1024-pixel bitmap page in 256 colours whose column n has colour n modulo 251, on a page
-    /// scaled to a part of its width around the middle of the line.
+    /// scaled to a part of its width around the middle of the line. The page is not repeated: its
+    /// first and last column continue to the sides.
     /// </summary>
     [Theory]
     [InlineData(320, 128, 0, 0)]
@@ -18,6 +19,8 @@ public sealed partial class VideoRenderingTests
     [InlineData(320, 200, 352, -30)]
     [InlineData(640, 64, 352, 80)]
     [InlineData(640, 128, 0, 0)]
+    [InlineData(320, 13, 352, 0)]
+    [InlineData(640, 13, 352, 0)]
     public void ACompressedBitmapLineScalesBeforeThePageScroll(int width, int scale, int scroll, int movement)
     {
         const int colors = 251;
@@ -54,7 +57,7 @@ public sealed partial class VideoRenderingTests
         for (int x = 0; x < width; x++)
         {
             double position = (vga ? x / 2.0 : x) + movement - 160;
-            int column = 160 + scroll + (int)Math.Floor(position * 128 / scale) & columns - 1;
+            int column = Math.Clamp(160 + scroll + (int)Math.Floor(position * 128 / scale), 0, columns - 1);
             uint expected = ExpectedColor(palette[column % colors], blend: false, 32);
             Assert.True(pixels[line * width + x] == expected,
                 $"Column {x}: {pixels[line * width + x]:x8}, expected {expected:x8}.");

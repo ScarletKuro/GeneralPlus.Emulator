@@ -32,6 +32,8 @@ Evidence for behaviour that the references do not settle, or settle differently.
 
 **Line tables at 640 × 480.** The tables at `0x7100` and `0x7200` keep 240 entries, one for two lines. Firmware bends its road with them. The line's movement is added before the line is scaled about its middle; the other order tears the road's edges.
 
+**Beside a scaled line.** The road's picture is 1024 pixels wide and fades to one flat green at both edges. Far away it is scaled to a third of the screen, and videos of the toy show plain grass beside it: the pixel at the page's edge continues, where an unscaled page would repeat. The road pictures in the SPG290 programming guide do not repeat either.
+
 **Stretched sprites.** With bit 9 of `0x707F` set, the second bank of sprite memory holds four corners for each sprite, and firmware draws its cars and scenery that way. A sprite with both flip bits set is an ordinary, unflipped one.
 
 **Motion sensor on SPI.** The game reads a BMA150 through `0x7940`-`0x7945` with IOB3 low, and switches it from 4 g to 8 g. Its wheel reaches full lock at about 64 degrees.
