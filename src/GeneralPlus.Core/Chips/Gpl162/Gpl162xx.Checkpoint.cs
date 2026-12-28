@@ -84,7 +84,7 @@ public sealed partial class Gpl162xx
         Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
         for (int start = 0; start < words.Length; start += DiagnosticPageWords)
         {
-            ReadOnlySpan<ushort> page = words.Slice(start, DiagnosticPageWords);
+            ReadOnlySpan<ushort> page = words.Slice(start, Math.Min(DiagnosticPageWords, words.Length - start));
             bool used = state.Boolean(page.ContainsAnyExcept((ushort)0));
             if (used)
             {

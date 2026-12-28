@@ -108,6 +108,21 @@ public sealed class ExternalRamTests
         Assert.Equal(0, restored.Read(FirstRamWord));
     }
 
+    /// <summary>The state hashes the RAM in pages of 64 KiB, the last of which may be shorter.</summary>
+    [Theory]
+    [InlineData(0x8000)]
+    [InlineData(0x10000)]
+    [InlineData(0x18000)]
+    public void TheDiagnosticStateCoversRamOfAnySize(int size)
+    {
+        Gpl162xx chip = Chip(size);
+        byte[] before = chip.CreateDiagnosticState();
+
+        chip.Write(FirstRamWord + (uint)size / 2 - 1, 1);
+
+        Assert.NotEqual(before, chip.CreateDiagnosticState());
+    }
+
     [Fact]
     public void OnlyABoardWithOneRomBankCanAddRam()
     {
