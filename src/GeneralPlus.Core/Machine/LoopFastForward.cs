@@ -123,6 +123,9 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
     /// <param name="reachesVisibleEdge">Whether that is as far as the next visible edge.</param>
     protected abstract long CyclesUntilLimit(out bool reachesVisibleEdge);
 
+    /// <summary>Whether recording a loop at this address can prove anything; if not, it only slows the loop down.</summary>
+    protected virtual bool CanRecord(uint target) => true;
+
     /// <summary>A recording starts: forget what the last one accessed.</summary>
     protected virtual void OnRecordingStarted()
     {
@@ -246,6 +249,11 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
         _repeats++;
         if (_repeats < 2)
         {
+            return;
+        }
+        if (!CanRecord(target))
+        {
+            PostponeLoop();
             return;
         }
         if (RecordingCanSkip())

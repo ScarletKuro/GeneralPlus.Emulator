@@ -37,6 +37,9 @@ public sealed partial class Gpl162xx
 
         protected override bool IsConclusive() => !_bankedAccess;
 
+        // Fetching the loop's own code would use the window that way.
+        protected override bool CanRecord(uint target) => !machine.UsesOtherBank(target);
+
         // Pending cycles are machine time on this chip, and every edge can raise an interrupt.
         protected override ulong NextVisibleEdge => (ulong)machine.Cpu.EventCycleBudget;
 

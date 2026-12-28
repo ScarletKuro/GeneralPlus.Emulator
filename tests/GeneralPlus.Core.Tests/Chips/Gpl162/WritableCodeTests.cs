@@ -220,6 +220,20 @@ public sealed class WritableCodeTests
             [0x9309, bank, 0xd311, 0x7810, 0x970b, value, 0xd713, (ushort)(0x0110 + value), 0xee49];
     }
 
+    /// <summary>A recording cannot prove anything about a loop fetched through a switched bank, and would slow it down.</summary>
+    [Fact]
+    public void ALoopInASwitchedBankIsNotRecorded()
+    {
+        Gpl162xx chip = Banked(StoresOne, StoresOne);
+        chip.RunFrame();
+        Assert.NotEqual(0ul, chip.LoopRecordings.Recordings);
+
+        chip.Write(BankSwitch, 2);
+        ulong before = chip.LoopRecordings.Recordings;
+        chip.RunFrame();
+        Assert.Equal(before, chip.LoopRecordings.Recordings);
+    }
+
     [Fact]
     public void BanksWithoutMemoryNeedNoCacheOfTheirOwn()
     {
