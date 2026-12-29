@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Machine;
-using GeneralPlus.Diagnostics;
 using GeneralPlus.Diagnostics.Scenarios;
 
 namespace GeneralPlus.RuntimeBench;
@@ -99,7 +99,10 @@ internal sealed class BenchmarkSection
     private string State()
     {
         ulong hash = 14695981039346656037UL;
-        ReadOnlySpan<ushort> memory = _machine is Gpl951xx gpl951 ? gpl951.Bus.Memory : GuestRam.Copy(_machine);
+        // Other chips run from external RAM too, which only their whole state covers.
+        ReadOnlySpan<ushort> memory = _machine is Gpl951xx gpl951
+            ? gpl951.Bus.Memory
+            : MemoryMarshal.Cast<byte, ushort>(_machine.CreateDiagnosticState());
         foreach (ushort word in memory)
         {
             hash = (hash ^ word) * 1099511628211UL;

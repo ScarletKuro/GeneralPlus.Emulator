@@ -279,13 +279,13 @@ $results = foreach ($target in $Runtime) {
         $fastest = @{ base = [double]::MaxValue; new = [double]::MaxValue }
         $medians = @{ base = @(); new = @() }
         $states = @{}
-        $compiledBlocks = 0
+        $compiledBlocks = @{ base = 0; new = 0 }
         for ($round = 0; $round -lt $Rounds; $round++) {
             $order = if ($round % 2 -eq 0) { @('base', 'new') } else { @('new', 'base') }
             foreach ($side in $order) {
                 $run = Invoke-Benchmark $benchmarks["$build-$side"] $compiled $workload $timedSeconds $Runs
                 $states[$side] = $run.State
-                $compiledBlocks = [Math]::Max($compiledBlocks, $run.CompiledBlocks)
+                $compiledBlocks[$side] = [Math]::Max($compiledBlocks[$side], $run.CompiledBlocks)
                 $fastest[$side] = [Math]::Min($fastest[$side], $run.FastestMs)
                 $medians[$side] += $run.MedianMs
             }
@@ -311,8 +311,11 @@ $results = foreach ($target in $Runtime) {
         }
         # A long comparison shows each game as it finishes; the table follows at the end.
         Write-Host ("{0} {1}: {2} -> {3} ms ({4}), state {5}" -f $row.Runtime, $row.Game, $row.BaselineMs, $row.WorkingTreeMs, $row.Change, $row.State)
-        if ($compiled -and $compiledBlocks -eq 0) {
+        if ($compiled -and $compiledBlocks['base'] -eq 0 -and $compiledBlocks['new'] -eq 0) {
             Write-Host "  No guest code was compiled: these are times of the interpreter, as with Wasm."
+        }
+        elseif ($compiled) {
+            Write-Host ("  Compiled blocks: {0} -> {1}" -f $compiledBlocks['base'], $compiledBlocks['new'])
         }
         $row
     }

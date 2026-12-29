@@ -40,7 +40,9 @@ Without a scenario every run boots a fresh machine, so its time includes startup
 node --experimental-wasm-exnref main.mjs --game D:\Games\game.bin --script scenarios/benchmarks/arcade-tetris.json --seconds 8 --runs 3 --compiled
 ```
 
-`state` is a hash of RAM and the frame buffer with the instruction count. The
+`state` is a hash of RAM and the picture with the instruction count. For GPL162xx games it
+covers the whole machine, including external RAM, so it also differs between builds that
+save a different set of machine state. The
 program exits 1 for bad options or an unreadable game or save, and 2 if a run ends in a
 different state. `-p:GeneralPlusRoot=DIR/` builds against another source tree's
 core, which `scripts/compare-runtimes.ps1` uses to compare a revision with the
