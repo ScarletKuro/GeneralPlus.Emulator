@@ -41,8 +41,6 @@ public sealed partial class VideoRenderer
     // Width of the centred sprite coordinate space: the free-size width, or 320.
     private int _spriteCoordinateWidth = 320;
     private int _spriteCoordinateHeight = 256;
-    // Whether bitmap pages with both horizontal size bits have no line table.
-    private bool _computesBitmapLines;
     private int _spriteScreenWidth = 320;
     // The per-line tables have an entry for each of 240 lines, or for every two lines in VGA.
     private int _lineEntryShift;
@@ -267,7 +265,6 @@ public sealed partial class VideoRenderer
         SetSpriteControl(memory[0x7042]);
         SetVideoControl(memory[0x707f]);
         _paletteSelection = (memory[0x703a] & 0x10) != 0;
-        _computesBitmapLines = !extendedPages;
         bool freeSize = (memory[0x707f] & 0x40) != 0
             && memory[0x70dc] is > 0 and <= 640 && memory[0x70db] is > 0 and <= 512;
         // It changes only the horizontal origin; the vertical one stays 128, including on

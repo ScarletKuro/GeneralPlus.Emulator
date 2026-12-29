@@ -70,6 +70,27 @@ public sealed class FrameBufferTests
         Assert.Empty(chip.UnmodelledFeatures);
     }
 
+    /// <summary>Firmware that draws every second field swaps its buffers at each of these interrupts.</summary>
+    [Fact]
+    public void TheBlankInterruptTellsThatAStartedPictureIsFinished()
+    {
+        const ushort blank = 1;
+        Gpl162xx chip = Chip();
+        chip.RunFrame();
+        chip.Write(0x7063, 0xffff);
+        chip.RunFrame();
+        Assert.Equal(0, chip.Read(0x7063) & blank);
+
+        Draw(chip, LowerBuffer, 0x7c00);
+        Assert.Equal(0, chip.Read(0x7063) & blank);
+        chip.RunFrame();
+        Assert.Equal(blank, chip.Read(0x7063) & blank);
+
+        chip.Write(0x7063, blank);
+        chip.RunFrame();
+        Assert.Equal(0, chip.Read(0x7063) & blank);
+    }
+
     /// <summary>Each line is stored before the next is drawn, so a buffer over the tile map changes the later ones.</summary>
     [Theory]
     [InlineData(LowerBuffer, 0xf800)]
@@ -178,6 +199,7 @@ public sealed class FrameBufferTests
         while (chip.VerticalBlanks == blanks)
         {
             chip.Write(0x7063, flags);
+            chip.Write(0x707c, 1);
             chip.StepInstruction();
         }
         Assert.Equal(atBlank, chip.Read(0x7063) & flags);

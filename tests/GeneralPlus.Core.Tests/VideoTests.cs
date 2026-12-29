@@ -110,7 +110,7 @@ public sealed class VideoTests
         Assert.True(Red(pixels, 0, 0));
     }
 
-    // With both horizontal size bits set the PPU computes line n's address as n lines of
+    // With both horizontal size bits set in register mode (control bit 1) the PPU computes line n's address as n lines of
     // 320 pixels (vertical size bits 0) past the segment, without tables.
     [Fact]
     public void SpecialBitmapModeComputesLineAddresses()
@@ -118,7 +118,7 @@ public sealed class VideoTests
         var ram = new ushort[0x20000];
         Array.Fill(ram, (ushort)0x5555, 5 * 40, 40);
 
-        uint[] pixels = RenderBitmap(ram, 0x30, 0x09);
+        uint[] pixels = RenderBitmap(ram, 0x30, 0x0b);
 
         Assert.False(Red(pixels, 0, 4));
         Assert.True(Red(pixels, 0, 5));

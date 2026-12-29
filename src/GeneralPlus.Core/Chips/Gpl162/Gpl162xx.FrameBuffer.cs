@@ -11,7 +11,9 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 /// the output buffer only when firmware starts it, and the display shows the input
 /// buffer. Firmware swaps the two for every picture, so the last finished one stays
 /// on screen while it loads graphics. Without the bit the display shows what the
-/// PPU registers describe.
+/// PPU registers describe. The blank interrupt then tells that a started picture is
+/// finished, once for each: firmware swaps the buffers at every one, also when it draws
+/// only every second blank.
 /// </summary>
 /// <remarks>
 /// In interlaced VGA every start draws the lines of one field, and firmware swaps the buffers after
@@ -80,13 +82,16 @@ public sealed partial class Gpl162xx
         Cpu.OnCodeMemoryChanged(address, (uint)FrameWords);
     }
 
-    /// <summary>Ends the field firmware started drawing, when the next one can follow.</summary>
-    private void FinishField()
+    /// <summary>Ends the picture or field firmware started drawing, when the next one can follow.</summary>
+    /// <returns>Whether one was started.</returns>
+    private bool FinishDrawing()
     {
-        if (DrawsFields && (_memory[FrameBufferStart] & DrawingStarted) != 0)
+        if ((_memory[FrameBufferStart] & DrawingStarted) == 0)
         {
-            _memory[FrameBufferStart] ^= FieldFlag | DrawingStarted;
+            return false;
         }
+        _memory[FrameBufferStart] ^= DrawsFields ? (ushort)(FieldFlag | DrawingStarted) : DrawingStarted;
+        return true;
     }
 
     /// <summary>Copies the input buffer to the screen.</summary>

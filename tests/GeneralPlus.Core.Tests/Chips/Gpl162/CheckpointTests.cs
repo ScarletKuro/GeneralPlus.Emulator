@@ -143,7 +143,7 @@ public sealed class CheckpointTests
         }
     }
 
-    // 0x7100-0x72ff held one set of words in released saves; the bank register now selects two.
+    // 0x7100-0x71ff held one set of words in released saves; the bank register now selects two.
     [Fact]
     public void AReleasedCheckpointGivesBothVideoBanksItsSharedWords()
     {
@@ -195,15 +195,31 @@ public sealed class CheckpointTests
     {
         Gpl162xx chip = Chip();
         chip.Write(0x7100, 0x1111);
-        chip.Write(0x72ff, 0x3333);
+        chip.Write(0x71ff, 0x3333);
         chip.Write(0x707e, 1);
         chip.Write(0x7100, 0x2222);
 
         Assert.Equal(0x2222, chip.Peek(0x7100));
-        Assert.Equal(0, chip.Peek(0x72ff));
+        Assert.Equal(0, chip.Peek(0x71ff));
         chip.Write(0x707e, 0);
         Assert.Equal(0x1111, chip.Peek(0x7100));
-        Assert.Equal(0x3333, chip.Peek(0x72ff));
+        Assert.Equal(0x3333, chip.Peek(0x71ff));
+    }
+
+    // Firmware writes the widths with the register still at the sprite memory's second bank.
+    [Fact]
+    public void LineWidthsHaveNoSecondBank()
+    {
+        Gpl162xx source = BusyChip();
+        source.Write(0x707e, 1);
+        source.Write(0x7200, 0x1111);
+        source.Write(0x72ff, 0x2222);
+        Gpl162xx restored = Chip();
+
+        Assert.True(restored.TryRestoreCheckpoint(source.CreateCheckpoint(), out string? error), error);
+
+        restored.Write(0x707e, 0);
+        Assert.Equal((0x1111, 0x2222), (restored.Read(0x7200), restored.Peek(0x72ff)));
     }
 
     // The file is a checkpoint that release itself wrote after three frames, with channel 1 playing a looped tone.

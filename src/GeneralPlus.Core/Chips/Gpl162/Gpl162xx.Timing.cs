@@ -92,8 +92,7 @@ public sealed partial class Gpl162xx : ICpuHost
             VerticalBlanks++;
             if (!Sleeping)
             {
-                FinishField();
-                _memory[VideoInterruptStatus] |= (ushort)(VerticalBlankFlag | (DrawsIntoBuffer ? 0 : FrameEndFlag));
+                RaiseBlank();
             }
             bool frameEnds = (VerticalBlanks & 1) == 0;
             if (!frameEnds)

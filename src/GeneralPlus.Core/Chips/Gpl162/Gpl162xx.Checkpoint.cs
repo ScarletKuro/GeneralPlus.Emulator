@@ -174,6 +174,8 @@ public sealed partial class Gpl162xx
         if (version >= BankCheckpointVersion)
         {
             archive.Values(_rotationTable);
+            // Released saves hold a second bank of the line widths too, which the chip does not have.
+            archive.Values(new ushort[_rotationTable.Length]);
         }
         else if (archive.Reading)
         {

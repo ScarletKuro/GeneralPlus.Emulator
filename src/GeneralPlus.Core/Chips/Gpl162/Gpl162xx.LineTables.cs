@@ -4,13 +4,17 @@ using GeneralPlus.Core.Machine;
 namespace GeneralPlus.Core.Chips.Gpl162;
 
 /// <summary>
-/// The video RAM at 0x7100-0x72FF. Bank 0 holds the text layers' line movement and
-/// horizontal compression, bank 1 the cosine and sine that turn and zoom text layer 3.
+/// The video RAM at 0x7100-0x71FF. Bank 0 holds the text layers' line movement, bank 1 the
+/// cosine and sine that turn and zoom text layer 3.
 /// </summary>
+/// <remarks>
+/// The line widths after it, at 0x7200, have no second bank: firmware leaves the register at
+/// the sprite memory's bank 1 when it writes them.
+/// </remarks>
 public sealed partial class Gpl162xx
 {
     private const uint LineTables = 0x7100;
-    private const uint LineTablesEnd = 0x72ff;
+    private const uint LineTablesEnd = 0x71ff;
     private const uint VideoRamBank = 0x707e;
     private readonly ushort[] _rotationTable = new ushort[LineTablesEnd - LineTables + 1];
 

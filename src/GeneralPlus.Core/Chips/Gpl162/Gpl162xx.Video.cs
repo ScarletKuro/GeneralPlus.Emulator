@@ -56,6 +56,18 @@ public sealed partial class Gpl162xx
             ? BlankEnd
             : long.MaxValue;
 
+    private void RaiseBlank()
+    {
+        if (!DrawsIntoBuffer)
+        {
+            _memory[VideoInterruptStatus] |= VerticalBlankFlag | FrameEndFlag;
+        }
+        else if (FinishDrawing())
+        {
+            _memory[VideoInterruptStatus] |= VerticalBlankFlag;
+        }
+    }
+
     private void AdvanceBlank()
     {
         bool ended = _blankTime < BlankEnd && Cpu.PendingCycles >= BlankEnd;
