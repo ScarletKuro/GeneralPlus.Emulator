@@ -430,9 +430,9 @@ public sealed partial class DeviceProfile
                 }
                 break;
             case ChipFamily.Gpl162xx:
-                if (Cartridge == CartridgeFormat.SerialFlash && Motion is not null)
+                if (Cartridge == CartridgeFormat.SerialFlash && (Motion is not null || Eeprom is not null))
                 {
-                    throw new InvalidDataException("A serial flash board already uses SPI for boot storage.");
+                    throw new InvalidDataException("A serial flash board uses its SPI bus for the flash and keeps progress there: it has no motion sensor or EEPROM.");
                 }
                 if (Cartridge == CartridgeFormat.Spi)
                 {

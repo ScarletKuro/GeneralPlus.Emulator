@@ -116,24 +116,6 @@ public sealed partial class Gpl162xx
         return EnterLoader(destination);
     }
 
-    private uint LoadSerialFlash(SpiFlash flash)
-    {
-        ReadOnlySpan<byte> image = flash.Data.Span;
-        if (CartridgeFile.DetectFormat(image) != CartridgeFormat.SerialFlash)
-        {
-            throw new InvalidDataException("Missing GPspispisp boot header.");
-        }
-        uint destination = BinaryPrimitives.ReadUInt32LittleEndian(image[0x14..]);
-        // The serial header counts contiguous 512-byte pages, with no NAND spare area.
-        int words = BinaryPrimitives.ReadUInt16LittleEndian(image[0x18..]) * 256;
-        if (words == 0 || words > image.Length / 2 || destination < ExternalStart || destination > BankWindowStart - words)
-        {
-            throw new InvalidDataException("Serial boot block exceeds the image or external RAM.");
-        }
-        MemoryMarshal.Cast<byte, ushort>(image)[..words].CopyTo(_memory.AsSpan((int)destination));
-        return EnterLoader(destination);
-    }
-
     private uint EnterLoader(uint destination)
     {
         Array.Copy(_memory, (int)destination + 5, _memory, 0x7820, 5);

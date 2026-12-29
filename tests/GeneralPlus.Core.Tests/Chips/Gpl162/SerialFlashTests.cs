@@ -41,6 +41,7 @@ public sealed class SerialFlashTests
     private static void Command(Gpl162xx chip, params byte[] bytes)
     {
         chip.Write(0x7869, 16);
+        chip.Write(0x786a, 16);
         chip.Write(0x7869, 0);
         foreach (byte value in bytes)
         {
@@ -50,7 +51,7 @@ public sealed class SerialFlashTests
     }
 
     [Fact]
-    public void RestoreResumesAReadAndRollsBackProgrammedSectors()
+    public void RestoreResumesAReadFromProgrammedFlash()
     {
         var chip = new Gpl162xx(Image(), CartridgeFormat.SerialFlash);
         Command(chip, 6);
@@ -59,13 +60,54 @@ public sealed class SerialFlashTests
         chip.Write(0x7942, 0);
         byte[] checkpoint = chip.CreateCheckpoint();
         chip.Read(0x7944);
-        Command(chip, 6);
-        Command(chip, 0x12, 0, 0, 4, 0, 0);
+        Command(chip, 5);
         Assert.True(chip.TryRestoreCheckpoint(checkpoint, out string? error), error);
         Assert.Equal(1, chip.Read(0x7943));
         Assert.Equal(0xab, chip.Read(0x7944));
         chip.Write(0x7942, 0);
         Assert.Equal(0x55, chip.Read(0x7944));
+        Command(chip, 6);
+        Command(chip, 0x12, 0, 0, 4, 0, 0);
+        Assert.False(chip.TryRestoreCheckpoint(checkpoint, out _));
+    }
+
+    [Fact]
+    public void TheFlashAnswersOnlyWhileItsPinIsDrivenLow()
+    {
+        var chip = new Gpl162xx(Image(), CartridgeFormat.SerialFlash);
+        // The latch is low from reset, but the pin is still an input.
+        Assert.Equal(0xff, Identify(chip));
+        chip.Write(0x786a, 16);
+        Assert.Equal(0xc2, Identify(chip));
+        chip.Write(0x7869, 16);
+        Assert.Equal(0xff, Identify(chip));
+    }
+
+    private static ushort Identify(Gpl162xx chip)
+    {
+        chip.Write(0x7942, 0x9f);
+        chip.Read(0x7944);
+        chip.Write(0x7942, 0);
+        return chip.Read(0x7944);
+    }
+
+    [Fact]
+    public void OnlySectorsThatDifferFromTheImageAreCaptured()
+    {
+        byte[] image = Image();
+        image.AsSpan(0x3000, 0x1000).Fill(0xff);
+        var chip = new Gpl162xx(image, CartridgeFormat.SerialFlash);
+        Assert.Empty(chip.CaptureFlashChanges());
+        Command(chip, 6);
+        Command(chip, 0x21, 0, 0, 0x30, 0);
+        Assert.Empty(chip.CaptureFlashChanges());
+        Command(chip, 6);
+        Command(chip, 0x12, 0, 0, 0x30, 5, 0x5a);
+        byte[] changes = chip.CaptureFlashChanges();
+        Assert.Equal(4 + 4096, changes.Length);
+        Assert.Equal([3, 0, 0, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0x5a], changes[..10]);
+        chip.Reset();
+        Assert.Equal(changes, chip.CaptureFlashChanges());
     }
 
     [Fact]

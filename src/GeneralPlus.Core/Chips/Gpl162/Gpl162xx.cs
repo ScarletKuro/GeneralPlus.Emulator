@@ -44,11 +44,7 @@ public sealed partial class Gpl162xx : CpuBus
         }
         if (format == CartridgeFormat.SerialFlash)
         {
-            if (!SpiFlash.IsSupportedCapacity(image.Length))
-            {
-                throw new InvalidDataException("Expected 1 to 32 MiB of serial flash in a power of two.");
-            }
-            _flash = new SpiFlash(image.Span);
+            _flash = CreateFlash(image.Span);
         }
         _nand = format == CartridgeFormat.Nand ? new SmallPageNand(image) : null;
         _readOnlyExternal = _nand is null && _flash is null;

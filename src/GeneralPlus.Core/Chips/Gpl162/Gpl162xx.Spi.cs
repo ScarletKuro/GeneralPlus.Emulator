@@ -8,7 +8,6 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 // The SPI controller, on boards that connect a motion sensor or boot flash to it. A transfer completes at once.
 public sealed partial class Gpl162xx : IMotionMachine
 {
-    private const int FlashSelect = 1 << 4; // Port B, active low.
     private const uint SpiControl = 0x7940;
     private const uint SpiTransmitStatus = 0x7941;
     private const uint SpiTransmitData = 0x7942;
@@ -23,8 +22,6 @@ public sealed partial class Gpl162xx : IMotionMachine
     private const byte SensorRead = 0x80;
 
     private readonly Queue<byte> _spiReceived = new(SpiFifoBytes);
-    private readonly SpiFlash? _flash;
-    private bool _flashAddressed;
     private PortPin _sensorSelect;
     private bool _sensorAddressed;
     private byte _sensorCommand;
@@ -51,23 +48,6 @@ public sealed partial class Gpl162xx : IMotionMachine
     private bool SensorSelected => (DrivenLow(_sensorSelect.Port) >> _sensorSelect.Bit & 1) != 0;
 
     private bool HasSpiDevice => MotionSensor is not null || _flash is not null;
-
-    private bool FlashSelected => (_memory[PortData(1) + 1] & FlashSelect) == 0;
-
-    private byte TransferToFlash(SpiFlash flash, byte sent)
-    {
-        if (!FlashSelected)
-        {
-            return byte.MaxValue;
-        }
-        if (_flashAddressed)
-        {
-            return flash.Transfer(sent);
-        }
-        flash.Begin(sent);
-        _flashAddressed = true;
-        return 0;
-    }
 
     private void ResetSpi()
     {
@@ -150,9 +130,7 @@ public sealed partial class Gpl162xx : IMotionMachine
         }
         if (_flash is not null)
         {
-            _flashAddressed = archive.Boolean(_flashAddressed);
-            _flash.ArchiveCommand(archive);
-            _flash.ArchiveChanges(archive, _image.Span);
+            ArchiveFlash(archive, _flash);
         }
         else if (MotionSensor is not null)
         {

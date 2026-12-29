@@ -73,11 +73,9 @@ public sealed partial class Gpl162xx
         map.MapRead(0x7af0, address => BinaryPrimitives.ReverseEndianness(_memory[address]));
         map.MapWrite(AddressControl, (_, _, _) => UpdateRomBlocks());
         map.MapWrite(BankSwitch, (_, _, _) => SelectCodeBank());
-        // A charged battery on the serial board. Firmware scales the sample to 0–6.6 V.
-        if (_flash is not null)
-        {
-            map.MapRead(0x7962, static _ => 0xc000);
-        }
+        // The analog converter is not modelled: it always finds a charged battery, which firmware
+        // scales to 0–6.6 V. Zero would make it ask for new ones.
+        map.MapRead(0x7962, static _ => 0xc000);
         MapWaitRegister(map);
         map.MapWrite(0x780d, (_, _, _) => NoteUnmodelled("CPU HALT"));
         MapSleepRegister(map);

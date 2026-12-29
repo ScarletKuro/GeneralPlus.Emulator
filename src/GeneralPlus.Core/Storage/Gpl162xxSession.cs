@@ -9,8 +9,8 @@ using GeneralPlus.Core.Machine;
 namespace GeneralPlus.Core.Storage;
 
 /// <summary>
-/// A GPL162xx cartridge, with a serial EEPROM on boards that keep
-/// progress, saved with the running machine as described in docs/SAVE_FORMAT.md.
+/// A GPL162xx cartridge, saved with the running machine and the storage that keeps the
+/// board's progress, a serial EEPROM or its boot flash, as described in docs/SAVE_FORMAT.md.
 /// </summary>
 public sealed class Gpl162xxSession : ICartridgeSession
 {
@@ -20,7 +20,7 @@ public sealed class Gpl162xxSession : ICartridgeSession
     private const int CompressionSlice = 64 * 1024;
     private const int MinimumSaveSize = HeaderSize + DigestSize;
     // Deflate adds a few bytes per block to data it cannot compress.
-    private const int MaximumSaveSize = MinimumSaveSize + SerialEeprom.MaximumSize + sizeof(int) + Gpl162xx.MaximumCheckpointSize + 65536;
+    private const int MaximumSaveSize = MinimumSaveSize + Gpl162xx.MaximumFlashChanges + sizeof(int) + Gpl162xx.MaximumCheckpointSize + 65536;
     /// <summary>Where the header holds the SHA-256 of the cartridge image.</summary>
     internal const int SourceHashOffset = 16;
 
@@ -36,7 +36,7 @@ public sealed class Gpl162xxSession : ICartridgeSession
     /// <summary>The board's serial storage, whose pin wiring it supplies; null on a board without.</summary>
     public SerialEeprom? Eeprom { get; }
 
-    private ReadOnlySpan<byte> Storage => Eeprom is null ? default : Eeprom.Contents;
+    private ReadOnlySpan<byte> Storage => Eeprom is null ? Machine.CaptureFlashChanges() : Eeprom.Contents;
 
     /// <inheritdoc/>
     public string? LastRestoreError { get; private set; }
@@ -55,8 +55,12 @@ public sealed class Gpl162xxSession : ICartridgeSession
         _checkpoint = [];
         if (save is not null)
         {
-            Validate(save, eepromSize);
-            _checkpoint = Decompress(save.AsSpan((HeaderSize + eepromSize)..^DigestSize));
+            int storageSize = Validate(save, format == CartridgeFormat.SerialFlash ? null : eepromSize);
+            _checkpoint = Decompress(save.AsSpan((HeaderSize + storageSize)..^DigestSize));
+            if (format == CartridgeFormat.SerialFlash)
+            {
+                Machine.LoadFlashChanges(save.AsSpan(HeaderSize, storageSize));
+            }
         }
         if (eepromSize != 0)
         {
@@ -116,15 +120,15 @@ public sealed class Gpl162xxSession : ICartridgeSession
     }
 
     /// <summary>The uncompressed start of a save; the length of a checkpoint is written only if there is one.</summary>
-    private static byte[] CreateHeader(ReadOnlySpan<byte> romHash, ReadOnlySpan<byte> eeprom, int checkpointLength)
+    private static byte[] CreateHeader(ReadOnlySpan<byte> romHash, ReadOnlySpan<byte> storage, int checkpointLength)
     {
         using var output = new MemoryStream();
         using var writer = new BinaryWriter(output);
         writer.Write(Magic);
         writer.Write(Version);
-        writer.Write(eeprom.Length);
+        writer.Write(storage.Length);
         writer.Write(romHash);
-        writer.Write(eeprom);
+        writer.Write(storage);
         if (checkpointLength != 0)
         {
             writer.Write(checkpointLength);
@@ -145,9 +149,10 @@ public sealed class Gpl162xxSession : ICartridgeSession
         }
     }
 
-    private void Validate(ReadOnlySpan<byte> save, int storageSize)
+    /// <summary>Checks a save, and returns how much storage it holds: as much as the board has, or any changes to its flash.</summary>
+    private int Validate(ReadOnlySpan<byte> save, int? boardStorage)
     {
-        if (save.Length < MinimumSaveSize + storageSize || save.Length > MaximumSaveSize || !save.StartsWith(Magic))
+        if (save.Length < MinimumSaveSize + (boardStorage ?? 0) || save.Length > MaximumSaveSize || !save.StartsWith(Magic))
         {
             throw new InvalidDataException("The file is not a save for this kind of cartridge.");
         }
@@ -164,10 +169,12 @@ public sealed class Gpl162xxSession : ICartridgeSession
         {
             throw new InvalidDataException("The save belongs to a different cartridge.");
         }
-        if (BinaryPrimitives.ReadInt32LittleEndian(save[12..]) != storageSize)
+        int storageSize = BinaryPrimitives.ReadInt32LittleEndian(save[12..]);
+        if (storageSize < 0 || storageSize > save.Length - MinimumSaveSize || storageSize != (boardStorage ?? storageSize))
         {
             throw new InvalidDataException("The save was made on a board with other storage.");
         }
+        return storageSize;
     }
 
     private static byte[] Decompress(ReadOnlySpan<byte> section)

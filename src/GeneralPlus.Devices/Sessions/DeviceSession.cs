@@ -163,19 +163,7 @@ public sealed class DeviceSession
         Controls = controls;
         _session = session;
         _spi = session as SpiSession;
-        // Serial flash stores the changed sectors with the checkpoint. A cold boot keeps
-        // them, just as resetting an open device does.
-        if (policy == CheckpointPolicy.ColdBoot && controls.Cartridge == CartridgeFormat.SerialFlash)
-        {
-            if (session.RestoreSession())
-            {
-                Machine.Reset();
-            }
-        }
-        else
-        {
-            Resumed = policy != CheckpointPolicy.ColdBoot && Restore(policy);
-        }
+        Resumed = policy != CheckpointPolicy.ColdBoot && Restore(policy);
         controls.ConfigureHardware(Machine);
     }
 

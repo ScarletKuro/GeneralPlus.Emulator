@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
 using GeneralPlus.Core.Chips.Gpl162;
+using GeneralPlus.Core.Storage;
 using Xunit;
 
 namespace GeneralPlus.Core.Tests.Chips.Gpl162;
@@ -12,19 +13,20 @@ public sealed class LifecycleTests
     private static readonly uint[] DmaLengths = [0x7a86, 0x7a8e, 0x7a96, 0x7a9e];
     private const uint WaitControl = 0x780c;
 
-    private static Gpl162xx Chip()
+    private static Gpl162xx Chip(CartridgeFormat format = CartridgeFormat.Nand)
     {
-        var image = new byte[528];
-        "PGandnandn"u8.CopyTo(image);
-        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(20), 0x300);
+        bool nand = format == CartridgeFormat.Nand;
+        var image = new byte[nand ? 528 : 1 << 20];
+        (nand ? "PGandnandn"u8 : "PGpssiipps"u8).CopyTo(image);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(20), nand ? 0x300u : 0x30000u);
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(24), 1);
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(64), 0xee41); // jump to self
-        return new Gpl162xx(image);
+        return new Gpl162xx(image, format);
     }
 
-    private static Gpl162xx NoisyChip(int seed)
+    private static Gpl162xx NoisyChip(int seed, CartridgeFormat format = CartridgeFormat.Nand)
     {
-        Gpl162xx chip = Chip();
+        Gpl162xx chip = Chip(format);
         for (ushort bank = 0; bank < 4; bank++)
         {
             chip.Write(VideoRamBank, bank);
@@ -54,24 +56,26 @@ public sealed class LifecycleTests
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public void ResetLeavesNothingOfThePreviousRun(int seed)
+    [InlineData(4, CartridgeFormat.SerialFlash)]
+    public void ResetLeavesNothingOfThePreviousRun(int seed, CartridgeFormat format = CartridgeFormat.Nand)
     {
-        Gpl162xx chip = NoisyChip(seed);
-        Assert.NotEqual(Chip().CreateCheckpoint(), chip.CreateCheckpoint());
+        Gpl162xx chip = NoisyChip(seed, format);
+        Assert.NotEqual(Chip(format).CreateCheckpoint(), chip.CreateCheckpoint());
 
         chip.Reset();
 
-        AssertSameFuture(Chip(), chip);
+        AssertSameFuture(Chip(format), chip);
     }
 
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public void ACheckpointReplacesEverythingInARunningMachine(int seed)
+    [InlineData(4, CartridgeFormat.SerialFlash)]
+    public void ACheckpointReplacesEverythingInARunningMachine(int seed, CartridgeFormat format = CartridgeFormat.Nand)
     {
-        Gpl162xx source = NoisyChip(seed);
-        Gpl162xx restored = NoisyChip(seed + 100);
+        Gpl162xx source = NoisyChip(seed, format);
+        Gpl162xx restored = NoisyChip(seed + 100, format);
 
         Assert.True(restored.TryRestoreCheckpoint(source.CreateCheckpoint(), out string? error), error);
 

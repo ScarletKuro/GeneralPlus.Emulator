@@ -116,7 +116,7 @@ public sealed partial class SpiFlash
     /// <param name="command">SPI flash command opcode.</param>
     public void Begin(byte command)
     {
-        if (_command is 2 or 0x12 && _position > AddressByteCount(_command))
+        if (Programming && _position > AddressByteCount(_command))
         {
             _writeEnabled = false;
         }
@@ -215,7 +215,7 @@ public sealed partial class SpiFlash
             return 0;
         }
 
-        if (_command is 2 or 0x12 && _writeEnabled)
+        if (Programming && _writeEnabled)
         {
             if (_data.Length != 0)
             {

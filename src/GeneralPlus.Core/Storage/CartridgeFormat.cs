@@ -7,7 +7,7 @@ namespace GeneralPlus.Core.Storage;
 [JsonConverter(typeof(JsonStringEnumConverter<CartridgeFormat>))]
 public enum CartridgeFormat
 {
-    /// <summary>Direct or scrambled SPI flash.</summary>
+    /// <summary>GPL951xx SPI flash, direct or scrambled, that the chip executes in place.</summary>
     Spi,
 
     /// <summary>Small-page NAND with spare bytes.</summary>
@@ -16,6 +16,6 @@ public enum CartridgeFormat
     /// <summary>Parallel ROM that the chip executes in place, without a boot header.</summary>
     Rom,
 
-    /// <summary>GPL162xx serial flash booting into RAM.</summary>
+    /// <summary>GPL162xx SPI flash, whose boot header has the chip copy a loader into RAM.</summary>
     SerialFlash
 }

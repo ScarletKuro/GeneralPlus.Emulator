@@ -115,7 +115,7 @@ a plain or scrambled SPI header, or the word-swapped small-page NAND signature. 
 board profile then selects the chip. The reference BIOS can also accept headerless
 SPI images. A parallel ROM has no header either: its SHA-1, the selected profile or
 its reset and interrupt vectors identify it. SHA-1 matches board wiring among the profiles for that cartridge type.
-GPL162xx uses `Gpl162xxSession`, with a read-only NAND or ROM and the board's EEPROM, if any, and GPL951xx
+GPL162xx uses `Gpl162xxSession`, with a NAND, ROM or serial flash cartridge and the board's EEPROM, if any, and GPL951xx
 uses `SpiSession`, with saved flash and RTC state. Both implement `ICartridgeSession`:
 a save holds that storage and a checkpoint of the running machine, which every
 `IMachine` can create and restore. The session checks the

@@ -45,21 +45,19 @@ Hosts also keep imported cards in a local library keyed by the original image SH
 
 ## GPL162xx saves
 
-GPL162xx boards boot from NAND, parallel ROM or serial flash. Their `.sav` holds the serial EEPROM on boards that keep progress in one. Like the other format it can also hold a checkpoint of the running machine. All integers are little-endian:
+GPL162xx boards boot from NAND, parallel ROM or serial flash. Their `.sav` holds what keeps the board's progress: its serial EEPROM, or the changed sectors of its serial flash. Like the other format it can also hold a checkpoint of the running machine. All integers are little-endian:
 
 | Offset | Size | Field |
 | --- | --- | --- |
 | 0 | 8 | Magic: `GPLNAND` followed by a zero byte |
 | 8 | 4 | Format version: 1 |
-| 12 | 4 | EEPROM size, *E*: 512 or 1024, or 0 on a board without one |
+| 12 | 4 | Storage size, *E*: 512 or 1024 for an EEPROM, 4100 for each changed flash sector, or 0 without either |
 | 16 | 32 | SHA-256 of the original cartridge image |
-| 48 | *E* | EEPROM contents |
+| 48 | *E* | EEPROM contents; or the flash sectors that differ from the cartridge image, in order, each as a 4-byte index and its 4096 bytes |
 | 48 + *E* | 4 | Uncompressed checkpoint length; absent without a checkpoint |
 | 52 + *E* | variable | Checkpoint as a raw Deflate stream; absent without a checkpoint |
 | last 32 | 32 | SHA-256 of everything before it |
 
-Loading rejects a save whose size, magic, digest, version, cartridge image, EEPROM size or checkpoint length does not match. A save without a checkpoint, such as one the [migration tool](../tool/GeneralPlus.SaveMigration/README.md) makes from a raw 1 KiB EEPROM dump, starts the firmware with that EEPROM. So does one whose checkpoint cannot be restored, or whose board wiring differs from the selected profile.
+Loading rejects a save whose size, magic, digest, version, cartridge image, storage or checkpoint length does not match. A save without a checkpoint, such as one the [migration tool](../tool/GeneralPlus.SaveMigration/README.md) makes from a raw 1 KiB EEPROM dump, starts the firmware with that storage. So does one whose checkpoint cannot be restored, or whose board wiring differs from the selected profile.
 
-On serial flash boards the SPI section of the checkpoint holds the active command, a flag per 4096-byte sector followed by the contents of that sector when different from the original image, then the receive FIFO. A restart keeps those changes and resets the command. Like other host inputs, the handles start at rest when opening a save.
-
-The checkpoint, layout version 4, has the same 44-byte header as the GPL951xx one with the magic `GPL162CP`: it is bound to the cartridge image and the EEPROM contents. It holds the CPU, internal RAM and registers, video memory, timers, interrupts, DMA, NAND and EEPROM transfers in progress, sound, the frame-buffer setup, the external RAM (not a ROM, which cannot change) and the board identity. All-zero pages of RAM take one byte each. Two older layouts are still read. Version 3, which 4.0.0-preview.3 writes, holds the state of another random number generator, which starts the two documented ones. Version 2, which 4.0.0-preview.1 and 4.0.0-preview.2 write, also has one table where the video hardware has two banks, and both banks get its words. It also lacks the state of sound channels 16-31, which start stopped. The picture is not stored but drawn again from the restored state, except for the lines that a horizontal blank has already drawn, and pressed buttons are left to the host. The board has no clock, so no host time is recorded. The compression favours speed over size, as hosts save while the game runs: a save in the middle of a game is around 1-3 MB.
+The checkpoint, layout version 4, has the same 44-byte header as the GPL951xx one with the magic `GPL162CP`: it is bound to the cartridge image and the storage above. It holds the CPU, internal RAM and registers, video memory, timers, interrupts, DMA, NAND, EEPROM and SPI transfers in progress, sound, the frame-buffer setup, the external RAM (not a ROM, which cannot change) and the board identity. All-zero pages of RAM take one byte each. Two older layouts are still read. Version 3, which 4.0.0-preview.3 writes, holds the state of another random number generator, which starts the two documented ones. Version 2, which 4.0.0-preview.1 and 4.0.0-preview.2 write, also has one table where the video hardware has two banks, and both banks get its words. It also lacks the state of sound channels 16-31, which start stopped. The picture is not stored but drawn again from the restored state, except for the lines that a horizontal blank has already drawn, and pressed buttons are left to the host. The board has no clock, so no host time is recorded. The compression favours speed over size, as hosts save while the game runs: a save in the middle of a game is around 1-3 MB.
