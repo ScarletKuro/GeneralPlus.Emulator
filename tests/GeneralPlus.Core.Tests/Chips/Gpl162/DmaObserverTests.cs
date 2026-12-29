@@ -19,8 +19,13 @@ public sealed class DmaObserverTests
         chip.Write(0x7a80, mode);
     }
 
-    [Fact]
-    public void EveryWordOfANandBlockIsSeenAndTheMachineEndsTheSame()
+    [Theory]
+    [InlineData(0x1081, 512, 256)]
+    [InlineData(0x1085, 7, 4)]
+    [InlineData(0x9081, 7, 4)]
+    [InlineData(0x9085, 7, 7)]
+    [InlineData(0x9885, 8, 8)]
+    public void EveryWordOfANandBlockIsSeenAndTheMachineEndsTheSame(ushort mode, ushort length, int expectedWords)
     {
         Gpl162xx plain = NandTransferTests.Chip(byteByByte: false);
         Gpl162xx observed = NandTransferTests.Chip(byteByByte: false);
@@ -31,12 +36,14 @@ public sealed class DmaObserverTests
             chip.Write(0x7851, 0);
             chip.Write(0x7852, 0x0100);
             chip.Write(0x7853, 0);
-            Transfer(chip, 0x7854, 0x30000, 512, 0x1081);
+            Transfer(chip, 0x7854, 0x30000, length, mode);
         }
 
         // Two bytes from the port make a word.
-        Assert.Equal(3 * 256, words.Count);
-        for (int index = 0; index < 256; index++)
+        Assert.Equal(3 * expectedWords, words.Count);
+        Assert.Equal(2L * expectedWords, plain.NandReads);
+        Assert.Equal(observed.NandPosition, plain.NandPosition);
+        for (int index = 0; index < expectedWords; index++)
         {
             DmaAccess[] word = words.GetRange(3 * index, 3).ToArray();
             Assert.Equal((0x7854u, false, 0x7854u, false), (word[0].Address, word[0].Write, word[1].Address, word[1].Write));

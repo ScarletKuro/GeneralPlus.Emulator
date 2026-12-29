@@ -110,14 +110,16 @@ internal sealed partial class DmaController(ushort[] registers, int channels, Fu
         Completed?.Invoke(channel, mode);
     }
 
+    /// <summary>The length counts writes when the destination requests the data, otherwise reads.</summary>
+    internal static bool CountsWrites(ushort mode) => (mode & WriteRequest) != 0 && (mode & ExternalMode) != 0;
+
     private void Copy(int channel, ushort mode, uint source, uint destination, uint length)
     {
         int sourceStep = SourceStep(mode);
         int destinationStep = (mode & 0x40) != 0 ? 0 : (mode & 0x10) != 0 ? -1 : 1;
         bool byteSource = (mode & 0x1000) != 0;
         bool byteDestination = (mode & 0x2000) != 0;
-        // The length counts reads, or writes where the destination requests the data.
-        bool countsWrites = (mode & WriteRequest) != 0 && (mode & ExternalMode) != 0;
+        bool countsWrites = CountsWrites(mode);
         Action<DmaAccess>? accessed = Accessed;
         for (uint i = 0; i < length; i++)
         {
