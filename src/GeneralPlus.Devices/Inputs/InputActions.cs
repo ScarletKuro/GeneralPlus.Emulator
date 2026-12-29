@@ -81,6 +81,12 @@ public static class InputActions
     /// <summary>How far the selected accessory is pushed in, from zero to its encoder's travel.</summary>
     public const string SelectorDepth = "selector.depth";
 
+    /// <summary>Brake notch, from 0 (released) to 2 (full).</summary>
+    public const string Brake = "lever.brake";
+
+    /// <summary>Power notch, from 0 (off) to 2 (fast).</summary>
+    public const string Power = "lever.power";
+
     /// <summary>Release every held input; value 1.</summary>
     public const string Release = "release";
 

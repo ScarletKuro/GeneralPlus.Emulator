@@ -61,6 +61,11 @@ public sealed class DeviceHelp
 
     private void AddDirections()
     {
+        if (_device.Kind == ControlKind.TrainLevers)
+        {
+            Add("brake", "Brake", "Pull down to brake.", "KeyW", "KeyS");
+            Add("power", "Power", "Pull down to accelerate.", "ArrowUp", "ArrowDown");
+        }
         if (!_device.HasDirections)
         {
             return;

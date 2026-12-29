@@ -27,5 +27,7 @@ public enum ControlKind
     /// <summary>A rotating handle read through a quadrature encoder.</summary>
     Rotary,
     /// <summary>Interchangeable accessories reported through identity contacts.</summary>
-    Selector
+    Selector,
+    /// <summary>Independent brake and power levers.</summary>
+    TrainLevers
 }

@@ -540,6 +540,25 @@ public sealed class AccessoryTests : WindowTest
     }
 
     [Fact]
+    public Task AHandleCanBeTappedAndDraggedBackOneNotch()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            var moves = new List<int>();
+            var lever = new TrainLever(true, KeyLayout.Default, moves.Add) { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            var window = new Window { Width = 300, Height = 300, Content = lever };
+            window.Show();
+            await Until(() => lever.Bounds.Height > 0);
+            Point middle = Center(lever.GetVisualDescendants().OfType<Grid>().Single(), window);
+            window.MouseDown(middle + new Point(0, 32), MouseButton.Left);
+            window.MouseMove(middle);
+            window.MouseUp(middle, MouseButton.Left);
+            Assert.Equal([2, 1], moves);
+            window.Close();
+        });
+    }
+
+    [Fact]
     public Task ASwordIsFlickedToSwingAndCircledToSpin()
     {
         return OnInterfaceThread(async () =>

@@ -31,6 +31,12 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     /// <summary>How deep the sword is to go, from 0 (out) to its profile's maximum.</summary>
     public int SwordDepth { get; private set; }
 
+    /// <summary>Selected brake notch, from released to full.</summary>
+    public int Brake { get; private set; }
+
+    /// <summary>Selected power notch, from off to fast.</summary>
+    public int Power { get; private set; }
+
     /// <summary>The selected profile ID, or auto for fingerprint detection.</summary>
     public string ProfileSelection { get; private set; } = "auto";
 
@@ -121,6 +127,9 @@ public sealed partial class EmulatorClient : IEmulatorEvents
             case InputActions.BarcodeSwipe when Controls?.BarcodeReader?.HasCard(command.Value) == true:
                 SetPaused(false);
                 _host.SendInput(command);
+                break;
+            case InputActions.Brake or InputActions.Power when Controls?.Kind == ControlKind.TrainLevers:
+                SetLever(command);
                 break;
             case InputActions.MotionTilt:
                 SetTilt(command.Value);
@@ -436,6 +445,8 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         Flipped = false;
         SelectedAccessory = 0;
         AccessoryDepth = 0;
+        Brake = 0;
+        Power = 0;
         SwordDepth = 0;
         Sword = 1;
         if (Controls?.Sword is not null)
@@ -499,6 +510,15 @@ public sealed partial class EmulatorClient : IEmulatorEvents
             if (down)
             {
                 ChooseNextAccessory();
+            }
+            return;
+        }
+        if (KeyboardMap.LeverStep(code, Controls) is { } lever)
+        {
+            if (down)
+            {
+                int current = lever.Action == InputActions.Brake ? Brake : Power;
+                SetLever(new InputCommand(lever.Action, current + lever.Step));
             }
             return;
         }

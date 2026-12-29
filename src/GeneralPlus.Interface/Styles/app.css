@@ -530,6 +530,60 @@
     .touch-controls.with-blade { align-items: flex-start; }
     .blade-side { display: grid; justify-items: center; gap: 10px; }
 
+    /* Each handle stays under its own pair of buttons. A native range gives each
+       thumb independent capture, including when both handles move at once. */
+    .lever-side { display: grid; justify-items: center; gap: 8px; }
+    .train-lever {
+        --grip: #83caff;
+        --stop: clamp(32px, 6dvh, 42px);
+        width: calc(2 * var(--action-key) + 8px);
+        padding: 5px;
+        border: 1px solid var(--edge);
+        border-radius: 16px;
+        background: #192434;
+        font-size: .8125rem;
+    }
+    .train-lever.brake { --grip: #ff977f; }
+    .train-lever strong { display: flex; justify-content: space-between; padding: 0 6px 3px; }
+    .train-lever kbd { color: #b6c4d9; }
+    .lever-track {
+        display: grid;
+        position: relative;
+        background: linear-gradient(#0b111b, #0b111b) 24% center / 8px 80% no-repeat;
+    }
+    .lever-track span {
+        height: var(--stop);
+        line-height: var(--stop);
+        padding-right: 7%;
+        border-radius: 10px;
+        text-align: right;
+        color: #bcc9dc;
+    }
+    .lever-track .selected { color: var(--grip); background: #ffffff0c; font-weight: 700; }
+    .lever-track .selected::before {
+        content: "";
+        float: left;
+        width: 49%;
+        height: calc(var(--stop) - 8px);
+        margin: 4px 0 0 3%;
+        border-radius: 6px;
+        background: linear-gradient(#fff6, transparent 40%, #0003 85%, #0008), var(--grip);
+        box-shadow: 0 2px 3px #0007;
+    }
+    .lever-track input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        writing-mode: vertical-lr;
+        opacity: 0;
+        touch-action: none;
+        cursor: grab;
+    }
+    .lever-track input:active { cursor: grabbing; }
+    .lever-track:has(:focus-visible) { outline: 2px solid var(--grip); border-radius: 10px; }
+    .with-levers .button-caption { white-space: nowrap; }
+
     /* A rocker on one axis, such as an up/down pair between face buttons: two joined
        halves, each with its arrow and what it does. */
     .rocker { --rocker-round: calc(var(--action-key) / 2); display: flex; flex-shrink: 0; gap: 3px; }
@@ -1288,7 +1342,9 @@
 @media (orientation: landscape) and (max-height: 600px) {
     .with-sword .sword-control { flex: none; width: clamp(204px, calc((100vw - 100dvh) / 2 - 24px), 300px); }
     .with-sword .sword-choices { gap: 4px; }
-    .blade-side { gap: 6px; }
+    .blade-side, .lever-side { gap: 6px; }
+    .with-levers { --action-key: 3rem; }
+    .train-lever { --stop: clamp(26px, calc((100dvh - 222px) / 3), 40px); }
     .with-blade .tilt-label { display: none; }
     /* Between the top bar and the status line both rows still have to fit. */
     .emulator:not(.fullscreen-layout) .with-blade { --action-key: 3rem; --pad-key: clamp(2rem, calc((100dvh - 232px) / 3), 3rem); }

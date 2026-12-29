@@ -34,6 +34,8 @@ internal sealed class DeviceControls : Panel
     private AccessorySlot? _slot;
     private StickControl? _sticks;
     private SwordControl? _sword;
+    private TrainLever? _brake;
+    private TrainLever? _power;
 
     /// <summary>Show the controls of the device <paramref name="client"/> has open.</summary>
     public void Update(EmulatorClient client, KeyLayout keys)
@@ -50,6 +52,8 @@ internal sealed class DeviceControls : Panel
         _slot?.Show(client.SelectedAccessory);
         _sticks?.Show(client);
         _sword?.Show(client);
+        _brake?.Show(client.Brake);
+        _power?.Show(client.Power);
     }
 
     /// <summary>Show a key's button up or down.</summary>
@@ -73,8 +77,19 @@ internal sealed class DeviceControls : Panel
         _slot = null;
         _sticks = null;
         _sword = null;
+        _brake = null;
+        _power = null;
         if (_shown is not { } controls)
         {
+            return;
+        }
+        if (controls.Kind == ControlKind.TrainLevers)
+        {
+            Classes.Set("buttons-only", false);
+            _brake = new TrainLever(true, _layout, notch => _client?.Send(new InputCommand(InputActions.Brake, notch)));
+            _power = new TrainLever(false, _layout, notch => _client?.Send(new InputCommand(InputActions.Power, notch)));
+            Children.Add(ControlSide(HorizontalAlignment.Left, [ActionButton(controls, 2), ActionButton(controls, 0)], _brake));
+            Children.Add(ControlSide(HorizontalAlignment.Right, [ActionButton(controls, 1), ActionButton(controls, 3)], _power));
             return;
         }
         if (controls.Swung)
@@ -122,11 +137,11 @@ internal sealed class DeviceControls : Panel
         int aim = controls.Definition.Lean?.AimButton is { } id ? controls.ButtonIndex(id) : -1;
         List<Control> others = [.. Enumerable.Range(0, controls.ButtonCount).Where(input => input != aim).Select(input => ActionButton(controls, input))];
         Control spin = Action(KeyboardMap.MotionHold, "KeyR", "Hold to spin the sword", Icon("IconRotateRight", 18), "Spin");
-        Children.Add(SwordSide(HorizontalAlignment.Left, others, DirectionPad(controls)));
-        Children.Add(SwordSide(HorizontalAlignment.Right, [ActionButton(controls, aim), spin], Sword()));
+        Children.Add(ControlSide(HorizontalAlignment.Left, others, DirectionPad(controls)));
+        Children.Add(ControlSide(HorizontalAlignment.Right, [ActionButton(controls, aim), spin], Sword()));
     }
 
-    private static StackPanel SwordSide(HorizontalAlignment side, List<Control> buttons, Control pad)
+    private static StackPanel ControlSide(HorizontalAlignment side, List<Control> buttons, Control pad)
     {
         pad.HorizontalAlignment = HorizontalAlignment.Center;
         StackPanel rows = Rows(buttons, 2);

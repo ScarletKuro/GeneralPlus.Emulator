@@ -1,0 +1,36 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+<label class="train-lever @(IsBrake ? "brake" : "power")">
+    <strong>@Name <kbd>@(IsBrake ? "W S" : "↑ ↓")</kbd></strong>
+    <span class="lever-track">
+        @for (int index = 0; index < Stops.Length; index++)
+        {
+            <span class="@(index == Notch ? "selected" : "")">@Stops[index]</span>
+        }
+        <input type="range" min="0" max="2" step="1" value="@Notch" aria-label="@Name"
+               aria-valuetext="@Stops[Notch]" @oninput="MoveAsync" />
+    </span>
+</label>
+
+@code {
+    private static readonly string[] BrakeStops = ["Off", "Light", "Full"];
+    private static readonly string[] PowerStops = ["Off", "Slow", "Fast"];
+
+    [Parameter, EditorRequired]
+    public string Action { get; set; } = "";
+
+    [Parameter]
+    public int Notch { get; set; }
+
+    [Parameter]
+    public EventCallback<InputCommand> Send { get; set; }
+
+    private bool IsBrake => Action == InputActions.Brake;
+    private string Name => IsBrake ? "Brake" : "Power";
+    private string[] Stops => IsBrake ? BrakeStops : PowerStops;
+
+    private Task MoveAsync(ChangeEventArgs args)
+    {
+        return int.TryParse(args.Value?.ToString(), out int notch)
+            ? Send.InvokeAsync(new InputCommand(Action, notch)) : Task.CompletedTask;
+    }
+}

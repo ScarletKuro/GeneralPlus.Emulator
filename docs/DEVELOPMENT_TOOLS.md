@@ -39,6 +39,7 @@ second. Unsupported actions and invalid values fail explicitly.
 | `microphone` | 0 / 1 | Silence / profile's simulated microphone level |
 | `microphone.level` | −32768…32767 | Explicit signed ADC sample |
 | `motion.shake`, `motion.throw`, `motion.jump` | 1 | Start a timed gesture; a device with `flip` or `lean` only has the shake |
+| `lever.brake`, `lever.power` | 0 / 1 / 2 | Set brake to released, light or full, or power to off, slow or fast. Both positions persist through `release`. |
 | `motion.swing` | 0 / 1 / 2 / 3 | Swing a sword (`lean.aimButton`) once to the left, right, up or down |
 | `motion.hold` | 0 / 1 | Stop / keep shaking a device with `motionContact`, or spinning a sword |
 | `motion.phone` | 0 / 1 | Stop following the phone's movement / take its current hold as straight |

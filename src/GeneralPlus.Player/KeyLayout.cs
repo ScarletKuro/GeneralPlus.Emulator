@@ -13,8 +13,8 @@ internal sealed class KeyLayout
 {
     private static readonly (string Code, string Name, PhysicalKey Default)[] Functions =
     [
-        ("ArrowUp", "Up", PhysicalKey.ArrowUp),
-        ("ArrowDown", "Down", PhysicalKey.ArrowDown),
+        ("ArrowUp", "Up, decrease power", PhysicalKey.ArrowUp),
+        ("ArrowDown", "Down, increase power", PhysicalKey.ArrowDown),
         ("ArrowLeft", "Left", PhysicalKey.ArrowLeft),
         ("ArrowRight", "Right", PhysicalKey.ArrowRight),
         ("KeyZ", "Button A", PhysicalKey.Z),
@@ -28,9 +28,9 @@ internal sealed class KeyLayout
         ("KeyQ", "Tilt left", PhysicalKey.Q),
         ("KeyE", "Tilt right", PhysicalKey.E),
         ("KeyF", "Turn over, lid", PhysicalKey.F),
-        ("KeyW", "Swing up", PhysicalKey.W),
+        ("KeyW", "Swing up, ease brake", PhysicalKey.W),
         ("KeyA", "Swing left", PhysicalKey.A),
-        ("KeyS", "Swing down", PhysicalKey.S),
+        ("KeyS", "Swing down, apply brake", PhysicalKey.S),
         ("KeyD", "Swing right", PhysicalKey.D),
         ("Space", "Pause", PhysicalKey.Space),
         ("KeyM", "Sound on or off", PhysicalKey.M),

@@ -26,6 +26,13 @@ public sealed class ControllerMap
         OnlySteersWithStick = device.Steered;
         SwingsWithStick = device.Swung;
         AddButtons(device);
+        if (device.Kind == ControlKind.TrainLevers)
+        {
+            Add(ControllerButton.LeftShoulder, "KeyW", device);
+            Add(ControllerButton.LeftTrigger, "KeyS", device);
+            Add(ControllerButton.RightShoulder, "ArrowUp", device);
+            Add(ControllerButton.RightTrigger, "ArrowDown", device);
+        }
         Add(ControllerButton.Left, "ArrowLeft", device);
         Add(ControllerButton.Right, "ArrowRight", device);
         Add(ControllerButton.Up, "ArrowUp", device);
@@ -106,7 +113,8 @@ public sealed class ControllerMap
 
     private void AddButtons(HandheldControls device)
     {
-        ControllerButton[] usual = (device.Kind == ControlKind.Joystick && !device.VerticalOnly) || device.Steered ? Console : Row;
+        ControllerButton[] usual = (device.Kind == ControlKind.Joystick && !device.VerticalOnly) || device.Steered
+            || device.Kind == ControlKind.TrainLevers ? Console : Row;
         // A device with a single button uses it for everything.
         if (device.ButtonCount == 1)
         {

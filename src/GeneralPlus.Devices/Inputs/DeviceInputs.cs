@@ -392,6 +392,16 @@ public sealed partial class DeviceInputs
         Apply(new InputCommand(action, down ? 1 : 0));
     }
 
+    /// <summary>Moves one handle to a notch. Releasing a key or lifting a finger leaves it there.</summary>
+    public void SetLever(string action, int notch)
+    {
+        TrainLeversProfile? levers = _controls.Definition.Levers;
+        Require(levers is not null && action is InputActions.Brake or InputActions.Power && notch is >= 0 and <= 2, action);
+        InputSignal[] contacts = action == InputActions.Brake ? levers.Brake : levers.Power;
+        contacts[0].Apply(_pins, notch == 1);
+        contacts[1].Apply(_pins, notch == 2);
+    }
+
     /// <summary>Releases held inputs and cancels motion, holding a sword at its current depth.</summary>
     public void Release()
     {
@@ -424,6 +434,11 @@ public sealed partial class DeviceInputs
     public void ResetHostModels()
     {
         _scheduled.Clear();
+        if (_controls.Definition.Levers is not null)
+        {
+            SetLever(InputActions.Brake, 0);
+            SetLever(InputActions.Power, 0);
+        }
         Sword?.Reset(Accessories);
         Touch?.Release(Accessories);
         StopBarcode();
@@ -520,6 +535,10 @@ public sealed partial class DeviceInputs
                 break;
             case InputActions.SelectorSelect:
                 SelectAccessory(value);
+                break;
+            case InputActions.Brake:
+            case InputActions.Power:
+                SetLever(command.Action, value);
                 break;
             case InputActions.SelectorDepth:
                 MoveAccessory(value);

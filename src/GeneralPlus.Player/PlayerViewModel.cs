@@ -374,6 +374,11 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     private string HintsFor(HandheldControls controls)
     {
         var hints = new List<string>();
+        if (controls.Kind == ControlKind.TrainLevers)
+        {
+            hints.Add($"{Keys.NamesFor("KeyW", "KeyS")} Brake");
+            hints.Add($"{Keys.NamesFor("ArrowUp", "ArrowDown")} Power");
+        }
         if (controls.HasDirections)
         {
             string keys = Keys.NamesFor(KeyboardMap.DirectionKeys(controls));

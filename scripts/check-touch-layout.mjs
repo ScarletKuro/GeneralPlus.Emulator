@@ -107,6 +107,44 @@ const twoFingers = async name => {
         problems.push(`${name}: a tapped button acted ${both} times while another was held and ${alone} times alone, not once`);
     }
 };
+// Pull each handle independently, then leave both at a notch after lifting the thumb.
+const checkLevers = async name => {
+    const tracks = await evaluate(`Array.from(document.querySelectorAll('.lever-track input'), input => {
+        const r = input.getBoundingClientRect();
+        return { x: r.x + r.width / 3, y: r.top, height: r.height };
+    })`);
+    if (!tracks.length) {
+        return;
+    }
+    const move = async (track, from, to) => {
+        const point = notch => ({ x: track.x, y: track.y + (notch + 0.5) * track.height / 3, id: 1 });
+        await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point(from)] });
+        await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point(to)] });
+        await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await sleep(200);
+    };
+    const [brake, power] = tracks;
+    await move(brake, 0, 1);
+    await move(power, 0, 2);
+    const stops = await evaluate("Array.from(document.querySelectorAll('.lever-track .selected'), s => s.textContent).join(',')");
+    if (stops !== 'Light,Fast') {
+        problems.push(`${name}: expected light braking and fast power, saw ${stops}`);
+    }
+    // Touch leaves the last slider focused. Both pairs of keys must still drive the game.
+    await evaluate("document.querySelector('.power input').focus()");
+    for (const [code, key] of [['KeyW', 'w'], ['ArrowUp', 'ArrowUp']]) {
+        for (const type of ['keyDown', 'keyUp']) {
+            await send('Input.dispatchKeyEvent', { type, code, key });
+        }
+    }
+    await sleep(250);
+    const eased = await evaluate("Array.from(document.querySelectorAll('.lever-track .selected'), s => s.textContent).join(',')");
+    if (eased !== 'Off,Slow') {
+        problems.push(`${name}: game keys after dragging left the handles at ${eased}`);
+    }
+    await move(power, 1, 0);
+};
+
 // Steering with one thumb, the other slides from the accelerator onto the button beside it and back.
 const slide = async name => {
     const points = await evaluate(`(() => {
@@ -346,6 +384,7 @@ try {
     await sleep(3000);
 
     await check('portrait');
+    await checkLevers('portrait');
     await slide('portrait');
     await panel('portrait');
     await sound('portrait');
@@ -358,6 +397,7 @@ try {
     await sleep(500);
     await send('Emulation.setDeviceMetricsOverride', landscape);
     await check('landscape');
+    await checkLevers('landscape');
     await slide('landscape');
     await panel('landscape');
     await sound('landscape');
@@ -394,6 +434,7 @@ try {
             problems.push('the browser refused fullscreen, so those layouts were not checked');
         }
         await check('landscape-full');
+        await checkLevers('landscape-full');
         await slide('landscape-full');
         await panel('landscape-full');
         await sound('landscape-full');
@@ -401,6 +442,7 @@ try {
         await cards('landscape-full', 200);
         await send('Emulation.setDeviceMetricsOverride', portrait);
         await check('portrait-full');
+        await checkLevers('portrait-full');
         await slide('portrait-full');
         await panel('portrait-full');
         await sound('portrait-full');

@@ -119,7 +119,24 @@ public static class KeyboardMap
     {
         return InputFor(code, controls) >= 0 || CommandFor(code, controls) is not null || SlideFor(code, controls) != 0
             || TiltFor(code, controls) != 0 || IsFlip(code, controls)
-            || IsToggle(code, controls);
+            || IsToggle(code, controls) || LeverStep(code, controls) is not null;
+    }
+
+    /// <summary>A single notch per press, with the two pairs of keys arranged like the handles.</summary>
+    public static (string Action, int Step)? LeverStep(string code, HandheldControls controls)
+    {
+        if (controls.Kind != ControlKind.TrainLevers)
+        {
+            return null;
+        }
+        return code switch
+        {
+            "KeyW" => (InputActions.Brake, -1),
+            "KeyS" => (InputActions.Brake, 1),
+            "ArrowUp" => (InputActions.Power, -1),
+            "ArrowDown" => (InputActions.Power, 1),
+            _ => null
+        };
     }
 
     /// <summary>The way a held key leans the device: -1 left, 1 right, or 0.</summary>

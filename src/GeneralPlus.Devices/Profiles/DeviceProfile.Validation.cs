@@ -227,6 +227,17 @@ public sealed partial class DeviceProfile
                 }
             }
         }
+        if (Levers is { } levers)
+        {
+            ValidateSignals(levers.Brake);
+            ValidateSignals(levers.Power);
+            InputSignal[] contacts = [.. levers.Brake, .. levers.Power];
+            if (Buttons.Count != 4 || levers.Brake.Length != 2 || levers.Power.Length != 2 || Directions.Count != 0
+                || contacts.Any(pin => pin.Type != "gpio"))
+            {
+                throw new InvalidDataException("Brake and power require four buttons, two distinct GPIO contacts each and no joystick.");
+            }
+        }
         if (Lever is { } lever)
         {
             ValidateSignals(lever.Left);
@@ -270,7 +281,7 @@ public sealed partial class DeviceProfile
         {
             throw new InvalidDataException("A touch screen needs four distinct capacitive channels.");
         }
-        if (new[] { TouchScreen is not null, Lever is not null, Straw is not null, Finger is not null, Sword is not null,
+        if (new[] { TouchScreen is not null, Levers is not null, Lever is not null, Straw is not null, Finger is not null, Sword is not null,
             Motion is not null && Flip is null, Rotary is not null,
             Selector is not null && (Lean is null || Selector.Encoder is not null) }.Count(value => value) > 1)
         {
@@ -300,6 +311,10 @@ public sealed partial class DeviceProfile
         if (Microphone is not null)
         {
             allSignals = allSignals.Concat(Microphone.Signals);
+        }
+        if (Levers is not null)
+        {
+            allSignals = allSignals.Concat(Levers.Brake).Concat(Levers.Power);
         }
         if (Lever is not null)
         {

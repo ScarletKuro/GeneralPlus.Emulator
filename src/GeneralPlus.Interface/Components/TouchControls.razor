@@ -3,7 +3,26 @@
 @* A board with a control beside its buttons (directions or an accessory slot) lays it out
    on the left and the buttons as a grid on the right; only boards with nothing but buttons
    centre them. *@
-@if (Controls.Swung)
+@if (Controls.Kind == ControlKind.TrainLevers)
+{
+    <section class="touch-controls with-levers" aria-label="Game controls">
+        <div class="lever-side">
+            <div class="action-buttons">
+                @ActionButton(2)
+                @ActionButton(0)
+            </div>
+            <TrainLever Action="@InputActions.Brake" Notch="Brake" Send="Send" />
+        </div>
+        <div class="lever-side">
+            <div class="action-buttons">
+                @ActionButton(1)
+                @ActionButton(3)
+            </div>
+            <TrainLever Action="@InputActions.Power" Notch="Power" Send="Send" />
+        </div>
+    </section>
+}
+else if (Controls.Swung)
 {
     @* A sword needs both thumbs at once: one holds the special move, or steps aside while the
        sword aims, and the other swings. So each has its buttons above its own pad. *@
@@ -297,6 +316,12 @@ else
         <span class="button-caption">@HoldName</span>
         <kbd class="button-key">R</kbd>
     </button>;
+
+    [Parameter]
+    public int Brake { get; set; }
+
+    [Parameter]
+    public int Power { get; set; }
 
     [Parameter, EditorRequired]
     public HandheldControls Controls { get; set; } = null!;

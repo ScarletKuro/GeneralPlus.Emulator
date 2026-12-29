@@ -325,8 +325,8 @@ function onKey(event, down) {
         }
         return;
     }
-    // The arrows move a slider in use.
-    if (down && event.target.matches?.('input[type=range]') && /^(Arrow|Page|Home$|End$)/.test(event.code)) {
+    // The arrows move a slider in use. Train handles keep the game keys after a drag.
+    if (down && event.target.matches?.('input[type=range]:not(.lever-track input)') && /^(Arrow|Page|Home$|End$)/.test(event.code)) {
         return;
     }
     if (moveChoice(event, down)) {
@@ -373,7 +373,7 @@ function onKey(event, down) {
         return;
     }
     // The file picker keeps focus after a ROM is chosen; only text fields take keys.
-    const typing = event.target.closest('select, textarea, input:not([type=file]), [contenteditable=true]');
+    const typing = event.target.closest('select, textarea, input:not([type=file], .lever-track input), [contenteditable=true]');
     const activating = buttonKey && event.target.closest('button, summary, input[type=file]');
     if (typing || activating || event.ctrlKey || event.metaKey || event.altKey) {
         return;
