@@ -532,7 +532,7 @@
 
     /* Each handle stays under its own pair of buttons. A native range gives each
        thumb independent capture, including when both handles move at once. */
-    .lever-side { display: grid; justify-items: center; gap: 8px; }
+    .lever-side { display: grid; justify-items: center; gap: 18px; }
     .train-lever {
         --grip: #83caff;
         --stop: clamp(32px, 6dvh, 42px);
@@ -545,7 +545,7 @@
     }
     .train-lever.brake { --grip: #ff977f; }
     .train-lever strong { display: flex; justify-content: space-between; padding: 0 6px 3px; }
-    .train-lever kbd { color: #b6c4d9; }
+    .train-lever .button-key { position: static; font-size: inherit; color: #b6c4d9; }
     .lever-track {
         display: grid;
         position: relative;
@@ -1223,6 +1223,7 @@
     .touch-controls { padding: 14px 12px 20px; }
     .action-buttons { gap: 8px; }
     .button-key, .keyboard-hints { display: none; }
+    .lever-side { gap: 8px; }
     .touch-hint { display: block; font-size: 0.6rem; }
     .status-bar { gap: 6px; flex-wrap: wrap; }
     .status-message { max-width: 100%; }
@@ -1231,6 +1232,7 @@
 
 @media (pointer: coarse) {
     .button-key, .keyboard-hints { display: none; }
+    .lever-side { gap: 8px; }
     .touch-hint { display: block; }
 }
 

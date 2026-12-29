@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: GPL-2.0-or-later *@
 <label class="train-lever @(IsBrake ? "brake" : "power")">
-    <strong>@Name <kbd>@(IsBrake ? "W S" : "↑ ↓")</kbd></strong>
+    <strong>@Name <kbd class="button-key">@(IsBrake ? "W S" : "↑ ↓")</kbd></strong>
     <span class="lever-track">
         @for (int index = 0; index < Stops.Length; index++)
         {
