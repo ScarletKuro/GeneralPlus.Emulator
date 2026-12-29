@@ -141,6 +141,24 @@ public sealed class TouchControlsTests
         Assert.False(view.Find("button[aria-label=Shake]").HasAttribute("data-press"));
     }
 
+    [Fact]
+    public void EachHandleShowsItsOwnNotchAndSendsAbsolutePositions()
+    {
+        using var context = new BunitContext();
+        HandheldControls controls = Profiles.Catalog().Resolve(new RomImage([]), "plarail-shinkansen-plus");
+        var commands = new List<InputCommand>();
+        var view = context.Render<TouchControls>(parameters => parameters
+            .Add(component => component.Controls, controls)
+            .Add(component => component.Brake, 1)
+            .Add(component => component.Power, 2)
+            .Add(component => component.Send, commands.Add));
+        Assert.Equal("Light", view.Find(".brake .selected").TextContent);
+        Assert.Equal("Fast", view.Find(".power .selected").TextContent);
+        view.Find(".brake input").Input("2");
+        view.Find(".power input").Input("0");
+        Assert.Equal([new InputCommand(InputActions.Brake, 2), new InputCommand(InputActions.Power, 0)], commands);
+    }
+
     /// <summary>One thumb holds the special move while the other swings, so their controls are on different sides.</summary>
     [Fact]
     public void ASwordIsSwungOppositeTheSpecialMove()

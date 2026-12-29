@@ -459,6 +459,27 @@ public sealed class EmulatorClientTests
     }
 
     [Fact]
+    public async Task KeysAndTriggersMoveOneNotchFromThePositionLeftByTouch()
+    {
+        EmulatorClient client = await OpenedAsync("plarail-shinkansen-plus");
+        _host.Commands.Clear();
+        client.Send(new InputCommand(InputActions.Power, 1));
+        client.OnKey("KeyS", true, false);
+        client.OnKey("KeyS", true, true);
+        client.OnKey("KeyS", false, false);
+        var pull = new ControllerState(1 << (int)ControllerButton.RightTrigger);
+        client.OnController(pull);
+        client.OnController(pull);
+        client.OnController(default);
+        client.OnKey("ArrowDown", true, false);
+        client.OnKey("ArrowDown", false, false);
+        Assert.Equal(2, client.Power);
+        Assert.Equal(1, client.Brake);
+        Assert.Equal([new InputCommand(InputActions.Power, 1), new InputCommand(InputActions.Brake, 1),
+            new InputCommand(InputActions.Power, 2)], _host.Commands);
+    }
+
+    [Fact]
     public async Task KeysSwingASwordOnceAndSpinItWhileHeld()
     {
         EmulatorClient client = await OpenedAsync("power-rangers-force-in-time");

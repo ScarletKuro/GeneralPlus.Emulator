@@ -1,0 +1,33 @@
+{
+  "id": "plarail-shinkansen-plus",
+  "name": "Boku wa Plarail Untenshi: Shinkansen de Ikou! Plus",
+  "help": {
+    "start": "Wait for the red button on the title screen. Press OK, choose the first mode, then choose a train. When the door symbol appears, press Door to close the doors.",
+    "controls": {
+      "A": "Confirm a choice or sound the horn",
+      "B": "Go back. During a drive, hold for about three seconds to return to train selection.",
+      "C": "Close the doors or choose the item on the left",
+      "D": "Turn on the light or choose the item on the right",
+      "brake": "Pull down for light braking, then full braking. Push up to release.",
+      "power": "Pull down to run slowly, then fast. Push up to cut power."
+    },
+    "tips": [
+      "The levers stay where you leave them. Release the brake before applying power.",
+      "Cut power and brake gently as you approach the station. Use full braking to stop at the mark."
+    ]
+  },
+  "isDefault": true,
+  "romSha1": ["1D31C5AA1A37882F74C08414F69C4285149352B7"],
+  "cartridge": "serialFlash",
+  "levers": {
+    "brake": [{ "port": "B", "bit": 15, "activeLow": true }, { "port": "B", "bit": 14, "activeLow": true }],
+    "power": [{ "port": "B", "bit": 12, "activeLow": true }, { "port": "B", "bit": 13, "activeLow": true }]
+  },
+  "buttons": {
+    "A": [{ "port": "C", "bit": 10, "activeLow": true }],
+    "B": [{ "port": "C", "bit": 11, "activeLow": true }],
+    "C": [{ "port": "B", "bit": 10, "activeLow": true }],
+    "D": [{ "port": "B", "bit": 11, "activeLow": true }]
+  },
+  "labels": { "A": "Horn/OK", "B": "Menu", "C": "Door", "D": "Light" }
+}

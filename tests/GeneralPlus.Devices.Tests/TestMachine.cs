@@ -24,6 +24,10 @@ internal static class TestMachine
     /// <summary>A board of the profile whose ROM only loops.</summary>
     public static Gpl162xx CreateGpl162xx(HandheldControls controls)
     {
+        if (controls.Cartridge == CartridgeFormat.SerialFlash)
+        {
+            return (Gpl162xx)DeviceSession.Open(SerialImage(), controls, null).Machine;
+        }
         if (controls.Cartridge != CartridgeFormat.Rom)
         {
             var nand = new byte[528];
@@ -37,6 +41,17 @@ internal static class TestMachine
         BinaryPrimitives.WriteUInt16LittleEndian(rom.AsSpan(2 * 0xfff7), 0x9000);
         BinaryPrimitives.WriteUInt16LittleEndian(rom.AsSpan(2 * 0x9000), 0xee41);
         return (Gpl162xx)DeviceSession.Open(new RomImage(rom), controls, null).Machine;
+    }
+
+    public static RomImage SerialImage()
+    {
+        var flash = new byte[1 << 20];
+        "PGpssiipps"u8.CopyTo(flash);
+        BinaryPrimitives.WriteUInt32LittleEndian(flash.AsSpan(20), 0x30000);
+        flash[24] = 1;
+        BinaryPrimitives.WriteUInt16LittleEndian(flash.AsSpan(64), 0xee41);
+        flash[1024] = 0xff;
+        return new RomImage(flash);
     }
 
     public static HandheldControls Controls(string profile) => DeviceProfileCatalog.LoadDirectory(

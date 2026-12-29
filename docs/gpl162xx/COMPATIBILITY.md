@@ -19,6 +19,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [Power Rangers to the Rescue](#power-rangers-to-the-rescue) | `power-rangers-to-the-rescue` | ✅ |
 | [Power Rangers: Force in Time](#power-rangers-force-in-time) | `power-rangers-force-in-time` | ✅ |
 | [SpongeBob SquarePants Bikini Bottom 500](#spongebob-squarepants-bikini-bottom-500) | `bikini-bottom-500` | ✅ |
+| [Boku wa Plarail Untenshi: Shinkansen de Ikou! Plus](#boku-wa-plarail-untenshi-shinkansen-de-ikou-plus) | `plarail-shinkansen-plus` | ✅ |
 
 The status holds for the desktop app, the browser and Android alike, except where it says otherwise. See [what each app supports](../APP_FEATURES.md) for features that depend on the app.
 
@@ -277,3 +278,22 @@ A JAKKS Pacific TV game.
 Pick up a gem with A, move to its neighbor and press A again to swap the two. Classic has no clock; Action does.
 
 The game's EEPROM keeps the high scores. Changing a setting under Options does not write to it. Tried so far: both modes, hints, the menus and a new high score.
+
+## Boku wa Plarail Untenshi: Shinkansen de Ikou! Plus
+
+Takara Tomy's train controller, running in TV mode. The [Japanese manual](https://www.takaratomy.co.jp/support/manual/plarail/2023020312411.html) shows the controls and driving prompts.
+
+| Control | Key | Gamepad | In the game |
+| --- | --- | --- | --- |
+| Brake, left | W / S | Left shoulder / trigger | Release, light, full |
+| Power, right | ↑ / ↓ | Right shoulder / trigger | Off, slow, fast |
+| Horn/OK | Z | A | Confirm or sound the horn |
+| Menu | X | B | Back. Hold for about three seconds during a drive to choose another train |
+| Door | C | X | Choose left or close the doors |
+| Light | V | Y | Choose right or switch on the light |
+
+Tap a notch or drag a handle. Pulling down applies more power or brake. Each key or gamepad press moves one notch. Both handles stay where you leave them.
+
+Wait for the red button on the title screen, press Z, then press Z to choose the first mode and again to choose a train. Wait for the door prompt and press C. Release the brake and pull down the power handle to leave the station.
+
+Tried so far: the mode and train menus, closing the doors, leaving the station, both speeds, both braking strengths stopping on the first route, resuming a save and holding Menu to choose another train. The mini-games and a full journey have not been checked.

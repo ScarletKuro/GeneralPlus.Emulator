@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "name": "plarail-shinkansen-plus-departure",
+  "profile": "plarail-shinkansen-plus",
+  "frames": 1898,
+  "events": [
+    {
+      "frame": 770,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 777,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 887,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 894,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1004,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1011,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1351,
+      "action": "button.C",
+      "value": 1
+    },
+    {
+      "frame": 1358,
+      "action": "button.C",
+      "value": 0
+    },
+    {
+      "frame": 1518,
+      "action": "lever.power",
+      "value": 1
+    },
+    {
+      "frame": 1603,
+      "action": "lever.power",
+      "value": 2
+    },
+    {
+      "frame": 1773,
+      "action": "lever.brake",
+      "value": 1
+    },
+    {
+      "frame": 1813,
+      "action": "lever.brake",
+      "value": 2
+    }
+  ]
+}
