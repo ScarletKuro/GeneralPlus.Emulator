@@ -227,7 +227,7 @@ public sealed partial class DeviceProfile
                 }
             }
         }
-        if (Levers is { } levers)
+        if (TrainLevers is { } levers)
         {
             ValidateSignals(levers.Brake);
             ValidateSignals(levers.Power);
@@ -281,7 +281,7 @@ public sealed partial class DeviceProfile
         {
             throw new InvalidDataException("A touch screen needs four distinct capacitive channels.");
         }
-        if (new[] { TouchScreen is not null, Levers is not null, Lever is not null, Straw is not null, Finger is not null, Sword is not null,
+        if (new[] { TouchScreen is not null, TrainLevers is not null, Lever is not null, Straw is not null, Finger is not null, Sword is not null,
             Motion is not null && Flip is null, Rotary is not null,
             Selector is not null && (Lean is null || Selector.Encoder is not null) }.Count(value => value) > 1)
         {
@@ -312,9 +312,9 @@ public sealed partial class DeviceProfile
         {
             allSignals = allSignals.Concat(Microphone.Signals);
         }
-        if (Levers is not null)
+        if (TrainLevers is not null)
         {
-            allSignals = allSignals.Concat(Levers.Brake).Concat(Levers.Power);
+            allSignals = allSignals.Concat(TrainLevers.Brake).Concat(TrainLevers.Power);
         }
         if (Lever is not null)
         {

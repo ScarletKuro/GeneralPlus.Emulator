@@ -6,25 +6,6 @@ namespace GeneralPlus.Hosting;
 // The removable accessory or the sword, and the keys that slide one in and out.
 public sealed partial class EmulatorClient
 {
-    private void SetLever(InputCommand command)
-    {
-        bool brake = command.Action == InputActions.Brake;
-        if (command.Value is < 0 or > 2 || command.Value == (brake ? Brake : Power))
-        {
-            return;
-        }
-        if (brake)
-        {
-            Brake = command.Value;
-        }
-        else
-        {
-            Power = command.Value;
-        }
-        _host.SendInput(command);
-        Changed?.Invoke();
-    }
-
     // All the way in takes about a second, slow enough to stop halfway.
     private static readonly TimeSpan SlideInterval = TimeSpan.FromSeconds(1.0 / 30);
     private bool _slideInHeld;

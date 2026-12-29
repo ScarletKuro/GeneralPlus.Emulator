@@ -146,7 +146,7 @@ public sealed class HandheldControls
         Kind = definition switch
         {
             { TouchScreen: not null } => ControlKind.TouchScreen,
-            { Levers: not null } => ControlKind.TrainLevers,
+            { TrainLevers: not null } => ControlKind.TrainLevers,
             { Lever: not null } => ControlKind.Lever,
             { Straw: not null } => ControlKind.Straw,
             { Finger: not null } => ControlKind.Finger,
@@ -304,7 +304,7 @@ public sealed class HandheldControls
         {
             machine.Buttons[port[0] - 'A'] = value;
         }
-        if (Definition.Levers is { } levers)
+        if (Definition.TrainLevers is { } levers)
         {
             Apply(machine, levers.Brake, false);
             Apply(machine, levers.Power, false);

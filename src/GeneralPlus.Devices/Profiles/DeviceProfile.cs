@@ -105,7 +105,7 @@ public sealed partial class DeviceProfile
     public LeverProfile? Lever { get; init; }
 
     /// <summary>Independent brake and power levers that stay at the selected notch.</summary>
-    public TrainLeversProfile? Levers { get; init; }
+    public TrainLeversProfile? TrainLevers { get; init; }
     /// <summary>Optional straw, stirred with the left/right directions and pushed with down.</summary>
     public StrawProfile? Straw { get; init; }
     /// <summary>Optional independent movement-switch contacts.</summary>

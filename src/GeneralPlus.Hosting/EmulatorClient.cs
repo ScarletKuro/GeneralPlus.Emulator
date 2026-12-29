@@ -31,12 +31,6 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     /// <summary>How deep the sword is to go, from 0 (out) to its profile's maximum.</summary>
     public int SwordDepth { get; private set; }
 
-    /// <summary>Selected brake notch, from released to full.</summary>
-    public int Brake { get; private set; }
-
-    /// <summary>Selected power notch, from off to fast.</summary>
-    public int Power { get; private set; }
-
     /// <summary>The selected profile ID, or auto for fingerprint detection.</summary>
     public string ProfileSelection { get; private set; } = "auto";
 

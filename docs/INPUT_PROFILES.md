@@ -64,7 +64,7 @@ CPU timing is core hardware behavior and cannot be selected by a device profile.
 
 ## Accessories
 
-`levers` wires independent three-position train handles beside four buttons. The two signals in each of `brake` and `power` correspond to the middle and bottom notches, in that order. The top notch opens both contacts. Tapping or dragging sets an absolute notch. A key press moves one step and releasing it leaves the handle in place.
+`trainLevers` wires independent three-position train handles beside four buttons. The two signals in each of `brake` and `power` correspond to the middle and bottom notches, in that order. The top notch opens both contacts. Tapping or dragging sets an absolute notch. A key press moves one step and releasing it leaves the handle in place.
 
 `lever` defines a spring-return control with `left` and `right` GPIO signal arrays, `leftLabel`, `rightLabel` and `travelDegrees` (default 35). Mouse/touch dragging holds one contact until released; Left/Right keys do the same. The handle rests downward (270° in mathematical circle coordinates), with bounded travel on either side. It sends held contacts rather than encoder pulses. Both directions held together resolve to neutral. The lever is available on desktop and in the shared browser/Android interface.
 

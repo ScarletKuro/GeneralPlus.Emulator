@@ -13,8 +13,8 @@ public sealed partial class DeviceProfile
         [
             ("directions", Directions.Count != 0 || Finger is not null || Lever is not null || Straw is not null
                 || Rotary is not null || Motion is not null),
-            ("brake", Levers is not null),
-            ("power", Levers is not null),
+            ("brake", TrainLevers is not null),
+            ("power", TrainLevers is not null),
             ("touch", Finger is not null || TouchScreen is not null),
             ("microphone", Microphone is not null),
             ("shake", Motion is not null || MotionContact is not null),
