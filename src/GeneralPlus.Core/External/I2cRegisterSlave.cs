@@ -57,7 +57,7 @@ internal sealed class I2cRegisterSlave(byte address, Func<byte, byte> read, Acti
             {
                 if (_stage == 1)
                 {
-                    _selected = selectDevice?.Invoke((byte)(_value >> 1)) ?? (_value >> 1) == address;
+                    _selected = selectDevice?.Invoke((byte)(_value >> 1)) ?? ((_value >> 1) == address);
                     _reading = (_value & 1) != 0;
                 }
                 else if (_selected && _stage == 2)

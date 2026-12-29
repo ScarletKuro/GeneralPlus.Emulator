@@ -46,7 +46,7 @@ public sealed class NfcCardMaker
     public static NfcCardMaker? Find(ReadOnlySpan<byte> flash)
     {
         Span<byte> secrets = stackalloc byte[SecretsLength];
-        for (int start = 0; start + SecretsLength * sizeof(ushort) <= flash.Length; start += sizeof(ushort))
+        for (int start = 0; start + (SecretsLength * sizeof(ushort)) <= flash.Length; start += sizeof(ushort))
         {
             if (TryRead(flash[start..], secrets))
             {
@@ -81,7 +81,7 @@ public sealed class NfcCardMaker
             ushort value = BinaryPrimitives.ReadUInt16LittleEndian(image[(index * sizeof(ushort))..]);
             bool substitution = index is >= SubstitutionOffset and < FirstKeyOffset;
             bool valid = substitution
-                ? value < SubstitutionLength && (seen & 1 << value) == 0
+                ? value < SubstitutionLength && (seen & (1 << value)) == 0
                 : index switch
                 {
                     FirstKeyOffset + KeyLength or SecondKeyOffset + KeyLength => value == '\n',
@@ -104,7 +104,7 @@ public sealed class NfcCardMaker
         byte[] derived = HMACSHA256.HashData(_firstKey, uid);
         for (int index = 0; index < derived.Length; index++)
         {
-            derived[index] = (byte)(_substitution[derived[index] >> 4] << 4 | _substitution[derived[index] & 15]);
+            derived[index] = (byte)((_substitution[derived[index] >> 4] << 4) | _substitution[derived[index] & 15]);
         }
         return HMACSHA256.HashData(_secondKey, derived);
     }

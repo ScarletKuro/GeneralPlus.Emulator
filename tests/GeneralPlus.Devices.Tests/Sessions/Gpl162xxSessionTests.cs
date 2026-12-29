@@ -108,7 +108,7 @@ public sealed class Gpl162xxSessionTests
         Assert.Equal("rom", DeviceSession.OpenFile(catalog, "auto", path, null, null).Controls.Id);
 
         // Without a usable reset vector it is no ROM.
-        image[2 * 0xfff7 + 1] = 0;
+        image[(2 * 0xfff7) + 1] = 0;
         Assert.Throws<NotSupportedException>(() => DeviceSession.Open(new RomImage(image), catalog.Resolve(new RomImage(image), "auto"), null));
     }
 

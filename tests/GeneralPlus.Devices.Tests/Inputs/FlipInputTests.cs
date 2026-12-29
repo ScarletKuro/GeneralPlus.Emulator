@@ -89,7 +89,7 @@ public sealed class FlipInputTests
         Run(frames: 2);
         Assert.Equal(0x4000, Sample(1));
 
-        int Sample(int axis) => (short)(sensor.ReadRegister((byte)(3 + axis * 2)) << 8 | sensor.ReadRegister((byte)(2 + axis * 2)));
+        int Sample(int axis) => (short)((sensor.ReadRegister((byte)(3 + (axis * 2))) << 8) | sensor.ReadRegister((byte)(2 + (axis * 2))));
     }
 
     // Switching the device on restarts the machine's time while the settled sensor is not sampled.
@@ -107,9 +107,9 @@ public sealed class FlipInputTests
         _inputs.SetTilt(-100);
         Run(frames: 2);
         // Still upside down: the restart does not turn it again.
-        Assert.True((short)(sensor.ReadRegister(5) << 8 | sensor.ReadRegister(4)) < -0x3000);
+        Assert.True((short)((sensor.ReadRegister(5) << 8) | sensor.ReadRegister(4)) < -0x3000);
         Run(frames: 13);
-        Assert.InRange((short)(sensor.ReadRegister(3) << 8 | sensor.ReadRegister(2)), 0x2000, 0x3000);
+        Assert.InRange((short)((sensor.ReadRegister(3) << 8) | sensor.ReadRegister(2)), 0x2000, 0x3000);
     }
 
     [Fact]

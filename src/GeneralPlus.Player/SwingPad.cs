@@ -63,7 +63,7 @@ internal sealed class SwingPad : Control
     public override void Render(DrawingContext context)
     {
         SwordMove move = _move != SwordMove.None || _keys.Count == 0 ? _move : _keys[^1];
-        context.DrawRectangle(PadFill, _pointer is not null ? TouchedEdge : PadEdge, new Rect(1, 1, 2 * Middle - 2, 2 * Middle - 2), 30, 30);
+        context.DrawRectangle(PadFill, _pointer is not null ? TouchedEdge : PadEdge, new Rect(1, 1, (2 * Middle) - 2, (2 * Middle) - 2), 30, 30);
         using (context.PushTransform(Matrix.CreateTranslation(Middle, Middle)))
         {
             for (int side = 0; side < Marks.Length; side++)

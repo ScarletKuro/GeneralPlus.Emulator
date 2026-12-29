@@ -82,7 +82,7 @@ internal sealed class SmallPageNand
         {
             return 0xff;
         }
-        return _image.Span[_page * PageSize + _column++];
+        return _image.Span[(_page * PageSize) + _column++];
     }
 
     /// <summary>Reads two bytes for each word, the low one first.</summary>
@@ -93,12 +93,12 @@ internal sealed class SmallPageNand
         {
             copied = Math.Min(words.Length, (PageSize - _column) / 2);
             // Words are little-endian in memory, as on every supported host.
-            _image.Span.Slice(_page * PageSize + _column, copied * 2).CopyTo(MemoryMarshal.AsBytes(words));
+            _image.Span.Slice((_page * PageSize) + _column, copied * 2).CopyTo(MemoryMarshal.AsBytes(words));
             _column += copied * 2;
         }
         foreach (ref ushort word in words[copied..])
         {
-            word = (ushort)(Read() | Read() << 8);
+            word = (ushort)(Read() | (Read() << 8));
         }
     }
 }

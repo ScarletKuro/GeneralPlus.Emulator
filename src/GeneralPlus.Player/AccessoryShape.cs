@@ -67,6 +67,6 @@ internal sealed class AccessoryShape(string shape) : Control
     {
         return Color.FromRgb(Part(color.R, other.R), Part(color.G, other.G), Part(color.B, other.B));
 
-        byte Part(byte from, byte to) => (byte)Math.Round(from * share + to * (1 - share));
+        byte Part(byte from, byte to) => (byte)Math.Round((from * share) + (to * (1 - share)));
     }
 }

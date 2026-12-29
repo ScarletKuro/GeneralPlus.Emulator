@@ -518,6 +518,6 @@ public sealed partial class DeviceProfile
 
     private static bool IsButtonPlace(ControllerButton button)
     {
-        return button is >= ControllerButton.A and <= ControllerButton.Y or ControllerButton.Select or >= ControllerButton.Up and <= ControllerButton.Right;
+        return button is (>= ControllerButton.A and <= ControllerButton.Y) or ControllerButton.Select or (>= ControllerButton.Up and <= ControllerButton.Right);
     }
 }

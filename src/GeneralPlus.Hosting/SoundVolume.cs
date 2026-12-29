@@ -28,7 +28,7 @@ internal sealed class SoundVolume
         float step = (Gain - from) / samples.Length;
         for (int index = 0; index < samples.Length; index++)
         {
-            samples[index] = (short)(samples[index] * (from + step * (index + 1)));
+            samples[index] = (short)(samples[index] * (from + (step * (index + 1))));
         }
     }
 }

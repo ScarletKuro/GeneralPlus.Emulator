@@ -266,8 +266,8 @@ public sealed class MainWindowTests : WindowTest
     private static unsafe uint Pixel(WriteableBitmap picture, int x, int y)
     {
         using var pixels = picture.Lock();
-        uint value = *(uint*)(pixels.Address + y * pixels.RowBytes + x * 4);
+        uint value = *(uint*)(pixels.Address + (y * pixels.RowBytes) + (x * 4));
         return pixels.Format == Avalonia.Platform.PixelFormat.Bgra8888 ? value
-            : value & 0xFF00FF00 | (value & 0xFF) << 16 | value >> 16 & 0xFF;
+            : (value & 0xFF00FF00) | ((value & 0xFF) << 16) | ((value >> 16) & 0xFF);
     }
 }

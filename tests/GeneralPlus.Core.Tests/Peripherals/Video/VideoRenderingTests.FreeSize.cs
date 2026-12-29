@@ -21,12 +21,12 @@ public sealed partial class VideoRenderingTests
         machine.Bus.Write(0x7402, 0);
         machine.Bus.Write(0x7403, 0x3001);
         machine.Render();
-        Assert.True(machine.Pixels[124 * 128 + 60] == 0xffff0000,
+        Assert.True(machine.Pixels[(124 * 128) + 60] == 0xffff0000,
             "Free-size centered sprites use the configured width and retain the vertical origin.");
         machine.Bus.Write(0x70db, 0);
         machine.Bus.Write(0x70dc, 0);
         machine.Render();
-        Assert.True(machine.Pixels[124 * 128 + 60] == 0xff000000,
+        Assert.True(machine.Pixels[(124 * 128) + 60] == 0xff000000,
             "Unconfigured free-size dimensions retain the legacy coordinate canvas.");
 
         machine.Bus.Write(0x70db, 128);
@@ -34,7 +34,7 @@ public sealed partial class VideoRenderingTests
         machine.Bus.Write(0x7042, 0x0401);
         for (int sprite = 0; sprite < 4; sprite++)
         {
-            uint address = 0x7400u + (uint)sprite * 4;
+            uint address = 0x7400u + ((uint)sprite * 4);
             machine.Bus.Write(address, 1);
             machine.Bus.Write(address + 1, sprite % 2 == 0 ? (ushort)0x03e0 : (ushort)0x0020);
             machine.Bus.Write(address + 2, sprite < 2 ? (ushort)0x805f : (ushort)0x801f);

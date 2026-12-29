@@ -17,11 +17,11 @@ public sealed class VideoOutputTests
             var expected = new byte[4 * (length + 1)];
             for (int i = 0; i < length; i++)
             {
-                byte red = (byte)(16 * i + 1);
-                byte green = (byte)(16 * i + 2);
-                byte blue = (byte)(16 * i + 3);
+                byte red = (byte)((16 * i) + 1);
+                byte green = (byte)((16 * i) + 2);
+                byte blue = (byte)((16 * i) + 3);
                 byte alpha = (byte)(255 - i);
-                pixels[i] = (uint)(alpha << 24 | red << 16 | green << 8 | blue);
+                pixels[i] = (uint)((alpha << 24) | (red << 16) | (green << 8) | blue);
                 new[] { red, green, blue, alpha }.CopyTo(expected, 4 * i);
             }
             var converted = new uint[length + 1];

@@ -8,7 +8,7 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 public sealed partial class Gpl162xx
 {
     // Chip select 1 starts where chip select 0 ends, which firmware sets to the largest ROM one can hold.
-    private const uint ExternalRamStart = ExternalStart + SmallestRomBank / 2;
+    private const uint ExternalRamStart = ExternalStart + (SmallestRomBank / 2);
 
     /// <summary>The most RAM a board can have next to its ROM, in bytes: what one chip select reaches.</summary>
     public const int MaximumExternalRamSize = 8 * 1024 * 1024;

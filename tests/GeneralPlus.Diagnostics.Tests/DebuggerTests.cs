@@ -291,7 +291,7 @@ public sealed class DebuggerTests
         Assert.Equal(0x780bu, register.Address);
         Assert.True(register.Write);
         // One write per three-instruction pass; the frame may end part-way through one.
-        Assert.InRange(register.Count, profile.Instructions / 3, profile.Instructions / 3 + 1);
+        Assert.InRange(register.Count, profile.Instructions / 3, (profile.Instructions / 3) + 1);
     }
 
     /// <summary>The trace lists each instruction once with its data accesses, not the fetches of its own words.</summary>

@@ -179,7 +179,7 @@ public sealed class DebuggerStopTests
         ushort[] code = [0x9309, 0x01f8, 0xd311, 0x7841, 0x9509, 0x1234, 0xee41];
         for (int index = 0; index < code.Length; index++)
         {
-            BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(BlockSize + 2 * (0x9200 + index)), code[index]);
+            BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(BlockSize + (2 * (0x9200 + index))), code[index]);
         }
         var machine = new Gpl162xx(image, CartridgeFormat.Rom);
         machine.ConnectRomAddressPins();

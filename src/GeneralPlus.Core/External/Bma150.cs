@@ -88,7 +88,7 @@ public sealed class Bma150 : MotionSensor
     // Ten bits, left-justified; 256 steps to one g in the range of 2 g, half as many in each wider one.
     private ushort Convert(int axis)
     {
-        int range = Math.Min(Registers[Settings] >> 3 & 3, 2);
+        int range = Math.Min((Registers[Settings] >> 3) & 3, 2);
         int sample = Math.Clamp(Acceleration[axis] * (256 >> range) / 1000, -512, 511);
         return (ushort)(sample << 6);
     }

@@ -62,5 +62,5 @@ public sealed class Lis3dhTests
         master.Stop();
     }
 
-    private static short Sample(Lis3dh sensor) => (short)(sensor.ReadRegister(0x28) | sensor.ReadRegister(0x29) << 8);
+    private static short Sample(Lis3dh sensor) => (short)(sensor.ReadRegister(0x28) | (sensor.ReadRegister(0x29) << 8));
 }

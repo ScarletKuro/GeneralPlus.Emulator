@@ -372,7 +372,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
             }
             _background = false;
             // The device kept time while the app was away, as on reopening a save.
-            double away = (ElapsedMilliseconds - _backgroundSince) / 1000.0 + _awayRemainder;
+            double away = ((ElapsedMilliseconds - _backgroundSince) / 1000.0) + _awayRemainder;
             ulong seconds = (ulong)away;
             _awayRemainder = away - seconds;
             if (_session is not null && seconds > 0)

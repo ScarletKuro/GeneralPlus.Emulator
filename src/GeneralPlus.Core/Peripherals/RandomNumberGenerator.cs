@@ -48,7 +48,7 @@ internal sealed class RandomNumberGenerator(ushort[] memory)
     /// </param>
     internal void Archive(SessionArchive archive, bool stored)
     {
-        uint state = archive.U32((uint)(memory[LastRegister] << 16 | memory[FirstRegister]));
+        uint state = archive.U32((uint)((memory[LastRegister] << 16) | memory[FirstRegister]));
         if (!archive.Reading)
         {
             return;

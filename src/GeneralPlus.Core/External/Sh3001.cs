@@ -45,7 +45,7 @@ public sealed class Sh3001 : MotionSensor
             }
             else
             {
-                int range = Math.Clamp(Registers[0x8f + (axis - 3) * 0x10] & 7, 2, 6);
+                int range = Math.Clamp(Registers[0x8f + ((axis - 3) * 0x10)] & 7, 2, 6);
                 int degreesPerSecond = 125 << (range - 2);
                 sample = Rotation[axis - 3] * 32768 / degreesPerSecond;
             }

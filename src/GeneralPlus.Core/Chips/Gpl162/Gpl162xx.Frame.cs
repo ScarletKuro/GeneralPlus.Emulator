@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using GeneralPlus.Core.Machine;
+
 using GeneralPlus.Core.Peripherals.Video;
 
 namespace GeneralPlus.Core.Chips.Gpl162;

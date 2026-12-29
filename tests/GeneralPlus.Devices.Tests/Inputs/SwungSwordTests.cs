@@ -49,7 +49,7 @@ public sealed class SwungSwordTests
             (int X, int Y, int Z) now = Acceleration();
             Assert.Equal(Gravity, now.Y);
             Assert.Equal(0, x == 0 ? now.X : now.Z);
-            int along = Math.Sign(now.X * x + now.Z * z);
+            int along = Math.Sign((now.X * x) + (now.Z * z));
             if (strokes.Count == 0 || strokes[^1] != along)
             {
                 strokes.Add(along);
@@ -158,7 +158,7 @@ public sealed class SwungSwordTests
 
     private int Sample(int axis)
     {
-        byte register = (byte)(2 + axis * 2);
-        return (short)(_sensor.ReadRegister(register) | _sensor.ReadRegister((byte)(register + 1)) << 8) >> 6;
+        byte register = (byte)(2 + (axis * 2));
+        return (short)(_sensor.ReadRegister(register) | (_sensor.ReadRegister((byte)(register + 1)) << 8)) >> 6;
     }
 }

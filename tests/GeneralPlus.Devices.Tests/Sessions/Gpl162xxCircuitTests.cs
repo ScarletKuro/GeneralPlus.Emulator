@@ -81,7 +81,7 @@ public sealed class Gpl162xxCircuitTests
         foreach (int mode in new[] { 1, 0, 3 })
         {
             chip.Write(0x7861, (ushort)(mode << 10));
-            chip.Write(0x7861, (ushort)(0x1000 | mode << 10));
+            chip.Write(0x7861, (ushort)(0x1000 | (mode << 10)));
         }
         chip.Write(0x7861, 0);
         chip.Write(0x7861, 0x1000);

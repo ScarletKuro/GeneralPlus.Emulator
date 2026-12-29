@@ -42,7 +42,7 @@ public sealed partial class ImaAdpcm
     /// <returns>The new decoded sample.</returns>
     public short Clock(byte nibble)
     {
-        Signal = Math.Clamp(Signal + Differences[Step * 16 + (nibble & 15)], -32768, 32767);
+        Signal = Math.Clamp(Signal + Differences[(Step * 16) + (nibble & 15)], -32768, 32767);
         Step = Math.Clamp(Step + IndexShift[nibble & 7], 0, 88);
         return Output;
     }
@@ -80,10 +80,10 @@ public sealed partial class ImaAdpcm
 
             for (int nibble = 0; nibble < 16; nibble++)
             {
-                result[(step + 8) * 16 + nibble] = ((nibble & 8) == 0 ? 1 : -1) *
+                result[((step + 8) * 16) + nibble] = ((nibble & 8) == 0 ? 1 : -1) *
                                                    (((nibble & 4) != 0 ? value : 0) +
                                                     ((nibble & 2) != 0 ? value / 2 : 0) +
-                                                    ((nibble & 1) != 0 ? value / 4 : 0) + value / 8);
+                                                    ((nibble & 1) != 0 ? value / 4 : 0) + (value / 8));
             }
         }
 

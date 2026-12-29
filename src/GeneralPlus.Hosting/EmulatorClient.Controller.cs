@@ -164,7 +164,7 @@ public sealed partial class EmulatorClient
     {
         if (Controls?.Sword is { } sword)
         {
-            SelectSword(Sword % sword.Identities.Length + 1);
+            SelectSword((Sword % sword.Identities.Length) + 1);
         }
         else if (Controls?.Selector is { } selector)
         {

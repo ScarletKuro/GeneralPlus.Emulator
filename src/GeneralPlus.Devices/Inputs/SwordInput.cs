@@ -102,7 +102,7 @@ public sealed class SwordInput
         if (cycles < _lastCycles)
         {
             _emptyUntil = 0;
-            _nextEdge = cycles + machine.CyclesPerSecond / FramesPerSecond * (ulong)_profile.EntryFrames;
+            _nextEdge = cycles + (machine.CyclesPerSecond / FramesPerSecond * (ulong)_profile.EntryFrames);
             ApplyPins(machine);
         }
         _lastCycles = cycles;
@@ -124,7 +124,7 @@ public sealed class SwordInput
             ApplyPins(machine);
             // Identity contacts engage before the encoder. Allow the firmware's
             // normal frame scanner to enable both external interrupt inputs.
-            _nextEdge = cycles + machine.CyclesPerSecond / FramesPerSecond * (ulong)_profile.EntryFrames;
+            _nextEdge = cycles + (machine.CyclesPerSecond / FramesPerSecond * (ulong)_profile.EntryFrames);
             return;
         }
         if (Depth == target || cycles < _nextEdge)
@@ -142,14 +142,14 @@ public sealed class SwordInput
             ApplyPins(machine);
         }
         // Timed sensor edges let the actual ROM count depth and direction.
-        _nextEdge = cycles + machine.CyclesPerSecond / (ulong)_profile.TransitionsPerSecond;
+        _nextEdge = cycles + (machine.CyclesPerSecond / (ulong)_profile.TransitionsPerSecond);
     }
 
     // Firmware takes another sword only after it has seen the slot empty, as when changing by hand.
     private void Remove(IAccessoryMachine machine, ulong cycles)
     {
         _present = false;
-        _emptyUntil = cycles + machine.CyclesPerSecond / FramesPerSecond * (ulong)_profile.EntryFrames;
+        _emptyUntil = cycles + (machine.CyclesPerSecond / FramesPerSecond * (ulong)_profile.EntryFrames);
         ApplyPins(machine);
     }
 

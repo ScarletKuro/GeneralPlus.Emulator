@@ -30,7 +30,7 @@ public sealed partial class VideoRenderingTests
             int scrollX = random.Next(512);
             int paletteField = random.Next(16);
             memory[0x7010] = (ushort)scrollX;
-            memory[0x7012] = (ushort)((bitsPerPixel / 2 - 1) | (flipX ? 4 : 0) | (flipY ? 8 : 0)
+            memory[0x7012] = (ushort)(((bitsPerPixel / 2) - 1) | (flipX ? 4 : 0) | (flipY ? 8 : 0)
                 | (widthCode << 4) | (paletteField << 8));
             // Enabled, with one set of attributes for all its tiles.
             memory[0x7013] = (ushort)(0x000a | (blend ? 0x100 : 0));
@@ -49,8 +49,8 @@ public sealed partial class VideoRenderingTests
                     int color = TilePixel(memory, palette, x + scrollX, y, 8 << widthCode, bitsPerPixel, flipX, flipY,
                         paletteField);
                     uint expected = ExpectedColor(color, blend, 8 * (1 + (variant >> 5)));
-                    Assert.True(pixels[y * 320 + x] == expected,
-                        $"Variant {variant}, column {x}, line {y}: {pixels[y * 320 + x]:x8}, expected {expected:x8}.");
+                    Assert.True(pixels[(y * 320) + x] == expected,
+                        $"Variant {variant}, column {x}, line {y}: {pixels[(y * 320) + x]:x8}, expected {expected:x8}.");
                 }
             }
         }
@@ -78,7 +78,7 @@ public sealed partial class VideoRenderingTests
                 sprites[0] = 1;
                 sprites[1] = (ushort)left;
                 // 32 pixels wide and 8 high.
-                sprites[3] = (ushort)((bitsPerPixel / 2 - 1) | (flips << 2) | 0x20);
+                sprites[3] = (ushort)(((bitsPerPixel / 2) - 1) | (flips << 2) | 0x20);
 
                 var pixels = new uint[320 * 8];
                 new VideoRenderer(memory).Render(memory, palette, sprites, pixels, 320, 8);
@@ -97,8 +97,8 @@ public sealed partial class VideoRenderingTests
                             color = palette[PackedPixel(memory, TileGraphics + (uint)(wordsPerRow * (8 + row)), source, bitsPerPixel)];
                         }
                         uint expected = ExpectedColor(color, blend: false, 32);
-                        Assert.True(pixels[y * 320 + x] == expected,
-                            $"Left {left}, flips {flips}, column {x}, line {y}: {pixels[y * 320 + x]:x8}, expected {expected:x8}.");
+                        Assert.True(pixels[(y * 320) + x] == expected,
+                            $"Left {left}, flips {flips}, column {x}, line {y}: {pixels[(y * 320) + x]:x8}, expected {expected:x8}.");
                     }
                 }
             }
@@ -166,7 +166,7 @@ public sealed partial class VideoRenderingTests
         const int TileHeight = 8;
         mapColumn &= 511;
         int tilesPerRow = 512 / tileWidth;
-        int tile = memory[TileMapStart + mapColumn / tileWidth + line / TileHeight * tilesPerRow];
+        int tile = memory[TileMapStart + (mapColumn / tileWidth) + (line / TileHeight * tilesPerRow)];
         int column = mapColumn % tileWidth;
         int row = line % TileHeight;
         if (flipX)
@@ -178,7 +178,7 @@ public sealed partial class VideoRenderingTests
             row = TileHeight - 1 - row;
         }
         int wordsPerRow = bitsPerPixel * tileWidth / 16;
-        uint address = TileGraphics + (uint)(wordsPerRow * (TileHeight * tile + row));
+        uint address = TileGraphics + (uint)(wordsPerRow * ((TileHeight * tile) + row));
         int offset = (paletteField << 4) & -(1 << bitsPerPixel) & 0xff;
         return palette[offset + PackedPixel(memory, address, column, bitsPerPixel)];
     }
@@ -189,7 +189,7 @@ public sealed partial class VideoRenderingTests
         int value = 0;
         for (int bit = column * bitsPerPixel; bit < (column + 1) * bitsPerPixel; bit++)
         {
-            ushort word = memory[address + bit / 16];
+            ushort word = memory[address + (bit / 16)];
             int position = (bit & 8) + 7 - (bit & 7);
             value = (value << 1) | ((word >> position) & 1);
         }

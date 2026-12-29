@@ -118,7 +118,7 @@ public sealed class ExternalRamTests
         Gpl162xx chip = Chip(size);
         byte[] before = chip.CreateDiagnosticState();
 
-        chip.Write(FirstRamWord + (uint)size / 2 - 1, 1);
+        chip.Write(FirstRamWord + ((uint)size / 2) - 1, 1);
 
         Assert.NotEqual(before, chip.CreateDiagnosticState());
     }

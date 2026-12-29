@@ -24,8 +24,8 @@ public sealed partial class Gpl162xx
         {
             return long.MaxValue;
         }
-        long stop = _horizontalBlankTime / FramePeriod * FramePeriod
-            + (long)FramePeriod * (BlankLines + _horizontalBlank.Line) / FieldLines;
+        long stop = (_horizontalBlankTime / FramePeriod * FramePeriod)
+            + ((long)FramePeriod * (BlankLines + _horizontalBlank.Line) / FieldLines);
         return stop > _horizontalBlankTime ? stop : stop + FramePeriod;
     }
 

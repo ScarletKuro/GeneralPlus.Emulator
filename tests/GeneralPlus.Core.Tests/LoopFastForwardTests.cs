@@ -358,8 +358,8 @@ public sealed class LoopFastForwardTests
         var flash = new byte[0x800000];
         for (int index = 0; index < banked.Length; index++)
         {
-            BinaryPrimitives.WriteUInt16LittleEndian(flash.AsSpan(0x7ee000 + index * 2), banked[index]);
-            BinaryPrimitives.WriteUInt16LittleEndian(flash.AsSpan(0x3ee000 + index * 2), index == 0 ? (ushort)0x9440 : banked[index]);
+            BinaryPrimitives.WriteUInt16LittleEndian(flash.AsSpan(0x7ee000 + (index * 2)), banked[index]);
+            BinaryPrimitives.WriteUInt16LittleEndian(flash.AsSpan(0x3ee000 + (index * 2)), index == 0 ? (ushort)0x9440 : banked[index]);
         }
         var machine = new Gpl951xx(boot, flash);
         machine.Bus.Write(0x7807, 0x8009); // 96 MHz PLL / 2 = 48 MHz.
@@ -692,7 +692,7 @@ public sealed class LoopFastForwardTests
         {
             for (int index = 0; index < subroutine.Length; index++)
             {
-                BinaryPrimitives.WriteUInt16LittleEndian(boot.AsSpan(0x20 + index * 2), subroutine[index]);
+                BinaryPrimitives.WriteUInt16LittleEndian(boot.AsSpan(0x20 + (index * 2)), subroutine[index]);
             }
         }
         BinaryPrimitives.WriteUInt16LittleEndian(boot.AsSpan(boot.Length - 2), 0x8000);

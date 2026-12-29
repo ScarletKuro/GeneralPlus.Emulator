@@ -59,9 +59,9 @@ public sealed class AccessoryInputTests
         var motion = new MotionInput(upright: false);
         motion.SetDirection(1, true, machine);
         ulong start = machine.Cycles;
-        motion.Sample(machine, start + Gpl951xx.TimebaseHz / 60);
+        motion.Sample(machine, start + (Gpl951xx.TimebaseHz / 60));
         Assert.InRange((sbyte)machine.MotionSensor.ReadRegister(3), (sbyte)1, sbyte.MaxValue);
-        motion.Sample(machine, start + Gpl951xx.TimebaseHz / 5);
+        motion.Sample(machine, start + (Gpl951xx.TimebaseHz / 5));
         Assert.InRange((sbyte)machine.MotionSensor.ReadRegister(3), sbyte.MinValue, (sbyte)-1);
         Assert.Equal(0x40, machine.MotionSensor.ReadRegister(1));
     }

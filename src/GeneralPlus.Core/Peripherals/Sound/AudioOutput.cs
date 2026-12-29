@@ -16,7 +16,7 @@ public static class AudioOutput
     {
         for (int frame = 0; frame < mono.Length; frame++)
         {
-            mono[frame] = (short)Math.Clamp(stereo[2 * frame] + stereo[2 * frame + 1], short.MinValue, short.MaxValue);
+            mono[frame] = (short)Math.Clamp(stereo[2 * frame] + stereo[(2 * frame) + 1], short.MinValue, short.MaxValue);
         }
     }
 }

@@ -77,7 +77,7 @@ public sealed partial class TimingTests
         machine.AdvanceRtcSeconds(86400);
         Assert.True(machine.Cycles == cycles && machine.Instructions == 0 && machine.Audio.Count == samples,
             "Offline catch-up advances the RTC without replaying CPU or audio clocks.");
-        machine.Advance(Gpl951xx.TimebaseHz - Gpl951xx.TimebaseHz / 3);
+        machine.Advance(Gpl951xx.TimebaseHz - (Gpl951xx.TimebaseHz / 3));
         Assert.True(machine.Rtc.Ticks == 86401UL * 32768, "Offline catch-up preserves fractional RTC phase.");
         ulong ticks = machine.Rtc.Ticks;
         Assert.Throws<ArgumentOutOfRangeException>(() => machine.AdvanceRtcSeconds(ulong.MaxValue));

@@ -61,7 +61,7 @@ public sealed class BarcodeInputTests
             bool now = (pins.Buttons[1] & 0x100) == 0;
             if (now != dark)
             {
-                widths.Add((int)((time - changed + module / 2) / module));
+                widths.Add((int)((time - changed + (module / 2)) / module));
                 changed = time;
                 dark = now;
             }
@@ -81,7 +81,7 @@ public sealed class BarcodeInputTests
         List<int> widths = Swipe(Reader(Cards), number);
 
         // A light margin, then the start guard. The last digit ends in a dark bar.
-        Assert.Equal(1 + 3 + 6 * 4, widths.Count);
+        Assert.Equal(1 + 3 + (6 * 4), widths.Count);
         Assert.True(widths[0] >= 10);
         Assert.Equal([1, 1, 1], widths.Skip(1).Take(3));
         string read = string.Concat(widths.Skip(4).Chunk(4).Select(bars => Array.IndexOf(patterns, string.Concat(bars))));

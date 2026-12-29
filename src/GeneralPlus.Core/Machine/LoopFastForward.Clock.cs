@@ -111,7 +111,7 @@ internal abstract partial class LoopFastForward : ILoopClock
         }
         _cpu.AcceptLoop(_target);
         ulong visibleEdge = NextVisibleEdge;
-        long limit = (CyclesUntilLimit(out bool reachesVisibleEdge) - 1) / _iterationCycles - 1;
+        long limit = ((CyclesUntilLimit(out bool reachesVisibleEdge) - 1) / _iterationCycles) - 1;
         long iterations = limit > 0 ? _replay.Run(limit, _cpu.PendingCycles, _iterationCycles, this) : 0;
         if (iterations > 0)
         {

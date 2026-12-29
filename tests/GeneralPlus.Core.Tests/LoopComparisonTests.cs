@@ -39,7 +39,7 @@ public sealed class LoopComparisonTests
             var expected = Flags(left, right);
             for (long iteration = 1; iteration <= iterations; iteration++)
             {
-                ushort moved = (ushort)((leftMoves ? left : right) + iteration * step);
+                ushort moved = (ushort)((leftMoves ? left : right) + (iteration * step));
                 var flags = leftMoves ? Flags(moved, right) : Flags(left, moved);
                 Assert.True(expected == flags, $"{left:x4} - {right:x4}, step {step:x4}, left moves {leftMoves}: iteration {iteration} of {iterations}");
             }

@@ -49,13 +49,13 @@ public sealed class DeviceInputTests
         inputs.Apply(new InputCommand("touch.region", 0));
         Assert.Equal(1 << 10, machine.CapacitiveTouchMask);
         Assert.NotNull(inputs.Touch);
-        inputs.Touch.Sample(machine, machine.Cycles + Gpl951xx.FrameCycles * 6);
+        inputs.Touch.Sample(machine, machine.Cycles + (Gpl951xx.FrameCycles * 6));
         Assert.Equal(1 << 9, machine.CapacitiveTouchMask);
-        inputs.Touch.Sample(machine, machine.Cycles + Gpl951xx.FrameCycles * 12);
+        inputs.Touch.Sample(machine, machine.Cycles + (Gpl951xx.FrameCycles * 12));
         Assert.Equal(0, machine.CapacitiveTouchMask);
         inputs.Apply(new InputCommand("touch.region", 4));
         inputs.Release();
-        inputs.Touch.Sample(machine, machine.Cycles + Gpl951xx.FrameCycles * 18);
+        inputs.Touch.Sample(machine, machine.Cycles + (Gpl951xx.FrameCycles * 18));
         Assert.Equal(0, machine.CapacitiveTouchMask);
         Assert.Throws<ArgumentException>(() => inputs.Apply(new InputCommand("touch.region", 5)));
     }
@@ -248,7 +248,7 @@ public sealed class DeviceInputTests
     {
         for (int step = 0; step < seconds * 480; step++)
         {
-            rotary.Sample(machine, (ulong)start * Gpl951xx.TimebaseHz + (ulong)step * Gpl951xx.TimebaseHz / 480);
+            rotary.Sample(machine, ((ulong)start * Gpl951xx.TimebaseHz) + ((ulong)step * Gpl951xx.TimebaseHz / 480));
         }
     }
 
@@ -331,7 +331,7 @@ public sealed class DeviceInputTests
         var recording = new DeviceInputs(recorded, TestMachine.Controls("sumikko-gacha"));
         recording.Apply(new InputCommand("rotary.direction", 1));
         // Turn one and a half edges, so the phase is off its start and an edge is pending.
-        ulong turned = recorded.Cycles + Gpl951xx.TimebaseHz / 120 * 3 / 2;
+        ulong turned = recorded.Cycles + (Gpl951xx.TimebaseHz / 120 * 3 / 2);
         while (recorded.Cycles < turned)
         {
             recorded.StepInstruction();
@@ -463,7 +463,7 @@ public sealed class DeviceInputTests
         Assert.NotNull(inputs.Touch);
         for (ulong step = 1; step <= 3; step++)
         {
-            inputs.Touch.Sample(machine, start + TouchInput.Dwell(machine) * step);
+            inputs.Touch.Sample(machine, start + (TouchInput.Dwell(machine) * step));
             seen.Add(machine.CapacitiveTouchMask);
         }
 

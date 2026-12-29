@@ -120,7 +120,7 @@ public sealed partial class SoundTests
         {
             sound.Tick();
             int steps = tick * 1500 / 1024;
-            Assert.Equal(127 - steps / 4, sound.ReadRegister(5) & 0x7f);
+            Assert.Equal(127 - (steps / 4), sound.ReadRegister(5) & 0x7f);
         }
     }
 

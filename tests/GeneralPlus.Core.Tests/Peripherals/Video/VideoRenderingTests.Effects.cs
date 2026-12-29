@@ -49,22 +49,22 @@ public sealed partial class VideoRenderingTests
                 {
                     int column = x / scale;
                     int row = y / scale;
-                    if (((flips & 1) != 0) != (angle != 0))
+                    if ((flips & 1) != 0 != (angle != 0))
                     {
                         column = size - 1 - column;
                     }
-                    if (((flips & 2) != 0) != (angle != 0))
+                    if ((flips & 2) != 0 != (angle != 0))
                     {
                         row = size - 1 - row;
                     }
-                    int source = PackedPixel(memory, TileGraphics + (uint)(8 * (size + row / block * block)),
+                    int source = PackedPixel(memory, TileGraphics + (uint)(8 * (size + (row / block * block))),
                         column / block * block, 4);
                     uint expected = ExpectedColor(palette[source], blend: false, 32);
                     // Zoom keeps the sprite's centre in place.
-                    int screenX = left - (drawn - size) / 2 + x;
-                    int screenY = top - (drawn - size) / 2 + y;
-                    Assert.True(pixels[screenY * 320 + screenX] == expected,
-                        $"Variant {variant}, column {x}, line {y}: {pixels[screenY * 320 + screenX]:x8}, expected {expected:x8}.");
+                    int screenX = left - ((drawn - size) / 2) + x;
+                    int screenY = top - ((drawn - size) / 2) + y;
+                    Assert.True(pixels[(screenY * 320) + screenX] == expected,
+                        $"Variant {variant}, column {x}, line {y}: {pixels[(screenY * 320) + screenX]:x8}, expected {expected:x8}.");
                 }
             }
         }
@@ -118,7 +118,7 @@ public sealed partial class VideoRenderingTests
 
         for (int i = 0; i < pixels.Length; i++)
         {
-            Assert.Equal(ExpectedColor(memory[TileGraphics + i % 320], blend: false, 32), pixels[i]);
+            Assert.Equal(ExpectedColor(memory[TileGraphics + (i % 320)], blend: false, 32), pixels[i]);
         }
     }
 }

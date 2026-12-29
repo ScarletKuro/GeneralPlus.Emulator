@@ -114,6 +114,6 @@ internal sealed class AudioStreamBuffer
 
     private static int Blend(int from, int to, int position)
     {
-        return (from * (TransitionSamples - position) + to * position) / TransitionSamples;
+        return ((from * (TransitionSamples - position)) + (to * position)) / TransitionSamples;
     }
 }

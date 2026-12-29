@@ -12,14 +12,14 @@ public sealed partial class Gpl951xx
     private ulong NextDisplayEdge()
     {
         ulong frame = Cycles / FrameCycles * FrameCycles;
-        ulong blank = frame + FrameCycles * 9 / 10;
+        ulong blank = frame + (FrameCycles * 9 / 10);
         return Cycles < blank ? blank : frame + FrameCycles;
     }
 
     private void AdvanceDisplayTiming(ulong previous)
     {
         ulong frame = previous / FrameCycles * FrameCycles;
-        ulong next = frame + FrameCycles * 9 / 10;
+        ulong next = frame + (FrameCycles * 9 / 10);
         bool entering = previous < next;
         if (!entering)
         {

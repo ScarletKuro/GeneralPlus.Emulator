@@ -149,7 +149,7 @@ public sealed class RomBankTests
         const uint WindowStart = 0x200000;
         uint physical = ExternalStart + LargeOffset;
         chip.Write(0x7810, (ushort)(physical / WindowStart));
-        return chip.Read(WindowStart + physical % WindowStart);
+        return chip.Read(WindowStart + (physical % WindowStart));
     }
 
     [Fact]

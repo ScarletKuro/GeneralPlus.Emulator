@@ -176,9 +176,9 @@ public sealed partial class Gpl162xx
             ClocksUntilDacEdge(_dacB, DacControlB + DacData));
         if (rate != 0 && clocks != long.MaxValue)
         {
-            samples = Math.Min(samples, Math.Max((clocks * period - _dacPhase) / (CyclesPerSample * rate), 1));
+            samples = Math.Min(samples, Math.Max(((clocks * period) - _dacPhase) / (CyclesPerSample * rate), 1));
         }
-        return _soundTime + samples * CyclesPerSample;
+        return _soundTime + (samples * CyclesPerSample);
     }
 
     /// <summary>Samples until the first one on which the input callback may change something.</summary>
@@ -190,7 +190,7 @@ public sealed partial class Gpl162xx
             return 1;
         }
         // The next frame is always nearer than a second, which also keeps this from overflowing.
-        long rest = (long)Math.Min(_inputsRestUntil - now, (ulong)ClockHz);
+        long rest = (long)Math.Min(_inputsRestUntil - now, ClockHz);
         return (rest + CyclesPerSample - 1) / CyclesPerSample;
     }
 

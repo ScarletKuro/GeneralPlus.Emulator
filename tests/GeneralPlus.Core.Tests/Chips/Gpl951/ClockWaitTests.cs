@@ -257,14 +257,14 @@ public sealed class ClockWaitTests
         {
             0 or 1 => [(ushort)(operation | left | 0x100 | right)],
             // Every shifted operand: ASR, LSL, LSR, ROL and ROR by 1 to 4.
-            2 => [(ushort)(operation | left | 0x120 | random.Next(4) << 3 | right)],
-            3 => [(ushort)(operation | left | random.Next(5, 7) << 6 | random.Next(8) << 3 | right)],
+            2 => [(ushort)(operation | left | 0x120 | (random.Next(4) << 3) | right)],
+            3 => [(ushort)(operation | left | (random.Next(5, 7) << 6) | (random.Next(8) << 3) | right)],
             4 => [(ushort)(operation | left | 0x40 | random.Next(64))],
             5 => [(ushort)(operation | left | 0x108 | right), (ushort)random.Next(0x10000)],
             6 => [(ushort)(operation | left | 0x110 | right), word],
             7 => [(ushort)(0xd000 | left | 0x110 | right), word],
             // A branch on any condition over an increment.
-            _ => [(ushort)(random.Next(14) << 12 | 0x0e01), (ushort)(left | 0x41)]
+            _ => [(ushort)((random.Next(14) << 12) | 0x0e01), (ushort)(left | 0x41)]
         };
     }
 }

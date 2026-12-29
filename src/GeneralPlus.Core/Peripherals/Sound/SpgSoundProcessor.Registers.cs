@@ -420,7 +420,7 @@ public sealed partial class SpgSoundProcessor
 
             ushort old = m_audio_ctrl_regs[offset];
             m_audio_ctrl_regs[offset] =
-                (ushort)((data & AUDIO_ENV_RAMP_DOWN_MASK) & m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS]);
+                (ushort)(data & AUDIO_ENV_RAMP_DOWN_MASK & m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS]);
             ushort changed = (ushort)(old ^ m_audio_ctrl_regs[offset]);
             if (!IsSet(changed))
             {
@@ -430,7 +430,7 @@ public sealed partial class SpgSoundProcessor
             for (int channel_bit = 0; channel_bit < 16; channel_bit++)
             {
                 ushort mask = (ushort)(1 << channel_bit);
-                if ((IsSet(changed & mask)) && (IsSet(data & mask)))
+                if (IsSet(changed & mask) && IsSet(data & mask))
                 {
                     m_rampdown_frame[channel_bit] = get_rampdown_frame_count(channel_bit);
                 }

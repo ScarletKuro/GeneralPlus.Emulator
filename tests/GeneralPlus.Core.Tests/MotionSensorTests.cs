@@ -171,7 +171,7 @@ public sealed class MotionSensorTests
 
     private static int Sample(Da217 sensor, int axis)
     {
-        byte low = sensor.ReadRegister((byte)(2 + axis * 2));
-        return (short)(sensor.ReadRegister((byte)(3 + axis * 2)) << 8 | low);
+        byte low = sensor.ReadRegister((byte)(2 + (axis * 2)));
+        return (short)((sensor.ReadRegister((byte)(3 + (axis * 2))) << 8) | low);
     }
 }

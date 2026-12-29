@@ -40,7 +40,7 @@ internal sealed partial class MainWindow
             }
             return;
         }
-        if (e.Key == Key.F11 || e.Key == Key.Escape && WindowState == WindowState.FullScreen)
+        if (e.Key == Key.F11 || (e.Key == Key.Escape && WindowState == WindowState.FullScreen))
         {
             ToggleFullscreen();
             e.Handled = true;

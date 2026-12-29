@@ -101,7 +101,7 @@ public sealed partial class Gpl162xx
         uint destination = BinaryPrimitives.ReadUInt32LittleEndian(header[0x14..]);
         int pages = BinaryPrimitives.ReadUInt16LittleEndian(header[0x18..]);
         const int words = SmallPageNand.DataSize / 2;
-        if (pages == 0 || pages > nand.PageCount || destination >= BootRamWords || destination + pages * words > BootRamWords)
+        if (pages == 0 || pages > nand.PageCount || destination >= BootRamWords || destination + (pages * words) > BootRamWords)
         {
             throw new InvalidDataException("NAND boot block exceeds the image or internal loader RAM.");
         }
@@ -110,7 +110,7 @@ public sealed partial class Gpl162xx
             ReadOnlySpan<byte> data = nand.Data(page);
             for (int i = 0; i < words; i++)
             {
-                _memory[destination + page * words + i] = BinaryPrimitives.ReadUInt16LittleEndian(data[(2 * i)..]);
+                _memory[destination + (page * words) + i] = BinaryPrimitives.ReadUInt16LittleEndian(data[(2 * i)..]);
             }
         }
         return EnterLoader(destination);
@@ -123,7 +123,7 @@ public sealed partial class Gpl162xx
         _memory[0xfff6] = 0x6fec;
         for (int line = 0; line < 8; line++)
         {
-            _memory[0xfff8 + line] = (ushort)(0x6ff0 + line * 2);
+            _memory[0xfff8 + line] = (ushort)(0x6ff0 + (line * 2));
         }
         return destination + 0x20;
     }

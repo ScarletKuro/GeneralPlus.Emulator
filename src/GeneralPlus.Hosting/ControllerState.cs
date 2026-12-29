@@ -12,5 +12,5 @@ namespace GeneralPlus.Hosting;
 public readonly record struct ControllerState(int Buttons, double LeftX = 0, double LeftY = 0, double RightX = 0, double RightY = 0)
 {
     /// <summary>Whether <paramref name="button"/> is held.</summary>
-    public bool Holds(ControllerButton button) => (Buttons & 1 << (int)button) != 0;
+    public bool Holds(ControllerButton button) => (Buttons & (1 << (int)button)) != 0;
 }

@@ -75,7 +75,7 @@ public sealed class ChallengeChip
                 _answered = true;
                 break;
             default:
-                _shifter = (byte)(_shifter << 1 | (data ? 1 : 0));
+                _shifter = (byte)((_shifter << 1) | (data ? 1 : 0));
                 break;
         }
     }
@@ -87,8 +87,8 @@ public sealed class ChallengeChip
         {
             return 0xfe; // The one value the feedback would not leave.
         }
-        int feedback = ~(value >> 7 ^ value >> 3 ^ value >> 2 ^ value >> 1) & 1;
-        return (byte)(value << 1 | feedback);
+        int feedback = ~((value >> 7) ^ (value >> 3) ^ (value >> 2) ^ (value >> 1)) & 1;
+        return (byte)((value << 1) | feedback);
     }
 
     internal void Archive(SessionArchive archive)

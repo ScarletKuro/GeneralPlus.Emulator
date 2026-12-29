@@ -69,7 +69,7 @@ internal sealed partial class DmaController
             _blockCounts[channel] = count;
             for (int slot = 0; slot < count; slot++)
             {
-                ref DmaBlock block = ref _blocks[channel * BlocksPerChannel + slot];
+                ref DmaBlock block = ref _blocks[(channel * BlocksPerChannel) + slot];
                 block = new DmaBlock(archive.U32(block.Source), archive.U32(block.Destination), archive.U32(block.Length));
                 if (block.Length == 0)
                 {
@@ -124,7 +124,7 @@ internal sealed partial class DmaController
             return;
         }
         int slot = Math.Min(_blockCounts[channel], BlocksPerChannel - 1);
-        _blocks[channel * BlocksPerChannel + slot] = block;
+        _blocks[(channel * BlocksPerChannel) + slot] = block;
         SetBlockCount(channel, slot + 1);
     }
 

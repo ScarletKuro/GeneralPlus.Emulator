@@ -21,8 +21,8 @@ public sealed partial class HardwareTests
         image[resourceOffset + 2] = 0x24;
         for (int index = 0; index < 16; index++)
         {
-            image[resourceOffset + 0x200 + index * 2] = 0x11;
-            image[resourceOffset + 0x201 + index * 2] = 0x11;
+            image[resourceOffset + 0x200 + (index * 2)] = 0x11;
+            image[resourceOffset + 0x201 + (index * 2)] = 0x11;
         }
         var machine = new Gpl951xx(flashImage: image);
         SpiFlash flash = machine.Bus.Flash;

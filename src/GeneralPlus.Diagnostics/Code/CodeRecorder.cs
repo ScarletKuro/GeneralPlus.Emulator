@@ -205,7 +205,7 @@ public sealed class CodeRecorder
     {
         int index = (int)(address / CodePage.Size);
         CodePage? page = _current[index];
-        if (page is null || page.Ran && !page.Matches(machine.PeekInstruction))
+        if (page is null || (page.Ran && !page.Matches(machine.PeekInstruction)))
         {
             if (page is not null)
             {

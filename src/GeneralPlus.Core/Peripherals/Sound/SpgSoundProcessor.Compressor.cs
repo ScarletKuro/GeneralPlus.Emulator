@@ -91,7 +91,7 @@ public sealed partial class SpgSoundProcessor
         double level = Math.Max(Math.Abs(left), Math.Abs(right));
         if ((settings & PeakDetection) == 0)
         {
-            _meanSquare += (level * level - _meanSquare) * MeanSquareWeight;
+            _meanSquare += ((level * level) - _meanSquare) * MeanSquareWeight;
             level = Math.Sqrt(_meanSquare);
         }
 
@@ -102,7 +102,7 @@ public sealed partial class SpgSoundProcessor
             int ratio = settings & 7;
             double compressed = ratio == LimiterRatio
                 ? threshold
-                : threshold + (level - threshold) / (ratio + 2);
+                : threshold + ((level - threshold) / (ratio + 2));
             target = compressed / level;
         }
 

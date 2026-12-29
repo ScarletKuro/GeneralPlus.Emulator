@@ -45,7 +45,7 @@ public sealed class MotionContactInput(MotionContactProfile profile)
         }
         _closed = !_closed;
         Apply(machine);
-        _next = cycles + machine.CyclesPerSecond * 1000 / (ulong)(2 * profile.PulsesPerSecond * _activity);
+        _next = cycles + (machine.CyclesPerSecond * 1000 / (ulong)(2 * profile.PulsesPerSecond * _activity));
     }
 
     /// <summary>Stop movement and restore the detector's resting contact levels.</summary>

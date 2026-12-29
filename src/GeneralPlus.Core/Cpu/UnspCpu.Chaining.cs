@@ -37,7 +37,7 @@ public sealed partial class UnspCpu
         }
         _chainTable = GC.AllocateArray<byte>(ChainTable.Entries * ChainTable.EntrySize, pinned: true);
         MemoryMarshal.Cast<byte, uint>(_chainTable.AsSpan()).Fill(ChainTable.Empty);
-        _compiledContext = GC.AllocateArray<byte>(CompiledContext.Size + CompiledContext.QueueCapacity * CompiledContext.QueueEntrySize, pinned: true);
+        _compiledContext = GC.AllocateArray<byte>(CompiledContext.Size + (CompiledContext.QueueCapacity * CompiledContext.QueueEntrySize), pinned: true);
         byte* context = CompiledContextAddress;
         // Addresses are stored in 32 bits, exact only on 32-bit hosts such as
         // WebAssembly. A compiler for a 64-bit host needs 8-byte address slots
@@ -145,7 +145,7 @@ public sealed partial class UnspCpu
     private static unsafe byte* ChainEntry(byte[] table, uint start)
     {
         return (byte*)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(table))
-            + (ChainTable.Index(start) & (ChainTable.Entries - 1)) * ChainTable.EntrySize;
+            + ((ChainTable.Index(start) & (ChainTable.Entries - 1)) * ChainTable.EntrySize);
     }
 
     // Another block may have taken the slot since: numbers tell them apart.

@@ -37,7 +37,7 @@ public sealed partial class VideoRenderingTests
         }
         for (int column = 0; column < columns; column += 2)
         {
-            memory[bitmap + column / 2] = (ushort)(column % colors | (column + 1) % colors << 8);
+            memory[bitmap + (column / 2)] = (ushort)((column % colors) | (((column + 1) % colors) << 8));
         }
         memory[0x707f] = (ushort)(0x41 | (vga ? 0x10 : 0));
         // An enabled bitmap with line movement and compression, whose line table is all zero.
@@ -56,11 +56,11 @@ public sealed partial class VideoRenderingTests
 
         for (int x = 0; x < width; x++)
         {
-            double position = (vga ? x / 2.0 + 2 * movement : x + movement) - 160;
+            double position = (vga ? (x / 2.0) + (2 * movement) : x + movement) - 160;
             int column = Math.Clamp(160 + scroll + (int)Math.Floor(position * 128 / scale), 0, columns - 1);
             uint expected = ExpectedColor(palette[column % colors], blend: false, 32);
-            Assert.True(pixels[line * width + x] == expected,
-                $"Column {x}: {pixels[line * width + x]:x8}, expected {expected:x8}.");
+            Assert.True(pixels[(line * width) + x] == expected,
+                $"Column {x}: {pixels[(line * width) + x]:x8}, expected {expected:x8}.");
         }
     }
 

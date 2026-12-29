@@ -13,7 +13,7 @@ public sealed class RealTimeClockTests
         var clock = new RealTimeClock();
 
         clock.AdvanceCycles(Gpl951xx.TimebaseHz / 3, sleeping: false);
-        clock.AdvanceCycles(Gpl951xx.TimebaseHz - Gpl951xx.TimebaseHz / 3, sleeping: false);
+        clock.AdvanceCycles(Gpl951xx.TimebaseHz - (Gpl951xx.TimebaseHz / 3), sleeping: false);
 
         Assert.Equal(RealTimeClock.TicksPerSecond, clock.Ticks);
         Assert.Equal(0ul, clock.CycleRemainder);

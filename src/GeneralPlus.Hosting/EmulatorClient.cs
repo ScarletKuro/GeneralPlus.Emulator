@@ -391,7 +391,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     public void SetInput(int input, bool down)
     {
         if (Controls is null || input < 0 || input >= InputCount
-            || input == KeyboardMap.MotionHold && !Controls.HoldsMotion)
+            || (input == KeyboardMap.MotionHold && !Controls.HoldsMotion))
         {
             return;
         }

@@ -19,7 +19,7 @@ public sealed class NandTransferTests
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(64), 0xee41); // jump to self
         for (int i = 528; i < image.Length; i++)
         {
-            image[i] = (byte)(i * 7 + i / 256);
+            image[i] = (byte)((i * 7) + (i / 256));
         }
         var chip = new Gpl162xx(image);
         if (byteByByte)
@@ -64,7 +64,7 @@ public sealed class NandTransferTests
             Transfer(chip, Destination, length);
         }
 
-        Assert.Equal((length + 1) / 2 * 2 + 1, whole.NandReads);
+        Assert.Equal(((length + 1) / 2 * 2) + 1, whole.NandReads);
         Assert.Equal(bytes.CreateCheckpoint(), whole.CreateCheckpoint());
         Assert.Equal(bytes.Read(0x7854), whole.Read(0x7854));
     }

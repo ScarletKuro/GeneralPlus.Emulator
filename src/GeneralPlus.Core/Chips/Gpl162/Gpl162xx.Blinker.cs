@@ -49,7 +49,7 @@ public sealed partial class Gpl162xx
         bool running = true;
         foreach (PortPin stop in _blinkerStops)
         {
-            running &= (DrivenLow(stop.Port) >> stop.Bit & 1) != 0;
+            running &= ((DrivenLow(stop.Port) >> stop.Bit) & 1) != 0;
         }
         if (!running)
         {
@@ -62,7 +62,7 @@ public sealed partial class Gpl162xx
     }
 
     private bool BlinkerHigh()
-        => _blinkerStart != BlinkerStopped && ((Cpu.PendingCycles - _blinkerStart) / _blinkerHalfPeriod & 1) != 0;
+        => _blinkerStart != BlinkerStopped && (((Cpu.PendingCycles - _blinkerStart) / _blinkerHalfPeriod) & 1) != 0;
 
     /// <summary>Only boards with an oscillator record it; the board identity tells them apart.</summary>
     private void ArchiveBlinker(SessionArchive archive)

@@ -192,14 +192,14 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
     private void SampleHeld(MotionSensor sensor, ulong cycles, ulong elapsed, ulong second)
     {
         (int side, int lift) = _hand.AccelerationAt(cycles, second);
-        int x = Gravity + lift * HandMovement;
+        int x = Gravity + (lift * HandMovement);
         int y = side * HandMovement;
         int z = lift * HandMovement / 2;
         int rotation = 0;
         switch (_gesture)
         {
             case MotionGesture.Shake:
-                x = Gravity + ShakeSide(elapsed, second) * HandMovement;
+                x = Gravity + (ShakeSide(elapsed, second) * HandMovement);
                 break;
             case MotionGesture.Throw when elapsed < second / 10:
                 z = 8 * Gravity;
@@ -224,9 +224,9 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
         int turn = _turn.At(cycles, second);
         _moving = _gesture != MotionGesture.None || tilt != _tilt.Target || turn != _turn.Target;
         int x = _gesture == MotionGesture.Shake ? ShakeSide(elapsed, second) * 2000 : tilt;
-        int gravity = Root(Gravity * Gravity - tilt * tilt);
+        int gravity = Root((Gravity * Gravity) - (tilt * tilt));
         int y = gravity * turn / Gravity;
-        int z = gravity * Root(Gravity * Gravity - turn * turn) / Gravity;
+        int z = gravity * Root((Gravity * Gravity) - (turn * turn)) / Gravity;
         sensor.SetAcceleration(Flipped ? -x : x, y, z);
     }
 

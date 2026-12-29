@@ -27,7 +27,7 @@ public static class VideoOutput
         for (int i = converted; i < source.Length; i++)
         {
             uint pixel = source[i];
-            target[i] = pixel & 0xff00ff00 | pixel >> 16 & 0xff | (pixel & 0xff) << 16;
+            target[i] = (pixel & 0xff00ff00) | ((pixel >> 16) & 0xff) | ((pixel & 0xff) << 16);
         }
     }
 }

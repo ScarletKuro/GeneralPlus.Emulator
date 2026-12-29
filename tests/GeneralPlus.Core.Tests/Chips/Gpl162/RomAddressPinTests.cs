@@ -44,7 +44,7 @@ public sealed class RomAddressPinTests
 
     /// <summary>The block that external memory shows in place of the given one.</summary>
     private static int Shown(Gpl162xx chip, int block)
-        => chip.Read(ExternalStart + (uint)(block * BlockWords + Marker)) - 0x1000;
+        => chip.Read(ExternalStart + (uint)((block * BlockWords) + Marker)) - 0x1000;
 
     /// <summary>Leaves the low lines to the address and drives the others, D10 for A18 to D15 for A23.</summary>
     private static void Select(Gpl162xx chip, int addressLines, int block)

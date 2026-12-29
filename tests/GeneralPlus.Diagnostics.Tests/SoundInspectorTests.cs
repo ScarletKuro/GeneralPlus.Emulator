@@ -88,7 +88,7 @@ public sealed class SoundInspectorTests
         long[] lengths = [.. Directory.GetFiles(output, "*.wav").Select(file => new FileInfo(file).Length).Distinct()];
         Assert.Single(lengths);
         byte[] wave = File.ReadAllBytes(Path.Combine(output, "channel-05.wav"));
-        Assert.Equal(0, BinaryPrimitives.ReadInt16LittleEndian(wave.AsSpan(44 + 4 * (note.Sample - 1))));
+        Assert.Equal(0, BinaryPrimitives.ReadInt16LittleEndian(wave.AsSpan(44 + (4 * (note.Sample - 1)))));
         Assert.Contains("5,0x003020,0x003024,Pcm8,Loop", File.ReadAllText(Path.Combine(output, "notes.csv")));
         Assert.Throws<InvalidOperationException>(() => sound.Stop(output + "2"));
     }
@@ -112,7 +112,7 @@ public sealed class SoundInspectorTests
         var random = new Random(3);
         for (uint i = 0; i < 0x200; i++)
         {
-            Write(machine, Samples + i, (ushort)(random.Next(0x20, 0xe0) << 8 | random.Next(0x20, 0xe0)));
+            Write(machine, Samples + i, (ushort)((random.Next(0x20, 0xe0) << 8) | random.Next(0x20, 0xe0)));
         }
         Write(machine, Samples + 0x1ff, 0xffff);
         Write(machine, Controls + 1, 0x60);
@@ -123,7 +123,7 @@ public sealed class SoundInspectorTests
         Channel(machine, 1, 0x6000, Samples + 0x40, Samples);
         Channel(machine, 2, 0xa000, Samples + 0x80, Samples);
         Channel(machine, 3, 0x0000, 0, 0);
-        Write(machine, 0x7c00 + 3 * 16 + 0x0b, 0xd000);
+        Write(machine, 0x7c00 + (3 * 16) + 0x0b, 0xd000);
         Write(machine, Controls + 0x15, 0xffff);
         Write(machine, Controls, 0x0f);
         if (upperChannels)
@@ -148,14 +148,14 @@ public sealed class SoundInspectorTests
 
     private static void Channel(IMachine machine, uint channel, int mode, uint start, uint loop)
     {
-        uint registers = 0x7c00 + channel * 16;
+        uint registers = 0x7c00 + (channel * 16);
         Write(machine, registers, (ushort)start);
         Write(machine, registers + 1, (ushort)mode);
         Write(machine, registers + 2, (ushort)loop);
-        Write(machine, registers + 3, (ushort)(0x2070 + channel * 0x100));
+        Write(machine, registers + 3, (ushort)(0x2070 + (channel * 0x100)));
         Write(machine, registers + 5, 0x7f);
         // About 13 kHz.
-        Write(machine, registers + 0x204, (ushort)(0x6000 + channel * 0x100));
+        Write(machine, registers + 0x204, (ushort)(0x6000 + (channel * 0x100)));
     }
 
     private static void Write(IMachine machine, uint address, ushort value)

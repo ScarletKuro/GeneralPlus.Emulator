@@ -96,7 +96,7 @@ internal abstract partial class AccessorySlider : Control
         }
         // The part of the travel covered along its own direction.
         double moved = Vector.Dot(e.GetPosition(this) - _start, _travel) / _travel.SquaredLength;
-        Shown = Math.Clamp(_startDepth + moved * _maximum, 0, _maximum);
+        Shown = Math.Clamp(_startDepth + (moved * _maximum), 0, _maximum);
         int step = (int)Math.Round(Shown);
         if (step != _depth)
         {

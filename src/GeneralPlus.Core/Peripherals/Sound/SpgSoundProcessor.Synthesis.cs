@@ -43,7 +43,7 @@ public sealed partial class SpgSoundProcessor
                 if (interpolate)
                 {
                     int prev_sample = (short)(m_audio_regs[(channel << 4) | AUDIO_WAVE_DATA_PREV] ^ 0x8000);
-                    short lerp_factor = (short)((m_channel_rate_accum[channel] / 70312.5) * 256.0);
+                    short lerp_factor = (short)(m_channel_rate_accum[channel] / 70312.5 * 256.0);
                     prev_sample = (prev_sample * (0x100 - lerp_factor)) >> 8;
                     sample = (sample * lerp_factor) >> 8;
                     sample += prev_sample;

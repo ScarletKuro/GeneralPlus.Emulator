@@ -30,7 +30,7 @@ public sealed partial class SpgSoundProcessor
             _channelTimers[channel].Adjust(Never);
         }
 
-        m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS] = (ushort)(m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS] | ((1 << channel)));
+        m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS] = (ushort)(m_audio_ctrl_regs[AUDIO_CHANNEL_STATUS] | (1 << channel));
         ReportIdle();
         m_envelope_addr[channel] = get_envelope_addr(channel);
         set_envelope_count(channel, get_envelope_load(channel));

@@ -34,11 +34,11 @@ public sealed class NfcReaderTests
     private static byte[] Read(NfcReader reader, byte register, int count)
     {
         reader.Deselect();
-        reader.Transfer((byte)(0x80 | register << 1));
+        reader.Transfer((byte)(0x80 | (register << 1)));
         var values = new byte[count];
         for (int index = 0; index < count; index++)
         {
-            values[index] = reader.Transfer((byte)(index + 1 < count ? 0x80 | register << 1 : 0));
+            values[index] = reader.Transfer((byte)(index + 1 < count ? 0x80 | (register << 1) : 0));
         }
         reader.Deselect();
         return values;

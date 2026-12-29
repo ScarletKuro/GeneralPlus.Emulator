@@ -33,7 +33,7 @@ internal static class TestSensor
             return (Sample(first), Sample(first + 2), Sample(first + 4));
 
             int Sample(int register) => (short)(sensor.ReadRegister((byte)register)
-                | sensor.ReadRegister((byte)(register + 1)) << 8) * 1000 / countsPerG;
+                | (sensor.ReadRegister((byte)(register + 1)) << 8)) * 1000 / countsPerG;
         }
     }
 }

@@ -24,9 +24,9 @@ public sealed class Rgb565Tests
         for (int i = 0; i < Length; i++)
         {
             int red = words[i] >> 11;
-            int green = words[i] >> 5 & 63;
+            int green = (words[i] >> 5) & 63;
             int blue = words[i] & 31;
-            uint expected = 0xff000000 | (uint)((red << 3 | red >> 2) << 16 | (green << 2 | green >> 4) << 8 | blue << 3 | blue >> 2);
+            uint expected = 0xff000000 | (uint)((((red << 3) | (red >> 2)) << 16) | (((green << 2) | (green >> 4)) << 8) | (blue << 3) | (blue >> 2));
             Assert.True(colors[i] == expected, $"Pixel {i}: {colors[i]:x8}, expected {expected:x8}.");
         }
         Assert.Equal(0u, colors[Length]);

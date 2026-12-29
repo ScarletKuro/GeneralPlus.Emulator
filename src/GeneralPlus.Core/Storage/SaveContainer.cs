@@ -125,7 +125,7 @@ internal static class SaveContainer
             ReadOnlySpan<byte> contents = original.AsSpan(sector * SectorSize, SectorSize);
             if (next < sectors.Count && sectors[next] == sector)
             {
-                ReadOnlySpan<byte> delta = records.AsSpan(RtcSize + next * (sizeof(int) + SectorSize) + sizeof(int), SectorSize);
+                ReadOnlySpan<byte> delta = records.AsSpan(RtcSize + (next * (sizeof(int) + SectorSize)) + sizeof(int), SectorSize);
                 for (int index = 0; index < SectorSize; index++)
                 {
                     changed[index] = (byte)(contents[index] ^ delta[index]);
@@ -194,7 +194,7 @@ internal static class SaveContainer
         }
         if (sectorSize != SectorSize || sectorCount < 0 || sectorCount > original.Length / SectorSize
             || hostSeconds < -1 || checkpointLength < 0 || checkpointLength > Gpl951xx.MaximumCheckpointSize
-            || payloadLength != RtcSize + sectorCount * (SectorSize + sizeof(int)) + checkpointLength)
+            || payloadLength != RtcSize + (sectorCount * (SectorSize + sizeof(int))) + checkpointLength)
         {
             throw new InvalidDataException("Invalid save container metadata.");
         }
@@ -229,7 +229,7 @@ internal static class SaveContainer
             }
             for (int index = 0; index < SectorSize; index++)
             {
-                flash[sector * SectorSize + index] ^= delta[index];
+                flash[(sector * SectorSize) + index] ^= delta[index];
             }
         }
         return new SaveContents(flash, rtc, decoded.ReadBytes(checkpointLength), hostSeconds == -1 ? null : hostSeconds);
@@ -249,7 +249,7 @@ internal static class SaveContainer
 
     private static int MaximumLength(int originalLength)
     {
-        int maximumPayload = RtcSize + originalLength + originalLength / SectorSize * sizeof(int)
+        int maximumPayload = RtcSize + originalLength + (originalLength / SectorSize * sizeof(int))
             + Gpl951xx.MaximumCheckpointSize;
         return HeaderSize + maximumPayload + 65536 + DigestSize;
     }

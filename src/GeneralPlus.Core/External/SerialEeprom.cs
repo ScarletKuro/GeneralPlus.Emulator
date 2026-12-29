@@ -73,11 +73,11 @@ public sealed class SerialEeprom
         {
             return false;
         }
-        _pointer = block * BlockSize + _pointer % BlockSize;
+        _pointer = (block * BlockSize) + (_pointer % BlockSize);
         return true;
     }
 
-    private void SetPointer(byte offset) => _pointer = _pointer / BlockSize * BlockSize + offset;
+    private void SetPointer(byte offset) => _pointer = (_pointer / BlockSize * BlockSize) + offset;
 
     private byte Read(byte register)
     {
@@ -91,6 +91,6 @@ public sealed class SerialEeprom
     {
         Writes++;
         _data[_pointer] = value;
-        _pointer = _pointer / PageSize * PageSize + (_pointer + 1) % PageSize;
+        _pointer = (_pointer / PageSize * PageSize) + ((_pointer + 1) % PageSize);
     }
 }

@@ -253,7 +253,7 @@ public sealed class AccessoryTests : WindowTest
                     Age = set < 6 ? "Lost" : "Enchanted",
                     Cards = [.. items.Select((item, index) => new BarcodeCardProfile
                     {
-                        Number = 1 + set * 6 + index, Name = item, Stats = [index, 3, 1], OwnAgeStats = [index + 1, 3, 2]
+                        Number = 1 + (set * 6) + index, Name = item, Stats = [index, 3, 1], OwnAgeStats = [index + 1, 3, 2]
                     })]
                 })]
             };

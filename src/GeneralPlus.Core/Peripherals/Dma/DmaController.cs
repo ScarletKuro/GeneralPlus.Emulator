@@ -38,7 +38,7 @@ internal sealed partial class DmaController(ushort[] registers, int channels, Fu
     /// <summary>Attach the channel registers and the write-one-to-clear completion flags.</summary>
     public void MapRegisters(RegisterMap map)
     {
-        map.MapWrite(First, First + (uint)channels * 8 - 1, WriteChannelRegister);
+        map.MapWrite(First, First + ((uint)channels * 8) - 1, WriteChannelRegister);
         map.MapWrite(Status, (address, old, value) => registers[address] = (ushort)(old & ~value));
     }
 
@@ -150,7 +150,7 @@ internal sealed partial class DmaController(ushort[] registers, int channels, Fu
         }
     }
 
-    private static uint ControlRegister(int channel) => First + (uint)channel * 8;
+    private static uint ControlRegister(int channel) => First + ((uint)channel * 8);
 
     private static int SourceStep(ushort mode)
     {

@@ -191,7 +191,7 @@ public sealed class SteeringWheelTests
 
     private int Sample(int axis)
     {
-        byte register = (byte)(2 + axis * 2);
-        return (short)(_sensor.ReadRegister(register) | _sensor.ReadRegister((byte)(register + 1)) << 8) >> 6;
+        byte register = (byte)(2 + (axis * 2));
+        return (short)(_sensor.ReadRegister(register) | (_sensor.ReadRegister((byte)(register + 1)) << 8)) >> 6;
     }
 }

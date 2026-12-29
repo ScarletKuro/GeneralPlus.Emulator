@@ -34,8 +34,8 @@ internal static class TimerGate
         ulong half = ticksPerSecond / 2;
         (ulong seconds, ulong rest) = Math.DivRem(ticks, ticksPerSecond);
         (ulong periods, ulong position) = Math.DivRem(rest * rateHz, ticksPerSecond);
-        ulong open = periods * half + (position > half ? position - half : 0);
-        return seconds * half + open / rateHz;
+        ulong open = (periods * half) + (position > half ? position - half : 0);
+        return (seconds * half) + (open / rateHz);
     }
 
     /// <summary>The earliest time at which the gate has been open for <paramref name="openTicks"/>, the inverse of <see cref="OpenTicks"/>.</summary>
@@ -47,9 +47,9 @@ internal static class TimerGate
         }
         ulong half = ticksPerSecond / 2;
         ulong seconds = (openTicks - 1) / half;
-        ulong open = (openTicks - seconds * half) * rateHz;
+        ulong open = (openTicks - (seconds * half)) * rateHz;
         ulong periods = (open - 1) / half;
-        ulong position = periods * ticksPerSecond + half + (open - periods * half);
-        return seconds * ticksPerSecond + (position + rateHz - 1) / rateHz;
+        ulong position = (periods * ticksPerSecond) + half + (open - (periods * half));
+        return (seconds * ticksPerSecond) + ((position + rateHz - 1) / rateHz);
     }
 }

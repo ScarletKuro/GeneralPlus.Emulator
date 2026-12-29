@@ -52,7 +52,7 @@ public sealed partial class VideoRenderingTests
         Assert.Equal(PaletteColor(expected), RenderPalettes(memory, sprites));
     }
 
-    private static uint PaletteColor(int palette) => 0xff000000 | (uint)(palette + 1) * 0x21;
+    private static uint PaletteColor(int palette) => 0xff000000 | ((uint)(palette + 1) * 0x21);
 
     private static ushort[] PaletteMemory(int paletteControl)
     {
@@ -69,7 +69,7 @@ public sealed partial class VideoRenderingTests
         for (int palette = 0; palette < 4; palette++)
         {
             // Blue levels 4, 8, 12 and 16 expand to multiples of 0x21.
-            colors[palette * 256 + 5] = (ushort)((palette + 1) * 4);
+            colors[(palette * 256) + 5] = (ushort)((palette + 1) * 4);
         }
         var pixels = new uint[320 * 240];
         new VideoRenderer(memory).Render(memory, colors, sprites, pixels, 320, 240, extendedPages: true);

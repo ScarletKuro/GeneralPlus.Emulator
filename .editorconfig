@@ -24,3 +24,8 @@ dotnet_diagnostic.IDE0011.severity = warning
 # Statement bodies on their own line, never after the condition.
 csharp_style_allow_embedded_statements_on_same_line_experimental = false:warning
 dotnet_diagnostic.IDE2001.severity = warning
+# Parentheses clarify precedence in arithmetic, comparisons and logical expressions.
+dotnet_style_parentheses_in_arithmetic_binary_operators = always_for_clarity:warning
+dotnet_style_parentheses_in_relational_binary_operators = always_for_clarity:warning
+dotnet_style_parentheses_in_other_binary_operators = always_for_clarity:warning
+dotnet_diagnostic.IDE0048.severity = warning

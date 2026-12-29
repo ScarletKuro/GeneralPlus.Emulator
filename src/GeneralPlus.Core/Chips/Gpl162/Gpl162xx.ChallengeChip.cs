@@ -38,7 +38,7 @@ public sealed partial class Gpl162xx
             (IsDrivenHigh(_challengeModeLow) ? 1 : 0) | (IsDrivenHigh(_challengeModeHigh) ? 2 : 0), IsDrivenHigh(_challengeData));
     }
 
-    private bool IsDrivenHigh(PortPin pin) => (DrivenHigh(pin.Port) >> pin.Bit & 1) != 0;
+    private bool IsDrivenHigh(PortPin pin) => ((DrivenHigh(pin.Port) >> pin.Bit) & 1) != 0;
 
     /// <summary>Only boards with the chip record it; the board identity tells them apart.</summary>
     private void ArchiveChallengeChip(SessionArchive archive) => _challenge?.Archive(archive);

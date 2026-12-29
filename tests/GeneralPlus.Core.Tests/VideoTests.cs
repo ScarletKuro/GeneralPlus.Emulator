@@ -66,7 +66,7 @@ public sealed class VideoTests
         return pixels;
     }
 
-    private static bool Red(uint[] pixels, int x, int y) => pixels[y * 320 + x] == 0xffff0000u;
+    private static bool Red(uint[] pixels, int x, int y) => pixels[(y * 320) + x] == 0xffff0000u;
 
     // Every line of the screen is drawn, the last included.
     [Fact]
@@ -258,9 +258,9 @@ public sealed class VideoTests
         {
             int spritePriority = priority < 0 ? index % 4 : priority;
             sprites[index * 4] = 1;
-            sprites[index * 4 + 1] = (ushort)(index % 16 * 8);
-            sprites[index * 4 + 2] = (ushort)(index / 16 * 8);
-            sprites[index * 4 + 3] = (ushort)((spritePriority << 12) | ((index % 4) << 8));
+            sprites[(index * 4) + 1] = (ushort)(index % 16 * 8);
+            sprites[(index * 4) + 2] = (ushort)(index / 16 * 8);
+            sprites[(index * 4) + 3] = (ushort)((spritePriority << 12) | ((index % 4) << 8));
         }
 
         video.Render(memory, palette, sprites, actual);
@@ -306,7 +306,7 @@ public sealed class VideoTests
         // Without zoom the high bits are part of Y, masked to the same line.
         sprites[2] = (ushort)((zoom << 10) | 40);
         sprites[3] = 0x1000;
-        int start = 40 - (size - 8) / 2;
+        int start = 40 - ((size - 8) / 2);
 
         video.Render(memory, palette, sprites, pixels);
 
@@ -315,7 +315,7 @@ public sealed class VideoTests
             for (int x = 0; x < 100; x++)
             {
                 bool inside = x >= start && x < start + size && y >= start && y < start + size;
-                Assert.Equal(inside, pixels[y * 128 + x] != 0xff000000u);
+                Assert.Equal(inside, pixels[(y * 128) + x] != 0xff000000u);
             }
         }
     }
@@ -348,7 +348,7 @@ public sealed class VideoTests
             for (int x = 0; x < 40; x++)
             {
                 bool inside = x >= start && x < start + size && y >= start && y < start + size;
-                Assert.Equal(inside, pixels[y * 128 + x] != 0xff000000u);
+                Assert.Equal(inside, pixels[(y * 128) + x] != 0xff000000u);
             }
         }
     }
@@ -378,7 +378,7 @@ public sealed class VideoTests
 
         for (int line = 0; line < 240; line++)
         {
-            Assert.Equal(line <= lastLine, pixels[line * 320 + 110] != 0xff000000u);
+            Assert.Equal(line <= lastLine, pixels[(line * 320) + 110] != 0xff000000u);
         }
     }
 
@@ -411,7 +411,7 @@ public sealed class VideoTests
         {
             for (int x = 0; x < 320; x++)
             {
-                if (pixels[y * 320 + x] != 0xff000000u)
+                if (pixels[(y * 320) + x] != 0xff000000u)
                 {
                     lit.Add((x - 100, y - 100));
                 }
@@ -462,16 +462,16 @@ public sealed class VideoTests
         sprites[0] = 1;
         sprites[1] = (ushort)((angle << 10) | 120);
         sprites[2] = (ushort)((zoomCode << 10) | 90);
-        int size = BitOperations.Log2((uint)width / 8) << 4 | BitOperations.Log2((uint)height / 8) << 6;
+        int size = (BitOperations.Log2((uint)width / 8) << 4) | (BitOperations.Log2((uint)height / 8) << 6);
         sprites[3] = (ushort)(0x1003 | size | flips);
 
         video.Render(memory, palette, sprites, pixels, 320, 240);
 
-        int zoom = (zoomCode & 32) != 0 ? 32 + (zoomCode & 31) * 8 : zoomCode == 0 ? 32 : zoomCode;
+        int zoom = (zoomCode & 32) != 0 ? 32 + ((zoomCode & 31) * 8) : zoomCode == 0 ? 32 : zoomCode;
         int drawnWidth = width * zoom / 32;
         int drawnHeight = height * zoom / 32;
-        double centreX = 120 - (drawnWidth - width) / 2 + drawnWidth / 2.0;
-        double centreY = 90 - (drawnHeight - height) / 2 + drawnHeight / 2.0;
+        double centreX = 120 - ((drawnWidth - width) / 2) + (drawnWidth / 2.0);
+        double centreY = 90 - ((drawnHeight - height) / 2) + (drawnHeight / 2.0);
         double turn = angle * Math.PI / 32;
         int compared = 0;
         for (int y = 0; y < 240; y++)
@@ -480,8 +480,8 @@ public sealed class VideoTests
             {
                 double dx = (x + 0.5 - centreX) * 32 / zoom;
                 double dy = (y + 0.5 - centreY) * 32 / zoom;
-                double column = dx * Math.Cos(turn) + dy * Math.Sin(turn) + width / 2;
-                double row = dy * Math.Cos(turn) - dx * Math.Sin(turn) + height / 2;
+                double column = (dx * Math.Cos(turn)) + (dy * Math.Sin(turn)) + (width / 2);
+                double row = (dy * Math.Cos(turn)) - (dx * Math.Sin(turn)) + (height / 2);
                 // On the edge between two source pixels either is right.
                 if (Math.Abs(column - Math.Round(column)) < 0.001 || Math.Abs(row - Math.Round(row)) < 0.001)
                 {
@@ -494,10 +494,10 @@ public sealed class VideoTests
                     int sourceRow = (flips & 8) != 0 ? height - 1 - (int)row : (int)row;
                     int colour = Colour(sourceColumn, sourceRow) + 1;
                     uint Expand(int value) => (uint)((value << 3) | (value >> 2));
-                    expected |= (Expand(colour >> 5 & 31) << 8) | Expand(colour & 31);
+                    expected |= (Expand((colour >> 5) & 31) << 8) | Expand(colour & 31);
                     compared++;
                 }
-                Assert.Equal(expected, pixels[y * 320 + x]);
+                Assert.Equal(expected, pixels[(y * 320) + x]);
             }
         }
         Assert.True(compared > drawnWidth * drawnHeight / 2);
@@ -531,8 +531,8 @@ public sealed class VideoTests
         {
             for (int x = 0; x < 320; x++)
             {
-                bool inside = x >= start && x < start + 2 * size && y >= start && y < start + 2 * size;
-                Assert.Equal(inside, pixels[y * 320 + x] != 0xff000000u);
+                bool inside = x >= start && x < start + (2 * size) && y >= start && y < start + (2 * size);
+                Assert.Equal(inside, pixels[(y * 320) + x] != 0xff000000u);
             }
         }
     }
@@ -547,7 +547,7 @@ public sealed class VideoTests
         const uint Graphics = 0x4000;
         var video = new VideoRenderer(GraphicsMemory.Create(address => address switch
         {
-            >= TileMap and < TileMap + 64 * 64 => (ushort)((address - TileMap) / 64 < 32 ? 1 : 2),
+            >= TileMap and < TileMap + (64 * 64) => (ushort)((address - TileMap) / 64 < 32 ? 1 : 2),
             >= Graphics + 8 and < Graphics + 16 => 0x5555,
             >= Graphics + 16 and < Graphics + 24 => 0xaaaa,
             _ => 0,
@@ -566,8 +566,8 @@ public sealed class VideoTests
 
         video.Render(memory, palette, sprites, pixels, 320, 240);
 
-        Assert.Equal(0xffff0000u, pixels[50 * 320 + 10]);
-        Assert.Equal(0xff00ff00u, pixels[200 * 320 + 10]);
+        Assert.Equal(0xffff0000u, pixels[(50 * 320) + 10]);
+        Assert.Equal(0xff00ff00u, pixels[(200 * 320) + 10]);
     }
 
     // A page 512 pixels square whose left 240 columns hold tile 1 and the rest tile 2, at half
@@ -581,9 +581,9 @@ public sealed class VideoTests
         for (int y = 0; y < 240; y++)
         {
             Assert.Equal(0xffff0000u, pixels[y * 240]);
-            Assert.Equal(0xffff0000u, pixels[y * 240 + 119]);
-            Assert.Equal(0xff00ff00u, pixels[y * 240 + 120]);
-            Assert.Equal(0xff00ff00u, pixels[y * 240 + 239]);
+            Assert.Equal(0xffff0000u, pixels[(y * 240) + 119]);
+            Assert.Equal(0xff00ff00u, pixels[(y * 240) + 120]);
+            Assert.Equal(0xff00ff00u, pixels[(y * 240) + 239]);
         }
     }
 
@@ -635,7 +635,7 @@ public sealed class VideoTests
         const uint Graphics = 0x4000;
         var video = new VideoRenderer(GraphicsMemory.Create(address => address switch
         {
-            >= TileMap and < TileMap + 64 * 64 => (ushort)((address - TileMap) % 64 < 30 ? 1 : 2),
+            >= TileMap and < TileMap + (64 * 64) => (ushort)((address - TileMap) % 64 < 30 ? 1 : 2),
             >= Graphics + 8 and < Graphics + 16 => 0x5555,
             >= Graphics + 16 and < Graphics + 24 => 0xaaaa,
             _ => 0,
@@ -669,7 +669,7 @@ public sealed class VideoTests
         // Rows of 8-pixel tiles; those from map line 16 on alternate every 24 lines.
         var video = new VideoRenderer(GraphicsMemory.Create(address => address switch
         {
-            >= TileMap and < TileMap + 64 * 32 => (ushort)(((address - TileMap) / 64 + 1) / 3 % 2 + 1),
+            >= TileMap and < TileMap + (64 * 32) => (ushort)(((((address - TileMap) / 64) + 1) / 3 % 2) + 1),
             >= Graphics + 8 and < Graphics + 16 => 0x5555,
             >= Graphics + 16 and < Graphics + 24 => 0xaaaa,
             _ => 0,

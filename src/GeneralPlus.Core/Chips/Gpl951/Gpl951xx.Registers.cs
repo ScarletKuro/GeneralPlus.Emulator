@@ -276,7 +276,7 @@ public sealed partial class Gpl951xx : IRegisterClock
         ushort value = (ushort)(_memory[0x78a0] & 3);
         for (int channel = 0; channel < 2; channel++)
         {
-            if ((_memory[0x78f0 + channel * 8] & 0x8000) != 0)
+            if ((_memory[0x78f0 + (channel * 8)] & 0x8000) != 0)
             {
                 value |= (ushort)(0x10 << channel);
             }

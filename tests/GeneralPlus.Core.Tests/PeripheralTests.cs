@@ -72,7 +72,7 @@ public sealed class PeripheralTests
         var machine = SyntheticMachine.Create();
         machine.ConfigureDisplaySync(0, 0);
         Assert.Equal((ushort)0xfffe, machine.Bus.Read(0x7860));
-        machine.Advance(Gpl951xx.FrameCycles * 9 / 10 + 1);
+        machine.Advance((Gpl951xx.FrameCycles * 9 / 10) + 1);
         Assert.Equal(ushort.MaxValue, machine.Bus.Read(0x7860));
 
         machine.Bus.Write(0x7862, 1);
@@ -254,7 +254,7 @@ public sealed class PeripheralTests
 
         machine.AdvanceRtcSeconds(86400);
 
-        Assert.Equal(ticks + 86400 * RealTimeClock.TicksPerSecond, machine.Rtc.Ticks);
+        Assert.Equal(ticks + (86400 * RealTimeClock.TicksPerSecond), machine.Rtc.Ticks);
         Assert.Equal(cycles, machine.Cycles);
         Assert.Equal(samples, machine.Audio.Count);
         Assert.Equal(0ul, machine.Instructions);

@@ -66,7 +66,7 @@ public sealed partial class Gpl951xx
     /// <summary>Convert CPU cycles at the current CPU clock to elapsed master ticks.</summary>
     private ulong ConvertCpuCycles(ulong cycles)
     {
-        ulong elapsed = checked(cycles * TimebaseHz + _cpuClockRemainder);
+        ulong elapsed = checked((cycles * TimebaseHz) + _cpuClockRemainder);
         _cpuClockRemainder = elapsed % _cpuClockDenominator;
         return elapsed / _cpuClockDenominator;
     }

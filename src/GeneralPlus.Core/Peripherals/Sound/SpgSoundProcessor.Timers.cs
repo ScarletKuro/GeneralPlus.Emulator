@@ -39,7 +39,7 @@ public sealed partial class SpgSoundProcessor
         if (!IsSet(Bit(m_audio_ctrl_regs[AUDIO_CHANNEL_FIQ_STATUS], param)))
         {
             m_audio_ctrl_regs[AUDIO_CHANNEL_FIQ_STATUS] =
-                (ushort)(m_audio_ctrl_regs[AUDIO_CHANNEL_FIQ_STATUS] | ((1 << param)));
+                (ushort)(m_audio_ctrl_regs[AUDIO_CHANNEL_FIQ_STATUS] | (1 << param));
         }
     }
 
@@ -89,8 +89,8 @@ public sealed partial class SpgSoundProcessor
         }
         int beats = Math.Max(control & AUDIO_BEAT_COUNT_MASK, 1);
         int baseCount = Math.Max((int)m_audio_ctrl_regs[AUDIO_BEAT_BASE_COUNT], 1);
-        double steps = Math.Max((int)m_audio_curr_beat_base_count, 1) + (beats - 1.0) * baseCount;
-        return _beat.Remaining + (steps - 1) * _beat.Period;
+        double steps = Math.Max((int)m_audio_curr_beat_base_count, 1) + ((beats - 1.0) * baseCount);
+        return _beat.Remaining + ((steps - 1) * _beat.Period);
     }
 
     private void audio_beat_tick()

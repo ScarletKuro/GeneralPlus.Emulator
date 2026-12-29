@@ -66,7 +66,7 @@ public sealed class RotaryInput(RotaryProfile profile)
         TransitionsPerSecond = transitionsPerSecond;
         if (_pendingSteps == 0 && _movements.Count == 0)
         {
-            _nextEdge = Math.Min(_nextEdge, machine.Cycles + machine.CyclesPerSecond / (ulong)transitionsPerSecond);
+            _nextEdge = Math.Min(_nextEdge, machine.Cycles + (machine.CyclesPerSecond / (ulong)transitionsPerSecond));
         }
     }
 
@@ -108,7 +108,7 @@ public sealed class RotaryInput(RotaryProfile profile)
         int direction = _pressed;
         if (direction != 0)
         {
-            _nextDetent = cycles + 2 * interval;
+            _nextDetent = cycles + (2 * interval);
         }
         else if (Direction != 0 && cycles >= _nextDetent)
         {
@@ -143,7 +143,7 @@ public sealed class RotaryInput(RotaryProfile profile)
     {
         if (cycles < _lastCycles)
         {
-            _nextEdge = cycles + machine.CyclesPerSecond / FramesPerSecond * (ulong)profile.EntryFrames;
+            _nextEdge = cycles + (machine.CyclesPerSecond / FramesPerSecond * (ulong)profile.EntryFrames);
             _nextDetent = cycles;
         }
         _lastCycles = cycles;
@@ -164,7 +164,7 @@ public sealed class RotaryInput(RotaryProfile profile)
         {
             int step = movement > 0 ? 1 : -1;
             int rate = _pendingSteps != 0 ? _pendingRate : TransitionsPerSecond;
-            if (profile.MaximumPosition is not { } maximum || Position + step >= 0 && Position + step <= maximum)
+            if (profile.MaximumPosition is not { } maximum || (Position + step >= 0 && Position + step <= maximum))
             {
                 Position += step;
                 if (_pendingSteps != 0)
@@ -172,7 +172,7 @@ public sealed class RotaryInput(RotaryProfile profile)
                     _pendingSteps -= step;
                 }
                 _phase = (_phase + (step > 0 ? 1 : 3)) & 3;
-                _nextEdge = cycles + machine.CyclesPerSecond / (ulong)rate;
+                _nextEdge = cycles + (machine.CyclesPerSecond / (ulong)rate);
             }
             else
             {
@@ -197,7 +197,7 @@ public sealed class RotaryInput(RotaryProfile profile)
         _nextDetent = machine.Cycles;
         Position = 0;
         _phase = 0;
-        _nextEdge = machine.Cycles + machine.CyclesPerSecond / FramesPerSecond * (ulong)profile.EntryFrames;
+        _nextEdge = machine.Cycles + (machine.CyclesPerSecond / FramesPerSecond * (ulong)profile.EntryFrames);
         _lastCycles = machine.Cycles;
         ApplyPins(machine);
     }

@@ -171,7 +171,7 @@ public sealed class LeanInputTests
 
     private int Sample(int axis)
     {
-        byte register = (byte)(0x28 + axis * 2);
-        return (short)(_sensor.ReadRegister(register) | _sensor.ReadRegister((byte)(register + 1)) << 8) >> 4;
+        byte register = (byte)(0x28 + (axis * 2));
+        return (short)(_sensor.ReadRegister(register) | (_sensor.ReadRegister((byte)(register + 1)) << 8)) >> 4;
     }
 }

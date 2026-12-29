@@ -320,7 +320,7 @@ public sealed partial class UnspCpu
                     uint[] cached = current.CachedRegisters!;
                     for (int slot = 0; slot < cached.Length; slot++)
                     {
-                        *(int*)(context + CompiledContext.Cache + slot * 4) = _bus.PeekStable(cached[slot]);
+                        *(int*)(context + CompiledContext.Cache + (slot * 4)) = _bus.PeekStable(cached[slot]);
                     }
                 }
                 var exit = (CompiledExit)_compiler!.Run(current.Compiled, (nint)context);
@@ -408,7 +408,7 @@ public sealed partial class UnspCpu
         int chained = *(int*)(context + CompiledContext.ChainedInstructions) + leftLooped;
         InstructionCount += (ulong)(chained + index + looped);
         RomInstructionCount += (ulong)*(int*)(context + CompiledContext.ChainedRomInstructions) + leftLoopedRom
-            + (ulong)(index + looped) * current.RomInstruction;
+            + ((ulong)(index + looped) * current.RomInstruction);
         SettleBlockEnd(in instructions[index - 1], ref cycles);
         lastCycles = cycles;
         executed = chained + index + looped;
@@ -437,7 +437,7 @@ public sealed partial class UnspCpu
         {
             return;
         }
-        if (block.CompiledExits * 6L + ExitReviewRuns * 6L > block.CompiledInstructions)
+        if ((block.CompiledExits * 6L) + (ExitReviewRuns * 6L) > block.CompiledInstructions)
         {
             block.Resting = RestRuns << Math.Min(block.FailedReviews, MaximumRestShift);
             block.FailedReviews++;

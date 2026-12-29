@@ -66,13 +66,13 @@ internal sealed class SwordSlider : AccessorySlider
         context.DrawGeometry(Brush.Parse(_sword.Blade), Outline, Blade);
         for (int slit = 0; slit < 9; slit++)
         {
-            context.DrawLine(Slit, new Point(64 + 10 * slit, 27), new Point(64 + 10 * slit, 33));
+            context.DrawLine(Slit, new Point(64 + (10 * slit), 27), new Point(64 + (10 * slit), 33));
         }
         context.DrawRectangle(Brush.Parse(_sword.Handle), Outline, new RoundedRect(new Rect(158, 22, 66, 16), 4));
         IBrush wrap = Brush.Parse(_sword.Wrap);
         for (int diamond = 0; diamond < 4; diamond++)
         {
-            DrawDiamond(context, wrap, new Point(171 + 12 * diamond, 30), 5, 5.5);
+            DrawDiamond(context, wrap, new Point(171 + (12 * diamond), 30), 5, 5.5);
         }
         if (_sword.Guard is { } guard)
         {

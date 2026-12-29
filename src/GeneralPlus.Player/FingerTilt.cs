@@ -28,7 +28,7 @@ internal sealed class FingerTilt
     public void Press(Point point, double reach)
     {
         double scale = Travel / Math.Max(reach, Length(point));
-        _anchor = point - (Vector)point * scale;
+        _anchor = point - ((Vector)point * scale);
         Contacts = 15;
         Move(point);
     }

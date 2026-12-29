@@ -68,7 +68,7 @@ public sealed class Lis3dh : MotionSensor
         return register switch
         {
             WhoAmI => 0x33,
-            Status => PoweredDown ? (byte)0 : (byte)(0x08 | Registers[Control1] & AxisEnables),
+            Status => PoweredDown ? (byte)0 : (byte)(0x08 | (Registers[Control1] & AxisEnables)),
             _ => Registers[register]
         };
     }

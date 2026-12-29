@@ -30,7 +30,7 @@ public sealed partial class VideoRenderer
         (int scroll, int attributeRegister, int segmentHigh, int segmentLow) = PageRegisters[index];
         ushort attributes = registers[attributeRegister];
         ushort control = registers[attributeRegister + 1];
-        int mapHigh = extendedPages ? 0x70b4 + 2 * index : 0;
+        int mapHigh = extendedPages ? 0x70b4 + (2 * index) : 0;
         int pageSize = PageSize(attributes, extendedPages ? registers[0x70b0 + index] : (ushort)0);
         int smallestTile = pageSize < 4 ? 8 : 32;
         int tileWidth = smallestTile << ((attributes >> 4) & 3);
@@ -76,7 +76,7 @@ public sealed partial class VideoRenderer
         int limit = SpriteLimit();
         for (int index = 0; index < limit; index++)
         {
-            int priority = (spriteRam[index * 4 + 3] >> 12) & 3;
+            int priority = (spriteRam[(index * 4) + 3] >> 12) & 3;
             if (TryPrepareSprite(registers[0x703a], priority, index * 4, spriteRam, out PreparedSprite sprite))
             {
                 sprites.Add(new VideoSprite
@@ -84,7 +84,7 @@ public sealed partial class VideoRenderer
                     Index = index,
                     Priority = priority,
                     Tile = sprite.Tile,
-                    GraphicsAddress = graphics + (uint)sprite.WordsPerTile * sprite.Tile,
+                    GraphicsAddress = graphics + ((uint)sprite.WordsPerTile * sprite.Tile),
                     X = OnScreen(sprite.X, sprite.DrawWidth),
                     Y = OnScreen(sprite.FirstLine, sprite.DrawHeight),
                     Width = sprite.TileWidth,
@@ -119,7 +119,7 @@ public sealed partial class VideoRenderer
         ReadTileAttributes(page.AttributeMapAddress, (uint)cell, page.BitsPerPixel, page.Attributes, page.Control, ref tile,
             out uint attributes, out uint control, out uint paletteOffset);
         int columns = page.Width / page.TileWidth;
-        return new VideoTile(cell % columns, cell / columns, tile, map, page.GraphicsAddress + (uint)page.WordsPerTile * tile,
+        return new VideoTile(cell % columns, cell / columns, tile, map, page.GraphicsAddress + ((uint)page.WordsPerTile * tile),
             page.PaletteBase + (int)paletteOffset, (attributes & 4) != 0, (attributes & 8) != 0, (control & 0x100) != 0);
     }
 }

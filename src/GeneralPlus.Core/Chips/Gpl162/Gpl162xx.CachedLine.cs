@@ -70,7 +70,7 @@ public sealed partial class Gpl162xx
         if (address is >= RomMirrorStart and < RomMirrorEnd)
         {
             int count = Math.Min(CachedWords, (int)(RomMirrorEnd - address));
-            return RomWords(blocks[0] * RomBlockWords + (int)address, count);
+            return RomWords((blocks[0] * RomBlockWords) + (int)address, count);
         }
         if (address < ExternalStart || address >= BankWindowStart)
         {
@@ -80,7 +80,7 @@ public sealed partial class Gpl162xx
         int block = offset / RomBlockWords;
         int start = offset % RomBlockWords;
         return block < blocks.Length
-            ? RomWords(blocks[block] * RomBlockWords + start, Math.Min(CachedWords, RomBlockWords - start))
+            ? RomWords((blocks[block] * RomBlockWords) + start, Math.Min(CachedWords, RomBlockWords - start))
             : [];
     }
 

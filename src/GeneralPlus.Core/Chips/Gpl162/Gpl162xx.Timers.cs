@@ -15,7 +15,7 @@ public sealed partial class Gpl162xx
     private readonly long[] _timebasePhases = new long[3];
     private long _timerTime;
 
-    private static uint TimerControl(int timer) => 0x78c0 + (uint)timer * 8;
+    private static uint TimerControl(int timer) => 0x78c0 + ((uint)timer * 8);
 
     private static int TimerIndex(uint address) => (int)(address - 0x78c0) / 8;
 
@@ -86,7 +86,7 @@ public sealed partial class Gpl162xx
     {
         uint control = TimerControl(timer);
         long scale = ClockHz * (long)TimerClock.Divider(_memory[control]);
-        return (ushort)(_memory[control + 2] + _timerPhases[timer] / scale);
+        return (ushort)(_memory[control + 2] + (_timerPhases[timer] / scale));
     }
 
     /// <summary>CPU cycles times the source rate between overflows of a timer.</summary>

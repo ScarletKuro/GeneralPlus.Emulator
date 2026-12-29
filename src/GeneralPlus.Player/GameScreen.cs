@@ -79,7 +79,7 @@ internal sealed partial class GameScreen : Control, IVideoOutput
 
     private static unsafe Span<byte> Row(ILockedFramebuffer target, int row)
     {
-        return new Span<byte>((byte*)target.Address + row * target.RowBytes, target.RowBytes);
+        return new Span<byte>((byte*)target.Address + (row * target.RowBytes), target.RowBytes);
     }
 
     // Centred, with edges on whole device pixels so that they stay sharp.

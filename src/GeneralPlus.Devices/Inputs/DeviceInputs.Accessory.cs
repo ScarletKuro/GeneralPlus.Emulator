@@ -69,7 +69,7 @@ public sealed partial class DeviceInputs
         if (_fittedAccessory > 0 && Rotary is { Position: 0 } && profile.Encoder is { } encoder)
         {
             FitAccessory(profile, 0);
-            _slotEmptyUntil = cycles + Accessories.CyclesPerSecond / 30 * (ulong)encoder.EntryFrames;
+            _slotEmptyUntil = cycles + (Accessories.CyclesPerSecond / 30 * (ulong)encoder.EntryFrames);
         }
         if (_fittedAccessory <= 0 && cycles >= _slotEmptyUntil)
         {

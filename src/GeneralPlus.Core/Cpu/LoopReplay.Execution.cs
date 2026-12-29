@@ -46,7 +46,7 @@ internal sealed partial class LoopReplay
             {
                 // The next iterations read the same count from the same state,
                 // so they repeat this one, until one reads after the count changes.
-                long same = Math.Min((nextCount - 1 - start - lastRead) / length + 1, limit - done);
+                long same = Math.Min(((nextCount - 1 - start - lastRead) / length) + 1, limit - done);
                 done += same;
                 start += same * length;
             }

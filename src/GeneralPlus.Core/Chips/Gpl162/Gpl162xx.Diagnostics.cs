@@ -29,7 +29,7 @@ public sealed partial class Gpl162xx
         {
             return dmaAddress;
         }
-        uint offset = unchecked(dmaAddress - (uint)(_memory[BankSwitch] & BankMask) * BankWindowStart);
+        uint offset = unchecked(dmaAddress - ((uint)(_memory[BankSwitch] & BankMask) * BankWindowStart));
         return offset < BankWindowStart ? BankWindowStart + offset : null;
     }
 

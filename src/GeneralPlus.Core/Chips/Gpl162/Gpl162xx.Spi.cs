@@ -45,7 +45,7 @@ public sealed partial class Gpl162xx : IMotionMachine
         ResetSpi();
     }
 
-    private bool SensorSelected => (DrivenLow(_sensorSelect.Port) >> _sensorSelect.Bit & 1) != 0;
+    private bool SensorSelected => ((DrivenLow(_sensorSelect.Port) >> _sensorSelect.Bit) & 1) != 0;
 
     private bool HasSpiDevice => MotionSensor is not null || _flash is not null;
 
@@ -105,7 +105,7 @@ public sealed partial class Gpl162xx : IMotionMachine
         {
             sensor.WriteRegister(register, sent);
         }
-        _sensorCommand = (byte)(_sensorCommand & SensorRead | sensor.NextRegister(register) & ~SensorRead);
+        _sensorCommand = (byte)((_sensorCommand & SensorRead) | (sensor.NextRegister(register) & ~SensorRead));
         return received;
     }
 

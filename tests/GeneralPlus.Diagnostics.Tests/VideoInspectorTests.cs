@@ -32,7 +32,7 @@ public sealed class VideoInspectorTests
         // Tile pages 1 and 2 of 16-colour tiles over all map lines, with the tiles' own attributes.
         foreach (int page in new[] { 0x7012, 0x7018 })
         {
-            memory[page] = (ushort)(1 | random.Next(4) << 12);
+            memory[page] = (ushort)(1 | (random.Next(4) << 12));
             memory[page + 1] = 0x08;
             memory[page + 2] = TileMap;
             memory[page + 3] = AttributeMap;
@@ -52,9 +52,9 @@ public sealed class VideoInspectorTests
         for (int sprite = 0; sprite < 160; sprite++)
         {
             machine.Bus.Sprites[sprite * 4] = (ushort)random.Next(1, 8);
-            machine.Bus.Sprites[sprite * 4 + 1] = (ushort)random.Next(-20, 180);
-            machine.Bus.Sprites[sprite * 4 + 2] = (ushort)random.Next(-20, 120);
-            machine.Bus.Sprites[sprite * 4 + 3] = (ushort)(random.Next(0x8000) & 0x7f5d | 1 & ~2);
+            machine.Bus.Sprites[(sprite * 4) + 1] = (ushort)random.Next(-20, 180);
+            machine.Bus.Sprites[(sprite * 4) + 2] = (ushort)random.Next(-20, 120);
+            machine.Bus.Sprites[(sprite * 4) + 3] = (ushort)((random.Next(0x8000) & 0x7f5d) | (1 & ~2));
         }
         machine.Render();
         var video = new VideoInspector(machine);
@@ -68,7 +68,7 @@ public sealed class VideoInspectorTests
             int x = random.Next(machine.PixelWidth);
             int y = random.Next(machine.PixelHeight);
             VideoPixel pixel = video.Pixel(x, y);
-            Assert.Equal(machine.Pixels[y * machine.PixelWidth + x], pixel.Shown);
+            Assert.Equal(machine.Pixels[(y * machine.PixelWidth) + x], pixel.Shown);
             Assert.Equal(pixel.Shown, pixel.Drawn);
             Assert.Equal(pixel.Shown, Mixed(pixel));
             covered += pixel.Sources.Count(source => !source.Visible);
@@ -166,10 +166,10 @@ public sealed class VideoInspectorTests
         uint[] page = video.PagePicture(video.Pages[0]);
         uint[] sprites = video.SpritePicture();
 
-        Assert.Equal(0xffff0000, page[8 * machine.PixelWidth + 20]);
-        Assert.Equal(0xffff00ff, page[8 * machine.PixelWidth + 24]);
-        Assert.Equal(0xff0000ff, sprites[8 * machine.PixelWidth + 20]);
-        Assert.Equal(0xffff00ff, sprites[8 * machine.PixelWidth + 19]);
+        Assert.Equal(0xffff0000, page[(8 * machine.PixelWidth) + 20]);
+        Assert.Equal(0xffff00ff, page[(8 * machine.PixelWidth) + 24]);
+        Assert.Equal(0xff0000ff, sprites[(8 * machine.PixelWidth) + 20]);
+        Assert.Equal(0xffff00ff, sprites[(8 * machine.PixelWidth) + 19]);
         Assert.Equal([64], video.SpriteCoverage());
         VideoPixel pixel = video.Pixel(20, 8);
         Assert.Equal(0xff0000df, pixel.Shown);
@@ -227,7 +227,7 @@ public sealed class VideoInspectorTests
         Assert.Equal((shown, shown), (pixel.Shown, pixel.Drawn));
         Assert.Equal(opaque ? [1, 0] : [0], pixel.Sources.Select(source => Array.IndexOf(video.Pages, source.Page)));
         Assert.Equal(!opaque, pixel.Sources[^1].Visible);
-        Assert.Equal(opaque ? shown : 0xffff00ff, video.PagePicture(video.Pages[1])[8 * machine.PixelWidth + 20]);
+        Assert.Equal(opaque ? shown : 0xffff00ff, video.PagePicture(video.Pages[1])[(8 * machine.PixelWidth) + 20]);
     }
 
     [Fact]
@@ -298,10 +298,10 @@ public sealed class VideoInspectorTests
         foreach (VideoSource source in pixel.Sources.Where(source => source.Visible).Reverse())
         {
             int level = source.Blend ? 16 : 32;
-            red = ((32 - level) * red + level * (source.Color >> 10 & 31)) >> 5;
-            green = ((32 - level) * green + level * (source.Color >> 5 & 31)) >> 5;
-            blue = ((32 - level) * blue + level * (source.Color & 31)) >> 5;
+            red = (((32 - level) * red) + (level * ((source.Color >> 10) & 31))) >> 5;
+            green = (((32 - level) * green) + (level * ((source.Color >> 5) & 31))) >> 5;
+            blue = (((32 - level) * blue) + (level * (source.Color & 31))) >> 5;
         }
-        return 0xff000000 | (uint)((red << 3 | red >> 2) << 16 | (green << 3 | green >> 2) << 8 | (blue << 3 | blue >> 2));
+        return 0xff000000 | (uint)((((red << 3) | (red >> 2)) << 16) | (((green << 3) | (green >> 2)) << 8) | (blue << 3) | (blue >> 2));
     }
 }

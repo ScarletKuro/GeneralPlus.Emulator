@@ -13,7 +13,7 @@ public sealed partial class Gpl951xx
 
     private ulong TicksUntilTouchEdge()
     {
-        return (_memory[0x7ac0] & 1) != 0 ? TouchPeriod - Cycles % TouchPeriod : ulong.MaxValue;
+        return (_memory[0x7ac0] & 1) != 0 ? TouchPeriod - (Cycles % TouchPeriod) : ulong.MaxValue;
     }
 
     private void AdvanceTouch(ulong previous)

@@ -54,7 +54,7 @@ public sealed partial class Gpl162xx
     {
         bool windowed = (_memory[PanelControl] & 1) != 0 && _memory[PanelLastRow] != 0 && _memory[PanelLastColumn] != 0;
         int width = windowed ? Math.Min(_memory[PanelLastColumn] + 1, ScreenWidth) : ScreenWidth;
-        int height = windowed ? Math.Min((int)_memory[PanelLastRow], ScreenHeight) : ScreenHeight;
+        int height = windowed ? Math.Min(_memory[PanelLastRow], ScreenHeight) : ScreenHeight;
         uint[] screen = Screen;
         bool whole = width == ScreenWidth && height == ScreenHeight;
         if (width == PixelWidth && height == PixelHeight && whole == (Pixels == screen))

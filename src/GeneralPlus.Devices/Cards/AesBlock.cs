@@ -47,7 +47,7 @@ internal static class AesBlock
         var result = new byte[Size];
         for (int index = 0; index < Size; index++)
         {
-            result[index] = Substitution[state[(index + index % 4 * 4) % Size]];
+            result[index] = Substitution[state[(index + (index % 4 * 4)) % Size]];
         }
         return result;
     }
@@ -81,7 +81,7 @@ internal static class AesBlock
     // Doubles in the field of the AES polynomial.
     private static byte Double(byte value)
     {
-        return (byte)(value << 1 ^ (value >> 7) * 0x1b);
+        return (byte)((value << 1) ^ ((value >> 7) * 0x1b));
     }
 
     // Steps through a generator's powers and its inverse's together, so each pair is reciprocal.

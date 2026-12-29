@@ -30,9 +30,9 @@ public sealed partial class VideoRenderer
         int x1 = sprites[address + 0x401];
         int x2 = sprites[address + 0x402];
         int x3 = sprites[address + 0x403];
-        int y1 = x0 >> 10 | (x2 >> 10 & 0x0f) << 6;
-        int y2 = y0 >> 10 | (x3 >> 10 & 0x0f) << 6;
-        int y3 = x1 >> 10 | (x2 >> 14) << 6 | (x3 >> 14) << 8;
+        int y1 = (x0 >> 10) | (((x2 >> 10) & 0x0f) << 6);
+        int y2 = (y0 >> 10) | (((x3 >> 10) & 0x0f) << 6);
+        int y3 = (x1 >> 10) | ((x2 >> 14) << 6) | ((x3 >> 14) << 8);
 
         Span<(int X, int Y)> corners = _corners.AsSpan(slot * Corners, Corners);
         corners[0] = PlaceCorner(x0, y0);
@@ -65,7 +65,7 @@ public sealed partial class VideoRenderer
         {
             return (Wrap(x, 0x300), Wrap(y, 0x300));
         }
-        return (_spriteCoordinateWidth / 2 + Wrap(x, 0x200), _spriteCoordinateHeight / 2 - Wrap(y, 0x200));
+        return ((_spriteCoordinateWidth / 2) + Wrap(x, 0x200), (_spriteCoordinateHeight / 2) - Wrap(y, 0x200));
     }
 
     // Coordinates from the limit on are negative.
@@ -113,8 +113,8 @@ public sealed partial class VideoRenderer
         int columnStep = (int)(((long)(right.Column - left.Column) << Fraction) / width);
         int rowStep = (int)(((long)(right.Row - left.Row) << Fraction) / width);
         int offset = Math.Max((start << Fraction) - left.X, 0);
-        int column = left.Column + half + (int)((long)offset * columnStep >> Fraction);
-        int row = left.Row + half + (int)((long)offset * rowStep >> Fraction);
+        int column = left.Column + half + (int)(((long)offset * columnStep) >> Fraction);
+        int row = left.Row + half + (int)(((long)offset * rowStep) >> Fraction);
 
         Span<byte> pixels = _rotatedPixels.AsSpan(sprite.RotatedSlot * RotatedTile * RotatedTile, RotatedTile * RotatedTile);
         ulong decoded = _rotatedRows[sprite.RotatedSlot];
@@ -131,7 +131,7 @@ public sealed partial class VideoRenderer
                 if (sourceRow != shown)
                 {
                     shown = sourceRow;
-                    if ((decoded >> sourceRow & 1) == 0)
+                    if (((decoded >> sourceRow) & 1) == 0)
                     {
                         DecodeRotatedRow(in sprite, sourceRow, graphics, pixels);
                         decoded |= 1ul << sourceRow;
@@ -149,12 +149,12 @@ public sealed partial class VideoRenderer
         {
             int sourceRow = Math.Clamp(row >> Fraction, 0, sprite.TileHeight - 1);
             int sourceColumn = Math.Clamp(column >> Fraction, 0, sprite.TileWidth - 1);
-            if ((decoded >> sourceRow & 1) == 0)
+            if (((decoded >> sourceRow) & 1) == 0)
             {
                 DecodeRotatedRow(in sprite, sourceRow, graphics, pixels);
                 decoded |= 1ul << sourceRow;
             }
-            int source = pixels[sourceRow * RotatedTile + sourceColumn];
+            int source = pixels[(sourceRow * RotatedTile) + sourceColumn];
             Plot(x, colors[source], sprite.Blend, sprite.BlendLevel);
             column += columnStep;
             row += rowStep;
@@ -165,7 +165,7 @@ public sealed partial class VideoRenderer
     // Whether a position and the one a number of steps on, in 65536ths, are both within a size.
     private static bool IsInside(int position, int step, int steps, int size)
     {
-        long last = position + (long)step * steps;
+        long last = position + ((long)step * steps);
         return position >= 0 && last >= 0 && position >> Fraction < size && last >> Fraction < size;
     }
 
@@ -176,12 +176,12 @@ public sealed partial class VideoRenderer
         int lastRow = sprite.TileHeight - 1;
         return new EdgePoint
         {
-            X = (from << Fraction) + share * (to - from),
+            X = (from << Fraction) + (share * (to - from)),
             Column = corner switch
             {
                 0 => share * lastColumn,
                 1 => lastColumn << Fraction,
-                2 => (lastColumn << Fraction) - share * lastColumn,
+                2 => (lastColumn << Fraction) - (share * lastColumn),
                 _ => 0
             },
             Row = corner switch
@@ -189,7 +189,7 @@ public sealed partial class VideoRenderer
                 0 => 0,
                 1 => share * lastRow,
                 2 => lastRow << Fraction,
-                _ => (lastRow << Fraction) - share * lastRow
+                _ => (lastRow << Fraction) - (share * lastRow)
             }
         };
     }

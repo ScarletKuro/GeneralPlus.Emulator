@@ -32,7 +32,7 @@ public sealed class ChallengeChipTests
 
     private static void Clock(Gpl162xx chip, int mode, bool data = false)
     {
-        int levels = mode << ModeShift | (data ? DataPin : 0);
+        int levels = (mode << ModeShift) | (data ? DataPin : 0);
         chip.Write(Buffer, (ushort)levels);
         chip.Write(Buffer, (ushort)(levels | ClockPin));
         chip.Write(Buffer, (ushort)levels);
@@ -42,7 +42,7 @@ public sealed class ChallengeChipTests
     {
         for (int bit = 7; bit >= 0; bit--)
         {
-            Clock(chip, 0, (value >> bit & 1) != 0);
+            Clock(chip, 0, ((value >> bit) & 1) != 0);
         }
     }
 
@@ -51,7 +51,7 @@ public sealed class ChallengeChipTests
         int value = 0;
         for (int bit = 0; bit < 8; bit++)
         {
-            value = value << 1 | ((chip.Read(Data) & DataPin) != 0 ? 1 : 0);
+            value = (value << 1) | ((chip.Read(Data) & DataPin) != 0 ? 1 : 0);
             Clock(chip, 0);
         }
         return (byte)value;

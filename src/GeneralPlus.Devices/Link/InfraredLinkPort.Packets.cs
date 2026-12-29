@@ -157,7 +157,7 @@ public sealed partial class InfraredLinkPort
     private void SendLight(ulong now, bool waits = false)
     {
         _carrier.Advance(now);
-        var packet = new byte[LightHeader + _outgoing.Count * ChangeSize];
+        var packet = new byte[LightHeader + (_outgoing.Count * ChangeSize)];
         packet[0] = LightPacket;
         BinaryPrimitives.WriteUInt64LittleEndian(packet.AsSpan(1), now);
         BinaryPrimitives.WriteInt64LittleEndian(packet.AsSpan(9), _offset);

@@ -16,7 +16,7 @@ public sealed partial class VideoRenderer
     /// <returns>The signed step.</returns>
     internal static int RotationStep(ushort value)
     {
-        int step = (value & 0xfff ^ 0x800) - 0x800;
+        int step = ((value & 0xfff) ^ 0x800) - 0x800;
         return (value & CoarseRotation) != 0 ? step << CoarseRotationShift : step;
     }
 
@@ -41,8 +41,8 @@ public sealed partial class VideoRenderer
         int tilesPerRow = totalWidth / tileWidth;
         int dx = -scroll[2];
         int dy = (int)scanline - scroll[3];
-        int column = dx * cosine + dy * sine + (scroll[0] << RotationShift);
-        int line = dy * cosine - dx * sine + (scroll[1] << RotationShift);
+        int column = (dx * cosine) + (dy * sine) + (scroll[0] << RotationShift);
+        int line = (dy * cosine) - (dx * sine) + (scroll[1] << RotationShift);
         int decodedColumn = -1;
         int decodedLine = -1;
         bool visible = false;
@@ -58,7 +58,7 @@ public sealed partial class VideoRenderer
             {
                 decodedColumn = tileX;
                 decodedLine = mapLine;
-                uint tileAddress = (uint)(tileX + tilesPerRow * (mapLine / tileHeight));
+                uint tileAddress = (uint)(tileX + (tilesPerRow * (mapLine / tileHeight)));
                 uint tile = (control & 4) != 0 ? ReadMemory(tileMap) : ReadMemory(tileMap + tileAddress);
                 visible = tile != 0 || (_videoControl & 2) == 0;
                 if (visible)

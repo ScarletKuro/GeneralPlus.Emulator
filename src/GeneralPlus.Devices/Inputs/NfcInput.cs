@@ -45,7 +45,7 @@ public sealed class NfcInput(NfcReaderProfile profile, Gpl951xx machine)
         if (!_started)
         {
             _started = true;
-            _end = cycles + ((ITimedInputMachine)machine).CyclesPerSecond / SlashesPerSecond;
+            _end = cycles + (((ITimedInputMachine)machine).CyclesPerSecond / SlashesPerSecond);
         }
         if (cycles >= _end)
         {

@@ -22,9 +22,9 @@ public sealed partial class VideoRenderingTests
         var memory = new ushort[0x80000];
         for (int line = 0; line < 512; line++)
         {
-            int start = TabledPicture + line * 16;
+            int start = TabledPicture + (line * 16);
             memory[BitmapTable + line] = (ushort)start;
-            memory[BitmapHighBytes + line / 2] |= (ushort)((start >> 16) << ((line & 1) * 8));
+            memory[BitmapHighBytes + (line / 2)] |= (ushort)((start >> 16) << ((line & 1) * 8));
             memory[Segment + start] = (ushort)(TabledColor + line);
         }
 

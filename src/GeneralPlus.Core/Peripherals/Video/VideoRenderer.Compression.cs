@@ -141,7 +141,7 @@ public sealed partial class VideoRenderer
             if (mapX != decoded)
             {
                 decoded = mapX;
-                uint tileAddress = (uint)mapX + (uint)tilesPerRow * tileY;
+                uint tileAddress = (uint)mapX + ((uint)tilesPerRow * tileY);
                 uint tile = (control & 4) != 0 ? ReadMemory(tileMap) : ReadMemory(tileMap + tileAddress);
                 visible = tile != 0 || (_videoControl & 2) == 0;
                 if (visible)

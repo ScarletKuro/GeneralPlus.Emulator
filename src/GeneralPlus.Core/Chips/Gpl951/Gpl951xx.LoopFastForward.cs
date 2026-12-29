@@ -165,10 +165,10 @@ public sealed partial class Gpl951xx
             {
                 return machine._nextSample;
             }
-            ulong span = (machine._nextVisibleEventTime - machine._nextSample) / SampleTicks + 1;
+            ulong span = ((machine._nextVisibleEventTime - machine._nextSample) / SampleTicks) + 1;
             _stableSampleReader ??= ReadStableSampleWord;
             int ticks = machine.Sound.TicksSafeToBatch((int)Math.Min(span, int.MaxValue), _readsSoundStatus, _stableSampleReader);
-            return machine._nextSample + (ulong)ticks * SampleTicks;
+            return machine._nextSample + ((ulong)ticks * SampleTicks);
         }
 
         /// <summary>
@@ -209,7 +209,7 @@ public sealed partial class Gpl951xx
 
         protected override ulong ClockCountAfter(long cycles)
         {
-            ulong ticks = ((ulong)cycles * TimebaseHz + machine._cpuClockRemainder) / machine._cpuClockDenominator;
+            ulong ticks = (((ulong)cycles * TimebaseHz) + machine._cpuClockRemainder) / machine._cpuClockDenominator;
             return machine.Rtc.TicksAfter(machine.Cycles + ticks - machine._peripheralTime);
         }
 

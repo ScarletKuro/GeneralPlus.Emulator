@@ -57,7 +57,7 @@ public sealed class MotionSensorTests
         byte[] received = Transfer(chip, ReadSamples, 0, 0, 0, 0, 0, 0);
         return (Axis(1), Axis(3), Axis(5));
 
-        int Axis(int low) => (short)(received[low] | received[low + 1] << 8) >> 6;
+        int Axis(int low) => (short)(received[low] | (received[low + 1] << 8)) >> 6;
     }
 
     [Theory]

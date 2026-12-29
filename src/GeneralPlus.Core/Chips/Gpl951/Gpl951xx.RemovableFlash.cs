@@ -149,7 +149,7 @@ public sealed partial class Gpl951xx
         {
             return;
         }
-        uint address = (uint)(0x7860 + _spi0SelectPort * 8);
+        uint address = (uint)(0x7860 + (_spi0SelectPort * 8));
         ushort mask = (ushort)(1 << _spi0SelectBit);
         bool high = (_memory[address + 2] & mask) == 0 || (_memory[address + 1] & mask) != 0;
         bool selected = high != _spi0SelectActiveLow;

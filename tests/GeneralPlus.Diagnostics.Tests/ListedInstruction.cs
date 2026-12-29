@@ -231,7 +231,7 @@ internal sealed partial class ListedInstruction
         bool inMemory = target.Contains('[', StringComparison.Ordinal);
         uint address = inMemory ? Address(target) : 0;
         ushort value = inMemory ? _memory(address) : Value(target);
-        Registers[Status] = (Registers[Status] & ~Zero) | ((value >> bit & 1) == 0 ? Zero : 0);
+        Registers[Status] = (Registers[Status] & ~Zero) | (((value >> bit) & 1) == 0 ? Zero : 0);
         if (match.Groups[1].Value == "tstb")
         {
             return true;

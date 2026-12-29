@@ -23,7 +23,7 @@ public sealed class DacTimingTests
         // threshold, and sets the refill flag.
         Assert.Equal(5 * Overflow, machine.TicksUntilNextVisibleEvent());
 
-        machine.Advance(5 * Overflow - 1);
+        machine.Advance((5 * Overflow) - 1);
         Assert.Equal(0, machine.Bus.Memory[0x78f0] & 0x8000);
         Assert.Equal(1ul, machine.TicksUntilNextVisibleEvent());
         machine.Advance(1);
@@ -68,7 +68,7 @@ public sealed class DacTimingTests
         Gpl951xx batched = CreateMachine(values: 12, threshold: 2, refill: true);
         Gpl951xx stepped = CreateMachine(values: 12, threshold: 2, refill: true);
 
-        batched.Advance(15 * Overflow + 500);
+        batched.Advance((15 * Overflow) + 500);
         for (int step = 0; step < 181; step++)
         {
             stepped.Advance(500);

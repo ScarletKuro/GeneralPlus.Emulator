@@ -96,11 +96,11 @@ public sealed class SwordInputTests
         Assert.True(sword.CanChangeSword, "Cancelling at the entry contacts leaves the slot empty.");
         sword.MoveTo(8);
         sword.Sample(machine, cycles + 2000);
-        cycles += 2000 + Gpl951xx.FrameCycles * 3;
+        cycles += 2000 + (Gpl951xx.FrameCycles * 3);
         sword.Sample(machine, cycles);
         sword.MoveTo(0);
         sword.Sample(machine, 1000);
-        sword.Sample(machine, 1000 + Gpl951xx.FrameCycles * 3);
+        sword.Sample(machine, 1000 + (Gpl951xx.FrameCycles * 3));
         Assert.True(sword.Depth == 0,
             "A reset of the machine clock does not leave sensor movement waiting on an old timestamp.");
     }

@@ -23,7 +23,7 @@ public sealed class NfcCardMakerTests
         var image = new byte[0x2000];
         for (int index = 0; index < secrets.Length; index++)
         {
-            BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(0x1236 + index * 2), secrets[index]);
+            BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(0x1236 + (index * 2)), secrets[index]);
         }
         return image;
     }

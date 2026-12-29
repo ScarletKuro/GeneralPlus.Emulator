@@ -17,7 +17,7 @@ public sealed partial class Gpl951xx
         }
         // The lines share the part of the frame before the vertical blank.
         ulong visible = FrameCycles * 9 / 10;
-        ulong stop = time / FrameCycles * FrameCycles + visible * (ulong)_horizontalBlank.Line / (ulong)PanelHeight;
+        ulong stop = (time / FrameCycles * FrameCycles) + (visible * (ulong)_horizontalBlank.Line / (ulong)PanelHeight);
         return stop > time ? stop : stop + FrameCycles;
     }
 

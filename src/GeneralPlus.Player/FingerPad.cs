@@ -71,17 +71,17 @@ internal sealed class FingerPad : Control
         int closed = _pointer is not null ? _closed : KeyContacts();
         Vector lean = _pointer is not null ? _tilt.Lean : KeyLean();
         Point finger = _pointer is not null ? _finger : new Point(lean.X * 26, lean.Y * 26);
-        context.DrawRectangle(PadFill, touched ? TouchedEdge : PadEdge, new Rect(1, 1, 2 * Middle - 2, 2 * Middle - 2), 30, 30);
+        context.DrawRectangle(PadFill, touched ? TouchedEdge : PadEdge, new Rect(1, 1, (2 * Middle) - 2, (2 * Middle) - 2), 30, 30);
         using (context.PushTransform(Matrix.CreateTranslation(Middle, Middle)))
         {
             context.DrawEllipse(BumpFill, null, new Point(lean.X * 5, lean.Y * 5), closed != 0 ? 40 : 37, closed != 0 ? 40 : 37);
             for (int dot = 0; dot < 9; dot++)
             {
-                context.DrawEllipse(DotFill, null, new Point((dot % 3 - 1) * 15 + lean.X * 5, (dot / 3 - 1) * 15 + lean.Y * 5), 2, 2);
+                context.DrawEllipse(DotFill, null, new Point((((dot % 3) - 1) * 15) + (lean.X * 5), (((dot / 3) - 1) * 15) + (lean.Y * 5)), 2, 2);
             }
             for (int side = 0; side < Marks.Length; side++)
             {
-                context.DrawGeometry(null, (closed >> side & 1) != 0 ? ClosedMark : Mark, Marks[side]);
+                context.DrawGeometry(null, ((closed >> side) & 1) != 0 ? ClosedMark : Mark, Marks[side]);
             }
             if (touched)
             {
@@ -195,16 +195,16 @@ internal sealed class FingerPad : Control
         _closed = contacts;
         for (int side = 0; side < Marks.Length; side++)
         {
-            if ((changed >> side & 1) != 0)
+            if (((changed >> side) & 1) != 0)
             {
-                _send(KeyboardMap.FirstDirection + side, (contacts >> side & 1) != 0);
+                _send(KeyboardMap.FirstDirection + side, ((contacts >> side) & 1) != 0);
             }
         }
     }
 
     private int KeyContacts()
     {
-        return Held("ArrowLeft") | Held("ArrowRight") << 1 | Held("ArrowUp") << 2 | Held("ArrowDown") << 3;
+        return Held("ArrowLeft") | (Held("ArrowRight") << 1) | (Held("ArrowUp") << 2) | (Held("ArrowDown") << 3);
     }
 
     private Vector KeyLean() => new(Held("ArrowRight") - Held("ArrowLeft"), Held("ArrowDown") - Held("ArrowUp"));

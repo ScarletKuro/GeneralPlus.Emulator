@@ -69,11 +69,11 @@ public sealed class NfcReader
         byte result = _addressed ? _pending : (byte)0;
         if (!_addressed && (value & 0x80) == 0)
         {
-            _writeAddress = value >> 1 & 0x3f;
+            _writeAddress = (value >> 1) & 0x3f;
         }
         else if ((value & 0x80) != 0)
         {
-            _pending = Read(value >> 1 & 0x3f);
+            _pending = Read((value >> 1) & 0x3f);
         }
         _addressed = true;
         return result;

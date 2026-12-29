@@ -47,12 +47,12 @@ internal static class CardHeaderChecksum
                 else if (i < 32)
                 {
                     mix = (d & b) | (~d & c);
-                    word = (5 * i + 1) & 15;
+                    word = ((5 * i) + 1) & 15;
                 }
                 else if (i < 48)
                 {
                     mix = b ^ c ^ d;
-                    word = (3 * i + 5) & 15;
+                    word = ((3 * i) + 5) & 15;
                 }
                 else
                 {
@@ -60,7 +60,7 @@ internal static class CardHeaderChecksum
                     word = (7 * i) & 15;
                 }
                 uint next = unchecked(b + BitOperations.RotateLeft(unchecked(a + mix + Constants[i]
-                    + BinaryPrimitives.ReadUInt32LittleEndian(padded[(block + word * 4)..])), Shifts[(i / 16) * 4 + (i & 3)]));
+                    + BinaryPrimitives.ReadUInt32LittleEndian(padded[(block + (word * 4))..])), Shifts[(i / 16 * 4) + (i & 3)]));
                 a = d;
                 d = c;
                 c = b;

@@ -106,7 +106,7 @@ public sealed partial class RealTimeClock
     /// <returns>True when a raised flag with its wake-up enabled should wake the sleeping system.</returns>
     public bool AdvanceCycles(ulong cycles, bool sleeping)
     {
-        CycleRemainder = unchecked(CycleRemainder + cycles * TicksPerSecond);
+        CycleRemainder = unchecked(CycleRemainder + (cycles * TicksPerSecond));
         bool wake = AdvanceTicks(CycleRemainder / Gpl951xx.TimebaseHz, sleeping);
         CycleRemainder %= Gpl951xx.TimebaseHz;
         return wake;
@@ -115,7 +115,7 @@ public sealed partial class RealTimeClock
     /// <summary>Master ticks until the counter next sets an interrupt flag (half second or alarm).</summary>
     public ulong CyclesUntilFlagEdge()
     {
-        ulong ticks = 16384 - Ticks % 16384;
+        ulong ticks = 16384 - (Ticks % 16384);
         if (TicksUntilAlarm() is { } alarm)
         {
             ticks = Math.Min(ticks, alarm);
@@ -126,7 +126,7 @@ public sealed partial class RealTimeClock
     /// <summary>What the counter will show once the given master ticks have passed.</summary>
     public ulong TicksAfter(ulong cycles)
     {
-        return unchecked(Ticks + (CycleRemainder + cycles * TicksPerSecond) / Gpl951xx.TimebaseHz) & MaximumCounter;
+        return unchecked(Ticks + ((CycleRemainder + (cycles * TicksPerSecond)) / Gpl951xx.TimebaseHz)) & MaximumCounter;
     }
 
     /// <summary>The fewest master ticks after which the counter shows a value it has yet to reach.</summary>

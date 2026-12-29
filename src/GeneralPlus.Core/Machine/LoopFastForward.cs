@@ -357,7 +357,7 @@ internal abstract partial class LoopFastForward : IBusAccessObserver
         // Read before the skip: processing the skipped time can move it to the next edge.
         ulong visibleEdge = NextVisibleEdge;
         // Whole iterations that end at least one iteration before the limit.
-        long iterations = (CyclesUntilLimit(out bool reachesVisibleEdge) - 1) / _iterationCycles - 1;
+        long iterations = ((CyclesUntilLimit(out bool reachesVisibleEdge) - 1) / _iterationCycles) - 1;
         bool endsByItself = countable < iterations;
         SkipIterations(Math.Min(iterations, countable));
         FinishSkip(endsByItself, reachesVisibleEdge, visibleEdge);

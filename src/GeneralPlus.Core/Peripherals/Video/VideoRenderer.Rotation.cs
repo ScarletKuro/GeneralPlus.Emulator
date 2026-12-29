@@ -39,8 +39,8 @@ public sealed partial class VideoRenderer
     {
         int sine = Math.Abs(Sine(sprite.Angle));
         int cosine = Math.Abs(Sine(sprite.Angle + 16));
-        int width = sprite.DrawWidth * cosine + sprite.DrawHeight * sine;
-        int height = sprite.DrawWidth * sine + sprite.DrawHeight * cosine;
+        int width = (sprite.DrawWidth * cosine) + (sprite.DrawHeight * sine);
+        int height = (sprite.DrawWidth * sine) + (sprite.DrawHeight * cosine);
         sprite.MarginX = RotatedMargin(width, sprite.DrawWidth);
         sprite.MarginY = RotatedMargin(height, sprite.DrawHeight);
     }
@@ -73,11 +73,11 @@ public sealed partial class VideoRenderer
         int cosine = Sine(sprite.Angle + 16);
         // Offsets from the box centre in half pixels. The inverse of a clockwise turn on a
         // screen whose y grows downward gives the source position in units of 1/unit pixel.
-        int dx = 1 - sprite.DrawWidth - 2 * sprite.MarginX;
-        int dy = 2 * line + 1 - sprite.DrawHeight;
+        int dx = 1 - sprite.DrawWidth - (2 * sprite.MarginX);
+        int dy = (2 * line) + 1 - sprite.DrawHeight;
         int unit = sprite.Zoom << 12;
-        int columns = dx * cosine + dy * sine + sprite.TileWidth * (unit >> 1);
-        int rows = dy * cosine - dx * sine + sprite.TileHeight * (unit >> 1);
+        int columns = (dx * cosine) + (dy * sine) + (sprite.TileWidth * (unit >> 1));
+        int rows = (dy * cosine) - (dx * sine) + (sprite.TileHeight * (unit >> 1));
         // Both positions advance by a constant per pixel: whole pixels and a remainder.
         (int column, int columnPart) = FloorDivide(columns, unit);
         (int columnStep, int columnPartStep) = FloorDivide(2 * cosine, unit);
@@ -92,7 +92,7 @@ public sealed partial class VideoRenderer
         {
             if ((uint)column < (uint)sprite.TileWidth && (uint)row < (uint)sprite.TileHeight)
             {
-                if ((decoded >> row & 1) == 0)
+                if (((decoded >> row) & 1) == 0)
                 {
                     DecodeRotatedRow(in sprite, row, graphics, pixels);
                     decoded |= 1ul << row;
@@ -101,7 +101,7 @@ public sealed partial class VideoRenderer
                 if (destination < sprite.ScreenWidth)
                 {
                     // Tile sizes are powers of two, so the exclusive or mirrors the column.
-                    int source = pixels[row * RotatedTile + (column ^ flip)];
+                    int source = pixels[(row * RotatedTile) + (column ^ flip)];
                     Plot(destination, palette[(int)sprite.PaletteOffset + source], sprite.Blend, sprite.BlendLevel);
                 }
             }

@@ -50,7 +50,7 @@ public sealed class PersistenceTests
 
         SpiSession resumed = SpiSession.LoadFile(new CartridgeFile(gamePath), bootPath, savePath);
         Assert.True(resumed.Machine.Frames == 0, "Loading files does not silently restore a running checkpoint.");
-        Assert.True(resumed.OfflineSeconds(1000 + 25 * 3600) == 25 * 3600UL,
+        Assert.True(resumed.OfflineSeconds(1000 + (25 * 3600)) == 25 * 3600UL,
             "Offline intervals survive process-style reload across midnight.");
         Assert.True(resumed.OfflineSeconds(900) == 0, "A backwards host clock never rewinds game time.");
         Assert.True(resumed.RestoreSession() && resumed.LastRestoreError is null, "A separate machine restores the running checkpoint.");
@@ -138,7 +138,7 @@ public sealed class PersistenceTests
 
         // A checkpoint starts with a sensor-presence flag and display geometry,
         // then CPU fields, memory, pixels, the lines a horizontal blank has drawn, RTC, ADC, five counters and sleeping.
-        const int sleepingOffset = 44 + 10 + 146 + 0x9000 * 2 + 128 * 128 * 4 + 6 + 256 + 6 * 2 + 5 * 8;
+        const int sleepingOffset = 44 + 10 + 146 + (0x9000 * 2) + (128 * 128 * 4) + 6 + 256 + (6 * 2) + (5 * 8);
         changed = (byte[])original.Clone();
         changed[sleepingOffset] = 2;
         Seal(changed);
@@ -148,7 +148,7 @@ public sealed class PersistenceTests
         Seal(changed);
         Reject(changed, "Invalid next-frame timing rejects after complete state import", "hardware");
         changed = (byte[])original.Clone();
-        const int firstDacCount = sleepingOffset + 33 + 8 * 8 + 3 * 8 + 2 * 2;
+        const int firstDacCount = sleepingOffset + 33 + (8 * 8) + (3 * 8) + (2 * 2);
         BinaryPrimitives.WriteUInt32LittleEndian(changed.AsSpan(firstDacCount), 17);
         Seal(changed);
         Reject(changed, "Oversized DAC FIFO rejects", "FIFO");
@@ -162,7 +162,7 @@ public sealed class PersistenceTests
         Seal(changed);
         Reject(changed, "Nonfinite sound clock rejects", "audio");
         changed = (byte[])original.Clone();
-        BinaryPrimitives.WriteUInt16LittleEndian(changed.AsSpan(soundStart - 4096 * 4 - 4), 4);
+        BinaryPrimitives.WriteUInt16LittleEndian(changed.AsSpan(soundStart - (4096 * 4) - 4), 4);
         Seal(changed);
         Reject(changed, "Invalid video bank rejects after complete state import", "hardware");
     }

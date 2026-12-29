@@ -36,7 +36,7 @@ public sealed class ParallelRomEncodingTests
             int source = 0;
             for (int bit = 0; bit < 16; bit++)
             {
-                source |= (word >> (15 - bit) & 1) << BitOrder[bit];
+                source |= ((word >> (15 - bit)) & 1) << BitOrder[bit];
             }
             BinaryPrimitives.WriteUInt16LittleEndian(scrambled.AsSpan(offset), (ushort)(source ^ Key));
         }

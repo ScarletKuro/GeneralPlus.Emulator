@@ -54,7 +54,7 @@ internal sealed partial class LoopReplay
         int group = op >> 12;
         int registerA = (op >> 9) & 7;
         int mode = (op >> 6) & 7;
-        if (op is 0 or 0xffff || group == 0xe && !(registerA == ProgramCounter && mode < 2))
+        if (op is 0 or 0xffff || (group == 0xe && !(registerA == ProgramCounter && mode < 2)))
         {
             return Unmodelled(accesses);
         }
@@ -116,7 +116,7 @@ internal sealed partial class LoopReplay
         }
         // NOP, a far goto, ds = imm6, and the interrupt enables.
         return (op & 0xf1e7) == 0xf165 || (op & 0xffc0) is 0xfe80 or 0xfe00
-            || (op & 0xf1ff) is >= 0xf140 and <= 0xf143 or 0xf148 or 0xf149 or 0xf14c or 0xf14e
+            || (op & 0xf1ff) is (>= 0xf140 and <= 0xf143) or 0xf148 or 0xf149 or 0xf14c or 0xf14e
             || Unmodelled(accesses);
     }
 

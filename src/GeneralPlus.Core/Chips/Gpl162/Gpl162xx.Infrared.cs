@@ -39,7 +39,7 @@ public sealed partial class Gpl162xx : IInfraredMachine
     private bool InfraredLedHigh()
     {
         int data = PortData(_infraredLed.Port);
-        return (_memory[data + 1] & _memory[data + 2] & 1 << _infraredLed.Bit) != 0;
+        return (_memory[data + 1] & _memory[data + 2] & (1 << _infraredLed.Bit)) != 0;
     }
 
     private void UpdateInfraredLed()

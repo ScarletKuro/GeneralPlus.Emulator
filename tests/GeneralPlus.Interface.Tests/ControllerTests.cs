@@ -22,7 +22,7 @@ public sealed class ControllerTests
 
     private static ControllerState Holding(params ControllerButton[] buttons)
     {
-        return new ControllerState(buttons.Aggregate(0, (held, button) => held | 1 << (int)button));
+        return new ControllerState(buttons.Aggregate(0, (held, button) => held | (1 << (int)button)));
     }
 
     /// <summary>Whatever the keyboard does, a controller does too; it steps through what digits choose.</summary>

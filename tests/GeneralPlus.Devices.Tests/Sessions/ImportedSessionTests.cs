@@ -39,7 +39,7 @@ public sealed class ImportedSessionTests
         controls.Release(session.Machine);
         byte[] imported = session.Machine.CreateCheckpoint();
         byte[] expected = (byte[])originals[source + ".resume"].Clone();
-        const int bootOffset = Gpl951xx.CheckpointHeaderSize + 162 + 0x8000 * 2;
+        const int bootOffset = Gpl951xx.CheckpointHeaderSize + 162 + (0x8000 * 2);
         if (boot is not null && expected.AsSpan(bootOffset, MemoryBus.BootRomSize).IndexOfAnyExcept((byte)0) < 0)
         {
             imported.AsSpan(bootOffset, MemoryBus.BootRomSize).CopyTo(expected.AsSpan(bootOffset));
@@ -51,7 +51,7 @@ public sealed class ImportedSessionTests
         // Return from any care submenu to the room without modifying firmware state.
         for (int frame = 0; frame < 210; frame++)
         {
-            controls.SetButton(session.Machine, 2, frame is >= 30 and < 35 or >= 90 and < 95 or >= 150 and < 155);
+            controls.SetButton(session.Machine, 2, frame is (>= 30 and < 35) or (>= 90 and < 95) or (>= 150 and < 155));
             session.Machine.RunFrame();
         }
         controls.Release(session.Machine);

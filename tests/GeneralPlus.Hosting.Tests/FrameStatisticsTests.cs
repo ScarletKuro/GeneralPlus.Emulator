@@ -14,8 +14,8 @@ public sealed class FrameStatisticsTests
         var reports = new List<EmulatorStats>();
         for (int frame = 0; frame <= 50; frame++)
         {
-            long started = 1000 + frame * period;
-            if (statistics.Record(started, started + period / 4) is { } report)
+            long started = 1000 + (frame * period);
+            if (statistics.Record(started, started + (period / 4)) is { } report)
             {
                 reports.Add(report);
             }

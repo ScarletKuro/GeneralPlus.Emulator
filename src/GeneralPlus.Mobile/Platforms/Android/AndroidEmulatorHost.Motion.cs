@@ -32,7 +32,7 @@ internal sealed partial class AndroidEmulatorHost
             // and start again later: that is still on.
             bool running = RefreshMotionSensors();
             bool resting = _motionPaused || !_motionForeground;
-            return use != DeviceMotionUse.None && (running || resting && NativeDeviceMotion.CanServe(use))
+            return use != DeviceMotionUse.None && (running || (resting && NativeDeviceMotion.CanServe(use)))
                 ? DeviceMotionStatus.Enabled : DeviceMotionStatus.Unavailable;
         });
     }

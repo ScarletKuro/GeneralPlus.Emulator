@@ -93,9 +93,9 @@ public sealed partial class UnspCpu
         bool move = State.FirMove != 0;
         if (conflict)
         {
-            return move ? 3 * count : 2 * count + 2;
+            return move ? 3 * count : (2 * count) + 2;
         }
-        return move ? 2 * count + 1 : count + 2;
+        return move ? (2 * count) + 1 : count + 2;
     }
 
     private static InstructionTimingInfo DescribeBitAndShiftTiming(ushort op)

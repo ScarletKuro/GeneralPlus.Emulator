@@ -64,7 +64,7 @@ public sealed partial class MemoryBus : CpuBus
         Spi = new SpiController(Memory, Flash);
         for (int i = 0; i < bootRom.Length / 2; i++)
         {
-            Memory[0x8000 + i] = (ushort)(bootRom[i * 2] | (bootRom[i * 2 + 1] << 8));
+            Memory[0x8000 + i] = (ushort)(bootRom[i * 2] | (bootRom[(i * 2) + 1] << 8));
         }
 
         DeclareRegisters();
@@ -117,11 +117,11 @@ public sealed partial class MemoryBus : CpuBus
         }
         if (address >= 0x7300 && address < 0x7400)
         {
-            return Palette[(_paletteBank * 256 + address - 0x7300) % (uint)Palette.Length];
+            return Palette[((_paletteBank * 256) + address - 0x7300) % (uint)Palette.Length];
         }
         if (address >= 0x7400 && address < 0x7800)
         {
-            return Sprites[(_spriteBank * 1024 + address - 0x7400) % (uint)Sprites.Length];
+            return Sprites[((_spriteBank * 1024) + address - 0x7400) % (uint)Sprites.Length];
         }
         return ReadRegister(address);
     }
@@ -149,13 +149,13 @@ public sealed partial class MemoryBus : CpuBus
         if (address >= 0x7300 && address < 0x7400)
         {
             Memory[address] = value;
-            Palette[(_paletteBank * 256 + address - 0x7300) % (uint)Palette.Length] = value;
+            Palette[((_paletteBank * 256) + address - 0x7300) % (uint)Palette.Length] = value;
             return;
         }
         if (address >= 0x7400 && address < 0x7800)
         {
             Memory[address] = value;
-            Sprites[(_spriteBank * 1024 + address - 0x7400) % (uint)Sprites.Length] = value;
+            Sprites[((_spriteBank * 1024) + address - 0x7400) % (uint)Sprites.Length] = value;
             return;
         }
         WriteRegister(address, value);

@@ -59,7 +59,7 @@ public sealed partial class ToolTests
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(24), 1);
         for (int word = 0; word < program.Length; word++)
         {
-            BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(64 + 2 * word), program[word]);
+            BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(64 + (2 * word)), program[word]);
         }
         string game = directory.File("nand.bin");
         File.WriteAllBytes(game, image);

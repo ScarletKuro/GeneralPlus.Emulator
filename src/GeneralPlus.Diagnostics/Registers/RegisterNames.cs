@@ -58,7 +58,7 @@ public sealed class RegisterNames
         uint stride = uint.Parse(fields[3], CultureInfo.InvariantCulture);
         for (uint index = 0; index < count; index++)
         {
-            Add(address + index * stride, string.Create(CultureInfo.InvariantCulture, $"{fields[1]}[{index}]"));
+            Add(address + (index * stride), string.Create(CultureInfo.InvariantCulture, $"{fields[1]}[{index}]"));
         }
     }
 

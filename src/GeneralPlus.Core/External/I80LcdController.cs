@@ -109,7 +109,7 @@ public sealed class I80LcdController(int busWidth = 16)
                 data = (ushort)((_highByte << 8) | (byte)data);
                 _pendingHighByte = false;
             }
-            _memory[(_x + _y * 512) & 0x1ffff] = data;
+            _memory[(_x + (_y * 512)) & 0x1ffff] = data;
             _x++;
             if (_x > _maximumX)
             {
@@ -142,12 +142,12 @@ public sealed class I80LcdController(int busWidth = 16)
         {
             for (int x = 0; x < width; x++)
             {
-                ushort color = _memory[y * 512 + x];
+                ushort color = _memory[(y * 512) + x];
                 uint red = (uint)((color >> 11) & 31);
                 uint green = (uint)((color >> 5) & 63);
                 uint blue = (uint)(color & 31);
-                pixels[y * width + x] = 0xff000000u | (((red << 3) | (red >> 2)) << 16)
-                    | (((green << 2) | (green >> 4)) << 8) | ((blue << 3) | (blue >> 2));
+                pixels[(y * width) + x] = 0xff000000u | (((red << 3) | (red >> 2)) << 16)
+                    | (((green << 2) | (green >> 4)) << 8) | (blue << 3) | (blue >> 2);
             }
         }
     }

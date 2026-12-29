@@ -17,11 +17,11 @@ public sealed class PageRotationTests
     /// <summary>A 512 x 256 page of tile 2, except one 8-pixel tile 1 whose corner is at (184, 128).</summary>
     private static uint[] Render(ushort cosine, ushort sine, ushort control = 0x2a, ushort positionX = CentreX)
     {
-        const uint Marked = TileMap + 16 * 64 + 23;
+        const uint Marked = TileMap + (16 * 64) + 23;
         var video = new VideoRenderer(GraphicsMemory.Create(address => address switch
         {
             Marked => 1,
-            >= TileMap and < TileMap + 64 * 32 => 2,
+            >= TileMap and < TileMap + (64 * 32) => 2,
             >= Graphics + 8 and < Graphics + 16 => 0x5555,
             >= Graphics + 16 and < Graphics + 24 => 0xaaaa,
             _ => 0,

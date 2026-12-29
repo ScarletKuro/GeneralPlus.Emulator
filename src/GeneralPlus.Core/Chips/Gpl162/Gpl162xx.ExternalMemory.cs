@@ -42,7 +42,7 @@ public sealed partial class Gpl162xx
 
     /// <summary>The physical address the bank window shows at a CPU address.</summary>
     private uint BankedAddress(uint address)
-        => address - BankWindowStart + (uint)(_memory[BankSwitch] & BankMask) * BankWindowStart;
+        => address - BankWindowStart + ((uint)(_memory[BankSwitch] & BankMask) * BankWindowStart);
 
     // The CPU decodes code in the window once per bank.
     private void SelectCodeBank() => Cpu.SelectCodeBank(unchecked(BankedAddress(BankWindowStart) - BankWindowStart));

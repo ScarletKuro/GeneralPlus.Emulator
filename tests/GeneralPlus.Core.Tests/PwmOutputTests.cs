@@ -18,7 +18,7 @@ public sealed class PwmOutputTests
         machine.Bus.Write(0x7a08, 0x0060);
         machine.Bus.Write(0x7a09, 0xc000);
         machine.Bus.Write(0x7a0a, 0xf8c9);
-        machine.Bus.Write(0x7a0b, 0x8000 + 0x737 / 2 - 1);
+        machine.Bus.Write(0x7a0b, 0x8000 + (0x737 / 2) - 1);
         machine.Bus.Write(0x7a08, 0x2060);
 
         PwmOutput output = reports[^1];

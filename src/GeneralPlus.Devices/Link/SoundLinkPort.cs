@@ -208,7 +208,7 @@ public sealed class SoundLinkPort : ILinkPort
         {
             return;
         }
-        var packet = new List<byte>(HeaderSize + _outgoing.Count * 4);
+        var packet = new List<byte>(HeaderSize + (_outgoing.Count * 4));
         Span<byte> header = stackalloc byte[HeaderSize];
         header[0] = TonePacket;
         BinaryPrimitives.WriteUInt64LittleEndian(header[1..], _outgoing[0].Time);
@@ -329,7 +329,7 @@ public sealed class SoundLinkPort : ILinkPort
             _phase = 0;
             return 0;
         }
-        _phase = (_phase + 2 * Math.PI * _frequency * elapsed / Gpl951xx.TimebaseHz) % (2 * Math.PI);
+        _phase = (_phase + (2 * Math.PI * _frequency * elapsed / Gpl951xx.TimebaseHz)) % (2 * Math.PI);
         return (short)Math.Round(_level * Math.Sin(_phase));
     }
 
@@ -355,7 +355,7 @@ public sealed class SoundLinkPort : ILinkPort
         // changes; with nothing pending, one that would play long ago means a
         // pause. Either way the changes start a new session.
         long first = (long)arrived[0].Time + _offset;
-        if (!_anchored || first > (long)(time + 2 * Delay)
+        if (!_anchored || first > (long)(time + (2 * Delay))
             || (_scheduled.Count == 0 && first + (long)Horizon < (long)time))
         {
             _offset = (long)(time + Delay) - (long)arrived[0].Time;

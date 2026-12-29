@@ -232,7 +232,7 @@ public sealed class HorizontalBlankTests
 
         Assert.Equal(Fields(gpl951) - 1, machine.Peek(Stops));
         machine.RunFrame();
-        Assert.Equal(Fields(gpl951) * 2 - 1, machine.Peek(Stops));
+        Assert.Equal((Fields(gpl951) * 2) - 1, machine.Peek(Stops));
     }
 
     /// <summary>The PPU stop arrives at every cycle before, during and after a short program that uses WAIT.</summary>

@@ -86,8 +86,8 @@ public sealed partial class Gpl162xx
         {
             return;
         }
-        int addressed = _memory[AddressControl] >> FirstAddressEnable & AddressPinMask;
-        int held = HeldHigh(AddressPinPort) >> FirstAddressPin & AddressPinMask & ~addressed;
+        int addressed = (_memory[AddressControl] >> FirstAddressEnable) & AddressPinMask;
+        int held = (HeldHigh(AddressPinPort) >> FirstAddressPin) & AddressPinMask & ~addressed;
         int blocks = _image.Length / (2 * RomBlockWords);
         bool changed = false;
         for (int i = 0; i < _romBlocks.Length; i++)
@@ -100,13 +100,13 @@ public sealed partial class Gpl162xx
                     KeepCachedLine();
                 }
                 _romBlocks[i] = block;
-                RomWords(block * RomBlockWords, RomBlockWords).CopyTo(_memory.AsSpan((int)ExternalStart + i * RomBlockWords));
+                RomWords(block * RomBlockWords, RomBlockWords).CopyTo(_memory.AsSpan((int)ExternalStart + (i * RomBlockWords)));
                 changed = true;
             }
         }
         if (changed)
         {
-            RomWords(_romBlocks[0] * RomBlockWords + RomMirrorStart, RomMirrorEnd - RomMirrorStart)
+            RomWords((_romBlocks[0] * RomBlockWords) + RomMirrorStart, RomMirrorEnd - RomMirrorStart)
                 .CopyTo(_memory.AsSpan(RomMirrorStart));
             _loops.Cancel();
             Cpu.InvalidateDecodedBlocks();

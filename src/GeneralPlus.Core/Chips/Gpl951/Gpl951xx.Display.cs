@@ -148,9 +148,9 @@ public sealed partial class Gpl951xx
             {
                 int destination = _displayRotation switch
                 {
-                    90 => x * height + (height - 1 - y),
-                    180 => (height - 1 - y) * width + (width - 1 - x),
-                    _ => (width - 1 - x) * height + y,
+                    90 => (x * height) + (height - 1 - y),
+                    180 => ((height - 1 - y) * width) + (width - 1 - x),
+                    _ => ((width - 1 - x) * height) + y,
                 };
                 target[destination] = source[row + x];
             }

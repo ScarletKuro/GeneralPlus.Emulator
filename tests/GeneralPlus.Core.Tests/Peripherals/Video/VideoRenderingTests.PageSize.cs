@@ -29,8 +29,8 @@ public sealed partial class VideoRenderingTests
             int graphics = Map + 0x10000;
             // Tile 0 is color 1; tile 1, in the last column of the last row, is color 2.
             Array.Fill(memory, (ushort)0x0101, graphics, tile * tile / 2);
-            Array.Fill(memory, (ushort)0x0202, graphics + tile * tile / 2, tile * tile / 2);
-            memory[Map + columns * rows - 1] = 1;
+            Array.Fill(memory, (ushort)0x0202, graphics + (tile * tile / 2), tile * tile / 2);
+            memory[Map + (columns * rows) - 1] = 1;
 
             int registers = ((int[])[0x7012, 0x7018, 0x7004, 0x700c])[layer];
             int scroll = ((int[])[0x7010, 0x7016, 0x7000, 0x7008])[layer];

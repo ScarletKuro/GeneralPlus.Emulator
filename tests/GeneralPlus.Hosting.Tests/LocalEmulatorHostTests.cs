@@ -304,7 +304,7 @@ public sealed class LocalEmulatorHostTests : IDisposable
         ];
         for (int index = 0; index < program.Length; index++)
         {
-            BinaryPrimitives.WriteUInt16LittleEndian(rom.AsSpan(0x80 + index * 2), program[index]);
+            BinaryPrimitives.WriteUInt16LittleEndian(rom.AsSpan(0x80 + (index * 2)), program[index]);
         }
         return rom;
     }

@@ -116,7 +116,7 @@ internal sealed class NativeDeviceMotion(Action<int> send, Action<PhoneMotion> s
                 Follow(reading);
                 return;
             }
-            _gravity = _gravity is { } previous ? previous * .8f + reading * .2f : reading;
+            _gravity = _gravity is { } previous ? (previous * .8f) + (reading * .2f) : reading;
             _acceleration = Vector3.Distance(reading, _gravity.Value) * 9.80665;
             _accelerationAt = Stopwatch.GetTimestamp();
         }

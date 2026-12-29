@@ -49,7 +49,7 @@ public sealed class HardButtonInput(FlipProfile profile)
             {
                 Inside = true;
                 _lastCycles = now;
-                _arrival = now + machine.CyclesPerSecond / ArrivalDivisor;
+                _arrival = now + (machine.CyclesPerSecond / ArrivalDivisor);
                 Drive(machine, profile.Contact, true);
             }
             _pressAt = Math.Max(now, _arrival);

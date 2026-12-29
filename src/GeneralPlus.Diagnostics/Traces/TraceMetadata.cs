@@ -38,12 +38,12 @@ public sealed record TraceMetadata(int Version, string RomSha256, string? BootSh
     /// <exception cref="InvalidDataException">The ROM, BIOS, initial save, boot mode or profile differs.</exception>
     public void Validate(ReplayScenario scenario)
     {
-        if (scenario.Profile is not null && !string.Equals(Profile, scenario.Profile, StringComparison.OrdinalIgnoreCase)
-            || scenario.BootMode is not null && scenario.BootMode != (BootSha256 is null ? "independent" : "reference")
-            || scenario.RomSha256 is not null && !Equal(RomSha256, scenario.RomSha256)
-            || scenario.BootSha256 is not null && !Equal(BootSha256, scenario.BootSha256)
-            || scenario.SaveSha256 is not null && !Equal(SaveSha256, scenario.SaveSha256)
-            || scenario.ProfileSha256 is not null && !Equal(ProfileSha256, scenario.ProfileSha256))
+        if ((scenario.Profile is not null && !string.Equals(Profile, scenario.Profile, StringComparison.OrdinalIgnoreCase))
+            || (scenario.BootMode is not null && scenario.BootMode != (BootSha256 is null ? "independent" : "reference"))
+            || (scenario.RomSha256 is not null && !Equal(RomSha256, scenario.RomSha256))
+            || (scenario.BootSha256 is not null && !Equal(BootSha256, scenario.BootSha256))
+            || (scenario.SaveSha256 is not null && !Equal(SaveSha256, scenario.SaveSha256))
+            || (scenario.ProfileSha256 is not null && !Equal(ProfileSha256, scenario.ProfileSha256)))
         {
             throw new InvalidDataException("Scenario ROM, BIOS, initial save or device profile identity does not match.");
         }

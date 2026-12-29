@@ -444,6 +444,6 @@ public sealed partial class VideoRenderer
 
     private static byte Mix(int bottom, int top, int alpha)
     {
-        return (byte)(((32 - alpha) * bottom + alpha * top) >> 5);
+        return (byte)((((32 - alpha) * bottom) + (alpha * top)) >> 5);
     }
 }

@@ -11,12 +11,12 @@ public sealed partial class MainActivity
 
     public override bool DispatchKeyEvent(KeyEvent? e)
     {
-        return e is not null && _controllers?.OnKey(e) == true || base.DispatchKeyEvent(e);
+        return (e is not null && _controllers?.OnKey(e) == true) || base.DispatchKeyEvent(e);
     }
 
     public override bool DispatchGenericMotionEvent(MotionEvent? ev)
     {
-        return ev is not null && _controllers?.OnMotion(ev) == true || base.DispatchGenericMotionEvent(ev);
+        return (ev is not null && _controllers?.OnMotion(ev) == true) || base.DispatchGenericMotionEvent(ev);
     }
 
     protected override void OnDestroy()

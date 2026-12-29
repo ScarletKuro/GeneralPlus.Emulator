@@ -54,8 +54,8 @@ public static class VideoDump
         {
             int column = i % (ColorsPerRow * Swatch) / Swatch;
             int row = i / (ColorsPerRow * Swatch) / Swatch;
-            uint color = palette[row * ColorsPerRow + column];
-            pixels[i] = 0xff000000 | ((color >> 10 & 31) << 19) | ((color >> 5 & 31) << 11) | ((color & 31) << 3);
+            uint color = palette[(row * ColorsPerRow) + column];
+            pixels[i] = 0xff000000 | (((color >> 10) & 31) << 19) | (((color >> 5) & 31) << 11) | ((color & 31) << 3);
         }
         return pixels;
     }

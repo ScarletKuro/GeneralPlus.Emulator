@@ -60,7 +60,7 @@ public sealed partial class Gpl951xx
 
     private bool HostPinHigh(int port, int bit)
     {
-        int first = 0x7860 + port * 8;
+        int first = 0x7860 + (port * 8);
         ushort mask = (ushort)(1 << bit);
         ushort levels = (_memory[first + 2] & mask) == 0 ? Buttons[port] : _memory[first + 1];
         return (levels & mask) != 0;

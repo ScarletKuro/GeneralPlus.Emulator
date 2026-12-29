@@ -54,7 +54,7 @@ internal static class TimerClock
     /// <summary>How often timebase A, B or C (0-2) sets its flag: 1 to 1024 Hz by control bits 1-0; 0 for the reserved selection.</summary>
     public static ulong TimebaseHz(int timebase, ushort control)
     {
-        int which = timebase * 4 + (control & 3);
+        int which = (timebase * 4) + (control & 3);
         return which == 0 ? 0 : 1UL << (which - 1);
     }
 }

@@ -103,7 +103,7 @@ internal sealed partial class Straw : Control
         {
             context.DrawEllipse(PearlFill, null, pearl, 7, 7);
         }
-        using (context.PushTransform(Matrix.CreateTranslation(-HoleX, -HoleY + Depth * DepthTravel)
+        using (context.PushTransform(Matrix.CreateTranslation(-HoleX, -HoleY + (Depth * DepthTravel))
             * Matrix.CreateRotation(Lean * Degrees * Math.PI / 180) * Matrix.CreateTranslation(HoleX, HoleY)))
         {
             context.DrawRectangle(TubeFill, TubeEdge, new Rect(53, 4, 14, 96), 4, 4);

@@ -388,7 +388,7 @@ public sealed partial class Gpl951xx : IAccessoryMachine
 
         UpdateExternalInterrupts(port, previous);
 
-        if (((previous ^ Buttons[port]) & mask) != 0 && (_memory[0x7867 + port * 8] & mask) != 0)
+        if (((previous ^ Buttons[port]) & mask) != 0 && (_memory[0x7867 + (port * 8)] & mask) != 0)
         {
             ushort flag = port == 1 ? (ushort)(mask << 8) : mask;
             int group = port switch

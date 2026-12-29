@@ -26,7 +26,7 @@ public sealed partial class SpgSoundProcessor
         }
         (int first, int second) = Adpcm36Filters[filter];
         int residual = (data ^ 8) - 8;
-        int prediction = (state.Previous0 * first + state.Previous1 * second + 32) >> 6;
+        int prediction = ((state.Previous0 * first) + (state.Previous1 * second) + 32) >> 6;
         int decoded = ((residual << 12) >> (state.m_header & 15)) + prediction;
         short sample = (short)Math.Clamp(decoded, short.MinValue, short.MaxValue);
         state.Previous1 = state.Previous0;

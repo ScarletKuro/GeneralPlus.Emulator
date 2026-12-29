@@ -21,16 +21,16 @@ internal static class Rgb555
             for (int i = 0; i < words.Length; i++)
             {
                 Vector128<ushort> word = words[i];
-                pixels[i] = (word & Vector128.Create((ushort)0x7fe0)) << 1
+                pixels[i] = ((word & Vector128.Create((ushort)0x7fe0)) << 1)
                     | (word & Vector128.Create((ushort)0x0200)) >>> 4
-                    | word & Vector128.Create((ushort)0x001f);
+                    | (word & Vector128.Create((ushort)0x001f));
             }
             converted = words.Length * Vector128<ushort>.Count;
         }
         for (int i = converted; i < source.Length; i++)
         {
             int word = source[i];
-            target[i] = (ushort)((word & 0x7fe0) << 1 | (word & 0x0200) >> 4 | word & 0x001f);
+            target[i] = (ushort)(((word & 0x7fe0) << 1) | ((word & 0x0200) >> 4) | (word & 0x001f));
         }
     }
 }

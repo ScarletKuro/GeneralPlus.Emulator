@@ -86,9 +86,9 @@ internal sealed class RotaryGear
     {
         double grip = Held ? Grip(time) : 1;
         double away = _hand - Detent;
-        double clicked = Math.Abs(away) < Catch ? Detent + away * Give : _hand;
-        double target = Held ? _hand + (clicked - _hand) * grip : Detent;
-        double pace = FollowTime + (ClickTime - FollowTime) * grip;
+        double clicked = Math.Abs(away) < Catch ? Detent + (away * Give) : _hand;
+        double target = Held ? _hand + ((clicked - _hand) * grip) : Detent;
+        double pace = FollowTime + ((ClickTime - FollowTime) * grip);
         Shown += (target - Shown) * (1 - Math.Exp(-elapsed / pace));
         if (Held || Math.Abs(target - Shown) > 0.001)
         {

@@ -122,7 +122,7 @@ public sealed class Da217 : MotionSensor
         int settings = Registers[ResolutionRange];
         int range = 2000 << (settings & 3);
         int sample = Math.Clamp(value * 32768 / range, short.MinValue, short.MaxValue);
-        int unusedBits = 2 + 2 * ((settings >> 2) & 3);
+        int unusedBits = 2 + (2 * ((settings >> 2) & 3));
         return (ushort)(sample & (0xffff << unusedBits));
     }
 

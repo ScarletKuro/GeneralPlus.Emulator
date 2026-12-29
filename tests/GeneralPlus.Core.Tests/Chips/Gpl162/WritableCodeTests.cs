@@ -114,7 +114,7 @@ public sealed class WritableCodeTests
     /// </summary>
     [Theory]
     [InlineData(External + 9)]
-    [InlineData(External - 320 * 240 + 1)]
+    [InlineData(External - (320 * 240) + 1)]
     [InlineData(External - 1000)]
     public void AFrameBufferDrawnOverDecodedCodeTakesEffect(uint buffer)
     {

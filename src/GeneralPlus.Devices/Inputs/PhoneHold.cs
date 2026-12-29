@@ -75,8 +75,8 @@ internal sealed class PhoneHold(int restDegrees)
             float rest = restDegrees * MathF.PI / 180;
             float back = LeanBack(up);
             back = back >= hold
-                ? rest + (back - hold) * (Quarter - rest) / (Quarter - hold)
-                : rest - (hold - back) * (Quarter + rest) / (Quarter + hold);
+                ? rest + ((back - hold) * (Quarter - rest) / (Quarter - hold))
+                : rest - ((hold - back) * (Quarter + rest) / (Quarter + hold));
             var side = new Vector2(up.X, up.Y);
             side = side.LengthSquared() > 1e-6f ? Vector2.Normalize(side) : Vector2.UnitY;
             side *= MathF.Cos(back);
@@ -99,7 +99,7 @@ internal sealed class PhoneHold(int restDegrees)
     private Vector3 Pitch(Vector3 vector)
     {
         (float sine, float cosine) = MathF.SinCos(Quarter - _hold);
-        return new Vector3(vector.X, vector.Y * cosine - vector.Z * sine, vector.Y * sine + vector.Z * cosine);
+        return new Vector3(vector.X, (vector.Y * cosine) - (vector.Z * sine), (vector.Y * sine) + (vector.Z * cosine));
     }
 
     /// <summary>An independent copy, movements under way included.</summary>

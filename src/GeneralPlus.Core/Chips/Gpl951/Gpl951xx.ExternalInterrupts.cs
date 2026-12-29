@@ -7,7 +7,7 @@ public sealed partial class Gpl951xx
     {
         int source;
         ushort pin;
-        if (port is 0 or 4 && (_memory[0x7865 + port * 8] & 4) != 0)
+        if (port is 0 or 4 && (_memory[0x7865 + (port * 8)] & 4) != 0)
         {
             source = 0;
             pin = 1;
@@ -23,7 +23,7 @@ public sealed partial class Gpl951xx
         }
 
         if (((previous ^ Buttons[port]) & pin) == 0
-            || (_memory[0x7862 + port * 8] & pin) != 0
+            || (_memory[0x7862 + (port * 8)] & pin) != 0
             || (_memory[0x78a6] & (1 << source)) == 0)
         {
             return;

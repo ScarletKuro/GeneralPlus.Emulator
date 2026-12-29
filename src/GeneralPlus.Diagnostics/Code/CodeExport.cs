@@ -33,7 +33,7 @@ public sealed class CodeExport
     private CodeExport(CodeRecorder recorder, IMachine machine)
     {
         _recorder = recorder;
-        _peek = address => _restored.TryGetValue(address - address % CodePage.Size, out CodePage? page)
+        _peek = address => _restored.TryGetValue(address - (address % CodePage.Size), out CodePage? page)
             ? page.Words[address % CodePage.Size]
             : machine.Peek(address);
         recorder.Finish();

@@ -24,7 +24,7 @@ public sealed class BarcodeInput(BarcodeReaderProfile profile)
         [3, 2, 1, 1], [2, 2, 2, 1], [2, 1, 2, 2], [1, 4, 1, 1], [1, 1, 3, 2],
         [1, 2, 3, 1], [1, 1, 1, 4], [1, 3, 1, 2], [1, 2, 1, 3], [3, 1, 1, 2]
     ];
-    private int[] _widths = new int[4 + 4 * Digits];
+    private int[] _widths = new int[4 + (4 * Digits)];
     private int _position;
     private ulong _nextEdge;
     private bool _started;
@@ -44,7 +44,7 @@ public sealed class BarcodeInput(BarcodeReaderProfile profile)
         ReadOnlySpan<int> digits =
         [
             0, number / 1000, number / 100 % 10, number / 10 % 10, number % 10,
-            (number / 1000 + number / 100 % 10 + number / 10 % 10 + number % 10) % 10
+            ((number / 1000) + (number / 100 % 10) + (number / 10 % 10) + (number % 10)) % 10
         ];
         // Alternating light and dark, starting with the light margin.
         _widths[0] = Margin;
@@ -53,7 +53,7 @@ public sealed class BarcodeInput(BarcodeReaderProfile profile)
         {
             for (int bar = 0; bar < 4; bar++)
             {
-                _widths[4 + digit * 4 + bar] = DigitWidths[digits[digit]][bar];
+                _widths[4 + (digit * 4) + bar] = DigitWidths[digits[digit]][bar];
             }
         }
         _position = 0;
@@ -75,7 +75,7 @@ public sealed class BarcodeInput(BarcodeReaderProfile profile)
         if (!_started)
         {
             _started = true;
-            _nextEdge = cycles + (ulong)_widths[0] * module;
+            _nextEdge = cycles + ((ulong)_widths[0] * module);
         }
         while (Moving && cycles >= _nextEdge)
         {

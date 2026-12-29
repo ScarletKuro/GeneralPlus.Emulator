@@ -89,7 +89,7 @@ public sealed partial class VideoRenderer
         // Text control bit 9 selects 64-level blending at the level in bits
         // 10-15; otherwise the 4-level register 0x702a applies.
         byte blendLevel = (control & 0x200) != 0
-            ? (byte)((control >> 10) >> 1)
+            ? (byte)(control >> 10 >> 1)
             : BlendLevels[_blendControl & 3];
         int wordsPerTile = (_videoControl & 4) != 0 ? 8 : wordsPerRow * tileHeight;
         int realScroll = scroll[0];
@@ -122,7 +122,7 @@ public sealed partial class VideoRenderer
         for (int x = 0; x < end; x++)
         {
             int mapX = (x + upperScroll) & (tilesPerRow - 1);
-            uint tileAddress = (uint)mapX + (uint)tilesPerRow * tileY;
+            uint tileAddress = (uint)mapX + ((uint)tilesPerRow * tileY);
             uint tile = (control & 4) != 0 ? ReadMemory(tileMap) : ReadMemory(tileMap + tileAddress);
             if (tile == 0 && (_videoControl & 2) != 0)
             {
@@ -131,10 +131,10 @@ public sealed partial class VideoRenderer
 
             ReadTileAttributes(extraMap, tileAddress, bitsPerPixel, attributes, control, ref tile,
                 out uint tileAttributes, out uint tileControl, out uint paletteOffset);
-            int drawX = x * tileWidth - fineScroll;
+            int drawX = (x * tileWidth) - fineScroll;
             // The map column wraps above; screen columns do not.
             uint row = (tileAttributes & 8) != 0 ? (uint)tileHeight - 1 - tileLine : tileLine;
-            uint address = unchecked(graphics + (uint)wordsPerTile * tile + (uint)wordsPerRow * row);
+            uint address = unchecked(graphics + ((uint)wordsPerTile * tile) + ((uint)wordsPerRow * row));
             ReadOnlySpan<ushort> colors = pagePalette.Slice((int)paletteOffset, 1 << bitsPerPixel);
             DrawTileRow(screenWidth, -1, tileWidth, address, drawX, bitsPerPixel, colors,
                 (tileAttributes & 4) != 0, (tileControl & 0x100) != 0, blendLevel);
@@ -158,7 +158,7 @@ public sealed partial class VideoRenderer
                 // Wallpaper repeats the first tile with the first tile's attributes.
                 tileAddress = 0;
             }
-            ushort extra = ReadMemory(extraMap + tileAddress / 2);
+            ushort extra = ReadMemory(extraMap + (tileAddress / 2));
             // A map row holds an even number of tiles, so the address has the column's parity.
             if ((tileAddress & 1) != 0)
             {
@@ -272,8 +272,8 @@ public sealed partial class VideoRenderer
             }
             Plot(ref Unsafe.Add(ref first, x), Unsafe.Add(ref palette, (nint)((word >> 4) & 15)), blend, blendLevel);
             Plot(ref Unsafe.Add(ref first, x + step), Unsafe.Add(ref palette, (nint)(word & 15)), blend, blendLevel);
-            Plot(ref Unsafe.Add(ref first, x + 2 * step), Unsafe.Add(ref palette, (nint)(word >> 12)), blend, blendLevel);
-            Plot(ref Unsafe.Add(ref first, x + 3 * step), Unsafe.Add(ref palette, (nint)((word >> 8) & 15)), blend, blendLevel);
+            Plot(ref Unsafe.Add(ref first, x + (2 * step)), Unsafe.Add(ref palette, (nint)(word >> 12)), blend, blendLevel);
+            Plot(ref Unsafe.Add(ref first, x + (3 * step)), Unsafe.Add(ref palette, (nint)((word >> 8) & 15)), blend, blendLevel);
         }
     }
 
@@ -363,7 +363,7 @@ public sealed partial class VideoRenderer
         int tileHeight, int tileWidth, int bitsPerPixel, int wordsPerRow, int wordsPerTile, Span<ushort> row)
     {
         uint yMask = flipY ? (uint)(tileHeight - 1) : 0;
-        uint address = unchecked(graphics + (uint)wordsPerTile * tile + (uint)wordsPerRow * (tileLine ^ yMask));
+        uint address = unchecked(graphics + ((uint)wordsPerTile * tile) + ((uint)wordsPerRow * (tileLine ^ yMask)));
         uint bits = 0;
         int availableBits = 0;
         for (int x = 0; x < tileWidth; x++)
@@ -432,12 +432,12 @@ public sealed partial class VideoRenderer
                 2 => 512,
                 _ => 1024,
             };
-            address = unchecked(graphics + mapLine * (uint)columns * (uint)bitsPerPixel / 16);
+            address = unchecked(graphics + (mapLine * (uint)columns * (uint)bitsPerPixel / 16));
         }
         else
         {
             uint low = ReadMemory(tileMap + mapLine);
-            ushort high = ReadMemory(extraMap + mapLine / 2);
+            ushort high = ReadMemory(extraMap + (mapLine / 2));
             high = (mapLine & 1) != 0 ? (ushort)(high >> 8) : (ushort)(high & 255);
             address = unchecked((low | ((uint)high << 16)) + graphics);
         }
@@ -449,7 +449,7 @@ public sealed partial class VideoRenderer
         }
         bool blend = (control & 0x100) != 0;
         byte blendLevel = (control & 0x200) != 0
-            ? (byte)((control >> 10) >> 1)
+            ? (byte)(control >> 10 >> 1)
             : BlendLevels[_blendControl & 3];
         uint paletteOffset = (attributes & 0x0f00) >> 4;
         paletteOffset = (paletteOffset >> bitsPerPixel) << bitsPerPixel;
@@ -466,9 +466,9 @@ public sealed partial class VideoRenderer
 
         // Read the line as a bit stream from the first visible column, restarting at
         // column 0 when the scroll wraps past the line's end.
-        int column = ((clip.MinX + horizontal) % columns + columns) % columns;
+        int column = (((clip.MinX + horizontal) % columns) + columns) % columns;
         uint bitPosition = (uint)column * (uint)bitsPerPixel;
-        uint word = address + bitPosition / 16;
+        uint word = address + (bitPosition / 16);
         uint bits = 0;
         int available = 0;
         int skip = (int)(bitPosition & 15);

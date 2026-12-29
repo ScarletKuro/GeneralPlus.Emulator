@@ -19,7 +19,7 @@ public sealed partial class Gpl951xx
 
     /// <summary>Largest checkpoint file, header included, that a restore accepts.</summary>
     /// <remarks>The largest picture takes 640 x 480 pixels, and a second time when a board turns it and a horizontal blank has drawn part of the next one.</remarks>
-    public const int MaximumCheckpointSize = 2 * 1024 * 1024 + 640 * 480 * sizeof(uint);
+    public const int MaximumCheckpointSize = (2 * 1024 * 1024) + (640 * 480 * sizeof(uint));
 
     private static ReadOnlySpan<byte> CheckpointMagic => "CHIIRESM"u8;
 
@@ -191,7 +191,7 @@ public sealed partial class Gpl951xx
             if (!input.Finished || _nextFrame <= Cycles || _nextFrame - Cycles > FrameCycles
                 || _nextSample <= Cycles || _nextSample - Cycles > SampleTicks
                 || Rtc.CycleRemainder >= TimebaseHz || !Bus.ValidSessionBanks()
-                || !ValidClockState() || Sound is SpgSoundProcessor { } sound && !sound.ValidState()
+                || !ValidClockState() || (Sound is SpgSoundProcessor { } sound && !sound.ValidState())
                 || (Waiting && Sleeping)
                 || !Cpu.ValidPipeline)
             {

@@ -53,7 +53,7 @@ public sealed class CrossReferences
         {
             ushort afterNext = _peek(address + 2);
             bool named = next == low || NamesInSixBits(word)
-                || word == ExtendedPrefix && (afterNext == low || NamesInSixBits(next));
+                || (word == ExtendedPrefix && (afterNext == low || NamesInSixBits(next)));
             if ((named || IsNearJump(address, word)) && !IsRegister(address)
                 && (previous != ExtendedPrefix || !IsPrefix(address - 1)))
             {

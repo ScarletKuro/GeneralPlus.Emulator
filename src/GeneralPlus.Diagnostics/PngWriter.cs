@@ -21,16 +21,16 @@ public static class PngWriter
         using var compressed = new MemoryStream();
         using (var zlib = new ZLibStream(compressed, CompressionLevel.Fastest, leaveOpen: true))
         {
-            var row = new byte[1 + width * 3];
+            var row = new byte[1 + (width * 3)];
             for (int y = 0; y < height; y++)
             {
                 // Each row starts with filter type 0: none.
                 for (int x = 0; x < width; x++)
                 {
-                    uint pixel = pixels[y * width + x];
-                    row[1 + x * 3] = (byte)(pixel >> 16);
-                    row[2 + x * 3] = (byte)(pixel >> 8);
-                    row[3 + x * 3] = (byte)pixel;
+                    uint pixel = pixels[(y * width) + x];
+                    row[1 + (x * 3)] = (byte)(pixel >> 16);
+                    row[2 + (x * 3)] = (byte)(pixel >> 8);
+                    row[3 + (x * 3)] = (byte)pixel;
                 }
                 zlib.Write(row);
             }

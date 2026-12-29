@@ -17,7 +17,7 @@ public sealed class CheckpointValidationTests
     // Offsets from the beat timer's period, which follows the beat count and, before it,
     // three 16-entry word arrays, the phases and the rates of the 16 channels.
     private const int Beat = 0;
-    private const int ChannelPhase = -2 - 3 * 64 - 128;
+    private const int ChannelPhase = -2 - (3 * 64) - 128;
     private const int ChannelRate = ChannelPhase - 128;
     private const int ChannelTimer = TimerSize + 4;
 

@@ -200,7 +200,7 @@ public sealed class LinkPacketTests
         var packet = new byte[length];
         for (int index = 0; index < length; index++)
         {
-            packet[index] = (byte)(index == 0 ? number : number * 31 + index);
+            packet[index] = (byte)(index == 0 ? number : (number * 31) + index);
         }
         return packet;
     }

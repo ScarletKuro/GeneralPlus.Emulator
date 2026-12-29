@@ -58,7 +58,7 @@ public sealed class LinkPacketReader
         int from = 0;
         while (_stream.Count - from >= LinkPacketWriter.PacketHeader)
         {
-            int length = _stream[from] | _stream[from + 1] << 8;
+            int length = _stream[from] | (_stream[from + 1] << 8);
             int next = from + LinkPacketWriter.PacketHeader + length;
             if (_stream.Count < next)
             {

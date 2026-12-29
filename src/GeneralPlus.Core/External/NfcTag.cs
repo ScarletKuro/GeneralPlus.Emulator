@@ -122,7 +122,7 @@ public sealed class NfcTag
                 for (int index = 0; index < data.Length; index++)
                 {
                     // A read past the last page wraps round to page 0.
-                    data[index] = _pages[(frame[1] * PageSize + index) % _pages.Length];
+                    data[index] = _pages[((frame[1] * PageSize) + index) % _pages.Length];
                 }
                 return data;
             case 0x1b when frame.Length == 5 && frame[1..].SequenceEqual(_password):

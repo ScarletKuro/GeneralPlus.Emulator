@@ -60,11 +60,11 @@ internal sealed class GameSurface : IVideoOutput
     internal static RectF Fit(ScreenBounds bounds, int width, int height)
     {
         double scale = Math.Min(bounds.Width / width, bounds.Height / height);
-        double left = bounds.X + (bounds.Width - width * scale) / 2;
-        double top = bounds.Y + (bounds.Height - height * scale) / 2;
+        double left = bounds.X + ((bounds.Width - (width * scale)) / 2);
+        double top = bounds.Y + ((bounds.Height - (height * scale)) / 2);
         double ratio = bounds.PixelRatio;
         return new RectF((float)(left * ratio), (float)(top * ratio),
-            (float)((left + width * scale) * ratio), (float)((top + height * scale) * ratio));
+            (float)((left + (width * scale)) * ratio), (float)((top + (height * scale)) * ratio));
     }
 
     /// <summary>Draws a frame fitted into the screen bounds; skipped while the surface is not ready.</summary>

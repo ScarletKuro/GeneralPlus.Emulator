@@ -34,7 +34,7 @@ public sealed class SoundLinkPortTests
         // The receiver starts listening two seconds after the sender attached:
         // all it has is the sender's initial "off", and the tone comes later.
         using var link = new Link();
-        ulong listening = link.Receiver.Cycles + 2 * Gpl951xx.TimebaseHz;
+        ulong listening = link.Receiver.Cycles + (2 * Gpl951xx.TimebaseHz);
         link.Signal(listening);
         for (int frame = 0; frame < 60; frame++)
         {
@@ -42,7 +42,7 @@ public sealed class SoundLinkPortTests
         }
         link.Tone(222);
         double frequency = link.Sender.PwmOutputOf(1).FrequencyHz;
-        ulong arrival = listening + 2 * Gpl951xx.TimebaseHz;
+        ulong arrival = listening + (2 * Gpl951xx.TimebaseHz);
 
         double measured = link.Frequency(arrival + Delay, Gpl951xx.TimebaseHz / 4);
 
@@ -54,7 +54,7 @@ public sealed class SoundLinkPortTests
     {
         // As above, but the tone arrives before the stale "off" has played.
         using var link = new Link();
-        ulong listening = link.Receiver.Cycles + 2 * Gpl951xx.TimebaseHz;
+        ulong listening = link.Receiver.Cycles + (2 * Gpl951xx.TimebaseHz);
         link.Signal(listening);
         for (int frame = 0; frame < 60; frame++)
         {
@@ -62,7 +62,7 @@ public sealed class SoundLinkPortTests
         }
         link.Tone(222);
         double frequency = link.Sender.PwmOutputOf(1).FrequencyHz;
-        ulong arrival = listening + Delay / 3;
+        ulong arrival = listening + (Delay / 3);
         link.Signal(arrival);
 
         double measured = link.Frequency(arrival + Delay, Gpl951xx.TimebaseHz / 4);
@@ -84,7 +84,7 @@ public sealed class SoundLinkPortTests
 
         // Half the frequency after the change: the zero-crossing spacing doubles.
         ulong change = start + Delay + gap;
-        double before = link.Frequency(change - Gpl951xx.TimebaseHz / 50, Gpl951xx.TimebaseHz / 50);
+        double before = link.Frequency(change - (Gpl951xx.TimebaseHz / 50), Gpl951xx.TimebaseHz / 50);
         double after = link.Frequency(change, Gpl951xx.TimebaseHz / 50);
 
         Assert.InRange(before / after, 1.9, 2.1);
@@ -100,9 +100,9 @@ public sealed class SoundLinkPortTests
         link.Port.Poll();
         ulong start = link.Receiver.Cycles;
         link.Signal(start);
-        ulong silent = start + Delay + Gpl951xx.FrameCycles + SampleTicks * 10;
+        ulong silent = start + Delay + Gpl951xx.FrameCycles + (SampleTicks * 10);
 
-        Assert.All(Enumerable.Range(0, 100), step => Assert.Equal(0, link.Signal(silent + (ulong)step * SampleTicks)));
+        Assert.All(Enumerable.Range(0, 100), step => Assert.Equal(0, link.Signal(silent + ((ulong)step * SampleTicks))));
     }
 
     [Fact]
@@ -147,9 +147,9 @@ public sealed class SoundLinkPortTests
         link.Port.Dispose();
         ulong start = link.Receiver.Cycles;
         link.Signal(start);
-        ulong silent = start + Delay + Gpl951xx.FrameCycles + SampleTicks * 10;
+        ulong silent = start + Delay + Gpl951xx.FrameCycles + (SampleTicks * 10);
 
-        Assert.All(Enumerable.Range(0, 100), step => Assert.Equal(0, link.Signal(silent + (ulong)step * SampleTicks)));
+        Assert.All(Enumerable.Range(0, 100), step => Assert.Equal(0, link.Signal(silent + ((ulong)step * SampleTicks))));
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public sealed class SoundLinkPortTests
         // A glide: the period moves by a few counts at every symbol-clock tick.
         for (int step = 0; step < 1000; step++)
         {
-            sender.Bus.Write(0x7a0a, (ushort)(65536 - 200 - step % 50));
+            sender.Bus.Write(0x7a0a, (ushort)(65536 - 200 - (step % 50)));
         }
         port.Poll();
 
@@ -172,8 +172,8 @@ public sealed class SoundLinkPortTests
         // ticks and a few counts, so changes stay near three bytes each.
         List<int> tones = sizes.Where(size => size != 9).ToList();
         Assert.True(tones.Count >= 1000 / 128);
-        Assert.True(tones.Sum() - tones.Count * 14 < 1000 * 4);
-        Assert.All(tones, size => Assert.True(size <= 14 + 128 * 10));
+        Assert.True(tones.Sum() - (tones.Count * 14) < 1000 * 4);
+        Assert.All(tones, size => Assert.True(size <= 14 + (128 * 10)));
     }
 
     // Firmware times its protocol in emulated time: a device running at half
@@ -262,7 +262,7 @@ public sealed class SoundLinkPortTests
         // The sender has not run, so this change belongs where the first one played:
         // sampled one replay delay later, it is that late.
         link.Tone(300);
-        link.Signal(start + 2 * Delay);
+        link.Signal(start + (2 * Delay));
         LinkPortStatistics sent = link.Port.TakeStatistics();
         LinkPortStatistics received = link.ReceiverPort.TakeStatistics();
 

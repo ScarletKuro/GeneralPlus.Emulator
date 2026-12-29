@@ -29,14 +29,14 @@ public sealed partial class Gpl951xx
     {
         if (timer < 4)
         {
-            return 0x7a00 + timer * 8;
+            return 0x7a00 + (timer * 8);
         }
         if (timer < 6)
         {
             return 0x7a20 + timer - 4;
         }
 
-        return 0x78e0 + (timer - 6) * 8;
+        return 0x78e0 + ((timer - 6) * 8);
     }
 
     /// <summary>Counter registers of timers A-H, which advance continuously between overflow edges.</summary>
@@ -97,9 +97,9 @@ public sealed partial class Gpl951xx
     {
         return timer switch
         {
-            < 4 => 0x7a02 + timer * 8,
+            < 4 => 0x7a02 + (timer * 8),
             < 6 => 0x7a24 + timer - 4,
-            _ => 0x78e2 + (timer - 6) * 8
+            _ => 0x78e2 + ((timer - 6) * 8)
         };
     }
 
@@ -128,7 +128,7 @@ public sealed partial class Gpl951xx
     private ushort ReadTimerCount(int timer)
     {
         ulong scale = TimebaseHz * TimerDivider(timer, _memory[TimerBase(timer)]);
-        return (ushort)(_memory[TimerPreload(timer)] + _timerPhases[timer] / scale);
+        return (ushort)(_memory[TimerPreload(timer)] + (_timerPhases[timer] / scale));
     }
 
     // Timers G and H feed the DACs, whose output audio samples mix.
@@ -167,18 +167,18 @@ public sealed partial class Gpl951xx
             // below 2^63 while the span is below 2^35 master ticks.
             if (count < 1UL << 35)
             {
-                ulong phase = _timerPhases[timer] + count * frequency;
+                ulong phase = _timerPhases[timer] + (count * frequency);
                 while (phase >= period)
                 {
                     phase -= period;
                     // The remaining phase is the time since this overflow.
-                    TimerTick(timer, end - phase / frequency);
+                    TimerTick(timer, end - (phase / frequency));
                 }
                 _timerPhases[timer] = phase;
             }
             else
             {
-                UInt128 phase = _timerPhases[timer] + (UInt128)count * frequency;
+                UInt128 phase = _timerPhases[timer] + ((UInt128)count * frequency);
                 while (phase >= period)
                 {
                     phase -= period;
@@ -193,7 +193,7 @@ public sealed partial class Gpl951xx
     {
         ulong open = TimerGate.OpenTicks(gate, end, TimebaseHz);
         ulong counted = open - TimerGate.OpenTicks(gate, end - count, TimebaseHz);
-        UInt128 phase = _timerPhases[timer] + (UInt128)counted * frequency;
+        UInt128 phase = _timerPhases[timer] + ((UInt128)counted * frequency);
         while (phase >= period)
         {
             phase -= period;
@@ -234,7 +234,7 @@ public sealed partial class Gpl951xx
                 // phase; the timer overflows on the next advance.
                 return 0;
             }
-            ulong ticks = DivideUp(overflows * period - phase, frequency);
+            ulong ticks = DivideUp((overflows * period) - phase, frequency);
             ulong gate = TimerGate.RateHz(control);
             if (gate != 0)
             {
@@ -270,13 +270,13 @@ public sealed partial class Gpl951xx
             return 0;
         }
         int channel = timer - 6;
-        ushort dacControl = _memory[0x78f0 + channel * 8];
+        ushort dacControl = _memory[0x78f0 + (channel * 8)];
         // The refill flag needs the DAC and its refill enabled (bits 13 and 14) and is set at most once.
         if ((dacControl & 0x6000) != 0x6000 || (dacControl & 0x8000) != 0)
         {
             return 0;
         }
-        int threshold = (_memory[0x78f2 + channel * 8] >> 4) & 15;
+        int threshold = (_memory[0x78f2 + (channel * 8)] >> 4) & 15;
         int count = _dacFifos[channel].Count;
         // Each overflow plays one value while the FIFO holds any.
         return count <= threshold ? 1UL : (ulong)(count - threshold);
@@ -314,7 +314,7 @@ public sealed partial class Gpl951xx
         }
 
         int channel = timer - 6;
-        int address = 0x78f0 + channel * 8;
+        int address = 0x78f0 + (channel * 8);
         if ((_memory[address] & 0x2000) != 0 && _dacFifos[channel].TryDequeue(out ushort sample))
         {
             _dac[channel] = DacLevel(sample);
@@ -351,7 +351,7 @@ public sealed partial class Gpl951xx
                 continue;
             }
 
-            UInt128 phase = (UInt128)_timebasePhases[timer] + (UInt128)count * frequency;
+            UInt128 phase = (UInt128)_timebasePhases[timer] + ((UInt128)count * frequency);
             while (phase >= TimebaseHz)
             {
                 phase -= TimebaseHz;

@@ -28,7 +28,7 @@ public sealed partial class MotionInput
                 return Target;
             }
             int travelled = (int)Math.Min((ulong)distance, elapsed * (ulong)unitsPerSecond / cyclesPerSecond);
-            return _from + Math.Sign(Target - _from) * travelled;
+            return _from + (Math.Sign(Target - _from) * travelled);
         }
     }
 }

@@ -115,8 +115,8 @@ public sealed partial class VideoRenderer
         int drawHeight = Math.Max(1, tileHeight * zoom / 32);
         if ((_spriteControl & 2) == 0)
         {
-            x = _spriteCoordinateWidth / 2 + x - drawWidth / 2;
-            y = _spriteCoordinateHeight / 2 - y - drawHeight / 2;
+            x = (_spriteCoordinateWidth / 2) + x - (drawWidth / 2);
+            y = (_spriteCoordinateHeight / 2) - y - (drawHeight / 2);
         }
         else
         {
@@ -152,7 +152,7 @@ public sealed partial class VideoRenderer
         }
         else
         {
-            extra = sprites[address / 4 + 0x400];
+            extra = sprites[(address / 4) + 0x400];
         }
 
         tile |= (uint)(extra & 255) << 16;
@@ -195,7 +195,7 @@ public sealed partial class VideoRenderer
             WordsPerTile = wordsPerTile,
             MosaicMask = (_spriteControl & 0x20) != 0 ? (1 << (extra >> 14)) - 1 : 0,
             BlendLevel = (_spriteControl & 4) != 0
-                ? (byte)(((extra & 0x3f00) >> 8) >> 1)
+                ? (byte)((extra & 0x3f00) >> 8 >> 1)
                 : BlendLevels[_blendControl & 3],
             Blend = (attributes & 0x4000) != 0,
             FlipX = flipX,
@@ -265,7 +265,7 @@ public sealed partial class VideoRenderer
         if (line >= 0 && scanline <= last)
         {
             int row = sprite.FlipY ? sprite.TileHeight - 1 - line : line;
-            uint address = unchecked(graphics + (uint)sprite.WordsPerTile * sprite.Tile + (uint)(sprite.WordsPerRow * row));
+            uint address = unchecked(graphics + ((uint)sprite.WordsPerTile * sprite.Tile) + (uint)(sprite.WordsPerRow * row));
             DrawTileRow(sprite.ScreenWidth, SpriteCoordinateMask, sprite.TileWidth, address, sprite.X, sprite.BitsPerPixel,
                 palette.Slice((int)sprite.PaletteOffset, 1 << sprite.BitsPerPixel), sprite.FlipX, sprite.Blend,
                 sprite.BlendLevel);
@@ -328,7 +328,7 @@ public sealed partial class VideoRenderer
         int n = zoom & 0x1f;
         if ((zoom & 0x20) != 0)
         {
-            return 32 + n * 8;
+            return 32 + (n * 8);
         }
         return n == 0 ? 32 : n;
     }

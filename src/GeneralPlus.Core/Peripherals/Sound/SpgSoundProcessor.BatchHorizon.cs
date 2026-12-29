@@ -41,7 +41,7 @@ public sealed partial class SpgSoundProcessor
         // conservative even for a phase restored from elsewhere.
         long phase = (long)Math.Ceiling(OutputPhase * FrameStepDenominator);
         // Frames run by `limit` ticks: floor((phase + 375 * limit) / 256).
-        long reachable = (phase + FrameStepNumerator * limit) / FrameStepDenominator;
+        long reachable = (phase + (FrameStepNumerator * limit)) / FrameStepDenominator;
         long first = reachable + 1;
         first = FirstObservableFrame(first, statusObserved, read);
         if (_upper is not null)
@@ -53,7 +53,7 @@ public sealed partial class SpgSoundProcessor
             return limit;
         }
         // The most ticks whose frames all precede `first`: phase + 375n < 256 * first.
-        long ticks = (first * FrameStepDenominator - phase - 1) / FrameStepNumerator;
+        long ticks = ((first * FrameStepDenominator) - phase - 1) / FrameStepNumerator;
         return (int)Math.Clamp(ticks, 0, limit);
     }
 
@@ -120,7 +120,7 @@ public sealed partial class SpgSoundProcessor
             ticks = (edd + offset - 1) / offset;
         }
         long period = get_rampdown_frame_count(channel);
-        return Math.Max(m_rampdown_frame[channel], 1) + (ticks - 1) * period;
+        return Math.Max(m_rampdown_frame[channel], 1) + ((ticks - 1) * period);
     }
 
     /// <summary>
@@ -213,7 +213,7 @@ public sealed partial class SpgSoundProcessor
         bool oneShot = get_tone_mode(channel) == AUDIO_TONE_MODE_HW_ONESHOT;
         long samplesPerWord = adpcm ? 4 : eightBit ? 2 : 1;
         // Words reachable by the fetches of `cap` frames.
-        long fetches = (long)Math.Ceiling((m_channel_rate_accum[channel] + cap * rate) / 70312.5) + 1;
+        long fetches = (long)Math.Ceiling((m_channel_rate_accum[channel] + (cap * rate)) / 70312.5) + 1;
         long words = Math.Min(adpcm36 ? 2 * fetches : fetches + 1, 1L << 22);
 
         long FrameOfWord(long index)
@@ -224,8 +224,8 @@ public sealed partial class SpgSoundProcessor
             // An ADPCM36 block may move on every fetch, inspecting its header
             // and first data word together.
             long fetch = adpcm36
-                ? index / 2 + 1
-                : index == 0 ? 1 : samplesPerWord * (index - 1) + 2;
+                ? (index / 2) + 1
+                : index == 0 ? 1 : (samplesPerWord * (index - 1)) + 2;
             return FirstFrameReachingFetch(channel, fetch);
         }
 
@@ -279,7 +279,7 @@ public sealed partial class SpgSoundProcessor
     /// </summary>
     private long FirstFrameReachingFetch(int channel, long fetch)
     {
-        double frames = Math.Ceiling((fetch * 70312.5 - m_channel_rate_accum[channel]) / m_channel_rate[channel]);
+        double frames = Math.Ceiling(((fetch * 70312.5) - m_channel_rate_accum[channel]) / m_channel_rate[channel]);
         return Math.Max((long)frames - 1, 1);
     }
 }

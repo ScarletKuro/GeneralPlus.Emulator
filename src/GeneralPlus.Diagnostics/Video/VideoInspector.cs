@@ -110,7 +110,7 @@ public sealed class VideoInspector
                 }
             }
         }
-        return new VideoPixel(x, y, _machine.Pixels[y * _machine.PixelWidth + x], DrawPixel(_state, column, line), [.. sources]);
+        return new VideoPixel(x, y, _machine.Pixels[(y * _machine.PixelWidth) + x], DrawPixel(_state, column, line), [.. sources]);
     }
 
     private VideoSource? PageSource(VideoPage page, int column, int line, bool visible)
@@ -144,7 +144,7 @@ public sealed class VideoInspector
         const int Graphics = 0x10000;
         var memory = new ushort[0x40000];
         // Tile 1 selects entry 0 in every pixel, tile 2 the last one.
-        Array.Fill(memory, ushort.MaxValue, Graphics + 2 * page.BitsPerPixel * page.TileWidth / 16 * page.TileHeight,
+        Array.Fill(memory, ushort.MaxValue, Graphics + (2 * page.BitsPerPixel * page.TileWidth / 16 * page.TileHeight),
             page.BitsPerPixel * page.TileWidth / 16 * page.TileHeight);
         VideoState probe = OnlyPage(page).Copy(memory);
         ushort[] registers = probe.Registers;
@@ -153,7 +153,7 @@ public sealed class VideoInspector
         // No extended tile numbers, and tile attributes and colour from the page.
         registers[VideoControl] &= unchecked((ushort)~6);
         registers[page.AttributeRegister] &= unchecked((ushort)~0x0f00);
-        registers[page.AttributeRegister + 1] = (ushort)(page.Control & ~0x0304 | 2);
+        registers[page.AttributeRegister + 1] = (ushort)((page.Control & ~0x0304) | 2);
         registers[page.AttributeRegister + 2] = 0;
         if (page.MapHighRegister != 0)
         {
@@ -169,7 +169,7 @@ public sealed class VideoInspector
         {
             for (int entry = 0; entry < page.Cells; entry++)
             {
-                memory[entry] = (ushort)(1 + (entry >> bit & 1));
+                memory[entry] = (ushort)(1 + ((entry >> bit) & 1));
             }
             if (Rgb555(DrawPixel(probe, column, line)) == 2)
             {
@@ -228,7 +228,7 @@ public sealed class VideoInspector
         Unmixed(state);
         for (int index = 0; index < state.Palette.Length; index++)
         {
-            state.Palette[index] = (ushort)(state.Palette[index] & 0x8000 | (index + 1));
+            state.Palette[index] = (ushort)((state.Palette[index] & 0x8000) | (index + 1));
         }
         return state;
     }
@@ -277,7 +277,7 @@ public sealed class VideoInspector
             // Already RGB565: nothing is transparent.
             probe.Registers[page.AttributeRegister + 1] &= unchecked((ushort)~8);
         }
-        attributes = (ushort)(attributes & ~3 | 1);
+        attributes = (ushort)((attributes & ~3) | 1);
         return probe;
     }
 
@@ -300,12 +300,12 @@ public sealed class VideoInspector
     {
         var pixels = new uint[state.Width * state.Height];
         state.Render(pixels, line, line + 1);
-        return pixels[line * state.Width + column];
+        return pixels[(line * state.Width) + column];
     }
 
     private static ushort Rgb555(uint pixel)
     {
-        return (ushort)((pixel >> 9 & 0x7c00) | (pixel >> 6 & 0x03e0) | (pixel >> 3 & 0x001f));
+        return (ushort)(((pixel >> 9) & 0x7c00) | ((pixel >> 6) & 0x03e0) | ((pixel >> 3) & 0x001f));
     }
 
     private int Rotation => _machine is Gpl951xx chip ? chip.DisplayRotation : 0;
@@ -334,7 +334,7 @@ public sealed class VideoInspector
             for (int x = 0; x < _machine.PixelWidth; x++)
             {
                 (int column, int line) = ToPanel(x, y);
-                shown[y * _machine.PixelWidth + x] = panel[line * _state.Width + column];
+                shown[(y * _machine.PixelWidth) + x] = panel[(line * _state.Width) + column];
             }
         }
         return shown;

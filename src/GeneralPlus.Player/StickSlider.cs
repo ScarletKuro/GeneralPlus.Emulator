@@ -63,7 +63,7 @@ internal sealed class StickSlider : AccessorySlider
         context.DrawEllipse(fill, outline, new Point(36, 27), 17, 17);
         for (int ridge = 0; fill is not null && ridge < 4; ridge++)
         {
-            context.DrawLine(outline, new Point(32, 82 + 6 * ridge), new Point(40, 82 + 6 * ridge));
+            context.DrawLine(outline, new Point(32, 82 + (6 * ridge)), new Point(40, 82 + (6 * ridge)));
         }
     }
 

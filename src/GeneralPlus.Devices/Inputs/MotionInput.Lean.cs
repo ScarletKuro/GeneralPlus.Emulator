@@ -73,8 +73,8 @@ public sealed partial class MotionInput
         // What the player's right and up share in, then the device's own sides, turned from them.
         double playerRight = -Math.Sin(sideways);
         double playerUp = Math.Cos(sideways) * Math.Cos(backwards);
-        int right = Milli(playerRight * Math.Cos(turned) - playerUp * Math.Sin(turned));
-        int top = Milli(playerUp * Math.Cos(turned) + playerRight * Math.Sin(turned));
+        int right = Milli((playerRight * Math.Cos(turned)) - (playerUp * Math.Sin(turned)));
+        int top = Milli((playerUp * Math.Cos(turned)) + (playerRight * Math.Sin(turned)));
         int front = Milli(Math.Cos(sideways) * Math.Sin(backwards));
         if (Swung)
         {

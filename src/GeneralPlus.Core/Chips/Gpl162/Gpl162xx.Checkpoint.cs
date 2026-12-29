@@ -231,7 +231,7 @@ public sealed partial class Gpl162xx
             return false;
         }
         long blank = VerticalBlanks * FramePeriod;
-        return now >= blank && now < blank + 2 * FramePeriod
+        return now >= blank && now < blank + (2 * FramePeriod)
             && Cpu.EventCycleBudget >= 0 && Cpu.EventCycleBudget <= blank + FramePeriod
             && IsRecent(_timerTime, now) && IsRecent(_soundTime, now) && IsRecent(_horizontalBlankTime, now)
             && _timerPhases.All(IsTimerPhase) && _timebasePhases.All(IsTimerPhase)

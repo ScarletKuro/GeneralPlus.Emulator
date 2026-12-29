@@ -46,7 +46,7 @@ public sealed partial class Gpl162xx
         _horizontalBlank.Map(map);
     }
 
-    private long BlankEnd => VerticalBlanks * FramePeriod + BlankPeriod;
+    private long BlankEnd => (VerticalBlanks * FramePeriod) + BlankPeriod;
 
     private bool DrawsIntoBuffer => (_memory[VideoControl] & FrameBase) != 0;
 

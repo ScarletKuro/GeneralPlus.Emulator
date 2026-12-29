@@ -140,11 +140,11 @@ public sealed class CpuTimingTests
     {
         var (cpu, _) = Program(0xf040, 0x8100);
         cpu.MemoryWaitCycles = (_, access) => access == CpuMemoryAccess.Instruction ? 2 : 3;
-        Assert.Equal(3 + 2 * 2 + 2 * 3, cpu.Step());
+        Assert.Equal(3 + (2 * 2) + (2 * 3), cpu.Step());
 
         var (branch, _) = Program(0xee00);
         branch.MemoryWaitCycles = (_, _) => 2;
-        Assert.Equal(4 + 2 * 2, branch.Step());
+        Assert.Equal(4 + (2 * 2), branch.Step());
     }
 
     [Theory]

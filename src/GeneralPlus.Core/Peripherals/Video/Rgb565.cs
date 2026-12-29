@@ -22,7 +22,7 @@ internal static class Rgb565
             {
                 (Vector128<uint> lower, Vector128<uint> upper) = Vector128.Widen(words[i]);
                 colors[2 * i] = Expand(lower);
-                colors[2 * i + 1] = Expand(upper);
+                colors[(2 * i) + 1] = Expand(upper);
             }
             converted = words.Length * Vector128<ushort>.Count;
         }
@@ -35,22 +35,22 @@ internal static class Rgb565
     private static uint Expand(uint word)
     {
         return 0xff000000
-            | (word & 0xf800) << 8 | (word & 0xe000) << 3
-            | (word & 0x07e0) << 5 | (word & 0x0600) >> 1
-            | (word & 0x001f) << 3 | (word & 0x001c) >> 2;
+            | ((word & 0xf800) << 8) | ((word & 0xe000) << 3)
+            | ((word & 0x07e0) << 5) | ((word & 0x0600) >> 1)
+            | ((word & 0x001f) << 3) | ((word & 0x001c) >> 2);
     }
 
     private static Vector128<uint> Expand(Vector128<uint> word)
     {
         return Vector128.Create(0xff000000)
-            | (word & Vector128.Create(0xf800u)) << 8 | (word & Vector128.Create(0xe000u)) << 3
-            | (word & Vector128.Create(0x07e0u)) << 5 | (word & Vector128.Create(0x0600u)) >>> 1
-            | (word & Vector128.Create(0x001fu)) << 3 | (word & Vector128.Create(0x001cu)) >>> 2;
+            | ((word & Vector128.Create(0xf800u)) << 8) | ((word & Vector128.Create(0xe000u)) << 3)
+            | ((word & Vector128.Create(0x07e0u)) << 5) | (word & Vector128.Create(0x0600u)) >>> 1
+            | ((word & Vector128.Create(0x001fu)) << 3) | (word & Vector128.Create(0x001cu)) >>> 2;
     }
 
     /// <summary>Drops the lower bits of each colour of a 0xrrggbb pixel; bits above them do not matter.</summary>
     public static ushort Pack(uint color)
     {
-        return (ushort)(color >> 8 & 0xf800 | color >> 5 & 0x07e0 | color >> 3 & 0x001f);
+        return (ushort)(((color >> 8) & 0xf800) | ((color >> 5) & 0x07e0) | ((color >> 3) & 0x001f));
     }
 }

@@ -18,7 +18,7 @@ public sealed class GpioLatchTests
     public void KeyLatchSamplesInputPinsAndOutputDrivers(int port)
     {
         var machine = SyntheticMachine.Create();
-        uint data = (uint)(0x7860 + port * 8);
+        uint data = (uint)(0x7860 + (port * 8));
         machine.Bus.Write(data + 1, 0x0080);
         machine.Bus.Write(data + 2, 0x00c0);
         machine.SetButton(0, true, port, 2);

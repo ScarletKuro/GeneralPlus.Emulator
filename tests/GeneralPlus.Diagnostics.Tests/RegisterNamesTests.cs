@@ -28,8 +28,8 @@ public sealed class RegisterNamesTests
     {
         RegisterNames names = RegisterNames.For(TestMachine.Create());
 
-        Assert.Equal("P_SPU_ChPan[31]", names.At(0x7c03 + 31 * 16));
-        Assert.Equal("P_Sprite_X[2]", names.At(0x7401 + 2 * 4));
+        Assert.Equal("P_SPU_ChPan[31]", names.At(0x7c03 + (31 * 16)));
+        Assert.Equal("P_Sprite_X[2]", names.At(0x7401 + (2 * 4)));
         Assert.True(names.TryFind("p_sprite_x[2]", out uint address));
         Assert.Equal(0x7409u, address);
     }

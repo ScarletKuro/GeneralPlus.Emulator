@@ -59,7 +59,7 @@ public sealed partial class Gpl162xx
         int bank = 0;
         for (int line = 0; line < _romBankPins.Length; line++)
         {
-            bank |= (DrivenHigh(_romBankPins[line].Port) >> _romBankPins[line].Bit & 1) << line;
+            bank |= ((DrivenHigh(_romBankPins[line].Port) >> _romBankPins[line].Bit) & 1) << line;
         }
         bank %= RomBankCount;
         if (bank != _romBank)

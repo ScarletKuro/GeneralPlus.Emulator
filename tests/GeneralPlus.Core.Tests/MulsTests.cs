@@ -28,7 +28,7 @@ public sealed class MulsTests
 
         cpu.Step();
 
-        Assert.Equal(product, cpu.State.Registers[4] << 16 | cpu.State.Registers[3]);
+        Assert.Equal(product, (cpu.State.Registers[4] << 16) | cpu.State.Registers[3]);
         Assert.Equal(0x0101u, cpu.State.Registers[1]);
         Assert.Equal(0x0201u, cpu.State.Registers[2]);
     }
@@ -48,7 +48,7 @@ public sealed class MulsTests
 
         cpu.Step();
 
-        Assert.Equal(0x7fff8u, cpu.State.Registers[4] << 16 | cpu.State.Registers[3]);
+        Assert.Equal(0x7fff8u, (cpu.State.Registers[4] << 16) | cpu.State.Registers[3]);
         Assert.Equal(0x0108u, cpu.State.Registers[1]);
         Assert.Equal(0x0208u, cpu.State.Registers[2]);
     }

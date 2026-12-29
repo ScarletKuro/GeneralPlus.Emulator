@@ -246,7 +246,7 @@ public sealed partial class Gpl951xx : ICpuHost
         }
         // Callers look no further than a second ahead, which also keeps this from overflowing.
         ulong rest = Math.Min(_inputsRestUntil - _nextSample, TimebaseHz);
-        return ticks + DivideUp(rest, SampleTicks) * SampleTicks;
+        return ticks + (DivideUp(rest, SampleTicks) * SampleTicks);
     }
 
     /// <summary>Advance machine time without executing instructions; peripherals follow immediately.</summary>
@@ -304,6 +304,6 @@ public sealed partial class Gpl951xx : ICpuHost
 
     private static ulong DivideUp(ulong value, ulong divisor)
     {
-        return value / divisor + (value % divisor == 0 ? 0UL : 1UL);
+        return (value / divisor) + (value % divisor == 0 ? 0UL : 1UL);
     }
 }

@@ -87,7 +87,7 @@ internal sealed class RotaryWheel : Control
             for (int dot = 0; dot < _sectors; dot++)
             {
                 double angle = 2 * Math.PI * (dot + _gear.Shown) / _sectors;
-                context.DrawEllipse(Dot, null, Middle + new Point(Math.Sin(angle), -Math.Cos(angle)) * 48, 3.6, 3.6);
+                context.DrawEllipse(Dot, null, Middle + (new Point(Math.Sin(angle), -Math.Cos(angle)) * 48), 3.6, 3.6);
             }
             bool clicked = Math.Abs(_gear.Shown - _gear.Detent) < 0.1;
             context.DrawGeometry(clicked ? ClickedIn : null, IndicatorEdge, Indicator);
@@ -213,8 +213,8 @@ internal sealed class RotaryWheel : Control
     // Near the middle the direction means nothing.
     private double? AngleAt(Point point)
     {
-        double x = point.X - Bounds.Width / 2;
-        double y = point.Y - Bounds.Height * Middle.Y / Units;
-        return Math.Sqrt(x * x + y * y) < Bounds.Width / 2 * 0.22 ? null : Math.Atan2(y, x);
+        double x = point.X - (Bounds.Width / 2);
+        double y = point.Y - (Bounds.Height * Middle.Y / Units);
+        return Math.Sqrt((x * x) + (y * y)) < Bounds.Width / 2 * 0.22 ? null : Math.Atan2(y, x);
     }
 }
