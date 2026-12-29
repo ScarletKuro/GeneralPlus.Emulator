@@ -127,6 +127,11 @@ public sealed partial class EmulatorClient
             {
                 continue;
             }
+            if (input.Part == ControllerPart.LeftStick && map.OnlySteersWithStick
+                && input.Button is ControllerButton.Up or ControllerButton.Down)
+            {
+                continue;
+            }
             if (map.Codes.TryGetValue(input.Button, out string? code))
             {
                 codes.Add(code);

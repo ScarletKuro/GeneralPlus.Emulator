@@ -244,9 +244,14 @@
                         ControlKind.Straw => "Straw",
                         ControlKind.Rotary => "Turn",
                         ControlKind.Finger => "Rub with V",
+                        ControlKind.Motion when currentControls.Steered => "Steer",
                         _ => "Move"
                     };
                     <kbd>@directionKeys</kbd><span>@directionLabel ·</span>
+                }
+                @if (currentControls.Steered)
+                {
+                    <kbd>↓</kbd><span>Pull ·</span>
                 }
                 @if (currentControls.Sword is { } swords)
                 {

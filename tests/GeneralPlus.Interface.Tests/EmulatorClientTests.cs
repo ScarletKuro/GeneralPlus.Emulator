@@ -458,6 +458,30 @@ public sealed class EmulatorClientTests
         Assert.Empty(_host.Commands);
     }
 
+    [Fact]
+    public async Task DownPullsASteeringWheelOncePerPress()
+    {
+        EmulatorClient client = await OpenedAsync("bikini-bottom-500");
+        Assert.NotNull(client.Controls);
+        Assert.Contains("ArrowDown", KeyboardMap.GameKeys(client.Controls));
+        Assert.DoesNotContain("ArrowUp", KeyboardMap.GameKeys(client.Controls));
+        _host.Commands.Clear();
+        _host.Inputs.Clear();
+
+        client.OnKey("ArrowDown", true, false);
+        client.OnKey("ArrowDown", true, true);
+        client.OnKey("ArrowDown", false, false);
+        Assert.Equal([new(InputActions.MotionShake)], _host.Commands);
+        client.OnKey("ArrowDown", true, false);
+        Assert.Equal(2, _host.Commands.Count);
+        Assert.Empty(_host.Inputs);
+
+        // Down stays a direction on other devices.
+        await client.SelectProfileAsync("behero");
+        client.OnKey("ArrowDown", true, false);
+        Assert.Equal((KeyboardMap.FirstDirection + 3, true), _host.Inputs[^1]);
+    }
+
     // A key held since before the device was turned over no longer counts when it comes up.
     [Fact]
     public async Task ReleasingAKeyFromBeforeTurningOverLeavesNewHoldsAlone()

@@ -94,6 +94,23 @@ public sealed class ControllerTests
     }
 
     [Fact]
+    public async Task TheDirectionPadPullsASteeringWheelButTheStickOnlySteers()
+    {
+        EmulatorClient client = await OpenAsync("bikini-bottom-500");
+        int left = KeyboardMap.FirstDirection;
+        _host.Inputs.Clear();
+        _host.Commands.Clear();
+
+        client.OnController(new ControllerState(0, LeftX: -0.8, LeftY: 0.8));
+        Assert.Equal([(left, true)], _host.Inputs);
+        Assert.Empty(_host.Commands);
+
+        client.OnController(Holding(ControllerButton.Left, ControllerButton.Down));
+        Assert.Equal([(left, true)], _host.Inputs);
+        Assert.Equal([new(InputActions.MotionShake)], _host.Commands);
+    }
+
+    [Fact]
     public async Task TheRightStickRubsTheTouchpad()
     {
         EmulatorClient client = await OpenAsync("punirunes");

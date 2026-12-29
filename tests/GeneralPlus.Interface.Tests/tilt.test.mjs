@@ -50,3 +50,21 @@ test('a steering wheel is pulled once each time it goes down, but not while it i
     assert.equal(pulls, 2);
     wheel.releasePointer(at(55, 80));
 });
+
+test('the pull key shows a steering wheel pulled down while it is held', t => {
+    const properties = new Map();
+    const attributes = new Map();
+    const element = {
+        dataset: { pull: '', leftKey: 'ArrowLeft', rightKey: 'ArrowRight', pullKey: 'ArrowDown' },
+        style: { setProperty: (name, value) => properties.set(name, value) },
+        toggleAttribute: (name, on) => attributes.set(name, on)
+    };
+    globalThis.document = { querySelectorAll: () => [element] };
+    t.after(() => delete globalThis.document);
+    const wheel = new TiltBar(() => {});
+
+    wheel.updateKeys(new Set(['ArrowLeft', 'ArrowDown']));
+    assert.deepEqual([properties.get('--tilt'), properties.get('--pull'), attributes.get('data-pulled')], ['-1.00', '1', true]);
+    wheel.updateKeys(new Set());
+    assert.deepEqual([properties.get('--tilt'), properties.get('--pull'), attributes.get('data-pulled')], ['0.00', '0', false]);
+});

@@ -128,11 +128,13 @@ A JAKKS Pacific TV game in the shape of a steering wheel.
 | A | Z | Hold to accelerate; choose in menus |
 | B | X | Fire the weapon you picked up; back in menus |
 | C | C | Pause |
-| Shake | B | Jerk the wheel towards you |
+| Pull (Shake) | ↓ or B | Jerk the wheel towards you |
 
-**Big jumps.** Just before some ramps the game shows PULL and then NOW!. Shake while it says NOW! to jump far; too early or too late gives only a small hop.
+**Big jumps.** Just before some ramps the game shows PULL and then NOW!. Pull while it says NOW! to jump far; too early or too late gives only a small hop.
 
 **Repairs.** Press Left and Right in turn, as fast as you can, until the bar is full.
+
+On a controller, D-pad down or RB pulls; the left stick only steers.
 
 On a phone, turn on **Use phone motion** in the options and turn the phone like a wheel.
 

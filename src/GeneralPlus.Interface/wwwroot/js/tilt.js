@@ -68,8 +68,13 @@ export class TiltBar {
     updateKeys(keys) {
         if (this.#pointer !== null) return;
         for (const element of document.querySelectorAll('[data-tilt]')) {
-            const { leftKey = 'KeyQ', rightKey = 'KeyE' } = element.dataset;
+            const { leftKey = 'KeyQ', rightKey = 'KeyE', pullKey } = element.dataset;
             show(element, Number(keys.has(rightKey)) - Number(keys.has(leftKey)));
+            if (pullKey) {
+                const pulled = keys.has(pullKey);
+                element.style.setProperty('--pull', pulled ? '1' : '0');
+                element.toggleAttribute('data-pulled', pulled);
+            }
         }
     }
 

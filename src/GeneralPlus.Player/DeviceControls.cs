@@ -184,9 +184,10 @@ internal sealed class DeviceControls : Panel
     {
         var wheel = new TiltBar(percent => _client?.SetTilt(percent), () => _client?.Send(new InputCommand(InputActions.MotionShake)));
         AutomationProperties.SetName(wheel, "Steering wheel");
-        ToolTip.SetTip(wheel, $"Drag left or right to steer ({_layout.NamesFor("ArrowLeft", "ArrowRight")}), down to pull ({_layout.NameFor("KeyB")})");
+        ToolTip.SetTip(wheel, $"Drag left or right to steer ({_layout.NamesFor("ArrowLeft", "ArrowRight")}), down to pull ({_layout.NameFor("ArrowDown")} or {_layout.NameFor("KeyB")})");
         _keys["ArrowLeft"] = down => wheel.ShowKey(-1, down);
         _keys["ArrowRight"] = down => wheel.ShowKey(1, down);
+        _keys["ArrowDown"] = wheel.ShowPullKey;
         return new StackPanel { Spacing = 2, Children = { wheel, new TextBlock { Classes = { "key" }, Text = "Steer · Pull ↓" } } };
     }
 

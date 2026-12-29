@@ -23,6 +23,7 @@ public sealed class ControllerMap
     private ControllerMap(HandheldControls device)
     {
         RubsWithStick = device.Finger is not null;
+        OnlySteersWithStick = device.Steered;
         AddButtons(device);
         Add(ControllerButton.Left, "ArrowLeft", device);
         Add(ControllerButton.Right, "ArrowRight", device);
@@ -48,6 +49,12 @@ public sealed class ControllerMap
 
     /// <summary>Whether the right stick puts the finger on the touchpad and rubs.</summary>
     public bool RubsWithStick { get; }
+
+    /// <summary>
+    /// Whether the left stick only steers. A thumb that steers far also drifts down, which would
+    /// pull the wheel; the D-pad does that.
+    /// </summary>
+    public bool OnlySteersWithStick { get; }
 
     /// <summary>What each used button stands for: a key's code or <see cref="NextAccessory"/>.</summary>
     public IReadOnlyDictionary<ControllerButton, string> Codes => _codes;

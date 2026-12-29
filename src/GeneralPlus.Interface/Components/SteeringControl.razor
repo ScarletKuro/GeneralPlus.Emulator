@@ -2,8 +2,8 @@
 
 @* A steering wheel: dragged sideways it turns that far, pulled down it jerks; let go, it straightens (tilt.js). *@
 <div class="tilt-control">
-    <div class="tilt-bar steering @(Live ? "motion-live" : "")" data-tilt data-pull data-left-key="ArrowLeft" data-right-key="ArrowRight"
-         role="group" aria-label="Steering wheel" aria-describedby="steering-help" title="Drag left or right to steer (← / →), down to pull (B)">
+    <div class="tilt-bar steering @(Live ? "motion-live" : "")" data-tilt data-pull data-left-key="ArrowLeft" data-right-key="ArrowRight" data-pull-key="ArrowDown"
+         role="group" aria-label="Steering wheel" aria-describedby="steering-help" title="Drag left or right to steer (← / →), down to pull (↓ or B)">
         <svg viewBox="-66 -44 132 88" aria-hidden="true">
             <rect class="tilt-track" x="-65" y="-43" width="130" height="86" rx="43" />
             <path class="tilt-arrow left" d="M-51 -6 L-57 0 L-51 6" />

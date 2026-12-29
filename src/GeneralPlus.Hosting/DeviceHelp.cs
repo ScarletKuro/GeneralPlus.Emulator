@@ -119,7 +119,8 @@ public sealed class DeviceHelp
         }
         if (_device.Motion is not null)
         {
-            Add("shake", "Shake", _device.HandMoved ? "Shakes the device up and down." : "Shakes the device.", "KeyB");
+            Add("shake", "Shake", _device.HandMoved ? "Shakes the device up and down." : "Shakes the device.",
+                "KeyB", _device.Steered ? "ArrowDown" : null);
         }
         if (_device.HandMoved)
         {

@@ -82,12 +82,23 @@ internal sealed partial class TiltBar : Control
         }
     }
 
+    /// <summary>Shows the key that pulls the steering wheel.</summary>
+    public void ShowPullKey(bool down)
+    {
+        if (_pointer is null)
+        {
+            _down = down ? PullTravel : 0;
+            InvalidateVisual();
+        }
+    }
+
     /// <summary>Lets go and straightens, as when the device is turned over.</summary>
     public void LetGo()
     {
         _keys.Clear();
         Release();
         Lean = 0;
+        ShowPullKey(false);
     }
 
     public override void Render(DrawingContext context)

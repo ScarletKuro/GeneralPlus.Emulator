@@ -161,7 +161,8 @@ public static class KeyboardMap
     /// <summary>The action a key press starts, or null: a gesture, or choosing a sword or stick by number.</summary>
     public static InputCommand? CommandFor(string code, HandheldControls controls)
     {
-        if (controls.Motion is not null && code == "KeyB")
+        // Down pulls a steering wheel towards the player, as dragging it down does.
+        if (controls.Motion is not null && (code == "KeyB" || (code == "ArrowDown" && controls.Steered)))
         {
             return new InputCommand(InputActions.MotionShake);
         }
