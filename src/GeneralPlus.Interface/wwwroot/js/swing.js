@@ -55,18 +55,11 @@ export class SwingPad {
         const point = pointOf(event);
         const x = point.x - this.#last.x;
         const y = point.y - this.#last.y;
-        if (Math.hypot(x, y) < Step * width) return;
-        const way = Math.atan2(y, x);
-        if (this.#way !== null) {
-            const turn = Math.atan2(Math.sin(way - this.#way), Math.cos(way - this.#way));
-            if (Math.abs(turn) >= Reversal) {
-                this.#startStroke();
-            } else {
-                this.#turned += turn;
-            }
+        if (Math.hypot(x, y) >= Step * width) {
+            this.#turn(Math.atan2(y, x));
+            this.#last = point;
         }
-        this.#way = way;
-        this.#last = point;
+        // Small steps have no way of their own, but they are part of the stroke.
         const across = point.x - this.#from.x;
         const down = point.y - this.#from.y;
         if (Math.abs(this.#turned) >= Circle) {
@@ -82,7 +75,10 @@ export class SwingPad {
     }
 
     releasePointer(event) {
-        if (event.pointerId === this.#pointer) this.release();
+        if (event.pointerId !== this.#pointer) return;
+        // A quick flick may end further than its last reported movement.
+        if (event.type === 'pointerup') this.move(event);
+        this.release();
     }
 
     release() {
@@ -106,6 +102,18 @@ export class SwingPad {
                 delete element.dataset.held;
             }
         }
+    }
+
+    #turn(way) {
+        if (this.#way !== null) {
+            const turn = Math.atan2(Math.sin(way - this.#way), Math.cos(way - this.#way));
+            if (Math.abs(turn) >= Reversal) {
+                this.#startStroke();
+            } else {
+                this.#turned += turn;
+            }
+        }
+        this.#way = way;
     }
 
     #startStroke() {

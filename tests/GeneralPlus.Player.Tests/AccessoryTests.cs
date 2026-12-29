@@ -562,12 +562,22 @@ public sealed class AccessoryTests : WindowTest
             Assert.Empty(moves);
             plain.MouseMove(middle + new Point(-40, 5));
             plain.MouseMove(middle + new Point(40, 0));
-            plain.MouseUp(middle, MouseButton.Left);
+            plain.MouseUp(middle + new Point(40, 0), MouseButton.Left);
             plain.MouseDown(middle, MouseButton.Left);
             plain.MouseMove(middle + new Point(3, -40));
             plain.MouseMove(middle + new Point(0, 40));
+            plain.MouseUp(middle + new Point(0, 40), MouseButton.Left);
             Assert.Equal([SwordMove.Left, SwordMove.Right, SwordMove.Up, SwordMove.Down], moves);
-            plain.MouseUp(middle, MouseButton.Left);
+
+            // The way counts as a whole, also when its last step is short or comes with the release.
+            moves.Clear();
+            plain.MouseDown(middle, MouseButton.Left);
+            plain.MouseMove(middle + new Point(19, 0));
+            plain.MouseMove(middle + new Point(23, 0));
+            plain.MouseUp(middle + new Point(26, 0), MouseButton.Left);
+            plain.MouseDown(middle, MouseButton.Left);
+            plain.MouseUp(middle + new Point(0, -26), MouseButton.Left);
+            Assert.Equal([SwordMove.Right, SwordMove.Up], moves);
 
             moves.Clear();
             plain.MouseDown(middle + new Point(0, -40), MouseButton.Left);
@@ -576,7 +586,7 @@ public sealed class AccessoryTests : WindowTest
                 double angle = step * Math.PI / 10;
                 plain.MouseMove(middle + new Point(40 * Math.Sin(angle), -40 * Math.Cos(angle)));
             }
-            plain.MouseUp(middle, MouseButton.Left);
+            plain.MouseUp(middle + new Point(0, -40), MouseButton.Left);
             Assert.Equal([SwordMove.Right, SwordMove.Spin, SwordMove.Spin, SwordMove.Spin], moves);
             plain.Close();
         });

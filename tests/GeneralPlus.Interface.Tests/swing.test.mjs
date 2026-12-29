@@ -31,7 +31,8 @@ function padWith(calls) {
                 pad.move(at(75 + 40 * Math.sin(angle), 75 - 40 * Math.cos(angle)));
             }
         },
-        release: () => pad.releasePointer(at(0, 0))
+        move: (x, y) => pad.move(at(x, y)),
+        release: (x = 0, y = 0, type = 'lostpointercapture') => pad.releasePointer({ ...at(x, y), type })
     };
 }
 
@@ -52,6 +53,28 @@ test('a tap or a thumb that rolls swings nothing', () => {
     pad.press(75, 75);
     pad.to([[85, 80], [75, 75]], [75, 75]);
     pad.release();
+    assert.deepEqual(calls, []);
+});
+
+test('a flick that ends in a short step or with the release still swings, once', () => {
+    const calls = [];
+    const pad = padWith(calls);
+    // The last step is shorter than the thumb's rolling, but the whole way is long enough.
+    pad.press(75, 75);
+    pad.move(96, 75);
+    pad.move(102, 75);
+    pad.release(105, 75, 'pointerup');
+    // Too quick for a single report before the thumb lifts.
+    pad.press(75, 75);
+    pad.release(75, 45, 'pointerup');
+    assert.deepEqual(calls, [1, 2]);
+});
+
+test('a touch the browser takes away swings nothing', () => {
+    const calls = [];
+    const pad = padWith(calls);
+    pad.press(75, 75);
+    pad.release(0, 0, 'pointercancel');
     assert.deepEqual(calls, []);
 });
 

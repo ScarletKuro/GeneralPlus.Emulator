@@ -106,10 +106,9 @@ internal sealed class SwingPad : Control
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        if (e.Pointer == _pointer && _stroke.Move(e.GetPosition(this)) is var move && move != SwordMove.None)
+        if (e.Pointer == _pointer)
         {
-            Show(move);
-            _send(move);
+            Follow(e.GetPosition(this));
         }
     }
 
@@ -119,6 +118,8 @@ internal sealed class SwingPad : Control
         base.OnPointerReleased(e);
         if (e.Pointer == _pointer)
         {
+            // A quick flick may end further than its last reported movement.
+            Follow(e.GetPosition(this));
             LetGo();
             e.Pointer.Capture(null);
         }
@@ -139,6 +140,16 @@ internal sealed class SwingPad : Control
     {
         _shown.Stop();
         base.OnDetachedFromVisualTree(e);
+    }
+
+    private void Follow(Point point)
+    {
+        SwordMove move = _stroke.Move(point);
+        if (move != SwordMove.None)
+        {
+            Show(move);
+            _send(move);
+        }
     }
 
     private void LetGo()

@@ -36,11 +36,32 @@ internal sealed class SwordStroke(double width)
     public SwordMove Move(Point point)
     {
         Vector moved = point - _last;
-        if (moved.Length < Step * width)
+        if (moved.Length >= Step * width)
+        {
+            Turn(Math.Atan2(moved.Y, moved.X));
+            _last = point;
+        }
+        if (Math.Abs(_turned) >= Circle)
+        {
+            _turned -= Math.Sign(_turned) * Onwards;
+            return SwordMove.Spin;
+        }
+        // Small steps have no way of their own, but they are part of the stroke.
+        Vector stroke = point - _from;
+        if (_swung || stroke.Length < Swing * width)
         {
             return SwordMove.None;
         }
-        double way = Math.Atan2(moved.Y, moved.X);
+        _swung = true;
+        if (Math.Abs(stroke.X) > Math.Abs(stroke.Y))
+        {
+            return stroke.X > 0 ? SwordMove.Right : SwordMove.Left;
+        }
+        return stroke.Y > 0 ? SwordMove.Down : SwordMove.Up;
+    }
+
+    private void Turn(double way)
+    {
         if (_way is { } before)
         {
             double turn = Math.IEEERemainder(way - before, 2 * Math.PI);
@@ -54,23 +75,6 @@ internal sealed class SwordStroke(double width)
             }
         }
         _way = way;
-        _last = point;
-        if (Math.Abs(_turned) >= Circle)
-        {
-            _turned -= Math.Sign(_turned) * Onwards;
-            return SwordMove.Spin;
-        }
-        Vector stroke = point - _from;
-        if (_swung || stroke.Length < Swing * width)
-        {
-            return SwordMove.None;
-        }
-        _swung = true;
-        if (Math.Abs(stroke.X) > Math.Abs(stroke.Y))
-        {
-            return stroke.X > 0 ? SwordMove.Right : SwordMove.Left;
-        }
-        return stroke.Y > 0 ? SwordMove.Down : SwordMove.Up;
     }
 
     private void StartStroke()
