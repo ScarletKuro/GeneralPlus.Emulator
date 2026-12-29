@@ -321,7 +321,6 @@
 </main>
 
 @code {
-    private const long MaximumSaveSize = 32 * 1024 * 1024;
     private const string ShowFpsSetting = "showFps";
     // Earlier versions also stored a place for the controls here, which now reads as shown.
     private const string ControlLayoutSetting = "controlLayout";
@@ -490,7 +489,7 @@
         try
         {
             using var input = new MemoryStream();
-            await change.File.OpenReadStream(MaximumSaveSize).CopyToAsync(input);
+            await change.File.OpenReadStream(SaveFile.MaximumSize).CopyToAsync(input);
             await ImportSaveAsync(change.File.Name, input.ToArray());
         }
         catch (IOException exception)

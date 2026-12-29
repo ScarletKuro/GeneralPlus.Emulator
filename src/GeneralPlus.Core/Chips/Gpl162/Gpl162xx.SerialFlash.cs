@@ -49,7 +49,10 @@ public sealed partial class Gpl162xx
         return changes.ToArray();
     }
 
-    /// <summary>Puts saved sectors into the flash of a chip that has not run yet, and boots from it.</summary>
+    /// <summary>
+    /// Puts saved sectors into the flash of a chip that has not run yet. It still has to boot from
+    /// them or restore a checkpoint: firmware saved while it rewrites its boot sector can only resume.
+    /// </summary>
     /// <exception cref="InvalidDataException">The sectors are incomplete, out of order or outside the flash.</exception>
     internal void LoadFlashChanges(ReadOnlySpan<byte> changes)
     {
@@ -75,7 +78,6 @@ public sealed partial class Gpl162xx
             previous = sector;
         }
         _flash.LoadPersistentImage(contents);
-        Reset();
     }
 
     private SpiFlash CreateFlash(ReadOnlySpan<byte> image)
@@ -132,6 +134,31 @@ public sealed partial class Gpl162xx
         flash.Begin(sent);
         _flashAddressed = true;
         return 0;
+    }
+
+    /// <summary>
+    /// One byte of a flash read through DMA. Paired DMA channels run one after the other here, so
+    /// the receiving channel clocks the flash, and the dummy bytes of the transmitting one are
+    /// dropped rather than overflow the FIFO. Bytes received before the transfer still come first.
+    /// </summary>
+    private ushort ReceiveFlashDma(SpiFlash flash)
+    {
+        byte received = flash.Programming ? (byte)0 : flash.Transfer(0);
+        if (!_spiReceived.TryDequeue(out byte earlier))
+        {
+            return received;
+        }
+        _spiReceived.Enqueue(received);
+        return earlier;
+    }
+
+    /// <summary>One byte sent through DMA; only a page being programmed takes it from here.</summary>
+    private static void TransmitFlashDma(SpiFlash flash, byte sent)
+    {
+        if (flash.Programming)
+        {
+            flash.Transfer(sent);
+        }
     }
 
     private void ArchiveFlash(SessionArchive archive, SpiFlash flash)

@@ -88,7 +88,7 @@ internal sealed partial class MainWindow
 
     private async Task ImportAsync(IStorageFile file)
     {
-        if (await ReadAsync(file, PlayerViewModel.MaximumSaveSize) is { } save)
+        if (await ReadAsync(file, SaveFile.MaximumSize) is { } save)
         {
             await Player.ImportSaveAsync(file.Name, save);
         }

@@ -20,7 +20,7 @@ public sealed class Gpl162xxSession : ICartridgeSession
     private const int CompressionSlice = 64 * 1024;
     private const int MinimumSaveSize = HeaderSize + DigestSize;
     // Deflate adds a few bytes per block to data it cannot compress.
-    private const int MaximumSaveSize = MinimumSaveSize + Gpl162xx.MaximumFlashChanges + sizeof(int) + Gpl162xx.MaximumCheckpointSize + 65536;
+    internal const int MaximumSaveSize = MinimumSaveSize + Gpl162xx.MaximumFlashChanges + sizeof(int) + Gpl162xx.MaximumCheckpointSize + 65536;
     /// <summary>Where the header holds the SHA-256 of the cartridge image.</summary>
     internal const int SourceHashOffset = 16;
 

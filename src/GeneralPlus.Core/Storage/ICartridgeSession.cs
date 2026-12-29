@@ -6,7 +6,7 @@ namespace GeneralPlus.Core.Storage;
 /// <summary>A machine with its cartridge, and the save containers that keep both its storage and running state. Hosts store them.</summary>
 public interface ICartridgeSession
 {
-    /// <summary>The emulated machine, with the saved storage already loaded.</summary>
+    /// <summary>The emulated machine, with the saved storage already loaded. Unless its checkpoint is restored, reset it to start from that.</summary>
     IMachine Machine { get; }
 
     /// <summary>Why the last <see cref="RestoreSession"/> failed; null if it succeeded or had no checkpoint.</summary>

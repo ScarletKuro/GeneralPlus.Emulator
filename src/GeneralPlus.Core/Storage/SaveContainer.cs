@@ -28,6 +28,9 @@ internal static class SaveContainer
     /// <summary>Where the header holds the identity of the BIOS.</summary>
     internal const int BootIdentityOffset = 72;
 
+    /// <summary>The most bytes a save of the largest flash can have.</summary>
+    internal static int MaximumSize => MaximumLength(SpiFlash.MaximumCapacity);
+
     internal static ReadOnlySpan<byte> Magic => "GPLSAVE\0"u8;
 
     /// <summary>Encodes a complete container at once.</summary>
@@ -241,8 +244,13 @@ internal static class SaveContainer
 
     private static bool IsPlausibleLength(long length, int originalLength)
     {
+        return length >= ReleasedHeaderSize + DigestSize && length <= MaximumLength(originalLength);
+    }
+
+    private static int MaximumLength(int originalLength)
+    {
         int maximumPayload = RtcSize + originalLength + originalLength / SectorSize * sizeof(int)
             + Gpl951xx.MaximumCheckpointSize;
-        return length >= ReleasedHeaderSize + DigestSize && length <= HeaderSize + maximumPayload + 65536 + DigestSize;
+        return HeaderSize + maximumPayload + 65536 + DigestSize;
     }
 }

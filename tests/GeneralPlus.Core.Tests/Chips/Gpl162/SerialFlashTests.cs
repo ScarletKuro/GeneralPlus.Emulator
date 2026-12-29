@@ -115,6 +115,31 @@ public sealed class SerialFlashTests
     {
         var chip = new Gpl162xx(Image(), CartridgeFormat.SerialFlash);
         Command(chip, 0x13, 0, 0, 3, 0xf0);
+        ReceiveWithDma(chip);
+        Assert.Equal(0xab00, chip.Read(0x107));
+        Assert.Equal(0, chip.Read(0x7943));
+    }
+
+    [Fact]
+    public void DmaReceivesTheBytesAlreadyInTheFifoFirst()
+    {
+        byte[] image = Image();
+        for (int i = 0; i < 17; i++)
+        {
+            image[0x200 + i] = (byte)(0x10 + i);
+        }
+        var chip = new Gpl162xx(image, CartridgeFormat.SerialFlash);
+        Command(chip, 0x13, 0, 0, 2, 0);
+        chip.Write(0x7942, 0);
+        ReceiveWithDma(chip);
+        Assert.Equal(0x1110, chip.Read(0x100));
+        Assert.Equal(0x1f1e, chip.Read(0x107));
+        Assert.Equal(1, chip.Read(0x7943));
+        Assert.Equal(0x20, chip.Read(0x7944));
+    }
+
+    private static void ReceiveWithDma(Gpl162xx chip)
+    {
         chip.Write(0x7a89, 0x004f);
         chip.Write(0x7a8a, 0x7942);
         chip.Write(0x7a8b, 16);
@@ -123,7 +148,5 @@ public sealed class SerialFlashTests
         chip.Write(0x7a92, 0x100);
         chip.Write(0x7a93, 16);
         chip.Write(0x7a90, 0x588d);
-        Assert.Equal(0xab00, chip.Read(0x107));
-        Assert.Equal(0, chip.Read(0x7943));
     }
 }

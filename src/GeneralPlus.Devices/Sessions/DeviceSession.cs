@@ -164,6 +164,11 @@ public sealed class DeviceSession
         _session = session;
         _spi = session as SpiSession;
         Resumed = policy != CheckpointPolicy.ColdBoot && Restore(policy);
+        if (!Resumed)
+        {
+            // Start from the saved storage, also where the checkpoint is of a different board.
+            Machine.Reset();
+        }
         controls.ConfigureHardware(Machine);
     }
 
@@ -189,8 +194,7 @@ public sealed class DeviceSession
         {
             throw new InvalidDataException("Initial checkpoint uses different device hardware.");
         }
-        // A different board needs firmware initialization. Keep its saved storage and clock.
-        Machine.Reset();
+        // A different board needs firmware initialization. Its saved storage and clock are kept.
         return false;
     }
 }
