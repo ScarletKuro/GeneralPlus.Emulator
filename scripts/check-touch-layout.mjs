@@ -20,7 +20,8 @@ if (!browserPath || !url || !rom || !prefix) {
 const sleep = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 const port = 9300 + Math.floor(Math.random() * 600);
 const profile = mkdtempSync(join(tmpdir(), 'touch-layout-'));
-const browser = spawn(browserPath, ['--headless=new', '--disable-gpu', `--remote-debugging-port=${port}`,
+// Only the local page loads: ad blockers and the like on this computer add their own buttons to pages otherwise.
+const browser = spawn(browserPath, ['--headless=new', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1', '--disable-gpu', `--remote-debugging-port=${port}`,
     `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
 
 let target;
@@ -322,7 +323,8 @@ try {
     let pageReady = false;
     for (let attempt = 0; attempt < 120 && !pageReady; attempt++) {
         await sleep(1000);
-        pageReady = await evaluate('!!document.querySelector("input[type=file]")');
+        // A picker that is still disabled ignores the file.
+        pageReady = await evaluate('!!document.querySelector("input[type=file]:not([disabled])")');
     }
     if (!pageReady) {
         throw new Error('The web app never showed its ROM picker.');

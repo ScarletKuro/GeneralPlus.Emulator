@@ -10,7 +10,8 @@ export const sleep = milliseconds => new Promise(resolve => setTimeout(resolve, 
 
 /** Start a browser with one page. `close` stops it. */
 export async function openPage(browserPath) {
-    const browser = spawn(browserPath, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--remote-debugging-port=0',
+    // Only the local page loads: ad blockers and the like on this computer add their own buttons to pages otherwise.
+    const browser = spawn(browserPath, ['--headless=new', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1', '--disable-gpu', '--hide-scrollbars', '--remote-debugging-port=0',
         `--user-data-dir=${mkdtempSync(join(tmpdir(), 'interface-page-'))}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
     const address = await new Promise((resolve, reject) => {
         let text = '';
