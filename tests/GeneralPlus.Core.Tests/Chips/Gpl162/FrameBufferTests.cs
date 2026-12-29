@@ -70,6 +70,30 @@ public sealed class FrameBufferTests
         Assert.Empty(chip.UnmodelledFeatures);
     }
 
+    /// <summary>Only a write that starts a drawing is followed by its interrupt.</summary>
+    [Theory]
+    [InlineData(0x43)] // buffers off: nothing starts
+    [InlineData(0xc3)] // starts, and ends after the buffers are switched off
+    public void AStartFromBeforeTheModeIsNotADrawing(ushort control)
+    {
+        const ushort blank = 1;
+        Gpl162xx chip = Chip();
+        chip.Write(0x7062, 0);
+        Select(chip, 0x707a, UpperBuffer);
+        chip.Write(0x707f, control);
+        chip.Write(0x707c, 1);
+        chip.Write(0x707f, 0x43);
+        chip.RunFrame();
+        chip.Write(0x7063, 0xffff);
+
+        chip.Write(0x707f, 0xc3);
+        chip.RunFrame();
+        Assert.Equal(0, chip.Read(0x7063) & blank);
+        chip.Write(0x707c, 1);
+        chip.RunFrame();
+        Assert.Equal(blank, chip.Read(0x7063) & blank);
+    }
+
     /// <summary>Firmware that draws every second field swaps its buffers at each of these interrupts.</summary>
     [Fact]
     public void TheBlankInterruptTellsThatAStartedPictureIsFinished()

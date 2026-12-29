@@ -58,11 +58,13 @@ public sealed partial class Gpl162xx
 
     private void RaiseBlank()
     {
+        // Also when firmware has switched the buffers off since it started the drawing.
+        bool finished = FinishDrawing();
         if (!DrawsIntoBuffer)
         {
             _memory[VideoInterruptStatus] |= VerticalBlankFlag | FrameEndFlag;
         }
-        else if (FinishDrawing())
+        else if (finished)
         {
             _memory[VideoInterruptStatus] |= VerticalBlankFlag;
         }

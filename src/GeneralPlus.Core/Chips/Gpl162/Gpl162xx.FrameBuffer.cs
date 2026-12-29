@@ -45,11 +45,11 @@ public sealed partial class Gpl162xx
         map.MapRead(FrameBufferStart, address => (ushort)(0x8000 | (DrawsFields ? _memory[address] & FieldFlag : 0)));
         map.MapWrite(FrameBufferStart, (address, old, value) =>
         {
-            if (DrawsFields)
-            {
-                _memory[address] = (ushort)((old & FieldFlag) | (value & DrawingStarted));
-            }
-            if ((value & 1) != 0 && (_memory[VideoControl] & FrameBase) != 0)
+            // Without frame buffers there is nothing to start.
+            bool starts = (value & DrawingStarted) != 0 && DrawsIntoBuffer;
+            int kept = DrawsFields ? old & FieldFlag : value & ~DrawingStarted;
+            _memory[address] = (ushort)(kept | (starts ? DrawingStarted : 0));
+            if (starts)
             {
                 DrawFrameBuffer();
             }
