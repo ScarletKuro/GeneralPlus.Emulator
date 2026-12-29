@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Machine;
 using GeneralPlus.Diagnostics.Scenarios;
@@ -98,19 +99,12 @@ internal sealed class BenchmarkSection
 
     private string State()
     {
-        ulong hash = 14695981039346656037UL;
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         // Other chips run from external RAM too, which only their whole state covers.
-        ReadOnlySpan<ushort> memory = _machine is Gpl951xx gpl951
-            ? gpl951.Bus.Memory
-            : MemoryMarshal.Cast<byte, ushort>(_machine.CreateDiagnosticState());
-        foreach (ushort word in memory)
-        {
-            hash = (hash ^ word) * 1099511628211UL;
-        }
-        foreach (uint pixel in _machine.Pixels)
-        {
-            hash = (hash ^ pixel) * 1099511628211UL;
-        }
-        return $"{hash:x16}/{_machine.Instructions}";
+        hash.AppendData(_machine is Gpl951xx gpl951
+            ? MemoryMarshal.AsBytes(gpl951.Bus.Memory.AsSpan())
+            : _machine.CreateDiagnosticState());
+        hash.AppendData(MemoryMarshal.AsBytes(_machine.Pixels.AsSpan()));
+        return $"{Convert.ToHexStringLower(hash.GetHashAndReset().AsSpan(0, 8))}/{_machine.Instructions}";
     }
 }
