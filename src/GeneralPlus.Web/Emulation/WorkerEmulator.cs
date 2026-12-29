@@ -7,6 +7,7 @@ using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Peripherals.Sound;
+using GeneralPlus.Core.Peripherals.Video;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Hosting;
@@ -583,18 +584,12 @@ internal sealed partial class WorkerEmulator
     private void Present(IMachine machine)
     {
         ReportCardReader();
-        uint[] pixels = machine.Pixels;
         int count = machine.PixelWidth * machine.PixelHeight;
         if (_rgba.Length != count)
         {
             _rgba = new uint[count];
         }
-        for (int index = 0; index < count; index++)
-        {
-            // Little-endian RGBA bytes read as a word are 0xAABBGGRR.
-            uint pixel = pixels[index];
-            _rgba[index] = (pixel & 0xff00ff00) | ((pixel >> 16) & 0xff) | ((pixel & 0xff) << 16);
-        }
+        VideoOutput.ToRgba(machine.Pixels.AsSpan(0, count), _rgba);
         WorkerBridge.DrawFrame(MemoryMarshal.AsBytes(_rgba.AsSpan()), machine.PixelWidth, machine.PixelHeight);
     }
 }
