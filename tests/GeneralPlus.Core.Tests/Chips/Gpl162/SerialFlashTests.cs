@@ -92,6 +92,20 @@ public sealed class SerialFlashTests
     }
 
     [Fact]
+    public void AFailedRestartLeavesTheMachineAsItWas()
+    {
+        var chip = new Gpl162xx(Image(), CartridgeFormat.SerialFlash);
+        chip.Write(0x30100, 0x1234);
+        Command(chip, 6);
+        Command(chip, 0x21, 0, 0, 0, 0);
+        chip.RunFrame();
+        byte[] before = chip.CreateCheckpoint();
+        Assert.Throws<InvalidDataException>(chip.Reset);
+        Assert.Equal(before, chip.CreateCheckpoint());
+        Assert.Equal(0x1234, chip.Peek(0x30100));
+    }
+
+    [Fact]
     public void OnlySectorsThatDifferFromTheImageAreCaptured()
     {
         byte[] image = Image();

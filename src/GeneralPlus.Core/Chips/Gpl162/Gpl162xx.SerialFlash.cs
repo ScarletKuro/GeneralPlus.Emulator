@@ -102,8 +102,8 @@ public sealed partial class Gpl162xx
         }
     }
 
-    /// <summary>Copies the loader the header describes, as the internal boot ROM does.</summary>
-    private uint LoadSerialFlash(SpiFlash flash)
+    /// <summary>Where the boot header puts the loader, and its length.</summary>
+    private static (uint Destination, int Words) FindSerialLoader(SpiFlash flash)
     {
         ReadOnlySpan<byte> image = flash.Data.Span;
         if (!image.StartsWith(SerialFlashSignature))
@@ -117,7 +117,13 @@ public sealed partial class Gpl162xx
         {
             throw new InvalidDataException("Serial boot block exceeds the image or external RAM.");
         }
-        MemoryMarshal.Cast<byte, ushort>(image)[..words].CopyTo(_memory.AsSpan((int)destination));
+        return (destination, words);
+    }
+
+    /// <summary>Copies the loader into RAM, as the internal boot ROM does.</summary>
+    private uint LoadSerialFlash(SpiFlash flash, uint destination, int words)
+    {
+        MemoryMarshal.Cast<byte, ushort>(flash.Data.Span)[..words].CopyTo(_memory.AsSpan((int)destination));
         return EnterLoader(destination);
     }
 

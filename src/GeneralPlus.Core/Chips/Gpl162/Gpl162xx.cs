@@ -67,8 +67,11 @@ public sealed partial class Gpl162xx : CpuBus
     }
 
     /// <inheritdoc/>
+    /// <exception cref="InvalidDataException">Firmware left its flash without a loader to start from. The machine runs on as it was.</exception>
     public void Reset()
     {
+        // Firmware can have rewritten the flash, so look before anything is cleared.
+        (uint loader, int loaderWords) = _flash is null ? default : FindSerialLoader(_flash);
         Array.Clear(_memory);
         Array.Clear(_palette);
         Array.Clear(_sprites);
@@ -109,7 +112,7 @@ public sealed partial class Gpl162xx : CpuBus
         uint? entry = null;
         if (_flash is not null)
         {
-            entry = LoadSerialFlash(_flash);
+            entry = LoadSerialFlash(_flash, loader, loaderWords);
         }
         else if (_nand is not null)
         {
