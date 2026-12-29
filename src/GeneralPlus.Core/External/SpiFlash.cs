@@ -51,8 +51,17 @@ public sealed partial class SpiFlash
         return size >= 0x100000 && size <= MaximumCapacity && (size & (size - 1)) == 0;
     }
 
-    /// <summary>Whether the current transfer programs a page, taking its data from the transmitter.</summary>
-    internal bool Programming => _command is 2 or 0x12;
+    private bool Programming => _command is 2 or 0x12;
+
+    /// <summary>Whether the next byte clocked is one the chip answers with, whatever is sent for it.</summary>
+    internal bool Answering => _command switch
+    {
+        0x05 or 0x15 or 0x35 or 0x9f => true,
+        0x03 or 0x3b or 0x6b or 0xbb or 0xeb or 0x13 or 0x3c or 0x6c or 0xbc or 0xec => _position >= AddressByteCount(_command),
+        // A dummy byte follows the address.
+        0x0b or 0x0c => _position > AddressByteCount(_command),
+        _ => false
+    };
 
     internal static int AddressByteCount(byte command)
     {

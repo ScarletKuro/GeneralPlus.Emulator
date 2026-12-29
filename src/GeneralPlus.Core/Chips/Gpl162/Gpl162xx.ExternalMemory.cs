@@ -85,18 +85,14 @@ public sealed partial class Gpl162xx
 
     private ushort ReadForDma(uint address)
     {
-        if (_flash is not null && address == SpiReceiveData && _flashAddressed)
-        {
-            return ReceiveFlashDma(_flash);
-        }
         return IsExternal(address) ? _memory[address] : Read(address & UnspCpu.ProgramCounterMask);
     }
 
     private void WriteForDma(uint address, ushort value)
     {
-        if (_flash is not null && address == SpiTransmitData && _flashAddressed)
+        if (address == SpiTransmitData && HoldsFlashDma)
         {
-            TransmitFlashDma(_flash, (byte)value);
+            _heldFlashBytes++;
             return;
         }
         if (IsExternal(address))

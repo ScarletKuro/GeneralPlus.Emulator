@@ -21,6 +21,7 @@ public sealed partial class Gpl162xx
     // Those written since the image was loaded, some perhaps with what they held before.
     private readonly SortedSet<int> _writtenSectors = [];
     private bool _flashAddressed;
+    private int _heldFlashBytes;
 
     /// <summary>The start of a serial flash image: "GPspispisp" with the bytes of each word swapped.</summary>
     internal static ReadOnlySpan<byte> SerialFlashSignature => "PGpssiipps"u8;
@@ -143,33 +144,20 @@ public sealed partial class Gpl162xx
     }
 
     /// <summary>
-    /// One byte of a flash read through DMA. Paired DMA channels run one after the other here, so
-    /// the receiving channel clocks the flash, and the dummy bytes of the transmitting one are
-    /// dropped rather than overflow the FIFO. Bytes received before the transfer still come first.
+    /// Whether a byte sent by DMA has to wait for the receive buffer. On the chip, paired channels
+    /// take turns, so a read never overruns the buffer. Here the sending one runs to its end first,
+    /// and what it clocks out of the flash beyond the buffer waits until the bytes before are read.
     /// </summary>
-    private ushort ReceiveFlashDma(SpiFlash flash)
-    {
-        byte received = flash.Programming ? (byte)0 : flash.Transfer(0);
-        if (!_spiReceived.TryDequeue(out byte earlier))
-        {
-            return received;
-        }
-        _spiReceived.Enqueue(received);
-        return earlier;
-    }
-
-    /// <summary>One byte sent through DMA; only a page being programmed takes it from here.</summary>
-    private static void TransmitFlashDma(SpiFlash flash, byte sent)
-    {
-        if (flash.Programming)
-        {
-            flash.Transfer(sent);
-        }
-    }
+    private bool HoldsFlashDma => _flashAddressed && _flash is { Answering: true } && _spiReceived.Count == SpiFifoBytes;
 
     private void ArchiveFlash(SessionArchive archive, SpiFlash flash)
     {
         _flashAddressed = archive.Boolean(_flashAddressed);
         flash.ArchiveCommand(archive);
+        _heldFlashBytes = archive.I32(_heldFlashBytes);
+        if (_heldFlashBytes < 0)
+        {
+            throw new InvalidDataException("Invalid SPI transfer.");
+        }
     }
 }

@@ -152,6 +152,86 @@ public sealed class SerialFlashTests
         Assert.Equal(0x20, chip.Read(0x7944));
     }
 
+    [Fact]
+    public void DmaSendsTheAddressOfARead()
+    {
+        var chip = new Gpl162xx(Image(), CartridgeFormat.SerialFlash);
+        Command(chip, 0x13);
+        SendWithDma(chip, 0, 0, 3, 0xff);
+        // The flash returned a byte for each one of the address.
+        Assert.Equal(4, chip.Read(0x7943));
+        chip.Write(0x7940, 0x800);
+        Assert.Equal(0, chip.Read(0x7943));
+        chip.Write(0x7942, 0);
+        Assert.Equal(0xab, chip.Read(0x7944));
+    }
+
+    [Theory]
+    [InlineData(0x13, 5)]
+    [InlineData(0x0c, 6)]
+    public void PairedDmaCarriesAWholeRead(byte command, int header)
+    {
+        byte[] image = Image();
+        for (int i = 0; i < 32; i++)
+        {
+            image[0x200 + i] = (byte)(0x10 + i);
+        }
+        var chip = new Gpl162xx(image, CartridgeFormat.SerialFlash);
+        Command(chip);
+        byte[] sent = new byte[32];
+        sent[0] = command;
+        sent[3] = 2;
+        SendWithDma(chip, sent);
+        byte[] checkpoint = chip.CreateCheckpoint();
+        byte[] expected = [.. new byte[header], .. image.AsSpan(0x200, 32 - header)];
+        Assert.Equal(expected, Receive(chip));
+        Assert.Equal(0, chip.Read(0x7943));
+        // Bytes the sending channel is ahead by are part of the machine's state.
+        Assert.True(chip.TryRestoreCheckpoint(checkpoint, out string? error), error);
+        Assert.Equal(expected, Receive(chip));
+        // The read goes on after exactly the bytes that were clocked.
+        chip.Write(0x7942, 0);
+        Assert.Equal(image[0x200 + 32 - header], chip.Read(0x7944));
+
+        static byte[] Receive(Gpl162xx chip)
+        {
+            chip.Write(0x7a91, 0x7944);
+            chip.Write(0x7a92, 0x100);
+            chip.Write(0x7a93, 32);
+            chip.Write(0x7a90, 0x588d);
+            return [.. Enumerable.Range(0, 32).Select(i => (byte)(chip.Read((uint)(0x100 + (i / 2))) >> (i % 2 * 8)))];
+        }
+    }
+
+    [Fact]
+    public void DmaErasesAndProgramsWithoutReadingTheAnswers()
+    {
+        var chip = new Gpl162xx(Image(), CartridgeFormat.SerialFlash);
+        Command(chip, 6);
+        Command(chip);
+        SendWithDma(chip, 0x21, 0, 0, 0x30, 0);
+        Command(chip, 6);
+        Command(chip);
+        SendWithDma(chip, [0x12, 0, 0, 0x30, 0, .. Enumerable.Range(1, 20).Select(i => (byte)i)]);
+        byte[] changes = chip.CaptureFlashChanges();
+        Assert.Equal([3, 0, 0, 0, .. Enumerable.Range(1, 20).Select(i => (byte)i), 0xff], changes[..25]);
+    }
+
+    /// <summary>Sends bytes packed two to a word, as many as the length says.</summary>
+    private static void SendWithDma(Gpl162xx chip, params byte[] bytes)
+    {
+        for (int i = 0; i < bytes.Length; i += 2)
+        {
+            int high = i + 1 < bytes.Length ? bytes[i + 1] : 0xee;
+            chip.Write((uint)(0x200 + (i / 2)), (ushort)(bytes[i] | (high << 8)));
+        }
+        chip.Write(0x7a88, 0x200);
+        chip.Write(0x7a89, 0x200);
+        chip.Write(0x7a8a, 0x7942);
+        chip.Write(0x7a8b, (ushort)bytes.Length);
+        chip.Write(0x7a88, 0xe44d);
+    }
+
     private static void ReceiveWithDma(Gpl162xx chip)
     {
         chip.Write(0x7a89, 0x004f);

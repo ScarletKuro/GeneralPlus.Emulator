@@ -116,6 +116,8 @@ internal sealed partial class DmaController(ushort[] registers, int channels, Fu
         int destinationStep = (mode & 0x40) != 0 ? 0 : (mode & 0x10) != 0 ? -1 : 1;
         bool byteSource = (mode & 0x1000) != 0;
         bool byteDestination = (mode & 0x2000) != 0;
+        // The length counts reads, or writes where the destination requests the data.
+        bool countsWrites = (mode & WriteRequest) != 0 && (mode & ExternalMode) != 0;
         Action<DmaAccess>? accessed = Accessed;
         for (uint i = 0; i < length; i++)
         {
@@ -128,7 +130,10 @@ internal sealed partial class DmaController(ushort[] registers, int channels, Fu
                 ushort high = read(source);
                 accessed?.Invoke(new DmaAccess(channel, from, high, Write: false, destination));
                 value = (ushort)((value & 255) | (high << 8));
-                i++;
+                if (!countsWrites)
+                {
+                    i++;
+                }
             }
 
             source = unchecked(source + (uint)sourceStep);
@@ -137,6 +142,10 @@ internal sealed partial class DmaController(ushort[] registers, int channels, Fu
                 write(destination, (ushort)(value & 255));
                 accessed?.Invoke(new DmaAccess(channel, destination, (ushort)(value & 255), Write: true, from));
                 destination = unchecked(destination + (uint)destinationStep);
+                if (countsWrites && ++i == length)
+                {
+                    break;
+                }
                 write(destination, (ushort)(value >> 8));
                 accessed?.Invoke(new DmaAccess(channel, destination, (ushort)(value >> 8), Write: true, from));
             }

@@ -16,6 +16,7 @@ public sealed partial class Gpl162xx : IMotionMachine
     private const uint SpiStatus = 0x7945;
     private const int SpiFifoBytes = 8;
 
+    private const ushort SpiSoftReset = 0x800;
     private const ushort TransmitNotFull = 0x02;
     private const ushort ReceiveNotEmpty = 0x04;
     private const ushort ReceiveFull = 0x08;
@@ -53,18 +54,44 @@ public sealed partial class Gpl162xx : IMotionMachine
     {
         _flash?.Reset();
         _flashAddressed = false;
-        _spiReceived.Clear();
+        ClearSpiFifo();
         _sensorAddressed = false;
         _sensorCommand = 0;
     }
 
+    private void ClearSpiFifo()
+    {
+        _spiReceived.Clear();
+        _heldFlashBytes = 0;
+    }
+
+    private ushort ReadSpiData()
+    {
+        if (!_spiReceived.TryDequeue(out byte received))
+        {
+            return 0;
+        }
+        if (_heldFlashBytes != 0 && _flash is not null)
+        {
+            _heldFlashBytes--;
+            _spiReceived.Enqueue(_flash.Transfer(0));
+        }
+        return received;
+    }
+
     private void MapSpiRegisters(RegisterMap map)
     {
+        map.MapWrite(SpiControl, (_, _, value) =>
+        {
+            if (HasSpiDevice && (value & SpiSoftReset) != 0)
+            {
+                ClearSpiFifo();
+            }
+        });
         map.MapRead(SpiTransmitStatus, address => !HasSpiDevice ? _memory[address] : (ushort)0);
         map.MapRead(SpiReceiveStatus, address => !HasSpiDevice ? _memory[address] : (ushort)_spiReceived.Count);
         map.MapRead(SpiStatus, address => !HasSpiDevice ? _memory[address] : ReadSpiStatus());
-        map.MapRead(SpiReceiveData, address => !HasSpiDevice ? _memory[address]
-            : _spiReceived.TryDequeue(out byte value) ? value : (ushort)0);
+        map.MapRead(SpiReceiveData, address => !HasSpiDevice ? _memory[address] : ReadSpiData());
         map.MapWrite(SpiTransmitData, (_, _, value) =>
         {
             if (!HasSpiDevice)
@@ -114,6 +141,7 @@ public sealed partial class Gpl162xx : IMotionMachine
         if (_flash is not null && !FlashSelected)
         {
             _flashAddressed = false;
+            _heldFlashBytes = 0;
         }
         if (MotionSensor is not null && !SensorSelected)
         {

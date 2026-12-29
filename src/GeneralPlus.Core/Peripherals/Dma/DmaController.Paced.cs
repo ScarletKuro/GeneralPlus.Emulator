@@ -14,6 +14,7 @@ internal sealed partial class DmaController
     private const ushort EnableBit = 0x0001;
     private const ushort ExternalMode = 0x0004;
     private const ushort DoubleBufferFull = 0x0008;
+    private const ushort WriteRequest = 0x8000;
     private const int BlocksPerChannel = 2;
     private readonly DmaBlock[] _blocks = new DmaBlock[channels * BlocksPerChannel];
     private readonly int[] _blockCounts = new int[channels];
