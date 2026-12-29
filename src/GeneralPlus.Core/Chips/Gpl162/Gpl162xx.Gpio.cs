@@ -70,6 +70,6 @@ public sealed partial class Gpl162xx
         UpdateRomBlocks();
         UpdateChallengeChip();
         UpdateInfraredLed();
-        UpdateSensorSelect();
+        UpdateSpiSelect();
     }
 }

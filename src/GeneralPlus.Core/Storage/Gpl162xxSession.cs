@@ -9,7 +9,7 @@ using GeneralPlus.Core.Machine;
 namespace GeneralPlus.Core.Storage;
 
 /// <summary>
-/// A read-only GPL162xx cartridge, with a serial EEPROM on boards that keep
+/// A GPL162xx cartridge, with a serial EEPROM on boards that keep
 /// progress, saved with the running machine as described in docs/SAVE_FORMAT.md.
 /// </summary>
 public sealed class Gpl162xxSession : ICartridgeSession
@@ -43,7 +43,7 @@ public sealed class Gpl162xxSession : ICartridgeSession
 
     /// <summary>Starts with a save of the same cartridge, or with erased storage without one.</summary>
     /// <param name="image">The original dump.</param>
-    /// <param name="format">What the cartridge boots from: NAND or a ROM.</param>
+    /// <param name="format">What the cartridge boots from: NAND, serial flash or a parallel ROM.</param>
     /// <param name="eepromSize">Bytes in the board's serial EEPROM, or 0 without one.</param>
     /// <param name="save">An existing save, or null.</param>
     /// <param name="externalRamSize">Bytes of RAM next to the board's ROM, or 0 without any.</param>

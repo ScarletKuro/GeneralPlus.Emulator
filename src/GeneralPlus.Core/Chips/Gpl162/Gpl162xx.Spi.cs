@@ -5,9 +5,10 @@ using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
-// The SPI controller, on boards that connect a motion sensor to it. A transfer completes at once.
+// The SPI controller, on boards that connect a motion sensor or boot flash to it. A transfer completes at once.
 public sealed partial class Gpl162xx : IMotionMachine
 {
+    private const int FlashSelect = 1 << 4; // Port B, active low.
     private const uint SpiControl = 0x7940;
     private const uint SpiTransmitStatus = 0x7941;
     private const uint SpiTransmitData = 0x7942;
@@ -22,6 +23,8 @@ public sealed partial class Gpl162xx : IMotionMachine
     private const byte SensorRead = 0x80;
 
     private readonly Queue<byte> _spiReceived = new(SpiFifoBytes);
+    private readonly SpiFlash? _flash;
+    private bool _flashAddressed;
     private PortPin _sensorSelect;
     private bool _sensorAddressed;
     private byte _sensorCommand;
@@ -36,6 +39,10 @@ public sealed partial class Gpl162xx : IMotionMachine
     {
         ArgumentNullException.ThrowIfNull(sensor);
         CheckPin(select, nameof(select));
+        if (_flash is not null)
+        {
+            throw new InvalidOperationException("The board's SPI bus is wired to its boot flash.");
+        }
         MotionSensor = sensor;
         _sensorSelect = select;
         ResetSpi();
@@ -43,8 +50,29 @@ public sealed partial class Gpl162xx : IMotionMachine
 
     private bool SensorSelected => (DrivenLow(_sensorSelect.Port) >> _sensorSelect.Bit & 1) != 0;
 
+    private bool HasSpiDevice => MotionSensor is not null || _flash is not null;
+
+    private bool FlashSelected => (_memory[PortData(1) + 1] & FlashSelect) == 0;
+
+    private byte TransferToFlash(SpiFlash flash, byte sent)
+    {
+        if (!FlashSelected)
+        {
+            return byte.MaxValue;
+        }
+        if (_flashAddressed)
+        {
+            return flash.Transfer(sent);
+        }
+        flash.Begin(sent);
+        _flashAddressed = true;
+        return 0;
+    }
+
     private void ResetSpi()
     {
+        _flash?.Reset();
+        _flashAddressed = false;
         _spiReceived.Clear();
         _sensorAddressed = false;
         _sensorCommand = 0;
@@ -52,19 +80,20 @@ public sealed partial class Gpl162xx : IMotionMachine
 
     private void MapSpiRegisters(RegisterMap map)
     {
-        map.MapRead(SpiTransmitStatus, address => MotionSensor is null ? _memory[address] : (ushort)0);
-        map.MapRead(SpiReceiveStatus, address => MotionSensor is null ? _memory[address] : (ushort)_spiReceived.Count);
-        map.MapRead(SpiStatus, address => MotionSensor is null ? _memory[address] : ReadSpiStatus());
-        map.MapRead(SpiReceiveData, address => MotionSensor is null ? _memory[address]
+        map.MapRead(SpiTransmitStatus, address => !HasSpiDevice ? _memory[address] : (ushort)0);
+        map.MapRead(SpiReceiveStatus, address => !HasSpiDevice ? _memory[address] : (ushort)_spiReceived.Count);
+        map.MapRead(SpiStatus, address => !HasSpiDevice ? _memory[address] : ReadSpiStatus());
+        map.MapRead(SpiReceiveData, address => !HasSpiDevice ? _memory[address]
             : _spiReceived.TryDequeue(out byte value) ? value : (ushort)0);
         map.MapWrite(SpiTransmitData, (_, _, value) =>
         {
-            if (MotionSensor is null)
+            if (!HasSpiDevice)
             {
                 NoteUnmodelled("SPI without a known device");
                 return;
             }
-            byte received = SensorSelected ? TransferToSensor(MotionSensor, (byte)value) : byte.MaxValue;
+            byte received = _flash is not null ? TransferToFlash(_flash, (byte)value)
+                : MotionSensor is not null && SensorSelected ? TransferToSensor(MotionSensor, (byte)value) : byte.MaxValue;
             if (_spiReceived.Count < SpiFifoBytes)
             {
                 _spiReceived.Enqueue(received);
@@ -100,24 +129,37 @@ public sealed partial class Gpl162xx : IMotionMachine
         return received;
     }
 
-    private void UpdateSensorSelect()
+    private void UpdateSpiSelect()
     {
+        if (_flash is not null && !FlashSelected)
+        {
+            _flashAddressed = false;
+        }
         if (MotionSensor is not null && !SensorSelected)
         {
             _sensorAddressed = false;
         }
     }
 
-    /// <summary>Only boards with a sensor record it; the board identity tells them apart.</summary>
+    /// <summary>Only boards with an SPI peripheral record its state and the receive FIFO.</summary>
     private void ArchiveSpi(SessionArchive archive)
     {
-        if (MotionSensor is null)
+        if (!HasSpiDevice)
         {
             return;
         }
-        MotionSensor.Archive(archive);
-        _sensorAddressed = archive.Boolean(_sensorAddressed);
-        _sensorCommand = archive.U8(_sensorCommand);
+        if (_flash is not null)
+        {
+            _flashAddressed = archive.Boolean(_flashAddressed);
+            _flash.ArchiveCommand(archive);
+            _flash.ArchiveChanges(archive, _image.Span);
+        }
+        else if (MotionSensor is not null)
+        {
+            MotionSensor.Archive(archive);
+            _sensorAddressed = archive.Boolean(_sensorAddressed);
+            _sensorCommand = archive.U8(_sensorCommand);
+        }
         int count = archive.I32(_spiReceived.Count);
         if (count is < 0 or > SpiFifoBytes)
         {

@@ -368,6 +368,7 @@ public sealed partial class DeviceProfile
         }
         PinProfile[] circuitPins =
         [
+            .. Cartridge == CartridgeFormat.SerialFlash ? (PinProfile[])[new PinProfile { Port = "B", Bit = 4 }] : [],
             .. RomBankPins,
             .. RomAddressPins ? Enumerable.Range(10, 6).Select(bit => new PinProfile { Port = "D", Bit = bit }) : [],
             .. ChallengeChip?.Pins ?? [],
@@ -414,9 +415,13 @@ public sealed partial class DeviceProfile
                 }
                 break;
             case ChipFamily.Gpl162xx:
+                if (Cartridge == CartridgeFormat.SerialFlash && Motion is not null)
+                {
+                    throw new InvalidDataException("A serial flash board already uses SPI for boot storage.");
+                }
                 if (Cartridge == CartridgeFormat.Spi)
                 {
-                    throw new InvalidDataException("The GPL162xx model boots NAND and parallel ROM cartridges only.");
+                    throw new InvalidDataException("The GPL162xx model boots NAND, serial flash and parallel ROM cartridges.");
                 }
                 if (Eeprom is not null
                     && (Eeprom is not { Port: "A" or "B" or "C" or "D", Clock: >= 0 and < 16, Data: >= 0 and < 16 }

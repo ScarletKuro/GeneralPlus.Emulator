@@ -14,5 +14,8 @@ public enum CartridgeFormat
     Nand,
 
     /// <summary>Parallel ROM that the chip executes in place, without a boot header.</summary>
-    Rom
+    Rom,
+
+    /// <summary>GPL162xx serial flash booting into RAM.</summary>
+    SerialFlash
 }

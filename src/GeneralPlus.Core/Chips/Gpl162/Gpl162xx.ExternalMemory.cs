@@ -85,11 +85,25 @@ public sealed partial class Gpl162xx
 
     private ushort ReadForDma(uint address)
     {
+        if (_flash is not null && address == SpiReceiveData && _flashAddressed)
+        {
+            return _flash.Programming ? (ushort)0 : _flash.Transfer(0);
+        }
         return IsExternal(address) ? _memory[address] : Read(address & UnspCpu.ProgramCounterMask);
     }
 
     private void WriteForDma(uint address, ushort value)
     {
+        // Paired DMA channels run one after the other here. Clock a flash read on the
+        // receiving channel, so the dummy transmit burst cannot overflow the FIFO.
+        if (_flash is not null && address == SpiTransmitData && _flashAddressed)
+        {
+            if (_flash.Programming)
+            {
+                _flash.Transfer((byte)value);
+            }
+            return;
+        }
         if (IsExternal(address))
         {
             StoreMemory(address, value);

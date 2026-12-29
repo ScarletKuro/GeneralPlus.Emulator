@@ -13,7 +13,7 @@ using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
-/// <summary>Experimental GPL162xx: NAND and ROM boot, word bus and the peripherals firmware needs to start.</summary>
+/// <summary>Experimental GPL162xx: NAND, serial flash and ROM boot, word bus and the peripherals firmware needs to start.</summary>
 /// <remarks>
 /// Models a family member with 28K words of internal RAM. Which one a tested
 /// device has is not established: see docs/gpl162xx/REFERENCE_AUDIT.md.
@@ -27,7 +27,7 @@ public sealed partial class Gpl162xx : CpuBus
     private readonly DmaController _dma;
     private readonly List<string> _unmodelled = [];
 
-    /// <summary>Starts the chip from a raw NAND image including spare bytes, or from a ROM on the external bus.</summary>
+    /// <summary>Starts the chip from a raw NAND image including spare bytes, serial flash, or from a ROM on the external bus.</summary>
     /// <param name="image">The cartridge's contents.</param>
     /// <param name="format">What it boots from.</param>
     /// <param name="externalRamSize">Bytes of RAM next to a ROM of up to 8 MiB, or 0 without any.</param>
@@ -42,8 +42,16 @@ public sealed partial class Gpl162xx : CpuBus
         {
             _externalWords = ExternalRamStart + _externalRamWords - ExternalStart;
         }
+        if (format == CartridgeFormat.SerialFlash)
+        {
+            if (!SpiFlash.IsSupportedCapacity(image.Length))
+            {
+                throw new InvalidDataException("Expected 1 to 32 MiB of serial flash in a power of two.");
+            }
+            _flash = new SpiFlash(image.Span);
+        }
         _nand = format == CartridgeFormat.Nand ? new SmallPageNand(image) : null;
-        _readOnlyExternal = _nand is null;
+        _readOnlyExternal = _nand is null && _flash is null;
         _romIdentity = PersistenceHash.Compute(image.Span);
         Cpu = new UnspCpu(this, Layout);
         Cpu.MapWritableCode(_memory, BankWindowStart, ExternalStart, _externalWords);
@@ -103,14 +111,18 @@ public sealed partial class Gpl162xx : CpuBus
         _memory[BankSwitch] = DirectBank;
 
         uint? entry = null;
-        if (_nand is null)
+        if (_flash is not null)
         {
-            LoadRom(_image.Span);
-            ResetRomBlocks();
+            entry = LoadSerialFlash(_flash);
+        }
+        else if (_nand is not null)
+        {
+            entry = LoadFromNand(_nand);
         }
         else
         {
-            entry = LoadFromNand(_nand);
+            LoadRom(_image.Span);
+            ResetRomBlocks();
         }
         SelectCodeBank();
         Cpu.InvalidateDecodedBlocks();

@@ -6,6 +6,30 @@ namespace GeneralPlus.Core.External;
 
 public sealed partial class SpiFlash
 {
+    // A boot flash shares its image with the program. Checkpoint only changed sectors,
+    // including when restoring an earlier save over a machine that has since programmed it.
+    internal void ArchiveChanges(SessionArchive archive, ReadOnlySpan<byte> original)
+    {
+        const int sector = 4096;
+        if (archive.Reading)
+        {
+            original.CopyTo(_data);
+            Dirty = false;
+        }
+        for (int start = 0; start < _data.Length; start += sector)
+        {
+            Span<byte> bytes = _data.AsSpan(start, sector);
+            if (archive.Boolean(Dirty && !archive.Reading && !bytes.SequenceEqual(original.Slice(start, sector))))
+            {
+                for (int i = 0; i < bytes.Length; i++)
+                {
+                    bytes[i] = archive.U8(bytes[i]);
+                }
+                Dirty = true;
+            }
+        }
+    }
+
     internal void ArchiveCommand(SessionArchive archive)
     {
         _command = archive.U8(_command);

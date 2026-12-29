@@ -51,6 +51,9 @@ public sealed partial class SpiFlash
         return size >= 0x100000 && size <= MaximumCapacity && (size & (size - 1)) == 0;
     }
 
+    /// <summary>Whether the current transfer programs a page, taking its data from the transmitter.</summary>
+    internal bool Programming => _command is 2 or 0x12;
+
     internal static int AddressByteCount(byte command)
     {
         return command switch

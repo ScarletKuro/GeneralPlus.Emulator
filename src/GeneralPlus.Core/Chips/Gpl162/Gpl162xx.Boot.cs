@@ -10,7 +10,7 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 
 /// <summary>
 /// How the chip starts: from a ROM on its external bus, which it executes in
-/// place, or by copying a loader from NAND into internal RAM.
+/// place, or by copying a loader from NAND or serial flash into RAM.
 /// </summary>
 public sealed partial class Gpl162xx
 {
@@ -113,6 +113,29 @@ public sealed partial class Gpl162xx
                 _memory[destination + page * words + i] = BinaryPrimitives.ReadUInt16LittleEndian(data[(2 * i)..]);
             }
         }
+        return EnterLoader(destination);
+    }
+
+    private uint LoadSerialFlash(SpiFlash flash)
+    {
+        ReadOnlySpan<byte> image = flash.Data.Span;
+        if (CartridgeFile.DetectFormat(image) != CartridgeFormat.SerialFlash)
+        {
+            throw new InvalidDataException("Missing GPspispisp boot header.");
+        }
+        uint destination = BinaryPrimitives.ReadUInt32LittleEndian(image[0x14..]);
+        // The serial header counts contiguous 512-byte pages, with no NAND spare area.
+        int words = BinaryPrimitives.ReadUInt16LittleEndian(image[0x18..]) * 256;
+        if (words == 0 || words > image.Length / 2 || destination < ExternalStart || destination > BankWindowStart - words)
+        {
+            throw new InvalidDataException("Serial boot block exceeds the image or external RAM.");
+        }
+        MemoryMarshal.Cast<byte, ushort>(image)[..words].CopyTo(_memory.AsSpan((int)destination));
+        return EnterLoader(destination);
+    }
+
+    private uint EnterLoader(uint destination)
+    {
         Array.Copy(_memory, (int)destination + 5, _memory, 0x7820, 5);
         // Internal ROM dispatches each interrupt through a two-word jump in high RAM.
         _memory[0xfff6] = 0x6fec;

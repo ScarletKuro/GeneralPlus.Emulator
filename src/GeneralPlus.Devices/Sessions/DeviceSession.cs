@@ -97,14 +97,14 @@ public sealed class DeviceSession
     private static void RequireBootable(RomImage game, HandheldControls controls, bool hasBootRom)
     {
         CartridgeFormat? header = CartridgeFile.DetectFormat(game.Contents);
-        if (hasBootRom && (header == CartridgeFormat.Nand || controls.Cartridge != CartridgeFormat.Spi))
+        if (hasBootRom && (header is CartridgeFormat.Nand or CartridgeFormat.SerialFlash || controls.Cartridge != CartridgeFormat.Spi))
         {
-            throw new InvalidDataException("Only SPI cartridges start from the reference boot ROM. Omit it for this one.");
+            throw new InvalidDataException("Only GPL951xx SPI cartridges start from the reference boot ROM. Omit it for this one.");
         }
         // Parallel ROMs have no header, and the reference BIOS boots SPI images without one.
         if (header is null && controls.Cartridge == CartridgeFormat.Spi && !hasBootRom)
         {
-            throw new NotSupportedException("Expected GP-SPIF-HEADER, a raw NAND boot header or a ROM with valid vectors. Headerless SPI images require a reference BIOS.");
+            throw new NotSupportedException("Expected GP-SPIF-HEADER, a GPL162xx serial flash or NAND boot header or a ROM with valid vectors. Headerless SPI images require a reference BIOS.");
         }
         if (header is not null && header != controls.Cartridge)
         {
@@ -163,7 +163,19 @@ public sealed class DeviceSession
         Controls = controls;
         _session = session;
         _spi = session as SpiSession;
-        Resumed = policy != CheckpointPolicy.ColdBoot && Restore(policy);
+        // Serial flash stores the changed sectors with the checkpoint. A cold boot keeps
+        // them, just as resetting an open device does.
+        if (policy == CheckpointPolicy.ColdBoot && controls.Cartridge == CartridgeFormat.SerialFlash)
+        {
+            if (session.RestoreSession())
+            {
+                Machine.Reset();
+            }
+        }
+        else
+        {
+            Resumed = policy != CheckpointPolicy.ColdBoot && Restore(policy);
+        }
         controls.ConfigureHardware(Machine);
     }
 

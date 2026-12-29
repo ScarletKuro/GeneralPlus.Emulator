@@ -9,7 +9,7 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 public sealed partial class Gpl162xx
 {
     /// <summary>Largest checkpoint, header included, that a restore accepts: all memory used, and room for the rest.</summary>
-    public const int MaximumCheckpointSize = 9 * 1024 * 1024;
+    public const int MaximumCheckpointSize = 9 * 1024 * 1024 + External.SpiFlash.MaximumCapacity + 16384;
 
     // The current layout, which records the seedable random numbers and the lines a horizontal blank has drawn.
     private const uint CheckpointVersion = 4;

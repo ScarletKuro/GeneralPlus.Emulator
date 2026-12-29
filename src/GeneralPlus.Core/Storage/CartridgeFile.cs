@@ -21,6 +21,10 @@ public sealed class CartridgeFile
     /// </summary>
     public static CartridgeFormat? DetectFormat(ReadOnlySpan<byte> image)
     {
+        if (image.StartsWith("PGpssiipps"u8))
+        {
+            return CartridgeFormat.SerialFlash;
+        }
         if (image.StartsWith(SmallPageNand.Signature))
         {
             return CartridgeFormat.Nand;
