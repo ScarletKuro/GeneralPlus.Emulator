@@ -154,7 +154,7 @@
             string label = Controls.ButtonLabel(input);
             string? key = KeyboardMap.KeyFor(id);
             <button type="button" class="game-button action-button" data-input="@input" data-key="@($"Key{key}")"
-                    aria-label="@label" title="@($"{label} ({key ?? id})")">
+                    data-slide-to="@(id == "A" ? SlideTarget : null)" aria-label="@label" title="@($"{label} ({key ?? id})")">
                 <span class="button-id" aria-hidden="true">@Controls.ButtonSymbol(input)</span>
                 @if (label != id)
                 {
@@ -307,6 +307,9 @@
 
     // The directions of a device without a motion sensor are not the phone's.
     private string LiveState => Live && Controls.Motion is not null ? "motion-live" : "";
+
+    // The thumb that keeps the accelerator down also has to fire: on a steering wheel it can slide from A onto B.
+    private int? SlideTarget => Controls.Steered && Controls.ButtonIndex("B") is >= 0 and var button ? button : null;
 
     private string ShakeState => MotionStatus switch
     {

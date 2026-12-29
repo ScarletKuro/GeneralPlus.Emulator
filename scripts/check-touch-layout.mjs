@@ -106,6 +106,48 @@ const twoFingers = async name => {
         problems.push(`${name}: a tapped button acted ${both} times while another was held and ${alone} times alone, not once`);
     }
 };
+// Steering with one thumb, the other slides from the accelerator onto the button beside it and back.
+const slide = async name => {
+    const points = await evaluate(`(() => {
+        const centre = element => { const r = element.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, width: r.width }; };
+        const first = document.querySelector('.touch-controls [data-slide-to]');
+        if (!first) return null;
+        const second = document.querySelector('.touch-controls .action-button[data-input="' + first.dataset.slideTo + '"]');
+        return { wheel: centre(document.querySelector('.touch-controls [data-tilt]')), first: centre(first), second: centre(second) };
+    })()`);
+    if (!points) {
+        return;
+    }
+    const touch = async (type, ...touchPoints) => {
+        await send('Input.dispatchTouchEvent', { type, touchPoints });
+        await sleep(100);
+    };
+    const held = () => evaluate(`(() => {
+        const first = document.querySelector('.touch-controls [data-slide-to]');
+        const second = document.querySelector('.touch-controls .action-button[data-input="' + first.dataset.slideTo + '"]');
+        const steered = Number(document.querySelector('.touch-controls [data-tilt]').style.getPropertyValue('--tilt')) > 0.3;
+        return [steered, first.hasAttribute('data-pressed'), second.hasAttribute('data-pressed')].map(Number).join('');
+    })()`);
+    const { wheel, first, second } = points;
+    const steering = { x: wheel.x + wheel.width * 0.15, y: wheel.y, id: 1 };
+    const thumb = part => ({ x: first.x + (second.x - first.x) * part, y: first.y + (second.y - first.y) * part, id: 2 });
+    const states = [];
+    await touch('touchStart', { ...wheel, id: 1 });
+    await touch('touchMove', steering);
+    await touch('touchStart', steering, thumb(0));
+    states.push(await held());
+    for (const part of [0.55, 0, 1, 0]) {
+        await touch('touchMove', steering, thumb(part));
+        states.push(await held());
+    }
+    await touch('touchMove', steering, thumb(1));
+    await touch('touchEnd', thumb(1));
+    states.push(await held());
+    await touch('touchEnd', steering);
+    if (states.join(' ') !== '110 111 110 111 110 100') {
+        problems.push(`${name}: sliding between two buttons while steering went ${states.join(' ')}`);
+    }
+};
 const check = async name => {
     await sleep(1500);
     const shot = await send('Page.captureScreenshot', { format: 'png' });
@@ -302,6 +344,7 @@ try {
     await sleep(3000);
 
     await check('portrait');
+    await slide('portrait');
     await panel('portrait');
     await sound('portrait');
     await help('portrait');
@@ -313,6 +356,7 @@ try {
     await sleep(500);
     await send('Emulation.setDeviceMetricsOverride', landscape);
     await check('landscape');
+    await slide('landscape');
     await panel('landscape');
     await sound('landscape');
     await help('landscape');
@@ -348,12 +392,14 @@ try {
             problems.push('the browser refused fullscreen, so those layouts were not checked');
         }
         await check('landscape-full');
+        await slide('landscape-full');
         await panel('landscape-full');
         await sound('landscape-full');
         await help('landscape-full');
         await cards('landscape-full', 200);
         await send('Emulation.setDeviceMetricsOverride', portrait);
         await check('portrait-full');
+        await slide('portrait-full');
         await panel('portrait-full');
         await sound('portrait-full');
         await help('portrait-full');

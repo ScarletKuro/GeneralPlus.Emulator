@@ -7,6 +7,7 @@
 // that may only start audio then.
 import { TouchJoystick } from './joystick.js';
 import { PressButtons } from './press-button.js';
+import { ButtonSlide } from './button-slide.js';
 import { RotaryWheel } from './rotary.js';
 import { AccessorySlider } from './slider.js';
 import { SpringLever } from './lever.js';
@@ -34,6 +35,10 @@ const heldKeys = new Set();
 const heldPointers = new Map();
 const heldButtonKeys = new Map();
 const pressButtons = new PressButtons();
+const buttonSlide = new ButtonSlide((button, down) => {
+    sendInput(Number(button.dataset.input), down);
+    updatePressed(button);
+});
 
 export function start(dotnet) {
     callbacks = dotnet;
@@ -62,6 +67,7 @@ export function start(dotnet) {
         straw.move(event);
         fingerPad.move(event);
         tiltBar.move(event);
+        buttonSlide.move(event);
     });
     document.addEventListener('pointerup', releasePointer);
     document.addEventListener('pointercancel', releasePointer);
@@ -416,6 +422,7 @@ function onPointerDown(event) {
         pressButtons.press(button);
     } else {
         sendInput(Number(button.dataset.input), true);
+        buttonSlide.press(button, event);
     }
     updatePressed(button);
     gesture();
@@ -440,6 +447,7 @@ function releasePointer(event) {
         return;
     }
     heldPointers.delete(event.pointerId);
+    buttonSlide.releasePointer(event);
     releaseInput(button);
     updatePressed(button);
 }
@@ -465,7 +473,7 @@ function updateKeyPressed(code) {
 
 function updatePressed(button) {
     const pressed = heldKeys.has(button.dataset.key)
-        || [...heldPointers.values()].includes(button) || [...heldButtonKeys.values()].includes(button);
+        || [...heldPointers.values()].includes(button) || buttonSlide.holds(button) || [...heldButtonKeys.values()].includes(button);
     button.toggleAttribute('data-pressed', pressed);
     if (button.classList.contains('rotary-button')) {
         const [left, right] = [...document.querySelectorAll('.rotary-button')].map(turn => Number(turn.hasAttribute('data-pressed')));
@@ -491,6 +499,7 @@ function releaseHeldInputs() {
     fingerPad?.updateKeys(heldKeys);
     tiltBar?.updateKeys(heldKeys);
     joystick?.updateKeys(heldKeys);
+    buttonSlide.release();
     const pointers = [...heldPointers];
     heldPointers.clear();
     for (const [pointerId, button] of pointers) {

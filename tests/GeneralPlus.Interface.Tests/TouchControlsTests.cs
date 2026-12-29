@@ -131,6 +131,10 @@ public sealed class TouchControlsTests
 
         Assert.Single(view.FindAll("[data-tilt][data-pull]"));
         Assert.Empty(view.FindAll(".rocker, .direction-pad, [data-joystick]"));
+        // The thumb on the accelerator can slide onto Fire, and from no other button onto another.
+        Assert.Equal("Go", view.Find("[data-slide-to]").GetAttribute("aria-label"));
+        Assert.Equal("Fire", view.Find($"[data-input='{view.Find("[data-slide-to]").GetAttribute("data-slide-to")}']").GetAttribute("aria-label"));
+        Assert.Single(view.FindAll("[data-slide-to]"));
         // Acts for a second finger too, except while the browser needs a whole tap to ask for the sensor.
         Assert.True(view.Find("button[aria-label=Shake]").HasAttribute("data-press"));
         view.Render(parameters => parameters.Add(component => component.MotionStatus, DeviceMotionStatus.PermissionRequired));
