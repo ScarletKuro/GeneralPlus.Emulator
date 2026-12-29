@@ -574,6 +574,7 @@ public sealed class AccessoryTests : WindowTest
             plain.MouseDown(middle, MouseButton.Left);
             plain.MouseMove(middle + new Point(19, 0));
             plain.MouseMove(middle + new Point(23, 0));
+            Assert.Equal([SwordMove.Right], moves);
             plain.MouseUp(middle + new Point(26, 0), MouseButton.Left);
             plain.MouseDown(middle, MouseButton.Left);
             plain.MouseUp(middle + new Point(0, -26), MouseButton.Left);

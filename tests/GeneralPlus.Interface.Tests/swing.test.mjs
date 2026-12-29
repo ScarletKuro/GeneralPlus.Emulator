@@ -63,6 +63,7 @@ test('a flick that ends in a short step or with the release still swings, once',
     pad.press(75, 75);
     pad.move(96, 75);
     pad.move(102, 75);
+    assert.deepEqual(calls, [1]);
     pad.release(105, 75, 'pointerup');
     // Too quick for a single report before the thumb lifts.
     pad.press(75, 75);
