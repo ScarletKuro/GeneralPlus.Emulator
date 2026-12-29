@@ -18,6 +18,8 @@ public sealed class InterfaceCallbacks
     [DynamicDependency(nameof(Touch))]
     [DynamicDependency(nameof(Handle))]
     [DynamicDependency(nameof(Slide))]
+    [DynamicDependency(nameof(Shake))]
+    [DynamicDependency(nameof(Swing))]
     [DynamicDependency(nameof(Tilt))]
     [DynamicDependency(nameof(Controller))]
     [DynamicDependency(nameof(ControllerConnected))]
@@ -65,11 +67,18 @@ public sealed class InterfaceCallbacks
         _client.Slide(depth, settled);
     }
 
-    /// <summary>The steering wheel was pulled towards the player.</summary>
+    /// <summary>The steering wheel was pulled towards the player, or the sword goes round.</summary>
     [JSInvokable]
-    public void Pull()
+    public void Shake()
     {
         _client.Send(new InputCommand(InputActions.MotionShake));
+    }
+
+    /// <summary>The sword was flicked: 0 to 3 for left, right, up and down.</summary>
+    [JSInvokable]
+    public void Swing(int side)
+    {
+        _client.Send(new InputCommand(InputActions.MotionSwing, side));
     }
 
     /// <summary>The device is leaned sideways, from -100 (left) to 100 (right).</summary>

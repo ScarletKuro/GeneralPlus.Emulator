@@ -1,0 +1,40 @@
+{
+  "id": "power-rangers-force-in-time",
+  "name": "Power Rangers: Force in Time",
+  "help": {
+    "start": "Press A at the title and choose a profile, then Story and a Ranger. The first stage teaches the moves.",
+    "controls": {
+      "A": "Special move, once you have two gems: press it, then hold it again and spin the sword for Time Strike; choose in menus",
+      "B": "Hold to aim, let go to shoot; each shot costs a gem. Left and Right move the sight; back in menus",
+      "C": "Pause",
+      "directions": "Left and Right step aside, Down blocks; choose in menus",
+      "swing": "Swing the sword: up and down for vertical attacks, left and right for side attacks. Several swings to the same side make a combo",
+      "shake": "Hold to spin the sword: you sprint between fights and break rocks, which hold health and gems. With A held during a special move it is Time Strike"
+    },
+    "tips": [
+      "On a phone, flick the sword pad with your right thumb: every flick is one swing. Circling on it spins the sword.",
+      "On a phone, hold A with your left thumb while your right thumb swings or spins.",
+      "On a phone, turn on Use phone motion in the options to swing the phone itself. Hold it upright and tight, and use short, quick flicks: slow swings do not count, and long ones can count twice."
+    ]
+  },
+  "romSha1": ["A2EFAA718D8ECECE46CEBB9F0F13A8FA10FC2826"],
+  "cartridge": "rom",
+  "externalRam": 8388608,
+  "eeprom": { "port": "A", "clock": 6, "data": 7, "size": 512 },
+  "motion": { "sensor": "bma150" },
+  "motionSelect": { "port": "B", "bit": 3 },
+  "lean": { "right": "x", "top": "y", "front": "z", "aimButton": "B" },
+  "directions": {
+    "left": [{ "port": "A", "bit": 10, "activeLow": true }],
+    "right": [{ "port": "A", "bit": 11, "activeLow": true }],
+    "up": [{ "port": "A", "bit": 8, "activeLow": true }],
+    "down": [{ "port": "A", "bit": 9, "activeLow": true }]
+  },
+  "buttons": {
+    "A": [{ "port": "A", "bit": 12, "activeLow": true }],
+    "B": [{ "port": "A", "bit": 13, "activeLow": true }],
+    "C": [{ "port": "A", "bit": 15, "activeLow": true }]
+  },
+  "labels": { "A": "Power", "B": "Aim", "C": "Menu" },
+  "controller": { "C": "select" }
+}

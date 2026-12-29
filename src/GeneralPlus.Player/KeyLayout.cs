@@ -22,15 +22,22 @@ internal sealed class KeyLayout
         ("KeyC", "Button C", PhysicalKey.C),
         ("KeyV", "Button D, touch sensor, sword", PhysicalKey.V),
         ("KeyB", "Microphone, shake", PhysicalKey.B),
-        ("KeyR", "Hold to shake", PhysicalKey.R),
+        ("KeyR", "Hold to shake or spin", PhysicalKey.R),
         ("KeyN", "Throw", PhysicalKey.N),
         ("KeyJ", "Jump", PhysicalKey.J),
         ("KeyQ", "Tilt left", PhysicalKey.Q),
         ("KeyE", "Tilt right", PhysicalKey.E),
         ("KeyF", "Turn over, lid", PhysicalKey.F),
+        ("KeyW", "Swing up", PhysicalKey.W),
+        ("KeyA", "Swing left", PhysicalKey.A),
+        ("KeyS", "Swing down", PhysicalKey.S),
+        ("KeyD", "Swing right", PhysicalKey.D),
         ("Space", "Pause", PhysicalKey.Space),
         ("KeyM", "Sound on or off", PhysicalKey.M),
     ];
+
+    // These came later, so settings from before may already use their keys for something else.
+    private static readonly string[] Later = ["KeyW", "KeyA", "KeyS", "KeyD"];
 
     private readonly Dictionary<string, PhysicalKey> _keys;
 
@@ -68,6 +75,14 @@ internal sealed class KeyLayout
                 return Default;
             }
             keys[code] = key;
+        }
+        foreach (string code in Later.Where(code => !changes.ContainsKey(code)))
+        {
+            // As when a key is chosen for something else: the function gets the key that became free.
+            while (changes.Keys.FirstOrDefault(other => keys[other] == keys[code]) is { } taker && Default._keys[taker] != keys[code])
+            {
+                keys[code] = Default._keys[taker];
+            }
         }
         return keys.Values.Distinct().Count() == keys.Count ? new KeyLayout(keys) : Default;
     }

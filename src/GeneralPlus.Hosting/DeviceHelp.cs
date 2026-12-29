@@ -117,7 +117,12 @@ public sealed class DeviceHelp
         {
             Add("shake", "Shake", "Hold to keep shaking.", "KeyR");
         }
-        if (_device.Motion is not null)
+        if (_device.Swung)
+        {
+            Add("swing", "Swing", "Swings the sword to that side.", "KeyW", "KeyA", "KeyS", "KeyD");
+            Add("shake", "Spin", "Hold to keep spinning the sword.", "KeyR");
+        }
+        else if (_device.Motion is not null)
         {
             Add("shake", "Shake", _device.HandMoved ? "Shakes the device up and down." : "Shakes the device.",
                 "KeyB", _device.Steered ? "ArrowDown" : null);
@@ -162,6 +167,7 @@ public sealed class DeviceHelp
         return id switch
         {
             "accessory" or "identity" => _controller.NamesFor([ControllerMap.NextAccessory]),
+            "swing" => ["Right stick"],
             "directions" when _controller.RubsWithStick => ["Right stick"],
             _ => _controller.NamesFor(codes)
         };

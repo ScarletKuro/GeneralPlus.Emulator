@@ -17,6 +17,7 @@ public sealed partial class DeviceInputs
         _sample = Sample;
         _directions = [.. source._directions];
         _wheelSide = source._wheelSide;
+        _aiming = source._aiming;
         _scheduled = new Queue<(int Slot, bool Down, ulong Time)>(source._scheduled);
         _motionActivity = source._motionActivity;
         _motionHeld = source._motionHeld;

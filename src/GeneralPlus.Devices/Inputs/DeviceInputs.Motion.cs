@@ -18,6 +18,9 @@ public sealed partial class DeviceInputs
     // The arrow button a turned steering wheel holds: -1 left, 1 right.
     private int _wheelSide;
 
+    // Whether the button that aims with a sword is held.
+    private bool _aiming;
+
     // Upside down, the finger reaches the hard button and the side buttons have changed places.
     private bool Flipped => Motion is { Flipped: true };
 
@@ -65,10 +68,11 @@ public sealed partial class DeviceInputs
     }
 
     /// <summary>Starts a gesture on the motion sensor.</summary>
-    /// <param name="gesture">The movement; only a device that is moved in the hand can be thrown or jumped with.</param>
+    /// <param name="gesture">The movement; only a device that is moved in the hand can be thrown or jumped with, and only a sword is swung.</param>
     public void Gesture(MotionGesture gesture)
     {
-        Require(Motion is not null && (gesture == MotionGesture.Shake || _controls.HandMoved), $"{gesture} gesture");
+        bool known = gesture == MotionGesture.Shake || (gesture >= MotionGesture.SwingLeft ? _controls.Swung : _controls.HandMoved);
+        Require(Motion is not null && known, $"{gesture} gesture");
         Motion.Gesture(gesture, MotionBoard.Cycles);
         UpdateSampling();
     }
@@ -85,6 +89,15 @@ public sealed partial class DeviceInputs
             TurnWheel(percent);
         }
         UpdateSampling();
+    }
+
+    private void UpdateAim()
+    {
+        if (Motion is not null && _controls.Swung)
+        {
+            Motion.Aim(_aiming, (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0), MotionBoard);
+            UpdateSampling();
+        }
     }
 
     // Turned far enough, the wheel presses its arrow buttons, which menus need; it lets go a

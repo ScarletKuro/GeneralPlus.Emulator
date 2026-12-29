@@ -20,14 +20,13 @@ public sealed partial class MotionInput
 
     private readonly Mounting? _mounting = lean is null ? null : new Mounting(lean);
     // How far the device leans to the right, and its top away from the player.
-    private Swing _side = new(0, DegreesPerSecond * (lean?.WheelDegrees ?? LeanDegrees) / LeanDegrees);
+    private Swing _side = new(0, SideSpeed(lean));
     private Swing _back = new(lean?.RestDegrees ?? 0, DegreesPerSecond);
     // How far it is turned over in the hands, with the screen still towards the player.
     private Swing _over = new(0, DegreesPerSecond);
 
     // A wheel is turned further than a device is leaned, in the same time.
     private int SideDegrees => lean?.WheelDegrees ?? LeanDegrees;
-    private int SideDegreesPerSecond => DegreesPerSecond * SideDegrees / LeanDegrees;
     private bool Steered => lean?.WheelDegrees is not null;
     private int RestDegrees => _mounting?.RestDegrees ?? 0;
     private int OverDegrees => Flipped ? 180 : 0;
@@ -48,9 +47,14 @@ public sealed partial class MotionInput
         _moving = true;
     }
 
+    private static int SideSpeed(LeanProfile? lean)
+    {
+        return lean?.AimButton is not null ? AimDegreesPerSecond : DegreesPerSecond * (lean?.WheelDegrees ?? LeanDegrees) / LeanDegrees;
+    }
+
     private void StraightenUp()
     {
-        _side = new Swing(0, SideDegreesPerSecond);
+        _side = new Swing(0, SideSpeed(lean));
         _back = new Swing(RestDegrees, DegreesPerSecond);
         _over = new Swing(OverDegrees, DegreesPerSecond);
     }
@@ -62,7 +66,7 @@ public sealed partial class MotionInput
         int side = _side.At(cycles, second);
         int back = _back.At(cycles, second);
         int over = _over.At(cycles, second);
-        _moving = _gesture != MotionGesture.None || side != _side.Target || back != _back.Target || over != _over.Target;
+        _moving = _gesture != MotionGesture.None || _spinning || side != _side.Target || back != _back.Target || over != _over.Target;
         double sideways = side * Math.PI / 180;
         double backwards = back * Math.PI / 180;
         double turned = over * Math.PI / 180;
@@ -72,7 +76,13 @@ public sealed partial class MotionInput
         int right = Milli(playerRight * Math.Cos(turned) - playerUp * Math.Sin(turned));
         int top = Milli(playerUp * Math.Cos(turned) + playerRight * Math.Sin(turned));
         int front = Milli(Math.Cos(sideways) * Math.Sin(backwards));
-        if (_gesture == MotionGesture.Shake)
+        if (Swung)
+        {
+            (int across, int towards) = BladeAcceleration(cycles, elapsed, second);
+            right += across;
+            front += towards;
+        }
+        else if (_gesture == MotionGesture.Shake)
         {
             top += (int)(Math.Sin(2 * Math.PI * ShakesPerSecond * elapsed / second) * ShakeStrength);
         }

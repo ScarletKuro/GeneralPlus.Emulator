@@ -62,16 +62,16 @@ public sealed partial class EmulatorClient
         {
             return;
         }
-        _controllerInputs = InputsOf(state);
+        if (_controllerMap is not { } known || known.Device != Controls)
+        {
+            _controllerMap = known = (Controls, ControllerMap.For(Controls));
+        }
+        _controllerInputs = InputsOf(state, known.Map);
         _spentInputs.IntersectWith(_controllerInputs);
         if (DialogOpen())
         {
             _spentInputs.UnionWith(_controllerInputs);
             pause = false;
-        }
-        if (_controllerMap is not { } known || known.Device != Controls)
-        {
-            _controllerMap = known = (Controls, ControllerMap.For(Controls));
         }
         HashSet<string> held = CodesHeld(known.Map);
         foreach (string code in _controllerCodes.Except(held).ToArray())
@@ -95,7 +95,7 @@ public sealed partial class EmulatorClient
         }
     }
 
-    private HashSet<ControllerInput> InputsOf(ControllerState state)
+    private HashSet<ControllerInput> InputsOf(ControllerState state, ControllerMap map)
     {
         var inputs = new HashSet<ControllerInput>();
         foreach (ControllerButton button in Enum.GetValues<ControllerButton>())
@@ -109,7 +109,9 @@ public sealed partial class EmulatorClient
         {
             inputs.Add(new ControllerInput(ControllerPart.LeftStick, direction));
         }
-        foreach (ControllerButton direction in _rightStick.Move(state.RightX, state.RightY))
+        IEnumerable<ControllerButton> right = !map.SwingsWithStick ? _rightStick.Move(state.RightX, state.RightY)
+            : _rightStick.Push(state.RightX, state.RightY) is { } side ? [side] : [];
+        foreach (ControllerButton direction in right)
         {
             inputs.Add(new ControllerInput(ControllerPart.RightStick, direction));
         }
@@ -123,6 +125,11 @@ public sealed partial class EmulatorClient
         foreach (ControllerInput input in _controllerInputs.Except(_spentInputs))
         {
             bool rubs = input.Part == ControllerPart.RightStick;
+            if (rubs && map.SwingsWithStick)
+            {
+                codes.Add(ControllerMap.SwingCodeFor(input.Button));
+                continue;
+            }
             if (rubs && !map.RubsWithStick)
             {
                 continue;

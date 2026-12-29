@@ -526,6 +526,10 @@
     .slot-above-pad > :is(.joystick, .direction-pad) { grid-area: 2 / 1; }
     .slot-above-pad > :last-child { grid-area: 1 / 2 / span 2; }
 
+    /* A sword: under each thumb its buttons, above the pad it works. */
+    .touch-controls.with-blade { align-items: flex-start; }
+    .blade-side { display: grid; justify-items: center; gap: 10px; }
+
     /* A rocker on one axis, such as an up/down pair between face buttons: two joined
        halves, each with its arrow and what it does. */
     .rocker { --rocker-round: calc(var(--action-key) / 2); display: flex; flex-shrink: 0; gap: 3px; }
@@ -863,6 +867,33 @@
     }
 
     .finger-pad[data-active] .finger-tip { opacity: 1; }
+
+    /* The sword follows the thumb and the keys; swing.js keeps each swing up long enough to see. */
+    .swing-pad {
+        @apply relative shrink-0;
+        width: calc(3 * var(--pad-key));
+        height: calc(3 * var(--pad-key));
+        cursor: grab;
+        touch-action: none;
+    }
+    .swing-pad[data-active] { cursor: grabbing; }
+    .swing-pad svg { @apply pointer-events-none block h-full w-full; }
+    .swing-pad[data-active] .finger-surface { stroke: var(--accent); }
+    .swing-side { fill: none; stroke: #61728a; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .swing-pad:is([data-swung=left], [data-held=left]) .swing-side.left,
+    .swing-pad:is([data-swung=right], [data-held=right]) .swing-side.right,
+    .swing-pad:is([data-swung=up], [data-held=up]) .swing-side.up,
+    .swing-pad:is([data-swung=down], [data-held=down]) .swing-side.down,
+    .swing-pad:is([data-swung=spin], [data-held=spin]) .swing-side { stroke: var(--accent); }
+    .blade { transition: transform 70ms ease-out; }
+    .blade-edge { fill: #5c7093; stroke: #a7c3ff; stroke-width: 1.5; stroke-linejoin: round; }
+    .blade-hilt { fill: none; stroke: #a7c3ff; stroke-width: 5; stroke-linecap: round; }
+    .swing-pad:is([data-swung=left], [data-held=left]) .blade { transform: rotate(-55deg); }
+    .swing-pad:is([data-swung=right], [data-held=right]) .blade { transform: rotate(55deg); }
+    .swing-pad:is([data-swung=up], [data-held=up]) .blade { transform: translateY(-9px); }
+    .swing-pad:is([data-swung=down], [data-held=down]) .blade { transform: translateY(12px); }
+    .swing-pad:is([data-swung=spin], [data-held=spin]) .blade { animation: blade-spin 300ms linear infinite; }
+    @keyframes blade-spin { to { transform: rotate(360deg); } }
 
     /* What the finger reaches inside the device, over the lean of the device itself. */
     .finger-side-controls { display: grid; flex-shrink: 0; justify-items: center; gap: 8px; }
@@ -1257,6 +1288,10 @@
 @media (orientation: landscape) and (max-height: 600px) {
     .with-sword .sword-control { flex: none; width: clamp(204px, calc((100vw - 100dvh) / 2 - 24px), 300px); }
     .with-sword .sword-choices { gap: 4px; }
+    .blade-side { gap: 6px; }
+    .with-blade .tilt-label { display: none; }
+    /* Between the top bar and the status line both rows still have to fit. */
+    .emulator:not(.fullscreen-layout) .with-blade { --action-key: 3rem; --pad-key: clamp(2rem, calc((100dvh - 232px) / 3), 3rem); }
     .with-sword .sword-choice { gap: 4px; padding: 0 2px; font-size: .7rem; }
 }
 
@@ -1333,11 +1368,11 @@
     }
 }
 
-.touch-controls :is(.stick-slider, .stick-choice, .sword-slider, .finger-pad, .tilt-bar, .spring-lever, .straw-cup) {
+.touch-controls :is(.stick-slider, .stick-choice, .sword-slider, .finger-pad, .swing-pad, .tilt-bar, .spring-lever, .straw-cup) {
     @variant over-game { opacity: var(--touch-opacity); }
 }
 
-.touch-controls :is(.joystick, .stick-slider, .sword-slider, .finger-pad, .tilt-bar, .spring-lever, .straw-cup):is([data-active], [data-side], [data-stirring], [data-pushed]) {
+.touch-controls :is(.joystick, .stick-slider, .sword-slider, .finger-pad, .swing-pad, .tilt-bar, .spring-lever, .straw-cup):is([data-active], [data-side], [data-stirring], [data-pushed]) {
     @variant over-game { opacity: 1; }
 }
 

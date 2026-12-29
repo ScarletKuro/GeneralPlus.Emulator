@@ -266,9 +266,13 @@
                 {
                     <span>·</span> <kbd>B</kbd><span>Microphone</span>
                 }
-                @if (currentControls.MotionContact is not null)
+                @if (currentControls.Swung)
                 {
-                    <span>·</span> <kbd>R</kbd><span>Shake</span>
+                    <span>·</span> <kbd>WASD</kbd><span>Swing</span>
+                }
+                @if (currentControls.HoldsMotion)
+                {
+                    <span>·</span> <kbd>R</kbd><span>@(currentControls.Swung ? "Spin" : "Shake")</span>
                 }
                 <span>·</span> <kbd>Space</kbd> Pause
             </p>

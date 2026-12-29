@@ -3,125 +3,250 @@
 @* A board with a control beside its buttons (directions or an accessory slot) lays it out
    on the left and the buttons as a grid on the right; only boards with nothing but buttons
    centre them. *@
-<section class="touch-controls @(Controls.Sword is not null ? "with-sword" : HasSlot && Controls.HasDirections ? "slot-above-pad" : Controls.HasDirections || HasSideControl ? "" : "buttons-only")" aria-label="Game controls">
-    @if (HasSlot && Controls.Selector is { } selector)
-    {
-        <AccessorySlot Selector="selector" Selected="SelectedAccessory" Select="SelectAccessory" />
-    }
-    @if (Controls.Selector is { Encoder: not null } sticks)
-    {
-        <StickControl Selector="sticks" Selected="SelectedAccessory" Select="SelectAccessory" Depth="AccessoryDepth" />
-    }
-    @if (Controls.Sword is { } sword)
-    {
-        <SwordControl Sword="sword" Selected="SelectedSword" Select="SelectSword" Depth="SwordDepth" />
-    }
-    @if (Controls.Lever is { } lever)
-    {
-        <LeverControl Lever="lever" />
-    }
-    else if (Controls.Straw is not null)
-    {
-        <StrawControl />
-    }
-    else if (Controls.Rotary is { } rotary)
-    {
-        <div class="rotary-controls" role="group" aria-label="Rotating handle" aria-describedby="rotary-help">
-            <div class="rotary-wheel" data-rotary data-clicked data-sectors="@rotary.DetentsPerRevolution"
-                 data-clicks-per-second="@rotary.DetentsPerSecond"
-                 tabindex="0" aria-label="Drag to turn the handle" title="Drag in a circle to turn the handle">
-                <svg viewBox="0 0 120 120" aria-hidden="true">
-                    <circle class="rotary-band" cx="60" cy="62" r="48" />
-                    <circle class="rotary-edge" cx="60" cy="62" r="55.5" />
-                    <circle class="rotary-edge" cx="60" cy="62" r="40.5" />
-                    <g class="rotary-dots">
-                        @for (int dot = 0; dot < rotary.DetentsPerRevolution; dot++)
-                        {
-                            <circle cx="60" cy="14" r="3.6" transform="@(FormattableString.Invariant($"rotate({dot * 360.0 / rotary.DetentsPerRevolution} 60 62)"))" />
-                        }
-                    </g>
-                    <path class="rotary-indicator" d="M46 3.5 H74 L60 27 Z" />
-                </svg>
+@if (Controls.Swung)
+{
+    @* A sword needs both thumbs at once: one holds the special move, or steps aside while the
+       sword aims, and the other swings. So each has its buttons above its own pad. *@
+    <section class="touch-controls with-blade" aria-label="Game controls">
+        <div class="blade-side">
+            <div class="action-buttons">
+                @for (int input = 0; input < Controls.ButtonCount; input++)
+                {
+                    if (input != AimButton)
+                    {
+                        @ActionButton(input)
+                    }
+                }
             </div>
-            <div class="rotary-buttons">
-                <button type="button" class="game-button rotary-button" data-input="@KeyboardMap.FirstDirection"
-                        data-key="ArrowLeft" aria-label="Turn left" title="Turn left (←); hold to repeat">
-                    <AppIcon Name="rotate-left" />
-                </button>
-                <button type="button" class="game-button rotary-button" data-input="@(KeyboardMap.FirstDirection + 1)"
-                        data-key="ArrowRight" aria-label="Turn right" title="Turn right (→); hold to repeat">
-                    <AppIcon Name="rotate-right" />
-                </button>
-            </div>
-            <span id="rotary-help" class="sr-only">Drag around to turn. Each dot is one step. Arrow keys also work.</span>
+            @DirectionPad
         </div>
-    }
-    else if (Controls.Finger is not null)
-    {
-        <div class="finger-side-controls">
-            @if (UpsideDown)
-            {
-                <button type="button" class="game-button hard-button" data-input="@KeyboardMap.FingerContact" data-key="KeyV"
-                        aria-label="Hard button" title="Hold and let go (V)">
-                    <span class="hard-cap" aria-hidden="true"></span>
-                    <kbd class="button-key">V</kbd>
-                </button>
-            }
-            else
-            {
-                <div class="finger-pad" data-finger-pad role="group" aria-label="Touchpad" aria-describedby="finger-help"
-                     title="Tap to press, drag to rub (V with the arrow keys)">
-                    <svg viewBox="-66 -66 132 132" aria-hidden="true">
-                        <rect class="finger-surface" x="-65" y="-65" width="130" height="130" rx="30" />
-                        <g class="finger-bump">
-                            <circle r="37" />
-                            @for (int dot = 0; dot < 9; dot++)
+        <div class="blade-side">
+            <div class="action-buttons">
+                @ActionButton(AimButton)
+                @MotionHoldButton
+            </div>
+            <SwingControl Live="Live" />
+        </div>
+    </section>
+}
+else
+{
+    <section class="touch-controls @(Controls.Sword is not null ? "with-sword" : HasSlot && Controls.HasDirections ? "slot-above-pad" : Controls.HasDirections || HasSideControl ? "" : "buttons-only")" aria-label="Game controls">
+        @if (HasSlot && Controls.Selector is { } selector)
+        {
+            <AccessorySlot Selector="selector" Selected="SelectedAccessory" Select="SelectAccessory" />
+        }
+        @if (Controls.Selector is { Encoder: not null } sticks)
+        {
+            <StickControl Selector="sticks" Selected="SelectedAccessory" Select="SelectAccessory" Depth="AccessoryDepth" />
+        }
+        @if (Controls.Sword is { } sword)
+        {
+            <SwordControl Sword="sword" Selected="SelectedSword" Select="SelectSword" Depth="SwordDepth" />
+        }
+        @if (Controls.Lever is { } lever)
+        {
+            <LeverControl Lever="lever" />
+        }
+        else if (Controls.Straw is not null)
+        {
+            <StrawControl />
+        }
+        else if (Controls.Rotary is { } rotary)
+        {
+            <div class="rotary-controls" role="group" aria-label="Rotating handle" aria-describedby="rotary-help">
+                <div class="rotary-wheel" data-rotary data-clicked data-sectors="@rotary.DetentsPerRevolution"
+                     data-clicks-per-second="@rotary.DetentsPerSecond"
+                     tabindex="0" aria-label="Drag to turn the handle" title="Drag in a circle to turn the handle">
+                    <svg viewBox="0 0 120 120" aria-hidden="true">
+                        <circle class="rotary-band" cx="60" cy="62" r="48" />
+                        <circle class="rotary-edge" cx="60" cy="62" r="55.5" />
+                        <circle class="rotary-edge" cx="60" cy="62" r="40.5" />
+                        <g class="rotary-dots">
+                            @for (int dot = 0; dot < rotary.DetentsPerRevolution; dot++)
                             {
-                                <circle class="finger-dot" cx="@((dot % 3 - 1) * 15)" cy="@((dot / 3 - 1) * 15)" r="2" />
+                                <circle cx="60" cy="14" r="3.6" transform="@(FormattableString.Invariant($"rotate({dot * 360.0 / rotary.DetentsPerRevolution} 60 62)"))" />
                             }
                         </g>
-                        <path class="finger-side left" d="M-51 -5 L-56 0 L-51 5" />
-                        <path class="finger-side right" d="M51 -5 L56 0 L51 5" />
-                        <path class="finger-side up" d="M-5 -51 L0 -56 L5 -51" />
-                        <path class="finger-side down" d="M-5 51 L0 56 L5 51" />
-                        <circle class="finger-tip" r="17" />
+                        <path class="rotary-indicator" d="M46 3.5 H74 L60 27 Z" />
                     </svg>
-                    <kbd class="button-key">V</kbd>
-                    <span id="finger-help" class="sr-only">Tap to press, drag to rub. Hold V and use the arrow keys to do the same.</span>
                 </div>
-            }
-            @if (Controls.Flip is not null)
+                <div class="rotary-buttons">
+                    <button type="button" class="game-button rotary-button" data-input="@KeyboardMap.FirstDirection"
+                            data-key="ArrowLeft" aria-label="Turn left" title="Turn left (←); hold to repeat">
+                        <AppIcon Name="rotate-left" />
+                    </button>
+                    <button type="button" class="game-button rotary-button" data-input="@(KeyboardMap.FirstDirection + 1)"
+                            data-key="ArrowRight" aria-label="Turn right" title="Turn right (→); hold to repeat">
+                        <AppIcon Name="rotate-right" />
+                    </button>
+                </div>
+                <span id="rotary-help" class="sr-only">Drag around to turn. Each dot is one step. Arrow keys also work.</span>
+            </div>
+        }
+        else if (Controls.Finger is not null)
+        {
+            <div class="finger-side-controls">
+                @if (UpsideDown)
+                {
+                    <button type="button" class="game-button hard-button" data-input="@KeyboardMap.FingerContact" data-key="KeyV"
+                            aria-label="Hard button" title="Hold and let go (V)">
+                        <span class="hard-cap" aria-hidden="true"></span>
+                        <kbd class="button-key">V</kbd>
+                    </button>
+                }
+                else
+                {
+                    <div class="finger-pad" data-finger-pad role="group" aria-label="Touchpad" aria-describedby="finger-help"
+                         title="Tap to press, drag to rub (V with the arrow keys)">
+                        <svg viewBox="-66 -66 132 132" aria-hidden="true">
+                            <rect class="finger-surface" x="-65" y="-65" width="130" height="130" rx="30" />
+                            <g class="finger-bump">
+                                <circle r="37" />
+                                @for (int dot = 0; dot < 9; dot++)
+                                {
+                                    <circle class="finger-dot" cx="@((dot % 3 - 1) * 15)" cy="@((dot / 3 - 1) * 15)" r="2" />
+                                }
+                            </g>
+                            <path class="finger-side left" d="M-51 -5 L-56 0 L-51 5" />
+                            <path class="finger-side right" d="M51 -5 L56 0 L51 5" />
+                            <path class="finger-side up" d="M-5 -51 L0 -56 L5 -51" />
+                            <path class="finger-side down" d="M-5 51 L0 56 L5 51" />
+                            <circle class="finger-tip" r="17" />
+                        </svg>
+                        <kbd class="button-key">V</kbd>
+                        <span id="finger-help" class="sr-only">Tap to press, drag to rub. Hold V and use the arrow keys to do the same.</span>
+                    </div>
+                }
+                @if (Controls.Flip is not null)
+                {
+                    <TiltControl Live="Live" />
+                }
+            </div>
+        }
+        else if (Controls.Steered)
+        {
+            <SteeringControl Live="Live" />
+        }
+        else if (Controls.VerticalOnly || Controls.HorizontalOnly)
+        {
+            @* A rocker on one axis: its two ends, labelled with what they do. *@
+            bool vertical = Controls.VerticalOnly;
+            int first = vertical ? 2 : 0;
+            <div class="rocker @(vertical ? "vertical" : "horizontal")" role="group" aria-label="@($"{Controls.DirectionLabel(first)} / {Controls.DirectionLabel(first + 1)}")">
+                @for (int end = 0; end < 2; end++)
+                {
+                    int direction = first + end;
+                    string label = Controls.DirectionLabel(direction);
+                    string key = vertical ? (end == 0 ? "ArrowUp" : "ArrowDown") : (end == 0 ? "ArrowLeft" : "ArrowRight");
+                    string arrow = vertical ? (end == 0 ? "↑" : "↓") : (end == 0 ? "←" : "→");
+                    <button type="button" class="game-button rocker-end" data-input="@(KeyboardMap.FirstDirection + direction)"
+                            data-key="@key" aria-label="@label" title="@($"{label} ({arrow})")">
+                        <AppIcon Name="@(vertical ? (end == 0 ? "up" : "down") : (end == 0 ? "left" : "right"))" />
+                        <span class="rocker-label">@label</span>
+                    </button>
+                }
+            </div>
+        }
+        else if (Controls.HasDirections)
+        {
+            @DirectionPad
+        }
+        <div class="action-buttons">
+            @for (int input = 0; input < Math.Min(Controls.ButtonCount, KeyboardMap.FirstDirection); input++)
             {
-                <TiltControl Live="Live" />
+                @ActionButton(input)
             }
-        </div>
-    }
-    else if (Controls.Steered)
-    {
-        <SteeringControl Live="Live" />
-    }
-    else if (Controls.VerticalOnly || Controls.HorizontalOnly)
-    {
-        @* A rocker on one axis: its two ends, labelled with what they do. *@
-        bool vertical = Controls.VerticalOnly;
-        int first = vertical ? 2 : 0;
-        <div class="rocker @(vertical ? "vertical" : "horizontal")" role="group" aria-label="@($"{Controls.DirectionLabel(first)} / {Controls.DirectionLabel(first + 1)}")">
-            @for (int end = 0; end < 2; end++)
+            @if (Controls.Toggle is { } toggle)
             {
-                int direction = first + end;
-                string label = Controls.DirectionLabel(direction);
-                string key = vertical ? (end == 0 ? "ArrowUp" : "ArrowDown") : (end == 0 ? "ArrowLeft" : "ArrowRight");
-                string arrow = vertical ? (end == 0 ? "↑" : "↓") : (end == 0 ? "←" : "→");
-                <button type="button" class="game-button rocker-end" data-input="@(KeyboardMap.FirstDirection + direction)"
-                        data-key="@key" aria-label="@label" title="@($"{label} ({arrow})")">
-                    <AppIcon Name="@(vertical ? (end == 0 ? "up" : "down") : (end == 0 ? "left" : "right"))" />
-                    <span class="rocker-label">@label</span>
+                <button type="button" class="game-button action-button accessory-toggle" data-key="KeyF" data-press
+                        aria-label="@($"{toggle.Name}: {toggle.Choices[SelectedAccessory].Name}")"
+                        aria-pressed="@(SelectedAccessory == 1 ? "true" : "false")"
+                        title="@($"Switch {toggle.Name} to {toggle.Choices[1 - SelectedAccessory].Name} (F)")"
+                        @onclick="() => SelectAccessory.InvokeAsync(1 - SelectedAccessory)">
+                    <span class="button-id button-icon"><AppIcon Name="handheld" /></span>
+                    <span class="button-caption">@toggle.Name</span>
+                    <kbd class="button-key">F</kbd>
+                </button>
+            }
+            @if (Controls.Microphone is not null)
+            {
+                <button type="button" class="game-button action-button" data-input="@KeyboardMap.Microphone"
+                        data-key="KeyB" aria-label="Microphone" title="Tap or hold to simulate your voice (B key)">
+                    @* An icon, not a letter: the profile's own buttons already use letters such as B. *@
+                    <span class="button-id button-icon"><AppIcon Name="microphone" /></span>
+                    <span class="button-caption">Mic</span>
+                    <kbd class="button-key">B</kbd>
+                </button>
+            }
+            @if (Controls.MotionContact is not null)
+            {
+                @MotionHoldButton
+            }
+            @if (Controls.Motion is not null)
+            {
+                @* Browsers only ask for the motion sensor after a whole tap, so that one may not act on the press. *@
+                <button type="button" class="game-button action-button @ShakeState" data-key="KeyB" aria-label="Shake"
+                        data-press="@(MotionStatus != DeviceMotionStatus.PermissionRequired)"
+                        title="@(Live ? "Shake your phone, or tap (B)" : "Shake the device (B)")" @onclick="ShakeAsync">
+                    <span class="button-id button-icon"><AppIcon Name="shake" /></span>
+                    <span class="button-caption">Shake</span>
+                    <kbd class="button-key">B</kbd>
+                </button>
+            }
+            @if (Controls.HandMoved)
+            {
+                <button type="button" class="game-button action-button @LiveState" data-key="KeyN" data-press aria-label="Throw" title="Swing the device as in a throw (N)"
+                        @onclick="() => Send.InvokeAsync(new InputCommand(InputActions.MotionThrow))">
+                    <span class="button-id button-icon"><AppIcon Name="throw" /></span>
+                    <span class="button-caption">Throw</span>
+                    <kbd class="button-key">N</kbd>
+                </button>
+                <button type="button" class="game-button action-button @LiveState" data-key="KeyJ" data-press aria-label="Jump" title="Jump with the device in your hand (J)"
+                        @onclick="() => Send.InvokeAsync(new InputCommand(InputActions.MotionJump))">
+                    <span class="button-id button-icon"><AppIcon Name="jump" /></span>
+                    <span class="button-caption">Jump</span>
+                    <kbd class="button-key">J</kbd>
+                </button>
+            }
+            @if (Controls.TurnsOver)
+            {
+                <button type="button" class="game-button action-button accessory-toggle flip-toggle @LiveState" data-key="KeyF" data-press
+                        aria-label="Upside down" aria-pressed="@(Flipped ? "true" : "false")"
+                        title="@(Flipped ? "Turn the device the right way up (F)" : "Turn the device upside down (F)")"
+                        @onclick="() => Send.InvokeAsync(new InputCommand(InputActions.MotionFlip, Flipped ? 0 : 1))">
+                    <span class="button-id button-icon"><AppIcon Name="turn-over" /></span>
+                    <span class="button-caption">Turn over</span>
+                    <kbd class="button-key">F</kbd>
+                </button>
+            }
+            @if (Controls.BarcodeReader is { } reader)
+            {
+                <button type="button" class="game-button action-button card-trigger" aria-haspopup="dialog" aria-controls="card-dialog"
+                        aria-label="@reader.Name" title="@($"Choose and swipe a {reader.Name.ToLowerInvariant()}")" @onclick="ChooseCard">
+                    <span class="button-id button-icon"><AppIcon Name="card" /></span>
+                    <span class="button-caption">@reader.Name</span>
+                </button>
+            }
+            @if (Controls.NfcReader is { } cards)
+            {
+                <NfcCards Reader="cards" Send="Send" />
+            }
+            @if (Controls.Sword is not null)
+            {
+                <button type="button" class="game-button action-button" data-input="@KeyboardMap.SwordHold"
+                        data-key="KeyV" aria-label="Thrust" title="Hold to push the sword all the way in (V)">
+                    <span class="button-id button-icon"><AppIcon Name="left" /></span>
+                    <span class="button-caption">Thrust</span>
+                    <kbd class="button-key">V</kbd>
                 </button>
             }
         </div>
-    }
-    else if (Controls.HasDirections)
-    {
+    </section>
+}
+
+@code {
+    private RenderFragment DirectionPad => @<text>
         <div class="joystick @LiveState" data-joystick data-first-input="@KeyboardMap.FirstDirection" role="group"
              tabindex="0" aria-label="@(Controls.Leaned ? "Tilt the device" : "Directional joystick")" aria-describedby="joystick-help">
             <span class="joystick-mark joystick-up" aria-hidden="true"></span>
@@ -146,117 +271,33 @@
             <button type="button" class="game-button direction down" data-input="@(KeyboardMap.FirstDirection + 3)"
                     data-key="ArrowDown" aria-label="Down" title="Down (↓)"><AppIcon Name="down" /></button>
         </div>
-    }
-    <div class="action-buttons">
-        @for (int input = 0; input < Math.Min(Controls.ButtonCount, KeyboardMap.FirstDirection); input++)
-        {
-            string id = Controls.ButtonId(input);
-            string label = Controls.ButtonLabel(input);
-            string? key = KeyboardMap.KeyFor(id);
-            <button type="button" class="game-button action-button" data-input="@input" data-key="@($"Key{key}")"
-                    data-slide-to="@(id == "A" ? SlideTarget : null)" aria-label="@label" title="@($"{label} ({key ?? id})")">
-                <span class="button-id" aria-hidden="true">@Controls.ButtonSymbol(input)</span>
-                @if (label != id)
-                {
-                    <span class="button-caption">@label</span>
-                }
-                <kbd class="button-key">@(key ?? id)</kbd>
-            </button>
-        }
-        @if (Controls.Toggle is { } toggle)
-        {
-            <button type="button" class="game-button action-button accessory-toggle" data-key="KeyF" data-press
-                    aria-label="@($"{toggle.Name}: {toggle.Choices[SelectedAccessory].Name}")"
-                    aria-pressed="@(SelectedAccessory == 1 ? "true" : "false")"
-                    title="@($"Switch {toggle.Name} to {toggle.Choices[1 - SelectedAccessory].Name} (F)")"
-                    @onclick="() => SelectAccessory.InvokeAsync(1 - SelectedAccessory)">
-                <span class="button-id button-icon"><AppIcon Name="handheld" /></span>
-                <span class="button-caption">@toggle.Name</span>
-                <kbd class="button-key">F</kbd>
-            </button>
-        }
-        @if (Controls.Microphone is not null)
-        {
-            <button type="button" class="game-button action-button" data-input="@KeyboardMap.Microphone"
-                    data-key="KeyB" aria-label="Microphone" title="Tap or hold to simulate your voice (B key)">
-                @* An icon, not a letter: the profile's own buttons already use letters such as B. *@
-                <span class="button-id button-icon"><AppIcon Name="microphone" /></span>
-                <span class="button-caption">Mic</span>
-                <kbd class="button-key">B</kbd>
-            </button>
-        }
-        @if (Controls.MotionContact is not null)
-        {
-            <button type="button" class="game-button action-button @ShakeState" data-input="@KeyboardMap.MotionHold"
-                    data-key="KeyR" aria-label="Hold to shake" title="@(Live ? "Shake your phone, or hold (R)" : "Hold to shake (R)")"
-                    @onclick="AllowMotionAsync">
-                <span class="button-id button-icon"><AppIcon Name="shake" /></span>
-                <span class="button-caption">Shake</span>
-                <kbd class="button-key">R</kbd>
-            </button>
-        }
-        @if (Controls.Motion is not null)
-        {
-            @* Browsers only ask for the motion sensor after a whole tap, so that one may not act on the press. *@
-            <button type="button" class="game-button action-button @ShakeState" data-key="KeyB" aria-label="Shake"
-                    data-press="@(MotionStatus != DeviceMotionStatus.PermissionRequired)"
-                    title="@(Live ? "Shake your phone, or tap (B)" : "Shake the device (B)")" @onclick="ShakeAsync">
-                <span class="button-id button-icon"><AppIcon Name="shake" /></span>
-                <span class="button-caption">Shake</span>
-                <kbd class="button-key">B</kbd>
-            </button>
-        }
-        @if (Controls.HandMoved)
-        {
-            <button type="button" class="game-button action-button @LiveState" data-key="KeyN" data-press aria-label="Throw" title="Swing the device as in a throw (N)"
-                    @onclick="() => Send.InvokeAsync(new InputCommand(InputActions.MotionThrow))">
-                <span class="button-id button-icon"><AppIcon Name="throw" /></span>
-                <span class="button-caption">Throw</span>
-                <kbd class="button-key">N</kbd>
-            </button>
-            <button type="button" class="game-button action-button @LiveState" data-key="KeyJ" data-press aria-label="Jump" title="Jump with the device in your hand (J)"
-                    @onclick="() => Send.InvokeAsync(new InputCommand(InputActions.MotionJump))">
-                <span class="button-id button-icon"><AppIcon Name="jump" /></span>
-                <span class="button-caption">Jump</span>
-                <kbd class="button-key">J</kbd>
-            </button>
-        }
-        @if (Controls.TurnsOver)
-        {
-            <button type="button" class="game-button action-button accessory-toggle flip-toggle @LiveState" data-key="KeyF" data-press
-                    aria-label="Upside down" aria-pressed="@(Flipped ? "true" : "false")"
-                    title="@(Flipped ? "Turn the device the right way up (F)" : "Turn the device upside down (F)")"
-                    @onclick="() => Send.InvokeAsync(new InputCommand(InputActions.MotionFlip, Flipped ? 0 : 1))">
-                <span class="button-id button-icon"><AppIcon Name="turn-over" /></span>
-                <span class="button-caption">Turn over</span>
-                <kbd class="button-key">F</kbd>
-            </button>
-        }
-        @if (Controls.BarcodeReader is { } reader)
-        {
-            <button type="button" class="game-button action-button card-trigger" aria-haspopup="dialog" aria-controls="card-dialog"
-                    aria-label="@reader.Name" title="@($"Choose and swipe a {reader.Name.ToLowerInvariant()}")" @onclick="ChooseCard">
-                <span class="button-id button-icon"><AppIcon Name="card" /></span>
-                <span class="button-caption">@reader.Name</span>
-            </button>
-        }
-        @if (Controls.NfcReader is { } cards)
-        {
-            <NfcCards Reader="cards" Send="Send" />
-        }
-        @if (Controls.Sword is not null)
-        {
-            <button type="button" class="game-button action-button" data-input="@KeyboardMap.SwordHold"
-                    data-key="KeyV" aria-label="Thrust" title="Hold to push the sword all the way in (V)">
-                <span class="button-id button-icon"><AppIcon Name="left" /></span>
-                <span class="button-caption">Thrust</span>
-                <kbd class="button-key">V</kbd>
-            </button>
-        }
-    </div>
-</section>
+    </text>;
 
-@code {
+    private RenderFragment ActionButton(int input)
+    {
+        string id = Controls.ButtonId(input);
+        string label = Controls.ButtonLabel(input);
+        string? key = KeyboardMap.KeyFor(id);
+        return @<button type="button" class="game-button action-button" data-input="@input" data-key="@($"Key{key}")"
+                data-slide-to="@(id == "A" ? SlideTarget : null)" aria-label="@label" title="@($"{label} ({key ?? id})")">
+            <span class="button-id" aria-hidden="true">@Controls.ButtonSymbol(input)</span>
+            @if (label != id)
+            {
+                <span class="button-caption">@label</span>
+            }
+            <kbd class="button-key">@(key ?? id)</kbd>
+        </button>;
+    }
+
+    private RenderFragment MotionHoldButton => @<button type="button" class="game-button action-button @ShakeState" data-input="@KeyboardMap.MotionHold"
+            data-key="KeyR" aria-label="@($"Hold to {HoldName.ToLowerInvariant()}")"
+            title="@(Live ? $"{HoldName} your phone, or hold (R)" : $"Hold to {HoldName.ToLowerInvariant()} (R)")"
+            @onclick="AllowMotionAsync">
+        <span class="button-id button-icon"><AppIcon Name="@(Controls.Swung ? "rotate-right" : "shake")" /></span>
+        <span class="button-caption">@HoldName</span>
+        <kbd class="button-key">R</kbd>
+    </button>;
+
     [Parameter, EditorRequired]
     public HandheldControls Controls { get; set; } = null!;
 
@@ -306,7 +347,12 @@
     private bool Live => MotionStatus == DeviceMotionStatus.Enabled;
 
     // The directions of a device without a motion sensor are not the phone's.
-    private string LiveState => Live && Controls.Motion is not null ? "motion-live" : "";
+    private string LiveState => Live && Controls is { Motion: not null, Swung: false } ? "motion-live" : "";
+
+    // What holding the motion button does to the device.
+    private string HoldName => Controls.Swung ? "Spin" : "Shake";
+
+    private int AimButton => Controls.Definition.Lean?.AimButton is { } id ? Controls.ButtonIndex(id) : -1;
 
     // The thumb that keeps the accelerator down also has to fire: on a steering wheel it can slide from A onto B.
     private int? SlideTarget => Controls.Steered && Controls.ButtonIndex("B") is >= 0 and var button ? button : null;

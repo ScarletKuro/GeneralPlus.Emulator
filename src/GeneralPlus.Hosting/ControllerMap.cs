@@ -24,6 +24,7 @@ public sealed class ControllerMap
     {
         RubsWithStick = device.Finger is not null;
         OnlySteersWithStick = device.Steered;
+        SwingsWithStick = device.Swung;
         AddButtons(device);
         Add(ControllerButton.Left, "ArrowLeft", device);
         Add(ControllerButton.Right, "ArrowRight", device);
@@ -31,7 +32,8 @@ public sealed class ControllerMap
         Add(ControllerButton.Down, "ArrowDown", device);
         // The finger, the sword's thrust or the hard button; devices with those have no fourth button.
         Add(ControllerButton.Y, "KeyV", device);
-        Add(ControllerButton.LeftShoulder, "KeyR", device);
+        // With a sword the right thumb is on the stick that swings it, so the finger beside it spins it.
+        Add(device.Swung ? ControllerButton.RightShoulder : ControllerButton.LeftShoulder, "KeyR", device);
         Add(ControllerButton.RightShoulder, "KeyB", device);
         Add(ControllerButton.LeftTrigger, "KeyQ", device);
         Add(ControllerButton.RightTrigger, "KeyE", device);
@@ -50,6 +52,9 @@ public sealed class ControllerMap
     /// <summary>Whether the right stick puts the finger on the touchpad and rubs.</summary>
     public bool RubsWithStick { get; }
 
+    /// <summary>Whether pushing the right stick swings a sword that way.</summary>
+    public bool SwingsWithStick { get; }
+
     /// <summary>
     /// Whether the left stick only steers. A thumb that steers far also drifts down, which would
     /// pull the wheel; the D-pad does that.
@@ -61,6 +66,18 @@ public sealed class ControllerMap
 
     /// <summary>The buttons of <paramref name="device"/>.</summary>
     public static ControllerMap For(HandheldControls device) => new(device);
+
+    /// <summary>The key that swings the sword the way the right stick is pushed.</summary>
+    public static string SwingCodeFor(ControllerButton side)
+    {
+        return side switch
+        {
+            ControllerButton.Left => "KeyA",
+            ControllerButton.Right => "KeyD",
+            ControllerButton.Up => "KeyW",
+            _ => "KeyS"
+        };
+    }
 
     /// <summary>A short name for the button; the ones without letters go by their usual names.</summary>
     public static string NameFor(ControllerButton button)

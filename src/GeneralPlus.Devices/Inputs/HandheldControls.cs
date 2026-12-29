@@ -59,10 +59,16 @@ public sealed class HandheldControls
     public bool HandMoved => Definition is { Motion: not null, Flip: null, Lean: null };
 
     /// <summary>Whether the directions lean the device.</summary>
-    public bool Leaned => Definition.Lean is not null;
+    public bool Leaned => Definition.Lean is { AimButton: null };
+
+    /// <summary>Whether the device is a sword, which is swung and spun; its directions are buttons.</summary>
+    public bool Swung => Definition.Lean is { AimButton: not null };
 
     /// <summary>Whether the device is a steering wheel, which left and right turn.</summary>
     public bool Steered => Definition.Lean?.WheelDegrees is not null;
+
+    /// <summary>Whether the device can be kept moving, shaken or spun, while an input is held.</summary>
+    public bool HoldsMotion => MotionContact is not null || Swung;
 
     /// <summary>Whether moving the player's own phone can move the device.</summary>
     public bool MovesWithPhone => Motion is not null || MotionContact is not null;
@@ -144,6 +150,7 @@ public sealed class HandheldControls
             { Straw: not null } => ControlKind.Straw,
             { Finger: not null } => ControlKind.Finger,
             { Sword: not null } => ControlKind.Sword,
+            { Lean.AimButton: not null } => ControlKind.Joystick,
             { Motion: not null } => ControlKind.Motion,
             { Rotary: not null } => ControlKind.Rotary,
             { Selector: not null } => ControlKind.Selector,
@@ -167,7 +174,7 @@ public sealed class HandheldControls
             >= 0 and < 4 when slot < ButtonCount => InputActions.Button(ButtonId(slot)),
             >= 4 and <= 7 when HasDirection(slot - 4) => InputActions.Direction(slot - 4),
             8 when Microphone is not null => InputActions.Microphone,
-            9 when MotionContact is not null => InputActions.MotionHold,
+            9 when HoldsMotion => InputActions.MotionHold,
             _ => null
         };
     }

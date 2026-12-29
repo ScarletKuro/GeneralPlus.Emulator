@@ -5,7 +5,7 @@ namespace GeneralPlus.Hosting;
 
 /// <summary>
 /// Default keys by <c>KeyboardEvent.code</c>: Z, X, C and V for buttons A to D (V is the finger contact
-/// on boards with one), arrows for directions and B for the microphone.
+/// on boards with one), arrows for directions and B for the microphone. W, A, S and D swing a sword.
 /// </summary>
 public static class KeyboardMap
 {
@@ -37,6 +37,9 @@ public static class KeyboardMap
         ["ArrowUp"] = FirstDirection + 2,
         ["ArrowDown"] = FirstDirection + 3
     };
+
+    // In the order of the swing action's sides.
+    private static readonly string[] Swings = ["KeyA", "KeyD", "KeyW", "KeyS"];
 
     /// <summary>What is printed on a key, such as <c>Z</c> or <c>←</c> for <c>KeyZ</c> and <c>ArrowLeft</c>.</summary>
     public static string NameFor(string code)
@@ -81,14 +84,14 @@ public static class KeyboardMap
     /// </summary>
     public static string[] GameKeys(HandheldControls controls)
     {
-        return [.. Directions.Keys.Concat(Buttons.Keys).Concat(["KeyB", "KeyR", "KeyN", "KeyJ", "KeyQ", "KeyE", "KeyF"])
+        return [.. Directions.Keys.Concat(Buttons.Keys).Concat(["KeyB", "KeyR", "KeyN", "KeyJ", "KeyQ", "KeyE", "KeyF"]).Concat(Swings)
             .Concat(Enumerable.Range(0, 10).Select(digit => $"Digit{digit}")).Where(code => IsGameKey(code, controls))];
     }
 
     /// <summary>The HandheldControls input index of a key, or -1.</summary>
     public static int InputFor(string code, HandheldControls controls)
     {
-        if (code == "KeyR" && controls.MotionContact is not null)
+        if (code == "KeyR" && controls.HoldsMotion)
         {
             return MotionHold;
         }
@@ -161,6 +164,11 @@ public static class KeyboardMap
     /// <summary>The action a key press starts, or null: a gesture, or choosing a sword or stick by number.</summary>
     public static InputCommand? CommandFor(string code, HandheldControls controls)
     {
+        if (controls.Swung)
+        {
+            int side = Array.IndexOf(Swings, code);
+            return side < 0 ? null : new InputCommand(InputActions.MotionSwing, side);
+        }
         // Down pulls a steering wheel towards the player, as dragging it down does.
         if (controls.Motion is not null && (code == "KeyB" || (code == "ArrowDown" && controls.Steered)))
         {

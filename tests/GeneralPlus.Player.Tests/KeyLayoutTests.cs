@@ -26,7 +26,8 @@ public sealed class KeyLayoutTests
         KeyLayout restored = KeyLayout.From(layout.Changes);
 
         Assert.Equal("ArrowLeft", restored.CodeFor(PhysicalKey.A));
-        Assert.Null(restored.CodeFor(PhysicalKey.ArrowLeft));
+        // The function that had the key got the old one.
+        Assert.Equal("KeyA", restored.CodeFor(PhysicalKey.ArrowLeft));
         // A digit chooses a sword or stick until it is given something else to do.
         Assert.Equal("KeyZ", restored.CodeFor(PhysicalKey.Digit1));
         Assert.Equal("Digit2", restored.CodeFor(PhysicalKey.Digit2));
@@ -41,6 +42,21 @@ public sealed class KeyLayoutTests
     public void SettingsThatMakeNoSenseLeaveTheDefaults(string code, string key)
     {
         Assert.Empty(KeyLayout.From(new Dictionary<string, string> { [code] = key }).Changes);
+    }
+
+    /// <summary>Settings from before the swing keys existed may use those keys for the directions.</summary>
+    [Fact]
+    public void ChosenKeysStayWhenALaterFunctionWantsThem()
+    {
+        var changes = new Dictionary<string, string>
+        {
+            ["ArrowUp"] = "W", ["ArrowLeft"] = "A", ["ArrowDown"] = "S", ["ArrowRight"] = "D", ["KeyZ"] = "ArrowLeft"
+        };
+        KeyLayout layout = KeyLayout.From(changes);
+
+        Assert.All(changes, change => Assert.Equal(change.Key, layout.CodeFor(Enum.Parse<PhysicalKey>(change.Value))));
+        Assert.Equal("KeyW", layout.CodeFor(PhysicalKey.ArrowUp));
+        Assert.Equal("KeyA", layout.CodeFor(PhysicalKey.Z));
     }
 
     [Fact]

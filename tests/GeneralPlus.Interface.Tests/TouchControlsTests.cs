@@ -141,6 +141,28 @@ public sealed class TouchControlsTests
         Assert.False(view.Find("button[aria-label=Shake]").HasAttribute("data-press"));
     }
 
+    /// <summary>One thumb holds the special move while the other swings, so their controls are on different sides.</summary>
+    [Fact]
+    public void ASwordIsSwungOppositeTheSpecialMove()
+    {
+        using var context = new BunitContext();
+        HandheldControls controls = Profiles.Catalog().Resolve(new RomImage([]), "power-rangers-force-in-time");
+        var view = context.Render<TouchControls>(parameters => parameters.Add(component => component.Controls, controls));
+
+        var sides = view.FindAll(".blade-side");
+        Assert.Equal(2, sides.Count);
+        Assert.Equal(["Power", "Menu"], Labels(sides[0]));
+        Assert.Equal(["Aim", "Hold to spin"], Labels(sides[1]));
+        Assert.NotNull(sides[0].QuerySelector("[data-joystick]"));
+        Assert.NotNull(sides[1].QuerySelector("[data-swing]"));
+        Assert.Empty(view.FindAll("button[aria-label=Shake], button[aria-label='Upside down']"));
+
+        static IEnumerable<string?> Labels(AngleSharp.Dom.IElement side)
+        {
+            return side.QuerySelectorAll(".action-button").Select(button => button.GetAttribute("aria-label"));
+        }
+    }
+
     [Fact]
     public void UpsideDownAHardButtonTakesTheTouchpadsPlace()
     {

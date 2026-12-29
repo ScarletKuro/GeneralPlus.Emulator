@@ -175,9 +175,15 @@ public sealed partial class DeviceInputs
         UpdateSampling();
     }
 
-    /// <summary>Hold to move continuously; releasing retains any physical sensor movement.</summary>
+    /// <summary>Hold to move continuously, or to spin a sword; releasing retains any physical sensor movement.</summary>
     public void SetMotionHold(bool held)
     {
+        if (Motion is not null && _controls.Swung)
+        {
+            Motion.Spin(held, MotionBoard);
+            UpdateSampling();
+            return;
+        }
         Require(Movement is not null, InputActions.MotionHold);
         _motionHeld = held;
         Movement.SetActivity(Accessories, held ? 1000 : _motionActivity);
@@ -216,6 +222,11 @@ public sealed partial class DeviceInputs
     {
         Require(button >= 0 && button < _controls.ButtonCount, $"button slot {button}");
         _controls.SetButton(_pins, _controls.ButtonAt(button, Flipped), down);
+        if (_controls.Definition.Lean?.AimButton == _controls.ButtonId(button))
+        {
+            _aiming = down;
+            UpdateAim();
+        }
         if (down && SelectedAccessory > 0 && _controls.ReleasesToggle(button))
         {
             SelectAccessory(0);
@@ -249,6 +260,7 @@ public sealed partial class DeviceInputs
         if (Motion is not null)
         {
             Motion.SetDirection(direction, down, MotionBoard);
+            UpdateAim();
             UpdateSampling();
         }
         if (Rotary is not null)
@@ -386,6 +398,7 @@ public sealed partial class DeviceInputs
         _scheduled.Clear();
         Array.Clear(_directions);
         _wheelSide = 0;
+        _aiming = false;
         _controls.Release(_pins);
         if (_accessories is { } accessories)
         {
@@ -471,6 +484,10 @@ public sealed partial class DeviceInputs
                     InputActions.MotionJump => MotionGesture.Jump,
                     _ => MotionGesture.Shake
                 });
+                break;
+            case InputActions.MotionSwing:
+                Require(value is >= 0 and < 4, action);
+                Gesture(MotionGesture.SwingLeft + value);
                 break;
             case InputActions.MotionTilt:
                 SetTilt(value);

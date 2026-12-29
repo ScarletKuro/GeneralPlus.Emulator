@@ -77,6 +77,12 @@ internal sealed class DeviceControls : Panel
         {
             return;
         }
+        if (controls.Swung)
+        {
+            Classes.Set("buttons-only", false);
+            BuildSword(controls);
+            return;
+        }
         Control actions = ActionButtons(controls);
         var beside = new StackPanel
         {
@@ -107,6 +113,51 @@ internal sealed class DeviceControls : Panel
         Classes.Set("buttons-only", beside.Children.Count == 0);
         Children.Add(beside);
         Children.Add(actions);
+    }
+
+    // One hand holds the special move, or steps aside while the sword aims, as the other swings:
+    // each has its buttons above its own pad.
+    private void BuildSword(HandheldControls controls)
+    {
+        int aim = controls.Definition.Lean?.AimButton is { } id ? controls.ButtonIndex(id) : -1;
+        List<Control> others = [.. Enumerable.Range(0, controls.ButtonCount).Where(input => input != aim).Select(input => ActionButton(controls, input))];
+        Control spin = Action(KeyboardMap.MotionHold, "KeyR", "Hold to spin the sword", Icon("IconRotateRight", 18), "Spin");
+        Children.Add(SwordSide(HorizontalAlignment.Left, others, DirectionPad(controls)));
+        Children.Add(SwordSide(HorizontalAlignment.Right, [ActionButton(controls, aim), spin], Sword()));
+    }
+
+    private static StackPanel SwordSide(HorizontalAlignment side, List<Control> buttons, Control pad)
+    {
+        pad.HorizontalAlignment = HorizontalAlignment.Center;
+        StackPanel rows = Rows(buttons, 2);
+        rows.Classes.Clear();
+        return new StackPanel
+        {
+            Spacing = 8,
+            HorizontalAlignment = side,
+            VerticalAlignment = VerticalAlignment.Center,
+            Children = { rows, pad }
+        };
+    }
+
+    private StackPanel Sword()
+    {
+        var pad = new SwingPad(move => _client?.Send(move == SwordMove.Spin
+            ? new InputCommand(InputActions.MotionShake) : new InputCommand(InputActions.MotionSwing, (int)move)));
+        AutomationProperties.SetName(pad, "Sword");
+        string keys = _layout.NamesFor("KeyW", "KeyA", "KeyS", "KeyD");
+        ToolTip.SetTip(pad, $"Flick to swing ({keys}), circle to spin (hold {_layout.NameFor("KeyR")})");
+        _keys["KeyA"] = down => pad.ShowKey(SwordMove.Left, down);
+        _keys["KeyD"] = down => pad.ShowKey(SwordMove.Right, down);
+        _keys["KeyW"] = down => pad.ShowKey(SwordMove.Up, down);
+        _keys["KeyS"] = down => pad.ShowKey(SwordMove.Down, down);
+        Action<bool> showButton = _keys["KeyR"];
+        _keys["KeyR"] = down =>
+        {
+            showButton(down);
+            pad.ShowKey(SwordMove.Spin, down);
+        };
+        return new StackPanel { Spacing = 2, Children = { pad, new TextBlock { Classes = { "key" }, Text = $"Swing  {keys}" } } };
     }
 
     // An accessory with two positions is a button among the others instead.
@@ -376,10 +427,7 @@ internal sealed class DeviceControls : Panel
         var buttons = new List<Control>();
         for (int input = 0; input < Math.Min(controls.ButtonCount, KeyboardMap.FirstDirection); input++)
         {
-            string id = controls.ButtonId(input);
-            string label = controls.ButtonLabel(input);
-            string? code = KeyboardMap.CodeFor(id);
-            buttons.Add(Action(input, code, label, Symbol(controls.ButtonSymbol(input)), label == id ? null : label));
+            buttons.Add(ActionButton(controls, input));
         }
         if (controls.MotionContact is not null)
         {
@@ -513,6 +561,13 @@ internal sealed class DeviceControls : Panel
         Describe(button, caption, code);
         _keys[code] = button.ShowKey;
         return WithKey(button, code);
+    }
+
+    private StackPanel ActionButton(HandheldControls controls, int input)
+    {
+        string id = controls.ButtonId(input);
+        string label = controls.ButtonLabel(input);
+        return Action(input, KeyboardMap.CodeFor(id), label, Symbol(controls.ButtonSymbol(input)), label == id ? null : label);
     }
 
     private StackPanel Action(int input, string? code, string name, Control symbol, string? caption)

@@ -44,13 +44,13 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
     internal bool Moving => (WavedInHand && _phone is null) || _moving;
 
     /// <summary>Holds the hand to one side of its movement, or lets it back to the middle; a device that is leaned leans that way instead.</summary>
-    /// <remarks>An upright device leans with <see cref="SetTilt"/>; its directions are the finger on its touchpad.</remarks>
+    /// <remarks>An upright device leans with <see cref="SetTilt"/>; its directions are the finger on its touchpad. Those of a sword only aim it, with <see cref="Aim"/>.</remarks>
     /// <param name="direction">0 left, 1 right, 2 up, 3 down.</param>
     /// <param name="down">True while the hand is held there.</param>
     /// <param name="machine">The machine whose time the movement follows.</param>
     public void SetDirection(int direction, bool down, IMotionMachine machine)
     {
-        if (upright)
+        if (upright || Swung)
         {
             return;
         }
@@ -102,7 +102,7 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
         _moving = true;
     }
 
-    /// <summary>Starts a timed movement lasting 0.6 seconds of emulated time.</summary>
+    /// <summary>Starts a timed movement, lasting 0.6 seconds of emulated time or, for a swing, about a quarter of a second.</summary>
     /// <param name="gesture">The movement; an upright device only knows the shake, from side to side.</param>
     /// <param name="cycles">Current machine cycle count, marking the start of the gesture.</param>
     public void Gesture(MotionGesture gesture, ulong cycles)
@@ -118,6 +118,7 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
     {
         _gesture = MotionGesture.None;
         _wheel = 0;
+        _spinning = false;
         _tilt = new Swing(0, TiltRange * 8);
         _moving = true;
         _hand = default;
@@ -149,7 +150,7 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
         }
         ulong second = machine.CyclesPerSecond;
         ulong elapsed = cycles >= _start ? cycles - _start : 0;
-        if (_gesture != MotionGesture.None && elapsed >= second * 3 / 5)
+        if (_gesture != MotionGesture.None && elapsed >= GestureLength(_gesture, second))
         {
             _gesture = MotionGesture.None;
         }
@@ -227,6 +228,11 @@ public sealed partial class MotionInput(bool upright, LeanProfile? lean = null)
         int y = gravity * turn / Gravity;
         int z = gravity * Root(Gravity * Gravity - turn * turn) / Gravity;
         sensor.SetAcceleration(Flipped ? -x : x, y, z);
+    }
+
+    private static ulong GestureLength(MotionGesture gesture, ulong second)
+    {
+        return gesture >= MotionGesture.SwingLeft ? second * Stopped / 120 : second * 3 / 5;
     }
 
     private int HeldSide => (_directions[1] ? 1 : 0) - (_directions[0] ? 1 : 0);

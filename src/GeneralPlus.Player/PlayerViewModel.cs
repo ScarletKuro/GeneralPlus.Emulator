@@ -404,7 +404,12 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         {
             hints.Add($"{Keys.NameFor("KeyR")} Shake");
         }
-        if (controls.Motion is not null)
+        if (controls.Swung)
+        {
+            hints.Add($"{Keys.NamesFor("KeyW", "KeyA", "KeyS", "KeyD")} Swing");
+            hints.Add($"{Keys.NameFor("KeyR")} Spin");
+        }
+        else if (controls.Motion is not null)
         {
             hints.Add($"{Keys.NameFor("KeyB")} Shake");
         }

@@ -45,6 +45,9 @@ public static class InputActions
     /// <summary>A jump with the device on the motion sensor; value 1.</summary>
     public const string MotionJump = "motion.jump";
 
+    /// <summary>A sword swung to one side; value 0 left, 1 right, 2 up, 3 down.</summary>
+    public const string MotionSwing = "motion.swing";
+
     /// <summary>Sideways tilt of a device held upright, as the player sees it, or how far a steering wheel is turned; value -100 (left) to 100 (right).</summary>
     public const string MotionTilt = "motion.tilt";
 

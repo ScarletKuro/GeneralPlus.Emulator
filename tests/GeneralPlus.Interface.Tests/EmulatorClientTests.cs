@@ -459,6 +459,34 @@ public sealed class EmulatorClientTests
     }
 
     [Fact]
+    public async Task KeysSwingASwordOnceAndSpinItWhileHeld()
+    {
+        EmulatorClient client = await OpenedAsync("power-rangers-force-in-time");
+        _host.Commands.Clear();
+        _host.Inputs.Clear();
+
+        foreach (string key in new[] { "KeyA", "KeyD", "KeyW", "KeyS" })
+        {
+            client.OnKey(key, true, false);
+            client.OnKey(key, true, true);
+            client.OnKey(key, false, false);
+        }
+        Assert.Equal([.. Enumerable.Range(0, 4).Select(side => new InputCommand(InputActions.MotionSwing, side))], _host.Commands);
+        client.OnKey("KeyR", true, false);
+        client.OnKey("KeyR", false, false);
+        Assert.Equal([(KeyboardMap.MotionHold, true), (KeyboardMap.MotionHold, false)], _host.Inputs);
+
+        client.SetPaused(true);
+        client.Send(new InputCommand(InputActions.MotionSwing));
+        Assert.Equal(4, _host.Commands.Count);
+
+        // The keys do nothing on other devices.
+        await client.SelectProfileAsync("behero");
+        Assert.NotNull(client.Controls);
+        Assert.DoesNotContain("KeyW", KeyboardMap.GameKeys(client.Controls));
+    }
+
+    [Fact]
     public async Task DownPullsASteeringWheelOncePerPress()
     {
         EmulatorClient client = await OpenedAsync("bikini-bottom-500");

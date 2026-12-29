@@ -34,7 +34,9 @@ public sealed class ControllerTests
             var map = ControllerMap.For(device);
             string[] keys = [.. KeyboardMap.GameKeys(device).Where(code => !code.StartsWith("Digit", StringComparison.Ordinal))];
             bool chooses = device.Selector is not null || device.Sword is not null;
-            string[] missing = [.. keys.Except(map.Codes.Values).Where(code => !(chooses && KeyboardMap.IsToggle(code, device)))];
+            // The right stick swings a sword.
+            ControllerButton[] sides = map.SwingsWithStick ? [ControllerButton.Left, ControllerButton.Right, ControllerButton.Up, ControllerButton.Down] : [];
+            string[] missing = [.. keys.Except(map.Codes.Values).Except(sides.Select(ControllerMap.SwingCodeFor)).Where(code => !(chooses && KeyboardMap.IsToggle(code, device)))];
 
             Assert.True(missing.Length == 0, $"{device.Id} has no controller button for {string.Join(", ", missing)}");
             Assert.True(!chooses || map.Codes.Values.Contains(ControllerMap.NextAccessory), $"{device.Id} cannot choose its accessory");
@@ -108,6 +110,27 @@ public sealed class ControllerTests
         client.OnController(Holding(ControllerButton.Left, ControllerButton.Down));
         Assert.Equal([(left, true)], _host.Inputs);
         Assert.Equal([new(InputActions.MotionShake)], _host.Commands);
+    }
+
+    [Fact]
+    public async Task TheRightStickSwingsASwordOncePerPush()
+    {
+        EmulatorClient client = await OpenAsync("power-rangers-force-in-time");
+        _host.Inputs.Clear();
+        _host.Commands.Clear();
+
+        // A push is rarely straight, never stops dead, and may cross the middle between two readings.
+        foreach ((double x, double y) in new[] { (-0.4, 0.1), (-0.9, 0.6), (-0.6, 0.8), (0.9, 0.1), (0, 0), (0.1, -0.9), (0.2, 0.9) })
+        {
+            client.OnController(new ControllerState(0, RightX: x, RightY: y));
+        }
+        Assert.Equal([new(InputActions.MotionSwing, 0), new(InputActions.MotionSwing, 1), new(InputActions.MotionSwing, 2), new(InputActions.MotionSwing, 3)],
+            _host.Commands);
+        Assert.Empty(_host.Inputs);
+
+        client.OnController(Holding(ControllerButton.RightShoulder));
+        client.OnController(default);
+        Assert.Equal([(KeyboardMap.MotionHold, true), (KeyboardMap.MotionHold, false)], _host.Inputs);
     }
 
     [Fact]

@@ -17,6 +17,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [Play Portable Color GameU+ (108-in-1)](#play-portable-color-gameu) | `play-portable-gameu-108` | ✅ |
 | [Bejeweled Deluxe](#bejeweled-deluxe) | `bejeweled-deluxe` | ✅ |
 | [Power Rangers to the Rescue](#power-rangers-to-the-rescue) | `power-rangers-to-the-rescue` | ✅ |
+| [Power Rangers: Force in Time](#power-rangers-force-in-time) | `power-rangers-force-in-time` | ✅ |
 | [SpongeBob SquarePants Bikini Bottom 500](#spongebob-squarepants-bikini-bottom-500) | `bikini-bottom-500` | ✅ |
 
 The status holds for the desktop app, the browser and Android alike, except where it says otherwise. See [what each app supports](../APP_FEATURES.md) for features that depend on the app.
@@ -117,6 +118,30 @@ A JAKKS Pacific TV game on the same board as the one above.
 Press B and C together to switch between weapon and fists, and A then Up for an uppercut. **Options → Help** in the game shows every move.
 
 The high scores are kept in the game's EEPROM. Tried so far: the menus, options and the first fights of Rescue Mode.
+
+## Power Rangers: Force in Time
+
+A JAKKS Pacific TV game in the shape of a sword, which you swing at the enemies.
+
+| Control | Key | In the game |
+| --- | --- | --- |
+| Swing | W, A, S, D | Swing the sword up, left, down or right; several swings to the same side make a combo |
+| Spin | Hold R | Sprint between fights, which also breaks rocks for gems and health |
+| Left, Right | Arrows | Step aside; choose in menus |
+| Down | Arrow | Block |
+| A (Power) | Z | Special move; choose in menus |
+| B (Aim) | X | Hold to aim and let go to shoot; back in menus |
+| C (Menu) | C | Pause |
+
+**On a phone.** The pad on the right is the sword. Flick it to a side for a swing, or draw circles to spin. Your left thumb steps aside, blocks, or holds A meanwhile. You can also turn on **Use phone motion** in the options, hold the phone upright and swing it with short, quick flicks. Slow swings do not count, and long ones can count twice.
+
+**On a controller.** The right stick swings and RB spins.
+
+**Time Strike.** With two gems, press A. While the picture of A and the circle is shown, hold A again and spin the sword. The press that brought up the picture does not count.
+
+**Shooting.** Hold B until the sight appears, move it with Left and Right, and let go of B. It stays where you leave it. Each shot costs a gem.
+
+Tried so far: the menus, the first stage's lessons and fights, sprinting, Time Strike, shooting, and continuing a saved game. Power Blast, which needs three gems, has not been tried.
 
 ## SpongeBob SquarePants Bikini Bottom 500
 

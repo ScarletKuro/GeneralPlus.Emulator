@@ -14,6 +14,7 @@ import { SpringLever } from './lever.js';
 import { Straw } from './straw.js';
 import { FingerPad } from './fingerpad.js';
 import { TiltBar } from './tilt.js';
+import { SwingPad } from './swing.js';
 import { TouchScreen } from './touchscreen.js';
 import { ControllerReader } from './controller.js';
 import { moveChoice } from './choices.js';
@@ -26,6 +27,7 @@ let lever = null;
 let straw = null;
 let fingerPad = null;
 let tiltBar = null;
+let swingPad = null;
 let touchScreen = null;
 // Key codes the open game uses; Space and M always pause and mute.
 let gameKeys = new Set();
@@ -49,7 +51,8 @@ export function start(dotnet) {
     lever = new SpringLever((input, down) => sendInput(input, down));
     straw = new Straw((input, down) => sendInput(input, down));
     fingerPad = new FingerPad((input, down) => sendInput(input, down));
-    tiltBar = new TiltBar(percent => invoke('Tilt', percent), () => invoke('Pull'));
+    tiltBar = new TiltBar(percent => invoke('Tilt', percent), () => invoke('Shake'));
+    swingPad = new SwingPad(side => invoke('Swing', side), () => invoke('Shake'));
     const controllers = new ControllerReader((...held) => invoke('Controller', ...held),
         connected => invoke('ControllerConnected', connected));
     window.addEventListener('gamepadconnected', () => controllers.connect());
@@ -67,6 +70,7 @@ export function start(dotnet) {
         straw.move(event);
         fingerPad.move(event);
         tiltBar.move(event);
+        swingPad.move(event);
         buttonSlide.move(event);
     });
     document.addEventListener('pointerup', releasePointer);
@@ -384,6 +388,7 @@ function onKey(event, down) {
         straw.release();
         fingerPad.release();
         tiltBar.release();
+        swingPad.release();
     }
     if (handlesKey(event.code)) {
         // Turning the device over takes the finger out of it, as the on-screen button does.
@@ -408,6 +413,7 @@ function onPointerDown(event) {
     }
     if (touchScreen.press(event) || lever.press(event) || straw.press(event) || rotary.press(event) || slider.press(event) || fingerPad.press(event)
         || tiltBar.press(event)
+        || swingPad.press(event)
         || joystick.press(event)) {
         return;
     }
@@ -439,7 +445,9 @@ function releasePointer(event) {
     fingerPad.releasePointer(event);
     fingerPad.updateKeys(heldKeys);
     tiltBar.releasePointer(event);
+    swingPad.releasePointer(event);
     tiltBar.updateKeys(heldKeys);
+    swingPad.updateKeys(heldKeys);
     joystick.releasePointer(event);
     joystick.updateKeys(heldKeys);
     const button = heldPointers.get(event.pointerId);
@@ -463,6 +471,7 @@ function updateKeyPressed(code) {
     straw.updateKeys(heldKeys);
     fingerPad.updateKeys(heldKeys);
     tiltBar.updateKeys(heldKeys);
+    swingPad.updateKeys(heldKeys);
     joystick.updateKeys(heldKeys);
     for (const button of document.querySelectorAll('button[data-key]')) {
         if (button.dataset.key === code) {
@@ -487,6 +496,7 @@ function releaseHeldInputs() {
     straw?.release();
     fingerPad?.release();
     tiltBar?.release();
+    swingPad?.release();
     rotary?.release();
     slider?.release();
     joystick?.release();
@@ -498,6 +508,7 @@ function releaseHeldInputs() {
     straw?.updateKeys(heldKeys);
     fingerPad?.updateKeys(heldKeys);
     tiltBar?.updateKeys(heldKeys);
+    swingPad?.updateKeys(heldKeys);
     joystick?.updateKeys(heldKeys);
     buttonSlide.release();
     const pointers = [...heldPointers];

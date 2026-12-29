@@ -1,0 +1,27 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+
+@* A sword to flick to one of four sides or to spin in circles (swing.js). *@
+<div class="tilt-control">
+    <div class="swing-pad @(Live ? "motion-live" : "")" data-swing role="group" aria-label="Sword" aria-describedby="swing-help"
+         title="Flick to swing (W A S D), circle to spin (hold R)">
+        <svg viewBox="-66 -66 132 132" aria-hidden="true">
+            <rect class="finger-surface" x="-65" y="-65" width="130" height="130" rx="30" />
+            <path class="swing-side left" d="M-51 -5 L-56 0 L-51 5" />
+            <path class="swing-side right" d="M51 -5 L56 0 L51 5" />
+            <path class="swing-side up" d="M-5 -51 L0 -56 L5 -51" />
+            <path class="swing-side down" d="M-5 51 L0 56 L5 51" />
+            <g class="blade">
+                <path class="blade-edge" d="M-4.5 14 V-32 L0 -39 L4.5 -32 V14 Z" />
+                <path class="blade-hilt" d="M-13 16 H13 M0 18 V34" />
+            </g>
+        </svg>
+    </div>
+    <span class="tilt-label" aria-hidden="true">Swing · Circle to spin</span>
+    <span id="swing-help" class="sr-only">Flick to a side to swing the sword that way. Draw circles to spin it. The W, A, S and D keys swing and R spins, too.</span>
+</div>
+
+@code {
+    /// <summary>Whether swinging the phone swings the sword too.</summary>
+    [Parameter]
+    public bool Live { get; set; }
+}

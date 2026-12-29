@@ -57,9 +57,11 @@ public sealed partial class DeviceProfile
         string[][] directionSets = [["left", "right", "up", "down"], ["up", "down"], ["left", "right"]];
         // A steering wheel may have buttons for left and right as well, which its directions then press as they turn it.
         bool wheelButtons = Lean?.WheelDegrees is not null && Directions?.ContainsKey("up") == false;
+        // The directions of a sword are buttons on its hilt.
+        bool swordButtons = Lean?.AimButton is not null;
         if (Directions is null || (Directions.Count != 0
                                    && (!directionSets.Any(set => set.Length == Directions.Count && set.All(Directions.ContainsKey))
-                                       || Finger is not null || (Motion is not null && !wheelButtons) || Rotary is not null || Selector is not null
+                                       || Finger is not null || (Motion is not null && !wheelButtons && !swordButtons) || Rotary is not null || Selector is not null
                                        || Sword is not null || TouchScreen is not null)))
         {
             throw new InvalidDataException("Joystick directions must contain left, right, up and down, or one axis (up and down, or left and right), and are the board's only special control.");
@@ -189,6 +191,10 @@ public sealed partial class DeviceProfile
             if (lean.Swap is not { Length: 0 } && !AreTwoButtons(lean.Swap))
             {
                 throw new InvalidDataException("A leaned device swaps either no buttons or two of its own.");
+            }
+            if (lean.AimButton is { } aim && (!Buttons.ContainsKey(aim) || Directions.Count != 4))
+            {
+                throw new InvalidDataException("A sword that is swung aims with one of its buttons and four directions.");
             }
         }
         if (Rotary is not null)

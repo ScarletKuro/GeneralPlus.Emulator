@@ -113,6 +113,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         switch (command.Action)
         {
             case InputActions.MotionShake when Controls?.Motion is not null && !Paused:
+            case InputActions.MotionSwing when Controls is { Swung: true } && !Paused:
             case InputActions.MotionThrow or InputActions.MotionJump when Controls is { HandMoved: true } && !Paused:
                 _host.SendInput(command);
                 break;
@@ -387,7 +388,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     public void SetInput(int input, bool down)
     {
         if (Controls is null || input < 0 || input >= InputCount
-            || input == KeyboardMap.MotionHold && Controls.MotionContact is null)
+            || input == KeyboardMap.MotionHold && !Controls.HoldsMotion)
         {
             return;
         }

@@ -540,6 +540,49 @@ public sealed class AccessoryTests : WindowTest
     }
 
     [Fact]
+    public Task ASwordIsFlickedToSwingAndCircledToSpin()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            MainWindow window = await OpenWindowAsync();
+            DeviceProfileCatalog catalog = DeviceProfileCatalog.LoadDirectory(Path.Combine(AppContext.BaseDirectory, "profiles"));
+            Assert.True(await window.Player.Client.OpenAsync("game.bin", new RomImage(ParallelRom()), catalog, "power-rangers-force-in-time"));
+            await Until(() => window.Buttons.GetVisualDescendants().OfType<SwingPad>().Any());
+            await Task.Delay(100);
+            await CaptureAsync(window, "sword-swing");
+            window.Close();
+
+            var moves = new List<SwordMove>();
+            var pad = new SwingPad(moves.Add);
+            var plain = new Window { Width = 300, Height = 300, Content = pad };
+            plain.Show();
+            Point middle = Center(pad, plain);
+            plain.MouseDown(middle, MouseButton.Left);
+            plain.MouseMove(middle + new Point(4, 3));
+            Assert.Empty(moves);
+            plain.MouseMove(middle + new Point(-40, 5));
+            plain.MouseMove(middle + new Point(40, 0));
+            plain.MouseUp(middle, MouseButton.Left);
+            plain.MouseDown(middle, MouseButton.Left);
+            plain.MouseMove(middle + new Point(3, -40));
+            plain.MouseMove(middle + new Point(0, 40));
+            Assert.Equal([SwordMove.Left, SwordMove.Right, SwordMove.Up, SwordMove.Down], moves);
+            plain.MouseUp(middle, MouseButton.Left);
+
+            moves.Clear();
+            plain.MouseDown(middle + new Point(0, -40), MouseButton.Left);
+            for (int step = 1; step <= 40; step++)
+            {
+                double angle = step * Math.PI / 10;
+                plain.MouseMove(middle + new Point(40 * Math.Sin(angle), -40 * Math.Cos(angle)));
+            }
+            plain.MouseUp(middle, MouseButton.Left);
+            Assert.Equal([SwordMove.Right, SwordMove.Spin, SwordMove.Spin, SwordMove.Spin], moves);
+            plain.Close();
+        });
+    }
+
+    [Fact]
     public Task TheWheelMovesTheGameOnlyByWholeClicks()
     {
         return OnInterfaceThread(() =>

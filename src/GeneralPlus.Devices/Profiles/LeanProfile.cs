@@ -21,6 +21,11 @@ public sealed class LeanProfile
     /// so it is neither laid flat nor held upside down; null for a device that is.
     /// </summary>
     public int? WheelDegrees { get; init; }
+    /// <summary>
+    /// For a sword, which is held upright and swung: the button that aims with it. While it is held, left and right
+    /// lean the sword; otherwise the directions are only buttons. Null for a device that is not swung.
+    /// </summary>
+    public string? AimButton { get; init; }
     /// <summary>Two buttons, one on each side, that firmware reads the other way round once the device is upside down; empty when none do.</summary>
     public string[] Swap { get; init; } = [];
 
@@ -41,6 +46,10 @@ public sealed class LeanProfile
         if (WheelDegrees is < 30 or > 90 || (WheelDegrees is not null && Swap is not { Length: 0 }))
         {
             throw new InvalidDataException("A steering wheel turns 30–90 degrees and swaps no buttons.");
+        }
+        if (AimButton is not null && (WheelDegrees is not null || RestDegrees != 0 || Swap is not { Length: 0 }))
+        {
+            throw new InvalidDataException("A sword that is swung rests upright, is no steering wheel and swaps no buttons.");
         }
     }
 
