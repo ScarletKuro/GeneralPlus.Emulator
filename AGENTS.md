@@ -10,6 +10,33 @@
 - Keep task scope tied to the user's request. New files or ROMs appearing during work do not authorize additional device support; finish the requested work and report back before expanding scope.
 - Before removing unused reference-derived members or arguments, check the production C++ implementation. If C++ uses them for behaviour, port the missing call path; if they are unused there too, or used only for logging, remove them and record any hardware feature they describe as a gap in the chip family's reference audit (`docs/gpl951xx/REFERENCE_AUDIT.md`), or in `docs/CPU.md` for the CPU core.
 
+## Before substantial changes
+
+- Record the starting revision and identify existing working-tree changes. Read the relevant parts of `docs/ARCHITECTURE.md`, `docs/SAVE_FORMAT.md`, `docs/INPUT_PROFILES.md` and the chip's hardware notes.
+- Trace the closest existing implementation from its callers through the subsystem that owns the behaviour. For new state, identify who owns it, how long it lives and what must survive reset, restore, failure and a change of board.
+- Briefly describe the design, any important departure from precedent and how you will test it. Proceed without waiting for approval unless a decision needs the user.
+
+## Engineering principles
+
+- Keep hardware differences in the subsystem that models them. Before adding a device-specific branch to shared session or host code, check whether a lower layer can meet the existing contract.
+- Keep persistent progress recoverable independently of an optional checkpoint. A cold boot must be able to use saved storage without restoring CPU or RAM state. Validate a replacement or restart before changing the live machine or overwriting its save.
+- Reuse existing register, GPIO and peripheral helpers. For example, a low output latch alone does not establish that a pin is driven low. Record the evidence for hardware behaviour and distinguish firmware observations, hardware measurements and assumptions.
+- Give distinct concepts distinct names. Reuse input mappings, control styles and keyboard-hint conventions across hosts. Define shared limits once and check every producer and consumer, including desktop, browser, Android and tools.
+- Keep each subsystem's responsibilities together. Remove redundant wrappers, speculative abstractions and comments that repeat the code. Keep comments that explain hardware evidence or a non-obvious constraint.
+
+## Regression coverage
+
+- Test observable behaviour at the boundary where it matters. Cover relevant transitions, failure paths and limits. When several fixes interact, check that each regression test detects its own fault with the other fixes still present.
+- For persistence changes, exercise resume, explicit cold boot and valid storage without a usable checkpoint. After a rejected operation, compare the live state and verify what survives a subsequent save and reload. Check that the largest supported export fits the import paths.
+- For peripherals, consider reset and restore mid-transfer, queued FIFO bytes, DMA, GPIO direction and debugger observation. Extend existing lifecycle tests where the behaviour is shared.
+- Check what a replay actually exercises. A run that never changes storage cannot establish that progress survives a restart. Use a focused synthetic test for paths the replay misses.
+
+## Final review
+
+- Before finishing a substantial change, review the complete diff from the starting revision, including pending files. For an independent review, use the requested range and verify the implementation directly before relying on earlier conclusions.
+- Look first for lost state, timing errors and regressions on existing boards. Then check ownership, duplicated rules, unnecessary complexity, missed callers, weak tests and unsupported documentation claims.
+- For implementation tasks, fix confirmed issues in scope and rerun affected checks. For review-only tasks, give reproductions and distinguish confirmed defects from risks and style preferences. Report what was verified, what remains inferred and any checks skipped.
+
 ## Verification and performance
 
 - Run `scripts/verify.ps1` before committing core changes; emulation changes must keep ROM traces bit-exact (`-RomDirectory`, `-TraceBaseline`).
