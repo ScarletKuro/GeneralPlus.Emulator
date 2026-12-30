@@ -37,6 +37,7 @@ public sealed partial class VideoRenderer
     // palettes with two bits of its own, instead of palettes 0/2 for text and
     // 0/2 or 1/3 for sprites.
     private bool _paletteSelection;
+    private ushort[]? _widePalette;
     private bool _colorsDirty;
     // Width of the centred sprite coordinate space: the free-size width, or 320.
     private int _spriteCoordinateWidth = 320;
@@ -236,6 +237,21 @@ public sealed partial class VideoRenderer
         Render(memory, palette, sprites, default, pixels, width, height, extendedPages, thirdPageRotation, firstLine, height, lineStep);
     }
 
+    // In 25-bit mode the second pair of banks supplies red and transparency.
+    // Keep the original words for CPU reads and use the renderer's RGB555 precision.
+    private ushort[] DecodeWidePalette(ushort[] palette)
+    {
+        _widePalette ??= new ushort[1024];
+        for (int i = 0; i < 512; i++)
+        {
+            int low = palette[i];
+            int high = palette[i + 512];
+            ushort color = (ushort)(((high & 0x1f8) << 7) | ((low >> 6) & 0x3e0) | ((low >> 3) & 31));
+            _widePalette[i] = _widePalette[i + 512] = color;
+        }
+        return _widePalette;
+    }
+
     // Lines go to the 32-bit pixels or, if there are any, to the RGB565 words.
     private void Render(ushort[] memory, ushort[] palette, ushort[] sprites, Span<uint> pixels, Span<ushort> words, int width, int height, bool extendedPages,
         ReadOnlySpan<ushort> thirdPageRotation, int firstLine, int endLine, int lineStep)
@@ -264,6 +280,10 @@ public sealed partial class VideoRenderer
         SetFade(memory[0x7030]);
         SetSpriteControl(memory[0x7042]);
         SetVideoControl(memory[0x707f]);
+        if (extendedPages && (memory[0x703a] & 2) != 0)
+        {
+            palette = DecodeWidePalette(palette);
+        }
         _paletteSelection = (memory[0x703a] & 0x10) != 0;
         bool freeSize = (memory[0x707f] & 0x40) != 0
             && memory[0x70dc] is > 0 and <= 640 && memory[0x70db] is > 0 and <= 512;

@@ -67,7 +67,7 @@ public sealed partial class VideoRenderer
         if ((control & 1) != 0)
         {
             DrawBitmapLine(clip, scanline, logicalLine, graphics, scroll, map, pagePalette, rowScroll, horizontalScale,
-                tileMap, extraMap, attributeHigh);
+                tileMap, extraMap, attributeHigh, rotation);
             return;
         }
 
@@ -411,15 +411,22 @@ public sealed partial class VideoRenderer
         ReadOnlySpan<ushort> horizontalScale,
         uint tileMap,
         uint extraMap,
-        ushort attributeHigh)
+        ushort attributeHigh,
+        ReadOnlySpan<ushort> rotation)
     {
         uint attributes = map[0];
         uint control = map[1];
         int pageSize = PageSize(attributes, attributeHigh);
         uint lines = (uint)PageHeight(pageSize);
         int columns = PageWidth(pageSize);
-        // Wallpaper repeats the first line.
-        uint mapLine = (control & 4) != 0 ? 0 : (logicalLine + scroll[1]) & (lines - 1);
+        // With no turn the whole line has the same source row. Position and
+        // offset then act as the two ends of the zoom, even at unit scale.
+        bool zoom = (control & 0x20) != 0 && !rotation.IsEmpty && RotationStep(rotation[1]) == 0;
+        int step = zoom ? RotationStep(rotation[0]) : 1 << RotationShift;
+        uint mapLine = zoom
+            ? (uint)((((int)logicalLine - scroll[3]) * step) >> RotationShift) + scroll[1]
+            : logicalLine + scroll[1];
+        mapLine = (control & 4) != 0 ? 0 : mapLine & (lines - 1);
         bool color16 = (control & 0x80) != 0;
         int bitsPerPixel = color16 ? 16 : ((int)(attributes & 3) + 1) << 1;
         uint address;
@@ -442,7 +449,7 @@ public sealed partial class VideoRenderer
             address = unchecked((low | ((uint)high << 16)) + graphics);
         }
 
-        int horizontal = scroll[0];
+        int horizontal = scroll[0] - (zoom ? scroll[2] : 0);
         if ((control & 0x10) != 0)
         {
             horizontal += (short)rowScroll[LineEntry(scanline)];
@@ -461,6 +468,20 @@ public sealed partial class VideoRenderer
             DrawCompressedBitmapLine(clip, horizontalScale[LineEntry(scanline)], scroll[0],
                 horizontal - scroll[0], columns, address,
                 bitsPerPixel, rgb565, color16 ? default : palette[(int)paletteOffset..], blend, blendLevel);
+            return;
+        }
+
+        if (step != (1 << RotationShift))
+        {
+            int position = ((horizontal + scroll[2]) << RotationShift) + ((clip.MinX - scroll[2]) * step);
+            for (int x = clip.MinX; x <= clip.MaxX; x++, position += step)
+            {
+                int source = (position >> RotationShift) % columns;
+                uint bit = (uint)((source < 0 ? source + columns : source) * bitsPerPixel);
+                uint data = BitmapBits(address + (bit / 16), bitsPerPixel);
+                uint pixel = (data >> (int)(32 - bitsPerPixel - (bit & 15))) & mask;
+                Plot(x, BitmapColor(pixel, rgb565, color16 ? default : palette[(int)paletteOffset..]), blend, blendLevel);
+            }
             return;
         }
 

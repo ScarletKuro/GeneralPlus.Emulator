@@ -58,12 +58,7 @@ public sealed partial class VideoRenderer
                 if (word != loaded)
                 {
                     loaded = word;
-                    bits = (uint)ReadBitmapWord(address + word, bitsPerPixel) << 16;
-                    if (bitsPerPixel == 6)
-                    {
-                        // These pixels can cross into the next word.
-                        bits |= ReadBitmapWord(address + word + 1, bitsPerPixel);
-                    }
+                    bits = BitmapBits(address + word, bitsPerPixel);
                 }
                 uint pixel = (bits >> (int)(32 - bitsPerPixel - (position & 15))) & mask;
                 color = BitmapColor(pixel, rgb565, palette);
@@ -84,6 +79,13 @@ public sealed partial class VideoRenderer
             nint pixel = Unsafe.Add(ref columns, (nint)source.Next());
             Plot(ref pixels[x], Unsafe.Add(ref colors, pixel), blend, blendLevel);
         }
+    }
+
+    private uint BitmapBits(uint address, int bitsPerPixel)
+    {
+        uint bits = (uint)ReadBitmapWord(address, bitsPerPixel) << 16;
+        // Six-bit pixels can cross into the next word.
+        return bitsPerPixel == 6 ? bits | ReadBitmapWord(address + 1, bitsPerPixel) : bits;
     }
 
     // The first pixel is in the low byte, except of direct colours, which fill the word.

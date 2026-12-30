@@ -52,6 +52,28 @@ public sealed partial class VideoRenderingTests
         Assert.Equal(PaletteColor(expected), RenderPalettes(memory, sprites));
     }
 
+    [Theory]
+    [InlineData(0x00ff, 0x0000, 0xff0000ffu)]
+    [InlineData(0xff00, 0x0000, 0xff00ff00u)]
+    [InlineData(0x0000, 0x00ff, 0xffff0000u)]
+    [InlineData(0xffff, 0x01ff, 0xff000000u)]
+    public void WidePaletteCombinesTheTwoBanks(int low, int high, uint expected)
+    {
+        ushort[] memory = PaletteMemory(3);
+        memory[0x702b] = 1;
+        memory[0x7012] = 0x33;
+        memory[0x7013] = 0x0b;
+        var colors = new ushort[4096];
+        colors[5] = (ushort)low;
+        colors[512 + 5] = (ushort)high;
+        var pixels = new uint[320 * 240];
+
+        new VideoRenderer(memory).Render(memory, colors, new ushort[4096], pixels, 320, 240, extendedPages: true);
+
+        Assert.Equal(expected, pixels[0]);
+        Assert.Equal(low, colors[5]);
+    }
+
     private static uint PaletteColor(int palette) => 0xff000000 | ((uint)(palette + 1) * 0x21);
 
     private static ushort[] PaletteMemory(int paletteControl)

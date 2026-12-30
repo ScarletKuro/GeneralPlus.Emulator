@@ -45,6 +45,29 @@ public sealed class PageRotationTests
         return pixels;
     }
 
+    [Theory]
+    [InlineData(Whole, 0, 0)]
+    [InlineData(Whole / 2, 80, 60)]
+    public void ABitmapZoomsAboutItsCentre(ushort cosine, int left, int top)
+    {
+        var video = new VideoRenderer(GraphicsMemory.Create(address => address == Graphics + (top * 160) + (left / 2) ? (ushort)1 : (ushort)0));
+        var memory = new ushort[0x9000];
+        var palette = new ushort[4096];
+        var pixels = new uint[320 * 240];
+        memory[0x7000] = memory[0x7002] = CentreX;
+        memory[0x7001] = memory[0x7003] = CentreY;
+        memory[0x7004] = 0x0033; // 320 pixels per line, one byte each
+        memory[0x7005] = 0x002b;
+        memory[0x7023] = (ushort)(Graphics / 64);
+        palette[1] = 0x7c00;
+
+        video.Render(memory, palette, new ushort[4096], pixels, 320, 240, extendedPages: true,
+            thirdPageRotation: [cosine, 0]);
+
+        int width = Whole / cosine;
+        Assert.Equal((0, 0, width - 1, width - 1), Bounds(pixels));
+    }
+
     private static (int Left, int Top, int Right, int Bottom) Bounds(uint[] pixels)
     {
         int[] marked = [.. Enumerable.Range(0, pixels.Length).Where(index => pixels[index] == Red)];
