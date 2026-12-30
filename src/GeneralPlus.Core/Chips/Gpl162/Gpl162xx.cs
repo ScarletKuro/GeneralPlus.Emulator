@@ -40,7 +40,7 @@ public sealed partial class Gpl162xx : CpuBus
         _memory = new ushort[large ? LargeMemoryWords : MemoryWords];
         if (_externalRamWords != 0)
         {
-            _externalWords = ExternalRamStart + _externalRamWords - ExternalStart;
+            _externalWords = _externalRamStart + _externalRamWords - ExternalStart;
         }
         if (format == CartridgeFormat.SerialFlash)
         {
@@ -120,6 +120,11 @@ public sealed partial class Gpl162xx : CpuBus
         }
         else
         {
+            if (_externalRamWords != 0)
+            {
+                _externalRamStart = DefaultRamStart;
+                SetExternalWords(_externalRamStart + _externalRamWords - ExternalStart);
+            }
             LoadRom(_image.Span);
             ResetRomBlocks();
         }

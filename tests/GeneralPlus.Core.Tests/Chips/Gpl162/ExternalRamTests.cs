@@ -85,6 +85,38 @@ public sealed class ExternalRamTests
     }
 
     [Fact]
+    public void ResizingTheRomWindowMovesTheSameRamAndRestoresTheHiddenRom()
+    {
+        const uint chipSelect = 0x7820;
+        const uint relocated = 0x30000;
+        byte[] image = Rom();
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(2 * 0x10000), 0x1234);
+        var chip = new Gpl162xx(image, CartridgeFormat.Rom, RamSize);
+        chip.Write(BankSwitch, 2);
+        chip.Write(FirstRamWord, 0xabcd);
+
+        chip.Write(chipSelect, 0x000f);
+        Assert.Equal(0xabcd, chip.Read(relocated));
+        Assert.Equal(0, chip.Peek(FirstRamWord + 0x10000));
+        chip.Write(relocated - 1, 1);
+        Assert.Equal(0, chip.Read(relocated - 1));
+        chip.Write(relocated, 0x5678);
+        byte[] checkpoint = chip.CreateCheckpoint();
+
+        chip.Write(chipSelect, 0x3f0f);
+        Assert.Equal(0x1234, chip.Read(relocated));
+        Assert.Equal(0x5678, chip.Read(FirstRamWord));
+        chip.Write(FirstRamWord, 0);
+        Assert.True(chip.TryRestoreCheckpoint(checkpoint, out string? error), error);
+        Assert.Equal(0x5678, chip.Peek(relocated));
+
+        chip.Reset();
+        Assert.Equal(0x1234, chip.Read(relocated));
+        chip.Write(BankSwitch, 2);
+        Assert.Equal(0, chip.Read(FirstRamWord));
+    }
+
+    [Fact]
     public void ACheckpointHoldsTheRamAndAResetClearsIt()
     {
         Gpl162xx chip = Chip();

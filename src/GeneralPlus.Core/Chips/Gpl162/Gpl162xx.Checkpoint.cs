@@ -156,6 +156,10 @@ public sealed partial class Gpl162xx
         }
         if (_externalRamWords != 0)
         {
+            if (archive.Reading)
+            {
+                MapExternalRam();
+            }
             archive.SparseWords(ExternalRam);
         }
         if (archive.Reading)
