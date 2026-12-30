@@ -34,6 +34,7 @@
 702d P_Segment_SpH
 702e P_Segment_Tx3H
 7030 P_Fade_Control
+7038 Line_Counter
 703a P_Palette_Control
 7042 P_Sp_Control
 7062 P_PPU_IRQ_Control

@@ -86,6 +86,37 @@ public sealed class InterruptBoundaryTests
     }
 
     [Fact]
+    public void TheLineCounterFollowsTheFieldAcrossAnInterrupt()
+    {
+        // The interrupt can move the read across the start of blank. Visible line zero follows the blank.
+        ushort[] program = [0x9311, 0x7038, 0xd311, (ushort)Result, .. Idle];
+        Sweep(program, chip => Assert.InRange(chip.Read(Result), 239, 240), chip =>
+        {
+            chip.Write(0x707f, 0x80);
+            chip.Write(0x707c, 1);
+        });
+    }
+
+    [Theory]
+    [InlineData(0x63)]
+    [InlineData(0xe9)]
+    public void FirmwareCanWaitForLineZeroToBeginAndEnd(ushort control)
+    {
+        // Wait while the counter is nonzero, then while it is zero, and record the next line.
+        ushort[] program =
+        [
+            0x9311, 0x7038, 0x4240, 0x4e44, 0x9311, 0x7038, 0x4240, 0x5e44,
+            0xd311, (ushort)Result, .. Idle
+        ];
+        Gpl162xx chip = Chip(100, program, null);
+        chip.Write(0x707f, control);
+        Assert.Equal(239, chip.Read(0x7038));
+        Assert.Equal(239, chip.Peek(0x7038));
+        chip.RunFrame();
+        Assert.Equal(1, chip.Read(Result));
+    }
+
+    [Fact]
     public void EveryInterruptEndsOneWait()
     {
         // loop: WAIT; r2 = [Passes]; r2 += 1; [Passes] = r2; jmp loop

@@ -43,6 +43,8 @@ public sealed partial class Gpl162xx
         MapLineTables(map);
         MapFrameBufferRegisters(map);
         _random.Map(map);
+        map.Declare(LineCounter, LineCounter, RegisterTiming.ReadsCurrentTime);
+        map.MapRead(LineCounter, _ => CurrentLine());
         _horizontalBlank.Map(map);
     }
 

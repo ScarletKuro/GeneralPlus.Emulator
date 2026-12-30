@@ -12,6 +12,17 @@ public sealed partial class Gpl162xx
 
     private const long BlankPeriod = (long)FramePeriod * BlankLines / FieldLines;
 
+    private const uint LineCounter = 0x7038;
+
+    // Line zero begins at the end of blank. Round the same way as the horizontal stop,
+    // which falls on the last whole cycle at or before the start of a line.
+    private ushort CurrentLine()
+    {
+        long elapsed = Cpu.PendingCycles % FramePeriod;
+        long line = (((elapsed + 1) * FieldLines) - 1) / FramePeriod;
+        return (ushort)((line + FieldLines - BlankLines) % FieldLines);
+    }
+
     private readonly HorizontalBlank _horizontalBlank;
 
     // Stops up to this time have been handled.
