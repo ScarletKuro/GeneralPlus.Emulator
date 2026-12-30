@@ -1,0 +1,184 @@
+{
+  "version": 1,
+  "name": "retro-arcade-space-invaders-play",
+  "profile": "retro-arcade-space-invaders",
+  "frames": 1620,
+  "events": [
+    {
+      "frame": 670,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 676,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 826,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 832,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 842,
+      "action": "direction.down",
+      "value": 1
+    },
+    {
+      "frame": 848,
+      "action": "direction.down",
+      "value": 0
+    },
+    {
+      "frame": 858,
+      "action": "direction.down",
+      "value": 1
+    },
+    {
+      "frame": 864,
+      "action": "direction.down",
+      "value": 0
+    },
+    {
+      "frame": 874,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 880,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1150,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1156,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1346,
+      "action": "button.C",
+      "value": 1
+    },
+    {
+      "frame": 1352,
+      "action": "button.C",
+      "value": 0
+    },
+    {
+      "frame": 1374,
+      "action": "direction.down",
+      "value": 1
+    },
+    {
+      "frame": 1380,
+      "action": "direction.down",
+      "value": 0
+    },
+    {
+      "frame": 1402,
+      "action": "direction.up",
+      "value": 1
+    },
+    {
+      "frame": 1408,
+      "action": "direction.up",
+      "value": 0
+    },
+    {
+      "frame": 1430,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1436,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1460,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 1466,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1472,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1501,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 1510,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1516,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1530,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 1560,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1564,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 1566,
+      "action": "button.A",
+      "value": 0
+    }
+  ],
+  "screenshots": [
+    670,
+    826,
+    874,
+    1150,
+    1346,
+    1374,
+    1402,
+    1430,
+    1460,
+    1510,
+    1560,
+    1620
+  ],
+  "assertions": [
+    {
+      "frame": 1402,
+      "kind": "video",
+      "expected": "F18DC870B853CCD098BA956053E94130FCDEA4445800D1706183EADA9E0F3F35"
+    },
+    {
+      "frame": 1620,
+      "kind": "video",
+      "expected": "B9208DCEFF1E64B0AC172C0DACC5A601F2C4B2751205E7C7D5D412FE08ED4861"
+    }
+  ]
+}

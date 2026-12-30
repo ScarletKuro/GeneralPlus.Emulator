@@ -20,6 +20,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [Power Rangers: Force in Time](#power-rangers-force-in-time) | `power-rangers-force-in-time` | ✅ |
 | [SpongeBob SquarePants Bikini Bottom 500](#spongebob-squarepants-bikini-bottom-500) | `bikini-bottom-500` | ✅ |
 | [Boku wa Plarail Untenshi: Shinkansen de Ikou! Plus](#boku-wa-plarail-untenshi-shinkansen-de-ikou-plus) | `plarail-shinkansen-plus` | ✅ |
+| [Retro Arcade featuring Space Invaders](#retro-arcade-featuring-space-invaders) | `retro-arcade-space-invaders` | ✅ |
 
 The status holds for the desktop app, the browser and Android alike, except where it says otherwise. See [what each app supports](../APP_FEATURES.md) for features that depend on the app.
 
@@ -297,3 +298,18 @@ Tap a notch or drag a handle. Pulling down applies more power or brake. Each key
 Wait for the red button on the title screen, press Z, then press Z to choose the first mode and again to choose a train. Wait for the door prompt and press C. Release the brake and pull down the power handle to leave the station.
 
 Tried so far: the mode and train menus, closing the doors, leaving the station, both speeds, both braking strengths stopping on the first route, resuming a save and holding Menu to choose another train. The mini-games and a full journey have not been checked.
+
+## Retro Arcade featuring Space Invaders
+
+A JAKKS Pacific TV joystick with ten games. Press A at the title, choose a game and press A to open it. Press A again at the arcade title to play.
+
+| Control | Key | Gamepad | In the game |
+| --- | --- | --- | --- |
+| Joystick | Arrows | D-pad or left stick | Move or choose |
+| A | Z | A | Confirm, fire in Space Invaders, blow bubbles in Bubble Bobble |
+| B | X | B | Jump in Bubble Bobble |
+| Menu | C | View (Select) | Pause, continue or leave a game |
+
+From Alpine Ski, move left once and down twice to reach Space Invaders. To return to the list, open Menu, choose Quit and confirm Yes with A.
+
+All ten games reached a title screen or attract mode and responded to the pause menu controls. Tested movement and firing in [Space Invaders](../../scenarios/benchmarks/retro-arcade-space-invaders.json), jumping and blowing bubbles in Bubble Bobble, and pausing, continuing and quitting in Alpine Ski and Space Invaders. Full rounds and high scores in all ten games remain unchecked.

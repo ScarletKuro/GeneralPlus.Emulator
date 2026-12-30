@@ -28,6 +28,16 @@ Evidence for behaviour that the references do not settle, or settle differently.
 
 **RAM next to a ROM.** A motion game with an 8 MiB ROM copies its program to the chip select after the ROM's and runs it there through the bank window. It keeps its two frame buffers at the end of the same 8 MiB. MAME lists the game as not working.
 
+**Waiting in a pause menu.** Firmware waits for `0x7038` to reach zero and then leave it before polling buttons again. [MAME](https://github.com/mamedev/mame/blob/master/src/devices/machine/generalplus_gpl162xx_soc.cpp) names this the current line. We count the same 262 lines as the horizontal stop and put zero at the first visible line.
+
+**Startup seed in direct mode.** A driving game reads the line at `0x24A71A` and adds eleven times its value to the random seed at `0x0E2E`. The counter reads 212 there, changing the starting seed from 69 to 2401. The recorded race then shows a different loading tip. Audio and persistent storage match throughout the 2,900 frames. The exact line on the original device is unknown.
+
+**DAC refill.** An audio handler checks interrupt source `0x10`, fills the DAC FIFO and returns without writing its control register. Leaving the interrupt asserted starves the main program.
+
+**Moving the ROM boundary.** Firmware sets `0x7820` to `0x3F0F`, copies its program to word `0x420000`, writes `0x000F` and jumps to `0x300E0`. The [MAME board driver](https://github.com/mamedev/mame/blob/master/src/mame/tvgames/generalplus_gpl16250.cpp) counts 64K-word pages in the high byte plus one. RAM follows those pages. We assume a full ROM window until configured, including a zero register at reset.
+
+**Bitmap zoom and colour.** The same firmware puts the centre in both pairs of layer 3 coordinates. It writes cosine and sine of `0x400` and zero for the menu, then `0x249` and zero to enlarge the playfield. The tile layer's fixed-point steps give a centred picture in both. The [video device](https://github.com/mamedev/mame/blob/master/src/devices/machine/generalplus_gpl162xx_soc_video.cpp) identifies bit 1 of `0x703A` as 25-bit palette mode. Firmware writes green and blue in bank 0 and red in bank 2, inferred from the colours on screen. Bit 24 as transparency and pairing banks 1 and 3 the same way are assumptions.
+
 **Fields of a 640 × 480 picture.** With frame buffers, each write to `0x707C` draws one field, every second line. Bit 14 of the register says which one is next and changes when a field that was started ends. The same firmware enables the interrupts of bit 0 and bit 11 and expects them apart: the first at the blank, the second at its end.
 
 **Line tables at 640 × 480.** The tables at `0x7100` and `0x7200` keep 240 entries, one for two lines. Firmware bends its road with them. The line's movement is added before the line is scaled about its middle; the other order tears the road's edges. It counts twice as much as at 320 × 240: only then do the fences keep their distance from the road in curves, within 3 pixels on average over 400 frames of a race against 18, and the curves look as in videos of the toy.

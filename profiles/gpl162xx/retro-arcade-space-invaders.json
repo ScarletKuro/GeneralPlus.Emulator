@@ -1,0 +1,34 @@
+{
+  "id": "retro-arcade-space-invaders",
+  "name": "Retro Arcade featuring Space Invaders",
+  "help": {
+    "start": "Press A at the title. Choose a game with the joystick and press A to open it. Press A again at the arcade title to start playing.",
+    "controls": {
+      "A": "Choose or start a game. Fire in Space Invaders, blow bubbles in Bubble Bobble",
+      "B": "Second action, such as jumping in Bubble Bobble",
+      "C": "Pause and choose Continue or Quit",
+      "directions": "Choose a game or move. In Space Invaders, move left and right"
+    },
+    "tips": [
+      "From Alpine Ski, move left once and down twice to reach Space Invaders.",
+      "To change games, press Menu, choose Quit, then choose Yes. Press A to confirm each choice."
+    ]
+  },
+  "romSha1": ["21D92829DE4B03B92894D92853BB5EC360DFAD3C"],
+  "cartridge": "rom",
+  "externalRam": 8388608,
+  "eeprom": { "port": "A", "clock": 2, "data": 1, "size": 2048 },
+  "buttons": {
+    "A": [{ "port": "A", "bit": 9, "activeLow": true }],
+    "B": [{ "port": "A", "bit": 10, "activeLow": true }],
+    "C": [{ "port": "A", "bit": 11, "activeLow": true }]
+  },
+  "controller": { "C": "select" },
+  "labels": { "C": "Menu" },
+  "directions": {
+    "up": [{ "port": "A", "bit": 5, "activeLow": true }],
+    "down": [{ "port": "A", "bit": 6, "activeLow": true }],
+    "left": [{ "port": "A", "bit": 7, "activeLow": true }],
+    "right": [{ "port": "A", "bit": 8, "activeLow": true }]
+  }
+}
