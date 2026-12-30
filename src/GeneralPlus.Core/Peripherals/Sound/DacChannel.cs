@@ -83,6 +83,11 @@ internal sealed class DacChannel
         if (_count < Capacity)
         {
             _words[(_first + _count++) % Capacity] = value;
+            // A handler can acknowledge the request just by refilling the FIFO.
+            if (_count >= Threshold)
+            {
+                Control &= unchecked((ushort)~EmptyFlag);
+            }
         }
     }
 

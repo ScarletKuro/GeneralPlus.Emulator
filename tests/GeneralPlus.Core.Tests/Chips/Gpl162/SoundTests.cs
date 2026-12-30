@@ -234,7 +234,24 @@ public sealed class SoundTests
     }
 
     [Fact]
-    public void FifoInterruptsBelowItsThresholdUntilTheFlagIsWritten()
+    public void RefillingTheFifoEndsTheInterruptWithoutWritingTheControlRegister()
+    {
+        var chip = IdleChip();
+        StartDacClock(chip);
+        chip.Write(0x78f2, 0x0020);
+        chip.Write(0x78f0, 0x6800);
+        RunUntilInterrupt(chip, 200_000);
+        chip.Write(0x78f1, 1);
+        Assert.Equal(Irq(0), chip.Cpu.State.PendingInterrupts);
+        chip.Write(0x78f1, 2);
+        Assert.Equal(0u, chip.Cpu.State.PendingInterrupts);
+        Assert.Equal(0, chip.Read(0x78a0));
+        RunUntilInterrupt(chip, 200_000);
+        Assert.Equal(Irq(0), chip.Cpu.State.PendingInterrupts);
+    }
+
+    [Fact]
+    public void WritingTheFlagClearsTheFifoInterrupt()
     {
         var chip = IdleChip();
         StartDacClock(chip);
