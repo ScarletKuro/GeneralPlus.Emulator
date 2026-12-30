@@ -113,7 +113,7 @@ public sealed class Gpl162xxSession : ICartridgeSession
     {
         if (!SerialEeprom.IsSupportedSize(eeprom.Length))
         {
-            throw new InvalidDataException("Expected a 512-byte or 1024-byte EEPROM image.");
+            throw new InvalidDataException("Expected a 512-byte, 1024-byte or 2048-byte EEPROM image.");
         }
         byte[] header = CreateHeader(SHA256.HashData(image), eeprom, 0);
         return [.. header, .. SHA256.HashData(header)];

@@ -442,7 +442,7 @@ public sealed partial class DeviceProfile
                     && (Eeprom is not { Port: "A" or "B" or "C" or "D", Clock: >= 0 and < 16, Data: >= 0 and < 16 }
                         || Eeprom.Clock == Eeprom.Data || !SerialEeprom.IsSupportedSize(Eeprom.Size)))
                 {
-                    throw new InvalidDataException("A GPL162xx board's EEPROM needs two distinct pins of one port and holds 512 or 1024 bytes.");
+                    throw new InvalidDataException("A GPL162xx board's EEPROM needs two distinct pins of one port and holds 512, 1024 or 2048 bytes.");
                 }
                 ValidateCircuits();
                 if (CardSlot is not null || NfcReader is not null || Link is { Infrared: null } || Finger is not null

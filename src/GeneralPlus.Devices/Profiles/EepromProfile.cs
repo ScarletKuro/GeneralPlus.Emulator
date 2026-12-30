@@ -14,6 +14,6 @@ public sealed record EepromProfile
     /// <summary>Bidirectional data bit on the port.</summary>
     public required int Data { get; init; }
 
-    /// <summary>Capacity in bytes: 512 or 1024.</summary>
+    /// <summary>Capacity in bytes: 512, 1024 or 2048.</summary>
     public int Size { get; init; } = 1024;
 }

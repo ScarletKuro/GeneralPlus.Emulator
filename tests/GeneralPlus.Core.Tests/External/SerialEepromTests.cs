@@ -41,24 +41,26 @@ public sealed class SerialEepromTests
         Assert.Equal(0, initial[0x1ff]);
     }
 
-    /// <summary>The smaller device has two blocks and reads on from the second into the first.</summary>
-    [Fact]
-    public void AHalfSizeDeviceAnswersForItsTwoBlocksOnly()
+    [Theory]
+    [InlineData(512, 0xa2)]
+    [InlineData(1024, 0xa6)]
+    [InlineData(2048, 0xae)]
+    public void ReadsWrapAfterTheLastBlock(int size, byte lastBlock)
     {
-        var initial = new byte[512];
+        var initial = new byte[size];
         initial[0] = 0x12;
-        initial[0x1ff] = 0x34;
+        initial[^1] = 0x34;
         var device = new SerialEeprom(initial);
         bool level = true;
         var master = new I2cTestMaster((clock, data) => level = device.Update(clock, data), () => level);
         master.Start();
-        Assert.False(master.Write(0xa4));
+        Assert.False(master.Write((byte)(lastBlock + 2)));
         master.Stop();
         master.Start();
-        Assert.True(master.Write(0xa2));
+        Assert.True(master.Write(lastBlock));
         Assert.True(master.Write(0xff));
         master.Start();
-        Assert.True(master.Write(0xa3));
+        Assert.True(master.Write((byte)(lastBlock + 1)));
         Assert.Equal(0x34, master.Read(true));
         Assert.Equal(0x12, master.Read());
         master.Stop();

@@ -4,14 +4,13 @@ using GeneralPlus.Core.Storage;
 namespace GeneralPlus.Core.External;
 
 /// <summary>
-/// A 24C04 (512 bytes) or 24C08 (1 KiB) I²C EEPROM: the low device address bits
+/// A 24C04 (512 bytes), 24C08 (1 KiB) or 24C16 (2 KiB) I²C EEPROM: the low device address bits
 /// select a 256-byte block, and writes wrap within 16-byte pages.
 /// </summary>
 public sealed class SerialEeprom
 {
-    /// <summary>Size of the memory in bytes.</summary>
     /// <summary>The largest supported size in bytes.</summary>
-    public const int MaximumSize = 1024;
+    public const int MaximumSize = 2048;
 
     private const int DeviceAddress = 0x50;
     private const int BlockSize = 256;
@@ -21,17 +20,17 @@ public sealed class SerialEeprom
     private readonly I2cRegisterSlave _bus;
     private int _pointer;
 
-    /// <summary>Copies the initial contents. Writes stay in memory.</summary>
     /// <summary>Whether a device of this many bytes is modelled.</summary>
-    public static bool IsSupportedSize(int size) => size is 512 or MaximumSize;
+    public static bool IsSupportedSize(int size) => size is 512 or 1024 or MaximumSize;
 
+    /// <summary>Copies the initial contents. Writes stay in memory.</summary>
     /// <param name="image">The contents, whose length selects the device.</param>
     /// <exception cref="InvalidDataException">No supported device has this size.</exception>
     public SerialEeprom(ReadOnlySpan<byte> image)
     {
         if (!IsSupportedSize(image.Length))
         {
-            throw new InvalidDataException("Expected a 512-byte or 1024-byte EEPROM image.");
+            throw new InvalidDataException("Expected a 512-byte, 1024-byte or 2048-byte EEPROM image.");
         }
         _data = image.ToArray();
         _bus = new I2cRegisterSlave(DeviceAddress, Read, Write, Select, SetPointer);

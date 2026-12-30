@@ -215,13 +215,16 @@ public sealed class Gpl162xxSessionTests
         Assert.Equal(0x1000, chip.Read(0x7860));
     }
 
-    [Fact]
-    public void ASaveResumesTheRunningGameAndItsEeprom()
+    [Theory]
+    [InlineData(1024)]
+    [InlineData(2048)]
+    public void ASaveResumesTheRunningGameAndItsEeprom(int size)
     {
-        var controls = Controls();
+        string definition = Definition.Replace("\"clock\":3", $"\"clock\":3,\"size\":{size}", StringComparison.Ordinal);
+        HandheldControls controls = DeviceProfileCatalog.Load([("gpl162xx/nand.json", definition)]).Fallback;
         byte[] image = Image();
-        byte[] initial = new byte[1024];
-        initial[702] = 9;
+        byte[] initial = new byte[size];
+        initial[^1] = 9;
         Assert.Throws<InvalidDataException>(() => DeviceSession.Open(new RomImage(image), controls, initial));
         // A save of the EEPROM alone starts the firmware with it.
         byte[] eepromOnly = Gpl162xxSession.CreateSave(image, initial);
@@ -235,7 +238,7 @@ public sealed class Gpl162xxSessionTests
         session.Machine.RunFrame();
         session.Machine.RunFrame();
         byte[] save = session.CreateSaveContainer(42);
-        Assert.Equal(9, save[48 + 702]);
+        Assert.Equal(9, save[48 + size - 1]);
 
         var resumed = DeviceSession.Open(new RomImage(image), controls, save, CheckpointPolicy.RequireResume);
         Assert.True(resumed.Resumed);
@@ -250,7 +253,7 @@ public sealed class Gpl162xxSessionTests
         var cold = DeviceSession.Open(new RomImage(image), controls, save, CheckpointPolicy.ColdBoot);
         Assert.False(cold.Resumed);
         Assert.Equal(0UL, cold.Machine.Frames);
-        Assert.Equal(9, cold.CreateSaveContainer(0)[48 + 702]);
+        Assert.Equal(9, cold.CreateSaveContainer(0)[48 + size - 1]);
     }
 
     [Fact]
