@@ -10,8 +10,8 @@
       "directions": "Choose a game or move. In Space Invaders, move left and right"
     },
     "tips": [
-      "From Alpine Ski, move left once and down twice to reach Space Invaders.",
-      "To change games, press Menu, choose Quit, then choose Yes. Press A to confirm each choice."
+      "To change games, press Menu, choose Quit, then Yes.",
+      "Leave a game through Quit to keep a new high score: the toy stores it only then."
     ]
   },
   "romSha1": ["21D92829DE4B03B92894D92853BB5EC360DFAD3C"],

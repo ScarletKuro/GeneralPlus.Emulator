@@ -310,6 +310,6 @@ A JAKKS Pacific TV joystick with ten games. Press A at the title, choose a game 
 | B | X | B | Jump in Bubble Bobble |
 | Menu | C | View (Select) | Pause, continue or leave a game |
 
-From Alpine Ski, move left once and down twice to reach Space Invaders. To return to the list, open Menu, choose Quit and confirm Yes with A.
+To return to the list, open Menu, choose Quit and confirm Yes with A.
 
-All ten games reached a title screen or attract mode and responded to the pause menu controls. Tested movement and firing in [Space Invaders](../../scenarios/benchmarks/retro-arcade-space-invaders.json), jumping and blowing bubbles in Bubble Bobble, and pausing, continuing and quitting in Alpine Ski and Space Invaders. Full rounds and high scores in all ten games remain unchecked.
+The game's EEPROM keeps the high scores and the last game chosen. A new high score is stored only when the game is left through Quit. Tried so far: each of the ten games was started, played for a short while, paused and left through Quit, and a high score in Space Invaders was still there after a restart. None was played to its end.
