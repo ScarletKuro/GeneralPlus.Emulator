@@ -223,6 +223,7 @@ public sealed partial class Gpl162xx
             // Both are always handled together.
             _blankTime = _horizontalBlankTime;
             SyncInfraredLed();
+            RestoreConversion();
         }
     }
 

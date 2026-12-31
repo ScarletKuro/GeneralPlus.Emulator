@@ -30,4 +30,49 @@ public sealed class AnalogConverterTests
         chip.Write(Control, Finished | Start);
         Assert.Equal(Finished, chip.Read(Control) & Finished);
     }
+
+    [Fact]
+    public void EveryConversionReadsTheBatteryALittleDifferently()
+    {
+        var chip = new Gpl162xx(new byte[1 << 20], CartridgeFormat.Rom);
+        var samples = new HashSet<ushort>();
+        for (int conversion = 0; conversion < 200; conversion++)
+        {
+            chip.Cpu.PendingCycles += 5000;
+            chip.Write(Control, Finished | Start);
+            ushort sample = chip.Read(Data);
+            Assert.InRange(sample, 0xc000, 0xc1ff);
+            Assert.Equal(0, sample & 0x000f);
+
+            chip.Cpu.PendingCycles += 5000;
+            chip.Write(Data, 0);
+            chip.Write(Control, 0x0001);
+            Assert.Equal(sample, chip.Read(Data));
+            samples.Add(sample);
+        }
+        Assert.InRange(samples.Count, 28, 32);
+    }
+
+    [Fact]
+    public void ACheckpointKeepsTheSample()
+    {
+        var chip = new Gpl162xx(new byte[1 << 20], CartridgeFormat.Rom);
+        chip.Cpu.PendingCycles = 12_345;
+        chip.Write(Control, Start);
+        ushort sample = chip.Read(Data);
+        Assert.NotEqual(0xc000, sample);
+
+        var restored = new Gpl162xx(new byte[1 << 20], CartridgeFormat.Rom);
+        Assert.True(restored.TryRestoreCheckpoint(chip.CreateCheckpoint(), out string? error), error);
+        Assert.Equal(sample, restored.Read(Data));
+    }
+
+    /// <summary>A release kept no sample; firmware that reads one without starting a conversion must not see an empty battery.</summary>
+    [Fact]
+    public void ASaveOfAReleaseReadsAFullBattery()
+    {
+        Gpl162xx chip = DmaInterruptTests.Chip();
+        Assert.True(chip.TryRestoreCheckpoint(DmaInterruptTests.ReleasedCheckpoint(), out string? error), error);
+        Assert.Equal(0xc000, chip.Read(Data));
+    }
 }

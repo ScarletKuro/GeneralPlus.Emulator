@@ -12,7 +12,7 @@ public sealed class DmaInterruptTests
     private const uint Status = 0x7abf;
     private const ushort Enabled = 0x0101;
 
-    private static Gpl162xx Chip()
+    internal static Gpl162xx Chip()
     {
         var image = new byte[528];
         "PGandnandn"u8.CopyTo(image);
@@ -59,9 +59,8 @@ public sealed class DmaInterruptTests
         Assert.NotEqual(0u, chip.Cpu.State.PendingInterrupts);
     }
 
-    /// <summary>The release added a channel to those that interrupt only when its transfer finished; this one is under way.</summary>
-    [Fact]
-    public void ATransferSavedByAReleaseStillInterruptsAtItsEnd()
+    /// <summary>A checkpoint written by 4.0.0-rc.2.</summary>
+    internal static byte[] ReleasedCheckpoint()
     {
         using Stream? file = typeof(DmaInterruptTests).Assembly
             .GetManifestResourceStream("release-4.0.0-rc.2.gpl162.dma.checkpoint.gz");
@@ -71,8 +70,15 @@ public sealed class DmaInterruptTests
         {
             zipped.CopyTo(unzipped);
         }
+        return unzipped.ToArray();
+    }
+
+    /// <summary>The release added a channel to those that interrupt only when its transfer finished; this one is under way.</summary>
+    [Fact]
+    public void ATransferSavedByAReleaseStillInterruptsAtItsEnd()
+    {
         Gpl162xx chip = Chip();
-        Assert.True(chip.TryRestoreCheckpoint(unzipped.ToArray(), out string? error), error);
+        Assert.True(chip.TryRestoreCheckpoint(ReleasedCheckpoint(), out string? error), error);
         Assert.Equal(0u, chip.Cpu.State.PendingInterrupts);
 
         for (int frame = 0; frame < 2; frame++)
