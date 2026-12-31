@@ -81,7 +81,6 @@ public sealed partial class Gpl162xx : CpuBus
         FollowPanel();
         _nand?.Reset();
         _dma.Reset();
-        _dmaInterrupts = 0;
         ResetSound();
         _random.Reset();
         _unmodelled.Clear();
@@ -218,12 +217,5 @@ public sealed partial class Gpl162xx : CpuBus
         }
     }
 
-    private void OnDmaCompleted(int channel, ushort mode)
-    {
-        DmaTransfers++;
-        if ((mode & 0x100) != 0)
-        {
-            _dmaInterrupts |= 1 << channel;
-        }
-    }
+    private void OnDmaCompleted(int channel, ushort mode) => DmaTransfers++;
 }

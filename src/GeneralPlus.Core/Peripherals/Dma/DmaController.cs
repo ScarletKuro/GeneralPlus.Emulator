@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Register behavior derived from MAME generalplus_gpl_dma.cpp, BSD-3-Clause, copyright David Haywood.
 using GeneralPlus.Core.Machine;
+using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Core.Peripherals.Dma;
 
@@ -17,11 +18,19 @@ internal sealed partial class DmaController(ushort[] registers, int channels, Fu
 {
     private const uint First = 0x7a80;
     private const uint Status = 0x7abf;
+    private const ushort InterruptEnableBit = 0x0100;
     private const uint MaximumLength = 0x800000;
     private bool _transferring;
 
     /// <summary>Per channel, whether a length was written since its last transfer: checkpoint state.</summary>
     public bool[] Latched { get; } = new bool[channels];
+
+    /// <summary>
+    /// Channels, one per bit, whose control register was last written with the interrupt enabled.
+    /// It masks the status flags at any time, so firmware ends a stream by clearing it. Kept apart
+    /// from the register, whose upper half a finished software transfer clears.
+    /// </summary>
+    public int InterruptMask { get; private set; }
 
     /// <summary>Called after each transfer with the channel and the control word that started it.</summary>
     public Action<int, ushort>? Completed { get; set; }
@@ -47,6 +56,25 @@ internal sealed partial class DmaController(ushort[] registers, int channels, Fu
     {
         Array.Clear(Latched);
         Array.Clear(_blockCounts);
+        InterruptMask = 0;
+    }
+
+    /// <summary>Saves or restores the mask, after the registers.</summary>
+    public void ArchiveInterruptMask(SessionArchive archive)
+    {
+        InterruptMask = archive.I32(InterruptMask);
+        if (!archive.Reading)
+        {
+            return;
+        }
+        // Released saves add a channel only once its transfer finished.
+        for (int channel = 0; channel < Latched.Length; channel++)
+        {
+            if ((registers[ControlRegister(channel)] & InterruptEnableBit) != 0)
+            {
+                InterruptMask |= 1 << channel;
+            }
+        }
     }
 
     /// <summary>Writing the length latches a transfer, which starts once the channel is enabled.</summary>
@@ -54,6 +82,11 @@ internal sealed partial class DmaController(ushort[] registers, int channels, Fu
     {
         int channel = (int)((address - First) / 8);
         int register = (int)((address - First) % 8);
+        if (register == 0)
+        {
+            int bit = 1 << channel;
+            InterruptMask = (value & InterruptEnableBit) != 0 ? InterruptMask | bit : InterruptMask & ~bit;
+        }
         if (PacedDestination is not null)
         {
             TrackBlocks(channel, register, old, value);

@@ -215,6 +215,24 @@ public sealed class InterruptBoundaryTests
     }
 
     [Fact]
+    public void ATransferWithoutItsInterruptAfterOneWithItRaisesNone()
+    {
+        // r1 = 0x0101; [0x7a80] = r1; r1 = 4; [0x7a83] = r1; r1 = 1; [0x7a80] = r1; r1 = 4; [0x7a83] = r1
+        ushort[] program =
+        [
+            0x9309, 0x0101, 0xd311, 0x7a80, 0x9309, 4, 0xd311, 0x7a83,
+            0x9309, 0x0001, 0xd311, 0x7a80, 0x9309, 4, 0xd311, 0x7a83, .. Idle
+        ];
+
+        Sweep(program, chip =>
+        {
+            Assert.Equal(chip.VerticalBlanks, chip.Read(Blanks));
+            Assert.Equal(1, chip.Read(DmaInterrupts));
+            Assert.Equal(1, chip.Read(0x7abf));
+        }, chip => chip.Write(0x7a82, 0x1100));
+    }
+
+    [Fact]
     public void AChannelStartedAtTheEdgeSoundsAndItsStatusReadsBack()
     {
         // r1 = 2; [0x7ba0] = r1; r2 = [0x7baf]; [Result] = r2

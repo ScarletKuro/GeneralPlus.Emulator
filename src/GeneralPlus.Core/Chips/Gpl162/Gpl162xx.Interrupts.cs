@@ -25,7 +25,6 @@ public sealed partial class Gpl162xx
     private const int TimerSources = 0xf000;
     private const int ChannelSource = 0x0001;
     private const int BeatSource = 0x0004;
-    private int _dmaInterrupts;
 
     private void MapInterruptRegisters(RegisterMap map)
     {
@@ -41,7 +40,7 @@ public sealed partial class Gpl162xx
 
     private int PendingStatus1()
     {
-        bool dma = (_dmaInterrupts & _memory[DmaInterruptStatus]) != 0;
+        bool dma = (_dma.InterruptMask & _memory[DmaInterruptStatus]) != 0;
         return (_externalPending ? ExternalSource : 0)
             | (dma ? DmaSource : 0)
             | (_dacA.InterruptPending ? DacSourceA : 0)

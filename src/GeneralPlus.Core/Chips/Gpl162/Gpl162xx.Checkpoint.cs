@@ -198,7 +198,7 @@ public sealed partial class Gpl162xx
         archive.Values(_timerPhases);
         archive.Values(_timebasePhases);
         _timerTime = archive.I64(_timerTime);
-        _dmaInterrupts = archive.I32(_dmaInterrupts);
+        _dma.ArchiveInterruptMask(archive);
         _externalLevel = archive.Boolean(_externalLevel);
         _externalPending = archive.Boolean(_externalPending);
         _dma.Archive(archive);
