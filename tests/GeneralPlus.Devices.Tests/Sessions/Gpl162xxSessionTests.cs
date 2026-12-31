@@ -109,7 +109,7 @@ public sealed class Gpl162xxSessionTests
     }
 
     [Fact]
-    public void AKnownCartridgeNeedsNoDefaultBoardForItsStorage()
+    public void ACartridgeGetsABoardForItsStorageAlsoWithoutADefaultOne()
     {
         RomImage serial = TestMachine.SerialImage();
         var catalog = DeviceProfileCatalog.Load([
@@ -121,7 +121,11 @@ public sealed class Gpl162xxSessionTests
 
         byte[] revision = [.. serial.Contents];
         revision[^1] ^= 1;
-        Assert.Throws<InvalidDataException>(() => catalog.Identify(new RomImage(revision), out _));
+        Assert.Equal("serial", catalog.Identify(new RomImage(revision), out matched).Id);
+        Assert.False(matched);
+
+        catalog = DeviceProfileCatalog.Load([("gpl162xx/nand.json", Definition)]);
+        Assert.Throws<InvalidDataException>(() => catalog.Identify(serial, out _));
     }
 
     private static string SpiBoard(string id, bool isDefault, RomImage listed)

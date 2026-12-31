@@ -118,6 +118,29 @@ public sealed class EmulatorClientTests
         Assert.Null(client.Error);
     }
 
+    /// <summary>A custom profile set need not mark a default board for every kind of cartridge.</summary>
+    [Fact]
+    public async Task AChosenProfileOpensACartridgeThatHasNoDefaultBoard()
+    {
+        static string Profile(string id, string isDefault, string cartridge) => $$$"""
+            {"id":"{{{id}}}","name":"{{{id}}}","isDefault":{{{isDefault}}},"cartridge":"{{{cartridge}}}",
+             "buttons":{"A":[{"port":"A","bit":1,"activeLow":true}]}}
+            """;
+        var catalog = DeviceProfileCatalog.Load([
+            ("gpl162xx/first.json", Profile("first", "false", "spi")),
+            ("gpl162xx/nand.json", Profile("nand", "true", "nand")),
+            ("gpl162xx/second.json", Profile("second", "false", "spi"))]);
+        var rom = new RomImage([.. "PGpssiipps"u8]);
+        var client = new EmulatorClient(_host);
+
+        Assert.Equal(new RememberedProfile("second"), RememberedProfile.Recall("second", catalog, rom));
+        await client.OpenAsync("game.bin", rom, catalog, "second");
+
+        Assert.Equal("second", client.Controls?.Id);
+        Assert.Equal("first", client.AutomaticControls?.Id);
+        Assert.False(client.AutomaticProfileMatched);
+    }
+
     [Fact]
     public async Task AFailedSelectionKeepsThePreviousProfileAndFault()
     {

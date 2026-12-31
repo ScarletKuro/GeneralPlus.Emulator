@@ -142,9 +142,9 @@ public sealed class DeviceProfileCatalog
 
     /// <summary>
     /// Choose the board matching the dump, or the default board for its chip and
-    /// storage. A fingerprint never overrides what the boot header shows. Without
-    /// a header and an equal fingerprint, a dump the BIOS does not start can only be
-    /// a parallel ROM, which gets the default such board, or else the first, if it could start.
+    /// storage, or else the first such board. A fingerprint never overrides what the
+    /// boot header shows. Without a header and an equal fingerprint, a dump the BIOS
+    /// does not start can only be a parallel ROM, if it could start.
     /// </summary>
     /// <param name="game">The original dump.</param>
     /// <param name="matched">Whether a profile lists the dump.</param>
@@ -161,15 +161,17 @@ public sealed class DeviceProfileCatalog
         }
         if (detected is { } header)
         {
-            return Profiles.FirstOrDefault(profile => profile.Takes(header) && profile.Definition.IsDefault)
-                ?? throw new InvalidDataException($"No default profile is installed for {header.Family} {header.Format} cartridges.");
+            return UsualBoard(header)
+                ?? throw new InvalidDataException($"No profile is installed for {header.Family} {header.Format} cartridges.");
         }
-        HandheldControls? romBoard = null;
-        if (!hasBootRom && Gpl162xx.CanStartFrom(game.Contents))
-        {
-            romBoard = Profiles.Where(profile => profile.Takes(new CartridgeHeader(ChipFamily.Gpl162xx, CartridgeFormat.Rom)))
-                .MaxBy(profile => profile.Definition.IsDefault);
-        }
+        HandheldControls? romBoard = !hasBootRom && Gpl162xx.CanStartFrom(game.Contents)
+            ? UsualBoard(new CartridgeHeader(ChipFamily.Gpl162xx, CartridgeFormat.Rom)) : null;
         return romBoard ?? Fallback;
+    }
+
+    // The default board for a kind of cartridge, or else the first.
+    private HandheldControls? UsualBoard(CartridgeHeader cartridge)
+    {
+        return Profiles.Where(profile => profile.Takes(cartridge)).MaxBy(profile => profile.Definition.IsDefault);
     }
 }
