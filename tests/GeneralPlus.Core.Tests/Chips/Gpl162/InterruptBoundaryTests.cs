@@ -187,7 +187,7 @@ public sealed class InterruptBoundaryTests
             }
             Assert.Equal(stepped.CreateDiagnosticState(), running.CreateDiagnosticState());
             Assert.Equal(1, running.Read(Passes));
-            Assert.Equal((running.Cpu.PendingCycles - firstTick) / period + 1, running.Read(ticks));
+            Assert.Equal(((running.Cpu.PendingCycles - firstTick) / period) + 1, running.Read(ticks));
         }
 
         static Gpl162xx Prepare(int cyclesToTick)
