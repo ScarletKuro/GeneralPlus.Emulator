@@ -1,0 +1,203 @@
+{
+  "version": 1,
+  "name": "disney-princess-dress-mania-tv-gameplay",
+  "profile": "disney-princess-dress-mania-tv",
+  "frames": 4200,
+  "events": [
+    {
+      "frame": 760,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 768,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 850,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 858,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 880,
+      "action": "direction.up",
+      "value": 1
+    },
+    {
+      "frame": 888,
+      "action": "direction.up",
+      "value": 0
+    },
+    {
+      "frame": 940,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 948,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1160,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 1168,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 1220,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1228,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1400,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1408,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1650,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1658,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1900,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1908,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2150,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2158,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2400,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2408,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2650,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2658,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2900,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2908,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 3205,
+      "action": "barcode.swipe",
+      "value": 14
+    },
+    {
+      "frame": 3300,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 3308,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 3380,
+      "action": "barcode.swipe",
+      "value": 35
+    },
+    {
+      "frame": 3470,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 3478,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 3580,
+      "action": "barcode.swipe",
+      "value": 40
+    },
+    {
+      "frame": 3670,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 3678,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 3800,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 3808,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 3950,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 3958,
+      "action": "button.A",
+      "value": 0
+    }
+  ]
+}

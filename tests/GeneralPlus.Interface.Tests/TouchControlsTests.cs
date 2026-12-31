@@ -273,6 +273,22 @@ public sealed class TouchControlsTests
         Assert.Equal(134, view.Instance.CardNumber);
     }
 
+    [Fact]
+    public void CardsThatStandAloneAreChosenWithoutPieces()
+    {
+        using var context = new BunitContext();
+        HandheldControls controls = Profiles.Catalog().Resolve(new RomImage([]), "disney-princess-dress-mania-tv");
+        Assert.NotNull(controls.BarcodeReader);
+        var view = context.Render<CardDialog>(parameters => parameters.Add(component => component.Reader, controls.BarcodeReader));
+        Assert.Equal(51, view.FindAll(".nfc-card").Count);
+        Assert.Empty(view.FindAll(".barcode-pieces"));
+        Assert.Equal("Cards", view.Find(".nfc-cards").GetAttribute("aria-label"));
+        view.FindAll(".nfc-kind").Single(kind => kind.TextContent == "Outing").Click();
+        view.FindAll(".nfc-card")[1].Click();
+        Assert.Equal(41, view.Instance.CardNumber);
+        Assert.Equal("Swipe Tea Terrace", view.Find(".barcode-action span").TextContent);
+    }
+
     // An accessory with many identities gets a slot showing what is set and a panel of
     // tiles, each with its colour, name and detail; a tile or Remove changes it.
     [Fact]

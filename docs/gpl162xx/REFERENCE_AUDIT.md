@@ -72,4 +72,12 @@ Evidence for behaviour that the references do not settle, or settle differently.
 
 **Guild names.** The game's text gives each guild a strength: attack for Warriors and Knights, defence for Magicians and Alchemists, speed for Adventurers and Ninjas. The cards' stats divide the same way, in the order Warrior, Knight, Magician, Alchemist, Adventurer, Ninja; a Warrior's full set of the first guild has its power unlocked. Within the other pairs the order follows from the item names, such as staff and wand against detonator and amalgam.
 
+**Internal ROM.** A parallel-ROM game brings the code of the vendor's 16 kHz decoder, which is ITU-T G.722.1, but not its tables: over a run of its music and speech it read 1,270 addresses between `0x8AA1` and `0x95BF`, none of which its own ROM fills with such data, and executed nothing there. Those are the places of the tables in the chip's internal ROM. The model computes them or takes them from the recommendation; 2,841 of 2,848 words equal a dump of the internal ROM, and the other seven are five pointers the decoder does not read and a window value stored twice. The game also writes 1 to `0x7816`, which leaves the last 4K words to its own ROM, where it keeps its data. Other firmware writes the same value and still reads its own data at `0x8000`, so its board must select another boot mode.
+
+**DMA interrupt enable.** The same game plays its music by DMA and ends the stream by clearing the enable bit of the channel while its flag is set. With an enable remembered from the finished transfer, the interrupt never ended and the picture stayed grey.
+
+**Exchanged address lines.** Its dump holds the parts selected by A20 and A21 in the other order than its pointers expect. The profile states it as wiring of the board; no board was examined.
+
+**Princess cards.** IOA7 reads the bars, polled by a timer, and IOA6 is high while the game waits for a card. A card is a start bar and a wide space, then six bits, lowest first, each a wide bar and a narrow space or the reverse, and a lead-out of three narrow bars, or two on a second kind of card. The tables of the firmware know 45 and 6 numbers. It reads them in both directions, telling them apart by the first and last space. The real cards' measures are unknown: the model's widths are ones that satisfy the firmware's comparisons.
+
 **DAC gain register.** `0x78FB` has no handler. Three devices read it while starting; the NAND device waits there for bit 8 to clear, so it reads as ready at once. MAME toggles the bit on each read.

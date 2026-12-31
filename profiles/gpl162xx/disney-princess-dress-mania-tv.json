@@ -1,0 +1,99 @@
+{
+  "id": "disney-princess-dress-mania-tv",
+  "name": "Disney Princess Dress Mania TV",
+  "help": {
+    "start": "The game is in Japanese. The first time, choose letters for your name and press A on the heart at the lower right, then dress your own character and choose the heart (おわり). The doors after the title are Princess Room, Princess Lesson and My Room.",
+    "controls": {
+      "A": "Choose",
+      "B": "Back; deletes a letter of your name",
+      "directions": "Move and choose",
+      "card": "Swipe while the game shows its card reader. The Princess Room's first choice asks for a Dress card, then Arrange, then Outing. My Room, under カード, takes Dress and Secret cards."
+    },
+    "tips": [
+      "At each step you can swipe several cards, one after the other. Press A to go on.",
+      "Ariel's and Aurora's own gowns fit only that princess.",
+      "The game switches itself off after about two and a half minutes without a button press. Choose Restart device to switch it on again."
+    ]
+  },
+  "romSha1": ["1B55E2555B53251962E5246984339EA5718800C4"],
+  "cartridge": "rom",
+  "internalRom": true,
+  "swappedRomAddressLines": [20, 21],
+  "eeprom": { "port": "A", "clock": 8, "data": 9, "size": 2048 },
+  "buttons": {
+    "A": [{ "port": "A", "bit": 0, "activeLow": true }],
+    "B": [{ "port": "A", "bit": 1, "activeLow": true }]
+  },
+  "directions": {
+    "up": [{ "port": "A", "bit": 2, "activeLow": true }],
+    "left": [{ "port": "A", "bit": 3, "activeLow": true }],
+    "down": [{ "port": "A", "bit": 4, "activeLow": true }],
+    "right": [{ "port": "A", "bit": 5, "activeLow": true }]
+  },
+  "barcodeReader": {
+    "name": "Card",
+    "note": "Swipe while the game shows its card reader: Dress first, then Arrange, then Outing. Secret cards work in My Room.",
+    "symbology": "wideNarrow",
+    "signal": { "port": "A", "bit": 7, "activeLow": true },
+    "enable": { "port": "A", "bit": 6, "activeLow": false },
+    "kinds": [
+      { "name": "Dress", "color": "#FF8FC0" },
+      { "name": "Arrange", "color": "#5CC8F2" },
+      { "name": "Outing", "color": "#7ED08A" },
+      { "name": "Secret", "color": "#F2C94C" }
+    ],
+    "sets": [
+      { "name": "Rose Frill Dress", "kind": "Dress", "cards": [{ "number": 1 }] },
+      { "name": "Polka Dot Bubble Dress", "kind": "Dress", "cards": [{ "number": 2 }] },
+      { "name": "Cream Lace Dress", "kind": "Dress", "cards": [{ "number": 3 }] },
+      { "name": "Blue Medieval Gown", "kind": "Dress", "cards": [{ "number": 4 }] },
+      { "name": "Pink Ruffle Gown", "kind": "Dress", "cards": [{ "number": 5 }] },
+      { "name": "Mint Petal Gown", "kind": "Dress", "cards": [{ "number": 6 }] },
+      { "name": "Boots and Bubble Skirt", "kind": "Dress", "cards": [{ "number": 7 }] },
+      { "name": "Music Note Dress", "kind": "Dress", "cards": [{ "number": 8 }] },
+      { "name": "Pink Ribbon Gown", "kind": "Dress", "cards": [{ "number": 9 }] },
+      { "name": "Snowflake Dress", "kind": "Dress", "cards": [{ "number": 10 }] },
+      { "name": "Playing Card Dress", "kind": "Dress", "cards": [{ "number": 11 }] },
+      { "name": "Yellow Flower Gown", "kind": "Dress", "cards": [{ "number": 12 }] },
+      { "name": "Green Apron Dress", "kind": "Dress", "cards": [{ "number": 13 }] },
+      { "name": "White Ball Gown", "kind": "Dress", "cards": [{ "number": 14 }] },
+      { "name": "Candy Dress", "kind": "Dress", "cards": [{ "number": 15 }] },
+      { "name": "Purple Dotted Gown", "kind": "Dress", "cards": [{ "number": 16 }] },
+      { "name": "Hydrangea Dress and Parasol", "kind": "Dress", "cards": [{ "number": 17 }] },
+      { "name": "Striped Coral Gown", "kind": "Dress", "cards": [{ "number": 18 }] },
+      { "name": "Tulip Dress", "kind": "Dress", "cards": [{ "number": 19 }] },
+      { "name": "Light Blue Ribbon Gown", "kind": "Dress", "cards": [{ "number": 20 }] },
+      { "name": "White Dress and Bouquet", "kind": "Dress", "cards": [{ "number": 21 }] },
+      { "name": "Poinsettia Dress", "kind": "Dress", "cards": [{ "number": 22 }] },
+      { "name": "Blue Draped Gown", "kind": "Dress", "cards": [{ "number": 23 }] },
+      { "name": "Ariel's Cream Gown", "kind": "Dress", "cards": [{ "number": 24 }] },
+      { "name": "Pale Pink Gown", "kind": "Dress", "cards": [{ "number": 25 }] },
+      { "name": "Strawberry Dress", "kind": "Dress", "cards": [{ "number": 26 }] },
+      { "name": "Cake Dress", "kind": "Dress", "cards": [{ "number": 27 }] },
+      { "name": "Aurora's Pink Gown", "kind": "Dress", "cards": [{ "number": 34 }] },
+      { "name": "Feather Dress", "kind": "Dress", "cards": [{ "number": 85 }] },
+      { "name": "Navy Striped Dress", "kind": "Dress", "cards": [{ "number": 87 }] },
+      { "name": "Pink Heart Gown", "kind": "Dress", "cards": [{ "number": 92 }] },
+      { "name": "Green Ribbon Gown", "kind": "Dress", "cards": [{ "number": 94 }] },
+      { "name": "Red Lace Gown", "kind": "Dress", "cards": [{ "number": 96 }] },
+      { "name": "White Winter Coat", "kind": "Dress", "cards": [{ "number": 109 }] },
+      { "name": "Tiara", "kind": "Arrange", "cards": [{ "number": 29 }] },
+      { "name": "Crown", "kind": "Arrange", "cards": [{ "number": 30 }] },
+      { "name": "Large Flower Hat Bow", "kind": "Arrange", "cards": [{ "number": 31 }] },
+      { "name": "Pink Hair Ribbon", "kind": "Arrange", "cards": [{ "number": 32 }] },
+      { "name": "Hair Flower", "kind": "Arrange", "cards": [{ "number": 37 }] },
+      { "name": "Necklace", "kind": "Arrange", "cards": [{ "number": 36 }] },
+      { "name": "Hair Up", "kind": "Arrange", "cards": [{ "number": 39 }] },
+      { "name": "Headpiece Color", "kind": "Arrange", "cards": [{ "number": 35 }] },
+      { "name": "Yellow Dress Color", "kind": "Arrange", "cards": [{ "number": 28 }] },
+      { "name": "Pink Dress Color", "kind": "Arrange", "cards": [{ "number": 38 }] },
+      { "name": "Night Background", "kind": "Arrange", "cards": [{ "number": 33 }] },
+      { "name": "Rose Garden", "kind": "Outing", "cards": [{ "number": 40 }] },
+      { "name": "Tea Terrace", "kind": "Outing", "cards": [{ "number": 41 }] },
+      { "name": "Ballroom", "kind": "Outing", "cards": [{ "number": 42 }] },
+      { "name": "Ariel Under the Sea", "kind": "Secret", "cards": [{ "number": 43 }] },
+      { "name": "Princess Dance", "kind": "Secret", "cards": [{ "number": 44 }] },
+      { "name": "Jasmine's Makeup", "kind": "Secret", "cards": [{ "number": 45 }] }
+    ]
+  }
+}

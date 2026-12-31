@@ -23,6 +23,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [Retro Arcade featuring Space Invaders](#retro-arcade-featuring-space-invaders) | `retro-arcade-space-invaders` | ✅ |
 | [The Price Is Right](#the-price-is-right) | `the-price-is-right` | ✅ |
 | [GPDevice 230-in-1](#gpdevice-230-in-1) | `gpdevice-230-in-1` | ✅ |
+| [Disney Princess: Dress Mania TV](#disney-princess-dress-mania-tv) | `disney-princess-dress-mania-tv` | ✅ |
 
 The status holds for the desktop app, the browser and Android alike, except where it says otherwise. See [what each app supports](../APP_FEATURES.md) for features that depend on the app.
 
@@ -350,3 +351,32 @@ The main menu opens on **Game Menus**, which holds 212 games in six lists. Left 
 After about a minute without a button press the console switches itself off, as the firmware does on the real one: the screen goes dark. **Restart device** switches it on again.
 
 Tried so far: every one of the 227 games was started from the menu and run for some seconds with a few button presses, and Rally was driven for a quarter of a minute. None was played to its end.
+
+## Disney Princess: Dress Mania TV
+
+A Japanese Takara Tomy TV toy with a slot for printed cards. The game is in Japanese.
+
+| Control | Key | In the game |
+| --- | --- | --- |
+| Direction pad | Arrows | Move, choose |
+| A | Z | Choose, continue |
+| B | X | Back; delete a letter while entering a name |
+
+**First start.** The game asks for your name. Choose at least one letter, then the key at the lower right to finish, and make your character. It remembers both.
+
+**Cards.** When the game asks for a card, press **Card**, choose one and swipe it. The reader is on only while the game waits for a card. There are four kinds:
+
+| Kind | Cards | Where the game takes them |
+| --- | --- | --- |
+| Dress | 34 | Princess Room, first |
+| Arrange | 11 | Princess Room, after the dress: colors, hair, jewels and background |
+| Outing | 3 | Princess Room, last: a place for the photo |
+| Secret | 3 | My Room: opens a hidden scene |
+
+A card of another kind makes the game say that the scan failed. Two dresses fit only one princess: **Ariel's Cream Gown** and **Aurora's Pink Gown**.
+
+The real cards' names are not known, so the names in the card list describe what each card shows in the game.
+
+After about two and a half minutes without a button press the toy switches itself off and the screen goes dark. **Restart device** switches it on again.
+
+Tried so far: all 51 cards, entering a name, making a character, a card dress-up up to the photo, and the saved name after a restart. Princess Lesson, dress design, interior design and My Room were only started, not played to their end.
