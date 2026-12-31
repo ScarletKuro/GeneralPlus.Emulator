@@ -22,7 +22,7 @@ public sealed partial class Gpl162xx
             throw new InvalidOperationException("Only a board that starts from a parallel ROM without shared address pins shows the internal ROM.");
         }
         _showsInternalRom = true;
-        ShowBootArea();
+        ResizeBootArea();
     }
 
     /// <summary>Fills the area the CPU starts from.</summary>

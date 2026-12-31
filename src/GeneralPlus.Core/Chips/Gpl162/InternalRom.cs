@@ -29,6 +29,9 @@ internal static class InternalRom
     private const int LargestRotation = 160;
     private const int WindowSteps = 320;
     // The transforms' scales, which the recommendation leaves to the decoder's fixed-point format.
+    // They were fitted to a dump of the internal ROM. Every rounded word of the first two tables
+    // equals it only for scales within 29490.85-29491.33 and 18427.000-18427.002. The window
+    // truncates, and this scale leaves one word a step off. A rounder number changes the tables.
     private const double KernelScale = 29491;
     private const double RotationScale = 18427.001;
     private const double WindowScale = 18095.72;

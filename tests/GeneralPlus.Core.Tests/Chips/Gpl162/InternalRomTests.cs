@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
+using System.Security.Cryptography;
 using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Core.Storage;
 using Xunit;
@@ -83,6 +84,19 @@ public sealed class InternalRomTests
         Assert.Equal(value, Chip().Read(address));
     }
 
+    /// <summary>Pins every word, so that another scale or way of rounding cannot change the sound unnoticed.</summary>
+    [Fact]
+    public void TheTablesKeepEveryWord()
+    {
+        Gpl162xx chip = Chip();
+        var tables = new byte[2 * (0x95c1 - 0x8aa1)];
+        for (int i = 0; i < tables.Length / 2; i++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(tables.AsSpan(2 * i), chip.Read(0x8aa1 + (uint)i));
+        }
+        Assert.Equal("AEB243F10770CEC2", Convert.ToHexString(SHA256.HashData(tables))[..16]);
+    }
+
     [Fact]
     public void ResetShowsTheSmallestBootAreaAgain()
     {
@@ -129,6 +143,17 @@ public sealed class InternalRomTests
 
         chip.Write(BootAreaSize, 7);
         Assert.Equal(1u, RunRoutine(chip));
+    }
+
+    [Fact]
+    public void ConnectingTheBootModePinsDropsDecodedCode()
+    {
+        Gpl162xx chip = Chip(showsInternalRom: false);
+        Assert.Equal(1u, RunRoutine(chip));
+
+        chip.ShowInternalRom();
+
+        Assert.Equal(0u, RunRoutine(chip));
     }
 
     private static uint RunRoutine(Gpl162xx chip)
