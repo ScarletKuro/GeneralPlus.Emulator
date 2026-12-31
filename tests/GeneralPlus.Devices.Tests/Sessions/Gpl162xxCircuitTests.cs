@@ -218,8 +218,42 @@ public sealed class Gpl162xxCircuitTests
     [InlineData(""" "swappedRomAddressLines":[15,20], """)]
     [InlineData(""" "swappedRomAddressLines":[20,20], """)]
     [InlineData(""" "internalRom":true, "romAddressPins":true, """)]
+    [InlineData(""" "swappedRomAddressLines":null, """)]
+    [InlineData(""" "romBankPins":null, """)]
+    [InlineData(""" "romBankPins":[null], """)]
+    [InlineData(""" "blinker":{"output":{"port":"C","bit":12},"stops":null,"halfPeriod":200}, """)]
+    [InlineData(""" "blinker":{"output":null,"stops":[{"port":"C","bit":1}],"halfPeriod":200}, """)]
+    [InlineData(""" "challengeChip":{"data":{"port":"A","bit":8},"clock":{"port":"A","bit":12},"mode":null}, """)]
+    [InlineData(""" "challengeChip":{"data":null,"clock":{"port":"A","bit":12},"mode":[{"port":"A","bit":10},{"port":"A","bit":11}]}, """)]
+    [InlineData(""" "link":{"infrared":{"led":null,"receiver":{"port":"C","bit":7}}}, """)]
     public void InvalidCircuitsAreRejected(string circuits)
     {
         Assert.Throws<InvalidDataException>(() => Controls(circuits));
+    }
+
+    [Theory]
+    [InlineData("swappedRomAddressLines")]
+    [InlineData("romBankPins")]
+    public void MissingWiringIsRejectedOnTheOtherFamilyToo(string property)
+    {
+        Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.Load([("gpl951xx/board.json", $$"""
+            {
+              "id":"board","name":"Board","isDefault":true,"{{property}}":null,
+              "buttons":{"A":[{"port":"D","bit":1,"activeLow":true}]}
+            }
+            """)]));
+    }
+
+    [Fact]
+    public void TheOrderOfExchangedLinesIsNoPartOfTheBoard()
+    {
+        HandheldControls forward = Controls(SwappedLines);
+        HandheldControls backward = Controls(SwappedLines.Replace("[20,21]", "[21,20]", StringComparison.Ordinal));
+        Assert.True(forward.CanSwitchTo(backward));
+        byte[] image = Image(1);
+        DeviceSession session = DeviceSession.Open(new RomImage(image), forward, null);
+        session.Machine.RunFrame();
+
+        Assert.True(DeviceSession.Open(new RomImage(image), backward, session.CreateSaveContainer(0)).Resumed);
     }
 }

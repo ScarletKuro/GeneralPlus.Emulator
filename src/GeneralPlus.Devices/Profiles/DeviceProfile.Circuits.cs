@@ -71,7 +71,7 @@ public sealed partial class DeviceProfile
         }
         if (SwappedRomAddressLines.Length != 0)
         {
-            text.Append(CultureInfo.InvariantCulture, $"|SwappedRomAddressLines {string.Join(' ', SwappedRomAddressLines)}");
+            text.Append(CultureInfo.InvariantCulture, $"|SwappedRomAddressLines {string.Join(' ', SwappedRomAddressLines.Order())}");
         }
         if (InternalRom)
         {
@@ -96,6 +96,18 @@ public sealed partial class DeviceProfile
     {
         return string.Concat(pins.Select(pin => string.Create(CultureInfo.InvariantCulture, $" {pin.Port}{pin.Bit}")));
     }
+
+    /// <summary>Whether no list or pin of the wiring is missing, as JSON's null leaves it.</summary>
+    private bool HasCompleteCircuits()
+    {
+        return SwappedRomAddressLines is not null
+            && ArePins(RomBankPins)
+            && (Blinker is null || (Blinker.Output is not null && ArePins(Blinker.Stops)))
+            && (ChallengeChip is null || (ChallengeChip.Mode is not null && ArePins([.. ChallengeChip.Pins])))
+            && Link?.Infrared is null or { Led: not null, Receiver: not null };
+    }
+
+    private static bool ArePins(PinProfile?[]? pins) => pins is not null && !pins.Contains(null);
 
     private void ValidateCircuits()
     {

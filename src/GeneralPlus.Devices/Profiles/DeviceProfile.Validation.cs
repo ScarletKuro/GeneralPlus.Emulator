@@ -420,6 +420,10 @@ public sealed partial class DeviceProfile
     /// <summary>Checks that the family's machine can run the board: its cartridge type, storage and accessories.</summary>
     private void ValidateFamily(ChipFamily family)
     {
+        if (!HasCompleteCircuits())
+        {
+            throw new InvalidDataException("A board's wiring cannot contain null; leave out what the board does not have.");
+        }
         switch (family)
         {
             case ChipFamily.Gpl951xx:
