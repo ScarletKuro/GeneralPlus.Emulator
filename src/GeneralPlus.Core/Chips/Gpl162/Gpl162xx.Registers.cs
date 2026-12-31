@@ -77,9 +77,7 @@ public sealed partial class Gpl162xx
             map.MapWrite(RomSelect, (_, _, _) => MapExternalRam());
         }
         map.MapWrite(BankSwitch, (_, _, _) => SelectCodeBank());
-        // The analog converter is not modelled: it always finds a charged battery, which firmware
-        // scales to 0–6.6 V. Zero would make it ask for new ones.
-        map.MapRead(0x7962, static _ => 0xc000);
+        MapAnalogConverter(map);
         MapWaitRegister(map);
         map.MapWrite(0x780d, (_, _, _) => NoteUnmodelled("CPU HALT"));
         MapSleepRegister(map);
