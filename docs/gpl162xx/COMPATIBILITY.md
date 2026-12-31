@@ -22,6 +22,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [Boku wa Plarail Untenshi: Shinkansen de Ikou! Plus](#boku-wa-plarail-untenshi-shinkansen-de-ikou-plus) | `plarail-shinkansen-plus` | ✅ |
 | [Retro Arcade featuring Space Invaders](#retro-arcade-featuring-space-invaders) | `retro-arcade-space-invaders` | ✅ |
 | [The Price Is Right](#the-price-is-right) | `the-price-is-right` | ✅ |
+| [GPDevice 230-in-1](#gpdevice-230-in-1) | `gpdevice-230-in-1` | ✅ |
 
 The status holds for the desktop app, the browser and Android alike, except where it says otherwise. See [what each app supports](../APP_FEATURES.md) for features that depend on the app.
 
@@ -334,3 +335,18 @@ The wheel is a button here because that is all the game reads: it looks for a si
 The seventeen pricing games and three bonus games are locked at first. One opens for replay once it has come up in the show. The game's EEPROM keeps the players, their winnings and the games they opened.
 
 Tried so far: bidding, two of the pricing games, weak and strong spins, the pause menu, shows with one player, and winnings and opened games after a restart. The Showcase, the bonus games and the other pricing games have not been checked.
+
+## GPDevice 230-in-1
+
+| Control | Key | In the game |
+| --- | --- | --- |
+| Direction pad | Arrows | Move, choose |
+| A | Z | Choose; the main action in most games |
+| B | X | Back in menus; a second action in some games |
+| Menu | C | Pause, resume or leave a game |
+
+The main menu opens on **Game Menus**, which holds 212 games in six lists. Left and Right lead to 15 more: 13 sports, City Battle and Crazy Moto. That makes 227 titles that can be chosen, although the title screen promises 230. Games with a pointer move it with the directions and click with A.
+
+After about a minute without a button press the console switches itself off, as the firmware does on the real one: the screen goes dark. **Restart device** switches it on again.
+
+Tried so far: every one of the 227 games was started from the menu and run for some seconds with a few button presses, and Rally was driven for a quarter of a minute. None was played to its end.

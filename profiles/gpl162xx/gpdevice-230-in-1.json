@@ -1,0 +1,38 @@
+{
+  "id": "gpdevice-230-in-1",
+  "name": "GPDevice 230-in-1",
+  "help": {
+    "start": "Press A at the title. Game Menus opens 212 games in six lists; Left and Right choose one of the 15 other games. Press A to start.",
+    "controls": {
+      "A": "Choose; the main action in most games",
+      "B": "Back in menus; a second action in some games",
+      "C": "Pause, resume or leave a game",
+      "directions": "Move and choose"
+    },
+    "tips": [
+      "In games with a pointer, move it with the directions and click with A.",
+      "Like the real console, it switches itself off after about a minute without a button press. Choose Restart device to switch it on again."
+    ]
+  },
+  "romSha1": ["D5815135F48178460EEE4A3ABD45D79FABE1BCFA"],
+  "cartridge": "rom",
+  "romBankPins": [
+    { "port": "D", "bit": 15 },
+    { "port": "D", "bit": 1 },
+    { "port": "D", "bit": 2 }
+  ],
+  "portDefaults": { "B": 65439 },
+  "buttons": {
+    "A": [{ "port": "C", "bit": 9, "activeLow": true }],
+    "B": [{ "port": "C", "bit": 10, "activeLow": true }],
+    "C": [{ "port": "C", "bit": 11, "activeLow": true }]
+  },
+  "controller": { "C": "select" },
+  "labels": { "C": "Menu" },
+  "directions": {
+    "up": [{ "port": "C", "bit": 5, "activeLow": true }],
+    "down": [{ "port": "C", "bit": 6, "activeLow": true }],
+    "left": [{ "port": "C", "bit": 7, "activeLow": true }],
+    "right": [{ "port": "C", "bit": 8, "activeLow": true }]
+  }
+}
