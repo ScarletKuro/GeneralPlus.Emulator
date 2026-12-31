@@ -424,7 +424,7 @@ public sealed partial class DeviceProfile
         {
             case ChipFamily.Gpl951xx:
                 if (Cartridge is not (null or CartridgeFormat.Spi) || Eeprom is not null || RomBankPins.Length != 0 || Blinker is not null
-                    || RomAddressPins || ChallengeChip is not null || ExternalRam != 0 || MotionSelect is not null
+                    || RomAddressPins || SwappedRomAddressLines.Length != 0 || InternalRom || ChallengeChip is not null || ExternalRam != 0 || MotionSelect is not null
                     || Link?.Infrared is not null)
                 {
                     throw new InvalidDataException("The GPL951xx model boots SPI cartridges and has no serial EEPROM, ROM pins, external RAM, oscillator, challenge chip or infrared link.");

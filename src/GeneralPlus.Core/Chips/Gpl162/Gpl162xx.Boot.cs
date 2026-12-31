@@ -81,8 +81,8 @@ public sealed partial class Gpl162xx
         }
         ReadOnlySpan<ushort> words = image.Length <= SmallestRomBank
             ? RomWords(0, image.Length / 2) : RomWords(_romBank * (_romBankSize / 2), _romBankSize / 2);
-        words[RomMirrorStart..RomMirrorEnd].CopyTo(_memory.AsSpan(RomMirrorStart));
         words.CopyTo(_memory.AsSpan((int)ExternalStart));
+        ShowBootArea();
     }
 
     /// <summary>Words of the ROM, which are little-endian in the image, as on every supported host.</summary>

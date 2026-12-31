@@ -16,6 +16,8 @@ public sealed class Gpl162xxCircuitTests
     private const string Blinker = """ "blinker":{"output":{"port":"C","bit":12},"stops":[{"port":"C","bit":1}],"halfPeriod":200}, """;
     private const string AddressPins = """ "romAddressPins":true, """;
     private const string Challenge = """ "challengeChip":{"data":{"port":"A","bit":8},"clock":{"port":"A","bit":12},"mode":[{"port":"A","bit":10},{"port":"A","bit":11}]}, """;
+    private const string InternalRom = """ "internalRom":true, """;
+    private const string SwappedLines = """ "swappedRomAddressLines":[20,21], """;
     private const string Ram = """ "externalRam":8388608, """;
     private const string Sensor = """ "motion":{"sensor":"bma150"}, "motionSelect":{"port":"B","bit":3}, """;
     private const string Infrared = """ "link":{"infrared":{"led":{"port":"C","bit":6},"receiver":{"port":"C","bit":7}}}, """;
@@ -123,6 +125,32 @@ public sealed class Gpl162xxCircuitTests
     }
 
     [Fact]
+    public void ASaveContinuesWithTheInternalRomAndTheExchangedLines()
+    {
+        const uint bootAreaSize = 0x7816;
+        const uint decoderTables = 0x9000;
+        const uint upperHalf = 0x20000 + 0x200000; // A21
+        byte[] image = Image(1);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(2 * 0x100000), 0x1234); // A20
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(2 * 0xfff7), 0xf800);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(2 * 0xf800), 0xee41); // jump to self
+        HandheldControls controls = Controls(InternalRom + SwappedLines);
+        DeviceSession session = DeviceSession.Open(new RomImage(image), controls, null);
+        Gpl162xx chip = Assert.IsType<Gpl162xx>(session.Machine);
+        Assert.Equal(0x1234, chip.Read(upperHalf));
+        Assert.Equal(1, chip.Read(decoderTables));
+        chip.Write(bootAreaSize, 7);
+        chip.RunFrame();
+
+        DeviceSession resumed = DeviceSession.Open(new RomImage(image), controls, session.CreateSaveContainer(0));
+
+        Assert.True(resumed.Resumed);
+        Gpl162xx copy = Assert.IsType<Gpl162xx>(resumed.Machine);
+        Assert.Equal(0x1234, copy.Read(upperHalf));
+        Assert.Equal(0xee41, copy.Read(decoderTables));
+    }
+
+    [Fact]
     public void ASmallRomRunsOnABoardWithBankPins()
     {
         DeviceSession session = DeviceSession.Open(new RomImage(Image(1)), Controls(Banks), null);
@@ -139,6 +167,8 @@ public sealed class Gpl162xxCircuitTests
         HandheldControls questioned = Controls(AddressPins + Challenge);
         HandheldControls extended = Controls(Ram);
         HandheldControls moved = Controls(Ram + Sensor);
+        HandheldControls booted = Controls(InternalRom);
+        HandheldControls swapped = Controls(SwappedLines);
         Assert.True(both.CanSwitchTo(Controls(Banks + Blinker)));
         Assert.True(questioned.CanSwitchTo(Controls(AddressPins + Challenge)));
         Assert.False(plain.CanSwitchTo(banked));
@@ -148,7 +178,9 @@ public sealed class Gpl162xxCircuitTests
         Assert.False(plain.CanSwitchTo(extended));
         Assert.False(extended.CanSwitchTo(moved));
         Assert.True(moved.CanSwitchTo(Controls(Ram + Sensor)));
-        Assert.Equal(7, new[] { plain, banked, both, addressed, questioned, extended, moved }.Select(board => board.Definition.HardwareIdentity).Distinct().Count());
+        Assert.False(plain.CanSwitchTo(booted));
+        Assert.False(plain.CanSwitchTo(swapped));
+        Assert.Equal(9, new[] { plain, banked, both, addressed, questioned, extended, moved, booted, swapped }.Select(board => board.Definition.HardwareIdentity).Distinct().Count());
     }
 
     [Fact]
@@ -182,6 +214,10 @@ public sealed class Gpl162xxCircuitTests
     [InlineData(""" "blinker":{"output":{"port":"B","bit":8},"stops":[{"port":"C","bit":1}],"halfPeriod":200}, """)]
     [InlineData(""" "blinker":{"output":{"port":"C","bit":12},"stops":[],"halfPeriod":200}, """)]
     [InlineData(""" "blinker":{"output":{"port":"C","bit":12},"stops":[{"port":"C","bit":1}],"halfPeriod":0}, """)]
+    [InlineData(""" "swappedRomAddressLines":[20], """)]
+    [InlineData(""" "swappedRomAddressLines":[15,20], """)]
+    [InlineData(""" "swappedRomAddressLines":[20,20], """)]
+    [InlineData(""" "internalRom":true, "romAddressPins":true, """)]
     public void InvalidCircuitsAreRejected(string circuits)
     {
         Assert.Throws<InvalidDataException>(() => Controls(circuits));

@@ -23,6 +23,18 @@ public sealed partial class DeviceProfile
     /// </summary>
     public bool RomAddressPins { get; init; }
 
+    /// <summary>
+    /// Two word address lines, for example 20 and 21, that the board exchanges between the chip
+    /// and its ROM, so that a dump has the parts they select in another order; empty otherwise.
+    /// </summary>
+    public int[] SwappedRomAddressLines { get; init; } = [];
+
+    /// <summary>
+    /// Whether the boot mode pins leave the chip's internal ROM visible below the boot code of
+    /// the external one.
+    /// </summary>
+    public bool InternalRom { get; init; }
+
     /// <summary>The chip the board's firmware questions, if any.</summary>
     public ChallengeChipProfile? ChallengeChip { get; init; }
 
@@ -57,6 +69,14 @@ public sealed partial class DeviceProfile
         {
             text.Append("|RomAddressPins");
         }
+        if (SwappedRomAddressLines.Length != 0)
+        {
+            text.Append(CultureInfo.InvariantCulture, $"|SwappedRomAddressLines {string.Join(' ', SwappedRomAddressLines)}");
+        }
+        if (InternalRom)
+        {
+            text.Append("|InternalRom");
+        }
         if (ChallengeChip is not null)
         {
             text.Append("|ChallengeChip").Append(DescribePins(ChallengeChip.Pins));
@@ -87,6 +107,15 @@ public sealed partial class DeviceProfile
         if (RomAddressPins && (RomBankPins.Length != 0 || Cartridge != CartridgeFormat.Rom))
         {
             throw new InvalidDataException("The shared address pins belong to a parallel ROM without bank pins.");
+        }
+        if (SwappedRomAddressLines.Length != 0 && (Cartridge != CartridgeFormat.Rom || RomBankPins.Length != 0 || RomAddressPins || ExternalRam != 0
+            || SwappedRomAddressLines is not [int first, int second] || !Gpl162xx.CanSwapRomAddressLines(first, second)))
+        {
+            throw new InvalidDataException("A parallel ROM without other address wiring or RAM can have two different address lines from 16 to 21 exchanged.");
+        }
+        if (InternalRom && (Cartridge != CartridgeFormat.Rom || RomAddressPins))
+        {
+            throw new InvalidDataException("The internal ROM is visible only next to a parallel ROM without shared address pins.");
         }
         if (ChallengeChip is not null && (ChallengeChip.Mode.Length != 2 || ChallengeChip.Pins.Any(pin => !pin.IsValid)))
         {

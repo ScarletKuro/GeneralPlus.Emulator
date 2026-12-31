@@ -88,6 +88,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+## Speech code tables (vgmstream)
+
+The tables in `src/GeneralPlus.Core/Chips/Gpl162/SpeechCodeTables.cs` are constants of ITU-T Recommendation G.722.1. They were taken from
+vgmstream's `src/coding/libs/g7221_data.h` and rearranged as the chip's decoder reads them: https://github.com/vgmstream/vgmstream
+
 ## Ghidra module
 
 `tool/GeneralPlus.Ghidra` and `tool/GeneralPlus.GhidraCheck/CompareOpcodes.java` are original works under the

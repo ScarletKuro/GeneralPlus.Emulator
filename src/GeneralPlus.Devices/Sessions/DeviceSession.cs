@@ -125,6 +125,14 @@ public sealed class DeviceSession
         {
             session.Machine.ConnectRomBanks([.. bankPins.Select(pin => pin.Pin)]);
         }
+        if (controls.Definition.SwappedRomAddressLines is [int first, int second])
+        {
+            session.Machine.SwapRomAddressLines(first, second);
+        }
+        if (controls.Definition.InternalRom)
+        {
+            session.Machine.ShowInternalRom();
+        }
         if (controls.Definition.RomAddressPins)
         {
             session.Machine.ConnectRomAddressPins();

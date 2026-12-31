@@ -77,6 +77,7 @@ public sealed partial class Gpl162xx
             map.MapWrite(RomSelect, (_, _, _) => MapExternalRam());
         }
         map.MapWrite(BankSwitch, (_, _, _) => SelectCodeBank());
+        map.MapWrite(BootAreaSize, (_, _, _) => ResizeBootArea());
         MapAnalogConverter(map);
         MapWaitRegister(map);
         map.MapWrite(0x780d, (_, _, _) => NoteUnmodelled("CPU HALT"));
