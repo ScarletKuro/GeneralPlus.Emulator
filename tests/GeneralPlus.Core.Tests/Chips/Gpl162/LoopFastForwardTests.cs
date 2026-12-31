@@ -164,6 +164,29 @@ public sealed class LoopFastForwardTests
         }
     }
 
+    /// <summary>
+    /// A loop found not to repeat is left alone for a while, also when another such loop
+    /// starts a multiple of 64 words away.
+    /// </summary>
+    [Fact]
+    public void LoopsThatCannotBeSkippedAreNotRecordedOverAndOver()
+    {
+        // r1 = 63; do { [0x101] = rol([0x101]) + 1; r1 -= 1; } while (r1 != 0);
+        ushort[] loop = [0x927f, 0x9511, 0x0101, 0x9582, 0x0441, 0xd512, 0x0101, 0x2241, 0x4e48];
+        var program = new ushort[64 + loop.Length + 2];
+        Array.Fill(program, (ushort)0xf165);
+        loop.CopyTo(program, 0);
+        loop.CopyTo(program, 64);
+        // goto Program
+        program[^2] = (ushort)(0xfe80 | (Program >> 16));
+        program[^1] = unchecked((ushort)Program);
+        Gpl162xx batched = Chip(program);
+
+        AssertSameExecution(batched, Chip(program), frames: 3);
+
+        Assert.InRange(batched.LoopRecordings.Recordings, 1u, 40u);
+    }
+
     [Theory]
     [InlineData(0x000101)]
     [InlineData(0x000101, true)]

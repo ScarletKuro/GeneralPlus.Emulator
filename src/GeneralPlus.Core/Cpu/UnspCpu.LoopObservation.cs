@@ -17,9 +17,12 @@ namespace GeneralPlus.Core.Cpu;
 /// </remarks>
 public sealed partial class UnspCpu
 {
-    // A power of two: compiled code finds a slot by masking (CompiledContext.MutedMask).
-    private const int MutedLoopSlots = 64;
-    private const int MaximumLoopBackoff = 4;
+    // A power of two: compiled code finds a slot by masking (CompiledContext.MutedMask). Two busy
+    // loops that share a slot are recorded again each time one displaces the other.
+    private const int MutedLoopSlots = 1024;
+    // Doublings of the interval: waiting longer has cost measured games next to no skips, and a loop recorded
+    // every frame in vain costs more than its skipped iterations would save.
+    private const int MaximumLoopBackoff = 7;
 
     // Pinned: compiled code reads them at addresses written once (EnsureCompiledMemory).
     private readonly uint[] _mutedLoopTargets = CreateMutedLoopTargets();
