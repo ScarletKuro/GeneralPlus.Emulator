@@ -31,7 +31,9 @@
 
 ## Verification and performance
 
-- Run `scripts/verify.ps1` before committing core changes; emulation changes must keep ROM traces bit-exact (`-RomDirectory`, `-TraceBaseline`).
+- Run `scripts/verify.ps1` before committing core changes, with `-RomDirectory` and `-TraceBaseline` for emulation changes. A refactoring or speed change must keep every ROM trace bit-exact.
+- A change to modelled hardware may change the trace of a game that uses that hardware; the old trace recorded the old error. For every trace that changes, find the guest instruction where the runs part and what it reads (`tool/GeneralPlus.Debug`), and decide from the firmware and the manuals whether the real chip would affect that game. If so, accept the new trace, check its screens and sound, and report the reason. If not, or if no cause is found, the change is wrong or unfinished. Never add a condition for a game, profile or mode to keep an old trace, and do not ask the user to choose between the trace and the hardware: show the evidence.
+- When firmware is the evidence for a register, find every place that reads it (`xref`, also in code copied to RAM) and check that the model satisfies all of them, not only the one that hung.
 - Test timing-sensitive hardware through guest instructions, with the interrupt arriving at every cycle around them (`InterruptBoundaryTests` of each chip), not only through host register writes. New machine state, and each new boot medium, must pass the chip's `LifecycleTests`: reset, restore over a running machine, and `Peek` of banked memory. For a peripheral that transfers data, also test a restore in mid-transfer, and DMA with bytes already waiting in its FIFO.
 - For stored progress, test resume, cold boot, a checkpoint that cannot be restored, a refused restart, and the largest save against the import limit.
 - Confirm that a regression test fails without its fix, with the other fixes of the change still in place. Fixtures for released saves are files the tagged build itself wrote (`tests/GeneralPlus.Core.Tests/Released/`).
