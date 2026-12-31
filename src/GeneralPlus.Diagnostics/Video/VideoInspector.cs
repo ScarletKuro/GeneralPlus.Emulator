@@ -22,7 +22,6 @@ public sealed class VideoInspector
 
     private readonly IMachine _machine;
     private readonly VideoState _state;
-    private readonly ushort[] _colors;
 
     /// <summary>Copies the display state of a machine as it is now.</summary>
     /// <exception cref="NotSupportedException">The machine's picture does not come from its PPU.</exception>
@@ -35,7 +34,6 @@ public sealed class VideoInspector
             Gpl162xx chip => chip.CaptureVideo(),
             _ => throw new NotSupportedException("Diagnostics do not support this machine.")
         };
-        _colors = _state.Colors();
         Pages = _state.DescribePages();
         Sprites = _state.DescribeSprites();
     }
@@ -89,6 +87,7 @@ public sealed class VideoInspector
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(x, _machine.PixelWidth);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(y, _machine.PixelHeight);
         (int column, int line) = ToPanel(x, y);
+        ushort[] colors = _state.Colors();
         VideoState sprites = Probe(OnlySprites());
         var sources = new List<VideoSource>();
         bool covered = false;
@@ -99,13 +98,13 @@ public sealed class VideoInspector
                 ShowOneSprite(sprites, sprite.Index);
                 if (PaletteIndex(sprites, column, line) is int index)
                 {
-                    sources.Add(new VideoSource(null, null, sprite, index, _colors[index], sprite.Blend, !covered));
+                    sources.Add(new VideoSource(null, null, sprite, index, colors[index], sprite.Blend, !covered));
                     covered |= !sprite.Blend;
                 }
             }
             foreach (VideoPage page in Pages.Where(page => page.Enabled && page.Priority == priority).Reverse())
             {
-                if (PageSource(page, column, line, !covered) is { } source)
+                if (PageSource(page, column, line, colors, !covered) is { } source)
                 {
                     sources.Add(source);
                     covered |= !source.Blend;
@@ -115,7 +114,7 @@ public sealed class VideoInspector
         return new VideoPixel(x, y, _machine.Pixels[(y * _machine.PixelWidth) + x], DrawPixel(_state, column, line), [.. sources]);
     }
 
-    private VideoSource? PageSource(VideoPage page, int column, int line, bool visible)
+    private VideoSource? PageSource(VideoPage page, int column, int line, ushort[] colors, bool visible)
     {
         VideoState probe = Probe(OnlyPage(page));
         if (page.Bitmap)
@@ -127,14 +126,14 @@ public sealed class VideoInspector
                 return IsTransparent(DrawPixel(TransparencyProbe(probe, page), column, line)) ? null : new VideoSource(page, null, null, null, Rgb555(DrawPixel(probe, column, line)), blend, visible);
             }
             return PaletteIndex(probe, column, line) is int entry
-                ? new VideoSource(page, null, null, entry, _colors[entry], blend, visible) : null;
+                ? new VideoSource(page, null, null, entry, colors[entry], blend, visible) : null;
         }
         if (PaletteIndex(probe, column, line) is not int index)
         {
             return null;
         }
         VideoTile tile = _state.DescribeTile(page, FindCell(page, column, line));
-        return new VideoSource(page, tile, null, index, _colors[index], tile.Blend, visible);
+        return new VideoSource(page, tile, null, index, colors[index], tile.Blend, visible);
     }
 
     /// <summary>

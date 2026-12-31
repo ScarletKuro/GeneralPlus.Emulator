@@ -232,6 +232,13 @@ public sealed class VideoInspectorTests
                 Assert.Equal(3, source.PaletteIndex);
             });
         Assert.Empty(video.Pixel(0, 0).Sources);
+
+        // A changed colour in the copied state shows in the picture and in the source alike.
+        video.State.Registers[0x7030] = 0;
+        video.State.Palette[0x13] = 0x03e0;
+        pixel = video.Pixel(20, 8);
+        Assert.Equal(0xff00ff00, pixel.Drawn);
+        Assert.Equal(0x03e0, pixel.Sources[0].Color);
     }
 
     /// <summary>A bitmap of colours over a red tile page: only RGB555 has transparent pixels, and black is a colour.</summary>
