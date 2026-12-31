@@ -66,6 +66,20 @@ public sealed class SoundTests
         }
     }
 
+    // Firmware that starts up with the output off waits for the flag to set, then switches it on and waits for it to clear.
+    [Theory]
+    [InlineData(0x0000, 0x0100)]
+    [InlineData(0xb800, 0)]
+    [InlineData(0x1000, 0)]
+    public void TheOutputShowsWhetherItIsCharged(int control, int flag)
+    {
+        Gpl162xx chip = IdleChip();
+        chip.Write(0x78f0, 0xb800);
+        chip.Write(0x78fb, 0x002a);
+        chip.Write(0x78f0, (ushort)control);
+        Assert.Equal(flag | 0x002a, chip.Read(0x78fb));
+    }
+
     private static void ProgramBlock(Gpl162xx chip, ushort source, ushort length)
     {
         chip.Write(0x7a89, source);

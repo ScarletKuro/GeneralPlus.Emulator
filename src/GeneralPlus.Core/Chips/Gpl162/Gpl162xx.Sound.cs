@@ -18,6 +18,9 @@ public sealed partial class Gpl162xx
     private const uint SoundControlsEnd = 0x7bbf;
     private const uint DacControlA = 0x78f0;
     private const uint DacControlB = 0x78f8;
+    private const uint DacGain = 0x78fb;
+    private const int DacDischarged = 0x0100;
+    private const int DacCharged = 0x1000;
     private const int DacData = 1;
     private const int DacFifo = 2;
     private const ushort FixedDacRate = 0x0400;
@@ -45,6 +48,11 @@ public sealed partial class Gpl162xx
 
         MapDacRegisters(map, DacControlA, _dacA, timing);
         MapDacRegisters(map, DacControlB, _dacB, timing);
+        // Undocumented. Firmware that clears channel A's control waits here for bit 8, and firmware
+        // that sets bit 12 there, with or without enabling the channel, waits for it to clear.
+        // The time the real output takes to follow is unknown; it follows at once.
+        map.MapRead(DacGain, address => (ushort)((_memory[address] & ~DacDischarged)
+            | ((_dacA.Control & DacCharged) == 0 ? DacDischarged : 0)));
     }
 
     private void MapDacRegisters(RegisterMap map, uint control, DacChannel channel, RegisterTiming timing)
