@@ -229,7 +229,7 @@ public sealed partial class VideoRenderer
         ReadOnlySpan<ushort> colors, bool flipX, bool blend, byte blendLevel)
     {
         int left = drawX & wrapMask;
-        if (left < 0 || left + tileWidth > screenWidth || bitsPerPixel is not (4 or 8))
+        if (left < 0 || left + tileWidth > screenWidth || bitsPerPixel == 2)
         {
             DrawPartialTileRow(screenWidth, wrapMask, tileWidth, address, drawX, bitsPerPixel, colors, flipX, blend,
                 blendLevel);
@@ -239,6 +239,10 @@ public sealed partial class VideoRenderer
         if (bitsPerPixel == 4)
         {
             DrawTileRow4(pixels, address, colors, flipX, blend, blendLevel);
+        }
+        else if (bitsPerPixel == 6)
+        {
+            DrawTileRow6(pixels, address, colors, flipX, blend, blendLevel);
         }
         else
         {
@@ -274,6 +278,37 @@ public sealed partial class VideoRenderer
             Plot(ref Unsafe.Add(ref first, x + step), Unsafe.Add(ref palette, (nint)(word & 15)), blend, blendLevel);
             Plot(ref Unsafe.Add(ref first, x + (2 * step)), Unsafe.Add(ref palette, (nint)(word >> 12)), blend, blendLevel);
             Plot(ref Unsafe.Add(ref first, x + (3 * step)), Unsafe.Add(ref palette, (nint)((word >> 8) & 15)), blend, blendLevel);
+        }
+    }
+
+    // Three words hold eight pixels, from the high bits of each byte on and the low byte first.
+    private void DrawTileRow6(Span<ushort> pixels, uint address, ReadOnlySpan<ushort> colors, bool flipX, bool blend,
+        byte blendLevel)
+    {
+        bool skipEmpty = (colors[0] & 0x8000) != 0;
+        int step = flipX ? -1 : 1;
+        ref ushort first = ref MemoryMarshal.GetReference(pixels);
+        ref ushort palette = ref MemoryMarshal.GetReference(colors);
+        nint x = flipX ? pixels.Length - 1 : 0;
+        for (int count = pixels.Length; count > 0; count -= 8, x += 8 * step)
+        {
+            uint word0 = ReadMemory(address++ & MemoryAddressMask);
+            uint word1 = ReadMemory(address++ & MemoryAddressMask);
+            uint word2 = ReadMemory(address++ & MemoryAddressMask);
+            if ((word0 | word1 | word2) == 0 && skipEmpty)
+            {
+                continue;
+            }
+            uint left = ((word0 & 0xff) << 16) | (word0 & 0xff00) | (word1 & 0xff);
+            uint right = ((word1 & 0xff00) << 8) | ((word2 & 0xff) << 8) | (word2 >> 8);
+            Plot(ref Unsafe.Add(ref first, x), Unsafe.Add(ref palette, (nint)(left >> 18)), blend, blendLevel);
+            Plot(ref Unsafe.Add(ref first, x + step), Unsafe.Add(ref palette, (nint)((left >> 12) & 63)), blend, blendLevel);
+            Plot(ref Unsafe.Add(ref first, x + (2 * step)), Unsafe.Add(ref palette, (nint)((left >> 6) & 63)), blend, blendLevel);
+            Plot(ref Unsafe.Add(ref first, x + (3 * step)), Unsafe.Add(ref palette, (nint)(left & 63)), blend, blendLevel);
+            Plot(ref Unsafe.Add(ref first, x + (4 * step)), Unsafe.Add(ref palette, (nint)(right >> 18)), blend, blendLevel);
+            Plot(ref Unsafe.Add(ref first, x + (5 * step)), Unsafe.Add(ref palette, (nint)((right >> 12) & 63)), blend, blendLevel);
+            Plot(ref Unsafe.Add(ref first, x + (6 * step)), Unsafe.Add(ref palette, (nint)((right >> 6) & 63)), blend, blendLevel);
+            Plot(ref Unsafe.Add(ref first, x + (7 * step)), Unsafe.Add(ref palette, (nint)(right & 63)), blend, blendLevel);
         }
     }
 
