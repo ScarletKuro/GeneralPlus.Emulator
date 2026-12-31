@@ -29,5 +29,7 @@ public enum ControlKind
     /// <summary>Interchangeable accessories reported through identity contacts.</summary>
     Selector,
     /// <summary>Independent brake and power levers.</summary>
-    TrainLevers
+    TrainLevers,
+    /// <summary>A mat to stand, run and jump on.</summary>
+    FootMat
 }

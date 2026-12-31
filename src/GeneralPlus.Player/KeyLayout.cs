@@ -25,6 +25,7 @@ internal sealed class KeyLayout
         ("KeyR", "Hold to shake or spin", PhysicalKey.R),
         ("KeyN", "Throw", PhysicalKey.N),
         ("KeyJ", "Jump", PhysicalKey.J),
+        ("KeyH", "Home", PhysicalKey.H),
         ("KeyQ", "Tilt left", PhysicalKey.Q),
         ("KeyE", "Tilt right", PhysicalKey.E),
         ("KeyF", "Turn over, lid", PhysicalKey.F),
@@ -37,7 +38,7 @@ internal sealed class KeyLayout
     ];
 
     // These came later, so settings from before may already use their keys for something else.
-    private static readonly string[] Later = ["KeyW", "KeyA", "KeyS", "KeyD"];
+    private static readonly string[] Later = ["KeyW", "KeyA", "KeyS", "KeyD", "KeyH"];
 
     private readonly Dictionary<string, PhysicalKey> _keys;
 

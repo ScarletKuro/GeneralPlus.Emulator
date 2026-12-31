@@ -445,6 +445,19 @@ public sealed class EmulatorClientTests
         Assert.Equal([new InputCommand("motion.shake"), new InputCommand("motion.throw"), new InputCommand("motion.jump")], _host.Commands);
     }
 
+    [Fact]
+    public async Task AMatIsJumpedOnAndLeftWithItsKeysButNotWhilePaused()
+    {
+        EmulatorClient client = await OpenedAsync("fun-2-learn-smart-fit-park");
+        client.OnKey("KeyJ", true, false);
+        client.OnKey("KeyJ", true, true);
+        client.OnKey("KeyJ", false, false);
+        client.OnKey("KeyH", true, false);
+        client.SetPaused(true);
+        client.OnKey("KeyH", true, false);
+        Assert.Equal([new InputCommand("mat.jump"), new InputCommand("mat.home")], _host.Commands);
+    }
+
     // Turning over lets go of everything held; the lean follows its keys and ends with the game's.
     [Fact]
     public async Task ADevicePlayedBothWaysUpIsTurnedAndLeaned()

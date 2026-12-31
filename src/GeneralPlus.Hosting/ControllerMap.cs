@@ -46,6 +46,7 @@ public sealed class ControllerMap
         Add(ControllerButton.RightTrigger, "KeyE", device);
         Add(ControllerButton.LeftTrigger, "KeyN", device);
         Add(ControllerButton.RightTrigger, "KeyJ", device);
+        Add(ControllerButton.Select, "KeyH", device);
         if (device.TurnsOver)
         {
             _codes.TryAdd(ControllerButton.Select, "KeyF");
@@ -114,7 +115,7 @@ public sealed class ControllerMap
     private void AddButtons(HandheldControls device)
     {
         ControllerButton[] usual = (device.Kind == ControlKind.Joystick && !device.VerticalOnly) || device.Steered
-            || device.Kind == ControlKind.TrainLevers ? Console : Row;
+            || device.Kind is ControlKind.TrainLevers or ControlKind.FootMat ? Console : Row;
         // A device with a single button uses it for everything.
         if (device.ButtonCount == 1)
         {

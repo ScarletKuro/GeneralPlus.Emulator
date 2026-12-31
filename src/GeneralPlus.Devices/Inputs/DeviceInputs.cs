@@ -48,6 +48,9 @@ public sealed partial class DeviceInputs
         Straw = controls.Straw is { } straw ? new StrawInput(straw) : null;
         Touch = controls.TouchScreen is { } touch ? new TouchInput(touch) : null;
         Barcode = controls.BarcodeReader is { } reader ? new BarcodeInput(reader) : null;
+        Wireless = controls.Definition.WirelessHandle is { } handle ? new WirelessInput(handle) : null;
+        FootMat = controls.FootMat is { } mat ? new FootMatInput(mat) : null;
+        FootMat?.Stand(machine);
         Nfc = controls.NfcReader is { } slot && machine is Gpl951xx board ? new NfcInput(slot, board) : null;
         RotaryProfile? rotary = controls.Rotary ?? controls.Selector?.Encoder;
         Rotary = rotary is not null ? new RotaryInput(rotary) : null;
@@ -70,7 +73,7 @@ public sealed partial class DeviceInputs
             return;
         }
         bool needed = _scheduled.Count != 0 || Sword is not null || Motion is { Moving: true } || HardButton is { Inside: true } || Straw is { Moving: true } || Rotary is { Moving: true } || AccessoryMoving || Touch is not null
-            || Movement is not null || Barcode is { Moving: true } || Nfc is { Moving: true };
+            || Movement is not null || Barcode is { Moving: true } || Wireless is { Moving: true } || FootMat is { Moving: true } || Nfc is { Moving: true };
         Action<ulong>? sample = needed ? _sample : null;
         if (_timed.SampleInputs != sample)
         {
@@ -94,6 +97,7 @@ public sealed partial class DeviceInputs
         ulong next = Math.Min(Sword?.NextChange ?? ulong.MaxValue, HardButton?.NextChange ?? ulong.MaxValue);
         next = Math.Min(next, Math.Min(Straw?.NextChange ?? ulong.MaxValue, Touch?.NextChange ?? ulong.MaxValue));
         next = Math.Min(next, Math.Min(Movement?.NextChange ?? ulong.MaxValue, Barcode?.NextChange ?? ulong.MaxValue));
+        next = Math.Min(next, Math.Min(Wireless?.NextChange ?? ulong.MaxValue, FootMat?.NextChange ?? ulong.MaxValue));
         next = Math.Min(next, Nfc?.NextChange ?? ulong.MaxValue);
         if (_scheduled.TryPeek(out (int Slot, bool Down, ulong Time) change))
         {
@@ -163,6 +167,26 @@ public sealed partial class DeviceInputs
         }
     }
 
+    /// <summary>The wireless handle's transmitter, or null.</summary>
+    public WirelessInput? Wireless { get; }
+
+    /// <summary>The player on the board's foot mat, or null.</summary>
+    public FootMatInput? FootMat { get; }
+
+    private void MoveFeet(int direction, bool pressed)
+    {
+        Require(FootMat is not null, $"direction {direction}");
+        if (direction >= 2)
+        {
+            FootMat.Walk(running: _directions[2], walking: _directions[3]);
+        }
+        else if (pressed)
+        {
+            FootMat.Jump(direction == 0 ? FootMatMove.HopLeft : FootMatMove.HopRight);
+        }
+        UpdateSampling();
+    }
+
     /// <summary>Active movement-contact detector, when present.</summary>
     public MotionContactInput? Movement { get; }
 
@@ -222,6 +246,11 @@ public sealed partial class DeviceInputs
     {
         Require(button >= 0 && button < _controls.ButtonCount, $"button slot {button}");
         _controls.SetButton(_pins, _controls.ButtonAt(button, Flipped), down);
+        if (Wireless is not null)
+        {
+            Wireless.Press(_controls.Definition.Buttons[_controls.ButtonId(button)], down);
+            UpdateSampling();
+        }
         if (_controls.Definition.Lean?.AimButton == _controls.ButtonId(button))
         {
             _aiming = down;
@@ -238,6 +267,7 @@ public sealed partial class DeviceInputs
     public void SetDirection(int direction, bool down)
     {
         Require(direction is >= 0 and < 4 && _controls.HasDirections, $"direction {direction}");
+        bool pressed = down && !_directions[direction];
         _directions[direction] = down;
         if (_controls.Lever is not null)
         {
@@ -249,6 +279,10 @@ public sealed partial class DeviceInputs
             Straw.Lean(Accessories, direction, down);
             UpdateSampling();
         }
+        else if (FootMat is not null)
+        {
+            MoveFeet(direction, pressed);
+        }
         else if (_controls.Steered)
         {
             UpdateWheelButtons();
@@ -256,6 +290,11 @@ public sealed partial class DeviceInputs
         else if (!UpsideDown)
         {
             _controls.SetDirection(_pins, direction, down);
+        }
+        if (Wireless is not null && _controls.Definition.Directions.TryGetValue(InputActions.Directions[direction], out InputSignal[]? signals))
+        {
+            Wireless.Press(signals, down);
+            UpdateSampling();
         }
         if (Motion is not null)
         {
@@ -418,6 +457,8 @@ public sealed partial class DeviceInputs
         StopBarcode();
         StopCard();
         StopMovement();
+        Wireless?.Stop(_pins);
+        FootMat?.Stand(_pins);
         HardButton?.Stop(_pins);
         Straw?.Release(_pins);
         Motion?.Stop();
@@ -444,6 +485,8 @@ public sealed partial class DeviceInputs
         StopBarcode();
         StopCard();
         StopMovement();
+        Wireless?.Stop(_pins);
+        FootMat?.Stand(_pins);
         HardButton?.Stop(_pins);
         Straw?.Release(_pins);
         Motion?.Reset();
@@ -499,6 +542,16 @@ public sealed partial class DeviceInputs
                     InputActions.MotionJump => MotionGesture.Jump,
                     _ => MotionGesture.Shake
                 });
+                break;
+            case InputActions.MatJump:
+                Require(value == 1 && FootMat is not null, action);
+                FootMat.Jump(FootMatMove.Jump);
+                UpdateSampling();
+                break;
+            case InputActions.MatHome:
+                Require(value == 1 && FootMat is not null, action);
+                FootMat.PressHome(_pins);
+                UpdateSampling();
                 break;
             case InputActions.MotionSwing:
                 Require(value is >= 0 and < 4, action);
@@ -587,6 +640,11 @@ public sealed partial class DeviceInputs
         if (Barcode is not null && _timed is not null)
         {
             Barcode.Sample(_pins, _timed.CyclesPerSecond, cycles);
+        }
+        if (_timed is not null)
+        {
+            Wireless?.Sample(_pins, _timed.CyclesPerSecond, cycles);
+            FootMat?.Sample(_pins, _timed.CyclesPerSecond, cycles);
         }
         if (Nfc is { Moving: true })
         {

@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "name": "fun-2-learn-smart-fit-park-play",
+  "profile": "fun-2-learn-smart-fit-park",
+  "frames": 2400,
+  "events": [
+    {
+      "frame": 320,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 330,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 420,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 430,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 740,
+      "action": "button.C",
+      "value": 1
+    },
+    {
+      "frame": 750,
+      "action": "button.C",
+      "value": 0
+    },
+    {
+      "frame": 960,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 970,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1100,
+      "action": "direction.up",
+      "value": 1
+    },
+    {
+      "frame": 1700,
+      "action": "direction.up",
+      "value": 0
+    },
+    {
+      "frame": 1720,
+      "action": "mat.jump",
+      "value": 1
+    },
+    {
+      "frame": 1760,
+      "action": "direction.up",
+      "value": 1
+    },
+    {
+      "frame": 1900,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 1905,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2000,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 2005,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 2100,
+      "action": "direction.up",
+      "value": 0
+    },
+    {
+      "frame": 2110,
+      "action": "direction.down",
+      "value": 1
+    },
+    {
+      "frame": 2300,
+      "action": "direction.down",
+      "value": 0
+    }
+  ],
+  "screenshots": [
+    400,
+    900,
+    1300,
+    1800,
+    2390
+  ]
+}

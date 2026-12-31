@@ -420,6 +420,11 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
             hints.Add($"{Keys.NameFor("KeyN")} Throw");
             hints.Add($"{Keys.NameFor("KeyJ")} Jump");
         }
+        if (controls.FootMat is not null)
+        {
+            hints.Add($"{Keys.NameFor("KeyJ")} Jump");
+            hints.Add($"{Keys.NameFor("KeyH")} Home");
+        }
         if (controls.Flip is not null)
         {
             hints.Add($"{Keys.NamesFor("KeyQ", "KeyE")} Tilt");

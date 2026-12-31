@@ -76,7 +76,7 @@ public sealed partial class DeviceProfile
     /// </summary>
     /// <remarks>
     /// When present it must contain all four directions and cannot combine
-    /// with a finger, motion, rotary or selector accessory.
+    /// with a finger, motion, rotary or sliding accessory.
     /// </remarks>
     public Dictionary<string, InputSignal[]> Directions { get; init; } = new();
     /// <summary>LCD geometry, controller and optional vertical-blank pin.</summary>
@@ -106,6 +106,10 @@ public sealed partial class DeviceProfile
 
     /// <summary>Independent brake and power levers that stay at the selected notch.</summary>
     public TrainLeversProfile? TrainLevers { get; init; }
+    /// <summary>Optional battery handle that sends the <c>wireless</c> signals of buttons, directions and the selector.</summary>
+    public WirelessHandleProfile? WirelessHandle { get; init; }
+    /// <summary>Optional mat to stand, run and jump on, which takes the place of the directions.</summary>
+    public FootMatProfile? FootMat { get; init; }
     /// <summary>Optional straw, stirred with the left/right directions and pushed with down.</summary>
     public StrawProfile? Straw { get; init; }
     /// <summary>Optional independent movement-switch contacts.</summary>

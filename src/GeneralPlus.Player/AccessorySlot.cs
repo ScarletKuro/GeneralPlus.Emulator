@@ -28,10 +28,10 @@ internal sealed class AccessorySlot : Button
     {
         _selector = selector;
         _select = select;
-        _picture = new AccessoryShape(selector.Shape) { Width = 34, Height = 34 };
+        _picture = new AccessoryShape { Width = 34, Height = 34 };
         Classes.Add("slot");
         // The first choice is the empty slot, which the button below the tiles restores.
-        _tiles = ControlPanel.Tiles(Columns, selector.Choices.Skip(1).Select(choice => Tile(choice, selector.Shape)), -1);
+        _tiles = ControlPanel.Tiles(Columns, selector.Choices.Skip(1).Select(choice => Tile(choice, selector.ShapeOf(choice))), -1);
         _tiles.SelectionMode = SelectionMode.Single;
         _tiles.SelectionChanged += (_, _) => Choose(_tiles.SelectedIndex + 1);
         _remove = new Button { Classes = { "action" }, Content = $"Remove {selector.Name}" };
@@ -64,7 +64,7 @@ internal sealed class AccessorySlot : Button
         }
         _shown = selected;
         SelectorChoice choice = _selector.Choices[selected];
-        _picture.Show(choice.Color, empty: selected == 0);
+        _picture.Show(_selector.ShapeOf(choice), choice.Color, empty: selected == 0);
         _name.Text = selected == 0 ? "None set" : choice.Name;
         _detail.Text = choice.Detail;
         _detail.IsVisible = selected != 0 && choice.Detail is not null;
@@ -84,8 +84,8 @@ internal sealed class AccessorySlot : Button
 
     private static StackPanel Tile(SelectorChoice choice, string shape)
     {
-        var picture = new AccessoryShape(shape) { Width = 40, Height = 40 };
-        picture.Show(choice.Color, empty: false);
+        var picture = new AccessoryShape { Width = 40, Height = 40 };
+        picture.Show(shape, choice.Color, empty: false);
         var tile = new StackPanel
         {
             Spacing = 4,

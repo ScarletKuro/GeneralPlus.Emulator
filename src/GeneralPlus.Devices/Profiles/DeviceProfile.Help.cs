@@ -12,14 +12,15 @@ public sealed partial class DeviceProfile
         (string Name, bool Present)[] others =
         [
             ("directions", Directions.Count != 0 || Finger is not null || Lever is not null || Straw is not null
-                || Rotary is not null || Motion is not null),
+                || Rotary is not null || Motion is not null || FootMat is not null),
             ("brake", TrainLevers is not null),
             ("power", TrainLevers is not null),
             ("touch", Finger is not null || TouchScreen is not null),
             ("microphone", Microphone is not null),
             ("shake", Motion is not null || MotionContact is not null),
             ("throw", Motion is not null && Flip is null && Lean is null),
-            ("jump", Motion is not null && Flip is null && Lean is null),
+            ("jump", (Motion is not null && Flip is null && Lean is null) || FootMat is not null),
+            ("home", FootMat is not null),
             ("swing", Lean is { AimButton: not null }),
             ("tilt", Flip is not null),
             ("flip", Flip is not null || Lean is { WheelDegrees: null, AimButton: null }),

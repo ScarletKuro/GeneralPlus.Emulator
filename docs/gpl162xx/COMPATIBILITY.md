@@ -24,6 +24,8 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [The Price Is Right](#the-price-is-right) | `the-price-is-right` | ✅ |
 | [GPDevice 230-in-1](#gpdevice-230-in-1) | `gpdevice-230-in-1` | ✅ |
 | [Disney Princess: Dress Mania TV](#disney-princess-dress-mania-tv) | `disney-princess-dress-mania-tv` | ✅ |
+| [3-in-1 Smart Sports!](#3-in-1-smart-sports) | `3-in-1-smart-sports` | ✅ |
+| [Fun 2 Learn Smart Fit Park](#fun-2-learn-smart-fit-park) | `fun-2-learn-smart-fit-park` | ✅ |
 
 The status holds for the desktop app, the browser and Android alike, except where it says otherwise. See [what each app supports](../APP_FEATURES.md) for features that depend on the app.
 
@@ -380,3 +382,37 @@ The real cards' names are not known, so the names in the card list describe what
 After about two and a half minutes without a button press the toy switches itself off and the screen goes dark. **Restart device** switches it on again.
 
 Tried so far: all 51 cards, entering a name, making a character, a card dress-up up to the photo, and the saved name after a restart. Princess Lesson, dress design, interior design and My Room were only started, not played to their end.
+
+## 3-in-1 Smart Sports!
+
+A Fisher-Price TV game from 2008 with a wireless handle that takes a bat, a tennis racket or a golf club.
+
+| Control | Key | Gamepad | In the game |
+| --- | --- | --- | --- |
+| Direction pad | Arrows | D-pad or left stick | Choose; move the player in some games |
+| Swing | Z | A | Swing; start the chosen game |
+| Yellow, Green, Blue | X, C, V | B, X, Y | Start the game with that mark; go back to the menu |
+| Sport piece | Click its slot | Right trigger for the next one | Attach the bat, racket or golf club, or take it off |
+
+Attach a piece first: each has three games of its own. The game only reads that the handle was swung, not how hard, so a swing is a button here.
+
+The game treats up like left and down like right. Which of the handle's contacts is which could not be told from its program.
+
+Tried so far: all nine games start and react to the handle. None was played to its end.
+
+## Fun 2 Learn Smart Fit Park
+
+A Fisher-Price TV game played with the feet on a mat. The UK English, Spanish and French versions share one profile.
+
+| Control | Key | Gamepad | In the game |
+| --- | --- | --- | --- |
+| Up | ↑ | D-pad or left stick | Run on the spot while held |
+| Down | ↓ | D-pad or left stick | Walk on the spot while held |
+| Left, Right | ← → | D-pad or left stick | Jump to that side and step back to the middle |
+| Jump | J | Right trigger | Jump on the spot |
+| ● Circle, ■ Square, ▲ Triangle, ★ Star | Z, X, C, V | A, B, X, Y | Choose what has that shape on the screen |
+| Home | H | View (Select) | Back to the main menu |
+
+Choose a character with the circle or the star, then clothes and an activity. The player stands in the middle of the mat, and a jump to the side answers the activities that ask for one.
+
+Tried so far: every activity starts and reacts to the mat, though not in each language. None was played to its end.

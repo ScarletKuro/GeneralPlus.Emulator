@@ -274,6 +274,10 @@
                 {
                     <span>·</span> <kbd>R</kbd><span>@(currentControls.Swung ? "Spin" : "Shake")</span>
                 }
+                @if (currentControls.FootMat is not null)
+                {
+                    <span>·</span> <kbd>J</kbd><span>Jump</span> <span>·</span> <kbd>H</kbd><span>Home</span>
+                }
                 <span>·</span> <kbd>Space</kbd> Pause
             </p>
             <p class="touch-hint">Progress saves automatically</p>

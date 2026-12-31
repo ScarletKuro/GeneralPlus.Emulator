@@ -84,7 +84,7 @@ public static class KeyboardMap
     /// </summary>
     public static string[] GameKeys(HandheldControls controls)
     {
-        return [.. Directions.Keys.Concat(Buttons.Keys).Concat(["KeyB", "KeyR", "KeyN", "KeyJ", "KeyQ", "KeyE", "KeyF"]).Concat(Swings)
+        return [.. Directions.Keys.Concat(Buttons.Keys).Concat(["KeyB", "KeyR", "KeyN", "KeyJ", "KeyH", "KeyQ", "KeyE", "KeyF"]).Concat(Swings)
             .Concat(Enumerable.Range(0, 10).Select(digit => $"Digit{digit}")).Where(code => IsGameKey(code, controls))];
     }
 
@@ -198,6 +198,10 @@ public static class KeyboardMap
         if (controls.HandMoved && code == "KeyJ")
         {
             return new InputCommand(InputActions.MotionJump);
+        }
+        if (controls.FootMat is not null && code is "KeyJ" or "KeyH")
+        {
+            return new InputCommand(code == "KeyJ" ? InputActions.MatJump : InputActions.MatHome);
         }
         if (!code.StartsWith("Digit", StringComparison.Ordinal))
         {

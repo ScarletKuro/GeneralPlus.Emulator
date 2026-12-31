@@ -55,6 +55,11 @@ public sealed class ControllerTests
     [InlineData("gormiti-game-arena", ControllerButton.Select, "KeyV")] // the game's own start button
     [InlineData("bikini-bottom-500", ControllerButton.A, "KeyZ")] // a wheel is held like a console
     [InlineData("bikini-bottom-500", ControllerButton.B, "KeyX")]
+    [InlineData("fun-2-learn-smart-fit-park", ControllerButton.A, "KeyZ")]
+    [InlineData("fun-2-learn-smart-fit-park", ControllerButton.RightTrigger, "KeyJ")]
+    [InlineData("fun-2-learn-smart-fit-park", ControllerButton.Select, "KeyH")] // the device's home button
+    [InlineData("3-in-1-smart-sports", ControllerButton.A, "KeyZ")] // swings
+    [InlineData("3-in-1-smart-sports", ControllerButton.RightTrigger, ControllerMap.NextAccessory)]
     [InlineData("scsa-d-ark", ControllerButton.A, "KeyC")] // where the device confirms
     [InlineData("monster-ball", ControllerButton.Left, "KeyZ")] // the profile's own place
     public void ButtonsAreWhereOneExpectsThem(string profile, ControllerButton button, string code)

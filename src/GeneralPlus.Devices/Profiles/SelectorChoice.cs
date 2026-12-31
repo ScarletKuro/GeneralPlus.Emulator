@@ -18,4 +18,7 @@ public sealed class SelectorChoice
 
     /// <summary>Optional colour of the accessory, as <c>#RRGGBB</c>, used to draw it.</summary>
     public string? Color { get; init; }
+
+    /// <summary>Optional shape of the accessory, where it differs from the selector's <see cref="SelectorProfile.Shape"/>.</summary>
+    public string? Shape { get; init; }
 }

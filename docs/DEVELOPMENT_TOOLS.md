@@ -41,6 +41,7 @@ second. Unsupported actions and invalid values fail explicitly.
 | `motion.shake`, `motion.throw`, `motion.jump` | 1 | Start a timed gesture; a device with `flip` or `lean` only has the shake |
 | `lever.brake`, `lever.power` | 0 / 1 / 2 | Set brake to released, light or full, or power to off, slow or fast. Both positions persist through `release`. |
 | `motion.swing` | 0 / 1 / 2 / 3 | Swing a sword (`lean.aimButton`) once to the left, right, up or down |
+| `mat.jump`, `mat.home` | 1 | Jump once on a foot mat / press its Home button |
 | `motion.hold` | 0 / 1 | Stop / keep shaking a device with `motionContact`, or spinning a sword |
 | `motion.phone` | 0 / 1 | Stop following the phone's movement / take its current hold as straight |
 | `motion.tilt` | −100…100 | Lean a device with `flip` left (negative) or right, and hold it there |

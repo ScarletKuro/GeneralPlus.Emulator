@@ -1,0 +1,43 @@
+{
+  "id": "3-in-1-smart-sports",
+  "name": "3-in-1 Smart Sports!",
+  "romSha1": ["46CBE0AA180FACBC06DB771C09D3926B27336AC1"],
+  "cartridge": "rom",
+  "eeprom": { "port": "B", "clock": 5, "data": 4, "size": 2048 },
+  "wirelessHandle": { "receiver": { "port": "B", "bit": 8, "activeLow": true } },
+  "buttons": {
+    "A": [{ "type": "wireless", "bit": 4 }],
+    "B": [{ "type": "wireless", "bit": 7 }],
+    "C": [{ "type": "wireless", "bit": 8 }],
+    "D": [{ "type": "wireless", "bit": 9 }]
+  },
+  "labels": { "A": "Swing", "B": "Yellow", "C": "Green", "D": "Blue" },
+  "directions": {
+    "left": [{ "type": "wireless", "bit": 2 }],
+    "right": [{ "type": "wireless", "bit": 3 }],
+    "up": [{ "type": "wireless", "bit": 1 }],
+    "down": [{ "type": "wireless", "bit": 0 }]
+  },
+  "selector": {
+    "name": "Sport piece",
+    "shape": "bat",
+    "pins": [{ "type": "wireless", "bit": 5 }, { "type": "wireless", "bit": 6 }],
+    "choices": [
+      { "name": "None", "value": 0 },
+      { "name": "Bat", "value": 3, "color": "#F2A33A" },
+      { "name": "Racket", "value": 2, "shape": "racket", "color": "#6FA8FF" },
+      { "name": "Golf club", "value": 1, "shape": "club", "color": "#7ED07E" }
+    ]
+  },
+  "help": {
+    "start": "Attach the bat, racket or golf club, then choose one of its three games with the direction pad and press Swing.",
+    "controls": {
+      "A": "Swings the piece in a game, and starts the game chosen in the menu.",
+      "B": "Starts the game with the yellow mark, or goes back to the menu.",
+      "C": "Starts the game with the green mark, or goes back to the menu.",
+      "D": "Starts the game with the blue mark, or goes back to the menu.",
+      "directions": "Chooses a game and moves the player; left and up do the same, and so do right and down.",
+      "accessory": "Each piece has three games of its own."
+    }
+  }
+}

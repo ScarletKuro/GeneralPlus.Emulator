@@ -79,6 +79,7 @@ public sealed class DeviceHelp
             ControlKind.Motion when _device.Steered => ("Steer", "Drag the wheel sideways, as far as you want to turn, and pull it down for a jerk; let go to straighten it. The keys turn it all the way."),
             ControlKind.Motion when _device.Leaned => ("Tilt", "Leans the device that way while held; up lays it on its back."),
             ControlKind.Motion => ("Move", "Moves the device in your hand: go to and fro for a shake, around for a circle, and from corner to corner for a shape."),
+            ControlKind.FootMat => ("Feet", "Up runs on the spot and down walks while held; left and right jump to that side."),
             ControlKind.Finger => ("Rub", "Rubs with the finger that is on the touchpad."),
             _ when _device.VerticalOnly || _device.HorizontalOnly => ("Rocker", ""),
             _ => ("Direction pad", "Move and choose."),
@@ -136,6 +137,11 @@ public sealed class DeviceHelp
         {
             Add("throw", "Throw", "Swings the device as in a throw.", "KeyN");
             Add("jump", "Jump", "Jumps with the device in the hand.", "KeyJ");
+        }
+        if (_device.FootMat is not null)
+        {
+            Add("jump", "Jump", "Jumps on the spot.", "KeyJ");
+            Add("home", "Home", "Presses the device's home button.", "KeyH");
         }
         if (_device is { Leaned: true, Steered: false })
         {

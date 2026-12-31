@@ -1,0 +1,45 @@
+{
+  "id": "fun-2-learn-smart-fit-park",
+  "name": "Fun 2 Learn Smart Fit Park",
+  "romSha1": [
+    "EAA4F254D6DEE3A7EAC64AE2204DD6291E4D27CC",
+    "A3A80BF71FAE62EBCBF939166A51D29C24504428",
+    "14E4632997318329BE3291F2C4E62F088181F3C8"
+  ],
+  "cartridge": "rom",
+  "footMat": {
+    "pads": [
+      { "port": "A", "bit": 0, "activeLow": true },
+      { "port": "A", "bit": 1, "activeLow": true },
+      { "port": "A", "bit": 2, "activeLow": true },
+      { "port": "A", "bit": 3, "activeLow": true },
+      { "port": "A", "bit": 4, "activeLow": true },
+      { "port": "A", "bit": 5, "activeLow": true },
+      { "port": "A", "bit": 6, "activeLow": true },
+      { "port": "A", "bit": 7, "activeLow": true },
+      { "port": "A", "bit": 8, "activeLow": true },
+      { "port": "A", "bit": 9, "activeLow": true },
+      { "port": "A", "bit": 10, "activeLow": true },
+      { "port": "A", "bit": 11, "activeLow": true }
+    ],
+    "home": { "port": "C", "bit": 8, "activeLow": true }
+  },
+  "buttons": {
+    "A": [{ "port": "A", "bit": 12, "activeLow": true }],
+    "B": [{ "port": "A", "bit": 13, "activeLow": true }],
+    "C": [{ "port": "A", "bit": 14, "activeLow": true }],
+    "D": [{ "port": "A", "bit": 15, "activeLow": true }]
+  },
+  "labels": { "A": "Circle", "B": "Square", "C": "Triangle", "D": "Star" },
+  "symbols": { "A": "●", "B": "■", "C": "▲", "D": "★" },
+  "help": {
+    "start": "Choose a character with the circle or the star, then its clothes and an activity with the shapes on the screen.",
+    "controls": {
+      "home": "Goes back to the main menu."
+    },
+    "tips": [
+      "To move along, run on the spot. A faster pace makes faster music.",
+      "To choose a number or a side, jump to it."
+    ]
+  }
+}

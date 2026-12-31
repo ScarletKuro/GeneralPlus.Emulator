@@ -11,10 +11,16 @@ public sealed class SelectorProfile
     public const string GemShape = "gem";
     /// <summary>The <see cref="Shape"/> of a cover that goes over the device and leaves its screen free.</summary>
     public const string CoverShape = "cover";
+    /// <summary>The <see cref="Shape"/> of a baseball bat.</summary>
+    public const string BatShape = "bat";
+    /// <summary>The <see cref="Shape"/> of a tennis racket.</summary>
+    public const string RacketShape = "racket";
+    /// <summary>The <see cref="Shape"/> of a golf club.</summary>
+    public const string ClubShape = "club";
 
     /// <summary>Display name of the accessory slot; defaults to <c>Accessory</c>.</summary>
     public string Name { get; init; } = "Accessory";
-    /// <summary>How the accessories are drawn: <c>gem</c> (the default) or <c>cover</c>.</summary>
+    /// <summary>How the accessories are drawn: <c>gem</c> (the default), <c>cover</c>, <c>bat</c>, <c>racket</c> or <c>club</c>.</summary>
     public string Shape { get; init; } = GemShape;
     /// <summary>Up to four GPIO identity contacts, least significant bit first.</summary>
     public InputSignal[] Pins { get; init; } = [];
@@ -27,4 +33,9 @@ public sealed class SelectorProfile
     /// catch springs a lid open.
     /// </summary>
     public string? ReleasedBy { get; init; }
+
+    /// <summary>How one of the choices is drawn.</summary>
+    public string ShapeOf(SelectorChoice choice) => choice.Shape ?? Shape;
+
+    internal static bool IsShape(string? shape) => shape is GemShape or CoverShape or BatShape or RacketShape or ClubShape;
 }

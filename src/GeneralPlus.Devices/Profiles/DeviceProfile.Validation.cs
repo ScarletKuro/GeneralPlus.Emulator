@@ -62,7 +62,7 @@ public sealed partial class DeviceProfile
         bool swordButtons = Lean?.AimButton is not null;
         if (Directions is null || (Directions.Count != 0
                                    && (!directionSets.Any(set => set.Length == Directions.Count && set.All(Directions.ContainsKey))
-                                       || Finger is not null || (Motion is not null && !wheelButtons && !swordButtons) || Rotary is not null || Selector is not null
+                                       || Finger is not null || (Motion is not null && !wheelButtons && !swordButtons) || Rotary is not null || Selector?.Encoder is not null
                                        || Sword is not null || TouchScreen is not null)))
         {
             throw new InvalidDataException("Joystick directions must contain left, right, up and down, or one axis (up and down, or left and right), and are the board's only special control.");
@@ -205,14 +205,16 @@ public sealed partial class DeviceProfile
         if (Selector is not null)
         {
             ValidateSignals(Selector.Pins);
-            if (string.IsNullOrWhiteSpace(Selector.Name) || Selector.Shape is not (SelectorProfile.GemShape or SelectorProfile.CoverShape)
+            if (string.IsNullOrWhiteSpace(Selector.Name) || !SelectorProfile.IsShape(Selector.Shape)
                 || Selector.Pins.Length > 4
-                || Selector.Pins.Any(pin => pin.Type != "gpio") || Selector.Choices is null
+                || Selector.Pins.Any(pin => pin.Type is not ("gpio" or InputSignal.Wireless) || pin.Type != Selector.Pins[0].Type)
+                || (Selector.Encoder is not null && Selector.Pins[0].Type != "gpio") || Selector.Choices is null
                 || Selector.Choices.Length < 1 || Selector.Choices[0]?.Value != 0
                 || Selector.Choices.Any(choice => string.IsNullOrWhiteSpace(choice.Name)
                                                         || choice.Value < 0 || choice.Value >= 1 << Selector.Pins.Length
                                                         || (choice.Detail is not null && string.IsNullOrWhiteSpace(choice.Detail))
-                                                        || (choice.Color is not null && !IsColor(choice.Color)))
+                                                        || (choice.Color is not null && !IsColor(choice.Color))
+                                                        || (choice.Shape is not null && !SelectorProfile.IsShape(choice.Shape)))
                 || Selector.Choices.Select(choice => choice.Value).Distinct().Count() != Selector.Choices.Length
                 || (Selector.ReleasedBy is { } button
                     && (Selector.Encoder is not null || Selector.Choices.Length != 2 || !Buttons.ContainsKey(button))))
@@ -237,6 +239,15 @@ public sealed partial class DeviceProfile
                 || contacts.Any(pin => pin.Type != "gpio"))
             {
                 throw new InvalidDataException("Brake and power require four buttons, two distinct GPIO contacts each and no joystick.");
+            }
+        }
+        WirelessHandle?.Validate();
+        if (FootMat is { } mat)
+        {
+            mat.Validate();
+            if (Directions.Count != 0)
+            {
+                throw new InvalidDataException("A foot mat takes the place of the directions.");
             }
         }
         if (Lever is { } lever)
@@ -282,7 +293,7 @@ public sealed partial class DeviceProfile
         {
             throw new InvalidDataException("A touch screen needs four distinct capacitive channels.");
         }
-        if (new[] { TouchScreen is not null, TrainLevers is not null, Lever is not null, Straw is not null, Finger is not null, Sword is not null,
+        if (new[] { TouchScreen is not null, FootMat is not null, TrainLevers is not null, Lever is not null, Straw is not null, Finger is not null, Sword is not null,
             Motion is not null && Flip is null, Rotary is not null,
             Selector is not null && (Lean is null || Selector.Encoder is not null) }.Count(value => value) > 1)
         {
@@ -316,6 +327,14 @@ public sealed partial class DeviceProfile
         if (TrainLevers is not null)
         {
             allSignals = allSignals.Concat(TrainLevers.Brake).Concat(TrainLevers.Power);
+        }
+        if (WirelessHandle is not null)
+        {
+            allSignals = allSignals.Append(WirelessHandle.Receiver);
+        }
+        if (FootMat is not null)
+        {
+            allSignals = allSignals.Concat(FootMat.Pads).Append(FootMat.Home);
         }
         if (Lever is not null)
         {
@@ -401,7 +420,11 @@ public sealed partial class DeviceProfile
         }
         foreach (InputSignal signal in allSignals)
         {
-            if (family == ChipFamily.Gpl162xx && (signal.Type != "gpio" || signal.Port![0] > 'D'))
+            if (signal.Type == InputSignal.Wireless && WirelessHandle is null)
+            {
+                throw new InvalidDataException("Wireless signals need a wireless handle to send them.");
+            }
+            if (family == ChipFamily.Gpl162xx && signal.Type != InputSignal.Wireless && (signal.Type != "gpio" || signal.Port![0] > 'D'))
             {
                 throw new InvalidDataException("GPL162xx controls use GPIO ports A through D.");
             }
@@ -452,11 +475,11 @@ public sealed partial class DeviceProfile
                 }
                 ValidateCircuits();
                 if (CardSlot is not null || NfcReader is not null || Link is { Infrared: null } || Finger is not null
-                    || MotionContact is not null || Microphone is not null || Selector is not null || Rotary is not null
+                    || MotionContact is not null || Microphone is not null || Selector?.Pins.Any(pin => pin?.Type != InputSignal.Wireless) == true || Rotary is not null
                     || Lever is not null || Straw is not null || Sword is not null || TouchScreen is not null
                     || Display is not { ExternalLcd: false, Rotation: 0, SyncPin: null })
                 {
-                    throw new InvalidDataException("The GPL162xx model supports GPIO buttons, directions, a motion sensor, a barcode reader, an infrared link and the internal display only.");
+                    throw new InvalidDataException("The GPL162xx model supports GPIO buttons, directions, a wireless handle, a foot mat, a motion sensor, a barcode reader, an infrared link and the internal display only.");
                 }
                 if (Link is { Infrared.IsValid: false })
                 {

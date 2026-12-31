@@ -84,6 +84,17 @@ public sealed partial class DeviceInputs
             Rotary?.Reset(Accessories);
         }
         int value = profile.Choices[index].Value;
+        if (Wireless is not null && profile.Pins[0].Type == InputSignal.Wireless)
+        {
+            int bits = 0;
+            for (int bit = 0; bit < profile.Pins.Length; bit++)
+            {
+                bits |= ((value >> bit) & 1) << profile.Pins[bit].Bit!.Value;
+            }
+            Wireless.Attach(bits);
+            _fittedAccessory = index;
+            return;
+        }
         for (int bit = 0; bit < profile.Pins.Length; bit++)
         {
             InputSignal pin = profile.Pins[bit];

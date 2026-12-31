@@ -109,6 +109,9 @@ public sealed class InputSnapshotTests
                 case null when field.FieldType == typeof(int?):
                     field.SetValue(model, 1);
                     break;
+                case null when field.FieldType == typeof(FootMatMove?):
+                    field.SetValue(model, FootMatMove.HopLeft);
+                    break;
                 case null when IsModel(field.FieldType) && field.FieldType.Name == "PhoneHold":
                     field.SetValue(model, Activator.CreateInstance(field.FieldType, 0));
                     break;

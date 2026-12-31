@@ -330,6 +330,36 @@ public sealed class TouchControlsTests
             .Select(button => button.GetAttribute("aria-label")));
     }
 
+    [Fact]
+    public void AHandleHasItsPieceAboveTheDirectionsAndEachPieceItsShape()
+    {
+        using var context = new BunitContext();
+        var view = context.Render<TouchControls>(parameters => parameters
+            .Add(component => component.Controls, Profiles.Catalog().Resolve(new RomImage([]), "3-in-1-smart-sports"))
+            .Add(component => component.SelectedAccessory, 2));
+        Assert.Contains("slot-above-pad", view.Find(".touch-controls").ClassList);
+        Assert.NotNull(view.Find("[data-joystick]"));
+        Assert.Contains("Racket", view.Find(".accessory-slot").TextContent);
+        Assert.Equal(["Bat", "Racket", "Golf club"], view.FindAll(".accessory-tile").Select(tile => tile.GetAttribute("aria-label")));
+        Assert.Equal(3, view.FindAll(".accessory-tile .gem-body").Select(shape => shape.GetAttribute("d")).Distinct().Count());
+        Assert.Equal(["Swing", "Yellow", "Green", "Blue"], view.FindAll(".action-button").Select(button => button.GetAttribute("aria-label")));
+    }
+
+    [Fact]
+    public void AMatHasItsShapesAndButtonsToJumpAndGoHome()
+    {
+        using var context = new BunitContext();
+        var sent = new List<InputCommand>();
+        var view = context.Render<TouchControls>(parameters => parameters
+            .Add(component => component.Controls, Profiles.Catalog().Resolve(new RomImage([]), "fun-2-learn-smart-fit-park"))
+            .Add(component => component.Send, sent.Add));
+        Assert.NotNull(view.Find("[data-joystick]"));
+        Assert.Equal(["●", "■", "▲", "★"], view.FindAll(".action-button[data-input] .button-id").Select(symbol => symbol.TextContent));
+        view.Find("button[aria-label=Jump]").Click();
+        view.Find("button[aria-label=Home]").Click();
+        Assert.Equal([new InputCommand("mat.jump"), new InputCommand("mat.home")], sent);
+    }
+
     // Such a device is tilted and turned over, not thrown, and wears a cover besides.
     [Fact]
     public void ALeanedDeviceIsTiltedTurnedOverAndCovered()

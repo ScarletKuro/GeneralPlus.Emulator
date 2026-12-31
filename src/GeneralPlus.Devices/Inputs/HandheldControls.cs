@@ -53,6 +53,9 @@ public sealed class HandheldControls
     /// <summary>The spring-return lever, or null.</summary>
     public LeverProfile? Lever => Definition.Lever;
 
+    /// <summary>The mat the player stands on, or null.</summary>
+    public FootMatProfile? FootMat => Definition.FootMat;
+
     /// <summary>The straw, or null.</summary>
     public StrawProfile? Straw => Definition.Straw;
 
@@ -122,9 +125,9 @@ public sealed class HandheldControls
     /// <summary>The device's NFC reader and its cards, or null without one.</summary>
     public NfcReaderProfile? NfcReader => Definition.NfcReader;
 
-    /// <summary>Whether the directional inputs drive anything: a joystick, finger, lever, straw, motion, a handle or an encoder.</summary>
+    /// <summary>Whether the directional inputs drive anything: a joystick, finger, lever, straw, motion, a foot mat, a handle or an encoder.</summary>
     public bool HasDirections => Kind is ControlKind.Joystick or ControlKind.Finger or ControlKind.Lever or ControlKind.Straw
-        or ControlKind.Motion or ControlKind.Rotary;
+        or ControlKind.Motion or ControlKind.Rotary or ControlKind.FootMat;
 
     /// <summary>Whether only left and right act: a lever, a rotating handle or a steering wheel.</summary>
     public bool HorizontalOnly => Kind is ControlKind.Lever or ControlKind.Rotary || Steered
@@ -154,6 +157,7 @@ public sealed class HandheldControls
         {
             { TouchScreen: not null } => ControlKind.TouchScreen,
             { TrainLevers: not null } => ControlKind.TrainLevers,
+            { FootMat: not null } => ControlKind.FootMat,
             { Lever: not null } => ControlKind.Lever,
             { Straw: not null } => ControlKind.Straw,
             { Finger: not null } => ControlKind.Finger,
@@ -161,8 +165,8 @@ public sealed class HandheldControls
             { Lean.AimButton: not null } => ControlKind.Joystick,
             { Motion: not null } => ControlKind.Motion,
             { Rotary: not null } => ControlKind.Rotary,
-            { Selector: not null } => ControlKind.Selector,
             { Directions.Count: > 0 } => ControlKind.Joystick,
+            { Selector: not null } => ControlKind.Selector,
             _ => ControlKind.Buttons
         };
     }

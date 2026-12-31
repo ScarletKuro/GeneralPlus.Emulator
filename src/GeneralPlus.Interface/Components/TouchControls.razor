@@ -228,6 +228,21 @@ else
                     <kbd class="button-key">J</kbd>
                 </button>
             }
+            @if (Controls.FootMat is not null)
+            {
+                <button type="button" class="game-button action-button" data-key="KeyJ" data-press aria-label="Jump" title="Jump on the spot (J)"
+                        @onclick="() => Send.InvokeAsync(new InputCommand(InputActions.MatJump))">
+                    <span class="button-id button-icon"><AppIcon Name="jump" /></span>
+                    <span class="button-caption">Jump</span>
+                    <kbd class="button-key">J</kbd>
+                </button>
+                <button type="button" class="game-button action-button" data-key="KeyH" data-press aria-label="Home" title="Press the home button (H)"
+                        @onclick="() => Send.InvokeAsync(new InputCommand(InputActions.MatHome))">
+                    <span class="button-id button-icon"><AppIcon Name="home" /></span>
+                    <span class="button-caption">Home</span>
+                    <kbd class="button-key">H</kbd>
+                </button>
+            }
             @if (Controls.TurnsOver)
             {
                 <button type="button" class="game-button action-button accessory-toggle flip-toggle @LiveState" data-key="KeyF" data-press

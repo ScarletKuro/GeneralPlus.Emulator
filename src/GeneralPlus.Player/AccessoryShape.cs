@@ -7,11 +7,10 @@ using GeneralPlus.Devices.Profiles;
 namespace GeneralPlus.Player;
 
 /// <summary>
-/// An accessory, a faceted gem or a cover with a window for the face and two paws, or the dashed
-/// outline of an empty slot, as in the web interface (AccessoryShape.razor).
+/// An accessory: a faceted gem, a cover with a window for the face and two paws, a bat, a racket or a
+/// golf club; or the dashed outline of an empty slot, as in the web interface (AccessoryShape.razor).
 /// </summary>
-/// <param name="shape">The selector's shape name.</param>
-internal sealed class AccessoryShape(string shape) : Control
+internal sealed class AccessoryShape : Control
 {
     private static readonly Color Accent = Color.Parse("#A7C3FF");
     private static readonly Color Muted = Color.Parse("#8D99AD");
@@ -22,13 +21,20 @@ internal sealed class AccessoryShape(string shape) : Control
     private static readonly Geometry GemBody = Geometry.Parse("M9 5h14l6 7-13 16L3 12Z");
     private static readonly Geometry Facets = Geometry.Parse("M3 12h26M9 5l4 7 3-7 3 7 4-7M13 12l3 16 3-16");
     private static readonly Geometry Shine = Geometry.Parse("M10 8.5 8 11.5");
-    private readonly bool _cover = shape == SelectorProfile.CoverShape;
+    private static readonly Geometry BatBody = Geometry.Parse("M24.5 2.5a3.6 3.6 0 0 1 5 5L16 21l-6.5 5-3.5-3.5L11 16Z");
+    private static readonly Geometry BatGrip = Geometry.Parse("M4 24l4 4");
+    private static readonly Geometry RacketBody = Geometry.Parse("M20 2.5a9.5 9.5 0 1 1-6.5 16.4L6.5 28 4 25.5 11.8 17A9.5 9.5 0 0 1 20 2.5Z");
+    private static readonly Geometry RacketStrings = Geometry.Parse("M20 2.5v19M10.5 12h19M15 4.5v15M25 4.5v15M12.5 7h15M12.5 17h15");
+    private static readonly Geometry ClubBody = Geometry.Parse("M25 2l2.6 1.2L18 23c.5 4-2 6.5-6 6.5H5.5C3.5 29.5 3 27.5 4.5 26c3-2.8 7-4 10.5-4Z");
+    private static readonly Geometry ClubFace = Geometry.Parse("M7 27h7");
+    private string _shape = SelectorProfile.GemShape;
     private Color _color = Accent;
     private bool _empty;
 
-    /// <summary>Show an accessory of a colour, by default the interface's accent, or an empty slot.</summary>
-    public void Show(string? color, bool empty)
+    /// <summary>Show an accessory of a shape and colour, by default the interface's accent, or an empty slot.</summary>
+    public void Show(string shape, string? color, bool empty)
     {
+        _shape = shape;
         _color = color is not null && Color.TryParse(color, out Color parsed) ? parsed : Accent;
         _empty = empty;
         InvalidateVisual();
@@ -37,7 +43,14 @@ internal sealed class AccessoryShape(string shape) : Control
     /// <inheritdoc/>
     public override void Render(DrawingContext context)
     {
-        Geometry body = _cover ? CoverBody : GemBody;
+        (Geometry body, Geometry details) = _shape switch
+        {
+            SelectorProfile.CoverShape => (CoverBody, CoverPaws),
+            SelectorProfile.BatShape => (BatBody, BatGrip),
+            SelectorProfile.RacketShape => (RacketBody, RacketStrings),
+            SelectorProfile.ClubShape => (ClubBody, ClubFace),
+            _ => (GemBody, Facets)
+        };
         double scale = Math.Min(Bounds.Width, Bounds.Height) / 32;
         using (context.PushTransform(Matrix.CreateScale(scale, scale)))
         {
@@ -47,14 +60,17 @@ internal sealed class AccessoryShape(string shape) : Control
                 return;
             }
             context.DrawGeometry(new SolidColorBrush(_color), Outline(Mix(_color, Colors.Black, 0.55), 1.4), body);
-            if (_cover)
+            if (_shape == SelectorProfile.CoverShape)
             {
                 context.DrawGeometry(new SolidColorBrush(Window), null, CoverWindow);
-                context.DrawGeometry(null, Outline(Mix(_color, Colors.Black, 0.55), 1.2), CoverPaws);
+                context.DrawGeometry(null, Outline(Mix(_color, Colors.Black, 0.55), 1.2), details);
                 return;
             }
-            context.DrawGeometry(null, Outline(Mix(_color, Colors.White, 0.6), 1, 0.75), Facets);
-            context.DrawGeometry(null, Outline(Colors.White, 1.6, 0.85), Shine);
+            context.DrawGeometry(null, Outline(Mix(_color, Colors.White, 0.6), 1, 0.75), details);
+            if (_shape == SelectorProfile.GemShape)
+            {
+                context.DrawGeometry(null, Outline(Colors.White, 1.6, 0.85), Shine);
+            }
         }
     }
 

@@ -32,6 +32,8 @@ public sealed partial class DeviceInputs
         Straw = source.Straw?.Copy();
         Touch = source.Touch?.Copy();
         Barcode = source.Barcode?.Copy();
+        Wireless = source.Wireless?.Copy();
+        FootMat = source.FootMat?.Copy();
         Rotary = source.Rotary?.Copy();
         Nfc = machine is Gpl951xx board ? source.Nfc?.Copy(board) : null;
         if (attach)

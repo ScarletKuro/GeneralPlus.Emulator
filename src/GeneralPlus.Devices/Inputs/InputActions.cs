@@ -87,6 +87,12 @@ public static class InputActions
     /// <summary>Power notch, from 0 (off) to 2 (fast).</summary>
     public const string Power = "lever.power";
 
+    /// <summary>A jump on the spot on a foot mat; value 1.</summary>
+    public const string MatJump = "mat.jump";
+
+    /// <summary>A foot mat's key back to the main menu, pressed for a moment; value 1.</summary>
+    public const string MatHome = "mat.home";
+
     /// <summary>Release every held input; value 1.</summary>
     public const string Release = "release";
 

@@ -467,6 +467,11 @@ internal sealed class DeviceControls : Panel
             buttons.Add(Gesture(InputActions.MotionThrow, "KeyN", Icon("IconThrow", 18), "Throw"));
             buttons.Add(Gesture(InputActions.MotionJump, "KeyJ", Icon("IconJump", 18), "Jump"));
         }
+        if (controls.FootMat is not null)
+        {
+            buttons.Add(Gesture(InputActions.MatJump, "KeyJ", Icon("IconJump", 18), "Jump"));
+            buttons.Add(Gesture(InputActions.MatHome, "KeyH", Icon("IconHome", 18), "Home"));
+        }
         if (controls.TurnsOver)
         {
             _turnOver = new GameButton(TurnOver) { KeyCode = "KeyF", Child = Face(Icon("IconTurnOver", 18), "Turn over") };

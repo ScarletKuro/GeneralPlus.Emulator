@@ -1,12 +1,27 @@
 @* SPDX-License-Identifier: GPL-2.0-or-later *@
-@* An accessory in the --gem colour, a faceted gem or a cover with a window for the face
-   and two paws; an empty slot draws only its outline. *@
+@* An accessory in the --gem colour: a faceted gem, a cover with a window for the face and
+   two paws, a bat, a racket or a golf club; an empty slot draws only its outline. *@
 <svg class="gem-shape" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
     @if (Shape == SelectorProfile.CoverShape)
     {
         <path class="gem-body" d="M16 2.5C24.5 2.5 29 9.5 29 17.5S24 30 16 30 3 25.5 3 17.5 7.5 2.5 16 2.5Z" />
         <path class="cover-window" d="M16 7.5c5 0 7.5 2.4 7.5 5.6S21 18.7 16 18.7 8.5 16.3 8.5 13.1 11 7.5 16 7.5Z" />
         <path class="cover-paws" d="M8 24a3.4 2.4 0 1 0 6.8 0a3.4 2.4 0 1 0-6.8 0M17.2 24a3.4 2.4 0 1 0 6.8 0a3.4 2.4 0 1 0-6.8 0" />
+    }
+    else if (Shape == SelectorProfile.BatShape)
+    {
+        <path class="gem-body" d="M24.5 2.5a3.6 3.6 0 0 1 5 5L16 21l-6.5 5-3.5-3.5L11 16Z" />
+        <path class="gem-facets" d="M4 24l4 4" />
+    }
+    else if (Shape == SelectorProfile.RacketShape)
+    {
+        <path class="gem-body" d="M20 2.5a9.5 9.5 0 1 1-6.5 16.4L6.5 28 4 25.5 11.8 17A9.5 9.5 0 0 1 20 2.5Z" />
+        <path class="gem-facets" d="M20 2.5v19M10.5 12h19M15 4.5v15M25 4.5v15M12.5 7h15M12.5 17h15" />
+    }
+    else if (Shape == SelectorProfile.ClubShape)
+    {
+        <path class="gem-body" d="M25 2l2.6 1.2L18 23c.5 4-2 6.5-6 6.5H5.5C3.5 29.5 3 27.5 4.5 26c3-2.8 7-4 10.5-4Z" />
+        <path class="gem-facets" d="M7 27h7" />
     }
     else
     {
