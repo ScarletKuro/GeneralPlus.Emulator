@@ -51,7 +51,7 @@ public sealed class WirelessInputTests
             }
             else
             {
-                Assert.True(units is >= 9 and <= 13 or >= 17 and <= 27, $"A gap of {units} units.");
+                Assert.True(units is (>= 9 and <= 13) or (>= 17 and <= 27), $"A gap of {units} units.");
                 _bits.Add(units < 14 ? 1 : 0);
             }
             if (_bits.Count == 13)
@@ -74,7 +74,7 @@ public sealed class WirelessInputTests
         Assert.Null(_pins.SampleInputs);
         _inputs.SetButton(0, true);
         List<int> held = Receive(0.5);
-        Assert.InRange(held.Count, 24, 26);
+        Assert.InRange(held.Count, 29, 31);
         Assert.All(held, word => Assert.Equal(Swing, word));
 
         _inputs.SetButton(0, false);
@@ -100,6 +100,70 @@ public sealed class WirelessInputTests
         Assert.Equal(0, words[^1]);
     }
 
+    /// <summary>Each press and each release between two arrives as three equal words, however fast they follow.</summary>
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(0.033, 2)]
+    [InlineData(0.05, 3)]
+    [InlineData(0.08, 4)]
+    public void FastTapsOfOneKeyStayApart(double pause, int taps)
+    {
+        var words = new List<int>();
+        for (int tap = 0; tap < taps; tap++)
+        {
+            _inputs.SetButton(0, true);
+            words.AddRange(Receive(pause / 2));
+            _inputs.SetButton(0, false);
+            words.AddRange(Receive(pause / 2));
+        }
+        words.AddRange(Receive(1));
+
+        var runs = new List<(int Word, int Count)>();
+        foreach (int word in words)
+        {
+            if (runs.Count == 0 || runs[^1].Word != word)
+            {
+                runs.Add((word, 0));
+            }
+            runs[^1] = (word, runs[^1].Count + 1);
+        }
+        Assert.Equal(Enumerable.Range(0, 2 * taps).Select(run => run % 2 == 0 ? Swing : 0), runs.Select(run => run.Word));
+        Assert.All(runs, run => Assert.True(run.Count >= 3));
+    }
+
+    [Fact]
+    public void AStormOfTapsEndsSoonAndWithTheKeyAsItIs()
+    {
+        for (int tap = 0; tap < 50; tap++)
+        {
+            _inputs.SetButton(0, true);
+            _inputs.SetButton(0, false);
+        }
+        _inputs.SetButton(0, true);
+        _ = Receive(0.3);
+        Assert.All(Receive(0.2), word => Assert.Equal(Swing, word));
+    }
+
+    [Fact]
+    public void KeysPressedTogetherWaitForEachOtherOnlyOnce()
+    {
+        _inputs.SetDirection(0, true);
+        _inputs.SetButton(0, true);
+        _inputs.SetButton(1, true);
+        Assert.Equal([0x004 | Swing | Yellow], Receive(0.2).Distinct());
+    }
+
+    [Fact]
+    public void AResetFallsSilentAtOnce()
+    {
+        _inputs.SetButton(0, true);
+        _ = Receive(0.105);
+        _inputs.ResetHostModels();
+        Assert.Null(_pins.SampleInputs);
+        Assert.Equal(0x100, _pins.Buttons[1] & 0x100);
+        Assert.Empty(Receive(0.2));
+    }
+
     [Fact]
     public void ThePieceIsSentWhenAttachedAndWithEveryKey()
     {
@@ -110,7 +174,8 @@ public sealed class WirelessInputTests
         _inputs.SetDirection(0, true);
         Assert.All(Receive(0.2), word => Assert.Equal(Racket | 0x004, word));
         _inputs.Release();
-        Assert.Empty(Receive(0.2));
+        Assert.Equal(Racket, Receive(0.2)[^1]);
+        Assert.Null(_pins.SampleInputs);
         _inputs.SetButton(0, true);
         Assert.All(Receive(0.2), word => Assert.Equal(Racket | Swing, word));
     }
@@ -152,6 +217,9 @@ public sealed class WirelessInputTests
     [InlineData("\"wirelessHandle\":{\"receiver\":{\"type\":\"powerKey\"}},", "4")]
     [InlineData("\"wirelessHandle\":{},", "4")]
     [InlineData("", "4")]
+    [InlineData("\"selector\":{\"name\":\"Piece\",\"pins\":null,\"choices\":[]},", "4")]
+    [InlineData("\"wirelessHandle\":{\"receiver\":null},", "4")]
+    [InlineData("\"footMat\":{\"pads\":null,\"home\":null},", "4")]
     public void AKeyNeedsAHandleAndABitOfItsWord(string handle, string bit)
     {
         string board = $$"""
@@ -172,7 +240,7 @@ public sealed class WirelessInputTests
         inputs.SetButton(0, true);
         int changes = 0;
         ushort last = chip.Buttons[1];
-        for (ulong end = chip.Cycles + 1_800_000; chip.Cycles < end;)
+        for (ulong end = chip.Cycles + 1_500_000; chip.Cycles < end;)
         {
             chip.StepInstruction();
             changes += chip.Buttons[1] != last ? 1 : 0;

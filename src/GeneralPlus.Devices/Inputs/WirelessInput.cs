@@ -11,7 +11,7 @@ namespace GeneralPlus.Devices;
 /// <remarks>
 /// The timing is inside the windows the receiving firmware accepts; how often a real handle repeats
 /// its word was not measured. The firmware takes a word that arrives three times in a row, so each
-/// is sent a little longer than that, which also carries a short tap.
+/// is sent at least that often before the next, also when its keys were let go in the meantime.
 /// </remarks>
 /// <param name="profile">The receiver's pin.</param>
 public sealed class WirelessInput(WirelessHandleProfile profile)
@@ -19,14 +19,18 @@ public sealed class WirelessInput(WirelessHandleProfile profile)
     private const int CheckBits = 3;
     private const int CodeBits = WirelessHandleProfile.WordBits + CheckBits;
     private const int Repeats = 5;
+    private const int RepeatsBeforeNext = 3;
+    // More taps than fit are dropped, so that the game never lags far behind the player.
+    private const int MostWaiting = 4;
     // Each bit is a mark and a gap, which is twice as long for a zero.
     private const ulong MarksPerSecond = 3200;
-    private const ulong WordsPerSecond = 50;
+    private const ulong WordsPerSecond = 60;
+    private int[] _waiting = new int[MostWaiting];
+    private int _waitingCount;
     private int _keys;
     private int _accessory;
-    private int _tapped;
     private int _word;
-    private int _remaining;
+    private int _sent = Repeats;
     private int _edge;
     private ulong _wordStart;
     private ulong _nextEdge;
@@ -45,25 +49,23 @@ public sealed class WirelessInput(WirelessHandleProfile profile)
         {
             bits |= signal.Type == InputSignal.Wireless ? 1 << signal.Bit!.Value : 0;
         }
-        int keys = down ? _keys | bits : _keys & ~bits;
-        if (keys == _keys)
-        {
-            return;
-        }
-        _keys = keys;
-        _tapped |= down ? bits : 0;
-        Transmit();
+        _keys = down ? _keys | bits : _keys & ~bits;
+        SendChange();
     }
 
     /// <summary>Attaches the accessory that closes these contacts in the handle.</summary>
     /// <param name="bits">The bits the accessory sets in the word; 0 for none.</param>
     public void Attach(int bits)
     {
-        if (bits != _accessory)
-        {
-            _accessory = bits;
-            Transmit();
-        }
+        _accessory = bits;
+        SendChange();
+    }
+
+    /// <summary>Lets go of every key.</summary>
+    public void Release()
+    {
+        _keys = 0;
+        SendChange();
     }
 
     /// <summary>Drives the receiver's pin for the machine time of one input tick.</summary>
@@ -95,50 +97,73 @@ public sealed class WirelessInput(WirelessHandleProfile profile)
         }
     }
 
-    /// <summary>Lets go of every key and falls silent; the accessory stays attached.</summary>
-    public void Stop(IInputPins machine)
+    /// <summary>Falls silent at once, with no key held; the accessory stays attached.</summary>
+    public void Reset(IInputPins machine)
     {
         _keys = 0;
-        _tapped = 0;
-        _remaining = 0;
+        _word = _accessory;
+        _waitingCount = 0;
+        _sent = Repeats;
         _edge = 0;
         Moving = false;
         profile.Receiver.Apply(machine, false);
     }
 
     /// <summary>An independent copy, a word under way included.</summary>
-    internal WirelessInput Copy() => (WirelessInput)MemberwiseClone();
-
-    private void Transmit()
+    internal WirelessInput Copy()
     {
+        var copy = (WirelessInput)MemberwiseClone();
+        copy._waiting = [.. _waiting];
+        return copy;
+    }
+
+    private int LastButOne => _waitingCount > 1 ? _waiting[_waitingCount - 2] : _word;
+
+    private int Last => _waitingCount > 0 ? _waiting[_waitingCount - 1] : _word;
+
+    // A word still waiting takes up a change of other keys. One that changes a key back has to
+    // follow it, or the game would miss a press or the release between two.
+    private void SendChange()
+    {
+        int word = _keys | _accessory;
+        if (word == Last)
+        {
+            return;
+        }
+        if (_waitingCount == MostWaiting || (_waitingCount > 0 && ((LastButOne ^ Last) & (Last ^ word)) == 0))
+        {
+            _waitingCount--;
+        }
+        if (word != Last)
+        {
+            _waiting[_waitingCount++] = word;
+        }
         if (!Moving)
         {
             Moving = true;
             _edge = 0;
             _nextEdge = 0;
-            _remaining = 0;
         }
     }
 
-    // A word that has begun to repeat is finished before the next, so that none is lost.
     private void StartWord(ulong cycles)
     {
         _wordStart = cycles;
-        int word = _keys | _tapped | _accessory;
-        if (_remaining == 0)
+        if (_waitingCount > 0 && _sent >= RepeatsBeforeNext)
         {
-            _word = word;
-            _tapped = 0;
-            _remaining = Repeats;
+            _word = _waiting[0];
+            _waitingCount--;
+            Array.Copy(_waiting, 1, _waiting, 0, _waitingCount);
+            _sent = 0;
         }
     }
 
     private void FinishWord(ulong ticksPerSecond)
     {
-        _remaining--;
+        _sent++;
         _edge = 0;
         _nextEdge = _wordStart + (ticksPerSecond / WordsPerSecond);
-        Moving = _remaining != 0 || _keys != 0 || _tapped != 0 || _word != (_keys | _accessory);
+        Moving = _keys != 0 || _waitingCount != 0 || _sent < Repeats;
     }
 
     // The word inverted, then the number of its set bits.

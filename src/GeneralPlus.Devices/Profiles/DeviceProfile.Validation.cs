@@ -475,7 +475,7 @@ public sealed partial class DeviceProfile
                 }
                 ValidateCircuits();
                 if (CardSlot is not null || NfcReader is not null || Link is { Infrared: null } || Finger is not null
-                    || MotionContact is not null || Microphone is not null || Selector?.Pins.Any(pin => pin?.Type != InputSignal.Wireless) == true || Rotary is not null
+                    || MotionContact is not null || Microphone is not null || Selector?.Pins?.Any(pin => pin?.Type != InputSignal.Wireless) == true || Rotary is not null
                     || Lever is not null || Straw is not null || Sword is not null || TouchScreen is not null
                     || Display is not { ExternalLcd: false, Rotation: 0, SyncPin: null })
                 {

@@ -457,7 +457,7 @@ public sealed partial class DeviceInputs
         StopBarcode();
         StopCard();
         StopMovement();
-        Wireless?.Stop(_pins);
+        Wireless?.Release();
         FootMat?.Stand(_pins);
         HardButton?.Stop(_pins);
         Straw?.Release(_pins);
@@ -485,7 +485,7 @@ public sealed partial class DeviceInputs
         StopBarcode();
         StopCard();
         StopMovement();
-        Wireless?.Stop(_pins);
+        Wireless?.Reset(_pins);
         FootMat?.Stand(_pins);
         HardButton?.Stop(_pins);
         Straw?.Release(_pins);
