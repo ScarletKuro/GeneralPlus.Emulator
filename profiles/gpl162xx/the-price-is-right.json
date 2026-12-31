@@ -1,0 +1,35 @@
+{
+  "id": "the-price-is-right",
+  "name": "The Price Is Right",
+  "help": {
+    "start": "Press A at the title and choose Come On Down. Choose the number of players and a profile, then Start.",
+    "controls": {
+      "A": "Choose, bid and continue",
+      "B": "Back",
+      "C": "Spin the big wheel",
+      "D": "Pause, change settings or quit",
+      "directions": "Choose"
+    },
+    "tips": [
+      "At the big wheel, press Wheel while the marker moves along the bar: the higher the marker, the harder the spin.",
+      "Pricing games and bonus games open for replay once you have met them in the show."
+    ]
+  },
+  "romSha1": ["32A72C8E7B02D4F17DA51C284AB72F6A5264887F"],
+  "cartridge": "rom",
+  "eeprom": { "port": "B", "clock": 6, "data": 5, "size": 512 },
+  "buttons": {
+    "A": [{ "port": "B", "bit": 7, "activeLow": true }],
+    "B": [{ "port": "C", "bit": 11, "activeLow": true }],
+    "C": [{ "port": "B", "bit": 8, "activeLow": true }],
+    "D": [{ "port": "A", "bit": 14, "activeLow": true }]
+  },
+  "controller": { "D": "select" },
+  "labels": { "C": "Wheel", "D": "Menu" },
+  "directions": {
+    "up": [{ "port": "A", "bit": 13, "activeLow": true }],
+    "down": [{ "port": "A", "bit": 10, "activeLow": true }],
+    "left": [{ "port": "A", "bit": 12, "activeLow": true }],
+    "right": [{ "port": "A", "bit": 11, "activeLow": true }]
+  }
+}

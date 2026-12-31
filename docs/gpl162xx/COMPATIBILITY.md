@@ -21,6 +21,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [SpongeBob SquarePants Bikini Bottom 500](#spongebob-squarepants-bikini-bottom-500) | `bikini-bottom-500` | ✅ |
 | [Boku wa Plarail Untenshi: Shinkansen de Ikou! Plus](#boku-wa-plarail-untenshi-shinkansen-de-ikou-plus) | `plarail-shinkansen-plus` | ✅ |
 | [Retro Arcade featuring Space Invaders](#retro-arcade-featuring-space-invaders) | `retro-arcade-space-invaders` | ✅ |
+| [The Price Is Right](#the-price-is-right) | `the-price-is-right` | ✅ |
 
 The status holds for the desktop app, the browser and Android alike, except where it says otherwise. See [what each app supports](../APP_FEATURES.md) for features that depend on the app.
 
@@ -313,3 +314,23 @@ A JAKKS Pacific TV joystick with ten games. Press A at the title, choose a game 
 To return to the list, open Menu, choose Quit and confirm Yes with A.
 
 The game's EEPROM keeps the high scores and the last game chosen. A new high score is stored only when the game is left through Quit. Tried so far: each of the ten games was started, played for a short while, paused and left through Quit, and a high score in Space Invaders was still there after a restart. None was played to its end.
+
+## The Price Is Right
+
+A JAKKS Pacific TV game from 2009 based on the American game show. The toy has a joystick, buttons and the show's big wheel.
+
+| Control | Key | Gamepad | In the game |
+| --- | --- | --- | --- |
+| Joystick | Arrows | D-pad or left stick | Choose |
+| A | Z | A | Choose, bid and continue |
+| B | X | B | Back |
+| Wheel | C | X | Spin the big wheel |
+| Menu | V | View (Select) | Pause, change settings or quit |
+
+Press A at the title and choose Come On Down to play the show for one to nine players. When it is your turn at the big wheel, press Wheel while the marker moves along the bar: the higher the marker, the harder the spin.
+
+The wheel is a button here because that is all the game reads: it looks for a single press and takes the strength from the marker, not from how fast the wheel turns. Only the toy's factory test measures its speed. This comes from the game's program; no manual was found.
+
+The seventeen pricing games and three bonus games are locked at first. One opens for replay once it has come up in the show. The game's EEPROM keeps the players, their winnings and the games they opened.
+
+Tried so far: bidding, two of the pricing games, weak and strong spins, the pause menu, shows with one player, and winnings and opened games after a restart. The Showcase, the bonus games and the other pricing games have not been checked.
