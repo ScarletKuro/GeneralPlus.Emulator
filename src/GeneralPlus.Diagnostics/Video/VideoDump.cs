@@ -41,7 +41,7 @@ public static class VideoDump
             Picture($"page-{page.Number}.png", video.PagePicture(page));
         }
         Picture("sprites.png", video.SpritePicture());
-        PngWriter.Write(Path.Combine(directory, "palette.png"), Palette(video.State.Palette), ColorsPerRow * Swatch,
+        PngWriter.Write(Path.Combine(directory, "palette.png"), Palette(video.State.Colors()), ColorsPerRow * Swatch,
             Colors / ColorsPerRow * Swatch);
         files.Add("palette.png");
         return [.. files];

@@ -29,7 +29,7 @@ public sealed class VideoState
     /// <summary>The first 64K words of the address space, with the PPU registers at 0x7000.</summary>
     public ushort[] Registers { get; }
 
-    /// <summary>Palette RAM: RGB555 colours, transparent with bit 15 set.</summary>
+    /// <summary>Palette RAM as the program wrote it; <see cref="Colors"/> has its colours.</summary>
     public ushort[] Palette { get; }
 
     /// <summary>Sprite RAM.</summary>
@@ -43,6 +43,27 @@ public sealed class VideoState
 
     /// <summary>Whether the chip has the fourth page and the high page registers.</summary>
     public bool ExtendedPages { get; }
+
+    /// <summary>The colours of the palette's entries: RGB555, transparent with bit 15 set.</summary>
+    public ushort[] Colors()
+    {
+        ushort[] colors = [.. Palette];
+        if (VideoRenderer.HasWidePalette(Registers, ExtendedPages))
+        {
+            VideoRenderer.DecodeWidePalette(Palette, colors);
+        }
+        return colors;
+    }
+
+    /// <summary>Replaces the palette by colours as <see cref="Colors"/> gives them, whatever format the program chose.</summary>
+    public void SetColors(ReadOnlySpan<ushort> colors)
+    {
+        colors.CopyTo(Palette);
+        if (ExtendedPages)
+        {
+            Registers[VideoRenderer.PaletteControl] &= unchecked((ushort)~VideoRenderer.WidePalette);
+        }
+    }
 
     /// <summary>A copy to change separately.</summary>
     public VideoState Copy() => Copy(_createRenderer);

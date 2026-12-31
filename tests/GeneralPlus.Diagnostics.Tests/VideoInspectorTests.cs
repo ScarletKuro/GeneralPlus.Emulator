@@ -89,6 +89,49 @@ public sealed class VideoInspectorTests
         Assert.True(tiles > 10 && sprites > 10 && covered > 10, $"{tiles} tiles, {sprites} sprites, {covered} covered");
     }
 
+    /// <summary>A 25-bit palette keeps red and transparency in other banks: sources, their colours and their tiles are still found.</summary>
+    [Theory]
+    [InlineData(5)]
+    [InlineData(31)]
+    [InlineData(200)]
+    public void APixelOfAWidePaletteNamesItsEntryAndColor(int entry)
+    {
+        byte[] image = new byte[64 * 528];
+        "PGandnandn"u8.CopyTo(image);
+        // Load one page to 0x300.
+        image[21] = 3;
+        image[24] = 1;
+        var machine = new Gpl162xx(image);
+        for (uint i = 0; i < 64 * 32; i++)
+        {
+            machine.Write(TileMap + i, 1);
+        }
+        for (uint i = 0; i < 0x100; i++)
+        {
+            machine.Write(Graphics + i, (ushort)(entry * 0x0101));
+        }
+        // Green and blue in the first bank, red in the third.
+        machine.Write(0x703a, 0x02);
+        machine.Write(0x7300 + (uint)entry, 0x80f8);
+        machine.Write(0x703a, 0x0a);
+        machine.Write(0x7300 + (uint)entry, 0x0078);
+        machine.Write(0x7012, 3);
+        machine.Write(0x7013, 0x0a);
+        machine.Write(0x7014, TileMap);
+        machine.Write(0x7020, Graphics / 64);
+        machine.Render();
+
+        var video = new VideoInspector(machine);
+        VideoPixel pixel = video.Pixel(20, 10);
+        VideoSource source = Assert.Single(pixel.Sources);
+        Assert.Equal(entry, source.PaletteIndex);
+        Assert.Equal(0x3e1f, source.Color);
+        Assert.Equal(pixel.Shown, Mixed(pixel));
+        Assert.NotNull(source.Tile);
+        Assert.Equal((uint)(TileMap + 64 + 2), source.Tile.MapAddress);
+        Assert.Equal(machine.Pixels, video.PagePicture(video.Pages[0]));
+    }
+
     /// <summary>The fourth page of a GPL162xx turned a quarter: the map entry named is the one at the pixel.</summary>
     [Fact]
     public void ATurnedPageNamesTheTileUnderThePixel()

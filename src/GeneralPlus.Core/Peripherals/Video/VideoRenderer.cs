@@ -9,6 +9,9 @@ namespace GeneralPlus.Core.Peripherals.Video;
 
 public sealed partial class VideoRenderer
 {
+    internal const int PaletteControl = 0x703a;
+    internal const ushort WidePalette = 2; // In the palette control.
+
     // The machine's bus, read directly: a delegate call per graphics word is
     // costly under WebAssembly.
     private readonly MemoryBus? _bus;
@@ -237,19 +240,20 @@ public sealed partial class VideoRenderer
         Render(memory, palette, sprites, default, pixels, width, height, extendedPages, thirdPageRotation, firstLine, height, lineStep);
     }
 
+    /// <summary>Whether palette RAM holds 25-bit colours, which only the chip with extended pages has.</summary>
+    internal static bool HasWidePalette(ushort[] memory, bool extendedPages) => extendedPages && (memory[PaletteControl] & WidePalette) != 0;
+
     // In 25-bit mode the second pair of banks supplies red and transparency.
     // Keep the original words for CPU reads and use the renderer's RGB555 precision.
-    private ushort[] DecodeWidePalette(ushort[] palette)
+    internal static void DecodeWidePalette(ReadOnlySpan<ushort> palette, Span<ushort> colors)
     {
-        _widePalette ??= new ushort[1024];
         for (int i = 0; i < 512; i++)
         {
             int low = palette[i];
             int high = palette[i + 512];
             ushort color = (ushort)(((high & 0x1f8) << 7) | ((low >> 6) & 0x3e0) | ((low >> 3) & 31));
-            _widePalette[i] = _widePalette[i + 512] = color;
+            colors[i] = colors[i + 512] = color;
         }
-        return _widePalette;
     }
 
     // Lines go to the 32-bit pixels or, if there are any, to the RGB565 words.
@@ -280,11 +284,13 @@ public sealed partial class VideoRenderer
         SetFade(memory[0x7030]);
         SetSpriteControl(memory[0x7042]);
         SetVideoControl(memory[0x707f]);
-        if (extendedPages && (memory[0x703a] & 2) != 0)
+        if (HasWidePalette(memory, extendedPages))
         {
-            palette = DecodeWidePalette(palette);
+            _widePalette ??= new ushort[1024];
+            DecodeWidePalette(palette, _widePalette);
+            palette = _widePalette;
         }
-        _paletteSelection = (memory[0x703a] & 0x10) != 0;
+        _paletteSelection = (memory[PaletteControl] & 0x10) != 0;
         bool freeSize = (memory[0x707f] & 0x40) != 0
             && memory[0x70dc] is > 0 and <= 640 && memory[0x70db] is > 0 and <= 512;
         // It changes only the horizontal origin; the vertical one stays 128, including on
@@ -309,7 +315,7 @@ public sealed partial class VideoRenderer
         ReadOnlySpan<ushort> high = extendedPages ? memory.AsSpan(0x70b4, 8) : default;
         ReadOnlySpan<ushort> attributeHigh = extendedPages ? memory.AsSpan(0x70b0, 4) : NoAttributeHigh;
 
-        PrepareFrameSprites(memory[0x703a], sprites);
+        PrepareFrameSprites(memory[PaletteControl], sprites);
         int firstPriority = PagePriority(memory[0x7012], memory[0x7013]);
         int secondPriority = PagePriority(memory[0x7018], memory[0x7019]);
         int thirdPriority = PagePriority(memory[0x7004], memory[0x7005]);

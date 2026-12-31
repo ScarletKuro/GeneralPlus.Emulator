@@ -22,6 +22,7 @@ public sealed class VideoInspector
 
     private readonly IMachine _machine;
     private readonly VideoState _state;
+    private readonly ushort[] _colors;
 
     /// <summary>Copies the display state of a machine as it is now.</summary>
     /// <exception cref="NotSupportedException">The machine's picture does not come from its PPU.</exception>
@@ -34,6 +35,7 @@ public sealed class VideoInspector
             Gpl162xx chip => chip.CaptureVideo(),
             _ => throw new NotSupportedException("Diagnostics do not support this machine.")
         };
+        _colors = _state.Colors();
         Pages = _state.DescribePages();
         Sprites = _state.DescribeSprites();
     }
@@ -97,7 +99,7 @@ public sealed class VideoInspector
                 ShowOneSprite(sprites, sprite.Index);
                 if (PaletteIndex(sprites, column, line) is int index)
                 {
-                    sources.Add(new VideoSource(null, null, sprite, index, _state.Palette[index], sprite.Blend, !covered));
+                    sources.Add(new VideoSource(null, null, sprite, index, _colors[index], sprite.Blend, !covered));
                     covered |= !sprite.Blend;
                 }
             }
@@ -125,14 +127,14 @@ public sealed class VideoInspector
                 return IsTransparent(DrawPixel(TransparencyProbe(probe, page), column, line)) ? null : new VideoSource(page, null, null, null, Rgb555(DrawPixel(probe, column, line)), blend, visible);
             }
             return PaletteIndex(probe, column, line) is int entry
-                ? new VideoSource(page, null, null, entry, _state.Palette[entry], blend, visible) : null;
+                ? new VideoSource(page, null, null, entry, _colors[entry], blend, visible) : null;
         }
         if (PaletteIndex(probe, column, line) is not int index)
         {
             return null;
         }
         VideoTile tile = _state.DescribeTile(page, FindCell(page, column, line));
-        return new VideoSource(page, tile, null, index, _state.Palette[index], tile.Blend, visible);
+        return new VideoSource(page, tile, null, index, _colors[index], tile.Blend, visible);
     }
 
     /// <summary>
@@ -161,8 +163,10 @@ public sealed class VideoInspector
         }
         registers[page.SegmentHighRegister] = freeSize ? (ushort)(Graphics >> 16) : (ushort)0;
         registers[page.SegmentLowRegister] = freeSize ? (ushort)0 : (ushort)(Graphics / 64);
-        Array.Fill(probe.Palette, (ushort)1);
-        Array.Fill(probe.Palette, (ushort)2, 1, 255);
+        var colors = new ushort[probe.Palette.Length];
+        Array.Fill(colors, (ushort)1);
+        Array.Fill(colors, (ushort)2, 1, 255);
+        probe.SetColors(colors);
 
         int cell = 0;
         for (int bit = 0; bit < BitOperations.Log2((uint)page.Cells); bit++)
@@ -226,10 +230,12 @@ public sealed class VideoInspector
     private VideoState Probe(VideoState state)
     {
         Unmixed(state);
-        for (int index = 0; index < state.Palette.Length; index++)
+        ushort[] colors = state.Colors();
+        for (int index = 0; index < colors.Length; index++)
         {
-            state.Palette[index] = (ushort)((state.Palette[index] & 0x8000) | (index + 1));
+            colors[index] = (ushort)((colors[index] & 0x8000) | (index + 1));
         }
+        state.SetColors(colors);
         return state;
     }
 
