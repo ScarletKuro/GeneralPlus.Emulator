@@ -431,7 +431,8 @@ public sealed partial class DeviceProfile
                 }
                 break;
             case ChipFamily.Gpl162xx:
-                if (Cartridge is null)
+                // JSON may also give an enum's number.
+                if (Cartridge is not { } cartridge || !Enum.IsDefined(cartridge))
                 {
                     throw new InvalidDataException("A GPL162xx profile names its cartridge: nand, spi or rom.");
                 }

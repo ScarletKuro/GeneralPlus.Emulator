@@ -78,6 +78,8 @@ public sealed class ProfileLayoutTests
     [InlineData("gpl951xx", "rom")]
     [InlineData("gpl951xx", "tape")]
     [InlineData("gpl162xx", "tape")]
+    [InlineData("gpl162xx", "3")]
+    [InlineData("gpl951xx", "3")]
     public void AFamilyRejectsCartridgesItsMachineCannotBoot(string family, string cartridge)
     {
         string board = $$$"""
