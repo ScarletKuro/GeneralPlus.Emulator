@@ -111,6 +111,7 @@ public sealed class ExternalRamTests
         Assert.Equal(0x5678, chip.Peek(relocated));
 
         chip.Reset();
+        chip.Write(relocated, 1);
         Assert.Equal(0x1234, chip.Read(relocated));
         chip.Write(BankSwitch, 2);
         Assert.Equal(0, chip.Read(FirstRamWord));
