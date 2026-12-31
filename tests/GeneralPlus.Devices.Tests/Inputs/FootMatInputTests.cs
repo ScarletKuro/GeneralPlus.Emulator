@@ -134,6 +134,17 @@ public sealed class FootMatInputTests
     }
 
     [Fact]
+    public void EveryRunStartsWithTheSameFoot()
+    {
+        for (int start = 0; start < 3; start++)
+        {
+            _inputs.SetDirection(2, true);
+            Assert.Equal(LeftFoot, Watch(0.05)[1].Pads);
+            _inputs.ResetHostModels();
+        }
+    }
+
+    [Fact]
     public void ASnapshotContinuesTheMovement()
     {
         _inputs.SetDirection(0, true);

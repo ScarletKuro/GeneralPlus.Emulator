@@ -88,6 +88,7 @@ public sealed class FootMatInput(FootMatProfile profile)
         _next = null;
         _running = false;
         _walking = false;
+        _leftFoot = false;
         _homePressed = false;
         Moving = false;
         _stepEnds = 0;
