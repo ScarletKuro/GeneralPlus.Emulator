@@ -169,6 +169,42 @@ public sealed class InterruptBoundaryTests
     }
 
     [Fact]
+    public void TheClocksSchedulerInterruptsOnceATick()
+    {
+        const uint ticks = 0x104;
+        const uint handler = 0x3300;
+        const int period = 46_875; // 2048 Hz
+        const int firstTick = 35 * period;
+
+        for (int cycles = 1; cycles <= LongestProgram; cycles++)
+        {
+            Gpl162xx running = Prepare(cycles);
+            Gpl162xx stepped = Prepare(cycles);
+            running.RunFrame();
+            while (stepped.Frames == 0)
+            {
+                stepped.StepInstruction();
+            }
+            Assert.Equal(stepped.CreateDiagnosticState(), running.CreateDiagnosticState());
+            Assert.Equal(1, running.Read(Passes));
+            Assert.Equal((running.Cpu.PendingCycles - firstTick) / period + 1, running.Read(ticks));
+        }
+
+        static Gpl162xx Prepare(int cyclesToTick)
+        {
+            // int off; r2 = [Passes]; r2 += 1; [Passes] = r2; int irq
+            Gpl162xx chip = Chip(cyclesToTick, program: [0xf140, 0x9511, (ushort)Passes, 0x0441, 0xd512, (ushort)Passes, 0xf141, .. Idle], null);
+            // r3 = [ticks]; r3 += 1; [ticks] = r3; r3 = 0x0100; [0x7935] = r3; reti
+            Load(chip, handler, [0x9711, (ushort)ticks, 0x0641, 0xd713, (ushort)ticks, 0x970b, 0x0100, 0xd713, 0x7935, 0x9a98]);
+            Load(chip, 0x6ffc, [0xfe80, (ushort)handler]); // IRQ6
+            chip.Cpu.PendingCycles = firstTick - cyclesToTick;
+            chip.Write(0x7934, 0x8107);
+            chip.Write(0x7936, 0x0100);
+            return chip;
+        }
+    }
+
+    [Fact]
     public void AnInterruptIsTakenOnceWhenItsSourceIsEnabledAroundItsEdge()
     {
         // r1 = 1; [0x7062] = r1

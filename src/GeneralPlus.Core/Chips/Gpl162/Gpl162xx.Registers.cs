@@ -27,6 +27,7 @@ public sealed partial class Gpl162xx
         MapNandRegisters(_registers);
         MapGpioRegisters(_registers);
         MapTimerRegisters(_registers);
+        MapClockRegisters(_registers);
         MapInterruptRegisters(_registers);
         MapExternalInterrupt(_registers);
         MapSoundRegisters(_registers);

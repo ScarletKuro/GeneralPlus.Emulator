@@ -117,6 +117,7 @@ public sealed partial class Gpl162xx
         {
             return;
         }
+        AdvanceScheduler(_timerTime - elapsed, _timerTime);
         for (int timer = 0; timer < TimerCount; timer++)
         {
             uint control = TimerControl(timer);
@@ -146,7 +147,7 @@ public sealed partial class Gpl162xx
     /// <summary>Cycles from the last advance until a clear flag sets; later overflows change nothing the CPU can see.</summary>
     private long CyclesUntilTimerEdge()
     {
-        long next = long.MaxValue;
+        long next = CyclesUntilSchedulerTick(_timerTime);
         for (int timer = 0; timer < TimerCount; timer++)
         {
             uint control = TimerControl(timer);

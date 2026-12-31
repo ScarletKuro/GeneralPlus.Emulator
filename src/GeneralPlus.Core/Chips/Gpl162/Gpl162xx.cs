@@ -107,6 +107,7 @@ public sealed partial class Gpl162xx : CpuBus
         ResetSpi();
         ResetExternalInterrupt();
         _memory[BankSwitch] = DirectBank;
+        _memory[ClockControl] = ClockEnabled;
 
         uint? entry = null;
         if (_flash is not null)
