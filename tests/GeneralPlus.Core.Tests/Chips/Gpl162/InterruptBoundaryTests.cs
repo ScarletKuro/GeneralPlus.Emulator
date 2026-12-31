@@ -85,22 +85,22 @@ public sealed class InterruptBoundaryTests
         }
     }
 
-    [Fact]
-    public void TheLineCounterFollowsTheFieldAcrossAnInterrupt()
+    [Theory]
+    [InlineData(0x63, 0)]
+    [InlineData(0x50, 262)] // An interlaced picture counts on through its second field.
+    public void TheLineCounterFollowsTheFieldAcrossAnInterrupt(ushort control, int nextLine)
     {
-        // The interrupt can move the read across the start of blank. Visible line zero follows the blank.
+        // r1 = [0x7038]; [Result] = r1. The interrupt can move the read across the start of the blank.
         ushort[] program = [0x9311, 0x7038, 0xd311, (ushort)Result, .. Idle];
-        Sweep(program, chip => Assert.InRange(chip.Read(Result), 239, 240), chip =>
-        {
-            chip.Write(0x707f, 0x80);
-            chip.Write(0x707c, 1);
-        });
+        Sweep(program, chip => Assert.Contains(chip.Read(Result), new[] { 261, nextLine }),
+            chip => chip.Write(0x707f, control));
     }
 
     [Theory]
-    [InlineData(0x63)]
-    [InlineData(0xe9)]
-    public void FirmwareCanWaitForLineZeroToBeginAndEnd(ushort control)
+    [InlineData(0x63, 1)]
+    [InlineData(0xe9, 1)]
+    [InlineData(0xd9, 2)] // Interlaced: only the first field has a line zero.
+    public void FirmwareCanWaitForLineZeroToBeginAndEnd(ushort control, int frames)
     {
         // Wait while the counter is nonzero, then while it is zero, and record the next line.
         ushort[] program =
@@ -110,10 +110,37 @@ public sealed class InterruptBoundaryTests
         ];
         Gpl162xx chip = Chip(100, program, null);
         chip.Write(0x707f, control);
-        Assert.Equal(239, chip.Read(0x7038));
-        Assert.Equal(239, chip.Peek(0x7038));
-        chip.RunFrame();
+        Assert.Equal(261, chip.Read(0x7038));
+        Assert.Equal(261, chip.Peek(0x7038));
+        for (int frame = 0; frame < frames; frame++)
+        {
+            Assert.Equal(0, chip.Read(Result));
+            chip.RunFrame();
+        }
         Assert.Equal(1, chip.Read(Result));
+    }
+
+    /// <summary>
+    /// Firmware swaps its pictures at one of the two blanks of an interlaced one, unless the
+    /// counter is above 256 and at most 349, and at every blank of other pictures.
+    /// </summary>
+    [Theory]
+    [InlineData(0x40, false)]
+    [InlineData(0x70, false)]
+    [InlineData(0x50, true)]
+    public void TheLineCounterTellsTheBlanksOfAnInterlacedPictureApart(ushort control, bool interlaced)
+    {
+        Gpl162xx chip = Chip(100, Idle, null);
+        chip.Write(0x707f, control);
+        for (int blank = 1; blank <= 4; blank++)
+        {
+            while (chip.VerticalBlanks < blank)
+            {
+                chip.StepInstruction();
+            }
+            bool swaps = chip.Read(0x7038) is <= 0x100 or > 0x15d;
+            Assert.Equal(!interlaced || blank % 2 == 0, swaps);
+        }
     }
 
     [Fact]

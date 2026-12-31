@@ -14,13 +14,18 @@ public sealed partial class Gpl162xx
 
     private const uint LineCounter = 0x7038;
 
-    // Line zero begins at the end of blank. Round the same way as the horizontal stop,
-    // which falls on the last whole cycle at or before the start of a line.
+    /// <summary>
+    /// The line of the field, from the start of the blank. An interlaced picture counts on through
+    /// its second field: firmware tells its two blank interrupts apart by that.
+    /// </summary>
     private ushort CurrentLine()
     {
+        // A line starts at the last whole cycle at or before its time, as the horizontal stop does.
         long elapsed = Cpu.PendingCycles % FramePeriod;
         long line = (((elapsed + 1) * FieldLines) - 1) / FramePeriod;
-        return (ushort)((line + FieldLines - BlankLines) % FieldLines);
+        bool interlaced = (_memory[VideoControl] & PictureScan) == VgaPicture;
+        bool secondField = ((Cpu.PendingCycles / FramePeriod) & 1) != 0;
+        return (ushort)(interlaced && secondField ? line + FieldLines : line);
     }
 
     private readonly HorizontalBlank _horizontalBlank;

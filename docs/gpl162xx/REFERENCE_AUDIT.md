@@ -28,9 +28,9 @@ Evidence for behaviour that the references do not settle, or settle differently.
 
 **RAM next to a ROM.** A motion game with an 8 MiB ROM copies its program to the chip select after the ROM's and runs it there through the bank window. It keeps its two frame buffers at the end of the same 8 MiB. MAME lists the game as not working.
 
-**Waiting in a pause menu.** Firmware waits for `0x7038` to reach zero and then leave it before polling buttons again. [MAME](https://github.com/mamedev/mame/blob/master/src/devices/machine/generalplus_gpl162xx_soc.cpp) names this the current line. We count the same 262 lines as the horizontal stop and put zero at the first visible line.
+**Line counter.** MAME's [chip model](https://github.com/mamedev/mame/blob/master/src/devices/machine/generalplus_gpl162xx_soc.cpp) names `0x7038` the current line. A collection of arcade games shows where it starts. Its blank interrupt swaps the pictures at every blank, except in interlaced 640 × 480, where it must do so once for two fields. With frame buffers it asks the field bit of `0x707C`; without them it reads the counter, and swaps unless that is above 256 and at most 349. The two blanks therefore fall on opposite sides of that range, which fits a counter that starts at the blank and counts on through the second field: 0 at the first blank, 262 at the second. Counted from the first visible line, both blanks would swap. The game's pause menu waits for zero to come and go before it reads the buttons again.
 
-**Startup seed in direct mode.** A driving game reads the line at `0x24A71A` and adds eleven times its value to the random seed at `0x0E2E`. The counter reads 212 there, changing the starting seed from 69 to 2401. The recorded race then shows a different loading tip. Audio and persistent storage match throughout the 2,900 frames. The exact line on the original device is unknown.
+**Line counter as a random seed.** A driving game reads the counter once while it starts, at `0x24A71A`, and adds eleven times its value to its random seed. Loading tips and other random events therefore depend on the time firmware takes to get there, which the model does not match to the line.
 
 **DAC refill.** An audio handler checks interrupt source `0x10`, fills the DAC FIFO and returns without writing its control register. Leaving the interrupt asserted starves the main program.
 
