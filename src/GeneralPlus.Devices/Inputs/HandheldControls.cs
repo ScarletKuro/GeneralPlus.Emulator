@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Chips;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Storage;
@@ -17,7 +18,13 @@ public sealed class HandheldControls
     public ChipFamily Family { get; }
 
     /// <summary>The storage the board's cartridge uses.</summary>
-    public CartridgeFormat Cartridge => Definition.Cartridge;
+    public CartridgeFormat Cartridge => Definition.Cartridge ?? CartridgeFormat.Spi;
+
+    /// <summary>Whether a cartridge with this boot header fits the board: same chip and storage.</summary>
+    public bool Takes(CartridgeHeader header)
+    {
+        return header == new CartridgeHeader(Family, Cartridge);
+    }
 
     /// <summary>Whether a running machine can take the other board's controls: same chip, cartridge type, storage wiring and circuits.</summary>
     public bool CanSwitchTo(HandheldControls other)

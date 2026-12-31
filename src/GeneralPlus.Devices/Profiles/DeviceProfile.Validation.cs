@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Chips;
 using GeneralPlus.Core.External;
 using GeneralPlus.Core.Storage;
 
@@ -383,7 +384,7 @@ public sealed partial class DeviceProfile
         }
         PinProfile[] circuitPins =
         [
-            .. Cartridge == CartridgeFormat.SerialFlash ? (PinProfile[])[new PinProfile { Port = "B", Bit = 4 }] : [],
+            .. family == ChipFamily.Gpl162xx && Cartridge == CartridgeFormat.Spi ? (PinProfile[])[new PinProfile { Port = "B", Bit = 4 }] : [],
             .. RomBankPins,
             .. RomAddressPins ? Enumerable.Range(10, 6).Select(bit => new PinProfile { Port = "D", Bit = bit }) : [],
             .. ChallengeChip?.Pins ?? [],
@@ -422,7 +423,7 @@ public sealed partial class DeviceProfile
         switch (family)
         {
             case ChipFamily.Gpl951xx:
-                if (Cartridge != CartridgeFormat.Spi || Eeprom is not null || RomBankPins.Length != 0 || Blinker is not null
+                if (Cartridge is not (null or CartridgeFormat.Spi) || Eeprom is not null || RomBankPins.Length != 0 || Blinker is not null
                     || RomAddressPins || ChallengeChip is not null || ExternalRam != 0 || MotionSelect is not null
                     || Link?.Infrared is not null)
                 {
@@ -430,13 +431,13 @@ public sealed partial class DeviceProfile
                 }
                 break;
             case ChipFamily.Gpl162xx:
-                if (Cartridge == CartridgeFormat.SerialFlash && (Motion is not null || Eeprom is not null))
+                if (Cartridge is null)
+                {
+                    throw new InvalidDataException("A GPL162xx profile names its cartridge: nand, spi or rom.");
+                }
+                if (Cartridge == CartridgeFormat.Spi && (Motion is not null || Eeprom is not null))
                 {
                     throw new InvalidDataException("A serial flash board uses its SPI bus for the flash and keeps progress there: it has no motion sensor or EEPROM.");
-                }
-                if (Cartridge == CartridgeFormat.Spi)
-                {
-                    throw new InvalidDataException("The GPL162xx model boots NAND, serial flash and parallel ROM cartridges.");
                 }
                 if (Eeprom is not null
                     && (Eeprom is not { Port: "A" or "B" or "C" or "D", Clock: >= 0 and < 16, Data: >= 0 and < 16 }

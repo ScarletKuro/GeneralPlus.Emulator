@@ -67,7 +67,8 @@ code never names a game.
 The model has three layers: the µ'nSP 2.0 CPU (`Core/Cpu`, the only
 instruction-set level implemented), a chip family built around it and the boards
 that use the chip. The profile folder identifies the family (`ChipFamily`) the wiring fits; the profile
-states which cartridge type (`CartridgeFormat`) the board takes.
+states which storage (`CartridgeFormat`) its cartridge uses. A boot header names both
+(`CartridgeHeader`), and a board takes a cartridge only when both agree.
 Desktop, browser and Android call `IMachine.RunFrame` at 30 Hz. `IMachine` also
 gives them the picture, sound, GPIO inputs, CPU and counters of any chip. A chip
 that samples its pins during a frame implements `ITimedInputMachine`, which is all a

@@ -18,7 +18,7 @@
   },
   "isDefault": true,
   "romSha1": ["1D31C5AA1A37882F74C08414F69C4285149352B7"],
-  "cartridge": "serialFlash",
+  "cartridge": "spi",
   "trainLevers": {
     "brake": [{ "port": "B", "bit": 15, "activeLow": true }, { "port": "B", "bit": 14, "activeLow": true }],
     "power": [{ "port": "B", "bit": 12, "activeLow": true }, { "port": "B", "bit": 13, "activeLow": true }]

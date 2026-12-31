@@ -15,8 +15,8 @@ namespace GeneralPlus.Devices.Profiles;
 /// </remarks>
 public sealed partial class DeviceProfile
 {
-    /// <summary>The storage the board's cartridge uses: <c>spi</c> (the default) or <c>nand</c>.</summary>
-    public CartridgeFormat Cartridge { get; init; } = CartridgeFormat.Spi;
+    /// <summary>The storage the board's cartridge uses; a GPL951xx profile may leave it out, for <c>spi</c>.</summary>
+    public CartridgeFormat? Cartridge { get; init; }
 
     /// <summary>Serial storage on the GPL162xx board.</summary>
     public EepromProfile? Eeprom { get; init; }

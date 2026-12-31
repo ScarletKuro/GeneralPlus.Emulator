@@ -24,7 +24,7 @@ internal static class TestMachine
     /// <summary>A board of the profile whose ROM only loops.</summary>
     public static Gpl162xx CreateGpl162xx(HandheldControls controls)
     {
-        if (controls.Cartridge == CartridgeFormat.SerialFlash)
+        if (controls.Cartridge == CartridgeFormat.Spi)
         {
             return (Gpl162xx)DeviceSession.Open(SerialImage(), controls, null).Machine;
         }

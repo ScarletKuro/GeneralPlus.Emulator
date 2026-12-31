@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Chips;
 using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.SaveMigration;
@@ -19,7 +20,12 @@ internal static class Program
         try
         {
             MigrationOptions options = MigrationOptions.Parse(arguments);
-            if (CartridgeFile.DetectFormat(File.ReadAllBytes(options.Rom)) == CartridgeFormat.Nand)
+            CartridgeHeader? header = CartridgeFile.DetectHeader(File.ReadAllBytes(options.Rom));
+            if (header is { Family: ChipFamily.Gpl162xx, Format: not CartridgeFormat.Nand })
+            {
+                throw new NotSupportedException("No earlier version made saves for GPL162xx serial flash cartridges: there is nothing to convert.");
+            }
+            if (header is { Format: CartridgeFormat.Nand })
             {
                 EepromDump.Convert(options.Rom, options.Save, options.Output);
             }

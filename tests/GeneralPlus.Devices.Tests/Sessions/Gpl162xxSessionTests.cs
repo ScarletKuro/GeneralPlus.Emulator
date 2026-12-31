@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Chips;
 using GeneralPlus.Core.Storage;
 using System.Buffers.Binary;
 using GeneralPlus.Core.Chips.Gpl162;
@@ -73,6 +74,62 @@ public sealed class Gpl162xxSessionTests
 
         image[^1] ^= 1;
         Assert.IsType<Gpl162xx>(DeviceSession.Open(new RomImage(image), catalog.Resolve(new RomImage(image), "auto"), null).Machine);
+    }
+
+    /// <summary>Both chips have SPI cartridges: the header's chip decides, whatever a fingerprint or the selection says.</summary>
+    [Fact]
+    public void EachChipsSpiCartridgeFitsOnlyItsOwnBoards()
+    {
+        RomImage serial = TestMachine.SerialImage();
+        var contents = new byte[1024 * 1024];
+        "GP-SPIF-HEADER--0123456789abcdef"u8.CopyTo(contents);
+        var direct = new RomImage(contents);
+        var catalog = DeviceProfileCatalog.Load([
+            ("gpl951xx/direct.json", SpiBoard("direct", isDefault: true, serial)),
+            ("gpl162xx/nand.json", Definition),
+            ("gpl162xx/serial.json", SpiBoard("serial", isDefault: true, direct))]);
+
+        Assert.Equal("serial", catalog.Identify(serial, out bool matched).Id);
+        Assert.False(matched);
+        Assert.Equal("direct", catalog.Identify(direct, out matched).Id);
+        Assert.False(matched);
+        Assert.Throws<InvalidDataException>(() => catalog.Resolve(serial, "direct"));
+        Assert.Throws<InvalidDataException>(() => catalog.Resolve(direct, "serial"));
+
+        HandheldControls board = catalog.Resolve(serial, "serial");
+        Assert.IsType<Gpl162xx>(DeviceSession.Open(serial, board, null).Machine);
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(serial, catalog.Fallback, null));
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(direct, board, null));
+
+        // The reference BIOS belongs to the other chip.
+        Assert.False(catalog.AcceptsBootRom(serial, "auto"));
+        Assert.False(catalog.AcceptsBootRom(serial, "serial"));
+        Assert.True(catalog.AcceptsBootRom(direct, "auto"));
+        Assert.Throws<InvalidDataException>(() => DeviceSession.Open(serial, board, null, bootRom: new byte[8192]));
+    }
+
+    [Fact]
+    public void AKnownCartridgeNeedsNoDefaultBoardForItsStorage()
+    {
+        RomImage serial = TestMachine.SerialImage();
+        var catalog = DeviceProfileCatalog.Load([
+            ("gpl162xx/nand.json", Definition),
+            ("gpl162xx/serial.json", SpiBoard("serial", isDefault: false, serial))]);
+
+        Assert.Equal("serial", catalog.Identify(serial, out bool matched).Id);
+        Assert.True(matched);
+
+        byte[] revision = [.. serial.Contents];
+        revision[^1] ^= 1;
+        Assert.Throws<InvalidDataException>(() => catalog.Identify(new RomImage(revision), out _));
+    }
+
+    private static string SpiBoard(string id, bool isDefault, RomImage listed)
+    {
+        return $$$"""
+            {"id":"{{{id}}}","name":"{{{id}}}","isDefault":{{{(isDefault ? "true" : "false")}}},"cartridge":"spi",
+             "romSha1":["{{{listed.Fingerprint.Sha1}}}"],"buttons":{"A":[{"port":"A","bit":1,"activeLow":true}]}}
+            """;
     }
 
     [Fact]

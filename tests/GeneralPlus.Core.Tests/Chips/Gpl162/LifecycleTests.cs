@@ -56,7 +56,7 @@ public sealed class LifecycleTests
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    [InlineData(4, CartridgeFormat.SerialFlash)]
+    [InlineData(4, CartridgeFormat.Spi)]
     public void ResetLeavesNothingOfThePreviousRun(int seed, CartridgeFormat format = CartridgeFormat.Nand)
     {
         Gpl162xx chip = NoisyChip(seed, format);
@@ -71,7 +71,7 @@ public sealed class LifecycleTests
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    [InlineData(4, CartridgeFormat.SerialFlash)]
+    [InlineData(4, CartridgeFormat.Spi)]
     public void ACheckpointReplacesEverythingInARunningMachine(int seed, CartridgeFormat format = CartridgeFormat.Nand)
     {
         Gpl162xx source = NoisyChip(seed, format);

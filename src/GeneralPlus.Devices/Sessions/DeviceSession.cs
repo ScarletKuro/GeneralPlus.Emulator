@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Chips;
 using GeneralPlus.Core.External;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Core.Cpu.Compilation;
@@ -73,7 +74,8 @@ public sealed class DeviceSession
         return controls.Family switch
         {
             ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(Gpl162xxSession.OpenFile(cartridge, controls.Cartridge, controls.Definition.Eeprom?.Size ?? 0, savePath, controls.Definition.ExternalRam), controls)),
-            _ => new DeviceSession(controls, policy, WithoutDumpedSave(SpiSession.LoadFile(cartridge, bootPath, savePath), cartridge.Image, controls))
+            ChipFamily.Gpl951xx => new DeviceSession(controls, policy, WithoutDumpedSave(SpiSession.LoadFile(cartridge, bootPath, savePath), cartridge.Image, controls)),
+            _ => throw new NotSupportedException($"No machine for {controls.Family}.")
         };
     }
 
@@ -88,25 +90,26 @@ public sealed class DeviceSession
         return controls.Family switch
         {
             ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(new Gpl162xxSession(game, controls.Cartridge, controls.Definition.Eeprom?.Size ?? 0, save, controls.Definition.ExternalRam), controls)),
-            _ => new DeviceSession(controls, policy, WithoutDumpedSave(
-                bootRom is null ? SpiSession.LoadIndependent(game, save) : SpiSession.Load(bootRom, game, save), game, controls))
+            ChipFamily.Gpl951xx => new DeviceSession(controls, policy, WithoutDumpedSave(
+                bootRom is null ? SpiSession.LoadIndependent(game, save) : SpiSession.Load(bootRom, game, save), game, controls)),
+            _ => throw new NotSupportedException($"No machine for {controls.Family}.")
         };
     }
 
     /// <summary>Whether the board takes this image, by its boot header, and can start it.</summary>
     private static void RequireBootable(RomImage game, HandheldControls controls, bool hasBootRom)
     {
-        CartridgeFormat? header = CartridgeFile.DetectFormat(game.Contents);
-        if (hasBootRom && (header is CartridgeFormat.Nand or CartridgeFormat.SerialFlash || controls.Cartridge != CartridgeFormat.Spi))
+        CartridgeHeader? detected = CartridgeFile.DetectHeader(game.Contents);
+        if (hasBootRom && (detected is { Family: not ChipFamily.Gpl951xx } || controls.Family != ChipFamily.Gpl951xx))
         {
-            throw new InvalidDataException("Only GPL951xx SPI cartridges start from the reference boot ROM. Omit it for this one.");
+            throw new InvalidDataException("Only GPL951xx cartridges start from the reference boot ROM. Omit it for this one.");
         }
-        // Parallel ROMs have no header, and the reference BIOS boots SPI images without one.
-        if (header is null && controls.Cartridge == CartridgeFormat.Spi && !hasBootRom)
+        // Parallel ROMs have no header, and the reference BIOS boots GPL951xx images without one.
+        if (detected is null && controls.Family == ChipFamily.Gpl951xx && !hasBootRom)
         {
-            throw new NotSupportedException("Expected GP-SPIF-HEADER, a GPL162xx serial flash or NAND boot header or a ROM with valid vectors. Headerless SPI images require a reference BIOS.");
+            throw new NotSupportedException("Expected GP-SPIF-HEADER, a GPL162xx serial flash or NAND boot header or a ROM with valid vectors. Headerless GPL951xx images require a reference BIOS.");
         }
-        if (header is not null && header != controls.Cartridge)
+        if (detected is { } header && !controls.Takes(header))
         {
             throw new InvalidDataException($"Profile '{controls.Id}' does not match the cartridge format.");
         }

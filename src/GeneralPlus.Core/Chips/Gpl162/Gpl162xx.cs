@@ -42,7 +42,7 @@ public sealed partial class Gpl162xx : CpuBus
         {
             _externalWords = _externalRamStart + _externalRamWords - ExternalStart;
         }
-        if (format == CartridgeFormat.SerialFlash)
+        if (format == CartridgeFormat.Spi)
         {
             _flash = CreateFlash(image.Span);
         }

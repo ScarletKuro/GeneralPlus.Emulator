@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Chips;
 using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Core.External;
 
@@ -13,31 +14,21 @@ public sealed class CartridgeFile
     /// <summary>The largest supported image of any kind: a parallel ROM of 128 MiB.</summary>
     public const int MaximumSize = Gpl162xx.MaximumRomSize;
 
-    private const int HeaderSize = 32;
-
     /// <summary>
-    /// Identify the boot header without consulting the profile catalog; null without
-    /// one, as on parallel ROMs and some SPI images.
+    /// The boot header, found without consulting the profile catalog; null without
+    /// one, as on parallel ROMs and some GPL951xx SPI images.
     /// </summary>
-    public static CartridgeFormat? DetectFormat(ReadOnlySpan<byte> image)
+    public static CartridgeHeader? DetectHeader(ReadOnlySpan<byte> image)
     {
         if (image.StartsWith(Gpl162xx.SerialFlashSignature))
         {
-            return CartridgeFormat.SerialFlash;
+            return new CartridgeHeader(ChipFamily.Gpl162xx, CartridgeFormat.Spi);
         }
         if (image.StartsWith(SmallPageNand.Signature))
         {
-            return CartridgeFormat.Nand;
+            return new CartridgeHeader(ChipFamily.Gpl162xx, CartridgeFormat.Nand);
         }
-        return SpiImageEncoding.HeaderKey(image) is not null ? CartridgeFormat.Spi : null;
-    }
-
-    /// <summary>Identify a file's boot header without reading the whole image.</summary>
-    public static CartridgeFormat? DetectFormat(string path)
-    {
-        using FileStream stream = File.OpenRead(path);
-        Span<byte> header = stackalloc byte[HeaderSize];
-        return DetectFormat(header[..stream.ReadAtLeast(header, HeaderSize, throwOnEndOfStream: false)]);
+        return SpiImageEncoding.HeaderKey(image) is not null ? new CartridgeHeader(ChipFamily.Gpl951xx, CartridgeFormat.Spi) : null;
     }
 
     internal string SourcePath { get; }

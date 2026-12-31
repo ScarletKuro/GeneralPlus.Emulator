@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
+using GeneralPlus.Core.Chips;
 using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Core.Storage;
 using Xunit;
@@ -24,8 +25,8 @@ public sealed class SerialFlashTests
     public void HeaderLoadsWholePagesIntoWritableRam()
     {
         byte[] image = Image();
-        Assert.Equal(CartridgeFormat.SerialFlash, CartridgeFile.DetectFormat(image));
-        var chip = new Gpl162xx(image, CartridgeFormat.SerialFlash);
+        Assert.Equal(new CartridgeHeader(ChipFamily.Gpl162xx, CartridgeFormat.Spi), CartridgeFile.DetectHeader(image));
+        var chip = new Gpl162xx(image, CartridgeFormat.Spi);
         Assert.Equal(0x30020u, chip.Cpu.ProgramCounter);
         Assert.Equal(0x44, chip.Read(0x7820));
         Assert.Equal(0xab00, chip.Read(0x301ff));
@@ -35,7 +36,7 @@ public sealed class SerialFlashTests
         chip.Reset();
         Assert.Equal(0xab00, chip.Read(0x301ff));
         image[24] = 0;
-        Assert.Throws<InvalidDataException>(() => new Gpl162xx(image, CartridgeFormat.SerialFlash));
+        Assert.Throws<InvalidDataException>(() => new Gpl162xx(image, CartridgeFormat.Spi));
     }
 
     private static void Command(Gpl162xx chip, params byte[] bytes)
@@ -53,7 +54,7 @@ public sealed class SerialFlashTests
     [Fact]
     public void RestoreResumesAReadFromProgrammedFlash()
     {
-        var chip = new Gpl162xx(Image(), CartridgeFormat.SerialFlash);
+        var chip = new Gpl162xx(Image(), CartridgeFormat.Spi);
         Command(chip, 6);
         Command(chip, 0x12, 0, 0, 4, 0, 0x55);
         Command(chip, 0x13, 0, 0, 3, 255);
@@ -74,7 +75,7 @@ public sealed class SerialFlashTests
     [Fact]
     public void TheFlashAnswersOnlyWhileItsPinIsDrivenLow()
     {
-        var chip = new Gpl162xx(Image(), CartridgeFormat.SerialFlash);
+        var chip = new Gpl162xx(Image(), CartridgeFormat.Spi);
         // The latch is low from reset, but the pin is still an input.
         Assert.Equal(0xff, Identify(chip));
         chip.Write(0x786a, 16);
@@ -94,7 +95,7 @@ public sealed class SerialFlashTests
     [Fact]
     public void AFailedRestartLeavesTheMachineAsItWas()
     {
-        var chip = new Gpl162xx(Image(), CartridgeFormat.SerialFlash);
+        var chip = new Gpl162xx(Image(), CartridgeFormat.Spi);
         chip.Write(0x30100, 0x1234);
         Command(chip, 6);
         Command(chip, 0x21, 0, 0, 0, 0);
@@ -110,7 +111,7 @@ public sealed class SerialFlashTests
     {
         byte[] image = Image();
         image.AsSpan(0x3000, 0x1000).Fill(0xff);
-        var chip = new Gpl162xx(image, CartridgeFormat.SerialFlash);
+        var chip = new Gpl162xx(image, CartridgeFormat.Spi);
         Assert.Empty(chip.CaptureFlashChanges());
         Command(chip, 6);
         Command(chip, 0x21, 0, 0, 0x30, 0);
@@ -127,7 +128,7 @@ public sealed class SerialFlashTests
     [Fact]
     public void PairedDmaClocksOneBytePerReceiveAcrossTheFifoBoundary()
     {
-        var chip = new Gpl162xx(Image(), CartridgeFormat.SerialFlash);
+        var chip = new Gpl162xx(Image(), CartridgeFormat.Spi);
         Command(chip, 0x13, 0, 0, 3, 0xf0);
         ReceiveWithDma(chip);
         Assert.Equal(0xab00, chip.Read(0x107));
@@ -142,7 +143,7 @@ public sealed class SerialFlashTests
         {
             image[0x200 + i] = (byte)(0x10 + i);
         }
-        var chip = new Gpl162xx(image, CartridgeFormat.SerialFlash);
+        var chip = new Gpl162xx(image, CartridgeFormat.Spi);
         Command(chip, 0x13, 0, 0, 2, 0);
         chip.Write(0x7942, 0);
         ReceiveWithDma(chip);
@@ -155,7 +156,7 @@ public sealed class SerialFlashTests
     [Fact]
     public void DmaSendsTheAddressOfARead()
     {
-        var chip = new Gpl162xx(Image(), CartridgeFormat.SerialFlash);
+        var chip = new Gpl162xx(Image(), CartridgeFormat.Spi);
         Command(chip, 0x13);
         SendWithDma(chip, 0, 0, 3, 0xff);
         // The flash returned a byte for each one of the address.
@@ -176,7 +177,7 @@ public sealed class SerialFlashTests
         {
             image[0x200 + i] = (byte)(0x10 + i);
         }
-        var chip = new Gpl162xx(image, CartridgeFormat.SerialFlash);
+        var chip = new Gpl162xx(image, CartridgeFormat.Spi);
         Command(chip);
         byte[] sent = new byte[32];
         sent[0] = command;
@@ -206,7 +207,7 @@ public sealed class SerialFlashTests
     [Fact]
     public void DmaErasesAndProgramsWithoutReadingTheAnswers()
     {
-        var chip = new Gpl162xx(Image(), CartridgeFormat.SerialFlash);
+        var chip = new Gpl162xx(Image(), CartridgeFormat.Spi);
         Command(chip, 6);
         Command(chip);
         SendWithDma(chip, 0x21, 0, 0, 0x30, 0);

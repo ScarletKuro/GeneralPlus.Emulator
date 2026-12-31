@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Text.Json;
+using GeneralPlus.Core.Chips;
 using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Core.Storage;
 
@@ -119,7 +120,7 @@ public sealed class DeviceProfileCatalog
         }
         HandheldControls controls = Profiles.FirstOrDefault(profile => profile.Id.Equals(selection, StringComparison.OrdinalIgnoreCase))
             ?? throw new ArgumentException($"Unknown device profile '{selection}'. Available: {string.Join(", ", Profiles.Select(profile => profile.Id))}");
-        if (CartridgeFile.DetectFormat(game.Contents) is { } format && controls.Cartridge != format)
+        if (CartridgeFile.DetectHeader(game.Contents) is { } header && !controls.Takes(header))
         {
             throw new InvalidDataException($"Profile '{selection}' does not match the cartridge header.");
         }
@@ -127,21 +128,21 @@ public sealed class DeviceProfileCatalog
     }
 
     /// <summary>
-    /// Whether a cartridge can start from the reference BIOS, as only SPI
+    /// Whether a cartridge can start from the reference BIOS, as only GPL951xx
     /// images do. The header decides, then the selected profile, then the
-    /// fingerprint; an unknown image without a header is taken for SPI.
+    /// fingerprint; an unknown image without a header is taken for one.
     /// </summary>
     public bool AcceptsBootRom(RomImage game, string selection)
     {
-        CartridgeFormat format = CartridgeFile.DetectFormat(game.Contents)
-            ?? Profiles.FirstOrDefault(profile => profile.Id.Equals(selection, StringComparison.OrdinalIgnoreCase))?.Cartridge
-            ?? Identify(game, out _, hasBootRom: true).Cartridge;
-        return format == CartridgeFormat.Spi;
+        ChipFamily family = CartridgeFile.DetectHeader(game.Contents)?.Family
+            ?? Profiles.FirstOrDefault(profile => profile.Id.Equals(selection, StringComparison.OrdinalIgnoreCase))?.Family
+            ?? Identify(game, out _, hasBootRom: true).Family;
+        return family == ChipFamily.Gpl951xx;
     }
 
     /// <summary>
-    /// Choose the board matching the dump, or a default board for its cartridge
-    /// type. A fingerprint never overrides the type the boot header shows. Without
+    /// Choose the board matching the dump, or the default board for its chip and
+    /// storage. A fingerprint never overrides what the boot header shows. Without
     /// a header and an equal fingerprint, a dump the BIOS does not start can only be
     /// a parallel ROM, which gets the default such board, or else the first, if it could start.
     /// </summary>
@@ -150,18 +151,25 @@ public sealed class DeviceProfileCatalog
     /// <param name="hasBootRom">Whether the reference BIOS starts it.</param>
     public HandheldControls Identify(RomImage game, out bool matched, bool hasBootRom = false)
     {
-        CartridgeFormat? format = CartridgeFile.DetectFormat(game.Contents);
-        HandheldControls fallback = format is null ? Fallback
-            : Profiles.FirstOrDefault(profile => profile.Cartridge == format && profile.Definition.IsDefault)
-                ?? throw new InvalidDataException($"No profiles are installed for {format} cartridges.");
-        HandheldControls? match = Profiles.FirstOrDefault(profile => (format is null || profile.Cartridge == format)
+        CartridgeHeader? detected = CartridgeFile.DetectHeader(game.Contents);
+        HandheldControls? match = Profiles.FirstOrDefault(profile => (detected is null || profile.Takes(detected.Value))
             && profile.Definition.RomSha1.Contains(game.Fingerprint.Sha1, StringComparer.OrdinalIgnoreCase));
         matched = match is not null;
-        if (match is null && format is null && !hasBootRom && Gpl162xx.CanStartFrom(game.Contents))
+        if (match is not null)
         {
-            match = Profiles.Where(profile => profile.Cartridge == CartridgeFormat.Rom)
+            return match;
+        }
+        if (detected is { } header)
+        {
+            return Profiles.FirstOrDefault(profile => profile.Takes(header) && profile.Definition.IsDefault)
+                ?? throw new InvalidDataException($"No default profile is installed for {header.Family} {header.Format} cartridges.");
+        }
+        HandheldControls? romBoard = null;
+        if (!hasBootRom && Gpl162xx.CanStartFrom(game.Contents))
+        {
+            romBoard = Profiles.Where(profile => profile.Takes(new CartridgeHeader(ChipFamily.Gpl162xx, CartridgeFormat.Rom)))
                 .MaxBy(profile => profile.Definition.IsDefault);
         }
-        return match ?? fallback;
+        return romBoard ?? Fallback;
     }
 }

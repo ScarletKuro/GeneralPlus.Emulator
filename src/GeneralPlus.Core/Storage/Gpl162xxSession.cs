@@ -55,9 +55,9 @@ public sealed class Gpl162xxSession : ICartridgeSession
         _checkpoint = [];
         if (save is not null)
         {
-            int storageSize = Validate(save, format == CartridgeFormat.SerialFlash ? null : eepromSize);
+            int storageSize = Validate(save, format == CartridgeFormat.Spi ? null : eepromSize);
             _checkpoint = Decompress(save.AsSpan((HeaderSize + storageSize)..^DigestSize));
-            if (format == CartridgeFormat.SerialFlash)
+            if (format == CartridgeFormat.Spi)
             {
                 Machine.LoadFlashChanges(save.AsSpan(HeaderSize, storageSize));
             }

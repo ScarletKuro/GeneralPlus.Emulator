@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Reflection;
+using GeneralPlus.Core.Chips;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Testing;
 using Xunit;
@@ -73,8 +75,9 @@ public sealed class ProfileLayoutTests
 
     [Theory]
     [InlineData("gpl951xx", "nand")]
-    [InlineData("gpl162xx", "spi")]
+    [InlineData("gpl951xx", "rom")]
     [InlineData("gpl951xx", "tape")]
+    [InlineData("gpl162xx", "tape")]
     public void AFamilyRejectsCartridgesItsMachineCannotBoot(string family, string cartridge)
     {
         string board = $$$"""
@@ -82,5 +85,41 @@ public sealed class ProfileLayoutTests
              "buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
             """;
         Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.Load([(family + "/board.json", board)]));
+    }
+
+    /// <summary>Released GPL951xx profiles leave the cartridge out; a GPL162xx board has no usual one.</summary>
+    [Theory]
+    [InlineData("gpl951xx", true)]
+    [InlineData("gpl162xx", false)]
+    public void OnlyAGpl951xxProfileMayLeaveOutItsCartridge(string family, bool valid)
+    {
+        const string Board = """
+            {"id":"board","name":"Board","isDefault":true,"buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
+            """;
+        (string, string)[] profiles = [(family + "/board.json", Board)];
+
+        if (valid)
+        {
+            Assert.Equal(CartridgeFormat.Spi, DeviceProfileCatalog.Load(profiles).Fallback.Cartridge);
+        }
+        else
+        {
+            Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.Load(profiles));
+        }
+    }
+
+    /// <summary>B4 selects a GPL162xx board's SPI flash, but is an ordinary pin on a GPL951xx board.</summary>
+    [Theory]
+    [InlineData("gpl951xx", true)]
+    [InlineData("gpl162xx", false)]
+    public void TheFlashSelectPinIsTakenOnlyOnAGpl162xxBoard(string family, bool free)
+    {
+        const string Board = """
+            {"id":"board","name":"Board","isDefault":true,"cartridge":"spi","buttons":{"A":[{"port":"B","bit":4,"activeLow":true}]}}
+            """;
+
+        Exception? problem = Record.Exception(() => DeviceProfileCatalog.Load([(family + "/board.json", Board)]));
+
+        Assert.Equal(free, problem is null);
     }
 }

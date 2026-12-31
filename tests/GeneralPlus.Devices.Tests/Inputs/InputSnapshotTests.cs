@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using GeneralPlus.Core.Chips;
 using GeneralPlus.Core.Chips.Gpl951;
 using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Storage;
