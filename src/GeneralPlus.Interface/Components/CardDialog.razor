@@ -31,7 +31,7 @@
                 }
             </div>
         </div>
-        <div class="nfc-cards" role="radiogroup" aria-label="Sets">
+        <div class="nfc-cards" role="radiogroup" aria-label="@(Reader.Items.Length == 0 ? "Cards" : "Sets")">
             @foreach (BarcodeSetProfile set in _choice.Found)
             {
                 <button @key="set" type="button" role="radio" class="nfc-card" style="--kind: @Reader.KindOf(set).Color"
@@ -46,18 +46,21 @@
                 <p class="nfc-none">No card matches.</p>
             }
         </div>
-        <div class="barcode-pieces" role="radiogroup" aria-label="@_choice.Set.Title">
-            @for (int index = 0; index < _choice.Set.Cards.Length; index++)
-            {
-                int item = index;
-                BarcodeCardProfile card = _choice.Set.Cards[item];
-                <button type="button" role="radio" class="barcode-piece" title="@($"{Reader.Items[item]}: {_choice.Set.FullName(card)}")"
-                        aria-checked="@Checked(_choice.Item == item)" tabindex="@TabStop(_choice.Item == item)" @onclick="() => _choice.Item = item">
-                    <span>@card.Name</span>
-                    <small>@card.StatLine</small>
-                </button>
-            }
-        </div>
+        @if (Reader.Items.Length != 0)
+        {
+            <div class="barcode-pieces" role="radiogroup" aria-label="@_choice.Set.Title">
+                @for (int index = 0; index < _choice.Set.Cards.Length; index++)
+                {
+                    int item = index;
+                    BarcodeCardProfile card = _choice.Set.Cards[item];
+                    <button type="button" role="radio" class="barcode-piece" title="@($"{Reader.Items[item]}: {_choice.Set.FullName(card)}")"
+                            aria-checked="@Checked(_choice.Item == item)" tabindex="@TabStop(_choice.Item == item)" @onclick="() => _choice.Item = item">
+                        <span>@card.Name</span>
+                        <small>@card.StatLine</small>
+                    </button>
+                }
+            </div>
+        }
         <div class="barcode-info" aria-live="polite">
             <p><strong>@_choice.CardName</strong> <span class="barcode-number">No. @_choice.Card.Number</span></p>
             <p>@Reader.DescribeCard(_choice.Set, _choice.Card)</p>

@@ -4,13 +4,8 @@ using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Devices;
 
-/// <summary>
-/// Moves a card's barcode past the reader at a steady hand speed: a start
-/// guard, then six digits of seven modules in the EAN "L" patterns. The digits
-/// are an unchecked prefix, the four-digit card number and a check digit, the
-/// other five digits' sum modulo ten.
-/// </summary>
-/// <param name="profile">The reader's pins.</param>
+/// <summary>Moves a card's barcode past the reader at a steady hand speed.</summary>
+/// <param name="profile">The reader's pins and the code on its cards.</param>
 public sealed class BarcodeInput(BarcodeReaderProfile profile)
 {
     // A brisk swipe, half a metre per second over 0.5 mm modules; firmware measures
@@ -24,7 +19,8 @@ public sealed class BarcodeInput(BarcodeReaderProfile profile)
         [3, 2, 1, 1], [2, 2, 2, 1], [2, 1, 2, 2], [1, 4, 1, 1], [1, 1, 3, 2],
         [1, 2, 3, 1], [1, 1, 1, 4], [1, 3, 1, 2], [1, 2, 1, 3], [3, 1, 1, 2]
     ];
-    private int[] _widths = new int[4 + (4 * Digits)];
+    // Alternating light and dark, starting with the light margin.
+    private int[] _widths = [Margin];
     private int _position;
     private ulong _nextEdge;
     private bool _started;
@@ -36,29 +32,54 @@ public sealed class BarcodeInput(BarcodeReaderProfile profile)
     public bool IsOn(IInputPins machine) => profile.Enable?.IsDriven(machine) ?? true;
 
     /// <summary>Starts a swipe; the caller then runs <see cref="Sample"/> on each input tick.</summary>
-    /// <param name="number">The card number, 1 to <see cref="BarcodeReaderProfile.LargestCard"/>.</param>
+    /// <param name="number">The card number, 1 to the reader's <see cref="BarcodeReaderProfile.LargestCard"/>.</param>
     public void Swipe(int number)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(number, 1);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(number, BarcodeReaderProfile.LargestCard);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(number, profile.LargestCard);
+        _widths = profile.Symbology == BarcodeSymbology.WideNarrow ? WideNarrowWidths(number) : DigitCodeWidths(number);
+        _position = 0;
+        _started = false;
+        Moving = true;
+    }
+
+    private static int[] DigitCodeWidths(int number)
+    {
         ReadOnlySpan<int> digits =
         [
             0, number / 1000, number / 100 % 10, number / 10 % 10, number % 10,
             ((number / 1000) + (number / 100 % 10) + (number / 10 % 10) + (number % 10)) % 10
         ];
-        // Alternating light and dark, starting with the light margin.
-        _widths[0] = Margin;
-        _widths.AsSpan(1, 3).Fill(1);
+        int[] widths = new int[4 + (4 * Digits)];
+        widths[0] = Margin;
+        widths.AsSpan(1, 3).Fill(1);
         for (int digit = 0; digit < Digits; digit++)
         {
             for (int bar = 0; bar < 4; bar++)
             {
-                _widths[4 + (digit * 4) + bar] = DigitWidths[digits[digit]][bar];
+                widths[4 + (digit * 4) + bar] = DigitWidths[digits[digit]][bar];
             }
         }
-        _position = 0;
-        _started = false;
-        Moving = true;
+        return widths;
+    }
+
+    private static int[] WideNarrowWidths(int number)
+    {
+        List<int> widths = [Margin, 1, 2];
+        for (int bit = 0; bit < BarcodeReaderProfile.WideNarrowBits; bit++)
+        {
+            bool set = ((number >> bit) & 1) != 0;
+            widths.Add(set ? 2 : 1);
+            widths.Add(set ? 1 : 2);
+        }
+        // Firmware allows for a wider gap before the lead-out when it tells the last bit.
+        widths[^1]++;
+        widths.AddRange([1, 1, 1]);
+        if (number >> BarcodeReaderProfile.WideNarrowBits == 0)
+        {
+            widths.AddRange([1, 1]);
+        }
+        return [.. widths];
     }
 
     /// <summary>Machine time before which sampling changes nothing the machine can observe.</summary>

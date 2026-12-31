@@ -4,11 +4,16 @@ namespace GeneralPlus.Devices.Profiles;
 /// <summary>A slot that reads the barcode of a card swiped through it, on one pin, and the cards the game knows.</summary>
 public sealed class BarcodeReaderProfile
 {
-    /// <summary>Largest number the printed four-digit code can hold.</summary>
-    public const int LargestCard = 9999;
+    internal const int WideNarrowBits = 6;
 
     /// <summary>Display name of the cards; defaults to <c>Card</c>.</summary>
     public string Name { get; init; } = "Card";
+
+    /// <summary>The code printed on the cards.</summary>
+    public BarcodeSymbology Symbology { get; init; }
+
+    /// <summary>Largest number the printed code can hold.</summary>
+    public int LargestCard => Symbology == BarcodeSymbology.WideNarrow ? (2 << WideNarrowBits) - 1 : 9999;
 
     /// <summary>The reader's output, active over a dark bar.</summary>
     public InputSignal Signal { get; init; } = null!;
@@ -19,7 +24,7 @@ public sealed class BarcodeReaderProfile
     /// <summary>When the game takes a card, shown beside the choice; may be empty.</summary>
     public string Note { get; init; } = "";
 
-    /// <summary>What the cards of a set are, in the order each set lists them.</summary>
+    /// <summary>What the cards of a set are, in the order each set lists them; empty when every card stands alone.</summary>
     public string[] Items { get; init; } = [];
 
     /// <summary>What the numbers of a card count, such as attack; may be empty.</summary>
@@ -28,7 +33,7 @@ public sealed class BarcodeReaderProfile
     /// <summary>The groups that sets belong to, in the order they are offered.</summary>
     public BarcodeKindProfile[] Kinds { get; init; } = [];
 
-    /// <summary>The cards, in sets that belong together.</summary>
+    /// <summary>The cards, in sets that belong together; a card that stands alone is a set of one and has its name.</summary>
     public BarcodeSetProfile[] Sets { get; init; } = [];
 
     /// <summary>The ages the sets are from, in the order the sets introduce them.</summary>
@@ -80,10 +85,10 @@ public sealed class BarcodeReaderProfile
 
     internal void Validate()
     {
-        if (Signal is null || string.IsNullOrWhiteSpace(Name) || Note is null || Items is not { Length: > 0 } || Stats is null
+        if (Signal is null || string.IsNullOrWhiteSpace(Name) || Note is null || Items is null || Stats is null || !Enum.IsDefined(Symbology)
             || Items.Concat(Stats).Any(string.IsNullOrWhiteSpace))
         {
-            throw new InvalidDataException("A barcode reader needs a name, a signal and names for the items of a set.");
+            throw new InvalidDataException("A barcode reader needs a name, a signal, a known symbology and names for the items of a set.");
         }
         Signal.Validate();
         Enable?.Validate();
@@ -98,9 +103,9 @@ public sealed class BarcodeReaderProfile
         }
         if (Sets is not { Length: > 0 } || !Array.TrueForAll(Sets, IsComplete))
         {
-            throw new InvalidDataException("Each barcode set needs a name, one of the reader's kinds, and one named card per item with every stat.");
+            throw new InvalidDataException("Each barcode set needs a name, one of the reader's kinds, and one named card per item with every stat, or a single unnamed card without items.");
         }
-        if (Sets.SelectMany(set => set.Cards).DistinctBy(card => card.Number).Count() != Sets.Length * Items.Length)
+        if (Sets.SelectMany(set => set.Cards).DistinctBy(card => card.Number).Count() != Sets.Sum(set => set.Cards.Length))
         {
             throw new InvalidDataException("Each barcode card needs its own number.");
         }
@@ -110,8 +115,9 @@ public sealed class BarcodeReaderProfile
     {
         return set is { Age: not null, Cards: not null } && !string.IsNullOrWhiteSpace(set.Name)
             && Array.Exists(Kinds, kind => kind.Name == set.Kind)
-            && set.Cards.Length == Items.Length
-            && Array.TrueForAll(set.Cards, card => card is { Number: >= 1 and <= LargestCard } && !string.IsNullOrWhiteSpace(card.Name)
+            && set.Cards.Length == Math.Max(1, Items.Length)
+            && Array.TrueForAll(set.Cards, card => card is { Number: >= 1 } && card.Number <= LargestCard && card.Name is not null
+                && string.IsNullOrWhiteSpace(card.Name) == (Items.Length == 0)
                 && card.Stats?.Length == Stats.Length && card.OwnAgeStats?.Length == (set.Age.Length == 0 ? 0 : Stats.Length));
     }
 }

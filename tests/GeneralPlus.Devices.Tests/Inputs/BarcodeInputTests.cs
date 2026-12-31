@@ -88,6 +88,65 @@ public sealed class BarcodeInputTests
         Assert.Equal(digits, read);
     }
 
+    /// <summary>Reads the bars as the firmware does, from either end of the card.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(21)]
+    [InlineData(45)]
+    [InlineData(64 + 21)]
+    [InlineData(64 + 45)]
+    public void AWideNarrowCardReadsTheSameInBothDirections(int number)
+    {
+        string cards = $$"""
+            "symbology":"wideNarrow","kinds":[{"name":"Dress","color":"#0000FF"}],
+            "sets":[{"name":"gown","kind":"Dress","cards":[{"number":{{number}}}]}]
+            """;
+        List<int> widths = Swipe(Reader(cards), number);
+        Assert.True(widths[0] >= 10);
+        int[] bars = [.. widths.Skip(1)];
+        Assert.Equal(number < 64 ? 19 : 17, bars.Length);
+
+        Assert.Equal(number, Decode(bars));
+        Array.Reverse(bars);
+        Assert.Equal(number, Decode(bars));
+    }
+
+    private static int Decode(int[] bars)
+    {
+        bool isLong = bars.Length == 19;
+        bool forward = bars[^2] < bars[1];
+        // Behind the first bar and gap, or behind the lead-out in the other direction.
+        int first = forward ? 2 : isLong ? 6 : 4;
+        int code = 0;
+        for (int bit = 0; bit < 6; bit++)
+        {
+            int bar = bars[first + (2 * bit)];
+            // The gap that belongs to a bar comes before it when the card is reversed.
+            int gap = bars[first + (2 * bit) + (forward ? 1 : -1)];
+            bool besideLeadOut = bit == (forward ? 5 : 0);
+            bool set = besideLeadOut ? 2 * bar >= gap : bar >= gap;
+            code |= set ? 1 << (forward ? bit : 5 - bit) : 0;
+        }
+        return code + (isLong ? 0 : 64);
+    }
+
+    [Fact]
+    public void ACardWithoutItemsStandsAloneUnderItsSetsName()
+    {
+        const string cards = """
+            "kinds":[{"name":"Dress","color":"#0000FF"}],
+            "sets":[{"name":"gown","kind":"Dress","cards":[{"number":1}]},{"name":"coat","kind":"Dress","cards":[{"number":2}]}]
+            """;
+        BarcodeReaderProfile reader = Reader(cards);
+        var choice = new BarcodeSelection(reader) { Search = "COA" };
+        Assert.Equal("Coat", choice.CardName);
+        Assert.Equal(2, choice.Card.Number);
+        Assert.Empty(reader.DescribeSet(choice.Set));
+        Assert.Throws<InvalidDataException>(() => Reader(cards.Replace("{\"number\":2}", "{\"number\":2},{\"number\":3}", StringComparison.Ordinal)));
+        Assert.Throws<InvalidDataException>(() => Reader(cards.Replace("\"number\":2", "\"number\":2,\"name\":\"Coat\"", StringComparison.Ordinal)));
+        Assert.Throws<InvalidDataException>(() => Reader("\"symbology\":\"wideNarrow\"," + cards.Replace("\"number\":2", "\"number\":128", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void SetsAreFoundByAnyOfTheirCardsKindAndAge()
     {

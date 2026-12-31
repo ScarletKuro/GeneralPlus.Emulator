@@ -7,7 +7,7 @@ public sealed class BarcodeCardProfile
     /// <summary>The number its barcode holds.</summary>
     public int Number { get; init; }
 
-    /// <summary>What the item is called in this set, such as <c>Helm</c>.</summary>
+    /// <summary>What the item is called in this set, such as <c>Helm</c>; empty for a card that stands alone.</summary>
     public string Name { get; init; } = "";
 
     /// <summary>What the card adds to each of the reader's stats.</summary>

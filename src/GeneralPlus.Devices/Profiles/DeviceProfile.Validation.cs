@@ -458,10 +458,6 @@ public sealed partial class DeviceProfile
                 {
                     throw new InvalidDataException("An infrared link needs two distinct pins of ports A through D.");
                 }
-                if (BarcodeReader is { Signal: not ({ Port: "B", Bit: 8 } or null) })
-                {
-                    throw new InvalidDataException("A GPL162xx barcode reader uses the external interrupt pin, port B bit 8.");
-                }
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(family));

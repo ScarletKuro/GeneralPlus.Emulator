@@ -278,6 +278,36 @@ public sealed class AccessoryTests : WindowTest
     }
 
     [Fact]
+    public Task ACardThatStandsAloneIsChosenWithoutPieces()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            string[] names = ["rose gown", "blue gown", "white coat"];
+            var reader = new BarcodeReaderProfile
+            {
+                Note = "Swipe while the game asks for a card.",
+                Kinds = [new BarcodeKindProfile { Name = "Dress", Color = "#FF8FC0" }],
+                Sets = [.. names.Select((name, index) => new BarcodeSetProfile
+                {
+                    Name = name, Kind = "Dress", Cards = [new BarcodeCardProfile { Number = index + 1 }]
+                })]
+            };
+            var swiped = new List<int>();
+            var window = new Window { Width = 700, Height = 620, Content = new BarcodeCards(reader, swiped.Add) { ReaderOn = true } };
+            window.Show();
+            await Task.Delay(50);
+            ListBox[] lists = [.. window.GetVisualDescendants().OfType<ListBox>()
+                .Where(list => !list.Classes.Contains("choices") && list.IsEffectivelyVisible)];
+            Assert.Equal(3, Assert.Single(lists).ItemCount);
+            lists[0].SelectedIndex = 1;
+            await CaptureAsync(window, "barcode-alone");
+            window.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("primary")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal([2], swiped);
+            window.Close();
+        });
+    }
+
+    [Fact]
     public Task TheGameRunsOnWhileACardIsChosenAndTheReaderAllowsASwipe()
     {
         return OnInterfaceThread(async () =>

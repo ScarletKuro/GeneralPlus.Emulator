@@ -121,9 +121,11 @@ The Fuwatcho Uncho sound detector drives active-high F15, sampled by firmware at
 }
 ```
 
-`signal` is active over a dark bar. `enable` is the output with which the game switches the reader on; the interfaces offer a swipe only then. Without it the reader is always on. Each set belongs to one of the `kinds` and has one card per entry of `items`, in that order; a card's full name is its `name`, "of" and the set's. `stats` name what the numbers of a card count, `ownAgeStats` are its numbers in the set's own `age`; stats, ages and a kind's `power` are optional. `note` says when the game takes a card and is shown beside the swipe button. The interfaces search full names and numbers and filter by kind and age.
+`signal` is active over a dark bar. `enable` is the output with which the game switches the reader on; the interfaces offer a swipe only then. Without it the reader is always on. Each set belongs to one of the `kinds` and has one card per entry of `items`, in that order; a card's full name is its `name`, "of" and the set's. Without `items` every card stands alone: each set then holds one card without a `name` and gives the card its own. `stats` name what the numbers of a card count, `ownAgeStats` are its numbers in the set's own `age`; stats, ages and a kind's `power` are optional. `note` says when the game takes a card and is shown beside the swipe button. The interfaces search full names and numbers and filter by kind and age.
 
-The `barcode.swipe` action takes a card number from 1 to 9999. The interfaces ignore a swipe while the previous card is still passing; in a scenario it is an error. The reader needs a machine that samples its inputs during a frame (`ITimedInputMachine`).
+`symbology` is how a number is printed. `digits`, the default, is six digits of an EAN barcode with a check digit, for numbers from 1 to 9999. `wideNarrow` is six bits, lowest first, each a wide bar and a narrow space for one or the reverse for zero, for numbers from 1 to 127: from 64 on, the card has the short lead-out and carries the number less 64.
+
+The `barcode.swipe` action takes one of these numbers. The interfaces ignore a swipe while the previous card is still passing; in a scenario it is an error. The reader needs a machine that samples its inputs during a frame (`ITimedInputMachine`).
 
 `nfcReader` declares an NFC reader on the external SPI bus, the contact a card closes in its slot, and the cards the game knows (`gpl951xx/scsa-d-ark.json`):
 

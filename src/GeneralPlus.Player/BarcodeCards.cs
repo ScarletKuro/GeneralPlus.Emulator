@@ -168,6 +168,15 @@ internal sealed class BarcodeCards : Grid
     private void ShowSet()
     {
         BarcodeSetProfile set = _choice.Set;
+        string whole = _reader.DescribeSet(set);
+        _setAdds.Text = $"Full set of {_reader.Items.Length}: {whole}";
+        _setAdds.IsVisible = whole.Length != 0;
+        ShowCard();
+        _pieces.IsVisible = _reader.Items.Length != 0;
+        if (!_pieces.IsVisible)
+        {
+            return;
+        }
         ListBox pieces = ControlPanel.Tiles(Math.Min(2, set.Cards.Length), set.Cards.Select(PieceTile), _choice.Item);
         pieces.SelectionChanged += (_, _) =>
         {
@@ -175,10 +184,6 @@ internal sealed class BarcodeCards : Grid
             ShowCard();
         };
         _pieces.Content = pieces;
-        string whole = _reader.DescribeSet(set);
-        _setAdds.Text = $"Full set of {_reader.Items.Length}: {whole}";
-        _setAdds.IsVisible = whole.Length != 0;
-        ShowCard();
     }
 
     private StackPanel PieceTile(BarcodeCardProfile card, int item)
