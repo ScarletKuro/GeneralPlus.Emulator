@@ -18,10 +18,10 @@ public sealed partial class Gpl162xx
 
     /// <summary>What <see cref="LoopFastForward"/> must know about this chip.</summary>
     /// <remarks>
-    /// Only loops that access no register are skipped: none has been shown
-    /// to be safe to repeat. Such a loop never brings timers or sound up to date,
-    /// executed or skipped, so they next advance at the edge with the same
-    /// memory contents and need no bound of their own.
+    /// The only registers a skipped loop may read are the data of ports whose pins
+    /// change at edges alone; firmware also waits for a button. Such a loop never
+    /// brings timers or sound up to date, executed or skipped, so they next advance
+    /// at the edge with the same memory contents and need no bound of their own.
     /// </remarks>
     private sealed class ChipLoopFastForward(Gpl162xx machine)
         : LoopFastForward(machine.Cpu, machine._memory, DataEnd, new LoopValueFlow(Layout, DataEnd))
@@ -44,6 +44,8 @@ public sealed partial class Gpl162xx
         protected override ulong NextVisibleEdge => (ulong)machine.Cpu.EventCycleBudget;
 
         protected override ushort Peek(uint address) => machine.PeekInstruction(address);
+
+        protected override bool RepeatsRegisterRead(uint address) => machine.IsSteadyPortData(address);
 
         protected override void Observe(IBusAccessObserver? observer)
         {

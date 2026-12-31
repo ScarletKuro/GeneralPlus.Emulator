@@ -112,6 +112,58 @@ public sealed class LoopFastForwardTests
         Assert.Equal(0ul, batched.SkippedLoopInstructions);
     }
 
+    /// <summary>
+    /// A wait may read a port whose pins change only at edges, such as buttons. A receiver
+    /// or an oscillator on the port changes with the time.
+    /// </summary>
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("receiver", false)]
+    [InlineData("oscillator", false)]
+    public void WaitForAButtonIsSkippedExactlyWhileItsPortIsSteady(string? part, bool skipped)
+    {
+        // wait: r1 = [port A]; r1 = r1 & 1; cmp r1, 0; je wait
+        //       r2 = [0x101]; r2 += 1; [0x101] = r2; jmp wait
+        ushort[] program =
+        [
+            0x9311, 0x7860, 0xb309, 0x0001, 0x4240, 0x5e46,
+            0x9511, 0x0101, 0x0441, 0xd512, 0x0101, 0xee4c
+        ];
+        Gpl162xx batched = Connected();
+
+        AssertSameExecution(batched, Connected(), frames: 3);
+
+        Assert.True(batched.Read(0x0101) > 0, "The pin released the wait.");
+        Assert.Equal(skipped, batched.SkippedLoopInstructions > batched.Instructions / 4);
+        Assert.Equal(!skipped, batched.SkippedLoopInstructions == 0);
+
+        Gpl162xx Connected()
+        {
+            Gpl162xx chip = Chip(program);
+            // The pin goes high for a millisecond in every eight, within frames.
+            const ulong period = 96_000 * 8;
+            switch (part)
+            {
+                case "receiver":
+                    chip.ConnectInfrared(new PortPin(1, 1), new PortPin(0, 0));
+                    chip.InfraredReceived = time => time % period < period - 96_000;
+                    break;
+                case "oscillator":
+                    chip.ConnectBlinker(new PortPin(0, 0), 5, new PortPin(1, 0));
+                    chip.Write(0x786a, 1);
+                    break;
+                default:
+                    chip.SampleInputs = time =>
+                    {
+                        chip.SetButton(0, time % period < period - 96_000, 0, 0);
+                        chip.InputsRestUntil = time + 1000;
+                    };
+                    break;
+            }
+            return chip;
+        }
+    }
+
     [Theory]
     [InlineData(0x000101)]
     [InlineData(0x000101, true)]

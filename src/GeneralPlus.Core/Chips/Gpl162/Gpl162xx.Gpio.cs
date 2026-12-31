@@ -59,6 +59,18 @@ public sealed partial class Gpl162xx
         return (ushort)levels;
     }
 
+    /// <summary>
+    /// Whether an address is the data of a port whose pins change only at peripheral edges and
+    /// register writes. An oscillator and an infrared receiver change with the time instead.
+    /// </summary>
+    private bool IsSteadyPortData(uint address)
+    {
+        int port = (int)(address - 0x7860) / 8;
+        return (uint)port < PortCount && address == PortData(port)
+            && (_blinkerStops.Length == 0 || port != _blinkerOutput.Port)
+            && (!_hasInfrared || port != _infraredReceiver.Port);
+    }
+
     private void UpdatePort(uint data)
     {
         if (data == PortData(_eepromPort))
