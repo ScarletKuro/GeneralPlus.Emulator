@@ -148,6 +148,18 @@ public sealed class BarcodeInputTests
     }
 
     [Fact]
+    public void ACardThatStandsAloneHasNoFullSetToDescribe()
+    {
+        BarcodeReaderProfile reader = Reader("""
+            "stats":["Style"],"kinds":[{"name":"Dress","color":"#0000FF","power":"Glitter"}],
+            "sets":[{"name":"gown","kind":"Dress","cards":[{"number":1,"stats":[2]}]}]
+            """);
+        BarcodeSetProfile gown = reader.Sets[0];
+        Assert.Equal("Style 2", reader.DescribeCard(gown, gown.Cards[0]));
+        Assert.Empty(reader.DescribeSet(gown));
+    }
+
+    [Fact]
     public void SetsAreFoundByAnyOfTheirCardsKindAndAge()
     {
         BarcodeReaderProfile reader = Reader(Cards);

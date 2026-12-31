@@ -67,9 +67,13 @@ public sealed class BarcodeReaderProfile
         return StatText(set.Age, [card]);
     }
 
-    /// <summary>What the cards of a set add together, and the power a full set gives; empty without either.</summary>
+    /// <summary>What the cards of a set add together, and the power a full set gives; empty without either, and for a card that stands alone.</summary>
     public string DescribeSet(BarcodeSetProfile set)
     {
+        if (Items.Length == 0)
+        {
+            return "";
+        }
         return string.Join(" · ", new[] { StatText(set.Age, set.Cards), KindOf(set).Power }.Where(text => text.Length != 0));
     }
 
