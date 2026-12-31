@@ -19,7 +19,7 @@ export class TouchJoystick {
     #input = null;
     #down = false;
     #timer = null;
-    #repeatEnabled = true;
+    #repeatEnabled = false;
 
     constructor(sendInput, resumeAudio) {
         this.#sendInput = sendInput;

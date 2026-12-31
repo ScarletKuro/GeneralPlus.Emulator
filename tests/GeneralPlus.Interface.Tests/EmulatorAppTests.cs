@@ -167,6 +167,20 @@ public sealed class EmulatorAppTests : IDisposable
         Assert.NotEmpty(app.FindAll("canvas.turned-over"));
     }
 
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("true", true)]
+    [InlineData("false", false)]
+    public void AHeldJoystickRepeatsOnlyWhenChosen(string? stored, bool repeats)
+    {
+        _script.Setup<string?>("loadSetting", _ => true).SetResult(null);
+        _script.Setup<string?>("loadSetting", "joystickRepeat").SetResult(stored);
+
+        IRenderedComponent<EmulatorApp> app = _context.Render<EmulatorApp>();
+
+        app.WaitForAssertion(() => Assert.Equal(repeats, _script.VerifyInvoke("setJoystickRepeat").Arguments[0]));
+    }
+
     [Fact]
     public void CompiledCodeTurnedOffBeforeStartsTheHostWithout()
     {

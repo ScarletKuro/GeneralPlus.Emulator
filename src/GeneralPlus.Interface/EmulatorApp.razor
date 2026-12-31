@@ -104,7 +104,7 @@
                         <span>Repeat joystick directions</span>
                         <input type="checkbox" @bind="_repeatJoystick" @bind:after="SaveJoystickRepeat" />
                     </label>
-                    <p class="setting-hint">Turn off for games that need a continuous hold to move.</p>
+                    <p class="setting-hint">Taps a held direction again and again. Can help in long menus, but makes walking stutter.</p>
                     @if (Client.Controls is { MovesWithPhone: true } movable)
                     {
                         <label class="toggle-setting">
@@ -340,7 +340,7 @@
     private bool _fullscreenAvailable;
     private bool _fullscreenToolbarVisible;
     private bool _showFps;
-    private bool _repeatJoystick = true;
+    private bool _repeatJoystick;
     private bool _compiledCode = true;
     private bool _confirming;
     // Null until the host has checked whether it can run compiled code.
@@ -386,7 +386,7 @@
             return;
         }
         _showFps = await LoadSettingAsync(ShowFpsSetting) == "true";
-        _repeatJoystick = await LoadSettingAsync(JoystickRepeatSetting) != "false";
+        _repeatJoystick = await LoadSettingAsync(JoystickRepeatSetting) == "true";
         _compiledCode = await LoadSettingAsync(CompiledCodeSetting) != "false";
         Client.UseDeviceMotion = await LoadSettingAsync(DeviceMotionSetting) == "true";
         _showControls = await LoadSettingAsync(ControlLayoutSetting) != HiddenControls;
