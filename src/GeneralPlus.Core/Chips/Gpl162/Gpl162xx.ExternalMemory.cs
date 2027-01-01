@@ -75,12 +75,19 @@ public sealed partial class Gpl162xx
     /// <summary>Stores a word outside the registers, unless it belongs to a ROM.</summary>
     private void StoreMemory(uint physical, ushort value)
     {
-        if (_memory[physical] == value || (_readOnlyExternal && physical >= RomMirrorStart && !IsExternalRam(physical)))
+        if (_memory[physical] == value || IsRom(physical))
         {
             return;
         }
         _memory[physical] = value;
         Cpu.OnCodeMemoryChanged(physical);
+    }
+
+    private bool IsRom(uint physical)
+    {
+        return _services is not null
+            ? physical is >= InternalServices.RomStart and <= InternalServices.LastVector
+            : _readOnlyExternal && physical >= RomMirrorStart && !IsExternalRam(physical);
     }
 
     private ushort ReadForDma(uint address)

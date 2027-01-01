@@ -106,6 +106,39 @@ public sealed class InternalServicesTests
         Assert.Equal(chip.Peek(FlashData + 3), expected == 0xffff ? 0xffff : 0);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheProgramCannotWriteTheRom(bool lcd)
+    {
+        // r1 = ee41; [f000] = r1; call f000; r2 = 1; [100] = r2; jmp self
+        Gpl162xx chip = Chip(0x9309, Here, 0xd319, (ushort)Services, Call, (ushort)Services, 0x9441, 0xd512, 0x0100, Here);
+        if (lcd)
+        {
+            chip.ConnectLcd();
+            chip.Reset();
+        }
+        ushort[] rom = Rom();
+
+        Run(chip, 20);
+
+        Assert.Equal(1, chip.Peek(0x0100));
+        for (uint address = Services; address <= 0xffff; address++)
+        {
+            chip.Write(address, 0x1234);
+        }
+        // DMA from RAM over the vectors.
+        chip.Write(0x7a81, 0x1000);
+        chip.Write(0x7a82, 0xfff0);
+        chip.Write(0x7a83, 16);
+        chip.Write(0x7a80, 1);
+        chip.RunFrame();
+        Assert.Equal(1, chip.DmaTransfers);
+        Assert.Equal(rom, Rom());
+
+        ushort[] Rom() => [.. Enumerable.Range((int)Services, 0x1000).Select(address => chip.Peek((uint)address))];
+    }
+
     [Fact]
     public void AnUnknownEntryIsReported()
     {

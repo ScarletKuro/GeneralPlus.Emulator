@@ -35,12 +35,12 @@ internal sealed partial class InternalServices
     private const uint FastInterruptVector = 0xfff6;
     private const uint ResetVector = 0xfff7;
     private const uint TimerVector = 0xfffc;
-    private const uint LastVector = 0xffff;
+    public const uint LastVector = 0xffff;
     // The program goes on only when the bytes of the ROM add up to this, modulo 10000h.
     private const ushort ExpectedSum = 0x6479;
     private const uint Filler = 0xf800;
     private const uint FillerEnd = 0xf900;
-    private const uint RomStart = 0xf000;
+    public const uint RomStart = 0xf000;
     private const ushort ReturnInstruction = 0x9a90;
     private const ushort InterruptReturnInstruction = 0x9a98;
 
