@@ -222,7 +222,50 @@ public sealed class InternalServicesTests
 
         Assert.Equal(0x41, chip.Peek(0x0100));
         Assert.Equal(0xf014u, chip.Cpu.ProgramCounter);
-        Assert.Throws<ArgumentException>(() => chip.RunInternalRom(rom.AsSpan(1)));
+        Assert.Throws<ArgumentException>(() => Chip(Here).RunInternalRom(rom.AsSpan(1)));
+    }
+
+    /// <summary>Only the dump's own transfers take time, wherever the fast paths last noted the program counter.</summary>
+    [Fact]
+    public void ADumpsTransfersTakeTheSameTimeInFramesAsInSteps()
+    {
+        // In RAM: r1 = 3; [SPI control] = r1; loop: [SPI data] = r1; call f010; jump to loop.
+        ushort[] program = [0x9309, 0x0003, 0xd319, 0x7940, 0xd319, 0x7942, Call, 0xf010, 0xee45];
+        // In the ROM: [SPI data] = r1; retf.
+        ushort[] service = [0xd319, 0x7942, 0x9a90];
+        var rom = new ushort[0x1000];
+        service.CopyTo(rom, 0x10);
+        rom[0xff7] = 0x0100;
+        Gpl162xx framed = Machine();
+        Gpl162xx stepped = Machine();
+
+        AssertSameExecution(framed, stepped);
+
+        // A turn is 5 instructions; the ROM's byte alone takes 128 cycles.
+        Assert.InRange(framed.Instructions, 10_000ul, 3 * 3_200_000ul * 5 / 128);
+
+        Gpl162xx Machine()
+        {
+            Gpl162xx chip = Chip(Here);
+            chip.RunInternalRom(rom);
+            Load(chip, 0x0100, program);
+            return chip;
+        }
+    }
+
+    [Fact]
+    public void CheckpointsDoNotPassBetweenTheServicesAndADump()
+    {
+        var rom = new ushort[0x1000];
+        rom[0] = Here;
+        rom[0xff7] = 0xf000;
+        Gpl162xx services = Chip(Here);
+        Gpl162xx dump = Chip(Here);
+        dump.RunInternalRom(rom);
+
+        Assert.False(services.TryRestoreCheckpoint(dump.CreateCheckpoint(), out _));
+        Assert.False(dump.TryRestoreCheckpoint(services.CreateCheckpoint(), out _));
+        Assert.True(dump.TryRestoreCheckpoint(dump.CreateCheckpoint(), out string? error), error);
     }
 
     private static Gpl162xx PlayingSong()

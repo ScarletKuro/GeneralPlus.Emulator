@@ -23,6 +23,11 @@ public sealed partial class Gpl162xx
     /// <inheritdoc/>
     public void RunFrame()
     {
+        if (_internalRomDump is not null)
+        {
+            StepFrame();
+            return;
+        }
         // Hosts consume 30 frames/s. Both fields raise their own vertical interrupt.
         ulong start = Frames;
         Audio.Clear();

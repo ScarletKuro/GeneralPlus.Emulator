@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Runtime.InteropServices;
+using GeneralPlus.Core.Storage;
+
 namespace GeneralPlus.Core.Chips.Gpl162;
 
 public sealed partial class Gpl162xx
@@ -10,7 +13,7 @@ public sealed partial class Gpl162xx
 
     /// <summary>
     /// Restarts with a dump of the internal ROM in the place of the model's services, to check them
-    /// against it. Checkpoints do not say which of the two a machine runs.
+    /// against it. Its checkpoints restore only into a machine with the same dump.
     /// </summary>
     /// <param name="words">The ROM from word F000h to FFFFh.</param>
     /// <exception cref="InvalidOperationException">The board does not use the services.</exception>
@@ -25,9 +28,25 @@ public sealed partial class Gpl162xx
         {
             throw new ArgumentException("The internal ROM has 4096 words.", nameof(words));
         }
+        if (_internalRomDump is not null)
+        {
+            throw new InvalidOperationException("The machine already runs a dump of the internal ROM.");
+        }
         _internalRomDump = words.ToArray();
+        _romIdentity ^= PersistenceHash.Compute(MemoryMarshal.AsBytes(words));
         Cpu.TrapEmptyBootRegion = false;
         Reset();
+    }
+
+    /// <summary>Runs a frame one instruction at a time: only then is the program counter exact when a dump's transfers are charged.</summary>
+    private void StepFrame()
+    {
+        ulong start = Frames;
+        do
+        {
+            StepInstruction();
+        }
+        while (Frames == start);
     }
 
     /// <summary>

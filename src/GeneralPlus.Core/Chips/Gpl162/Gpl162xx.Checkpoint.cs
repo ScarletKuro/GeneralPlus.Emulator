@@ -26,7 +26,7 @@ public sealed partial class Gpl162xx
     private const long MaximumVerticalBlanks = 1L << 41;
     private static ReadOnlySpan<byte> CheckpointMagic => "GPL162CP"u8;
     // Hashed while opening the image, which can be tens of megabytes, rather than in the first save.
-    private readonly ulong _romIdentity;
+    private ulong _romIdentity;
 
     /// <inheritdoc/>
     public ulong BoardIdentity { get; set; }
