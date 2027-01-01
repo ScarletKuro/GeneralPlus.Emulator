@@ -11,7 +11,8 @@ public sealed partial class Gpl162xx
 
     /// <summary>
     /// Exchanges two word address lines between the chip and its ROM, so that external memory
-    /// shows the dump as the chip sees it.
+    /// shows the dump as the chip sees it. This is wiring: it is set before firmware runs, and
+    /// refused once firmware has moved external RAM into the ROM's window.
     /// </summary>
     /// <param name="first">One line, for example 20 for A20.</param>
     /// <param name="second">The other line.</param>
@@ -21,6 +22,10 @@ public sealed partial class Gpl162xx
             || _romBankPins.Length != 0 || _romBlocks.Length != 0)
         {
             throw new InvalidOperationException("Only two different lines above a ROM's first 64K words, on a board without other ROM wiring, can be exchanged.");
+        }
+        if (_externalRamStart != _ramBehindRom)
+        {
+            throw new InvalidOperationException("Address lines are wired before firmware moves the external RAM.");
         }
         int low = 2 << Math.Min(first, second);
         int high = 2 << Math.Max(first, second);

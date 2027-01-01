@@ -62,6 +62,21 @@ public sealed class RomAddressLineTests
         Assert.Equal(0x1234, chip.Read(0x200000 + (ram % 32 * PartWords) + 1));
     }
 
+    /// <summary>Loading the exchanged ROM would overwrite RAM that now lies in its window.</summary>
+    [Fact]
+    public void LinesAreNotExchangedOnceFirmwareHasMovedTheRam()
+    {
+        var chip = new Gpl162xx(Image(256), CartridgeFormat.Rom, Gpl162xx.MaximumExternalRamSize);
+        chip.Write(0x7820, 0x0f01);
+        chip.Write(0x120001, 0x1234);
+
+        Assert.Throws<InvalidOperationException>(() => chip.SwapRomAddressLines(22, 23));
+        Assert.Equal(0x1234, chip.Read(0x120001));
+
+        chip.Reset();
+        chip.SwapRomAddressLines(22, 23);
+    }
+
     [Theory]
     [InlineData(64, 20, 20)]
     [InlineData(64, 15, 20)]
