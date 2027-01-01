@@ -64,6 +64,21 @@ public sealed class CarControlTests
         Assert.Throws<ArgumentException>(() => _inputs.Gesture(MotionGesture.Shake));
     }
 
+    /// <summary>Nothing would send a turn of the wheel through a wireless handle.</summary>
+    [Theory]
+    [InlineData(Profile, "\"port\": \"C\", \"bit\": 9, \"activeLow\": true")]
+    [InlineData("bikini-bottom-500", "\"port\": \"A\", \"bit\": 11, \"activeLow\": true")]
+    public void AWheelDoesNotTurnThroughAWirelessHandle(string id, string contact)
+    {
+        string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "profiles", "gpl162xx", $"{id}.json"))
+            .Replace($"\"id\": \"{id}\"", $"\"id\": \"{id}\", \"isDefault\": true, \"wirelessHandle\": {{ \"receiver\": {{ \"port\": \"B\", \"bit\": 15, \"activeLow\": true }} }}");
+        Assert.Contains(contact, json);
+        DeviceProfileCatalog.Load([($"gpl162xx/{id}.json", json)]);
+
+        string wireless = json.Replace(contact, "\"type\": \"wireless\", \"bit\": 1");
+        Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.Load([($"gpl162xx/{id}.json", wireless)]));
+    }
+
     [Theory]
     [InlineData("", "", true)]
     [InlineData("\"steeringWheel\": true,", "", false)]

@@ -246,6 +246,11 @@ public sealed partial class DeviceProfile
         {
             throw new InvalidDataException("A steering wheel without a motion sensor closes the contacts of left and right only.");
         }
+        if ((SteeringWheel || Lean?.WheelDegrees is not null)
+            && Directions.Values.Any(signals => signals.Any(signal => signal.Type == InputSignal.Wireless)))
+        {
+            throw new InvalidDataException("A steering wheel closes contacts of its own board, not keys of a wireless handle.");
+        }
         if (GearLever is not null && !SteeringWheel)
         {
             throw new InvalidDataException("A gear lever stands beside a steering wheel.");

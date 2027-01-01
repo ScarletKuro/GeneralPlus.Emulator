@@ -66,7 +66,7 @@ CPU timing is core hardware behavior and cannot be selected by a device profile.
 
 `trainLevers` wires independent three-position train handles beside four buttons. The two signals in each of `brake` and `power` correspond to the middle and bottom notches, in that order. The top notch opens both contacts. Tapping or dragging sets an absolute notch. A key press moves one step and releasing it leaves the handle in place.
 
-`steeringWheel` set to `true` draws the contacts of `directions` `left` and `right` as a wheel that is dragged; they close when it is turned far. `gearLever` adds a lever beside it: `notches` lists three from top to bottom, each with a `name` and its `signals`. One notch has no signals, and the lever starts there. Up and Down move it by one notch.
+`steeringWheel` set to `true` draws the contacts of `directions` `left` and `right` as a wheel that is dragged; they close when it is turned far. A wheel's contacts cannot be `wireless` signals. `gearLever` adds a lever beside it: `notches` lists three from top to bottom, each with a `name` and its `signals`. One notch has no signals, and the lever starts there. Up and Down move it by one notch.
 
 `lever` defines a spring-return control with `left` and `right` GPIO signal arrays, `leftLabel`, `rightLabel` and `travelDegrees` (default 35). Mouse/touch dragging holds one contact until released; Left/Right keys do the same. The handle rests downward (270° in mathematical circle coordinates), with bounded travel on either side. It sends held contacts rather than encoder pulses. Both directions held together resolve to neutral. The lever is available on desktop and in the shared browser/Android interface.
 
