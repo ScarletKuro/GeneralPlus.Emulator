@@ -15,6 +15,7 @@ public sealed partial class Gpl162xx
 {
     private const uint PositionX = 0x7036;
     private const uint PositionY = 0x7037;
+    // The SPG290's guide gives its two positions this range. MAME keeps nine bits, but firmware also writes 800.
     private const ushort PositionMask = 0x03ff;
     private const ushort PositionFlag = 0x0002;
     private const int FirstVisiblePosition = 19;
