@@ -258,8 +258,10 @@ public sealed partial class UnspCpu
                 }
                 words = instruction.Kind == BlockInstructionKind.ExtendedImmediate16 ? 3 : 2;
             }
-            else if (!TryDecodeBlockInstruction(op, out instruction, out words))
+            else if (!TryDecodeBlockInstruction(op, out instruction, out words)
+                || (_compiler is not null && instruction.Kind is BlockInstructionKind.BitOperation or BlockInstructionKind.BitOperationDirect16))
             {
+                // Compilers do not translate bit operations, and one would keep its whole block from being compiled.
                 break;
             }
             if (pc + (uint)words > regionEnd)
@@ -274,7 +276,7 @@ public sealed partial class UnspCpu
                 }
             }
             if (instruction.Kind is BlockInstructionKind.AluImmediate16 or BlockInstructionKind.AluDirect16
-                or BlockInstructionKind.AluStoreDirect16)
+                or BlockInstructionKind.AluStoreDirect16 or BlockInstructionKind.BitOperationDirect16)
             {
                 // The code does not change while the block exists.
                 instruction.Operand = ReadMemory(pc + 1);
@@ -384,9 +386,11 @@ public sealed partial class UnspCpu
             // Control group 0: DS moves, FR reads and MUL change registers
             // only. FR writes change the register bank and interrupt state.
             || (form == InstructionForm.ControlGroup && ((op >> 6) & 7) == 0 && (op & 0xf1f8) != 0xf038);
+        bool bitOperation = IsBitOperation(op);
+        bool directBitOperation = IsDirectBitOperation(op);
         bool terminator = call || @goto || @return || interruptReturn;
         InstructionTiming timing = BaseTimings[op];
-        if (!(simple || stack || shifted || multiply || unsignedMultiply || terminator) || op == 0xff80
+        if (!(simple || stack || shifted || multiply || unsignedMultiply || bitOperation || directBitOperation || terminator) || op == 0xff80
             || (simple && UsesProgramCounterRegisters(op))
             || timing.Cycles == 0
             || (!terminator && (timing.Has(TimingTraits.Flush) || timing.Has(TimingTraits.TargetFetch))))
@@ -394,7 +398,7 @@ public sealed partial class UnspCpu
             return false;
         }
         if (form is InstructionForm.AluImmediate16 or InstructionForm.AluDirect16 or InstructionForm.AluStoreDirect16
-            || call || @goto)
+            || directBitOperation || call || @goto)
         {
             words = 2;
         }
@@ -407,6 +411,8 @@ public sealed partial class UnspCpu
             : shifted ? BlockInstructionKind.Shifted
             : multiply ? BlockInstructionKind.SignedMultiply
             : unsignedMultiply ? BlockInstructionKind.UnsignedMultiply
+            : bitOperation ? BlockInstructionKind.BitOperation
+            : directBitOperation ? BlockInstructionKind.BitOperationDirect16
             : form switch
         {
             InstructionForm.AluBpOffset => BlockInstructionKind.AluBpOffset,
@@ -463,6 +469,18 @@ public sealed partial class UnspCpu
     {
         return (op & 0xf1f8) == 0xe008 && ((op >> 9) & 7) < SrIndex && (op & 7) < SrIndex;
     }
+
+    /// <summary>A bit operation on a general register, or on the word one points to.</summary>
+    private static bool IsBitOperation(ushort op)
+    {
+        // The bit's number is in the opcode or in a register.
+        bool numbered = (op & 0xf1c0) is 0xe040 or 0xe180 or 0xe1c0;
+        bool byRegister = (op & 0xf1c8) is 0xe000 or 0xe100 or 0xe140 && (op & 7) < SrIndex;
+        return (numbered || byRegister) && ((op >> 9) & 7) < SrIndex;
+    }
+
+    /// <summary>A bit operation on [A16] or [DS:A16].</summary>
+    private static bool IsDirectBitOperation(ushort op) => (op & 0xf3c0) == 0xf240;
 
     /// <summary>call A22: pushes PC and SR, then jumps.</summary>
     private static bool IsCall(ushort op)
@@ -618,6 +636,11 @@ public sealed partial class UnspCpu
         if (form == InstructionForm.PopOrReturn)
         {
             return AccessDataRead;
+        }
+        if (IsDirectBitOperation(op) || (IsBitOperation(op) && (op & 0x0100) != 0))
+        {
+            // All but the test write the word back.
+            return (op & 0x30) != 0 ? AccessDataRead | AccessDataWrite : AccessDataRead;
         }
         int operation = op >> 12;
         uint access = 0;

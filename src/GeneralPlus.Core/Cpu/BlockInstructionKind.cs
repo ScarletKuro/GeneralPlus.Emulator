@@ -54,4 +54,8 @@ public enum BlockInstructionKind : byte
     UnsignedMultiply,
     /// <summary>Extended ALU operation Ra = Rb op imm16; the extension word is the opcode, the third word the operand.</summary>
     ExtendedImmediate16,
+    /// <summary>Bit test, set, clear or invert in a register or in the word at [r] or [DS:r]; only in blocks that are never compiled.</summary>
+    BitOperation,
+    /// <summary>The same in [imm16] or [DS:imm16], the second word; only in blocks that are never compiled.</summary>
+    BitOperationDirect16,
 }

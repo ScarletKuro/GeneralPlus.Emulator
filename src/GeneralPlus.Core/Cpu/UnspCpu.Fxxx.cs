@@ -90,12 +90,18 @@ public sealed partial class UnspCpu
         {
             ushort imm16 = ReadInstructionWord();
             AddLpc(1);
-            uint address = (op & 0x0400) != 0 ? imm16 | ((uint)GetDs() << 16) : imm16;
-            ApplyMemoryBitOperation(op, address, op & 0xf);
+            ApplyDirectBitOperation(op, imm16);
             return;
         }
 
         UnimplementedOpcode(op);
+    }
+
+    /// <summary>BITOP {ds:}[A16], offset.</summary>
+    private void ApplyDirectBitOperation(ushort op, ushort imm16)
+    {
+        uint address = (op & 0x0400) != 0 ? imm16 | ((uint)GetDs() << 16) : imm16;
+        ApplyMemoryBitOperation(op, address, op & 0xf);
     }
 
     private void ExecuteFxxx010Group(ushort op)

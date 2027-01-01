@@ -80,6 +80,12 @@ public sealed partial class UnspCpu
                 return pc;
             case BlockInstructionKind.ExtendedRegister:
                 return ExecuteExtendedRegister(op, pc, operation);
+            case BlockInstructionKind.BitOperation:
+                ExecuteExxxGroup(op);
+                return pc;
+            case BlockInstructionKind.BitOperationDirect16:
+                ApplyDirectBitOperation(op, instruction.Operand);
+                return (pc + 1) & ProgramCounterMask;
             default:
                 return ExecuteExtendedImmediate6(op, pc, operation);
         }
