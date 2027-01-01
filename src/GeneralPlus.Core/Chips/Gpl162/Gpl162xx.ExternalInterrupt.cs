@@ -55,8 +55,20 @@ public sealed partial class Gpl162xx : ITimedInputMachine
 
     private void ResetExternalInterrupt()
     {
-        _externalLevel = ExternalPinHigh();
+        _externalLevel = false;
         _externalPending = false;
+    }
+
+    /// <summary>
+    /// Takes the pin's level when the program starts as the one it was powered on with. Boards set
+    /// their idle levels, and the boot code its pins, only after the reset, which is no edge.
+    /// </summary>
+    private void SettleExternalInterrupt()
+    {
+        if (Cycles == 0)
+        {
+            _externalLevel = ExternalPinHigh();
+        }
     }
 
     private bool ExternalPinHigh() => (ReadGpioData(ExternalInterruptPort) & ExternalInterruptPin) != 0;

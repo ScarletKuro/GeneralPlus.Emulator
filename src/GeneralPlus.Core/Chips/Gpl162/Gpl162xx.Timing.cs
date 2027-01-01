@@ -25,6 +25,7 @@ public sealed partial class Gpl162xx : ICpuHost
             _steppedFrame = false;
         }
         ulong frame = Frames;
+        SettleExternalInterrupt();
         Cpu.BeginExecution();
         try
         {

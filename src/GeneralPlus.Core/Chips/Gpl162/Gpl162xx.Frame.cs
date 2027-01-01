@@ -27,6 +27,7 @@ public sealed partial class Gpl162xx
         ulong start = Frames;
         Audio.Clear();
         _steppedFrame = false;
+        SettleExternalInterrupt();
         Cpu.BeginExecution();
         try
         {

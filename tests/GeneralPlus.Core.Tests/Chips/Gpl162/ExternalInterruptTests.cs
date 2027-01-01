@@ -82,6 +82,43 @@ public sealed class ExternalInterruptTests
         Assert.False(PendingAfter(chip, true));
     }
 
+    /// <summary>A board puts its idle level on the pin after the reset, and the program sees no edge in it.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheLevelAtPowerOnIsNoEdge(bool step)
+    {
+        // r1 = 11h; [78a8] = r1; jmp self
+        var image = new byte[528];
+        "PGandnandn"u8.CopyTo(image);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(20), 0x300);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(24), 1);
+        ushort[] program = [0x9309, 0x0011, 0xd319, 0x78a8, 0xee41];
+        for (int word = 0; word < program.Length; word++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(64 + (2 * word)), program[word]);
+        }
+        var chip = new Gpl162xx(image);
+        SetPin(chip, high: true);
+
+        while (chip.Frames == 0)
+        {
+            if (step)
+            {
+                chip.StepInstruction();
+            }
+            else
+            {
+                chip.RunFrame();
+            }
+        }
+
+        Assert.Equal(0x0011, chip.Read(0x78a8));
+        Assert.Equal(0, chip.Read(0x78a0) & 1);
+        Assert.False(PendingAfter(chip, high: false));
+        Assert.True(PendingAfter(chip, high: true));
+    }
+
     /// <summary>Reporting when the pin changes next must not move the interrupt by a cycle.</summary>
     [Fact]
     public void APinChangeReportedAheadRaisesTheInterruptOnTheSameCycle()
