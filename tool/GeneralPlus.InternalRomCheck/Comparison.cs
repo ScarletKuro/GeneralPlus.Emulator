@@ -59,25 +59,36 @@ internal static class Comparison
         Console.WriteLine($"    the program was late for the ROM, which repeated {repeats} pieces in {voices} voices; the model never does");
     }
 
-    /// <summary>Gives each sound of the ROM the first one of the model that is like it and not taken yet.</summary>
+    /// <summary>Gives as many sounds of the ROM as possible one of the model that is like it.</summary>
     private static List<(int Reference, int Model)> PairSounds<T>(List<T> reference, List<T> model, Func<T, T, bool> same)
     {
-        var taken = new bool[model.Count];
-        var pairs = new List<(int, int)>();
+        int[][] alike = [.. reference.Select(one => Enumerable.Range(0, model.Count).Where(other => same(one, model[other])).ToArray())];
+        var owners = new int[model.Count];
+        Array.Fill(owners, -1);
         for (int one = 0; one < reference.Count; one++)
         {
-            int other = 0;
-            while (other < model.Count && (taken[other] || !same(reference[one], model[other])))
+            FindPartner(one, alike, owners, new bool[model.Count]);
+        }
+        return [.. owners.Select((one, other) => (Reference: one, Model: other)).Where(pair => pair.Reference >= 0).OrderBy(pair => pair.Reference)];
+    }
+
+    // Takes a free partner, or one whose owner can take another.
+    private static bool FindPartner(int one, int[][] alike, int[] owners, bool[] tried)
+    {
+        foreach (int other in alike[one])
+        {
+            if (tried[other])
             {
-                other++;
+                continue;
             }
-            if (other < model.Count)
+            tried[other] = true;
+            if (owners[other] < 0 || FindPartner(owners[other], alike, owners, tried))
             {
-                taken[other] = true;
-                pairs.Add((one, other));
+                owners[other] = one;
+                return true;
             }
         }
-        return pairs;
+        return false;
     }
 
     private static List<(int Reference, int Model)> LongestCommonSequence<T>(List<T> reference, List<T> model, Func<T, T, bool> same)

@@ -47,6 +47,15 @@ public sealed class ComparisonTests
         Assert.False(Same(voices, voices[..1], allowed: 50));
     }
 
+    [Fact]
+    public void AVoiceLeavesAPartnerToOneThatHasNoOther()
+    {
+        List<Voice> model = [Voice(0, 950, finished: true), Voice(0, 1000, finished: true)];
+
+        Assert.True(Same([Voice(0, 1000, finished: true), Voice(0, 960, finished: true)], model, allowed: 0));
+        Assert.True(Same([Voice(0, 960, finished: true), Voice(0, 1000, finished: true)], model, allowed: 0));
+    }
+
     /// <summary>The ROM plays an old piece again when the program is late, which is no reason for the model to.</summary>
     [Fact]
     public void OnlyTheRomMayRepeatAPiece()
@@ -72,6 +81,8 @@ public sealed class ComparisonTests
         Assert.False(Same(Voice(0, 50, finished: false), Voice(0, 50, finished: false)));
         Assert.False(Same(Voice(0, 1000, finished: false), Voice(0, 0, finished: false)));
         Assert.False(Same(Voice(0, 1000, finished: true), Voice(0, 900, finished: true)));
+        Assert.False(Same(Voice(0, 176, finished: true), Voice(0, 88, finished: true)));
+        Assert.False(Same(Voice(0, 88, finished: true), Voice(0, 89, finished: true)));
         Assert.False(Same(Voice(0, 1000, finished: true), Voice(0, 1000, finished: false)));
         Assert.False(Same(Voice(0, 1000, finished: false), Voice(0, 10, finished: false)));
         Assert.False(Same(Voice(0, 1000, finished: true), Voice(0, 1000, finished: true, firstSample: 2)));

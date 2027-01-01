@@ -65,8 +65,9 @@ internal sealed class Voice(int frame)
             }
         }
         int longer = Samples.Count - (repeats * Piece) - model.Samples.Count;
-        // The ROM notices the end when it next decodes, which can be while the following piece plays.
-        return Finished ? Math.Abs(longer) <= Piece : Math.Abs(longer) <= CutTolerance && other >= LeastCompared;
+        // The ROM notices the end when the program next calls it, before the following piece has played:
+        // a whole piece more or anything less is a difference.
+        return Finished ? longer is >= 0 and < Piece : Math.Abs(longer) <= CutTolerance && other >= LeastCompared;
     }
 
     private bool RepeatsPieceAt(int start)
