@@ -55,6 +55,7 @@ internal sealed partial class InternalServices
         {
             voice.Stop();
         }
+        Array.Clear(_voiceSamples);
         ClearNotes();
         Array.Clear(_noteVelocities);
         Array.Clear(_noteMixes);

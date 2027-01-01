@@ -36,6 +36,20 @@ internal sealed class AdpcmWave(ReadOnlyMemory<byte> flash)
     /// <summary>Whether every sample has been played.</summary>
     public bool Finished => _headerSamples == 0 && _remaining == 0;
 
+    /// <summary>The samples of a sound that has just been started.</summary>
+    public int CountSamples()
+    {
+        if (_blockSize <= BlockHeader)
+        {
+            return 0;
+        }
+        // Every block has two samples in its header and two in each byte after it.
+        int bytes = _remaining + (_headerSamples != 0 ? BlockHeader : 0);
+        int last = bytes % _blockSize;
+        int blocks = bytes / _blockSize * (_blockSize - BlockHeader + 1);
+        return 2 * (blocks + (last >= BlockHeader ? last - BlockHeader + 1 : 0));
+    }
+
     /// <summary>Starts the file at a byte of the flash; anything but a mono sound in this format is silent.</summary>
     public void Start(long address)
     {

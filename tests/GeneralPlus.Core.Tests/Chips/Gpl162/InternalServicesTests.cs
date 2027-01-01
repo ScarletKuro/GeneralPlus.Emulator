@@ -12,6 +12,7 @@ public sealed class InternalServicesTests
 {
     private const int Loader = 0x100;
     private const int Voice = 0x400;
+    private const int VoiceBlocks = 14;
     private const int Song = 0x800;
     private const uint Services = 0xf000;
     private const ushort Here = 0xee41; // jump to self
@@ -31,12 +32,12 @@ public sealed class InternalServicesTests
         byte[] signature = [0x34, 0x12, 0x78, 0x56, 0xbc, 0x9a, 0xf0, 0xde, 0xed, 0x0f, 0xa9, 0xcb, 0x65, 0x87, 0x21, 0x43];
         signature.CopyTo(image, 0x24);
         Store(image, Loader, program);
-        // Two blocks of 16 bytes: two samples each from the header and 18 from nibbles.
+        // Blocks of 16 bytes: two samples each from the header and 18 from nibbles.
         "RIFF\0\0\0\0WAVEfmt "u8.CopyTo(image.AsSpan(2 * Voice));
-        Store(image, Voice + 8, [14, 0, 2, 1, 8000, 0, 0, 0, 16, 0x6164, 0x6174, 32, 0]);
-        foreach (int block in (ReadOnlySpan<int>)[Voice + 21, Voice + 29])
+        Store(image, Voice + 8, [14, 0, 2, 1, 8000, 0, 0, 0, 16, 0x6164, 0x6174, 16 * VoiceBlocks, 0]);
+        for (int block = 0; block < VoiceBlocks; block++)
         {
-            Store(image, block, [0x1000, 0x0100, 0x0000, 0x0000]);
+            Store(image, Voice + 21 + (8 * block), [0x1000, 0x0100, 0x0000, 0x0000]);
         }
         return image;
     }
@@ -181,9 +182,10 @@ public sealed class InternalServicesTests
     }
 
     [Fact]
-    public void AVoicePlaysToItsEndAndSaysSo()
+    public void AVoiceEndsWithoutItsLastTwoPiecesAndSaysSo()
     {
         Gpl162xx chip = PlayingVoice();
+        int samples = 0;
         // The first samples: the older one of the header, the newer one, then predictions.
         const uint waveData = 0x7c00 + (14 * 16) + 11;
         ushort before = chip.Read(waveData);
@@ -193,9 +195,12 @@ public sealed class InternalServicesTests
         }
         Assert.Equal(0x8001, chip.Read(waveData));
         Assert.Equal(0, chip.Peek(FinishedVoices));
+        chip.RegisterAccessed = (address, _, write) => samples += write && address == waveData ? 1 : 0;
 
         chip.RunFrame();
 
+        // 280 samples are four pieces of 88, the last of them short. One sample was played above.
+        Assert.Equal((2 * 88) - 1, samples);
         Assert.Equal(1 << 1, chip.Peek(FinishedVoices));
         Assert.Equal(0, chip.Read(PlayingChannels) & (1 << 14));
         Assert.Equal(0, chip.Read(0x78c8));

@@ -32,12 +32,14 @@ public sealed class AdpcmWaveTests
     {
         var wave = new AdpcmWave(file);
         wave.Start(0);
+        int count = wave.CountSamples();
         var samples = new List<short>();
         while (!wave.Finished)
         {
             samples.Add(wave.Next());
         }
         Assert.Equal(0, wave.Next());
+        Assert.Equal(samples.Count, count);
         return [.. samples];
     }
 

@@ -18,14 +18,23 @@ internal sealed partial class InternalServices
     private const ushort FullEnvelope = 0x007f;
     private const ushort VoiceLoopEnvelope = 0xfe00;
 
+    // The ROM decodes this many samples at a time, two pieces ahead of the one that plays, and
+    // ends the voice once it has decoded the last one: the last two pieces are never heard.
+    private const int VoicePiece = 88;
+    private const int UnplayedPieces = 2;
+
     private readonly AdpcmWave[] _voices = new AdpcmWave[VoiceCount];
+    private readonly int[] _voiceSamples = new int[VoiceCount];
 
     private int Voice => Math.Min((int)_machine.Peek(SelectedVoice), VoiceCount - 1);
 
     private void OpenVoice()
     {
         int voice = Voice;
-        _voices[voice].Start(2L * ReadLong(VoiceAddresses + (2 * (uint)voice)));
+        AdpcmWave wave = _voices[voice];
+        wave.Start(2L * ReadLong(VoiceAddresses + (2 * (uint)voice)));
+        int pieces = (wave.CountSamples() + VoicePiece - 1) / VoicePiece;
+        _voiceSamples[voice] = Math.Max(pieces - UnplayedPieces, 0) * VoicePiece;
     }
 
     /// <summary>Sets up the channel of the voice the program selected.</summary>
@@ -65,15 +74,15 @@ internal sealed partial class InternalServices
             }
             _machine.Write(timer, control);
             int channel = FirstVoiceChannel + voice;
-            AdpcmWave wave = _voices[voice];
-            if (wave.Finished)
+            if (_voiceSamples[voice] == 0)
             {
                 _machine.Write(FinishedVoices, (ushort)(_machine.Peek(FinishedVoices) | (1 << voice)));
                 _machine.Write(timer, 0);
                 StopChannel(channel);
                 continue;
             }
-            ushort sample = (ushort)(wave.Next() ^ TopBit);
+            ushort sample = (ushort)(_voices[voice].Next() ^ TopBit);
+            _voiceSamples[voice]--;
             uint registers = ChannelRegisters(channel);
             _machine.Write(registers + PreviousWaveData, sample);
             _machine.Write(registers + WaveData, sample);
@@ -82,9 +91,14 @@ internal sealed partial class InternalServices
 
     private void ArchiveVoices(SessionArchive archive)
     {
-        foreach (AdpcmWave voice in _voices)
+        for (int voice = 0; voice < VoiceCount; voice++)
         {
-            voice.Archive(archive);
+            _voices[voice].Archive(archive);
+            _voiceSamples[voice] = archive.I32(_voiceSamples[voice]);
+            if (_voiceSamples[voice] < 0)
+            {
+                throw new InvalidDataException("Invalid voice length.");
+            }
         }
     }
 }
