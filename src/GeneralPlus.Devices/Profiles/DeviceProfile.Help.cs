@@ -15,6 +15,7 @@ public sealed partial class DeviceProfile
                 || Rotary is not null || Motion is not null || FootMat is not null),
             ("brake", TrainLevers is not null),
             ("power", TrainLevers is not null),
+            ("gear", GearLever is not null),
             ("touch", Finger is not null || TouchScreen is not null),
             ("microphone", Microphone is not null),
             ("shake", Motion is not null || MotionContact is not null),

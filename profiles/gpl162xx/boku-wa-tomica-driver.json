@@ -1,0 +1,47 @@
+{
+  "id": "boku-wa-tomica-driver",
+  "name": "Boku wa Tomica Driver: Hataraku Norimono Daishuugou!",
+  "help": {
+    "start": "Press OK at the title. Turn the wheel to choose a mode and press OK. Begin with Work (おしごと) and its police car: put the gear lever in D2 when the game shows it, avoid the yellow cars, get behind the black one and press OK to stop it. Each licence you earn opens more cars, places and modes.",
+    "controls": {
+      "A": "The red button in the middle of the wheel: confirms, and acts during a job",
+      "B": "Leave for the main menu, also in the middle of a drive",
+      "directions": "Drag the wheel sideways and let go to straighten it; in menus each turn moves by one choice",
+      "gear": "D2 and D1 drive, B brakes, for example at a red light. The game shows which one it wants"
+    },
+    "tips": [
+      "The menus are in Japanese. From left to right they are Settings, Drive, Work, Time Attack and Picture Book.",
+      "Settings holds the volume on the left and the brightness of the toy's own screen on the right, which changes nothing here."
+    ]
+  },
+  "romSha1": ["117ABA55BF98BF76CBC9ED169E2A968BFDD9ED1A"],
+  "cartridge": "rom",
+  "externalRam": 8388608,
+  "swappedRomAddressLines": [22, 23],
+  "eeprom": {
+    "port": "D",
+    "clock": 4,
+    "data": 3,
+    "size": 256,
+    "factoryContents": "070006000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "portDefaults": { "C": 65503 },
+  "steeringWheel": true,
+  "directions": {
+    "left": [{ "port": "C", "bit": 8, "activeLow": true }],
+    "right": [{ "port": "C", "bit": 9, "activeLow": true }]
+  },
+  "gearLever": {
+    "notches": [
+      { "name": "D2", "signals": [{ "port": "C", "bit": 7, "activeLow": true }] },
+      { "name": "D1" },
+      { "name": "B", "signals": [{ "port": "C", "bit": 6, "activeLow": true }] }
+    ]
+  },
+  "buttons": {
+    "A": [{ "port": "C", "bit": 11, "activeLow": true }],
+    "B": [{ "port": "C", "bit": 10, "activeLow": true }]
+  },
+  "labels": { "A": "OK", "B": "Menu" },
+  "symbols": { "A": "●", "B": "M" }
+}

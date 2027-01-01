@@ -11,14 +11,30 @@
                 @ActionButton(2)
                 @ActionButton(0)
             </div>
-            <TrainLever Action="@InputActions.Brake" Notch="Brake" Send="Send" />
+            <NotchLever Action="@InputActions.Brake" Name="Brake" Keys="W S" Stops="@(["Off", "Light", "Full"])" Class="brake" Notch="Brake" Send="Send" />
         </div>
         <div class="lever-side">
             <div class="action-buttons">
                 @ActionButton(1)
                 @ActionButton(3)
             </div>
-            <TrainLever Action="@InputActions.Power" Notch="Power" Send="Send" />
+            <NotchLever Action="@InputActions.Power" Name="Power" Keys="↑ ↓" Stops="@(["Off", "Slow", "Fast"])" Notch="Power" Send="Send" />
+        </div>
+    </section>
+}
+else if (Controls.GearLever is { } gears)
+{
+    @* One thumb steers while the other changes gear. *@
+    <section class="touch-controls with-levers" aria-label="Game controls">
+        <SteeringControl />
+        <div class="lever-side">
+            <div class="action-buttons">
+                @for (int input = 0; input < Controls.ButtonCount; input++)
+                {
+                    @ActionButton(input)
+                }
+            </div>
+            <NotchLever Action="@InputActions.Gear" Name="Gear" Keys="↑ ↓" Stops="@([.. gears.Notches.Select(notch => notch.Name)])" Notch="Gear" Send="Send" />
         </div>
     </section>
 }
@@ -145,7 +161,7 @@ else
         }
         else if (Controls.Steered)
         {
-            <SteeringControl Live="Live" />
+            <SteeringControl Live="Live" Pulls="Controls.WheelPulls" />
         }
         else if (Controls.VerticalOnly || Controls.HorizontalOnly)
         {
@@ -338,6 +354,10 @@ else
     [Parameter]
     public int Power { get; set; }
 
+    /// <summary>The notch of the gear lever, from the top.</summary>
+    [Parameter]
+    public int Gear { get; set; }
+
     [Parameter, EditorRequired]
     public HandheldControls Controls { get; set; } = null!;
 
@@ -395,7 +415,7 @@ else
     private int AimButton => Controls.Definition.Lean?.AimButton is { } id ? Controls.ButtonIndex(id) : -1;
 
     // The thumb that keeps the accelerator down also has to fire: on a steering wheel it can slide from A onto B.
-    private int? SlideTarget => Controls.Steered && Controls.ButtonIndex("B") is >= 0 and var button ? button : null;
+    private int? SlideTarget => Controls.WheelPulls && Controls.ButtonIndex("B") is >= 0 and var button ? button : null;
 
     private string ShakeState => MotionStatus switch
     {

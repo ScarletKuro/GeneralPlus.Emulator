@@ -87,3 +87,9 @@ Evidence for behaviour that the references do not settle, or settle differently.
 **Wireless handle.** IOB8 receives thirteen bits, highest first: ten keys inverted, then the number of keys held, modulo 8. A bit is a mark of 11 periods of 28 µs and a gap of 11 (one) or 22 (zero). Firmware takes a word once two equal ones have been followed by the start of a third. The repeat rate of the real handle is unknown.
 
 **Inverted outputs.** The programming guide of the GPL162002A gives an output pin the inverted level of its buffer while its attribute bit is clear. The firmware of a driving toy needs this: it sends the data of its EEPROM with the bit clear, and read back its own record only with the inversion. Across the other games' firmware, outputs with a clear attribute bit were found in two: one drives the enable pin of its card reader that way, so that pin is low while the game waits for a card. MAME ignores the attribute.
+
+**RAM behind a 32 MiB ROM.** The same toy writes `0xFF87` to `0x7820`, which is 256 pages, and runs its program from the chip select after them. Its dump holds the parts selected by A22 and A23 in the other order than its pointers expect; MAME loads it the same way. The profile states it as wiring of the board; no board was examined.
+
+**The driving toy's memory.** Its 24C02 is on IOD4 (clock) and IOD3 (data). With an erased chip the game only asks for its memory to be cleared: the red button held from power-on until the question, twice はい, then off and on again. The profile's factory contents are the 48-byte record this leaves. A new toy must have been sold with one, but no new toy's chip has been read.
+
+**The driving toy's contacts.** IOC5 closed selects the toy's own screen, and open the television, which the profile leaves open. IOC12 low is the battery warning. IOC9, IOC10 and IOC11 held together at power-on, with the gear lever in D1, open the factory test.

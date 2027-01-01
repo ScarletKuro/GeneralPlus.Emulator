@@ -551,7 +551,7 @@ public sealed class AccessoryTests : WindowTest
             window.Close();
 
             int pulls = 0;
-            var wheel = new TiltBar(_ => { }, () => pulls++);
+            var wheel = new TiltBar(_ => { }, wheel: true, () => pulls++);
             var plain = new Window { Width = 300, Height = 300, Content = wheel };
             plain.Show();
             Point start = Center(wheel, plain);
@@ -570,12 +570,42 @@ public sealed class AccessoryTests : WindowTest
     }
 
     [Fact]
+    public Task ACarIsSteeredAndPutIntoGear()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            MainWindow window = await OpenWindowAsync();
+            DeviceProfileCatalog catalog = DeviceProfileCatalog.LoadDirectory(Path.Combine(AppContext.BaseDirectory, "profiles"));
+            var rom = new byte[32 * 1024 * 1024];
+            ParallelRom().CopyTo(rom, 0);
+            Assert.True(await window.Player.Client.OpenAsync("game.bin", new RomImage(rom), catalog, "boku-wa-tomica-driver"));
+            await Until(() => window.Buttons.GetVisualDescendants().OfType<NotchLever>().Any());
+            await Task.Delay(100);
+            NotchLever lever = window.Buttons.GetVisualDescendants().OfType<NotchLever>().Single();
+            Point middle = Center(lever.GetVisualDescendants().OfType<Grid>().Single(), window);
+            window.MouseDown(middle + new Point(0, -32), MouseButton.Left);
+            window.MouseUp(middle + new Point(0, -32), MouseButton.Left);
+            Assert.Equal(0, window.Player.Client.Gear);
+
+            TiltBar wheel = window.Buttons.GetVisualDescendants().OfType<TiltBar>().Single();
+            Point hub = Center(wheel, window);
+            window.MouseDown(hub, MouseButton.Left);
+            window.MouseMove(hub + new Point(60, 50));
+            Assert.Equal(100, window.Player.Client.Tilt);
+            await CaptureAsync(window, "car");
+            window.MouseUp(hub, MouseButton.Left);
+            Assert.Equal(0, window.Player.Client.Tilt);
+            window.Close();
+        });
+    }
+
+    [Fact]
     public Task AHandleCanBeTappedAndDraggedBackOneNotch()
     {
         return OnInterfaceThread(async () =>
         {
             var moves = new List<int>();
-            var lever = new TrainLever(true, KeyLayout.Default, moves.Add) { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            var lever = new NotchLever("Brake", "W S", ["Off", "Light", "Full"], Avalonia.Media.Colors.Red, moves.Add) { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
             var window = new Window { Width = 300, Height = 300, Content = lever };
             window.Show();
             await Until(() => lever.Bounds.Height > 0);

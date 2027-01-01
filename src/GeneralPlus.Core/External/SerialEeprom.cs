@@ -4,8 +4,8 @@ using GeneralPlus.Core.Storage;
 namespace GeneralPlus.Core.External;
 
 /// <summary>
-/// A 24C04 (512 bytes), 24C08 (1 KiB) or 24C16 (2 KiB) I²C EEPROM: the low device address bits
-/// select a 256-byte block, and writes wrap within 16-byte pages.
+/// A 24C02 (256 bytes), 24C04 (512 bytes), 24C08 (1 KiB) or 24C16 (2 KiB) I²C EEPROM: the low device
+/// address bits select a 256-byte block, and writes wrap within pages of 8 bytes on the 24C02 and 16 on the others.
 /// </summary>
 public sealed class SerialEeprom
 {
@@ -14,14 +14,14 @@ public sealed class SerialEeprom
 
     private const int DeviceAddress = 0x50;
     private const int BlockSize = 256;
-    private const int PageSize = 16;
 
     private readonly byte[] _data;
+    private readonly int _pageSize;
     private readonly I2cRegisterSlave _bus;
     private int _pointer;
 
     /// <summary>Whether a device of this many bytes is modelled.</summary>
-    public static bool IsSupportedSize(int size) => size is 512 or 1024 or MaximumSize;
+    public static bool IsSupportedSize(int size) => size is BlockSize or 512 or 1024 or MaximumSize;
 
     /// <summary>Copies the initial contents. Writes stay in memory.</summary>
     /// <param name="image">The contents, whose length selects the device.</param>
@@ -30,9 +30,10 @@ public sealed class SerialEeprom
     {
         if (!IsSupportedSize(image.Length))
         {
-            throw new InvalidDataException("Expected a 512-byte, 1024-byte or 2048-byte EEPROM image.");
+            throw new InvalidDataException("Expected a 256-byte, 512-byte, 1024-byte or 2048-byte EEPROM image.");
         }
         _data = image.ToArray();
+        _pageSize = image.Length == BlockSize ? 8 : 16;
         _bus = new I2cRegisterSlave(DeviceAddress, Read, Write, Select, SetPointer);
     }
 
@@ -90,6 +91,6 @@ public sealed class SerialEeprom
     {
         Writes++;
         _data[_pointer] = value;
-        _pointer = (_pointer / PageSize * PageSize) + ((_pointer + 1) % PageSize);
+        _pointer = (_pointer / _pageSize * _pageSize) + ((_pointer + 1) % _pageSize);
     }
 }

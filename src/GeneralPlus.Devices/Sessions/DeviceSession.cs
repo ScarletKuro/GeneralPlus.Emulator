@@ -73,7 +73,7 @@ public sealed class DeviceSession
         RequireBootable(cartridge.Image, controls, bootPath is not null);
         return controls.Family switch
         {
-            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(Gpl162xxSession.OpenFile(cartridge, controls.Cartridge, controls.Definition.Eeprom?.Size ?? 0, savePath, controls.Definition.ExternalRam), controls)),
+            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(Gpl162xxSession.OpenFile(cartridge, controls.Cartridge, controls.Definition.Eeprom?.NewContents(), savePath, controls.Definition.ExternalRam), controls)),
             ChipFamily.Gpl951xx => new DeviceSession(controls, policy, WithoutDumpedSave(SpiSession.LoadFile(cartridge, bootPath, savePath), cartridge.Image, controls)),
             _ => throw new NotSupportedException($"No machine for {controls.Family}.")
         };
@@ -89,7 +89,7 @@ public sealed class DeviceSession
         RequireBootable(game, controls, bootRom is not null);
         return controls.Family switch
         {
-            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(new Gpl162xxSession(game, controls.Cartridge, controls.Definition.Eeprom?.Size ?? 0, save, controls.Definition.ExternalRam), controls)),
+            ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(new Gpl162xxSession(game, controls.Cartridge, controls.Definition.Eeprom?.NewContents(), save, controls.Definition.ExternalRam), controls)),
             ChipFamily.Gpl951xx => new DeviceSession(controls, policy, WithoutDumpedSave(
                 bootRom is null ? SpiSession.LoadIndependent(game, save) : SpiSession.Load(bootRom, game, save), game, controls)),
             _ => throw new NotSupportedException($"No machine for {controls.Family}.")

@@ -81,9 +81,9 @@ public sealed partial class DeviceInputs
     /// <param name="percent">-100 fully left to 100 fully right; 0 holds it straight.</param>
     public void SetTilt(int percent)
     {
-        Require(Motion is not null && (_controls.Flip is not null || _controls.Steered)
+        Require((_controls.Flip is not null || _controls.Steered)
             && percent is >= -MotionInput.MaximumTilt and <= MotionInput.MaximumTilt, InputActions.MotionTilt);
-        Motion.SetTilt(percent, MotionBoard);
+        Motion?.SetTilt(percent, MotionBoard);
         if (_controls.Steered)
         {
             TurnWheel(percent);

@@ -7,7 +7,7 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 public sealed partial class Gpl162xx
 {
     // The highest line of the largest ROM the bus reaches without bank pins.
-    private const int HighestAddressLine = 21;
+    private const int HighestAddressLine = 23;
 
     /// <summary>
     /// Exchanges two word address lines between the chip and its ROM, so that external memory
@@ -18,9 +18,9 @@ public sealed partial class Gpl162xx
     public void SwapRomAddressLines(int first, int second)
     {
         if (!CanSwapRomAddressLines(first, second) || !_readOnlyExternal || _image.Length % (4 << Math.Max(first, second)) != 0
-            || _externalRamWords != 0 || _romBankPins.Length != 0 || _romBlocks.Length != 0)
+            || _romBankPins.Length != 0 || _romBlocks.Length != 0)
         {
-            throw new InvalidOperationException("Only two different lines above a ROM's first 64K words, on a board without other ROM or RAM wiring, can be exchanged.");
+            throw new InvalidOperationException("Only two different lines above a ROM's first 64K words, on a board without other ROM wiring, can be exchanged.");
         }
         int low = 2 << Math.Min(first, second);
         int high = 2 << Math.Max(first, second);

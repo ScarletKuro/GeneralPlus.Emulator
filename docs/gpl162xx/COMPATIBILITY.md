@@ -22,6 +22,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [Power Rangers: Force in Time](#power-rangers-force-in-time) | `power-rangers-force-in-time` | ✅ |
 | [SpongeBob SquarePants Bikini Bottom 500](#spongebob-squarepants-bikini-bottom-500) | `bikini-bottom-500` | ✅ |
 | [Boku wa Plarail Untenshi: Shinkansen de Ikou! Plus](#boku-wa-plarail-untenshi-shinkansen-de-ikou-plus) | `plarail-shinkansen-plus` | ✅ |
+| [Boku wa Tomica Driver: Hataraku Norimono Daishuugou!](#boku-wa-tomica-driver-hataraku-norimono-daishuugou) | `boku-wa-tomica-driver` | ✅ |
 | [Retro Arcade featuring Space Invaders](#retro-arcade-featuring-space-invaders) | `retro-arcade-space-invaders` | ✅ |
 | [The Price Is Right](#the-price-is-right) | `the-price-is-right` | ✅ |
 | [GPDevice 230-in-1](#gpdevice-230-in-1) | `gpdevice-230-in-1` | ✅ |
@@ -336,6 +337,29 @@ Tap a notch or drag a handle. Pulling down applies more power or brake. Each key
 Wait for the red button on the title screen, press Z, then press Z to choose the first mode and again to choose a train. Wait for the door prompt and press C. Release the brake and pull down the power handle to leave the station.
 
 Tried so far: the mode and train menus, closing the doors, leaving the station, both speeds, both braking strengths stopping on the first route, resuming a save and holding Menu to choose another train. The mini-games and a full journey have not been checked.
+
+## Boku wa Tomica Driver: Hataraku Norimono Daishuugou!
+
+Takara Tomy's dashboard with a steering wheel and a gear lever. The emulator shows the picture the toy sends to a television. The menus are in Japanese.
+
+| Control | Key | Gamepad | In the game |
+| --- | --- | --- | --- |
+| Wheel | ← / → | D-pad or left stick | Steer; choose in menus |
+| Gear lever | ↑ / ↓ | RB / LB | D2 (60 km/h), D1 (40 km/h), B (brake) |
+| OK | Z | A | The red button in the wheel: confirm, and act during a job |
+| Menu | X | B | Back to the main menu |
+
+On screen, drag the wheel sideways and let go to straighten it. The gear lever stays where you leave it.
+
+From left to right the main menu has Settings (せってい), Drive (ドライブ), Work (おしごと), Time Attack (タイムアタック) and Picture Book (ずかん). Start with Work, where only the police car is open:
+
+1. Put the lever in D2 when the game shows it.
+2. Chase the black car and avoid the yellow ones.
+3. Press OK once you are right behind it, and it stops.
+
+A finished job earns a licence. The first one opened a bus in Drive and the chase in Time Attack, and a better grade opened the fire engine. In Drive, move the lever to B at a red light and back to D when it turns green.
+
+Tried so far: the police job from start to licence, the first stretch of Drive, the Time Attack chase, the Picture Book, Settings, and progress after a cold boot. The other jobs have not been played.
 
 ## Retro Arcade featuring Space Invaders
 

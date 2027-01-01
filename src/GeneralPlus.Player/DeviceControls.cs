@@ -17,6 +17,8 @@ namespace GeneralPlus.Player;
 /// </summary>
 internal sealed class DeviceControls : Panel
 {
+    private static readonly Color BrakeGrip = Color.Parse("#FF977F");
+    private static readonly Color LeverGrip = Color.Parse("#83CAFF");
     private readonly Dictionary<string, Action<bool>> _keys = [];
     private EmulatorClient? _client;
 
@@ -34,8 +36,9 @@ internal sealed class DeviceControls : Panel
     private AccessorySlot? _slot;
     private StickControl? _sticks;
     private SwordControl? _sword;
-    private TrainLever? _brake;
-    private TrainLever? _power;
+    private NotchLever? _brake;
+    private NotchLever? _power;
+    private NotchLever? _gear;
 
     /// <summary>Show the controls of the device <paramref name="client"/> has open.</summary>
     public void Update(EmulatorClient client, KeyLayout keys)
@@ -54,6 +57,7 @@ internal sealed class DeviceControls : Panel
         _sword?.Show(client);
         _brake?.Show(client.Brake);
         _power?.Show(client.Power);
+        _gear?.Show(client.Gear);
     }
 
     /// <summary>Show a key's button up or down.</summary>
@@ -79,6 +83,7 @@ internal sealed class DeviceControls : Panel
         _sword = null;
         _brake = null;
         _power = null;
+        _gear = null;
         if (_shown is not { } controls)
         {
             return;
@@ -86,10 +91,22 @@ internal sealed class DeviceControls : Panel
         if (controls.Kind == ControlKind.TrainLevers)
         {
             Classes.Set("buttons-only", false);
-            _brake = new TrainLever(true, _layout, notch => _client?.Send(new InputCommand(InputActions.Brake, notch)));
-            _power = new TrainLever(false, _layout, notch => _client?.Send(new InputCommand(InputActions.Power, notch)));
+            _brake = Lever("Brake", _layout.NamesFor("KeyW", "KeyS"), ["Off", "Light", "Full"], BrakeGrip, InputActions.Brake);
+            _power = Lever("Power", _layout.NamesFor("ArrowUp", "ArrowDown"), ["Off", "Slow", "Fast"], LeverGrip, InputActions.Power);
             Children.Add(ControlSide(HorizontalAlignment.Left, [ActionButton(controls, 2), ActionButton(controls, 0)], _brake));
             Children.Add(ControlSide(HorizontalAlignment.Right, [ActionButton(controls, 1), ActionButton(controls, 3)], _power));
+            return;
+        }
+        if (controls.GearLever is { } gears)
+        {
+            Classes.Set("buttons-only", false);
+            _gear = Lever("Gear", _layout.NamesFor("ArrowUp", "ArrowDown"), [.. gears.Notches.Select(notch => notch.Name)], LeverGrip, InputActions.Gear);
+            StackPanel steering = SteeringWheel(pulls: false);
+            steering.HorizontalAlignment = HorizontalAlignment.Left;
+            steering.VerticalAlignment = VerticalAlignment.Center;
+            Children.Add(steering);
+            List<Control> buttons = [.. Enumerable.Range(0, controls.ButtonCount).Select(input => ActionButton(controls, input))];
+            Children.Add(ControlSide(HorizontalAlignment.Right, buttons, _gear));
             return;
         }
         if (controls.Swung)
@@ -128,6 +145,11 @@ internal sealed class DeviceControls : Panel
         Classes.Set("buttons-only", beside.Children.Count == 0);
         Children.Add(beside);
         Children.Add(actions);
+    }
+
+    private NotchLever Lever(string name, string keys, string[] notches, Color grip, string action)
+    {
+        return new NotchLever(name, keys, notches, grip, notch => _client?.Send(new InputCommand(action, notch)));
     }
 
     // One hand holds the special move, or steps aside while the sword aims, as the other swings:
@@ -201,7 +223,7 @@ internal sealed class DeviceControls : Panel
         }
         if (controls.Steered)
         {
-            return SteeringWheel();
+            return SteeringWheel(controls.WheelPulls);
         }
         if (controls.VerticalOnly || controls.HorizontalOnly)
         {
@@ -246,15 +268,20 @@ internal sealed class DeviceControls : Panel
         };
     }
 
-    private StackPanel SteeringWheel()
+    private StackPanel SteeringWheel(bool pulls)
     {
-        var wheel = new TiltBar(percent => _client?.SetTilt(percent), () => _client?.Send(new InputCommand(InputActions.MotionShake)));
+        Action? pull = pulls ? () => _client?.Send(new InputCommand(InputActions.MotionShake)) : null;
+        var wheel = new TiltBar(percent => _client?.SetTilt(percent), wheel: true, pull);
         AutomationProperties.SetName(wheel, "Steering wheel");
-        ToolTip.SetTip(wheel, $"Drag left or right to steer ({_layout.NamesFor("ArrowLeft", "ArrowRight")}), down to pull ({_layout.NameFor("ArrowDown")} or {_layout.NameFor("KeyB")})");
+        string steer = $"Drag left or right to steer ({_layout.NamesFor("ArrowLeft", "ArrowRight")})";
+        ToolTip.SetTip(wheel, pulls ? $"{steer}, down to pull ({_layout.NameFor("ArrowDown")} or {_layout.NameFor("KeyB")})" : steer);
         _keys["ArrowLeft"] = down => wheel.ShowKey(-1, down);
         _keys["ArrowRight"] = down => wheel.ShowKey(1, down);
-        _keys["ArrowDown"] = wheel.ShowPullKey;
-        return new StackPanel { Spacing = 2, Children = { wheel, new TextBlock { Classes = { "key" }, Text = "Steer · Pull ↓" } } };
+        if (pulls)
+        {
+            _keys["ArrowDown"] = wheel.ShowPullKey;
+        }
+        return new StackPanel { Spacing = 2, Children = { wheel, new TextBlock { Classes = { "key" }, Text = pulls ? "Steer · Pull ↓" : "Steer" } } };
     }
 
     // The game lets go of everything held when the device is turned over, so the drawings do too.

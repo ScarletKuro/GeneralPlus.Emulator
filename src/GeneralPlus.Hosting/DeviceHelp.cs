@@ -66,16 +66,25 @@ public sealed class DeviceHelp
             Add("brake", "Brake", "Pull down to brake.", "KeyW", "KeyS");
             Add("power", "Power", "Pull down to accelerate.", "ArrowUp", "ArrowDown");
         }
-        if (!_device.HasDirections)
+        if (_device.HasDirections)
         {
-            return;
+            AddDirectionKeys();
         }
+        if (_device.GearLever is { } lever)
+        {
+            Add("gear", "Gear lever", $"Changes between {string.Join(", ", lever.Notches.Select(notch => notch.Name))} and stays there.", "ArrowUp", "ArrowDown");
+        }
+    }
+
+    private void AddDirectionKeys()
+    {
         string[] keys = KeyboardMap.DirectionKeys(_device);
         (string name, string usual) = _device.Kind switch
         {
             ControlKind.Lever => ("Lever", "Drag it and hold; it springs back when released."),
             ControlKind.Straw => ("Straw", "Drag it from side to side to stir, and down to push."),
             ControlKind.Rotary => ("Handle", "Drag around it to turn."),
+            _ when _device is { Steered: true, WheelPulls: false } => ("Steer", "Drag the wheel sideways; let go to straighten it."),
             ControlKind.Motion when _device.Steered => ("Steer", "Drag the wheel sideways, as far as you want to turn, and pull it down for a jerk; let go to straighten it. The keys turn it all the way."),
             ControlKind.Motion when _device.Leaned => ("Tilt", "Leans the device that way while held; up lays it on its back."),
             ControlKind.Motion => ("Move", "Moves the device in your hand: go to and fro for a shake, around for a circle, and from corner to corner for a shape."),

@@ -122,9 +122,18 @@ public static class KeyboardMap
             || IsToggle(code, controls) || LeverStep(code, controls) is not null;
     }
 
-    /// <summary>A single notch per press, with the two pairs of keys arranged like the handles.</summary>
+    /// <summary>A single notch per press, with the keys arranged like the handles.</summary>
     public static (string Action, int Step)? LeverStep(string code, HandheldControls controls)
     {
+        if (controls.GearLever is not null)
+        {
+            return code switch
+            {
+                "ArrowUp" => (InputActions.Gear, -1),
+                "ArrowDown" => (InputActions.Gear, 1),
+                _ => null
+            };
+        }
         if (controls.Kind != ControlKind.TrainLevers)
         {
             return null;

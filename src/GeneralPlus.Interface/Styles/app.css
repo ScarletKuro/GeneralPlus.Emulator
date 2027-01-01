@@ -533,7 +533,7 @@
     /* Each handle stays under its own pair of buttons. A native range gives each
        thumb independent capture, including when both handles move at once. */
     .lever-side { display: grid; justify-items: center; gap: 18px; }
-    .train-lever {
+    .notch-lever {
         --grip: #83caff;
         --stop: clamp(32px, 6dvh, 42px);
         width: calc(2 * var(--action-key) + 8px);
@@ -543,9 +543,9 @@
         background: #192434;
         font-size: .8125rem;
     }
-    .train-lever.brake { --grip: #ff977f; }
-    .train-lever strong { display: flex; justify-content: space-between; padding: 0 6px 3px; }
-    .train-lever .button-key { position: static; font-size: inherit; color: #b6c4d9; }
+    .notch-lever.brake { --grip: #ff977f; }
+    .notch-lever strong { display: flex; justify-content: space-between; padding: 0 6px 3px; }
+    .notch-lever .button-key { position: static; font-size: inherit; color: #b6c4d9; }
     .lever-track {
         display: grid;
         position: relative;
@@ -1346,7 +1346,7 @@
     .with-sword .sword-choices { gap: 4px; }
     .blade-side, .lever-side { gap: 6px; }
     .with-levers { --action-key: 3rem; }
-    .train-lever { --stop: clamp(26px, calc((100dvh - 222px) / 3), 40px); }
+    .notch-lever { --stop: clamp(26px, calc((100dvh - 222px) / 3), 40px); }
     .with-blade .tilt-label { display: none; }
     /* Between the top bar and the status line both rows still have to fit. */
     .emulator:not(.fullscreen-layout) .with-blade { --action-key: 3rem; --pad-key: clamp(2rem, calc((100dvh - 232px) / 3), 3rem); }

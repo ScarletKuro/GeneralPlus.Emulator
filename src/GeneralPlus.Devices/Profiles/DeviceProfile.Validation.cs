@@ -241,6 +241,15 @@ public sealed partial class DeviceProfile
                 throw new InvalidDataException("Brake and power require four buttons, two distinct GPIO contacts each and no joystick.");
             }
         }
+        GearLever?.Validate();
+        if (SteeringWheel && (!HasOnlySideDirections || Lean is not null))
+        {
+            throw new InvalidDataException("A steering wheel without a motion sensor closes the contacts of left and right only.");
+        }
+        if (GearLever is not null && !SteeringWheel)
+        {
+            throw new InvalidDataException("A gear lever stands beside a steering wheel.");
+        }
         WirelessHandle?.Validate();
         if (FootMat is { } mat)
         {
@@ -293,7 +302,7 @@ public sealed partial class DeviceProfile
         {
             throw new InvalidDataException("A touch screen needs four distinct capacitive channels.");
         }
-        if (new[] { TouchScreen is not null, FootMat is not null, TrainLevers is not null, Lever is not null, Straw is not null, Finger is not null, Sword is not null,
+        if (new[] { TouchScreen is not null, FootMat is not null, TrainLevers is not null, GearLever is not null, Lever is not null, Straw is not null, Finger is not null, Sword is not null,
             Motion is not null && Flip is null, Rotary is not null,
             Selector is not null && (Lean is null || Selector.Encoder is not null) }.Count(value => value) > 1)
         {
@@ -306,6 +315,8 @@ public sealed partial class DeviceProfile
         ValidateHelp();
         ValidatePins(family);
     }
+
+    private bool HasOnlySideDirections => Directions.Count == 2 && Directions.ContainsKey("left");
 
     /// <summary>
     /// Checks that no two inputs drive one pin. Only the power key may be shared, by buttons and
@@ -327,6 +338,10 @@ public sealed partial class DeviceProfile
         if (TrainLevers is not null)
         {
             allSignals = allSignals.Concat(TrainLevers.Brake).Concat(TrainLevers.Power);
+        }
+        if (GearLever is not null)
+        {
+            allSignals = allSignals.Concat(GearLever.Notches.SelectMany(notch => notch.Signals));
         }
         if (WirelessHandle is not null)
         {
@@ -471,8 +486,9 @@ public sealed partial class DeviceProfile
                     && (Eeprom is not { Port: "A" or "B" or "C" or "D", Clock: >= 0 and < 16, Data: >= 0 and < 16 }
                         || Eeprom.Clock == Eeprom.Data || !SerialEeprom.IsSupportedSize(Eeprom.Size)))
                 {
-                    throw new InvalidDataException("A GPL162xx board's EEPROM needs two distinct pins of one port and holds 512, 1024 or 2048 bytes.");
+                    throw new InvalidDataException("A GPL162xx board's EEPROM needs two distinct pins of one port and holds 256, 512, 1024 or 2048 bytes.");
                 }
+                Eeprom?.ValidateFactoryContents();
                 ValidateCircuits();
                 if (CardSlot is not null || NfcReader is not null || Link is { Infrared: null } || Finger is not null
                     || MotionContact is not null || Microphone is not null || Selector?.Pins?.Any(pin => pin?.Type != InputSignal.Wireless) == true || Rotary is not null

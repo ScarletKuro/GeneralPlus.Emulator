@@ -10,7 +10,7 @@ namespace GeneralPlus.Player;
 
 /// <summary>
 /// Leans the device sideways while its picture is dragged; let go, it straightens up.
-/// With something to pull it is a steering wheel, which is also dragged down.
+/// It can be drawn as a steering wheel, which may also be pulled down.
 /// Drawn and measured like the web interface's (TiltControl.razor, SteeringControl.razor, tilt.js).
 /// </summary>
 internal sealed partial class TiltBar : Control
@@ -33,9 +33,11 @@ internal sealed partial class TiltBar : Control
     private static readonly IPen Spokes = new Pen(DeviceFill, 5);
     private static readonly IPen Edge = new Pen(Brush.Parse("#A7C3FF"), 1.5);
     private static readonly Geometry[] WheelArrows =
-        [Geometry.Parse("M-51 -6 L-57 0 L-51 6"), Geometry.Parse("M51 -6 L57 0 L51 6"), Geometry.Parse("M-6 34 L0 39 L6 34")];
+        [Geometry.Parse("M-51 -6 L-57 0 L-51 6"), Geometry.Parse("M51 -6 L57 0 L51 6")];
+    private static readonly Geometry PullArrow = Geometry.Parse("M-6 34 L0 39 L6 34");
     private readonly Transitions _spring = [new DoubleTransition { Property = LeanProperty, Duration = TimeSpan.FromMilliseconds(110) }];
     private readonly Action<int> _tilt;
+    private readonly bool _wheel;
     private readonly Action? _pull;
     private readonly HashSet<int> _keys = [];
     private IPointer? _pointer;
@@ -54,13 +56,15 @@ internal sealed partial class TiltBar : Control
     }
 
     /// <param name="tilt">Receives the lean in percent, negative to the left.</param>
-    /// <param name="pull">Called for each pull of a steering wheel; null for a device that is only leaned.</param>
-    public TiltBar(Action<int> tilt, Action? pull = null)
+    /// <param name="wheel">Whether to draw a steering wheel instead of a leaning device.</param>
+    /// <param name="pull">Called for each pull of a steering wheel; null for one that only turns.</param>
+    public TiltBar(Action<int> tilt, bool wheel = false, Action? pull = null)
     {
         _tilt = tilt;
+        _wheel = wheel;
         _pull = pull;
         Width = 132;
-        Height = pull is null ? 44 : 88;
+        Height = wheel ? 88 : 44;
         Transitions = _spring;
         Cursor = new Cursor(StandardCursorType.Hand);
     }
@@ -105,7 +109,7 @@ internal sealed partial class TiltBar : Control
     {
         using (context.PushTransform(Matrix.CreateTranslation(Width / 2, Height / 2)))
         {
-            if (_pull is not null)
+            if (_wheel)
             {
                 DrawWheel(context);
                 return;
@@ -129,6 +133,10 @@ internal sealed partial class TiltBar : Control
         foreach (Geometry arrow in WheelArrows)
         {
             context.DrawGeometry(null, Arrow, arrow);
+        }
+        if (_pull is not null)
+        {
+            context.DrawGeometry(null, Arrow, PullArrow);
         }
         Matrix turned = Matrix.CreateRotation(Lean * WheelDegrees * Math.PI / 180);
         double down = Math.Clamp(_down / PullTravel, 0, 1) * PullShown;

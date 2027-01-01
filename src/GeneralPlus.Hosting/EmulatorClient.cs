@@ -128,6 +128,9 @@ public sealed partial class EmulatorClient : IEmulatorEvents
             case InputActions.Brake or InputActions.Power when Controls?.Kind == ControlKind.TrainLevers:
                 SetLever(command);
                 break;
+            case InputActions.Gear:
+                SetGear(command.Value);
+                break;
             case InputActions.MotionTilt:
                 SetTilt(command.Value);
                 break;
@@ -444,6 +447,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         AccessoryDepth = 0;
         Brake = 0;
         Power = 0;
+        Gear = Controls?.StartGear ?? 0;
         SwordDepth = 0;
         Sword = 1;
         if (Controls?.Sword is not null)
@@ -514,8 +518,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         {
             if (down)
             {
-                int current = lever.Action == InputActions.Brake ? Brake : Power;
-                SetLever(new InputCommand(lever.Action, current + lever.Step));
+                StepLever(lever.Action, lever.Step);
             }
             return;
         }

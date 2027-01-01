@@ -1,0 +1,44 @@
+@* SPDX-License-Identifier: GPL-2.0-or-later *@
+<label class="notch-lever @Class">
+    <strong>@Name <kbd class="button-key">@Keys</kbd></strong>
+    <span class="lever-track">
+        @for (int index = 0; index < Stops.Count; index++)
+        {
+            <span class="@(index == Notch ? "selected" : "")">@Stops[index]</span>
+        }
+        <input type="range" min="0" max="@(Stops.Count - 1)" step="1" value="@Notch" aria-label="@Name"
+               aria-valuetext="@Stops[Notch]" @oninput="MoveAsync" />
+    </span>
+</label>
+
+@code {
+    /// <summary>The input action that takes the notch.</summary>
+    [Parameter, EditorRequired]
+    public string Action { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = "";
+
+    /// <summary>The names of the keys that move it up and down.</summary>
+    [Parameter, EditorRequired]
+    public string Keys { get; set; } = "";
+
+    /// <summary>What stands beside the notches, from the top.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> Stops { get; set; } = [];
+
+    [Parameter]
+    public string Class { get; set; } = "";
+
+    [Parameter]
+    public int Notch { get; set; }
+
+    [Parameter]
+    public EventCallback<InputCommand> Send { get; set; }
+
+    private Task MoveAsync(ChangeEventArgs args)
+    {
+        return int.TryParse(args.Value?.ToString(), out int notch)
+            ? Send.InvokeAsync(new InputCommand(Action, notch)) : Task.CompletedTask;
+    }
+}

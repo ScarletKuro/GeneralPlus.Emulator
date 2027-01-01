@@ -18,7 +18,7 @@ public sealed partial class Gpl162xx
     private const uint ExternalEnd = 0x440000;
     // A power of two beyond it, as the renderer needs; the words after the end stay zero.
     private const uint MemoryWords = 0x800000;
-    // The same for ROMs in parts, which can have 16 MiB each, and for boards with RAM next to the ROM.
+    // The same for ROMs in parts, which can have 16 MiB each, and the least for boards with RAM next to the ROM.
     private const uint LargeMemoryWords = 0x1000000;
     private const uint BankWindowStart = 0x200000;
     private const uint BankSwitch = 0x7810;

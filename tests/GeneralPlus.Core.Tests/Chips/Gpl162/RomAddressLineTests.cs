@@ -40,6 +40,28 @@ public sealed class RomAddressLineTests
         Assert.Equal(original, image);
     }
 
+    /// <summary>A ROM of 32 MiB behind 8 MiB of RAM: the lines move the ROM only.</summary>
+    [Fact]
+    public void TheHighestLinesOfALargeRomCanBeExchangedBesideRam()
+    {
+        var chip = new Gpl162xx(Image(256), CartridgeFormat.Rom, Gpl162xx.MaximumExternalRamSize);
+        chip.SwapRomAddressLines(22, 23);
+        chip.Reset();
+
+        // A bank is 32 of these parts, and the first one follows two parts of the chip's own memory.
+        foreach (int part in new[] { 63, 64, 127, 128, 191, 192 })
+        {
+            int stored = (part & 63) | ((part & 64) << 1) | ((part & 128) >> 1);
+            int place = part + 2;
+            chip.Write(0x7810, (ushort)(place / 32));
+            Assert.Equal(stored + 1, chip.Read((uint)(0x200000 + (place % 32 * PartWords)) + 1));
+        }
+        const int ram = 256 + 2;
+        chip.Write(0x7810, ram / 32);
+        chip.Write(0x200000 + (ram % 32 * PartWords) + 1, 0x1234);
+        Assert.Equal(0x1234, chip.Read(0x200000 + (ram % 32 * PartWords) + 1));
+    }
+
     [Theory]
     [InlineData(64, 20, 20)]
     [InlineData(64, 15, 20)]

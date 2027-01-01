@@ -211,7 +211,7 @@
         </div>
         @if (Client.Controls is { } controls)
         {
-            <TouchControls Controls="controls" Brake="Client.Brake" Power="Client.Power" MotionStatus="Client.DeviceMotion" AllowMotion="() => SetDeviceMotionAsync(true)"
+            <TouchControls Controls="controls" Brake="Client.Brake" Power="Client.Power" Gear="Client.Gear" MotionStatus="Client.DeviceMotion" AllowMotion="() => SetDeviceMotionAsync(true)"
                            SelectedAccessory="Client.SelectedAccessory" SelectAccessory="Client.SelectAccessory" AccessoryDepth="Client.AccessoryDepth"
                            SelectedSword="Client.Sword" SelectSword="Client.SelectSword" SwordDepth="Client.SwordDepth"
                            Flipped="Client.Flipped" UpsideDown="Client.UpsideDown" Send="Client.Send" ChooseCard="ShowCardsAsync" />
@@ -244,14 +244,18 @@
                         ControlKind.Straw => "Straw",
                         ControlKind.Rotary => "Turn",
                         ControlKind.Finger => "Rub with V",
-                        ControlKind.Motion when currentControls.Steered => "Steer",
+                        _ when currentControls.Steered => "Steer",
                         _ => "Move"
                     };
                     <kbd>@directionKeys</kbd><span>@directionLabel ·</span>
                 }
-                @if (currentControls.Steered)
+                @if (currentControls.WheelPulls)
                 {
                     <kbd>↓</kbd><span>Pull ·</span>
+                }
+                @if (currentControls.GearLever is not null)
+                {
+                    <kbd>↑↓</kbd><span>Gear ·</span>
                 }
                 @if (currentControls.Sword is { } swords)
                 {

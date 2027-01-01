@@ -463,7 +463,7 @@ public sealed class Gpl162xxSessionTests
     [InlineData("A", -1, 4, "D", 1024)]
     [InlineData("A", 0, 4, "A", 1024)]
     [InlineData("A", 3, 4, "E", 1024)]
-    [InlineData("A", 3, 4, "D", 256)]
+    [InlineData("A", 3, 4, "D", 128)]
     public void InvalidPinAssignmentsAreRejected(string port, int clock, int data, string eepromPort, int size)
     {
         var profile = new DeviceProfile

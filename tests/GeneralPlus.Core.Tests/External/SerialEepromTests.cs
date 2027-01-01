@@ -41,7 +41,26 @@ public sealed class SerialEepromTests
         Assert.Equal(0, initial[0x1ff]);
     }
 
+    /// <summary>The smallest device writes half as many bytes at once as the others.</summary>
+    [Fact]
+    public void ThePagesOfTheSmallestDeviceHoldEightBytes()
+    {
+        var device = new SerialEeprom(new byte[256]);
+        bool level = true;
+        var master = new I2cTestMaster((clock, data) => level = device.Update(clock, data), () => level);
+        master.Start();
+        Assert.True(master.Write(0xa0));
+        Assert.True(master.Write(0x0f));
+        Assert.True(master.Write(0x12));
+        Assert.True(master.Write(0x34));
+        master.Stop();
+        Assert.Equal(0x12, device.Contents[0x0f]);
+        Assert.Equal(0x34, device.Contents[0x08]);
+        Assert.Equal(0, device.Contents[0x10]);
+    }
+
     [Theory]
+    [InlineData(256, 0xa0)]
     [InlineData(512, 0xa2)]
     [InlineData(1024, 0xa6)]
     [InlineData(2048, 0xae)]
@@ -64,6 +83,6 @@ public sealed class SerialEepromTests
         Assert.Equal(0x34, master.Read(true));
         Assert.Equal(0x12, master.Read());
         master.Stop();
-        Assert.Throws<InvalidDataException>(() => new SerialEeprom(new byte[256]));
+        Assert.Throws<InvalidDataException>(() => new SerialEeprom(new byte[128]));
     }
 }

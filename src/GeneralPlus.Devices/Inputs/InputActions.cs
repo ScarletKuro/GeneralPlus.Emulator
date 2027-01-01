@@ -87,6 +87,9 @@ public static class InputActions
     /// <summary>Power notch, from 0 (off) to 2 (fast).</summary>
     public const string Power = "lever.power";
 
+    /// <summary>The notch of the gear lever, counted from the top from 0.</summary>
+    public const string Gear = "lever.gear";
+
     /// <summary>A jump on the spot on a foot mat; value 1.</summary>
     public const string MatJump = "mat.jump";
 

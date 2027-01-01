@@ -141,6 +141,35 @@ public sealed class ExternalRamTests
         Assert.Equal(0, restored.Read(FirstRamWord));
     }
 
+    /// <summary>Behind the largest ROM the RAM starts at physical 0x1020000, in bank 8.</summary>
+    [Fact]
+    public void TheLargestRomCanHaveRamBehindIt()
+    {
+        byte[] image = new byte[4 * RomSize];
+        Rom().CopyTo(image, 0);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(^2), 0x4321);
+        var chip = new Gpl162xx(image, CartridgeFormat.Rom, RamSize);
+        chip.Write(0x7820, 0xff87);
+        chip.Write(BankSwitch, 8);
+        Assert.Equal(0x4321, chip.Read(0x21ffff));
+        chip.Write(0x21ffff, 1);
+        chip.Write(0x220000, 0x1111);
+        // The last word of the RAM, physical 0x141ffff.
+        chip.Write(BankSwitch, 10);
+        chip.Write(0x21ffff, 0x2222);
+        byte[] checkpoint = chip.CreateCheckpoint();
+        chip.Reset();
+        chip.Write(BankSwitch, 10);
+        Assert.Equal(0, chip.Read(0x21ffff));
+
+        var restored = new Gpl162xx(image, CartridgeFormat.Rom, RamSize);
+        Assert.True(restored.TryRestoreCheckpoint(checkpoint, out string? error), error);
+        Assert.Equal(0x2222, restored.Peek(0x21ffff));
+        restored.Write(BankSwitch, 8);
+        Assert.Equal(0x4321, restored.Read(0x21ffff));
+        Assert.Equal(0x1111, restored.Read(0x220000));
+    }
+
     /// <summary>The state hashes the RAM in pages of 64 KiB, the last of which may be shorter.</summary>
     [Theory]
     [InlineData(0x8000)]
@@ -157,9 +186,9 @@ public sealed class ExternalRamTests
     }
 
     [Fact]
-    public void OnlyABoardWithOneRomBankCanAddRam()
+    public void TheRomAndTheRamHaveToFitTheirChipSelects()
     {
-        Assert.Throws<ArgumentException>(() => new Gpl162xx(new byte[2 * RomSize], CartridgeFormat.Rom, RamSize));
+        Assert.Throws<ArgumentException>(() => new Gpl162xx(new byte[(4 * RomSize) + 2], CartridgeFormat.Rom, RamSize));
         Assert.Throws<ArgumentOutOfRangeException>(() => new Gpl162xx(Rom(), CartridgeFormat.Rom, RamSize + 2));
         Assert.Throws<ArgumentOutOfRangeException>(() => new Gpl162xx(Rom(), CartridgeFormat.Rom, -2));
     }

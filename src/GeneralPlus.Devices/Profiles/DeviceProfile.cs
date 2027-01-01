@@ -106,6 +106,10 @@ public sealed partial class DeviceProfile
 
     /// <summary>Independent brake and power levers that stay at the selected notch.</summary>
     public TrainLeversProfile? TrainLevers { get; init; }
+    /// <summary>Optional gear lever that stays at the selected notch; it stands beside a <see cref="SteeringWheel"/>.</summary>
+    public GearLeverProfile? GearLever { get; init; }
+    /// <summary>Whether the left and right directions are the contacts a turned steering wheel closes.</summary>
+    public bool SteeringWheel { get; init; }
     /// <summary>Optional battery handle that sends the <c>wireless</c> signals of buttons, directions and the selector.</summary>
     public WirelessHandleProfile? WirelessHandle { get; init; }
     /// <summary>Optional mat to stand, run and jump on, which takes the place of the directions.</summary>

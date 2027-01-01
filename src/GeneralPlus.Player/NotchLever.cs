@@ -9,7 +9,7 @@ using Avalonia.Media;
 namespace GeneralPlus.Player;
 
 /// <summary>A three-notch handle. Press anywhere on the track or drag across stops.</summary>
-internal sealed class TrainLever : Border
+internal sealed class NotchLever : Border
 {
     private const int StopHeight = 32;
     private readonly Action<int> _move;
@@ -18,12 +18,14 @@ internal sealed class TrainLever : Border
     private IPointer? _pointer;
     private int _notch;
 
-    public TrainLever(bool brake, KeyLayout keys, Action<int> move)
+    /// <param name="name">What the handle is called.</param>
+    /// <param name="keys">The names of the keys that move it.</param>
+    /// <param name="labels">What stands beside the three notches, from the top.</param>
+    /// <param name="grip">The handle's colour.</param>
+    /// <param name="move">Receives the notch it is moved to, from 0 at the top.</param>
+    public NotchLever(string name, string keys, string[] labels, Color grip, Action<int> move)
     {
         _move = move;
-        string name = brake ? "Brake" : "Power";
-        string pair = brake ? keys.NamesFor("KeyW", "KeyS") : keys.NamesFor("ArrowUp", "ArrowDown");
-        string[] labels = brake ? ["Off", "Light", "Full"] : ["Off", "Slow", "Fast"];
         AutomationProperties.SetName(this, name);
         Background = Brush.Parse("#192434");
         CornerRadius = new CornerRadius(14);
@@ -42,7 +44,7 @@ internal sealed class TrainLever : Border
         track.Children.Add(slot);
         _grip = new Border
         {
-            Background = Brush.Parse(brake ? "#FF977F" : "#83CAFF"),
+            Background = new SolidColorBrush(grip),
             Width = 48,
             Height = 24,
             HorizontalAlignment = HorizontalAlignment.Left,
@@ -65,7 +67,7 @@ internal sealed class TrainLever : Border
         }
         Child = new StackPanel
         {
-            Children = { new TextBlock { Classes = { "key" }, Text = $"{name}  {pair}" }, track }
+            Children = { new TextBlock { Classes = { "key" }, Text = $"{name}  {keys}" }, track }
         };
         track.Background = Brushes.Transparent;
         track.PointerPressed += (_, e) =>

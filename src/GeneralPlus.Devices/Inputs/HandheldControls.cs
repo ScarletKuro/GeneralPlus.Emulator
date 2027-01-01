@@ -75,7 +75,16 @@ public sealed class HandheldControls
     public bool Swung => Definition.Lean is { AimButton: not null };
 
     /// <summary>Whether the device is a steering wheel, which left and right turn.</summary>
-    public bool Steered => Definition.Lean?.WheelDegrees is not null;
+    public bool Steered => Definition.SteeringWheel || Definition.Lean?.WheelDegrees is not null;
+
+    /// <summary>Whether the steering wheel can also be pulled towards the player, which its motion sensor feels.</summary>
+    public bool WheelPulls => Steered && Motion is not null;
+
+    /// <summary>The gear lever, or null.</summary>
+    public GearLeverProfile? GearLever => Definition.GearLever;
+
+    /// <summary>The notch the gear lever stands at when the device starts.</summary>
+    public int StartGear => GearLever?.Start ?? 0;
 
     /// <summary>Whether the device can be kept moving, shaken or spun, while an input is held.</summary>
     public bool HoldsMotion => MotionContact is not null || Swung;
@@ -319,6 +328,10 @@ public sealed class HandheldControls
         {
             Apply(machine, levers.Brake, false);
             Apply(machine, levers.Power, false);
+        }
+        foreach (GearNotchProfile notch in GearLever?.Notches ?? [])
+        {
+            Apply(machine, notch.Signals, false);
         }
         Release(machine);
         gpl951?.SetInputDefaults(machine.Buttons);

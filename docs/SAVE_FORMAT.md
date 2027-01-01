@@ -51,7 +51,7 @@ GPL162xx boards boot from NAND, parallel ROM or serial flash. Their `.sav` holds
 | --- | --- | --- |
 | 0 | 8 | Magic: `GPLNAND` followed by a zero byte |
 | 8 | 4 | Format version: 1 |
-| 12 | 4 | Storage size, *E*: 512, 1024 or 2048 for an EEPROM, 4100 for each changed flash sector, or 0 without either |
+| 12 | 4 | Storage size, *E*: 256, 512, 1024 or 2048 for an EEPROM, 4100 for each changed flash sector, or 0 without either |
 | 16 | 32 | SHA-256 of the original cartridge image |
 | 48 | *E* | EEPROM contents; or the flash sectors that differ from the cartridge image, in order, each as a 4-byte index and its 4096 bytes |
 | 48 + *E* | 4 | Uncompressed checkpoint length; absent without a checkpoint |

@@ -384,16 +384,20 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
                 ControlKind.Lever => $"{keys} Lever",
                 ControlKind.Straw => $"{keys} Straw",
                 ControlKind.Rotary => $"{keys} Turn",
-                ControlKind.Motion when controls.Steered => $"{keys} Steer",
+                _ when controls.Steered => $"{keys} Steer",
                 ControlKind.Motion when controls.Leaned => $"{keys} Tilt",
                 ControlKind.Motion => $"{keys} Move",
                 ControlKind.Finger => $"{Keys.NameFor("KeyV")} + {keys} Rub",
                 _ => $"{keys} Move"
             });
         }
-        if (controls.Steered)
+        if (controls.WheelPulls)
         {
             hints.Add($"{Keys.NameFor("ArrowDown")} Pull");
+        }
+        if (controls.GearLever is not null)
+        {
+            hints.Add($"{Keys.NamesFor("ArrowUp", "ArrowDown")} Gear");
         }
         IEnumerable<string> buttons = Enumerable.Range(0, controls.ButtonCount)
             .Select(input => KeyboardMap.CodeFor(controls.ButtonId(input))).OfType<string>();

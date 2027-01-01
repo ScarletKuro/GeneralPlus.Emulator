@@ -1,14 +1,17 @@
 @* SPDX-License-Identifier: GPL-2.0-or-later *@
 
-@* A steering wheel: dragged sideways it turns that far, pulled down it jerks; let go, it straightens (tilt.js). *@
+@* A steering wheel: dragged sideways it turns that far; let go, it straightens. One with a motion sensor jerks when it is pulled down (tilt.js). *@
 <div class="tilt-control">
-    <div class="tilt-bar steering @(Live ? "motion-live" : "")" data-tilt data-pull data-left-key="ArrowLeft" data-right-key="ArrowRight" data-pull-key="ArrowDown"
-         role="group" aria-label="Steering wheel" aria-describedby="steering-help" title="Drag left or right to steer (← / →), down to pull (↓ or B)">
+    <div class="tilt-bar steering @(Live ? "motion-live" : "")" data-tilt data-pull="@Pulls" data-left-key="ArrowLeft" data-right-key="ArrowRight" data-pull-key="@(Pulls ? "ArrowDown" : null)"
+         role="group" aria-label="Steering wheel" aria-describedby="steering-help" title="@(Pulls ? "Drag left or right to steer (← / →), down to pull (↓ or B)" : "Drag left or right to steer (← / →)")">
         <svg viewBox="-66 -44 132 88" aria-hidden="true">
             <rect class="tilt-track" x="-65" y="-43" width="130" height="86" rx="43" />
             <path class="tilt-arrow left" d="M-51 -6 L-57 0 L-51 6" />
             <path class="tilt-arrow right" d="M51 -6 L57 0 L51 6" />
-            <path class="tilt-arrow down" d="M-6 34 L0 39 L6 34" />
+            @if (Pulls)
+            {
+                <path class="tilt-arrow down" d="M-6 34 L0 39 L6 34" />
+            }
             <g class="steering-wheel">
                 <circle class="steering-rim" r="25" />
                 <path class="steering-spokes" d="M-22 0 H22 M0 0 V22" />
@@ -16,12 +19,16 @@
             </g>
         </svg>
     </div>
-    <span class="tilt-label" aria-hidden="true">Steer · Pull ↓</span>
-    <span id="steering-help" class="sr-only">Drag left or right to steer; let go to straighten. Pull down for a jerk. The arrow keys and B do the same.</span>
+    <span class="tilt-label" aria-hidden="true">@(Pulls ? "Steer · Pull ↓" : "Steer")</span>
+    <span id="steering-help" class="sr-only">Drag left or right to steer; let go to straighten. @(Pulls ? "Pull down for a jerk. The arrow keys and B do the same." : "The arrow keys do the same.")</span>
 </div>
 
 @code {
     /// <summary>Whether turning the phone turns the wheel too.</summary>
     [Parameter]
     public bool Live { get; set; }
+
+    /// <summary>Whether the wheel can be pulled towards the player.</summary>
+    [Parameter]
+    public bool Pulls { get; set; }
 }

@@ -120,10 +120,10 @@ public sealed partial class DeviceProfile
         {
             throw new InvalidDataException("The shared address pins belong to a parallel ROM without bank pins.");
         }
-        if (SwappedRomAddressLines.Length != 0 && (Cartridge != CartridgeFormat.Rom || RomBankPins.Length != 0 || RomAddressPins || ExternalRam != 0
+        if (SwappedRomAddressLines.Length != 0 && (Cartridge != CartridgeFormat.Rom || RomBankPins.Length != 0 || RomAddressPins
             || SwappedRomAddressLines is not [int first, int second] || !Gpl162xx.CanSwapRomAddressLines(first, second)))
         {
-            throw new InvalidDataException("A parallel ROM without other address wiring or RAM can have two different address lines from 16 to 21 exchanged.");
+            throw new InvalidDataException("A parallel ROM without other address wiring can have two different address lines from 16 to 23 exchanged.");
         }
         if (InternalRom && (Cartridge != CartridgeFormat.Rom || RomAddressPins))
         {

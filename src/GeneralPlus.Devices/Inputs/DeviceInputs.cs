@@ -441,6 +441,22 @@ public sealed partial class DeviceInputs
         contacts[1].Apply(_pins, notch == 2);
     }
 
+    /// <summary>Moves the gear lever to a notch, where it stays.</summary>
+    public void SetGear(int notch)
+    {
+        GearLeverProfile? lever = _controls.GearLever;
+        Require(lever is not null && notch >= 0 && notch < lever.Notches.Length, InputActions.Gear);
+        // The contact of the old notch opens before the one of the new notch closes.
+        foreach (InputSignal signal in lever.Notches.SelectMany(place => place.Signals))
+        {
+            signal.Apply(_pins, false);
+        }
+        foreach (InputSignal signal in lever.Notches[notch].Signals)
+        {
+            signal.Apply(_pins, true);
+        }
+    }
+
     /// <summary>Releases held inputs and cancels motion, holding a sword at its current depth.</summary>
     public void Release()
     {
@@ -479,6 +495,10 @@ public sealed partial class DeviceInputs
         {
             SetLever(InputActions.Brake, 0);
             SetLever(InputActions.Power, 0);
+        }
+        if (_controls.GearLever is not null)
+        {
+            SetGear(_controls.StartGear);
         }
         Sword?.Reset(Accessories);
         Touch?.Release(Accessories);
@@ -592,6 +612,9 @@ public sealed partial class DeviceInputs
             case InputActions.Brake:
             case InputActions.Power:
                 SetLever(command.Action, value);
+                break;
+            case InputActions.Gear:
+                SetGear(value);
                 break;
             case InputActions.SelectorDepth:
                 MoveAccessory(value);

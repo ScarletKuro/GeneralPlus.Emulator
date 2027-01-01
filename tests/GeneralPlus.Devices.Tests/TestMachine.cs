@@ -37,7 +37,8 @@ internal static class TestMachine
             BinaryPrimitives.WriteUInt16LittleEndian(nand.AsSpan(64), 0xee41); // jump to self
             return new Gpl162xx(nand);
         }
-        var rom = new byte[8 * 1024 * 1024];
+        // Exchanged address lines need a ROM that has them.
+        var rom = new byte[(controls.Definition.SwappedRomAddressLines.Contains(23) ? 32 : 8) * 1024 * 1024];
         BinaryPrimitives.WriteUInt16LittleEndian(rom.AsSpan(2 * 0xfff7), 0x9000);
         BinaryPrimitives.WriteUInt16LittleEndian(rom.AsSpan(2 * 0x9000), 0xee41);
         return (Gpl162xx)DeviceSession.Open(new RomImage(rom), controls, null).Machine;

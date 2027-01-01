@@ -55,6 +55,8 @@ public sealed class ControllerTests
     [InlineData("gormiti-game-arena", ControllerButton.Select, "KeyV")] // the game's own start button
     [InlineData("bikini-bottom-500", ControllerButton.A, "KeyZ")] // a wheel is held like a console
     [InlineData("bikini-bottom-500", ControllerButton.B, "KeyX")]
+    [InlineData("boku-wa-tomica-driver", ControllerButton.A, "KeyZ")]
+    [InlineData("boku-wa-tomica-driver", ControllerButton.RightShoulder, "ArrowUp")] // the next gear
     [InlineData("fun-2-learn-smart-fit-park", ControllerButton.A, "KeyZ")]
     [InlineData("fun-2-learn-smart-fit-park", ControllerButton.RightTrigger, "KeyJ")]
     [InlineData("fun-2-learn-smart-fit-park", ControllerButton.Select, "KeyH")] // the device's home button

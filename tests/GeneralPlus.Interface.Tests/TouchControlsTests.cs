@@ -153,10 +153,29 @@ public sealed class TouchControlsTests
             .Add(component => component.Power, 2)
             .Add(component => component.Send, commands.Add));
         Assert.Equal("Light", view.Find(".brake .selected").TextContent);
-        Assert.Equal("Fast", view.Find(".power .selected").TextContent);
+        Assert.Equal("Fast", view.Find(".notch-lever:not(.brake) .selected").TextContent);
         view.Find(".brake input").Input("2");
-        view.Find(".power input").Input("0");
+        view.Find(".notch-lever:not(.brake) input").Input("0");
         Assert.Equal([new InputCommand(InputActions.Brake, 2), new InputCommand(InputActions.Power, 0)], commands);
+    }
+
+    [Fact]
+    public void ACarHasAWheelThatIsNotPulledAndAGearLever()
+    {
+        using var context = new BunitContext();
+        HandheldControls controls = Profiles.Catalog().Resolve(new RomImage([]), "boku-wa-tomica-driver");
+        var commands = new List<InputCommand>();
+        var view = context.Render<TouchControls>(parameters => parameters
+            .Add(component => component.Controls, controls)
+            .Add(component => component.Gear, 1)
+            .Add(component => component.Send, commands.Add));
+
+        Assert.Single(view.FindAll("[data-tilt]"));
+        Assert.Empty(view.FindAll("[data-pull], .tilt-arrow.down, [data-slide-to], [data-joystick], .direction-pad"));
+        Assert.Equal(["D2", "D1", "B"], view.FindAll(".lever-track span").Select(stop => stop.TextContent));
+        Assert.Equal("D1", view.Find(".lever-track .selected").TextContent);
+        view.Find(".lever-track input").Input("2");
+        Assert.Equal([new InputCommand(InputActions.Gear, 2)], commands);
     }
 
     /// <summary>One thumb holds the special move while the other swings, so their controls are on different sides.</summary>

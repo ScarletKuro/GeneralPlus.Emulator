@@ -516,6 +516,31 @@ public sealed class EmulatorClientTests
     }
 
     [Fact]
+    public async Task AGearLeverIsSteppedByKeysAndShouldersAndStartsAgainWithTheDevice()
+    {
+        EmulatorClient client = await OpenedAsync("boku-wa-tomica-driver");
+        Assert.Equal(1, client.Gear);
+        _host.Commands.Clear();
+        foreach (string key in new[] { "ArrowUp", "ArrowUp", "ArrowDown" })
+        {
+            client.OnKey(key, true, false);
+            client.OnKey(key, true, true);
+            client.OnKey(key, false, false);
+        }
+        client.OnController(new ControllerState(1 << (int)ControllerButton.LeftShoulder));
+        client.OnController(default);
+        Assert.Equal([new(InputActions.Gear, 0), new(InputActions.Gear, 1), new InputCommand(InputActions.Gear, 2)], _host.Commands);
+        client.Send(new InputCommand(InputActions.Gear, 3));
+        Assert.Equal(2, client.Gear);
+        Assert.Empty(_host.Inputs);
+
+        await client.ColdBootAsync();
+        Assert.Equal(1, client.Gear);
+        client.SetTilt(-100);
+        Assert.Equal(new InputCommand(InputActions.MotionTilt, -100), _host.Commands[^1]);
+    }
+
+    [Fact]
     public async Task KeysSwingASwordOnceAndSpinItWhileHeld()
     {
         EmulatorClient client = await OpenedAsync("power-rangers-force-in-time");

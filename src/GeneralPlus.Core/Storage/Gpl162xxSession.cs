@@ -41,46 +41,46 @@ public sealed class Gpl162xxSession : ICartridgeSession
     /// <inheritdoc/>
     public string? LastRestoreError { get; private set; }
 
-    /// <summary>Starts with a save of the same cartridge, or with erased storage without one.</summary>
+    /// <summary>Starts with a save of the same cartridge, or as a new device without one.</summary>
     /// <param name="image">The original dump.</param>
     /// <param name="format">What the cartridge boots from: NAND, serial flash or a parallel ROM.</param>
-    /// <param name="eepromSize">Bytes in the board's serial EEPROM, or 0 without one.</param>
+    /// <param name="newEeprom">What the serial EEPROM of a new device holds, or null for a board without one.</param>
     /// <param name="save">An existing save, or null.</param>
     /// <param name="externalRamSize">Bytes of RAM next to the board's ROM, or 0 without any.</param>
     /// <exception cref="InvalidDataException">The save is damaged, of another version or for another cartridge.</exception>
-    public Gpl162xxSession(RomImage image, CartridgeFormat format, int eepromSize, byte[]? save, int externalRamSize = 0)
+    public Gpl162xxSession(RomImage image, CartridgeFormat format, byte[]? newEeprom, byte[]? save, int externalRamSize = 0)
     {
         Machine = new Gpl162xx(format == CartridgeFormat.Rom ? ParallelRomEncoding.Normalize(image.Contents) : image.Contents, format, externalRamSize);
         _romHash = image.Fingerprint.Sha256Bytes();
         _checkpoint = [];
         if (save is not null)
         {
-            int storageSize = Validate(save, format == CartridgeFormat.Spi ? null : eepromSize);
+            int storageSize = Validate(save, format == CartridgeFormat.Spi ? null : newEeprom?.Length ?? 0);
             _checkpoint = Decompress(save.AsSpan((HeaderSize + storageSize)..^DigestSize));
             if (format == CartridgeFormat.Spi)
             {
                 Machine.LoadFlashChanges(save.AsSpan(HeaderSize, storageSize));
             }
         }
-        if (eepromSize != 0)
+        if (newEeprom is not null)
         {
-            Eeprom = new SerialEeprom(save is null ? Erased(eepromSize) : save.AsSpan(HeaderSize, eepromSize));
+            Eeprom = new SerialEeprom(save is null ? newEeprom : save.AsSpan(HeaderSize, newEeprom.Length));
         }
     }
 
     /// <summary>Starts with the save file when it exists.</summary>
-    public static Gpl162xxSession OpenFile(CartridgeFile cartridge, CartridgeFormat format, int eepromSize, string? savePath, int externalRamSize = 0)
+    public static Gpl162xxSession OpenFile(CartridgeFile cartridge, CartridgeFormat format, byte[]? newEeprom, string? savePath, int externalRamSize = 0)
     {
         if (!File.Exists(savePath))
         {
-            return new Gpl162xxSession(cartridge.Image, format, eepromSize, null, externalRamSize);
+            return new Gpl162xxSession(cartridge.Image, format, newEeprom, null, externalRamSize);
         }
         // Refuse an implausible size before reading it.
         if (new FileInfo(savePath).Length is < MinimumSaveSize or > MaximumSaveSize)
         {
             throw new InvalidDataException("Invalid save size for this cartridge.");
         }
-        return new Gpl162xxSession(cartridge.Image, format, eepromSize, File.ReadAllBytes(savePath), externalRamSize);
+        return new Gpl162xxSession(cartridge.Image, format, newEeprom, File.ReadAllBytes(savePath), externalRamSize);
     }
 
     /// <inheritdoc/>
@@ -113,7 +113,7 @@ public sealed class Gpl162xxSession : ICartridgeSession
     {
         if (!SerialEeprom.IsSupportedSize(eeprom.Length))
         {
-            throw new InvalidDataException("Expected a 512-byte, 1024-byte or 2048-byte EEPROM image.");
+            throw new InvalidDataException("Expected a 256-byte, 512-byte, 1024-byte or 2048-byte EEPROM image.");
         }
         byte[] header = CreateHeader(SHA256.HashData(image), eeprom, 0);
         return [.. header, .. SHA256.HashData(header)];
@@ -204,12 +204,5 @@ public sealed class Gpl162xxSession : ICartridgeSession
             throw new InvalidDataException("Save expands beyond its declared length.");
         }
         return checkpoint;
-    }
-
-    private static byte[] Erased(int size)
-    {
-        var contents = new byte[size];
-        Array.Fill(contents, (byte)0xff);
-        return contents;
     }
 }

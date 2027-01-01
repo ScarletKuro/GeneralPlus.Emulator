@@ -2,6 +2,7 @@
 // Chip layout and NAND boot derived from MAME generalplus_gpl162xx_b_soc.cpp and
 // generalplus_gpl16250_nand.cpp, BSD-3-Clause, copyright David Haywood.
 using System.Buffers.Binary;
+using System.Numerics;
 using GeneralPlus.Core.Cpu;
 using GeneralPlus.Core.External;
 using GeneralPlus.Core.Machine;
@@ -30,18 +31,23 @@ public sealed partial class Gpl162xx : CpuBus
     /// <summary>Starts the chip from a raw NAND image including spare bytes, serial flash, or from a ROM on the external bus.</summary>
     /// <param name="image">The cartridge's contents.</param>
     /// <param name="format">What it boots from.</param>
-    /// <param name="externalRamSize">Bytes of RAM next to a ROM of up to 8 MiB, or 0 without any.</param>
+    /// <param name="externalRamSize">Bytes of RAM next to a ROM of up to 32 MiB, or 0 without any.</param>
     public Gpl162xx(ReadOnlyMemory<byte> image, CartridgeFormat format = CartridgeFormat.Nand, int externalRamSize = 0)
     {
         _image = image;
         Pixels = _screen;
         _externalRamWords = ExternalRamWords(externalRamSize, image.Length, format);
-        bool large = _externalRamWords != 0 || (format == CartridgeFormat.Rom && image.Length > SmallestRomBank);
-        _memory = new ushort[large ? LargeMemoryWords : MemoryWords];
+        bool large = format == CartridgeFormat.Rom && image.Length > SmallestRomBank;
+        uint words = large ? LargeMemoryWords : MemoryWords;
         if (_externalRamWords != 0)
         {
+            _romBankSize = Math.Max(SmallestRomBank, image.Length);
+            _ramBehindRom = ExternalStart + ((uint)_romBankSize / 2);
+            _externalRamStart = _ramBehindRom;
             _externalWords = _externalRamStart + _externalRamWords - ExternalStart;
+            words = Math.Max(LargeMemoryWords, BitOperations.RoundUpToPowerOf2(ExternalStart + _externalWords));
         }
+        _memory = new ushort[words];
         if (format == CartridgeFormat.Spi)
         {
             _flash = CreateFlash(image.Span);
@@ -123,7 +129,7 @@ public sealed partial class Gpl162xx : CpuBus
         {
             if (_externalRamWords != 0)
             {
-                _externalRamStart = DefaultRamStart;
+                _externalRamStart = _ramBehindRom;
                 SetExternalWords(_externalRamStart + _externalRamWords - ExternalStart);
             }
             LoadRom(_image.Span);

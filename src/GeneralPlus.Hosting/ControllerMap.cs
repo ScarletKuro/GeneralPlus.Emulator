@@ -33,6 +33,12 @@ public sealed class ControllerMap
             Add(ControllerButton.RightShoulder, "ArrowUp", device);
             Add(ControllerButton.RightTrigger, "ArrowDown", device);
         }
+        if (device.GearLever is not null)
+        {
+            // The left thumb is on the stick that steers.
+            Add(ControllerButton.RightShoulder, "ArrowUp", device);
+            Add(ControllerButton.LeftShoulder, "ArrowDown", device);
+        }
         Add(ControllerButton.Left, "ArrowLeft", device);
         Add(ControllerButton.Right, "ArrowRight", device);
         Add(ControllerButton.Up, "ArrowUp", device);

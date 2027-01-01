@@ -38,7 +38,7 @@ public sealed class Gpl162xxSaveCaptureTests
         Assert.Equal([0x12, 0x34], Contents(session).Slice(0x20, 2).ToArray());
         Gpl162xxSession resumed = Open(image, save);
         Assert.True(resumed.RestoreSession(), resumed.LastRestoreError);
-        Assert.Equal([0x12, 0xff], Contents(resumed).Slice(0x20, 2).ToArray());
+        Assert.Equal([0x12, 0], Contents(resumed).Slice(0x20, 2).ToArray());
         firmware = Master(resumed.Machine);
         Assert.True(firmware.Write(0x34));
         firmware.Stop();
@@ -53,7 +53,7 @@ public sealed class Gpl162xxSaveCaptureTests
 
     private static Gpl162xxSession Open(byte[] image, byte[]? save)
     {
-        var session = new Gpl162xxSession(new RomImage(image), CartridgeFormat.Nand, eepromSize: 1024, save);
+        var session = new Gpl162xxSession(new RomImage(image), CartridgeFormat.Nand, newEeprom: new byte[1024], save);
         Assert.NotNull(session.Eeprom);
         session.Machine.ConnectEeprom(session.Eeprom, port: 3, clock: 3, data: 4);
         return session;
