@@ -1,0 +1,38 @@
+{
+  "id": "arcade-game-176-in-1",
+  "name": "Arcade Game 2.0 (176-in-1)",
+  "help": {
+    "start": "Press A at the title, then choose a sport with Left and Right and press A. Mini Game, one step Left of Tennis, opens the other 157 games in six lists.",
+    "controls": {
+      "A": "Choose; the main action in most games",
+      "B": "Back in menus; a second action in some games",
+      "C": "Pause, resume or leave a game",
+      "directions": "Move and choose"
+    },
+    "tips": [
+      "In games with a pointer, move it with the directions and click with A.",
+      "Like the real console, it switches itself off after a little over three minutes without a button press. Choose Restart device to switch it on again."
+    ]
+  },
+  "romSha1": ["F04A6275E4F3010C660699AB83BD78CA73CB3C7B"],
+  "cartridge": "rom",
+  "romBankPins": [
+    { "port": "D", "bit": 15 },
+    { "port": "D", "bit": 1 },
+    { "port": "D", "bit": 2 }
+  ],
+  "portDefaults": { "B": 65439 },
+  "buttons": {
+    "A": [{ "port": "C", "bit": 9, "activeLow": true }],
+    "B": [{ "port": "C", "bit": 10, "activeLow": true }],
+    "C": [{ "port": "C", "bit": 11, "activeLow": true }]
+  },
+  "controller": { "C": "select" },
+  "labels": { "C": "Menu" },
+  "directions": {
+    "up": [{ "port": "C", "bit": 5, "activeLow": true }],
+    "down": [{ "port": "C", "bit": 6, "activeLow": true }],
+    "left": [{ "port": "C", "bit": 7, "activeLow": true }],
+    "right": [{ "port": "C", "bit": 8, "activeLow": true }]
+  }
+}

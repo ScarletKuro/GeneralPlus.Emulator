@@ -1,0 +1,45 @@
+{
+  "id": "bornkid-220-in-1",
+  "name": "BornKid 16 Bit Handheld Games (220-in-1)",
+  "help": {
+    "start": "Choose a game with Left and Right and press A. 201 in 1 Mini Games, at the end of the row, opens the rest in six lists.",
+    "controls": {
+      "A": "Choose; the main action in most games",
+      "B": "Back in menus; a second action in some games",
+      "C": "Start a game that says Press Start; pause, resume or leave most others",
+      "directions": "Move and choose"
+    },
+    "tips": [
+      "If a title screen ignores A, press Start.",
+      "In games with a pointer, move it with the directions and click with A. FreeCell deals from its Game menu.",
+      "In X-Racer III, move down to OK and press Start to accept the name.",
+      "Like the real console, it switches itself off after about five minutes without a button press. Choose Restart device to switch it on again."
+    ]
+  },
+  "romSha1": ["5A748F2A654AC51014D727A4A0E661E81151A249"],
+  "cartridge": "rom",
+  "romBankPins": [
+    { "port": "D", "bit": 14 },
+    { "port": "D", "bit": 15 },
+    { "port": "B", "bit": 5 },
+    { "port": "B", "bit": 7 }
+  ],
+  "blinker": {
+    "output": { "port": "C", "bit": 9 },
+    "stops": [{ "port": "C", "bit": 12 }],
+    "halfPeriod": 200
+  },
+  "buttons": {
+    "A": [{ "port": "D", "bit": 1, "activeLow": true }],
+    "B": [{ "port": "D", "bit": 2, "activeLow": true }],
+    "C": [{ "port": "D", "bit": 3, "activeLow": true }]
+  },
+  "controller": { "C": "select" },
+  "labels": { "C": "Start" },
+  "directions": {
+    "up": [{ "port": "C", "bit": 5, "activeLow": true }],
+    "down": [{ "port": "C", "bit": 6, "activeLow": true }],
+    "left": [{ "port": "C", "bit": 7, "activeLow": true }],
+    "right": [{ "port": "C", "bit": 8, "activeLow": true }]
+  }
+}
