@@ -1,0 +1,46 @@
+{
+  "id": "track-and-field-mat",
+  "name": "Track & Field Game Mat (25 games)",
+  "help": {
+    "start": "Choose a game with Up and Down, turn the page with Left and Right, and press Start. Press Start again for Single Player.",
+    "controls": {
+      "A": "Step with the left foot",
+      "B": "Step with the right foot",
+      "C": "Choose, start",
+      "D": "Leave the game, back to the list",
+      "directions": "Choose; move in the football games and Strike the Wall; Up jumps or throws in the athletics events"
+    },
+    "tips": [
+      "Run by tapping Left foot and Right foot in turn; the faster, the better. In the 100M Race, wait for the gun.",
+      "On the trampoline, press both feet together, let go and press again.",
+      "Jump, or throw, by pressing Up just before the line, the bar or the hurdle."
+    ]
+  },
+  "romSha1": ["41FD22E4353FCEC471E2A4B43D076E32C6AB26D8"],
+  "cartridge": "rom",
+  "romBankPins": [
+    { "port": "D", "bit": 14 },
+    { "port": "D", "bit": 15 },
+    { "port": "B", "bit": 5 },
+    { "port": "B", "bit": 7 }
+  ],
+  "blinker": {
+    "output": { "port": "C", "bit": 9 },
+    "stops": [{ "port": "C", "bit": 12 }],
+    "halfPeriod": 200
+  },
+  "buttons": {
+    "A": [{ "port": "A", "bit": 12, "activeLow": true }],
+    "B": [{ "port": "A", "bit": 8, "activeLow": true }],
+    "C": [{ "port": "A", "bit": 4, "activeLow": true }],
+    "D": [{ "port": "D", "bit": 2, "activeLow": true }]
+  },
+  "controller": { "C": "select" },
+  "labels": { "A": "Left foot", "B": "Right foot", "C": "Start", "D": "Select" },
+  "directions": {
+    "up": [{ "port": "A", "bit": 9, "activeLow": true }],
+    "down": [{ "port": "A", "bit": 6, "activeLow": true }],
+    "left": [{ "port": "D", "bit": 1, "activeLow": true }],
+    "right": [{ "port": "A", "bit": 14, "activeLow": true }]
+  }
+}

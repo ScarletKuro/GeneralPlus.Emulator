@@ -28,6 +28,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [Disney Princess: Dress Mania TV](#disney-princess-dress-mania-tv) | `disney-princess-dress-mania-tv` | ✅ |
 | [3-in-1 Smart Sports!](#3-in-1-smart-sports) | `3-in-1-smart-sports` | ✅ |
 | [Fun 2 Learn Smart Fit Park](#fun-2-learn-smart-fit-park) | `fun-2-learn-smart-fit-park` | ✅ |
+| [Track & Field Game Mat](#track--field-game-mat) | `track-and-field-mat` | ✅ one player |
 
 The status holds for the desktop app, the browser and Android alike, except where it says otherwise. See [what each app supports](../APP_FEATURES.md) for features that depend on the app.
 
@@ -448,3 +449,21 @@ A Fisher-Price TV game played with the feet on a mat. The UK English, Spanish an
 Choose a character with the circle or the star, then clothes and an activity. The player stands in the middle of the mat, and a jump to the side answers the activities that ask for one.
 
 Tried so far: every activity starts and reacts to the mat, though not in each language. None was played to its end.
+
+## Track & Field Game Mat
+
+Sold by Mad Monkey, among others, with 25 games. Each player's half of the mat has a red pad for each foot, four arrow pads around them, and Start and Select.
+
+| Control | Key | In the game |
+| --- | --- | --- |
+| Left foot | Z | Step with the left foot |
+| Right foot | X | Step with the right foot |
+| Start | C | Choose, start |
+| Select | V | Leave the game, back to the list |
+| Arrow pads | Arrows | Choose; move in the football games and Strike the Wall; Up jumps or throws in the athletics events |
+
+Choose a game with Up and Down, turn the page with Left and Right, press Start, and press it again for Single Player. Run by tapping the two feet in turn: the faster, the better, but not before the gun in the 100M Race. On the trampoline, press both together, let go and press again. Press Up just before the line, the bar or the hurdle to jump or throw.
+
+The second half of the mat has no controls here, so **Player 1 VS Player 2** can be chosen but not played.
+
+Tried so far: every one of the 25 games was started alone and each pad pressed in it; 100M Race was run, one or two attempts made in five other events and Trampoline played for some seconds. No other game was played to its end. Which foot pad is the left one is taken from the order in which the firmware reads them, not measured on a real mat.
