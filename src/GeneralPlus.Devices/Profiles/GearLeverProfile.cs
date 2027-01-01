@@ -16,10 +16,17 @@ public sealed class GearLeverProfile
     internal void Validate()
     {
         if (Notches is not { Length: NotchCount } || Notches.Any(notch => notch is not { Signals: not null } || string.IsNullOrWhiteSpace(notch.Name))
-            || Notches.Count(notch => notch.Signals.Length == 0) != 1
-            || Notches.SelectMany(notch => notch.Signals).Any(signal => signal.Type != "gpio"))
+            || Notches.Count(notch => notch.Signals.Length == 0) != 1)
         {
-            throw new InvalidDataException("A gear lever needs three named notches, of which exactly one closes no GPIO contact.");
+            throw new InvalidDataException("A gear lever needs three named notches, of which exactly one closes no contact.");
+        }
+        foreach (GearNotchProfile notch in Notches.Where(notch => notch.Signals.Length != 0))
+        {
+            DeviceProfile.ValidateSignals(notch.Signals);
+            if (notch.Signals.Any(signal => signal.Type != "gpio"))
+            {
+                throw new InvalidDataException("A gear lever closes GPIO contacts only.");
+            }
         }
     }
 }

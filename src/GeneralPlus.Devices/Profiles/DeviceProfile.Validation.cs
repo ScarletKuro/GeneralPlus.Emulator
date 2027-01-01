@@ -541,7 +541,7 @@ public sealed partial class DeviceProfile
         }
     }
 
-    private static void ValidateSignals(InputSignal[]? signals)
+    internal static void ValidateSignals(InputSignal[]? signals)
     {
         if (signals is null || signals.Length == 0)
         {
