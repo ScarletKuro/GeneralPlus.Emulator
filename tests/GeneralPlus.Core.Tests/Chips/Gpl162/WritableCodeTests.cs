@@ -80,6 +80,53 @@ public sealed class WritableCodeTests
         Assert.InRange(blocks.Read(0x0101) - blocks.Read(0x0102), 0, 1);
     }
 
+    /// <summary>A board whose program runs from internal RAM keeps its variables among the code.</summary>
+    [Fact]
+    public void AProgramInRamChangesItself()
+    {
+        const uint start = 0x3000;
+        // pass: r2 = [count]; r2 += 1; [count] = r2; r1 = &immediate; [r1] = r2; r3 = immediate; [0x102] = r3; jmp pass; count
+        ushort[] program =
+        [
+            0x9511, 0x300d, 0x0441, 0xd512, 0x300d,
+            0x9309, 0x3009, 0xd4c1, 0x970b, 0x0000, 0xd713, 0x0102, 0xee4d, 0x0000
+        ];
+        Gpl162xx blocks = LcdBoard();
+        AssertSameExecution(blocks, LcdBoard());
+
+        Assert.True(blocks.Read(0x0102) > 100);
+        Assert.InRange(blocks.Read(0x300d) - blocks.Read(0x0102), 0, 1);
+
+        Gpl162xx LcdBoard()
+        {
+            Gpl162xx chip = Chip(start, program);
+            chip.ConnectLcd();
+            return chip;
+        }
+    }
+
+    /// <summary>Forgets a few blocks as well as more than are listed one by one.</summary>
+    [Theory]
+    [InlineData(8)]
+    [InlineData(5000)]
+    public void AChangeReachesEveryBlockDecodedSinceTheLast(int others)
+    {
+        // As above, with many int off before the immediate. No block takes those, so each is remembered on its own.
+        ushort immediate = (ushort)(others + 9);
+        ushort[] program =
+        [
+            0x9511, 0x0101, 0x0441, 0xd512, 0x0101, 0x9309, immediate, 0xd4e1,
+            .. Enumerable.Repeat((ushort)0xf140, others),
+            0x970b, 0x0000, 0xd713, 0x0102, unchecked((ushort)(0xfe80 | (External >> 16))), unchecked((ushort)External)
+        ];
+        Gpl162xx blocks = Chip(External, program);
+
+        AssertSameExecution(blocks, Chip(External, program));
+
+        Assert.True(blocks.Read(0x0102) > 10);
+        Assert.InRange(blocks.Read(0x0101) - blocks.Read(0x0102), 0, 1);
+    }
+
     [Theory]
     [InlineData(External)]
     [InlineData(Internal)]

@@ -52,6 +52,10 @@ public sealed partial class Gpl162xx
     /// </summary>
     private void FollowPanel()
     {
+        if (_lcd is not null)
+        {
+            return;
+        }
         bool windowed = (_memory[PanelControl] & 1) != 0 && _memory[PanelLastRow] != 0 && _memory[PanelLastColumn] != 0;
         int width = windowed ? Math.Min(_memory[PanelLastColumn] + 1, ScreenWidth) : ScreenWidth;
         int height = windowed ? Math.Min(_memory[PanelLastRow], ScreenHeight) : ScreenHeight;

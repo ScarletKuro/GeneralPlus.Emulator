@@ -159,6 +159,22 @@ public sealed partial class UnspCpu
             Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(ram), (nint)address) = value;
             return;
         }
+        WriteBeyondDirectMemory(address, value);
+    }
+
+    /// <summary>A word of RAM among decoded code, which ends a block only when it changes that code, or a bus write.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void WriteBeyondDirectMemory(uint address, ushort value)
+    {
+        if (address < _directWriteStart && DirectRamWrites && _directRam is { } ram)
+        {
+            if (ram[address] != value)
+            {
+                ram[address] = value;
+                OnCodeMemoryChanged(address);
+            }
+            return;
+        }
         _busAccess = true;
         _bus.Write(address, value);
     }

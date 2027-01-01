@@ -29,7 +29,9 @@ public sealed class HandheldControls
     /// <summary>Whether a running machine can take the other board's controls: same chip, cartridge type, storage wiring and circuits.</summary>
     public bool CanSwitchTo(HandheldControls other)
     {
-        return Family == other.Family && Cartridge == other.Cartridge && Definition.HasCircuitsOf(other.Definition);
+        // A GPL951xx machine takes another display while it runs; a GPL162xx board's LCD is wired to its bus.
+        return Family == other.Family && Cartridge == other.Cartridge && Definition.HasCircuitsOf(other.Definition)
+            && (Family == ChipFamily.Gpl951xx || Definition.Display.ExternalLcd == other.Definition.Display.ExternalLcd);
     }
 
     /// <summary>The validated profile describing the board's wiring.</summary>

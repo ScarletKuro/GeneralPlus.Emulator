@@ -421,12 +421,16 @@ public sealed partial class DeviceProfile
             pins.Add($"{Eeprom.Port}:{Eeprom.Clock}");
             pins.Add($"{Eeprom.Port}:{Eeprom.Data}");
         }
+        // The flash's image, not the profile, says which of the two pins selects it.
         PinProfile[] circuitPins =
         [
-            .. family == ChipFamily.Gpl162xx && Cartridge == CartridgeFormat.Spi ? (PinProfile[])[new PinProfile { Port = "B", Bit = 4 }] : [],
+            .. family == ChipFamily.Gpl162xx && Cartridge == CartridgeFormat.Spi
+                ? (PinProfile[])[new PinProfile { Port = "B", Bit = 3 }, new PinProfile { Port = "B", Bit = 4 }]
+                : [],
             .. RomBankPins,
             .. RomAddressPins ? Enumerable.Range(10, 6).Select(bit => new PinProfile { Port = "D", Bit = bit }) : [],
             .. ChallengeChip?.Pins ?? [],
+            .. CounterChip?.Pins ?? [],
             .. Blinker is null ? [] : (PinProfile[])[Blinker.Output, .. Blinker.Stops],
             .. MotionSelect is null ? [] : (PinProfile[])[MotionSelect],
             .. Link?.Infrared is { } infrared ? (PinProfile[])[infrared.Led, infrared.Receiver] : []
@@ -471,10 +475,10 @@ public sealed partial class DeviceProfile
         {
             case ChipFamily.Gpl951xx:
                 if (Cartridge is not (null or CartridgeFormat.Spi) || Eeprom is not null || RomBankPins.Length != 0 || Blinker is not null
-                    || RomAddressPins || SwappedRomAddressLines.Length != 0 || InternalRom || ChallengeChip is not null || ExternalRam != 0 || MotionSelect is not null
+                    || RomAddressPins || SwappedRomAddressLines.Length != 0 || InternalRom || ChallengeChip is not null || CounterChip is not null || ExternalRam != 0 || MotionSelect is not null
                     || Link?.Infrared is not null)
                 {
-                    throw new InvalidDataException("The GPL951xx model boots SPI cartridges and has no serial EEPROM, ROM pins, external RAM, oscillator, challenge chip or infrared link.");
+                    throw new InvalidDataException("The GPL951xx model boots SPI cartridges and has no serial EEPROM, ROM pins, external RAM, oscillator, challenge chip, counter chip or infrared link.");
                 }
                 break;
             case ChipFamily.Gpl162xx:
@@ -498,9 +502,14 @@ public sealed partial class DeviceProfile
                 if (CardSlot is not null || NfcReader is not null || Link is { Infrared: null } || Finger is not null
                     || MotionContact is not null || Microphone is not null || Selector?.Pins?.Any(pin => pin?.Type != InputSignal.Wireless) == true || Rotary is not null
                     || Lever is not null || Straw is not null || Sword is not null || TouchScreen is not null
-                    || Display is not { ExternalLcd: false, Rotation: 0, SyncPin: null })
+                    || Display is not { Rotation: 0, SyncPin: null })
                 {
-                    throw new InvalidDataException("The GPL162xx model supports GPIO buttons, directions, a wireless handle, a foot mat, a motion sensor, a barcode reader, an infrared link and the internal display only.");
+                    throw new InvalidDataException("The GPL162xx model supports GPIO buttons, directions, a wireless handle, a foot mat, a motion sensor, a barcode reader and an infrared link only.");
+                }
+                if (Display.ExternalLcd && (Cartridge != CartridgeFormat.Spi || Display is not
+                    { Width: IndexedLcdController.PanelHeight, Height: IndexedLcdController.PanelWidth, LcdBusWidth: 8 }))
+                {
+                    throw new InvalidDataException("A GPL162xx board's external LCD is 320 x 240 pixels on an 8-bit bus, next to a serial flash.");
                 }
                 if (Link is { Infrared.IsValid: false })
                 {

@@ -51,6 +51,11 @@ public sealed partial class Gpl162xx
     /// <inheritdoc/>
     public void Render()
     {
+        if (_lcd is not null)
+        {
+            ShowLcd(_lcd);
+            return;
+        }
         FollowPanel();
         if (Sleeping)
         {

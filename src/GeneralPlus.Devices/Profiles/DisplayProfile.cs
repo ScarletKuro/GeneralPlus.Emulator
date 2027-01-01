@@ -12,7 +12,10 @@ public sealed record DisplayProfile
     public int? Width { get; init; }
     /// <summary>External LCD panel height in pixels, 1–256; required with an external LCD and not allowed without one.</summary>
     public int? Height { get; init; }
-    /// <summary>Whether the board drives an external I80 RGB565 LCD controller that the CPU feeds with pixel data.</summary>
+    /// <summary>
+    /// Whether the board drives an external I80 RGB565 LCD controller that the CPU feeds with pixel
+    /// data. A GPL162xx board has one with registers and a 320 x 240 picture on an 8-bit bus.
+    /// </summary>
     public bool ExternalLcd { get; init; }
     /// <summary>
     /// Degrees the board turns the panel's picture clockwise (0, 90, 180 or 270), for a

@@ -216,6 +216,9 @@ public sealed partial class Gpl162xx
         ArchiveEeprom(archive);
         ArchiveBlinker(archive);
         ArchiveChallengeChip(archive);
+        ArchiveCounterChip(archive);
+        _lcd?.Archive(archive);
+        _services?.Archive(archive);
         ArchiveSpi(archive);
         ArchiveCachedLine(archive);
         if (archive.Reading)

@@ -38,6 +38,9 @@ public sealed partial class DeviceProfile
     /// <summary>The chip the board's firmware questions, if any.</summary>
     public ChallengeChipProfile? ChallengeChip { get; init; }
 
+    /// <summary>The chip that counts for the board's firmware, if any.</summary>
+    public CounterChipProfile? CounterChip { get; init; }
+
     /// <summary>The bytes of RAM a board that starts from a ROM has next to it; 0 without any.</summary>
     public int ExternalRam { get; init; }
 
@@ -81,6 +84,10 @@ public sealed partial class DeviceProfile
         {
             text.Append("|ChallengeChip").Append(DescribePins(ChallengeChip.Pins));
         }
+        if (CounterChip is not null)
+        {
+            text.Append("|CounterChip").Append(DescribePins(CounterChip.Pins));
+        }
         if (ExternalRam != 0)
         {
             text.Append(CultureInfo.InvariantCulture, $"|ExternalRam {ExternalRam}");
@@ -104,6 +111,7 @@ public sealed partial class DeviceProfile
             && ArePins(RomBankPins)
             && (Blinker is null || (Blinker.Output is not null && ArePins(Blinker.Stops)))
             && (ChallengeChip is null || (ChallengeChip.Mode is not null && ArePins([.. ChallengeChip.Pins])))
+            && (CounterChip is null || ArePins([.. CounterChip.Pins]))
             && Link?.Infrared is null or { Led: not null, Receiver: not null };
     }
 
@@ -132,6 +140,10 @@ public sealed partial class DeviceProfile
         if (ChallengeChip is not null && (ChallengeChip.Mode.Length != 2 || ChallengeChip.Pins.Any(pin => !pin.IsValid)))
         {
             throw new InvalidDataException("A board's challenge chip needs a data, a clock and two mode pins of ports A through D.");
+        }
+        if (CounterChip is not null && CounterChip.Pins.Any(pin => !pin.IsValid))
+        {
+            throw new InvalidDataException("A board's counter chip needs a data, a clock and a ready pin of ports A through D.");
         }
         if (ExternalRam != 0 && (Cartridge != CartridgeFormat.Rom || RomBankPins.Length != 0 || RomAddressPins
             || ExternalRam is < 0 or > Gpl162xx.MaximumExternalRamSize || !int.IsPow2(ExternalRam)))

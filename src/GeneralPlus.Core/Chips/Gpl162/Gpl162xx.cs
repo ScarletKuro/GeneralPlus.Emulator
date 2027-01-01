@@ -51,11 +51,16 @@ public sealed partial class Gpl162xx : CpuBus
         if (format == CartridgeFormat.Spi)
         {
             _flash = CreateFlash(image.Span);
+            if (InternalServices.CanStartFrom(image.Span))
+            {
+                _services = new InternalServices(this, _flash.Data);
+            }
         }
         _nand = format == CartridgeFormat.Nand ? new SmallPageNand(image) : null;
         _readOnlyExternal = _nand is null && _flash is null;
         _romIdentity = PersistenceHash.Compute(image.Span);
         Cpu = new UnspCpu(this, Layout);
+        Cpu.TrapEmptyBootRegion = _services is not null;
         Cpu.MapWritableCode(_memory, BankWindowStart, ExternalStart, _externalWords);
         _loops = new ChipLoopFastForward(this);
         _random = new RandomNumberGenerator(_memory);
@@ -77,7 +82,7 @@ public sealed partial class Gpl162xx : CpuBus
     public void Reset()
     {
         // Firmware can have rewritten the flash, so look before anything is cleared.
-        (uint loader, int loaderWords) = _flash is null ? default : FindSerialLoader(_flash);
+        (uint loader, int loaderWords) = _flash is null ? default : _services?.FindProgram() ?? FindSerialLoader(_flash);
         Array.Clear(_memory);
         Array.Clear(_palette);
         Array.Clear(_sprites);
@@ -109,6 +114,8 @@ public sealed partial class Gpl162xx : CpuBus
         _blinkerStart = BlinkerStopped;
         _romBank = 0;
         _challenge?.Reset();
+        _counter?.Reset();
+        _lcd?.Reset();
         MotionSensor?.Reset();
         ResetSpi();
         ResetExternalInterrupt();
@@ -117,7 +124,7 @@ public sealed partial class Gpl162xx : CpuBus
         _memory[ManualConversionData] = BatterySample;
 
         uint? entry = null;
-        if (_flash is not null)
+        if (_flash is not null && _services is null)
         {
             entry = LoadSerialFlash(_flash, loader, loaderWords);
         }
@@ -125,7 +132,7 @@ public sealed partial class Gpl162xx : CpuBus
         {
             entry = LoadFromNand(_nand);
         }
-        else
+        else if (_flash is null)
         {
             if (_externalRamWords != 0)
             {
@@ -138,6 +145,10 @@ public sealed partial class Gpl162xx : CpuBus
         SelectCodeBank();
         Cpu.InvalidateDecodedBlocks();
         Cpu.Reset();
+        if (_services is not null)
+        {
+            entry = _services.Start(loader, loaderWords);
+        }
         ReevaluateEdges();
         if (entry is uint address)
         {
@@ -184,7 +195,11 @@ public sealed partial class Gpl162xx : CpuBus
         switch (address)
         {
             case < RegisterMap.First or > RegisterMap.Last:
-                if (UsesOtherBank(address))
+                if (_lcd is not null && address >= ExternalStart)
+                {
+                    WriteLcd(_lcd, address, value);
+                }
+                else if (UsesOtherBank(address))
                 {
                     WriteBanked(address, value);
                 }

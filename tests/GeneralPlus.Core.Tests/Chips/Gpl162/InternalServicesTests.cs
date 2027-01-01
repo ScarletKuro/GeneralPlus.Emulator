@@ -1,0 +1,323 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System.Buffers.Binary;
+using GeneralPlus.Core.Chips;
+using GeneralPlus.Core.Chips.Gpl162;
+using GeneralPlus.Core.Storage;
+using Xunit;
+
+namespace GeneralPlus.Core.Tests.Chips.Gpl162;
+
+/// <summary>A program from serial flash that calls the chip's internal ROM, which the image does not hold.</summary>
+public sealed class InternalServicesTests
+{
+    private const int Loader = 0x100;
+    private const int Voice = 0x400;
+    private const int Song = 0x800;
+    private const uint Services = 0xf000;
+    private const ushort Here = 0xee41; // jump to self
+    private const ushort Call = 0xf040;
+    private const uint FlashData = 0x0004;
+    private const uint FlashAddress = 0x001d;
+    private const uint SongState = 0x00ed;
+    private const uint FinishedVoices = 0x01a0;
+    private const uint DrumRequests = 0x08d2;
+    private const uint PlayingChannels = 0x7b8f;
+
+    private static byte[] Image(params ushort[] program)
+    {
+        var image = new byte[1 << 20];
+        BinaryPrimitives.WriteUInt32LittleEndian(image, 0x20000 + Loader);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(4), (ushort)(Loader + program.Length));
+        byte[] signature = [0x34, 0x12, 0x78, 0x56, 0xbc, 0x9a, 0xf0, 0xde, 0xed, 0x0f, 0xa9, 0xcb, 0x65, 0x87, 0x21, 0x43];
+        signature.CopyTo(image, 0x24);
+        Store(image, Loader, program);
+        // Two blocks of 16 bytes: two samples each from the header and 18 from nibbles.
+        "RIFF\0\0\0\0WAVEfmt "u8.CopyTo(image.AsSpan(2 * Voice));
+        Store(image, Voice + 8, [14, 0, 2, 1, 8000, 0, 0, 0, 16, 0x6164, 0x6174, 32, 0]);
+        foreach (int block in (ReadOnlySpan<int>)[Voice + 21, Voice + 29])
+        {
+            Store(image, block, [0x1000, 0x0100, 0x0000, 0x0000]);
+        }
+        return image;
+    }
+
+    private static void Store(byte[] image, int word, ReadOnlySpan<ushort> words)
+    {
+        foreach (ushort value in words)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(2 * word++), value);
+        }
+    }
+
+    private static void Load(Gpl162xx chip, uint address, params ReadOnlySpan<ushort> words)
+    {
+        foreach (ushort word in words)
+        {
+            chip.Write(address++, word);
+        }
+    }
+
+    private static Gpl162xx Chip(params ushort[] program) => new(Image(program), CartridgeFormat.Spi);
+
+    private static void Run(Gpl162xx chip, int instructions)
+    {
+        for (int i = 0; i < instructions; i++)
+        {
+            chip.StepInstruction();
+        }
+    }
+
+    [Fact]
+    public void TheHeaderNamesTheProgramToStart()
+    {
+        byte[] image = Image(0x1234, Here);
+        Assert.Equal(new CartridgeHeader(ChipFamily.Gpl162xx, CartridgeFormat.Spi), CartridgeFile.DetectHeader(image));
+        var chip = new Gpl162xx(image, CartridgeFormat.Spi);
+
+        Assert.Equal(0x2e00u, chip.Cpu.ProgramCounter);
+        Assert.Equal(0x1234, chip.Peek(0x2e00));
+        Assert.Equal(0, chip.Peek(0x2e02));
+        Assert.Equal(0x2fffu, chip.Cpu.State.Registers[0]);
+
+        // Programs compare the sum of the ROM's bytes.
+        int sum = 0;
+        for (uint address = Services; address <= 0xffff; address++)
+        {
+            sum += (chip.Read(address) >> 8) + (chip.Read(address) & 0xff);
+        }
+        Assert.Equal(0x6479, sum & 0xffff);
+
+        image[4] = 0;
+        Assert.Throws<InvalidDataException>(() => new Gpl162xx(image, CartridgeFormat.Spi));
+    }
+
+    [Theory]
+    [InlineData(0x20000, 0x0100)]
+    [InlineData(0xa0000, 0xffff)] // past the end
+    public void AReadCopiesFourWords(uint address, int expected)
+    {
+        Gpl162xx chip = Chip(Call, (ushort)Services, Here);
+        Load(chip, FlashAddress, (ushort)address, (ushort)(address >> 16));
+
+        Run(chip, 2);
+
+        Assert.Equal(0x2e02u, chip.Cpu.ProgramCounter);
+        Assert.Equal(expected, chip.Peek(FlashData));
+        Assert.Equal(chip.Peek(FlashData + 3), expected == 0xffff ? 0xffff : 0);
+    }
+
+    [Fact]
+    public void AnUnknownEntryIsReported()
+    {
+        Gpl162xx chip = Chip(Call, 0xf234, Here);
+        chip.StepInstruction();
+        Assert.Throws<NotSupportedException>(chip.StepInstruction);
+    }
+
+    [Fact]
+    public void TimerDCountsTheProgramsTimersDown()
+    {
+        Gpl162xx chip = Chip(Here);
+        Load(chip, 0x0008, 2, 0);
+        chip.Write(0x0013, 100);
+        chip.Cpu.State.EnableIrq = 1;
+        chip.Write(0x78da, 0xc000);
+        chip.Write(0x78d8, 0x6000);
+
+        chip.RunFrame();
+
+        Assert.Equal(0, chip.Peek(0x0008));
+        Assert.Equal(0, chip.Peek(0x0009));
+        Assert.InRange(chip.Peek(0x0013), 1, 99);
+        Assert.Equal(0x8000, chip.Peek(0x0012));
+    }
+
+    private static Gpl162xx PlayingVoice()
+    {
+        // Open the voice, play it and wait.
+        Gpl162xx chip = Chip(Call, 0xfa1d, Call, 0xf931, Here);
+        chip.Write(0x08d3, 1);
+        chip.Write(0x08d6, Voice);
+        chip.Write(0x78a5, 0x7000);
+        Run(chip, 4);
+        Assert.NotEqual(0, chip.Read(PlayingChannels) & (1 << 14));
+        chip.Cpu.State.EnableFiq = 1;
+        chip.Write(0x78ca, 0xf000);
+        chip.Write(0x78c8, 0x6000);
+        return chip;
+    }
+
+    [Fact]
+    public void AVoicePlaysToItsEndAndSaysSo()
+    {
+        Gpl162xx chip = PlayingVoice();
+        // The first samples: the older one of the header, the newer one, then predictions.
+        const uint waveData = 0x7c00 + (14 * 16) + 11;
+        ushort before = chip.Read(waveData);
+        while (chip.Read(waveData) == before)
+        {
+            chip.StepInstruction();
+        }
+        Assert.Equal(0x8001, chip.Read(waveData));
+        Assert.Equal(0, chip.Peek(FinishedVoices));
+
+        chip.RunFrame();
+
+        Assert.Equal(1 << 1, chip.Peek(FinishedVoices));
+        Assert.Equal(0, chip.Read(PlayingChannels) & (1 << 14));
+        Assert.Equal(0, chip.Read(0x78c8));
+    }
+
+    private static Gpl162xx PlayingSong()
+    {
+        // Program 5 for part 2; a note for three beats, a drum, a delay of five beats, the end.
+        byte[] image = Image(Call, 0xf56f, Here);
+        Store(image, Song, [0x4205, 0x0002, 0x3c64, 3, 0x0009, 0x0700, 1, 0x1005, 0xf000]);
+        var chip = new Gpl162xx(image, CartridgeFormat.Spi);
+        Load(chip, 0x02a1, Song, 0);
+        chip.Write(0x0032, 0x1ffe); // channel 0 is not for songs
+        chip.Write(0x0111, 127);
+        chip.Write(0x0177, 0xffff);
+        Load(chip, 0x0199, 0x1000, 0x1100, 0x1200, 0x1300);
+        chip.Write(0x019e, 0x0010);
+        chip.Write(DrumRequests, 0xffff);
+        for (uint part = 0; part < 16; part++)
+        {
+            chip.Write(0x0055 + part, 127);
+            chip.Write(0x0066 + part, 0x80);
+        }
+        Load(chip, 0x1005, 0, 1); // the program's only range of keys
+        chip.Write(0x1100, 127);
+        Load(chip, 0x1200, 0, 0x1400);
+        chip.Write(0x1300, 0x0100); // the recorded key's ratio
+        Load(chip, 0x1408, 22050);
+        Load(chip, 0x140c, 24, 0, 30, 0, 0x3c00, 0, 0, 0x7f40);
+        Load(chip, 0x1414, 0x8090, 0xa0b0, 0x8090, 0xa0b0, 0xffff);
+        Load(chip, 0x141e, 0x007f, 0x0000);
+        chip.Write(0x78a6, 4);
+        chip.Cpu.State.EnableFiq = 1;
+        return chip;
+    }
+
+    [Fact]
+    public void ASongPlaysItsNotesAsksForDrumsAndEnds()
+    {
+        Gpl162xx chip = PlayingSong();
+        Run(chip, 2);
+        Assert.Equal(3, chip.Peek(SongState));
+        Assert.Equal(0, chip.Read(PlayingChannels));
+
+        for (int i = 0; i < 100_000 && chip.Read(PlayingChannels) == 0; i++)
+        {
+            chip.StepInstruction();
+        }
+
+        Assert.Equal(1 << 1, chip.Read(PlayingChannels));
+        Assert.Equal(0x1414, chip.Read(0x7c10));
+        Assert.Equal(0xfff7, chip.Peek(DrumRequests));
+        Assert.Equal(22050, chip.Read(0x7e14));
+        for (int frame = 0; frame < 20 && chip.Peek(SongState) != 1; frame++)
+        {
+            chip.RunFrame();
+        }
+        Assert.Equal(1, chip.Peek(SongState));
+        Assert.Equal(0, chip.Read(PlayingChannels));
+    }
+
+    [Fact]
+    public void ACheckpointResumesSoundsWhereTheyWere()
+    {
+        foreach (Gpl162xx source in (Gpl162xx[])[PlayingVoice(), PlayingSong()])
+        {
+            Run(source, 3000);
+            byte[] checkpoint = source.CreateCheckpoint();
+            Gpl162xx restored = Chip(Here);
+            Assert.False(restored.TryRestoreCheckpoint(checkpoint, out _));
+            restored = source.Peek(SongState) == 3 ? PlayingSong() : PlayingVoice();
+            Run(restored, 9000);
+
+            Assert.True(restored.TryRestoreCheckpoint(checkpoint, out string? error), error);
+
+            Assert.Equal(checkpoint, restored.CreateCheckpoint());
+            for (int frame = 0; frame < 2; frame++)
+            {
+                source.RunFrame();
+                restored.RunFrame();
+                Assert.Equal(source.CreateCheckpoint(), restored.CreateCheckpoint());
+                Assert.Equal(source.Audio, restored.Audio);
+            }
+        }
+    }
+
+    [Fact]
+    public void ResetSilencesEverything()
+    {
+        Gpl162xx chip = PlayingVoice();
+        Run(chip, 3000);
+        chip.Reset();
+        Assert.Equal(Chip(Call, 0xfa1d, Call, 0xf931, Here).CreateCheckpoint(), chip.CreateCheckpoint());
+    }
+
+    private static void AssertSameExecution(Gpl162xx batched, Gpl162xx stepped)
+    {
+        for (int frame = 0; frame < 3; frame++)
+        {
+            batched.RunFrame();
+            ulong start = stepped.Frames;
+            while (stepped.Frames == start)
+            {
+                stepped.StepInstruction();
+            }
+            Assert.Equal(stepped.CreateDiagnosticState(), batched.CreateDiagnosticState());
+        }
+    }
+
+    /// <summary>The ROM's read uses the address the loop seems only to count.</summary>
+    [Fact]
+    public void ALoopThatSearchesTheFlashFindsWhatItSearches()
+    {
+        // loop: call f000; r2 = [0x1d]; r2 += 1; [0x1d] = r2; r1 = [4]; cmp r1, 0; je loop
+        ushort[] program = [Call, (ushort)Services, 0x9511, 0x001d, 0x0441, 0xd512, 0x001d, 0x9311, 0x0004, 0x4240, 0x5e4b, Here];
+        Gpl162xx batched = Searching();
+
+        AssertSameExecution(batched, Searching());
+
+        Assert.Equal(Voice + 1, batched.Peek(FlashAddress));
+
+        Gpl162xx Searching()
+        {
+            Gpl162xx chip = Chip(program);
+            Load(chip, FlashAddress, Voice - 300, 2);
+            return chip;
+        }
+    }
+
+    /// <summary>A wait that polls for the next sound calls the ROM each time, where nothing happens.</summary>
+    [Fact]
+    public void AWaitThatCallsTheRomIsSkippedExactly()
+    {
+        // wait: [0x7862] = r1; r2 = [0x76a0]; call fbbf; r3 = [0x12]; je wait; r3 = 0; [0x12] = r3; r4 += 1; [0x100] = r4; jmp wait
+        ushort[] program =
+        [
+            0xd319, 0x7862, 0x9512, 0x76a0, Call, 0xfbbf, 0x9711, 0x0012, 0x5e49,
+            0x9640, 0xd713, 0x0012, 0x0841, 0xd914, 0x0100, 0xee50
+        ];
+        Gpl162xx batched = Waiting();
+
+        AssertSameExecution(batched, Waiting());
+
+        Assert.True(batched.Peek(0x0100) > 20, "The timer released the wait.");
+        Assert.True(batched.SkippedLoopInstructions > batched.Instructions / 2, "Most of the wait was skipped.");
+
+        Gpl162xx Waiting()
+        {
+            Gpl162xx chip = Chip(program);
+            chip.ConnectLcd();
+            chip.Reset();
+            chip.Cpu.State.EnableIrq = 1;
+            chip.Write(0x78da, 0x0000);
+            chip.Write(0x78d8, 0x6000);
+            return chip;
+        }
+    }
+}

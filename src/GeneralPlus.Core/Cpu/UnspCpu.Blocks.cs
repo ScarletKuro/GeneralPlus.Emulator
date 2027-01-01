@@ -129,7 +129,7 @@ public sealed partial class UnspCpu
                 }
                 group |= 1UL << (int)word;
             }
-            if (word < RamCodeEnd)
+            if (word < _ramCodeEnd)
             {
                 _directWriteStart = Math.Max(_directWriteStart, word + 1);
             }
@@ -216,11 +216,11 @@ public sealed partial class UnspCpu
             regionStart = _codeWindowStart;
             regionEnd = ProgramCounterMask + 1;
         }
-        else if (start < RamCodeEnd && _decodedCodeWords is not null && _compiler is null)
+        else if (start < _ramCodeEnd && _decodedCodeWords is not null && _compiler is null)
         {
             // Compiled code stores to RAM directly, so with it nothing would notice changed code.
             regionStart = 0;
-            regionEnd = RamCodeEnd;
+            regionEnd = _ramCodeEnd;
         }
         else
         {

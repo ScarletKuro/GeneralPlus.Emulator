@@ -25,6 +25,9 @@ internal abstract partial class LoopFastForward
         return _originalValues.ContainsKey(address);
     }
 
+    /// <summary>The iteration being recorded did something its accesses do not show, so the next ones may not repeat it.</summary>
+    public void NoteHiddenEffect() => _fixedPoint = false;
+
     private static bool IsRegister(uint address)
     {
         return address is >= RegisterMap.First and <= RegisterMap.Last;

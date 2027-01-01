@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Chips.Gpl162;
+using GeneralPlus.Core.External;
+using GeneralPlus.Core.Storage;
+using Xunit;
+
+namespace GeneralPlus.Core.Tests.External;
+
+public sealed class IndexedLcdControllerTests
+{
+    private const int Width = IndexedLcdController.PanelHeight;
+    private const int Height = IndexedLcdController.PanelWidth;
+    private const uint Black = 0xff000000;
+    private const uint Red = 0xffff0000;
+    private const ushort RedPixel = 0xf800;
+    private const ushort DownThenRight = 0x0038;
+    private const ushort RightThenDown = 0x0030;
+    private const ushort LeftThenUp = 0x0000;
+
+    private static void Set(IndexedLcdController lcd, byte register, ushort value)
+    {
+        Select(lcd, register);
+        Data(lcd, value);
+    }
+
+    private static void Select(IndexedLcdController lcd, byte register)
+    {
+        lcd.WriteIndex(0);
+        lcd.WriteIndex(register);
+    }
+
+    private static void Data(IndexedLcdController lcd, ushort value)
+    {
+        lcd.WriteData((byte)(value >> 8));
+        lcd.WriteData((byte)value);
+    }
+
+    private static uint[] Picture(IndexedLcdController lcd)
+    {
+        var pixels = new uint[Width * Height];
+        lcd.Render(pixels);
+        return pixels;
+    }
+
+    private static IndexedLcdController Shown()
+    {
+        var lcd = new IndexedLcdController();
+        Set(lcd, 0x07, 0x0133);
+        return lcd;
+    }
+
+    /// <summary>Three red pixels from the window's first corner, or its last when the address runs backwards.</summary>
+    [Theory]
+    [InlineData(RightThenDown, 10, 20, new[] { 10, 20, 11, 20, 10, 21 })]
+    [InlineData(DownThenRight, 10, 20, new[] { 10, 20, 10, 21, 11, 20 })]
+    [InlineData(LeftThenUp, 11, 21, new[] { 11, 21, 10, 21, 11, 20 })]
+    public void PixelsFollowTheWindowInTheChosenOrder(ushort mode, int column, int row, int[] expected)
+    {
+        IndexedLcdController lcd = Shown();
+        Set(lcd, 0x50, 10);
+        Set(lcd, 0x51, 11);
+        Set(lcd, 0x52, 20);
+        Set(lcd, 0x53, 21);
+        Set(lcd, 0x03, mode);
+        Set(lcd, 0x20, (ushort)column);
+        Set(lcd, 0x21, (ushort)row);
+        Select(lcd, 0x22);
+        for (int i = 0; i < 3; i++)
+        {
+            Data(lcd, RedPixel);
+        }
+
+        uint[] picture = Picture(lcd);
+
+        Assert.Equal(3, picture.Count(pixel => pixel == Red));
+        foreach (int[] pixel in expected.Chunk(2))
+        {
+            // The panel lies on its side: its rows are the picture's columns.
+            Assert.Equal(Red, picture[((Height - 1 - pixel[0]) * Width) + pixel[1]]);
+        }
+    }
+
+    [Fact]
+    public void ThePanelIsBlankUntilItIsSwitchedOn()
+    {
+        var lcd = new IndexedLcdController();
+        Select(lcd, 0x22);
+        Data(lcd, 0xffff);
+        Assert.DoesNotContain(0xffffffffu, Picture(lcd));
+        Set(lcd, 0x07, 0x0133);
+        Assert.Single(Picture(lcd), 0xffffffffu);
+    }
+
+    private static Gpl162xx Board()
+    {
+        var image = new byte[1 << 20];
+        "PGpssiipps"u8.CopyTo(image);
+        image[22] = 3;
+        image[24] = 2;
+        var chip = new Gpl162xx(image, CartridgeFormat.Spi);
+        chip.ConnectLcd();
+        return chip;
+    }
+
+    [Fact]
+    public void ABoardShowsWhatTheCpuWritesAndACheckpointKeepsIt()
+    {
+        Gpl162xx saved = Board();
+        foreach ((uint address, ushort value) in (ReadOnlySpan<(uint, ushort)>)
+            [(0x200000, 0), (0x200000, 7), (0x20fc00, 1), (0x20fc00, 0x33), (0x200000, 0), (0x200000, 0x22), (0x20fc00, 0xf8)])
+        {
+            saved.Write(address, value);
+        }
+        byte[] checkpoint = saved.CreateCheckpoint();
+        Gpl162xx running = Board();
+        running.Write(0x200000, 0);
+
+        Assert.True(running.TryRestoreCheckpoint(checkpoint, out string? error), error);
+
+        // The second half of the pixel.
+        running.Write(0x20fc00, 0);
+        running.Render();
+        Assert.Equal((Width, Height), (running.PixelWidth, running.PixelHeight));
+        Assert.Equal(Red, running.Pixels[(Height - 1) * Width]);
+        Assert.Equal(1, running.Pixels.Count(pixel => pixel != Black));
+        running.Reset();
+        running.Render();
+        Assert.All(running.Pixels, pixel => Assert.Equal(Black, pixel));
+    }
+
+    [Fact]
+    public void ItCannotShareTheBusWithARom()
+    {
+        var image = new byte[0x20000];
+        image[(2 * 0xfff7) + 1] = 0x90;
+        Assert.Throws<InvalidOperationException>(new Gpl162xx(image, CartridgeFormat.Rom).ConnectLcd);
+    }
+}

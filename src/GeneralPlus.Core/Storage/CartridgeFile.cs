@@ -20,7 +20,7 @@ public sealed class CartridgeFile
     /// </summary>
     public static CartridgeHeader? DetectHeader(ReadOnlySpan<byte> image)
     {
-        if (image.StartsWith(Gpl162xx.SerialFlashSignature))
+        if (image.StartsWith(Gpl162xx.SerialFlashSignature) || InternalServices.CanStartFrom(image))
         {
             return new CartridgeHeader(ChipFamily.Gpl162xx, CartridgeFormat.Spi);
         }

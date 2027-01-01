@@ -32,7 +32,7 @@ internal static class Rgb565
         }
     }
 
-    private static uint Expand(uint word)
+    public static uint Expand(uint word)
     {
         return 0xff000000
             | ((word & 0xf800) << 8) | ((word & 0xe000) << 3)

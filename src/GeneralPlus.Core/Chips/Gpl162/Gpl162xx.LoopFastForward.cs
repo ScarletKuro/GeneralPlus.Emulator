@@ -19,7 +19,9 @@ public sealed partial class Gpl162xx
     /// <summary>What <see cref="LoopFastForward"/> must know about this chip.</summary>
     /// <remarks>
     /// The only registers a skipped loop may read are the data of ports whose pins
-    /// change at edges alone; firmware also waits for a button. Such a loop never
+    /// change at edges alone; firmware also waits for a button. Palette and sprite
+    /// memory are plain words, and firmware keeps variables there. It may write a port's
+    /// other registers, where the value they already hold changes no pin. Such a loop never
     /// brings timers or sound up to date, executed or skipped, so they next advance
     /// at the edge with the same memory contents and need no bound of their own.
     /// </remarks>
@@ -45,7 +47,10 @@ public sealed partial class Gpl162xx
 
         protected override ushort Peek(uint address) => machine.PeekInstruction(address);
 
-        protected override bool RepeatsRegisterRead(uint address) => machine.IsSteadyPortData(address);
+        protected override bool RepeatsRegisterRead(uint address)
+            => address is >= 0x7300 and < 0x7800 || machine.IsSteadyPortData(address);
+
+        protected override bool RepeatsRegisterWrite(uint address, ushort old, ushort value) => value == old && IsPortSetting(address);
 
         protected override void Observe(IBusAccessObserver? observer)
         {

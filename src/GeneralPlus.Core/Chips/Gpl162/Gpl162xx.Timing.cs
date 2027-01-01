@@ -122,5 +122,14 @@ public sealed partial class Gpl162xx : ICpuHost
         => _loops.OnInstruction(cycles, entryCycles, romInstruction);
 
     void ICpuHost.OnEmptyBootRegion(uint address)
-        => throw new NotSupportedException($"Execution reached the empty boot region at {address:x6}.");
+    {
+        if (_services is null)
+        {
+            throw new NotSupportedException($"Execution reached the empty boot region at {address:x6}.");
+        }
+        if (_services.Call(address))
+        {
+            _loops.NoteHiddenEffect();
+        }
+    }
 }

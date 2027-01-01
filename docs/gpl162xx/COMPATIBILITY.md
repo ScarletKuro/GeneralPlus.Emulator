@@ -10,6 +10,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [Beijue 16 Bit Handheld Games (220-in-1)](#beijue-16-bit-handheld-games-220-in-1) | `beijue-220-in-1` | ✅ |
 | [BornKid 16 Bit Handheld Games (100-in-1)](#bornkid-16-bit-handheld-games-100-in-1) | `bornkid-100-in-1` | ✅ |
 | [BornKid 16 Bit Handheld Games (220-in-1)](#bornkid-16-bit-handheld-games-220-in-1) | `bornkid-220-in-1` | ✅ |
+| [BornKid BC-19 (218-in-1)](#bornkid-bc-19-218-in-1) | `bornkid-218-in-1` | ✅ |
 | [I'm Game! GP120 (120-in-1)](#im-game-gp120-120-in-1) | `im-game-gp120` | ✅ |
 | [Arcade Game 2.0 (176-in-1)](#arcade-game-20-176-in-1) | `arcade-game-176-in-1` | ✅ |
 | [TaiKee Mini Arcade Games Console (220-in-1)](#taikee-mini-arcade-games-console-220-in-1) | `taikee-mini-arcade-220` | ✅ |
@@ -34,7 +35,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 
 The status holds for the desktop app, the browser and Android alike, except where it says otherwise. See [what each app supports](../APP_FEATURES.md) for features that depend on the app.
 
-Open the raw NAND dump of BeHero or the ROM image of the other games. The game is saved automatically and continues where it was left; progress a game keeps in an EEPROM is part of the same save.
+Open the raw NAND dump of BeHero or the ROM or flash image of the other games. The game is saved automatically and continues where it was left; progress a game keeps in an EEPROM is part of the same save.
 
 ## Game controller
 
@@ -221,6 +222,24 @@ The main menu holds 19 games; **201 in 1 Mini Games**, at the end of its row, op
 After about five minutes without a button press the console switches itself off, as the firmware does on the real one: the screen goes dark. **Restart device** switches it on again.
 
 Tried so far: every one of the 220 games was started from the menu and run for some seconds with a few button presses, and Speed Rider was driven for a quarter of a minute. None was played to its end.
+
+## BornKid BC-19 (218-in-1)
+
+| Control | Key | In the game |
+| --- | --- | --- |
+| Direction pad | Arrows | Move, choose |
+| A | Z | The main action in most games |
+| B | X | A second action in some games; on a game's title, back to the list |
+| Start | C | Choose a language or game, start it from its title, pause, resume |
+| Sound | V | Three volumes and off |
+
+Open the image of its serial flash. The program also uses the chip's internal ROM; the emulator has its own replacement, so no dump of that ROM is needed.
+
+The console has no memory that lasts without power: it keeps its state in the chip's RAM while the batteries are in. The save continues it where it was left, but **Restart device** clears everything, as taking the batteries out does. The On/Off button is left out.
+
+The program draws its pictures with the CPU instead of the chip's video hardware, which takes the emulator far more work than any other game here. The desktop app has speed to spare, but a browser on a desktop PC only just reaches full speed in a busy game. Expect it to be too slow on a phone; it has not been tried on one.
+
+Tried so far: every one of the 218 games was opened from the list and run for nine seconds with random button presses. None was played to its end.
 
 ## I'm Game! GP120 (120-in-1)
 

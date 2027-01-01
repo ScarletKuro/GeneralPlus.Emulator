@@ -11,6 +11,9 @@ namespace GeneralPlus.Core.Chips.Gpl162;
 public sealed partial class Gpl162xx
 {
     private const int FlashSelect = 1 << 4; // Port B, active low.
+    // The internal ROM looks for its program here first. It tries pin 8 next, and boards with a
+    // second chip, a flash or a radio, select that one there.
+    private const int ServicesFlashSelect = 1 << 3;
     private const int FlashSector = 4096;
     private const int FlashRecord = sizeof(int) + FlashSector;
 
@@ -26,7 +29,7 @@ public sealed partial class Gpl162xx
     /// <summary>The start of a serial flash image: "GPspispisp" with the bytes of each word swapped.</summary>
     internal static ReadOnlySpan<byte> SerialFlashSignature => "PGpssiipps"u8;
 
-    private bool FlashSelected => (DrivenLow(1) & FlashSelect) != 0;
+    private bool FlashSelected => (DrivenLow(1) & (_services is null ? FlashSelect : ServicesFlashSelect)) != 0;
 
     /// <summary>The flash sectors that differ from the original image, each as its index and contents; empty without a flash.</summary>
     public byte[] CaptureFlashChanges()

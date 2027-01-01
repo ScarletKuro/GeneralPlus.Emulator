@@ -63,6 +63,10 @@ public sealed partial class Gpl162xx
         {
             levels = WithLevel(levels, 1 << _challengeData.Bit, _challenge.Output);
         }
+        if (_counter is not null)
+        {
+            levels = WithCounterLevels(_counter, port, levels);
+        }
         return (ushort)levels;
     }
 
@@ -78,6 +82,9 @@ public sealed partial class Gpl162xx
             && (!_hasInfrared || port != _infraredReceiver.Port);
     }
 
+    /// <summary>Whether an address is a port's latch, direction or attribute register.</summary>
+    private static bool IsPortSetting(uint address) => address - 0x7860 < PortCount * 8 && (address & 7) is >= 1 and <= 3;
+
     private void UpdatePort(uint data)
     {
         if (data == PortData(_eepromPort))
@@ -88,6 +95,7 @@ public sealed partial class Gpl162xx
         UpdateRomBank();
         UpdateRomBlocks();
         UpdateChallengeChip();
+        UpdateCounterChip();
         UpdateInfraredLed();
         UpdateSpiSelect();
     }

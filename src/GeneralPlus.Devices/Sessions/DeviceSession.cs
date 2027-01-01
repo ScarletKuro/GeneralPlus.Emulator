@@ -145,6 +145,14 @@ public sealed class DeviceSession
         {
             session.Machine.ConnectChallengeChip(challenge.Data.Pin, challenge.Clock.Pin, challenge.Mode[0].Pin, challenge.Mode[1].Pin);
         }
+        if (controls.Definition.CounterChip is { } counter)
+        {
+            session.Machine.ConnectCounterChip(counter.Data.Pin, counter.Clock.Pin, counter.Ready.Pin);
+        }
+        if (controls.Definition.Display.ExternalLcd)
+        {
+            session.Machine.ConnectLcd();
+        }
         if (controls.Definition.Blinker is { } blinker)
         {
             session.Machine.ConnectBlinker(blinker.Output.Pin, blinker.HalfPeriod, [.. blinker.Stops.Select(pin => pin.Pin)]);
