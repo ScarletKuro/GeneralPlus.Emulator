@@ -53,6 +53,37 @@ public sealed class DmaObserverTests
         Assert.Equal(plain.CreateCheckpoint(), observed.CreateCheckpoint());
     }
 
+    /// <summary>Copies within sprite RAM take one step unless seen: apart, onto themselves, backwards and forwards, and past its end.</summary>
+    [Theory]
+    [InlineData(0x7400, 0x7500, 0x100)]
+    [InlineData(0x7400, 0x7401, 0x3ff)]
+    [InlineData(0x7410, 0x7417, 100)]
+    [InlineData(0x7417, 0x7410, 100)]
+    [InlineData(0x7420, 0x7420, 8)]
+    [InlineData(0x7400, 0x7500, 0)]
+    [InlineData(0x7500, 0x77f0, 0x20)]
+    [InlineData(0x77f0, 0x7400, 0x20)]
+    public void CopiesWithinSpriteMemoryEndTheSame(uint source, uint destination, ushort length)
+    {
+        foreach (ushort mode in (ReadOnlySpan<ushort>)[0x4009, 0x4029, 0x4049, 0x4089, 0x5009])
+        {
+            Gpl162xx plain = NandTransferTests.Chip(byteByByte: false);
+            Gpl162xx observed = NandTransferTests.Chip(byteByByte: false);
+            observed.DmaAccessed = _ => { };
+            foreach (Gpl162xx chip in new[] { plain, observed })
+            {
+                chip.Write(0x707e, 1);
+                for (uint index = 0; index < 0x400; index++)
+                {
+                    chip.Write(0x7400 + index, (ushort)(index * 7));
+                }
+                Transfer(chip, source, destination, length, mode);
+            }
+            Assert.Equal(observed.Sprites, plain.Sprites);
+            Assert.Equal(observed.CreateCheckpoint(), plain.CreateCheckpoint());
+        }
+    }
+
     [Fact]
     public void SpriteCopiesAreSeen()
     {
