@@ -86,20 +86,11 @@ public sealed partial class UnspCpu
     {
         ReleaseAllCompiled();
         AbandonAllCompilations();
-        Array.Clear(_blockCache);
-        Array.Clear(_olderBlocks);
-        foreach (CodeBank bank in _codeBanks)
-        {
-            if (bank != _codeBank)
-            {
-                Array.Clear(bank.Recent);
-                Array.Clear(bank.Older);
-            }
-        }
+        EmptyBlockTables();
         Array.Clear(_decodedFlashSectors);
         if (_decodedCodeWords is not null)
         {
-            Array.Clear(_decodedCodeWords);
+            EmptyCodeWords(_decodedCodeWords);
             _directWriteStart = 0;
         }
         _busAccess = true;
@@ -131,7 +122,12 @@ public sealed partial class UnspCpu
             // A bank without memory always reads the same.
             if (word >> CodeWordShift < (uint)_decodedCodeWords.Length)
             {
-                _decodedCodeWords[word >> CodeWordShift] |= 1UL << (int)word;
+                ref ulong group = ref _decodedCodeWords[word >> CodeWordShift];
+                if (group == 0)
+                {
+                    NoteFilledCodeWords((int)(word >> CodeWordShift));
+                }
+                group |= 1UL << (int)word;
             }
             if (word < RamCodeEnd)
             {
@@ -192,6 +188,7 @@ public sealed partial class UnspCpu
                 AbandonCompilation(block);
             }
             block = DecodeBlock(pc);
+            NoteFilledSet(set);
         }
         _olderBlocks[set] = recent;
         _blockCache[set] = block;
