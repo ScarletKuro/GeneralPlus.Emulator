@@ -13,6 +13,8 @@ internal sealed class SoundRecorder
     private const uint LastChannel = FirstChannel + (Channels * 16) - 1;
     private const uint FirstPhase = 0x7e00;
     private const uint WaveData = 11;
+    // Where the ROM tells the program which voices have ended, a bit for each.
+    private const uint FinishedVoices = 0x01a0;
 
     private readonly Gpl162xx _chip;
     private bool _reading;
@@ -53,7 +55,21 @@ internal sealed class SoundRecorder
         }
         else if (address == EnabledChannels)
         {
+            NoteFinishedVoices();
             RecordNotes(value);
+        }
+    }
+
+    /// <summary>Notes which voices have ended; also called after every frame.</summary>
+    public void NoteFinishedVoices()
+    {
+        ushort finished = _chip.Peek(FinishedVoices);
+        for (int voice = 0; voice < _playing.Length; voice++)
+        {
+            if ((finished & (1 << voice)) != 0 && _playing[voice] is { } ended)
+            {
+                ended.Finished = true;
+            }
         }
     }
 
@@ -61,7 +77,7 @@ internal sealed class SoundRecorder
     {
         if (register == 0)
         {
-            var started = new Voice(Frame, []);
+            var started = new Voice(Frame);
             _playing[voice] = started;
             Voices.Add(started);
         }

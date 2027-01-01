@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Buffers.Binary;
+using System.Globalization;
 
 namespace GeneralPlus.InternalRomCheck;
 
@@ -12,14 +13,23 @@ internal static class Program
     private static int Main(string[] args)
     {
         string? pictures = null;
-        if (args is [.. string[] before, "--pictures", string folder])
+        double allowedPercent = 0;
+        bool valid = true;
+        while (args is [.. string[] before, ['-', '-', ..] option, string value])
         {
-            pictures = folder;
+            if (option == "--pictures")
+            {
+                pictures = value;
+            }
+            else
+            {
+                valid &= option == "--allow-voices" && double.TryParse(value, CultureInfo.InvariantCulture, out allowedPercent) && allowedPercent is >= 0 and <= 100;
+            }
             args = before;
         }
-        if (args is not [string rom, string dump, _, ..])
+        if (!valid || args is not [string rom, string dump, _, ..])
         {
-            Console.Error.WriteLine("Usage: GeneralPlus.InternalRomCheck ROM INTERNAL-ROM SCENARIO... [--pictures FOLDER]");
+            Console.Error.WriteLine("Usage: GeneralPlus.InternalRomCheck ROM INTERNAL-ROM SCENARIO... [--allow-voices PERCENT] [--pictures FOLDER]");
             return 2;
         }
 
@@ -36,7 +46,7 @@ internal static class Program
             Task<Recording> reference = Task.Run(() => Recording.Play(rom, script, words, output));
             Recording model = Recording.Play(rom, script, internalRom: null, output);
             Console.WriteLine($"{Path.GetFileNameWithoutExtension(script)}:");
-            same &= Comparison.Print(reference.GetAwaiter().GetResult(), model);
+            same &= Comparison.Print(reference.GetAwaiter().GetResult(), model, allowedPercent);
         }
         return same ? 0 : 1;
     }

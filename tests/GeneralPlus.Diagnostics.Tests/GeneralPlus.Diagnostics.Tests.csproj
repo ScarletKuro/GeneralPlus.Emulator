@@ -18,6 +18,7 @@
     <ProjectReference Include="../../src/GeneralPlus.Diagnostics/GeneralPlus.Diagnostics.csproj" />
     <!-- Command-line tests run the tools. -->
     <ProjectReference Include="../../tool/GeneralPlus.Debug/GeneralPlus.Debug.csproj" />
+    <ProjectReference Include="../../tool/GeneralPlus.InternalRomCheck/GeneralPlus.InternalRomCheck.csproj" />
     <ProjectReference Include="../../tool/GeneralPlus.Replay/GeneralPlus.Replay.csproj" />
   </ItemGroup>
 

@@ -14,6 +14,10 @@
     <ProjectReference Include="../../src/GeneralPlus.Diagnostics/GeneralPlus.Diagnostics.csproj" />
   </ItemGroup>
 
+  <ItemGroup Label="Tests">
+    <InternalsVisibleTo Include="GeneralPlus.Diagnostics.Tests" />
+  </ItemGroup>
+
   <ItemGroup Label="Content files">
     <Content Include="../../profiles/*/*.json" Link="profiles/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

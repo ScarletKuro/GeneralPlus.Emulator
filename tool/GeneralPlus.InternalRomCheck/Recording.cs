@@ -10,8 +10,9 @@ namespace GeneralPlus.InternalRomCheck;
 
 /// <summary>What one machine showed and played during a scenario.</summary>
 /// <param name="Pictures">A hash of each frame's picture.</param>
-/// <param name="Sound">Its notes and voices.</param>
-internal sealed record Recording(ulong[] Pictures, SoundRecorder Sound)
+/// <param name="Notes">The notes of its songs, in the order they start.</param>
+/// <param name="Voices">Its recorded voices, in the order they start.</param>
+internal sealed record Recording(ulong[] Pictures, List<Note> Notes, List<Voice> Voices)
 {
     /// <summary>Plays a scenario from power-on.</summary>
     /// <param name="rom">The game's file.</param>
@@ -38,12 +39,13 @@ internal sealed record Recording(ulong[] Pictures, SoundRecorder Sound)
             sound.Frame = frame;
             playback.BeforeFrame(frame);
             chip.RunFrame();
+            sound.NoteFinishedVoices();
             hashes[frame] = PersistenceHash.Compute(MemoryMarshal.AsBytes<uint>(chip.Pixels));
             if (pictures is not null && frame % 10 == 0)
             {
                 PngWriter.Write(Path.Combine(pictures, $"{frame:d5}-{(internalRom is null ? "model" : "rom")}.png"), chip.Pixels, chip.PixelWidth, chip.PixelHeight);
             }
         }
-        return new Recording(hashes, sound);
+        return new Recording(hashes, sound.Notes, sound.Voices);
     }
 }

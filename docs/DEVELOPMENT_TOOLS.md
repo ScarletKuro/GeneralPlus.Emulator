@@ -164,14 +164,20 @@ One GPL162xx handheld calls its chip's internal ROM, whose work the emulator doe
 neither the emulator nor its tests do, and plays scenarios on two machines, one with each:
 
 ```powershell
-dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/bornkid-218-in-1-titles.json scenarios/benchmarks/bornkid-218-in-1.json
+dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/bornkid-218-in-1-titles.json --allow-voices 2
+dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/benchmarks/bornkid-218-in-1.json --allow-voices 25
 ```
 
-It compares every note and every recorded voice, sample by sample, and how many frames apart
-they start, and fails when more than 2% are never heard from the other. Some differences are
-normal: the services take less time, so a button can stop a song a beat earlier, and games
-with random events drift apart. For the same reason pictures are only counted; `--pictures
-FOLDER` writes every tenth one of both to look at. Run it after a change to the services.
+Every note and every recorded voice needs one of its own in the other recording, at most 15
+frames apart. A voice has to have the same samples and, if it was not cut, the same length. Any
+missing or additional note fails the check. Voices may differ by the given share, none by
+default: which one a game plays depends on the exact moment of a button. The ROM compared with
+itself, buttons three frames later, misses 15 of the second scenario's 183 voices and plays 18
+others; the model misses 21 and plays 20 others. When a busy program is late, the ROM plays a
+piece of 88 samples again; the services never do, and the check counts how often that happens.
+
+Pictures are only counted, for the same reason; `--pictures FOLDER` writes every tenth one of
+both to look at. Run the check after a change to the services.
 
 ## Find where time goes
 

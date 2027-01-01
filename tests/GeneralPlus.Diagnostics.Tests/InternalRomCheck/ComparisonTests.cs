@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.InternalRomCheck;
+using Xunit;
+
+namespace GeneralPlus.Diagnostics.Tests.InternalRomCheck;
+
+/// <summary>Recordings that are broken on purpose have to fail.</summary>
+public sealed class ComparisonTests
+{
+    private static Note Note(int frame, ushort wave = 100) => new(frame, 0, wave, 0xe000, 200, 0x407f, 12000);
+
+    private static Voice Voice(int frame, int length, bool finished, int firstSample = 1)
+    {
+        var voice = new Voice(frame) { Finished = finished };
+        voice.Samples.AddRange([0x8000, .. Enumerable.Range(firstSample, length).Select(sample => (ushort)sample), 0x8000]);
+        return voice;
+    }
+
+    private static bool Same(List<Note> reference, List<Note> model)
+        => Comparison.Print(new Recording([], reference, []), new Recording([], model, []), allowedPercent: 100);
+
+    private static bool Same(Voice reference, Voice model) => Same([reference], [model], allowed: 0);
+
+    private static bool Same(List<Voice> reference, List<Voice> model, double allowed)
+        => Comparison.Print(new Recording([], [], reference), new Recording([], [], model), allowed);
+
+    [Fact]
+    public void EveryNoteNeedsOneOfItsOwn()
+    {
+        List<Note> notes = [.. Enumerable.Range(0, 100).Select(index => Note(index))];
+
+        Assert.True(Same(notes, [.. notes.Select(note => note with { Frame = note.Frame + 4, Channel = 2 })]));
+        Assert.False(Same(notes, [Note(0)]));
+        Assert.False(Same([Note(0)], notes));
+        Assert.False(Same(notes, notes[1..]));
+        Assert.False(Same([Note(0)], [Note(0, wave: 101)]));
+        Assert.False(Same([Note(0)], [Note(100)]));
+    }
+
+    [Fact]
+    public void OnlyTheAllowedShareOfVoicesMayDiffer()
+    {
+        List<Voice> voices = [.. Enumerable.Range(0, 100).Select(index => Voice(index, 200, finished: true))];
+
+        Assert.True(Same(voices, voices[1..], allowed: 1));
+        Assert.False(Same(voices, voices[2..], allowed: 1));
+        Assert.False(Same(voices, voices[..1], allowed: 50));
+    }
+
+    /// <summary>The ROM plays an old piece again when the program is late, which is no reason for the model to.</summary>
+    [Fact]
+    public void OnlyTheRomMayRepeatAPiece()
+    {
+        Voice voice = Voice(0, 1000, finished: true);
+        Voice late = Voice(0, 1000, finished: true);
+        late.Samples.InsertRange(500, late.Samples.GetRange(500 - 176, 88));
+
+        Assert.True(Same(late, voice));
+        Assert.False(Same(voice, late));
+        late.Samples[540]++;
+        Assert.False(Same(late, voice));
+    }
+
+    [Fact]
+    public void AVoiceNeedsItsSamplesAndItsEnd()
+    {
+        Assert.True(Same(Voice(0, 1000, finished: true), Voice(4, 950, finished: true)));
+        Assert.True(Same(Voice(0, 1000, finished: false), Voice(4, 2000, finished: false)));
+        Assert.True(Same(Voice(0, 0, finished: false), Voice(0, 0, finished: false)));
+
+        Assert.False(Same(Voice(0, 2, finished: true), Voice(0, 0, finished: true)));
+        Assert.False(Same(Voice(0, 50, finished: false), Voice(0, 50, finished: false)));
+        Assert.False(Same(Voice(0, 1000, finished: false), Voice(0, 0, finished: false)));
+        Assert.False(Same(Voice(0, 1000, finished: true), Voice(0, 900, finished: true)));
+        Assert.False(Same(Voice(0, 1000, finished: true), Voice(0, 1000, finished: false)));
+        Assert.False(Same(Voice(0, 1000, finished: false), Voice(0, 10, finished: false)));
+        Assert.False(Same(Voice(0, 1000, finished: true), Voice(0, 1000, finished: true, firstSample: 2)));
+    }
+}

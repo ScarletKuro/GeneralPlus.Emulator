@@ -4,44 +4,80 @@ namespace GeneralPlus.InternalRomCheck;
 /// <summary>Compares two recordings of a scenario.</summary>
 internal static class Comparison
 {
-    // The routines of the ROM and the services take different times, so the same thing can happen some
-    // frames apart, and a button then stops a song or a voice at another place.
+    // The ROM's routines and the services take different times, so the same thing can happen some frames apart.
     private const int PictureWindow = 8;
-    private const double LeastShare = 0.98;
-    private const int Examples = 3;
+    private const int SoundWindow = 15;
+    private const int Examples = 5;
 
-    /// <returns>Whether nearly every sound of one was heard from the other.</returns>
-    public static bool Print(Recording reference, Recording model)
+    /// <param name="reference">What the machine with the ROM did.</param>
+    /// <param name="model">What the machine with the services did.</param>
+    /// <param name="allowedPercent">How many voices may be missing or additional, of the ROM's.</param>
+    /// <returns>Whether every note, and every other voice, has one of its own in the other recording.</returns>
+    public static bool Print(Recording reference, Recording model, double allowedPercent)
     {
-        bool notes = PrintShared("notes", reference.Sound.Notes, model.Sound.Notes, (one, other) => one.SoundsLike(other), note => note.Frame, note => note.ToString());
-        bool voices = PrintShared("voices", reference.Sound.Voices, model.Sound.Voices, (one, other) => one.SoundsLike(other), voice => voice.Frame,
-            voice => $"{voice.Samples.Count} samples from frame {voice.Frame}");
+        bool notes = PrintSounds("notes", reference.Notes, model.Notes, (one, other) => one.SoundsLike(other), note => note.Frame, allowedPercent: 0);
+        bool voices = PrintSounds("voices", reference.Voices, model.Voices, (one, other) => one.SoundsLike(other, out _), voice => voice.Frame, allowedPercent);
+        PrintRepeats(reference.Voices, model.Voices);
         PrintPictures(reference.Pictures, model.Pictures);
         return notes && voices;
     }
 
-    private static bool PrintShared<T>(string name, List<T> reference, List<T> model, Func<T, T, bool> same, Func<T, int> frame, Func<T, string> describe)
+    private static bool PrintSounds<T>(string name, List<T> reference, List<T> model, Func<T, T, bool> same, Func<T, int> frame, double allowedPercent)
     {
-        List<(int Reference, int Model)> pairs = LongestCommonSequence(reference, model, same);
-        int most = Math.Max(reference.Count, model.Count);
-        Console.WriteLine($"  {name}: ROM {reference.Count}, model {model.Count}, the same in both {pairs.Count}");
+        List<(int Reference, int Model)> pairs = PairSounds(reference, model, (one, other) => Math.Abs(frame(one) - frame(other)) <= SoundWindow && same(one, other));
+        List<T> missing = [.. reference.Where((_, index) => !pairs.Any(pair => pair.Reference == index))];
+        List<T> additional = [.. model.Where((_, index) => !pairs.Any(pair => pair.Model == index))];
+        bool passed = missing.Count + additional.Count <= reference.Count * allowedPercent / 100;
+        int inOrder = LongestCommonSequence(reference, model, same).Count;
+        Console.WriteLine($"  {name}: ROM {reference.Count}, model {model.Count}: {pairs.Count} the same, {missing.Count} missing, {additional.Count} additional, {Math.Max(pairs.Count - inOrder, 0)} in another order: {(passed ? "passed" : "FAILED")}");
         if (pairs.Count > 0)
         {
             int[] delays = [.. pairs.Select(pair => frame(model[pair.Model]) - frame(reference[pair.Reference]))];
             Console.WriteLine($"    the model plays them {delays.Min()} to {delays.Max()} frames later");
         }
-        List<T> onlyReference = [.. reference.Where(one => !model.Any(other => same(one, other)))];
-        List<T> onlyModel = [.. model.Where(one => !reference.Any(other => same(one, other)))];
-        Console.WriteLine($"    never heard from the other: ROM {onlyReference.Count}, model {onlyModel.Count}");
-        foreach (T sound in onlyReference.Take(Examples))
+        foreach (T sound in missing.Take(Examples))
         {
-            Console.WriteLine($"      ROM   {describe(sound)}");
+            Console.WriteLine($"    missing    {sound}");
         }
-        foreach (T sound in onlyModel.Take(Examples))
+        foreach (T sound in additional.Take(Examples))
         {
-            Console.WriteLine($"      model {describe(sound)}");
+            Console.WriteLine($"    additional {sound}");
         }
-        return onlyReference.Count + onlyModel.Count <= most * (1 - LeastShare);
+        return passed;
+    }
+
+    private static void PrintRepeats(List<Voice> reference, List<Voice> model)
+    {
+        int repeats = 0;
+        int voices = 0;
+        foreach (Voice voice in model.Count == 0 ? [] : reference)
+        {
+            int most = model.Max(other => voice.SoundsLike(other, out int count) ? count : 0);
+            repeats += most;
+            voices += most > 0 ? 1 : 0;
+        }
+        Console.WriteLine($"    the program was late for the ROM, which repeated {repeats} pieces in {voices} voices; the model never does");
+    }
+
+    /// <summary>Gives each sound of the ROM the first one of the model that is like it and not taken yet.</summary>
+    private static List<(int Reference, int Model)> PairSounds<T>(List<T> reference, List<T> model, Func<T, T, bool> same)
+    {
+        var taken = new bool[model.Count];
+        var pairs = new List<(int, int)>();
+        for (int one = 0; one < reference.Count; one++)
+        {
+            int other = 0;
+            while (other < model.Count && (taken[other] || !same(reference[one], model[other])))
+            {
+                other++;
+            }
+            if (other < model.Count)
+            {
+                taken[other] = true;
+                pairs.Add((one, other));
+            }
+        }
+        return pairs;
     }
 
     private static List<(int Reference, int Model)> LongestCommonSequence<T>(List<T> reference, List<T> model, Func<T, T, bool> same)
