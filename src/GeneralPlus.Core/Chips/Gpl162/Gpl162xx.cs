@@ -87,9 +87,9 @@ public sealed partial class Gpl162xx : CpuBus
         Array.Clear(_palette);
         Array.Clear(_sprites);
         Array.Clear(_rotationTable);
-        Array.Fill(_screen, 0xff000000u);
         _renderer.Reset();
         FollowPanel();
+        Array.Fill(Pixels, 0xff000000u);
         _nand?.Reset();
         _dma.Reset();
         ResetSound();
@@ -198,6 +198,8 @@ public sealed partial class Gpl162xx : CpuBus
                 if (_lcd is not null && address >= ExternalStart)
                 {
                     WriteLcd(_lcd, address, value);
+                    // The same transfer again goes to the next pixel.
+                    _loops.NoteHiddenEffect();
                 }
                 else if (UsesOtherBank(address))
                 {

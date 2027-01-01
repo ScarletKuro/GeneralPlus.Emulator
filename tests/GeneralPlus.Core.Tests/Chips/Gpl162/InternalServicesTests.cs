@@ -199,6 +199,14 @@ public sealed class InternalServicesTests
         return chip;
     }
 
+    private static void RunUntilANotePlays(Gpl162xx chip)
+    {
+        for (int i = 0; i < 100_000 && chip.Read(PlayingChannels) == 0; i++)
+        {
+            chip.StepInstruction();
+        }
+    }
+
     [Fact]
     public void ASongPlaysItsNotesAsksForDrumsAndEnds()
     {
@@ -207,10 +215,7 @@ public sealed class InternalServicesTests
         Assert.Equal(3, chip.Peek(SongState));
         Assert.Equal(0, chip.Read(PlayingChannels));
 
-        for (int i = 0; i < 100_000 && chip.Read(PlayingChannels) == 0; i++)
-        {
-            chip.StepInstruction();
-        }
+        RunUntilANotePlays(chip);
 
         Assert.Equal(1 << 1, chip.Read(PlayingChannels));
         Assert.Equal(0x1414, chip.Read(0x7c10));
@@ -256,6 +261,20 @@ public sealed class InternalServicesTests
         Run(chip, 3000);
         chip.Reset();
         Assert.Equal(Chip(Call, 0xfa1d, Call, 0xf931, Here).CreateCheckpoint(), chip.CreateCheckpoint());
+    }
+
+    [Fact]
+    public void ResetForgetsTheNotesOfASong()
+    {
+        Gpl162xx chip = PlayingSong();
+        RunUntilANotePlays(chip);
+        Assert.NotEqual(0, chip.Read(PlayingChannels));
+        Gpl162xx silent = PlayingSong();
+
+        chip.Reset();
+        silent.Reset();
+
+        Assert.Equal(silent.CreateCheckpoint(), chip.CreateCheckpoint());
     }
 
     private static void AssertSameExecution(Gpl162xx batched, Gpl162xx stepped)

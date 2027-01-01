@@ -124,8 +124,45 @@ public sealed class IndexedLcdControllerTests
         Assert.Equal(Red, running.Pixels[(Height - 1) * Width]);
         Assert.Equal(1, running.Pixels.Count(pixel => pixel != Black));
         running.Reset();
+        Assert.All(running.Pixels, pixel => Assert.Equal(Black, pixel));
         running.Render();
         Assert.All(running.Pixels, pixel => Assert.Equal(Black, pixel));
+    }
+
+    /// <summary>Each transfer goes to the next pixel, though the loop leaves registers and RAM as they were.</summary>
+    [Fact]
+    public void ALoopThatFillsThePanelIsNotSkipped()
+    {
+        Gpl162xx batched = Filling();
+        Gpl162xx stepped = Filling();
+
+        batched.RunFrame();
+        while (stepped.Frames == 0)
+        {
+            stepped.StepInstruction();
+        }
+
+        Assert.Equal(stepped.CreateDiagnosticState(), batched.CreateDiagnosticState());
+        Assert.All(batched.Pixels, pixel => Assert.Equal(0xffffffffu, pixel));
+
+        static Gpl162xx Filling()
+        {
+            const uint Program = 0x1000;
+            Gpl162xx chip = Board();
+            foreach ((uint address, ushort value) in (ReadOnlySpan<(uint, ushort)>)
+                [(0x200000, 0), (0x200000, 7), (0x20fc00, 1), (0x20fc00, 0x33), (0x200000, 0), (0x200000, 0x22)])
+            {
+                chip.Write(address, value);
+            }
+            // ds = 0x20; r1 = 0xff; r2 = 0xfc00; fill: ds:[r2] = r1; jmp fill
+            uint next = Program;
+            foreach (ushort word in (ReadOnlySpan<ushort>)[0xfe20, 0x9309, 0x00ff, 0x950a, 0xfc00, 0xd2e2, 0xee42])
+            {
+                chip.Write(next++, word);
+            }
+            chip.Cpu.SetProgramCounter(Program);
+            return chip;
+        }
     }
 
     [Fact]

@@ -56,6 +56,8 @@ internal sealed partial class InternalServices
             voice.Stop();
         }
         ClearNotes();
+        Array.Clear(_noteVelocities);
+        Array.Clear(_noteMixes);
         _notesPlayed = 0;
         _songPosition = 0;
         _songDelay = 0;

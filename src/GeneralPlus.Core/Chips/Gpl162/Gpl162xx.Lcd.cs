@@ -28,6 +28,7 @@ public sealed partial class Gpl162xx
         PixelWidth = IndexedLcdController.PanelHeight;
         PixelHeight = IndexedLcdController.PanelWidth;
         Pixels = new uint[PixelWidth * PixelHeight];
+        Array.Fill(Pixels, 0xff000000u);
     }
 
     private static void WriteLcd(IndexedLcdController lcd, uint address, ushort value)
