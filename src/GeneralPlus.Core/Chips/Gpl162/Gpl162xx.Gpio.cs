@@ -43,15 +43,22 @@ public sealed partial class Gpl162xx
 
     private static int PortData(int port) => 0x7860 + (port * 8);
 
+    /// <summary>The pins of a port that the chip drives high.</summary>
+    /// <remarks>An output shows its latch while its attribute bit is set, and the inverted latch while it is clear.</remarks>
+    private int DrivenHigh(int port) => ~DifferingLatch(port) & _memory[PortData(port) + 2];
+
+    /// <summary>The pins of a port that the chip drives low.</summary>
+    private int DrivenLow(int port) => DifferingLatch(port) & _memory[PortData(port) + 2];
+
+    private int DifferingLatch(int port) => _memory[PortData(port) + 1] ^ _memory[PortData(port) + 3];
+
     /// <inheritdoc/>
     public ushort ReadPins(int port) => ReadGpioData((uint)PortData(port));
 
     private ushort ReadGpioData(uint address)
     {
         int port = (int)(address - 0x7860) / 8;
-        ushort latch = _memory[address + 1];
-        ushort direction = _memory[address + 2];
-        int levels = (latch & direction) | (ExternalLevels(port) & ~direction);
+        int levels = DrivenHigh(port) | (ExternalLevels(port) & ~_memory[address + 2]);
         if (_challenge is { Drives: true } && port == _challengeData.Port)
         {
             levels = WithLevel(levels, 1 << _challengeData.Bit, _challenge.Output);

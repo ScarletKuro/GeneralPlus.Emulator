@@ -71,7 +71,7 @@ public sealed partial class Gpl162xx
     /// inputs, which a clear attribute bit pulls to the latch's level.
     /// </summary>
     private int HeldHigh(int port)
-        => _memory[PortData(port) + 1] & (_memory[PortData(port) + 2] | ~_memory[PortData(port) + 3]);
+        => DrivenHigh(port) | (_memory[PortData(port) + 1] & ~_memory[PortData(port) + 2] & ~_memory[PortData(port) + 3]);
 
     private void ShowRomBlocks()
     {

@@ -35,7 +35,7 @@
     "note": "Swipe while the game shows its card reader: Dress first, then Arrange, then Outing. Secret cards work in My Room.",
     "symbology": "wideNarrow",
     "signal": { "port": "A", "bit": 7, "activeLow": true },
-    "enable": { "port": "A", "bit": 6, "activeLow": false },
+    "enable": { "port": "A", "bit": 6, "activeLow": true },
     "kinds": [
       { "name": "Dress", "color": "#FF8FC0" },
       { "name": "Arrange", "color": "#5CC8F2" },

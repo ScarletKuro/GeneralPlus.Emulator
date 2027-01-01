@@ -50,8 +50,10 @@ public sealed class Gpl162xxCircuitTests
         HandheldControls controls = Controls(Banks + Blinker);
         DeviceSession session = DeviceSession.Open(new RomImage(image), controls, null);
         Gpl162xx chip = Assert.IsType<Gpl162xx>(session.Machine);
+        chip.Write(0x787b, 0x8000);
         chip.Write(0x787a, 0x8000);
         chip.Write(0x7879, 0x8000);
+        chip.Write(0x7873, 0x0002);
         chip.Write(0x7872, 0x0002);
         for (int frame = 0; frame < 8; frame++)
         {
@@ -75,10 +77,12 @@ public sealed class Gpl162xxCircuitTests
         HandheldControls controls = Controls(AddressPins + Challenge);
         DeviceSession session = DeviceSession.Open(new RomImage(image), controls, null);
         Gpl162xx chip = Assert.IsType<Gpl162xx>(session.Machine);
+        chip.Write(0x787b, 0x8000);
         chip.Write(0x787a, 0x8000);
         chip.Write(0x7879, 0x8000);
         chip.Write(0x7841, 0x00f8); // All shared lines but the highest carry the address.
         Assert.Equal(3, chip.Read(0xa000));
+        chip.Write(0x7863, 0x1c00);
         chip.Write(0x7862, 0x1c00);
         foreach (int mode in new[] { 1, 0, 3 })
         {

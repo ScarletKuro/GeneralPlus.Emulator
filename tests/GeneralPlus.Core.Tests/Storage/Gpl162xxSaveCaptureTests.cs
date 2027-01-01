@@ -63,7 +63,11 @@ public sealed class Gpl162xxSaveCaptureTests
     private static I2cTestMaster Master(Gpl162xx machine)
     {
         return new I2cTestMaster(
-            (clock, data) => machine.Write(0x787a, (ushort)((clock ? 0 : Clock) | (data ? 0 : Data))),
+            (clock, data) =>
+            {
+                machine.Write(0x787b, Clock | Data);
+                machine.Write(0x787a, (ushort)((clock ? 0 : Clock) | (data ? 0 : Data)));
+            },
             () => (machine.Read(0x7878) & Data) != 0);
     }
 

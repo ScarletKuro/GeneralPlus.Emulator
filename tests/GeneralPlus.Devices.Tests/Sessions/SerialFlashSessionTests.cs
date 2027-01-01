@@ -100,6 +100,7 @@ public sealed class SerialFlashSessionTests
     private static ushort Send(Gpl162xx chip, params byte[] bytes)
     {
         chip.Write(0x7869, 16);
+        chip.Write(0x786b, 16);
         chip.Write(0x786a, 16);
         chip.Write(0x7869, 0);
         ushort reply = 0;

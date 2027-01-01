@@ -30,6 +30,7 @@ public sealed class ExternalInterruptTests
     public void PinsShowTheProgramsOutputsAndTheBoardsInputs()
     {
         Gpl162xx chip = IdleChip(high: true);
+        chip.Write(0x786b, 0x80);
         chip.Write(0x786a, 0x80);
         chip.Write(0x7868, 0x80);
         Assert.Equal(0x180, chip.ReadPins(1));

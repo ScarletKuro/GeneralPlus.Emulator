@@ -71,12 +71,6 @@ public sealed partial class Gpl162xx
         }
     }
 
-    /// <summary>The pins of a port that the chip drives high.</summary>
-    private int DrivenHigh(int port) => _memory[PortData(port) + 1] & _memory[PortData(port) + 2];
-
-    /// <summary>The pins of a port that the chip drives low.</summary>
-    private int DrivenLow(int port) => ~_memory[PortData(port) + 1] & _memory[PortData(port) + 2];
-
     private static void CheckPin(PortPin pin, string name)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)pin.Port, (uint)PortCount, name);

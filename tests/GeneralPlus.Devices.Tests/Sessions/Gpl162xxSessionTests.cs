@@ -267,6 +267,7 @@ public sealed class Gpl162xxSessionTests
         Assert.Equal(0x1000, chip.Read(0x7860));
         inputs.SetButton(0, true);
         Assert.Equal(0, chip.Read(0x7860));
+        chip.Write(0x7863, 0x1000);
         chip.Write(0x7862, 0x1000);
         chip.Write(0x7860, 0x1000);
         Assert.Equal(0x1000, chip.Read(0x7860));
@@ -451,6 +452,7 @@ public sealed class Gpl162xxSessionTests
 
         static void Lines(Gpl162xx chip, bool clock, bool data)
         {
+            chip.Write(0x786b, 0xc000);
             chip.Write(0x786a, (ushort)((clock ? 0 : 0x8000) | (data ? 0 : 0x4000)));
         }
     }

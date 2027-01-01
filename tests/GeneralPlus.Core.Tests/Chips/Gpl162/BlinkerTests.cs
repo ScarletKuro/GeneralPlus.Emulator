@@ -11,6 +11,7 @@ public sealed class BlinkerTests
     private const uint PortCData = 0x7870;
     private const uint PortCBuffer = 0x7871;
     private const uint PortCDirection = 0x7872;
+    private const uint PortCAttribute = 0x7873;
     private const ushort Stops = 0x0202;
     private const ushort Output = 0x1000;
 
@@ -50,6 +51,7 @@ public sealed class BlinkerTests
         Assert.False(High(chip));
         Assert.Equal(0, Changes(chip, 30)); // undriven
 
+        chip.Write(PortCAttribute, Stops);
         chip.Write(PortCDirection, Stops);
         Assert.InRange(Changes(chip, 30), 9, 10);
 
@@ -62,6 +64,7 @@ public sealed class BlinkerTests
     public void StartingBeginsWithALowHalfPeriod()
     {
         Gpl162xx chip = Chip();
+        chip.Write(PortCAttribute, Stops);
         chip.Write(PortCDirection, Stops);
         chip.RunFrame();
         chip.RunFrame();
@@ -76,6 +79,7 @@ public sealed class BlinkerTests
     {
         Gpl162xx saved = Chip();
         saved.RunFrame();
+        saved.Write(PortCAttribute, Stops);
         saved.Write(PortCDirection, Stops);
         saved.RunFrame();
         saved.RunFrame();

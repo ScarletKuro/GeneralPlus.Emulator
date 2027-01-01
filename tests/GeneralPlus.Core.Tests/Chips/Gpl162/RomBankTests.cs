@@ -11,6 +11,7 @@ public sealed class RomBankTests
     private const int BankSize = 8 * 1024 * 1024;
     private const uint PortBBuffer = 0x7869;
     private const uint PortBDirection = 0x786a;
+    private const uint PortBAttribute = 0x786b;
     private const uint PortDBuffer = 0x7879;
     private const uint PortDDirection = 0x787a;
     private const uint PortDAttribute = 0x787b;
@@ -45,6 +46,8 @@ public sealed class RomBankTests
 
     private static void Select(Gpl162xx chip, int bank)
     {
+        chip.Write(PortDAttribute, 0x8000);
+        chip.Write(PortBAttribute, 0x0020);
         chip.Write(PortDDirection, 0x8000);
         chip.Write(PortBDirection, 0x0020);
         chip.Write(PortDBuffer, (ushort)((bank & 1) << 15));

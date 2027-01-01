@@ -11,6 +11,7 @@ public sealed class InfraredTests
     private const uint PortCData = 0x7870;
     private const uint PortCBuffer = 0x7871;
     private const uint PortCDirection = 0x7872;
+    private const uint PortCAttribute = 0x7873;
     private const ushort Led = 0x0040;
     private const ushort Receiver = 0x0080;
 
@@ -47,6 +48,7 @@ public sealed class InfraredTests
 
         chip.Write(PortCBuffer, Led);
         Assert.Equal(0, changes); // still an input
+        chip.Write(PortCAttribute, Led);
         chip.Write(PortCDirection, Led);
         Assert.Equal(1, changes);
         chip.Write(PortCData, Led | 0x0100);
@@ -59,6 +61,7 @@ public sealed class InfraredTests
     public void ResetAndRestoreAreNoFlashes()
     {
         Gpl162xx chip = Chip();
+        chip.Write(PortCAttribute, Led);
         chip.Write(PortCDirection, Led);
         chip.Write(PortCData, Led);
         byte[] lit = chip.CreateCheckpoint();
@@ -72,6 +75,7 @@ public sealed class InfraredTests
         chip.Reset();
         chip.Write(PortCData, 0);
         Assert.Equal(0, changes); // off since the reset
+        chip.Write(PortCAttribute, Led);
         chip.Write(PortCDirection, Led);
         chip.Write(PortCData, Led);
         Assert.Equal(1, changes);

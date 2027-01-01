@@ -167,6 +167,7 @@ public sealed class NandBootTests
     {
         var chip = new Gpl162xx(Image());
         chip.Buttons[port] = 0x00f0;
+        chip.Write(data + 3, 0xff00);
         chip.Write(data + 2, 0xff00);
         chip.Write(data + 1, 0xa50f);
         Assert.Equal(0xa5f0, chip.Read(data));
@@ -174,6 +175,10 @@ public sealed class NandBootTests
         chip.Write(data, 0x3c00);
         Assert.Equal(0x3c00, chip.Read(data + 1));
         Assert.Equal(0x3cf0, chip.Read(data));
+        // Outputs with a clear attribute bit show the inverted latch.
+        chip.Write(data + 3, 0x0f00);
+        Assert.Equal(0xccf0, chip.Read(data));
+        Assert.Equal(0xccf0, chip.ReadPins(port));
     }
 
     [Fact]

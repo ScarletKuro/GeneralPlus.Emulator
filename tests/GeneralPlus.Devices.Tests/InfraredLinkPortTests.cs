@@ -12,6 +12,7 @@ public sealed class InfraredLinkPortTests
 {
     private const uint PortCData = 0x7870;
     private const uint PortCDirection = 0x7872;
+    private const uint PortCAttribute = 0x7873;
     private const ushort Led = 0x0040;
     private const ushort Receiver = 0x0080;
 
@@ -22,6 +23,7 @@ public sealed class InfraredLinkPortTests
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(2 * 0x9000), 0xee41); // jump to self
         var chip = new Gpl162xx(image, CartridgeFormat.Rom);
         chip.ConnectInfrared(new PortPin(2, 6), new PortPin(2, 7));
+        chip.Write(PortCAttribute, Led);
         chip.Write(PortCDirection, Led);
         return chip;
     }

@@ -42,8 +42,7 @@ public sealed partial class Gpl162xx
         {
             return;
         }
-        int data = PortData(_eepromPort);
-        int levels = _memory[data + 1] | ~_memory[data + 2];
+        int levels = ~DrivenLow(_eepromPort);
         _eepromDataHigh = _eeprom.Update((levels & _eepromClock) != 0, (levels & _eepromData) != 0);
     }
 

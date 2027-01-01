@@ -183,6 +183,7 @@ public sealed class DebuggerStopTests
         }
         var machine = new Gpl162xx(image, CartridgeFormat.Rom);
         machine.ConnectRomAddressPins();
+        machine.Write(0x787b, 0xfc00);
         machine.Write(0x787a, 0xfc00);
         machine.Write(0x7879, 0x0400);
         machine.Write(0x7841, 0);

@@ -42,6 +42,7 @@ public sealed class SerialFlashTests
     private static void Command(Gpl162xx chip, params byte[] bytes)
     {
         chip.Write(0x7869, 16);
+        chip.Write(0x786b, 16);
         chip.Write(0x786a, 16);
         chip.Write(0x7869, 0);
         foreach (byte value in bytes)
@@ -78,10 +79,14 @@ public sealed class SerialFlashTests
         var chip = new Gpl162xx(Image(), CartridgeFormat.Spi);
         // The latch is low from reset, but the pin is still an input.
         Assert.Equal(0xff, Identify(chip));
+        chip.Write(0x786b, 16);
         chip.Write(0x786a, 16);
         Assert.Equal(0xc2, Identify(chip));
         chip.Write(0x7869, 16);
         Assert.Equal(0xff, Identify(chip));
+        // A clear attribute bit inverts the output.
+        chip.Write(0x786b, 0);
+        Assert.Equal(0xc2, Identify(chip));
     }
 
     private static ushort Identify(Gpl162xx chip)

@@ -39,6 +39,7 @@ public sealed class CheckpointTests
     /// <summary>Drives the EEPROM's open-drain lines as firmware does, through the direction register.</summary>
     private static void Lines(Gpl162xx chip, bool clock, bool data)
     {
+        chip.Write(0x787b, Clock | Data);
         chip.Write(0x787a, (ushort)((clock ? 0 : Clock) | (data ? 0 : Data)));
     }
 

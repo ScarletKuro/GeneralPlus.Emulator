@@ -12,6 +12,7 @@ public sealed class ChallengeChipTests
     private const uint Data = 0x7860;
     private const uint Buffer = 0x7861;
     private const uint Direction = 0x7862;
+    private const uint Attribute = 0x7863;
     private const int DataPin = 1 << 8;
     private const int ClockPin = 1 << 12;
     private const int ModeShift = 10;
@@ -26,6 +27,7 @@ public sealed class ChallengeChipTests
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(2 * 0x9000), 0xee41); // jump to self
         var chip = new Gpl162xx(image, CartridgeFormat.Rom);
         chip.ConnectChallengeChip(new PortPin(0, 8), new PortPin(0, 12), new PortPin(0, 10), new PortPin(0, 11));
+        chip.Write(Attribute, 0x3f00);
         chip.Write(Direction, 0x3f00);
         return chip;
     }

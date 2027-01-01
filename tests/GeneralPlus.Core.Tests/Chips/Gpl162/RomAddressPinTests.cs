@@ -49,6 +49,7 @@ public sealed class RomAddressPinTests
     /// <summary>Leaves the low lines to the address and drives the others, D10 for A18 to D15 for A23.</summary>
     private static void Select(Gpl162xx chip, int addressLines, int block)
     {
+        chip.Write(PortDAttribute, 0xfc00);
         chip.Write(PortDDirection, 0xfc00);
         chip.Write(PortDBuffer, (ushort)(block << 10));
         chip.Write(AddressControl, (ushort)(((1 << addressLines) - 1) << 3));
@@ -87,9 +88,10 @@ public sealed class RomAddressPinTests
         Gpl162xx chip = Chip();
         Select(chip, 0, 63);
         Assert.Equal(63, Shown(chip, 0));
+        chip.Write(PortDAttribute, 0x8000);
         chip.Write(PortDDirection, 0x8000);
         Assert.Equal(63, Shown(chip, 0));
-        chip.Write(PortDAttribute, 0x7800); // All but the lowest float.
+        chip.Write(PortDAttribute, 0xf800); // All but the lowest float.
         Assert.Equal(33, Shown(chip, 0));
         chip.Write(PortDBuffer, 0x8000);
         Assert.Equal(32, Shown(chip, 0));
