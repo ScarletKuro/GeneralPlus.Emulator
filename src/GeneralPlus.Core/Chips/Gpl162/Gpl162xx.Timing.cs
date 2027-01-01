@@ -64,6 +64,7 @@ public sealed partial class Gpl162xx : ICpuHost
             next = Math.Min(next, _timerTime + timer);
         }
         next = Math.Min(next, NextHorizontalBlank());
+        next = Math.Min(next, NextPositionHit());
         next = Math.Min(next, NextBlankEnd());
         next = Math.Min(next, NextCachedLineCheck());
         Cpu.EventCycleBudget = Math.Min(next, NextSoundEdge());

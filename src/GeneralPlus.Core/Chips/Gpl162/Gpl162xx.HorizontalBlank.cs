@@ -48,16 +48,26 @@ public sealed partial class Gpl162xx
     private void AdvanceHorizontalBlank()
     {
         bool stopped = !Sleeping && NextHorizontalBlank() <= Cpu.PendingCycles;
+        bool positionHit = !Sleeping && NextPositionHit() <= Cpu.PendingCycles;
         _horizontalBlankTime = Cpu.PendingCycles;
-        if (!stopped)
+        if (stopped)
         {
-            return;
+            _horizontalBlank.Stop();
+            DrawLinesAbove(_horizontalBlank.Line);
         }
-        _horizontalBlank.Stop();
-        if ((_memory[VideoControl] & FrameBase) == 0)
+        if (positionHit)
         {
-            Render(Screen, ScreenWidth, ScreenHeight, _horizontalBlank.DrawnLines, _horizontalBlank.Line);
-            _horizontalBlank.KeepDrawnLines();
+            HitPosition();
+        }
+    }
+
+    /// <summary>Draws the lines above <paramref name="line"/> that an earlier interrupt has not, with the registers of this moment.</summary>
+    private void DrawLinesAbove(int line)
+    {
+        if (!DrawsIntoBuffer && line > _horizontalBlank.DrawnLines)
+        {
+            Render(Screen, ScreenWidth, ScreenHeight, _horizontalBlank.DrawnLines, line);
+            _horizontalBlank.KeepDrawnLines(line);
         }
     }
 

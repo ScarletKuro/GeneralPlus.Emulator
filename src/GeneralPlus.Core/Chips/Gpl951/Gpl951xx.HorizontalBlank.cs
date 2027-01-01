@@ -31,7 +31,7 @@ public sealed partial class Gpl951xx
         if (_lcd is null)
         {
             Render(_horizontalBlank.DrawnLines, _horizontalBlank.Line);
-            _horizontalBlank.KeepDrawnLines();
+            _horizontalBlank.KeepDrawnLines(_horizontalBlank.Line);
         }
     }
 

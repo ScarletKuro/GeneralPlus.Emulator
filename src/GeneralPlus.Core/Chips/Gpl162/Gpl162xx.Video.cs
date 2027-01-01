@@ -46,6 +46,7 @@ public sealed partial class Gpl162xx
         map.Declare(LineCounter, LineCounter, RegisterTiming.ReadsCurrentTime);
         map.MapRead(LineCounter, _ => CurrentLine());
         _horizontalBlank.Map(map);
+        MapPositionInterrupt(map);
     }
 
     private long BlankEnd => (VerticalBlanks * FramePeriod) + BlankPeriod;

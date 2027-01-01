@@ -44,17 +44,23 @@ internal sealed class HorizontalBlank(ushort[] memory)
     /// <summary>The PPU stops before its line: raises the interrupt flag.</summary>
     internal void Stop()
     {
-        memory[InterruptStatus] |= Flag;
+        Raise(Flag);
+    }
+
+    /// <summary>Raises the flag of an interrupt inside the picture, which starts a new one after a complete one.</summary>
+    internal void Raise(ushort flag)
+    {
+        memory[InterruptStatus] |= flag;
         if (_complete)
         {
             DiscardPicture();
         }
     }
 
-    /// <summary>The lines above the stop are drawn; later ones follow the registers from here on.</summary>
-    internal void KeepDrawnLines()
+    /// <summary>The first <paramref name="lines"/> lines are drawn; later ones follow the registers from here on.</summary>
+    internal void KeepDrawnLines(int lines)
     {
-        DrawnLines = Line;
+        DrawnLines = lines;
     }
 
     /// <summary>The frame ends. Its picture can be drawn again until the next stop.</summary>
