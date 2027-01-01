@@ -165,15 +165,16 @@ neither the emulator nor its tests do, and plays scenarios on two machines, one 
 
 ```powershell
 dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/bornkid-218-in-1-titles.json --allow-voices 2
-dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/benchmarks/bornkid-218-in-1.json --allow-voices 25
+dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/benchmarks/bornkid-218-in-1.json --allow-voices 2
 ```
 
 Every note and every recorded voice needs one of its own in the other recording, at most 15
-frames apart. A voice has to have the same samples and, if it was not cut, the same length. Any
+frames apart. A voice has to have the same samples and, if it was not cut, the same
+end: the ROM notices it less than a piece of 88 samples later, and never earlier. Any
 missing or additional note fails the check. Voices may differ by the given share, none by
-default: which one a game plays depends on the exact moment of a button. The ROM compared with
-itself, buttons three frames later, misses 15 of the second scenario's 183 voices and plays 18
-others; the model misses 21 and plays 20 others. When a busy program is late, the ROM plays a
+default: which one a game plays depends on the exact moment of a button. Of the second
+scenario's 183 voices the model misses one and plays one other; the ROM compared with itself,
+buttons three frames later, misses 15 and plays 18 others. When a busy program is late, the ROM plays a
 piece of 88 samples again; the services never do, and the check counts how often that happens.
 
 Pictures are only counted, for the same reason; `--pictures FOLDER` writes every tenth one of

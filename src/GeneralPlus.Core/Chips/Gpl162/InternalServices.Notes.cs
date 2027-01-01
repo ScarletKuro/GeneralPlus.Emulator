@@ -166,7 +166,7 @@ internal sealed partial class InternalServices
         _startingChannels = 0;
     }
 
-    private void StopChannel(int channel)
+    private int StopChannel(int channel)
     {
         channel &= 15;
         if (channel < NoteChannels)
@@ -179,14 +179,16 @@ internal sealed partial class InternalServices
         ushort playing = _machine.Read(PlayingChannels);
         if ((playing & bit) == 0)
         {
-            return;
+            return 0;
         }
         uint registers = ChannelRegisters(channel);
+        int cycles = EnvelopeStepCycles * (_machine.Read(registers + EnvelopeLevel) & FullEnvelope);
         _machine.Write(ReleasedChannels, (ushort)(_machine.Read(ReleasedChannels) | bit));
         _machine.Write(registers + FirstEnvelope, 0);
         _machine.Write(registers + EnvelopeLevel, 0);
         _machine.Write(registers + SecondEnvelope, 0);
         _machine.Write(registers + WaveData, Silence);
         _machine.Write(EnabledChannels, (ushort)(playing & ~bit));
+        return cycles;
     }
 }

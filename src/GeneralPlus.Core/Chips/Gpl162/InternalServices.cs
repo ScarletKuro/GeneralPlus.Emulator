@@ -63,10 +63,6 @@ internal sealed partial class InternalServices
     private const int LargestLoader = 0x0200;
     private const ushort InitialStack = 0x2fff;
 
-    // A read clocks 13 bytes through the SPI at the sixteenth of the CPU's clock that the ROM
-    // selects, and the ROM waits for them: 1664 cycles, and the rest for its own instructions.
-    private const int ReadFlashCycles = 1900;
-
     private readonly Gpl162xx _machine;
     private readonly ReadOnlyMemory<byte> _flash;
 
@@ -156,16 +152,24 @@ internal sealed partial class InternalServices
                 ResetControllers();
                 break;
             case StopChannelEntry:
-                StopChannel((int)_machine.Cpu.State.Registers[1]);
+                WorkFor(StopChannel((int)_machine.Cpu.State.Registers[1]));
                 break;
             case OpenVoiceEntry:
                 OpenVoice();
+                WorkFor(OpenVoiceCycles);
                 break;
             case PlayVoiceEntry:
-                PlayVoice();
+                WorkFor(PlayVoiceCycles + PlayVoice());
                 break;
-            case LoadSongEntry or LoadVoiceEntry or DecodeVoiceEntry or OtherInterrupt:
-                // The ROM fills buffers ahead here; songs and voices are read as they play.
+            // The ROM fills buffers ahead here; songs and voices are read as they play.
+            case LoadSongEntry or LoadVoiceEntry:
+                WorkFor(LoadPageCycles + TransferCycles(ReadPageBytes));
+                return false;
+            case DecodeVoiceEntry:
+                return DecodeVoice();
+            case WorkLoop:
+                return PassWorkLoop();
+            case OtherInterrupt or (> WorkLoop and < WorkLoop + WorkLoopWords):
                 return false;
             default:
                 throw new NotSupportedException($"The program calls the internal ROM at {address:x4}, which is unknown.");
@@ -181,11 +185,16 @@ internal sealed partial class InternalServices
 
     private void PlaceEntries()
     {
-        foreach (uint entry in (ReadOnlySpan<uint>)[ReadFlashEntry, StartSongEntry, ResetControllersEntry, StopChannelEntry, PlayVoiceEntry,
-            OpenVoiceEntry, LoadSongEntry, LoadVoiceEntry, DecodeVoiceEntry])
+        foreach (uint entry in (ReadOnlySpan<uint>)[ReadFlashEntry, StartSongEntry, ResetControllersEntry])
         {
             _machine.PlaceInternalRom(entry, ReturnInstruction);
         }
+        foreach (uint entry in (ReadOnlySpan<uint>)[StopChannelEntry, PlayVoiceEntry, OpenVoiceEntry, LoadSongEntry, LoadVoiceEntry, DecodeVoiceEntry])
+        {
+            _machine.PlaceInternalRom(entry, Goto);
+            _machine.PlaceInternalRom(entry + 1, (ushort)WorkLoop);
+        }
+        PlaceWorkLoop();
         foreach (uint handler in (ReadOnlySpan<uint>)[FastInterrupt, TimerInterrupt, OtherInterrupt])
         {
             _machine.PlaceInternalRom(handler, InterruptReturnInstruction);
@@ -239,12 +248,13 @@ internal sealed partial class InternalServices
         {
             _machine.Write(FlashData + word, ReadFlashWord(source + word));
         }
-        _machine.Cpu.PendingCycles += ReadFlashCycles;
+        Charge(ReadFlashCycles + TransferCycles(ReadFlashBytes));
     }
 
     /// <summary>Counts the program's timers down to zero.</summary>
     private void CountTimers()
     {
+        Charge(TimerInterruptCycles);
         if ((_machine.Read(TimerStatus) & TopBit) == 0)
         {
             return;

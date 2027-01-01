@@ -166,6 +166,61 @@ public sealed class InternalServicesTests
         Assert.Equal(0x8000, chip.Peek(0x0012));
     }
 
+    /// <summary>Runs until the program reaches its end, a jump to itself in RAM.</summary>
+    private static void RunUntilReturned(Gpl162xx chip)
+    {
+        while (chip.Cpu.ProgramCounter >= Services || chip.Peek(chip.Cpu.ProgramCounter) != Here)
+        {
+            chip.StepInstruction();
+        }
+    }
+
+    private static ulong CyclesOf(Gpl162xx chip)
+    {
+        ulong start = chip.Cycles;
+        RunUntilReturned(chip);
+        return chip.Cycles - start;
+    }
+
+    /// <summary>The times are those of a dump of the ROM, whose reads wait for the SPI clock the program selects.</summary>
+    [Fact]
+    public void CallsTakeTheTimeOfTheRom()
+    {
+        foreach ((ushort clock, ulong read, ulong page) in (ReadOnlySpan<(ushort, ulong, ulong)>)[(0x8001, 560, 11_770), (0x8003, 1808, 36_730)])
+        {
+            AssertTakes(read, Services, clock);
+            AssertTakes(page, 0xfb4f, clock);
+        }
+        AssertTakes(16, 0xfbbf, 0x8001);
+        AssertTakes(790, 0xfa1d, 0x8001);
+
+        static void AssertTakes(ulong expected, uint entry, ushort clock)
+        {
+            Gpl162xx chip = Chip(Call, (ushort)entry, Here);
+            chip.Write(0x7940, clock);
+            Assert.InRange(CyclesOf(chip), expected * 97 / 100, (expected * 103 / 100) + 8);
+        }
+    }
+
+    /// <summary>A played piece is decoded when the program next asks, and interrupts go on meanwhile.</summary>
+    [Fact]
+    public void DecodingAPieceTakesTimeOnceAndLetsInterruptsThrough()
+    {
+        const uint playedPieces = 0x08dd;
+        Gpl162xx chip = Chip(Call, 0xfbbf, Here);
+        chip.Write(0x7940, 0x8001);
+        chip.Write(playedPieces, 1);
+        chip.Write(0x0013, 100);
+        chip.Write(0x78d8, 0x6000);
+        chip.Write(0x78da, 0xfc00);
+        chip.Cpu.State.EnableIrq = 1;
+
+        Assert.InRange(CyclesOf(chip), 11_500ul, 14_000ul);
+
+        Assert.Equal(0, chip.Peek(playedPieces));
+        Assert.InRange(chip.Peek(0x0013), 1, 99);
+    }
+
     private static Gpl162xx PlayingVoice()
     {
         // Open the voice, play it and wait.
@@ -173,7 +228,7 @@ public sealed class InternalServicesTests
         chip.Write(0x08d3, 1);
         chip.Write(0x08d6, Voice);
         chip.Write(0x78a5, 0x7000);
-        Run(chip, 4);
+        RunUntilReturned(chip);
         Assert.NotEqual(0, chip.Read(PlayingChannels) & (1 << 14));
         chip.Cpu.State.EnableFiq = 1;
         chip.Write(0x78ca, 0xf000);

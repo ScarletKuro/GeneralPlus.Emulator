@@ -13,6 +13,7 @@ internal sealed partial class InternalServices
     private const uint FinishedVoices = 0x01a0;
     private const uint SelectedVoice = 0x08d3;
     private const uint VoiceAddresses = 0x08d4;
+    private const uint PlayedPieces = 0x08dd;
     private const ushort VoiceMode = 0x4000;
     private const ushort VoicePanVolume = 0x407f;
     private const ushort FullEnvelope = 0x007f;
@@ -37,12 +38,27 @@ internal sealed partial class InternalServices
         _voiceSamples[voice] = Math.Max(pieces - UnplayedPieces, 0) * VoicePiece;
     }
 
+    /// <summary>Takes the time of decoding, when a piece of the selected voice has been played since.</summary>
+    private bool DecodeVoice()
+    {
+        uint piecePlayed = PlayedPieces + (uint)Voice;
+        if (_machine.Peek(piecePlayed) == 0)
+        {
+            WorkFor(0);
+            return false;
+        }
+        _machine.Write(piecePlayed, 0);
+        WorkFor(DecodePieceCycles + TransferCycles(DecodePieceBytes));
+        return true;
+    }
+
     /// <summary>Sets up the channel of the voice the program selected.</summary>
-    private void PlayVoice()
+    /// <returns>The cycles it takes to stop what the channel played.</returns>
+    private int PlayVoice()
     {
         int voice = Voice;
         int channel = FirstVoiceChannel + voice;
-        StopChannel(channel);
+        int cycles = StopChannel(channel);
         ushort bit = (ushort)(1 << channel);
         uint registers = ChannelRegisters(channel);
         _machine.Write(ManualEnvelopes, (ushort)(_machine.Read(ManualEnvelopes) | bit));
@@ -60,10 +76,12 @@ internal sealed partial class InternalServices
         _machine.Write(registers + WaveData, Silence);
         _machine.Write(StoppedChannels, bit);
         _machine.Write(EnabledChannels, (ushort)(_machine.Read(PlayingChannels) | bit));
+        return cycles;
     }
 
     private void PlayVoices()
     {
+        Charge(FastInterruptCycles);
         for (int voice = VoiceCount - 1; voice >= 0; voice--)
         {
             uint timer = VoiceTimers + (8 * (uint)voice);
@@ -78,11 +96,16 @@ internal sealed partial class InternalServices
             {
                 _machine.Write(FinishedVoices, (ushort)(_machine.Peek(FinishedVoices) | (1 << voice)));
                 _machine.Write(timer, 0);
-                StopChannel(channel);
+                Charge(StopChannel(channel));
                 continue;
             }
             ushort sample = (ushort)(_voices[voice].Next() ^ TopBit);
             _voiceSamples[voice]--;
+            if (_voiceSamples[voice] % VoicePiece == 0)
+            {
+                _machine.Write(PlayedPieces + (uint)voice, 1);
+            }
+            Charge(VoiceSampleCycles);
             uint registers = ChannelRegisters(channel);
             _machine.Write(registers + PreviousWaveData, sample);
             _machine.Write(registers + WaveData, sample);
