@@ -142,10 +142,11 @@ public sealed partial class Gpl162xx : CpuBus
             LoadRom(_image.Span);
             ResetRomBlocks();
         }
+        _internalRomDump?.CopyTo(_memory, InternalServices.RomStart);
         SelectCodeBank();
         Cpu.InvalidateDecodedBlocks();
         Cpu.Reset();
-        if (_services is not null)
+        if (_services is not null && _internalRomDump is null)
         {
             entry = _services.Start(loader, loaderWords);
         }

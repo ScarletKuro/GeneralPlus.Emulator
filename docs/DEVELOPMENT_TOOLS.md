@@ -157,6 +157,22 @@ after changes to loop fast-forward, block execution or anything they skip. ROM
 traces only cover the scripted attract input; a step-check covers whatever the
 script plays. Stepping is many times slower, so keep runs to tens of seconds.
 
+## Compare the GPL162xx internal ROM's replacement with the ROM
+
+One GPL162xx handheld calls its chip's internal ROM, whose work the emulator does itself
+(`InternalServices`). `tool/GeneralPlus.InternalRomCheck` needs a dump of that ROM, which
+neither the emulator nor its tests do, and plays scenarios on two machines, one with each:
+
+```powershell
+dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/bornkid-218-in-1-titles.json scenarios/benchmarks/bornkid-218-in-1.json
+```
+
+It compares every note and every recorded voice, sample by sample, and how many frames apart
+they start, and fails when more than 2% are never heard from the other. Some differences are
+normal: the services take less time, so a button can stop a song a beat earlier, and games
+with random events drift apart. For the same reason pictures are only counted; `--pictures
+FOLDER` writes every tenth one of both to look at. Run it after a change to the services.
+
 ## Find where time goes
 
 Work through these from the guest to the host:

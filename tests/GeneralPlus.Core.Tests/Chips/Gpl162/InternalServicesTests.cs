@@ -206,6 +206,25 @@ public sealed class InternalServicesTests
         Assert.Equal(0, chip.Read(0x78c8));
     }
 
+    /// <summary>A developer's dump runs in the place of the services, from its own reset vector.</summary>
+    [Fact]
+    public void ADumpOfTheRomRunsInsteadOfTheServices()
+    {
+        var rom = new ushort[0x1000];
+        // r1 = 0x41; [0x100] = r1; then a jump to itself.
+        ushort[] code = [0x9309, 0x0041, 0xd319, 0x0100, Here];
+        code.CopyTo(rom, 0x10);
+        rom[0xff7] = 0xf010;
+        Gpl162xx chip = Chip(Here);
+
+        chip.RunInternalRom(rom);
+        Run(chip, 3);
+
+        Assert.Equal(0x41, chip.Peek(0x0100));
+        Assert.Equal(0xf014u, chip.Cpu.ProgramCounter);
+        Assert.Throws<ArgumentException>(() => chip.RunInternalRom(rom.AsSpan(1)));
+    }
+
     private static Gpl162xx PlayingSong()
     {
         // Program 5 for part 2; a note for three beats, a drum, a delay of five beats, the end.

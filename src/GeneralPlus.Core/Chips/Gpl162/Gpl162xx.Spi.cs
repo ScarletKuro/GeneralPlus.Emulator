@@ -105,6 +105,7 @@ public sealed partial class Gpl162xx : IMotionMachine
             {
                 _spiReceived.Enqueue(received);
             }
+            ChargeInternalRomTransfer();
         });
     }
 
