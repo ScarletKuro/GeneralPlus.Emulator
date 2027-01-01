@@ -24,6 +24,7 @@ GPL162xx support is experimental. What the emulated chip does and does not do is
 | [Boku wa Plarail Untenshi: Shinkansen de Ikou! Plus](#boku-wa-plarail-untenshi-shinkansen-de-ikou-plus) | `plarail-shinkansen-plus` | ✅ |
 | [Boku wa Tomica Driver: Hataraku Norimono Daishuugou!](#boku-wa-tomica-driver-hataraku-norimono-daishuugou) | `boku-wa-tomica-driver` | ✅ |
 | [Retro Arcade featuring Space Invaders](#retro-arcade-featuring-space-invaders) | `retro-arcade-space-invaders` | ✅ |
+| [Pac-Man Connect & Play](#pac-man-connect--play) | `pac-man-connect-and-play` | ✅ |
 | [The Price Is Right](#the-price-is-right) | `the-price-is-right` | ✅ |
 | [GPDevice 230-in-1](#gpdevice-230-in-1) | `gpdevice-230-in-1` | ✅ |
 | [Disney Princess: Dress Mania TV](#disney-princess-dress-mania-tv) | `disney-princess-dress-mania-tv` | ✅ |
@@ -375,6 +376,24 @@ A JAKKS Pacific TV joystick with ten games. Press A at the title, choose a game 
 To return to the list, open Menu, choose Quit and confirm Yes with A.
 
 The game's EEPROM keeps the high scores and the last game chosen. A new high score is stored only when the game is left through Quit. Tried so far: each of the ten games was started, played for a short while, paused and left through Quit, and a high score in Space Invaders was still there after a restart. None was played to its end.
+
+## Pac-Man Connect & Play
+
+A Bandai TV joystick from 2012 with twelve Namco arcade games: Pac-Man, Super Pac-Man, Pac & Pal, Pac-Man Plus, Pac-Man 256, Mappy, New Rally-X, Bosconian, Xevious, Dig Dug, Galaga and Galaxian.
+
+| Control | Key | Gamepad | In the game |
+| --- | --- | --- | --- |
+| Joystick | Arrows | D-pad or left stick | Move or choose |
+| A | Z | A | Choose, one credit, fire or the game's own action |
+| B | X | B | Two credits, bombs in Xevious |
+
+Choose a game and press A. Press A for a credit and A again to play, or press B twice for two players, who take turns with the one joystick. To return to the list, hold A and B together until the game asks, then press A.
+
+View Hi-Scores is below the games: press right on Mappy or left on Galaxian. The game's EEPROM keeps the scores, and A erases the chosen one there.
+
+Two errors belong to the toy itself, according to [MAME](https://github.com/mamedev/mame/blob/master/src/mame/tvgames/generalplus_gpl16250_romram.cpp): the lower power pellets in Pac-Man are squashed, and the left shot of a double ship in Galaga has the wrong picture.
+
+Tried so far: each of the twelve games was started and played for a short while, and a high score in Pac-Man was still there after a restart. None was played to its end.
 
 ## The Price Is Right
 

@@ -1,0 +1,1165 @@
+{
+  "version": 1,
+  "name": "pac-man-connect-and-play-gameplay",
+  "profile": "pac-man-connect-and-play",
+  "frames": 2880,
+  "events": [
+    {
+      "frame": 850,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 856,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 890,
+      "action": "direction.down",
+      "value": 1
+    },
+    {
+      "frame": 896,
+      "action": "direction.down",
+      "value": 0
+    },
+    {
+      "frame": 930,
+      "action": "direction.down",
+      "value": 1
+    },
+    {
+      "frame": 936,
+      "action": "direction.down",
+      "value": 0
+    },
+    {
+      "frame": 1150,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1156,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1400,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1406,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1600,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1606,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1800,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1806,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1920,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 1924,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1928,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1934,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 1934,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1938,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1942,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 1946,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 1950,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 1956,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1960,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1966,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 1970,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 1976,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 1978,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 1984,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 1988,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 1990,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2000,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2004,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2008,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2014,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2014,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2018,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2022,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2026,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2030,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 2036,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2040,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2046,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2050,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2056,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 2058,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2064,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2068,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2070,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2080,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2084,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2088,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2094,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2094,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2098,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2102,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2106,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2110,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 2116,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2120,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2126,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2130,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2136,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 2138,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2144,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2148,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2150,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2160,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2164,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2168,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2174,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2174,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2178,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2182,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2186,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2190,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 2196,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2200,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2206,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2210,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2216,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 2218,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2224,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2228,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2230,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2240,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2244,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2248,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2254,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2254,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2258,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2262,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2266,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2270,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 2276,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2280,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2286,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2290,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2296,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 2298,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2304,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2308,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2310,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2320,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2324,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2328,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2334,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2334,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2338,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2342,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2346,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2350,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 2356,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2360,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2366,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2370,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2376,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 2378,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2384,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2388,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2390,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2400,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2404,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2408,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2414,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2414,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2418,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2422,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2426,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2430,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 2436,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2440,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2446,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2450,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2456,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 2458,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2464,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2468,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2470,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2480,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2484,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2488,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2494,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2494,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2498,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2502,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2506,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2510,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 2516,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2520,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2526,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2530,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2536,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 2538,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2544,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2548,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2550,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2560,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2564,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2568,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2574,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2574,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2578,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2582,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2586,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2590,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 2596,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2600,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2606,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2610,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2616,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 2618,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2624,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2628,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2630,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2640,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2644,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2648,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2654,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2654,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2658,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2662,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2666,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2670,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 2676,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2680,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2686,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2690,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2696,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 2698,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2704,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2708,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2710,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2720,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2724,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2728,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2734,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2734,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2738,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2742,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2746,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2750,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 2756,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2760,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2766,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2770,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2776,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 2778,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2784,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2788,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2790,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2800,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2804,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2808,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2814,
+      "action": "direction.left",
+      "value": 0
+    },
+    {
+      "frame": 2814,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2818,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2822,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2826,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2830,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 2836,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2840,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2846,
+      "action": "button.A",
+      "value": 1
+    },
+    {
+      "frame": 2850,
+      "action": "button.A",
+      "value": 0
+    },
+    {
+      "frame": 2856,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 2858,
+      "action": "direction.left",
+      "value": 1
+    },
+    {
+      "frame": 2864,
+      "action": "button.B",
+      "value": 1
+    },
+    {
+      "frame": 2868,
+      "action": "button.B",
+      "value": 0
+    },
+    {
+      "frame": 2872,
+      "action": "direction.left",
+      "value": 0
+    }
+  ],
+  "screenshots": [
+    1150,
+    1800,
+    2400,
+    2600,
+    2800
+  ]
+}

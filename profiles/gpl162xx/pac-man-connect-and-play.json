@@ -1,0 +1,31 @@
+{
+  "id": "pac-man-connect-and-play",
+  "name": "Pac-Man Connect & Play",
+  "help": {
+    "start": "Choose a game with the joystick and press A. Press A for one credit and A again to play, or press B twice for two players.",
+    "controls": {
+      "A": "Choose or start a game. Fire, or the game's own action, such as opening doors in Mappy",
+      "B": "Two credits. Bomb ground targets in Xevious",
+      "directions": "Choose a game or move"
+    },
+    "tips": [
+      "To change games, hold A and B together until the question appears, then press A.",
+      "View Hi-Scores, below the games, is reached with right from Mappy or left from Galaxian. A erases a score there.",
+      "Two players take turns with the same joystick."
+    ]
+  },
+  "romSha1": ["CEF4E003142E479169E4438AB33558436EE9EE68"],
+  "cartridge": "rom",
+  "externalRam": 8388608,
+  "eeprom": { "port": "B", "clock": 5, "data": 4, "size": 1024 },
+  "buttons": {
+    "A": [{ "port": "A", "bit": 3, "activeLow": true }],
+    "B": [{ "port": "A", "bit": 5, "activeLow": true }]
+  },
+  "directions": {
+    "up": [{ "port": "A", "bit": 13, "activeLow": true }],
+    "down": [{ "port": "A", "bit": 10, "activeLow": true }],
+    "left": [{ "port": "A", "bit": 12, "activeLow": true }],
+    "right": [{ "port": "A", "bit": 11, "activeLow": true }]
+  }
+}
