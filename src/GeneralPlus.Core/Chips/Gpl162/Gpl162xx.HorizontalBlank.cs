@@ -78,7 +78,11 @@ public sealed partial class Gpl162xx
         {
             _horizontalBlank.Archive(archive, ScreenHeight);
             _horizontalBlankTime = archive.I64(_horizontalBlankTime);
-            archive.Values(Screen.AsSpan(0, _horizontalBlank.DrawnLines * ScreenWidth));
+            if (_horizontalBlank.DrawnLines > 0)
+            {
+                // Otherwise the screen may still have another size, and a checkpoint must not change it.
+                archive.Values(Screen.AsSpan(0, _horizontalBlank.DrawnLines * ScreenWidth));
+            }
         }
         else if (archive.Reading)
         {

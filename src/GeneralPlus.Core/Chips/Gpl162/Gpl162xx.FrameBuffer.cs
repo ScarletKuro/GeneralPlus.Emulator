@@ -41,6 +41,14 @@ public sealed partial class Gpl162xx
     {
         // The mode decides when the frame end is raised.
         map.Declare(VideoControl, VideoControl, RegisterTiming.WriteCompletesElapsedTime | RegisterTiming.WriteMovesEdges);
+        map.MapWrite(VideoControl, (_, old, value) =>
+        {
+            if (((old ^ value) & VgaPicture) != 0)
+            {
+                // Lines drawn at the other size are no part of this picture.
+                _horizontalBlank.DiscardPicture();
+            }
+        });
         // The display takes a new input buffer at once.
         map.MapRead(FrameBufferStart, address => (ushort)(0x8000 | (DrawsFields ? _memory[address] & FieldFlag : 0)));
         map.MapWrite(FrameBufferStart, (address, old, value) =>

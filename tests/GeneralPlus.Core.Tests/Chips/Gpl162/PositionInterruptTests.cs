@@ -222,6 +222,38 @@ public sealed class PositionInterruptTests
         }
     }
 
+    /// <summary>Firmware changes the size of the picture and back after a hit has drawn the upper lines.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ACheckpointBetweenChangesOfSizeLeavesThePictureAlone(bool capture, bool restore)
+    {
+        Gpl162xx machine = Machine(288, 68);
+        machine.RunFrame();
+        long after = (3 * Field) + HitTime(288, 68) + 1000;
+        while (machine.Cpu.PendingCycles < after)
+        {
+            machine.StepInstruction();
+        }
+
+        machine.Write(VideoControl, 0x52);
+        uint[] shown = [.. machine.Pixels];
+        byte[] checkpoint = capture ? machine.CreateCheckpoint() : [];
+        Assert.Equal(shown, machine.Pixels);
+        if (restore)
+        {
+            machine = Machine(0, 0x3ff);
+            Assert.True(machine.TryRestoreCheckpoint(checkpoint, out string? error), error);
+        }
+        machine.Write(VideoControl, 0x42);
+        machine.RunFrame();
+        Assert.Equal(Split(0), Rows(machine));
+
+        machine.RunFrame();
+        Assert.Equal(Split(50), Rows(machine));
+    }
+
     /// <summary>A hit is neither lost nor repeated by a checkpoint at any instruction around it, and the lines drawn so far stay.</summary>
     [Fact]
     public void ACheckpointAroundAHitRaisesItOnce()
