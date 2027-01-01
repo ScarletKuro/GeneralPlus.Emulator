@@ -166,6 +166,7 @@ neither the emulator nor its tests do, and plays scenarios on two machines, one 
 ```powershell
 dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/bornkid-218-in-1-titles.json --allow-voices 2
 dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/benchmarks/bornkid-218-in-1.json --allow-voices 2
+dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/bornkid-218-in-1-unattended.json --allow-voices 3
 ```
 
 Every note and every recorded voice needs one of its own in the other recording, at most 15
@@ -176,6 +177,9 @@ default: which one a game plays depends on the exact moment of a button. Of the 
 scenario's 183 voices the model misses one and plays one other; the ROM compared with itself,
 buttons three frames later, misses 15 and plays 18 others. When a busy program is late, the ROM plays a
 piece of 88 samples again; the services never do, and the check counts how often that happens.
+
+The third scenario leaves a game alone for over a minute: wrong times of the services add up
+there, and the pictures part for good.
 
 Pictures are only counted, for the same reason; `--pictures FOLDER` writes every tenth one of
 both to look at. Run the check after a change to the services.

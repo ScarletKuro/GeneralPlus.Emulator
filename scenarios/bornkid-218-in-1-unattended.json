@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "name": "bornkid-218-in-1-unattended",
+  "profile": "bornkid-218-in-1",
+  "frames": 2400,
+  "events": [
+    {
+      "frame": 100,
+      "action": "button.C",
+      "value": 1
+    },
+    {
+      "frame": 106,
+      "action": "button.C",
+      "value": 0
+    },
+    {
+      "frame": 200,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 206,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 225,
+      "action": "direction.right",
+      "value": 1
+    },
+    {
+      "frame": 231,
+      "action": "direction.right",
+      "value": 0
+    },
+    {
+      "frame": 260,
+      "action": "button.C",
+      "value": 1
+    },
+    {
+      "frame": 266,
+      "action": "button.C",
+      "value": 0
+    },
+    {
+      "frame": 340,
+      "action": "button.C",
+      "value": 1
+    },
+    {
+      "frame": 346,
+      "action": "button.C",
+      "value": 0
+    }
+  ]
+}

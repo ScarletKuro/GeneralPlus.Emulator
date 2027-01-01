@@ -48,6 +48,14 @@ public sealed class ComparisonTests
     }
 
     [Fact]
+    public void RepeatedNotesPairWithTheNearest()
+    {
+        List<Note> notes = [.. Enumerable.Range(0, 16).Select(index => Note(index))];
+
+        Assert.All(Comparison.PairSounds(notes, notes, (one, other) => one.SoundsLike(other), note => note.Frame), pair => Assert.Equal(pair.Reference, pair.Model));
+    }
+
+    [Fact]
     public void AVoiceLeavesAPartnerToOneThatHasNoOther()
     {
         List<Voice> model = [Voice(0, 950, finished: true), Voice(0, 1000, finished: true)];

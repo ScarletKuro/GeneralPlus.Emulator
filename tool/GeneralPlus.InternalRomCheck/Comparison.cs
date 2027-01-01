@@ -24,7 +24,7 @@ internal static class Comparison
 
     private static bool PrintSounds<T>(string name, List<T> reference, List<T> model, Func<T, T, bool> same, Func<T, int> frame, double allowedPercent)
     {
-        List<(int Reference, int Model)> pairs = PairSounds(reference, model, (one, other) => Math.Abs(frame(one) - frame(other)) <= SoundWindow && same(one, other));
+        List<(int Reference, int Model)> pairs = PairSounds(reference, model, same, frame);
         List<T> missing = [.. reference.Where((_, index) => !pairs.Any(pair => pair.Reference == index))];
         List<T> additional = [.. model.Where((_, index) => !pairs.Any(pair => pair.Model == index))];
         bool passed = missing.Count + additional.Count <= reference.Count * allowedPercent / 100;
@@ -59,10 +59,13 @@ internal static class Comparison
         Console.WriteLine($"    the program was late for the ROM, which repeated {repeats} pieces in {voices} voices; the model never does");
     }
 
-    /// <summary>Gives as many sounds of the ROM as possible one of the model that is like it.</summary>
-    private static List<(int Reference, int Model)> PairSounds<T>(List<T> reference, List<T> model, Func<T, T, bool> same)
+    /// <summary>Gives as many sounds of the ROM as possible one of the model that is like it, trying the nearest first.</summary>
+    internal static List<(int Reference, int Model)> PairSounds<T>(List<T> reference, List<T> model, Func<T, T, bool> same, Func<T, int> frame)
     {
-        int[][] alike = [.. reference.Select(one => Enumerable.Range(0, model.Count).Where(other => same(one, model[other])).ToArray())];
+        int[][] alike = [.. reference.Select(one => Enumerable.Range(0, model.Count)
+            .Where(other => Distance(one, model[other]) <= SoundWindow && same(one, model[other]))
+            .OrderBy(other => Distance(one, model[other]))
+            .ToArray())];
         var owners = new int[model.Count];
         Array.Fill(owners, -1);
         for (int one = 0; one < reference.Count; one++)
@@ -70,6 +73,8 @@ internal static class Comparison
             FindPartner(one, alike, owners, new bool[model.Count]);
         }
         return [.. owners.Select((one, other) => (Reference: one, Model: other)).Where(pair => pair.Reference >= 0).OrderBy(pair => pair.Reference)];
+
+        int Distance(T one, T other) => Math.Abs(frame(one) - frame(other));
     }
 
     // Takes a free partner, or one whose owner can take another.
