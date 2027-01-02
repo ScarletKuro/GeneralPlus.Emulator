@@ -69,6 +69,8 @@ param(
     [int]$Runs = 3,
     [int]$Rounds = 3,
     [int]$MinimumMs = 1500,
+    # A benchmark that runs longer is taken to hang: it is stopped and the comparison fails.
+    [int]$MaxRunMinutes = 10,
     [ValidateSet('WasmCompiled', 'Wasm', 'Native')][string[]]$Runtime = @('WasmCompiled', 'Wasm', 'Native'),
     [switch]$Quick
 )
@@ -193,14 +195,32 @@ function Invoke-Benchmark($benchmark, [bool]$compiled, $workload, [int]$emulated
     if ($workload.Script) {
         $arguments += @('--script', $workload.Script)
     }
-    Push-Location $benchmark.Directory
+    $start = [Diagnostics.ProcessStartInfo]::new($benchmark.Command)
+    $arguments | ForEach-Object { $start.ArgumentList.Add($_) }
+    $start.WorkingDirectory = $benchmark.Directory
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    $process = [Diagnostics.Process]::Start($start)
     try {
-        $lines = & $benchmark.Command @arguments 2>&1
+        $standardOutput = $process.StandardOutput.ReadToEndAsync()
+        $standardError = $process.StandardError.ReadToEndAsync()
+        $finished = $process.WaitForExit([TimeSpan]::FromMinutes($MaxRunMinutes))
+        if (-not $finished) {
+            $process.Kill($true)
+        }
+        $process.WaitForExit()
+        $text = $standardOutput.Result + $standardError.Result
+        if (-not $finished) { throw "The benchmark on $($workload.Name) did not end within $MaxRunMinutes minutes (-MaxRunMinutes): $text" }
+        if ($process.ExitCode -ne 0) { throw "The benchmark failed on $($workload.Name) with exit code $($process.ExitCode): $text" }
     }
     finally {
-        Pop-Location
+        # Also when the comparison is cancelled.
+        if (-not $process.HasExited) {
+            $process.Kill($true)
+        }
+        $process.Dispose()
     }
-    if ($LASTEXITCODE -ne 0) { throw "The benchmark failed on $($workload.Name) with exit code ${LASTEXITCODE}: $($lines -join "`n")" }
+    $lines = $text -split '\r?\n'
     $state = ($lines | Select-String '^state=(\S+)').Matches[0].Groups[1].Value
     $median = [double]($lines | Select-String 'median_ms=(\d+)').Matches[0].Groups[1].Value
     $fastest = [double]($lines | Select-String 'min_ms=(\d+)').Matches[0].Groups[1].Value
