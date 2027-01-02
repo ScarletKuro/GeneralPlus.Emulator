@@ -70,8 +70,7 @@ public sealed class RememberedProfileTests
         string stored = await ChooseAsync(choice, one);
 
         Assert.Equal(new RememberedProfile("imported:gpl951xx/zulu"), RememberedProfile.Recall(stored, both, rom));
-        Assert.Equal(new RememberedProfile("imported:gpl951xx/alpha"),
-            RememberedProfile.Recall(await ChooseAsync("imported:gpl951xx/alpha", both), both, rom) with { Selection = "imported:gpl951xx/alpha" });
+        Assert.Equal(new RememberedProfile("auto"), RememberedProfile.Recall(await ChooseAsync("imported:gpl951xx/alpha", both), both, rom));
         // Chosen over the other import, which is automatic.
         Assert.Equal(stored, await ChooseAsync("imported:gpl951xx/zulu", both));
         Assert.Equal(stored, RememberedProfile.Choose("imported:gpl951xx/zulu", both, rom).Replacement);
