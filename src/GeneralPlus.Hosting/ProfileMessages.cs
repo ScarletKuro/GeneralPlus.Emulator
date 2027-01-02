@@ -18,6 +18,12 @@ public static class ProfileMessages
     /// <summary>Says why the player is asked for the device of the ROM file <paramref name="romName"/>.</summary>
     public static string ChooseFor(string romName) => $"No device profile lists {romName}. Choose its device or import a profile.";
 
+    /// <summary>After the devices for a ROM no profile lists, before the link to ask for one.</summary>
+    public const string NotListed = "Not listed? This device isn't supported yet.";
+
+    /// <summary>The link to <see cref="BuildInfo.DeviceRequestUrl"/>.</summary>
+    public const string RequestDevice = "Request it on GitHub";
+
     /// <summary>In place of the list when a search finds no profile.</summary>
     public const string NoneFound = "No device matches.";
 

@@ -8,6 +8,9 @@ public static class BuildInfo
 {
     private const string SourceRepositoryUrl = "https://github.com/ScarletKuro/GeneralPlus.Emulator";
 
+    /// <summary>Where support for a device can be asked for.</summary>
+    public const string DeviceRequestUrl = SourceRepositoryUrl + "/issues/new?template=device_support.yml";
+
     /// <summary>The full commit hash, or null for a build without one.</summary>
     public static string? FullCommitSha { get; } = ResolveCommitSha();
 

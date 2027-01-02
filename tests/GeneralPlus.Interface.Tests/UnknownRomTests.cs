@@ -46,6 +46,7 @@ public sealed class UnknownRomTests : BunitContext
         Assert.DoesNotContain("Other chip", app.Find(".profile-list").TextContent);
         Assert.True(app.Find("#profile-dialog .primary").HasAttribute("disabled"));
         Assert.Null(_host.OpenedRom);
+        Assert.Equal(BuildInfo.DeviceRequestUrl, app.Find(".profile-missing a").GetAttribute("href"));
 
         app.Find("input[value='board-7']").Change(true);
         Assert.Null(_host.OpenedRom);

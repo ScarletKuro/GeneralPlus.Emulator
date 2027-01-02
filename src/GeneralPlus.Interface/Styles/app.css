@@ -297,6 +297,8 @@
     .profile-dialog.searchable { height: 42rem; }
     .profile-dialog.searchable form { height: 100%; }
     .profile-none { @apply px-4 py-6 text-center text-sm; color: var(--muted); }
+    .profile-missing { @apply px-4 py-3 text-xs leading-relaxed; color: var(--muted); }
+    .profile-missing a { @apply underline underline-offset-2; color: var(--accent); }
     .profile-list { @apply outline-none min-h-0 flex-auto overflow-y-auto border-y p-2; border-color: var(--edge); overscroll-behavior: contain; }
     .profile-list fieldset { @apply min-w-0; }
     .profile-option { @apply flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-4 py-3 text-sm; }

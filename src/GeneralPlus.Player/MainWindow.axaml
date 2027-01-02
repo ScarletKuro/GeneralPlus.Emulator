@@ -2,6 +2,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:GeneralPlus.Player"
+        xmlns:hosting="using:GeneralPlus.Hosting"
         x:Class="GeneralPlus.Player.MainWindow"
         x:ClassModifier="internal"
         x:DataType="local:PlayerViewModel"
@@ -492,6 +493,12 @@
             </Panel>
           </Border>
           <StackPanel Grid.Row="2" Margin="24,12,24,20" Spacing="8">
+            <WrapPanel Name="DeviceRequest" ItemSpacing="6" IsVisible="{Binding AskingForDevice}">
+              <TextBlock Classes="hint" Text="{x:Static hosting:ProfileMessages.NotListed}" VerticalAlignment="Center" />
+              <HyperlinkButton NavigateUri="{x:Static hosting:BuildInfo.DeviceRequestUrl}" Padding="0">
+                <TextBlock Classes="hint" Foreground="{StaticResource AccentBrush}" TextDecorations="Underline" Text="{x:Static hosting:ProfileMessages.RequestDevice}" />
+              </HyperlinkButton>
+            </WrapPanel>
             <TextBlock Classes="hint" Text="{Binding ProfileHint}"
                        IsVisible="{Binding ProfileHint, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <TextBlock Classes="hint" Foreground="{StaticResource ErrorBrush}" Text="{Binding ProfileError}"

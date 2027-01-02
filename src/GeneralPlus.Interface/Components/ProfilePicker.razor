@@ -61,6 +61,10 @@
             {
                 <p class="profile-none">@(List.Offered.Count == 0 ? ProfileMessages.NoneFits : ProfileMessages.NoneFound)</p>
             }
+            @if (Asking)
+            {
+                <p class="profile-missing">@ProfileMessages.NotListed <a href="@BuildInfo.DeviceRequestUrl" target="_blank" rel="noopener noreferrer">@ProfileMessages.RequestDevice</a></p>
+            }
         </fieldset>
         </div>
         <div class="profile-dialog-footer">
