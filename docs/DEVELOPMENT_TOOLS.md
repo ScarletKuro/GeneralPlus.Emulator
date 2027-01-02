@@ -168,7 +168,7 @@ dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERN
 dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/benchmarks/bornkid-218-in-1.json --allow-voices 2
 dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/bornkid-218-in-1-unattended.json --allow-voices 3
 dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/pcp-8718-titles.json --allow-voices 2
-dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/benchmarks/pcp-8718.json --allow-voices 2
+dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/benchmarks/pcp-8718.json
 ```
 
 Every note and every recorded voice needs one of its own in the other recording, at most 15
