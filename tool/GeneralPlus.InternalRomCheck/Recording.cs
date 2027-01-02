@@ -46,6 +46,7 @@ internal sealed record Recording(ulong[] Pictures, List<Note> Notes, List<Voice>
                 PngWriter.Write(Path.Combine(pictures, $"{frame:d5}-{(internalRom is null ? "model" : "rom")}.png"), chip.Pixels, chip.PixelWidth, chip.PixelHeight);
             }
         }
+        sound.Finish();
         return new Recording(hashes, sound.Notes, sound.Voices);
     }
 }

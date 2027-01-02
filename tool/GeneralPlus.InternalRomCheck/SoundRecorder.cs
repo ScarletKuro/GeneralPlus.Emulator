@@ -9,6 +9,9 @@ internal sealed class SoundRecorder
     private const int NoteChannels = 13;
     private const int Channels = 16;
     private const uint EnabledChannels = 0x7b80;
+    private const uint ReleasedChannels = 0x7b8a;
+    // The ROM turns the envelope down, which takes up to 0.35 ms, before it switches a channel off.
+    private const ulong LongestStop = 96_000;
     private const uint FirstChannel = 0x7c00;
     private const uint LastChannel = FirstChannel + (Channels * 16) - 1;
     private const uint FirstPhase = 0x7e00;
@@ -19,6 +22,10 @@ internal sealed class SoundRecorder
     private readonly Gpl162xx _chip;
     private bool _reading;
     private readonly bool[] _prepared = new bool[NoteChannels];
+    // For each channel whose note sounds, its place in the list and when it started.
+    private readonly (int Index, ulong Start)?[] _sounding = new (int, ulong)?[NoteChannels];
+    // For each channel, its last note that was released, and when.
+    private readonly (int Index, ulong Time)?[] _released = new (int, ulong)?[NoteChannels];
     private readonly Voice?[] _playing = new Voice?[Channels - NoteChannels];
 
     public SoundRecorder(Gpl162xx chip)
@@ -56,7 +63,12 @@ internal sealed class SoundRecorder
         else if (address == EnabledChannels)
         {
             NoteFinishedVoices();
+            CutNotes(~value);
             RecordNotes(value);
+        }
+        else if (address == ReleasedChannels)
+        {
+            EndNotes(value, NoteEnd.Released);
         }
     }
 
@@ -69,6 +81,34 @@ internal sealed class SoundRecorder
             if ((finished & (1 << voice)) != 0 && _playing[voice] is { } ended)
             {
                 ended.Finished = true;
+            }
+        }
+    }
+
+    /// <summary>Gives the notes that still sound the length they have at the end of the recording.</summary>
+    public void Finish() => EndNotes(channels: -1, NoteEnd.Recording);
+
+    private void CutNotes(int channels)
+    {
+        EndNotes(channels, NoteEnd.Cut);
+        for (int channel = 0; channel < NoteChannels; channel++)
+        {
+            if ((channels & (1 << channel)) != 0 && _released[channel] is (int index, ulong time) && _chip.Cycles - time <= LongestStop)
+            {
+                Notes[index] = Notes[index] with { End = NoteEnd.Cut };
+            }
+        }
+    }
+
+    private void EndNotes(int channels, NoteEnd end)
+    {
+        for (int channel = 0; channel < NoteChannels; channel++)
+        {
+            if ((channels & (1 << channel)) != 0 && _sounding[channel] is (int index, ulong start))
+            {
+                Notes[index] = Notes[index] with { Length = _chip.Cycles - start, End = end };
+                _sounding[channel] = null;
+                _released[channel] = end == NoteEnd.Released ? (index, _chip.Cycles) : null;
             }
         }
     }
@@ -100,6 +140,9 @@ internal sealed class SoundRecorder
             _prepared[channel] = false;
             uint registers = FirstChannel + ((uint)channel * 16);
             uint phases = FirstPhase + ((uint)channel * 16);
+            EndNotes(1 << channel, NoteEnd.Cut);
+            _released[channel] = null;
+            _sounding[channel] = (Notes.Count, _chip.Cycles);
             Notes.Add(new Note(Frame, channel, _chip.Peek(registers), _chip.Peek(registers + 1), _chip.Peek(registers + 2),
                 _chip.Peek(registers + 3), ((uint)_chip.Peek(phases) << 16) | _chip.Peek(phases + 4)));
         }

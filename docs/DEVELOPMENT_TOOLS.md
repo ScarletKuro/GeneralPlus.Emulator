@@ -171,8 +171,9 @@ dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERN
 
 Every note and every recorded voice needs one of its own in the other recording, at most 15
 frames apart. A voice has to have the same samples and, if it was not cut, the same
-end: the ROM notices it less than a piece of 88 samples later, and never earlier. Any
-missing or additional note fails the check. Voices may differ by the given share, none by
+end: the ROM notices it less than a piece of 88 samples later, and never earlier. A
+note has to last as long: within a beat of its song if the song released it, or about a frame if
+the program cut it. Any missing or additional note fails the check. Voices may differ by the given share, none by
 default: which one a game plays depends on the exact moment of a button. Of the second
 scenario's 183 voices the model misses one and plays one other; the ROM compared with itself,
 buttons three frames later, misses 15 and plays 18 others. When a busy program is late, the ROM plays a

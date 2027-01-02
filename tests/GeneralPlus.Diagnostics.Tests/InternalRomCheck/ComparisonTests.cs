@@ -37,6 +37,26 @@ public sealed class ComparisonTests
         Assert.False(Same([Note(0)], [Note(100)]));
     }
 
+    /// <summary>A released note may last a beat more or less, of 6.7 ms, and a cut one a frame.</summary>
+    [Theory]
+    [InlineData(200, nameof(NoteEnd.Released), 206, nameof(NoteEnd.Released), true)]
+    [InlineData(200, nameof(NoteEnd.Released), 213, nameof(NoteEnd.Released), false)]
+    [InlineData(200, nameof(NoteEnd.Released), 156, nameof(NoteEnd.Released), false)]
+    [InlineData(200, nameof(NoteEnd.Released), 3600, nameof(NoteEnd.Released), false)]
+    [InlineData(200, nameof(NoteEnd.Cut), 156, nameof(NoteEnd.Released), true)]
+    [InlineData(200, nameof(NoteEnd.Released), 244, nameof(NoteEnd.Cut), true)]
+    [InlineData(200, nameof(NoteEnd.Cut), 290, nameof(NoteEnd.Cut), false)]
+    [InlineData(200, nameof(NoteEnd.Recording), 3600, nameof(NoteEnd.Released), true)]
+    [InlineData(200, nameof(NoteEnd.Recording), 100, nameof(NoteEnd.Released), false)]
+    public void NotesLastAsLong(int reference, string referenceEnd, int model, string modelEnd, bool same)
+    {
+        Note one = Note(0) with { Length = (ulong)reference * 96_000, End = Enum.Parse<NoteEnd>(referenceEnd) };
+        Note other = Note(0) with { Length = (ulong)model * 96_000, End = Enum.Parse<NoteEnd>(modelEnd) };
+
+        Assert.Equal(same, Same([one], [other]));
+        Assert.Equal(same, Same([other], [one]));
+    }
+
     [Fact]
     public void OnlyTheAllowedShareOfVoicesMayDiffer()
     {
