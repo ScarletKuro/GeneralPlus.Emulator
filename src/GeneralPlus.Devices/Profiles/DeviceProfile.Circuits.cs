@@ -88,6 +88,10 @@ public sealed partial class DeviceProfile
         {
             text.Append("|CounterChip").Append(DescribePins(CounterChip.Pins));
         }
+        if (Display.FlippedVertically)
+        {
+            text.Append("|FlippedLcd");
+        }
         if (ExternalRam != 0)
         {
             text.Append(CultureInfo.InvariantCulture, $"|ExternalRam {ExternalRam}");

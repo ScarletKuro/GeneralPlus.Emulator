@@ -159,7 +159,7 @@ public sealed class DeviceSession
         }
         if (controls.Definition.Display.ExternalLcd)
         {
-            session.Machine.ConnectLcd();
+            session.Machine.ConnectLcd(controls.Definition.Display.FlippedVertically);
         }
         if (controls.Definition.Blinker is { } blinker)
         {

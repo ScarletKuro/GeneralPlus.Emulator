@@ -15,8 +15,9 @@ public sealed partial class Gpl162xx
     /// Puts an LCD controller on the external bus, in the place of any memory, whose picture
     /// takes the place of the PPU's. The program then runs from internal RAM.
     /// </summary>
+    /// <param name="flipped">Whether the panel shows the picture's lines in the opposite order.</param>
     /// <exception cref="InvalidOperationException">The board starts from a parallel ROM on that bus.</exception>
-    public void ConnectLcd()
+    public void ConnectLcd(bool flipped = false)
     {
         if (_readOnlyExternal)
         {
@@ -24,7 +25,7 @@ public sealed partial class Gpl162xx
         }
         SetExternalWords(0);
         Cpu.DecodeAllRam();
-        _lcd = new IndexedLcdController();
+        _lcd = new IndexedLcdController(flipped);
         PixelWidth = IndexedLcdController.PanelHeight;
         PixelHeight = IndexedLcdController.PanelWidth;
         Pixels = new uint[PixelWidth * PixelHeight];

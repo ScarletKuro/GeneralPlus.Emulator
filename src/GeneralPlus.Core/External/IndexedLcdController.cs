@@ -49,8 +49,15 @@ public sealed class IndexedLcdController
     private int _horizontal;
     private int _vertical;
 
+    private readonly bool _flipped;
+
     /// <summary>A controller after power-up, which shows nothing.</summary>
-    public IndexedLcdController() => Reset();
+    /// <param name="flipped">Whether its panel shows the picture's lines in the opposite order.</param>
+    public IndexedLcdController(bool flipped = false)
+    {
+        _flipped = flipped;
+        Reset();
+    }
 
     /// <summary>One transfer of the index, whose high byte every controller of this kind ignores.</summary>
     public void WriteIndex(byte value)
@@ -100,7 +107,7 @@ public sealed class IndexedLcdController
 
     /// <summary>
     /// Draws the picture of a panel mounted on its side, 320 x 240: its rows run from left to
-    /// right, and the last pixel of each is at the top.
+    /// right, and the last pixel of each is at the top, or the first on a flipped panel.
     /// </summary>
     public void Render(Span<uint> pixels)
     {
@@ -111,7 +118,7 @@ public sealed class IndexedLcdController
         }
         for (int y = 0; y < PanelWidth; y++)
         {
-            int column = PanelWidth - 1 - y;
+            int column = _flipped ? y : PanelWidth - 1 - y;
             Span<uint> line = pixels.Slice(y * PanelHeight, PanelHeight);
             for (int x = 0; x < PanelHeight; x++)
             {

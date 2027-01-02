@@ -11,7 +11,8 @@ What the emulated chip does and does not do is in [hardware model status](HARDWA
 | [BornKid 16 Bit Handheld Games (100-in-1)](#bornkid-16-bit-handheld-games-100-in-1) | `bornkid-100-in-1` | ✅ |
 | [BornKid 16 Bit Handheld Games (220-in-1)](#bornkid-16-bit-handheld-games-220-in-1) | `bornkid-220-in-1` | ✅ |
 | [BornKid BC-19 (218-in-1)](#bornkid-bc-19-218-in-1) | `bornkid-218-in-1` | ✅ |
-| [PCP 8718 (788-in-1)](#pcp-8718-788-in-1) | `pcp-8718` | ✅ |
+| [PCP 8718 (788-in-1)](#pcp-8718-and-8728-788-in-1) | `pcp-8718` | ✅ |
+| [PCP 8728 (788-in-1)](#pcp-8718-and-8728-788-in-1) | `pcp-8728` | ✅ |
 | [I'm Game! GP120 (120-in-1)](#im-game-gp120-120-in-1) | `im-game-gp120` | ✅ |
 | [Arcade Game 2.0 (176-in-1)](#arcade-game-20-176-in-1) | `arcade-game-176-in-1` | ✅ |
 | [TaiKee Mini Arcade Games Console (220-in-1)](#taikee-mini-arcade-games-console-220-in-1) | `taikee-mini-arcade-220` | ✅ |
@@ -242,7 +243,9 @@ The program draws its pictures with the CPU instead of the chip's video hardware
 
 Tried so far: every one of the 218 games was opened from the list and run for nine seconds with random button presses. None was played to its end.
 
-## PCP 8718 (788-in-1)
+## PCP 8718 and 8728 (788-in-1)
+
+Two models with the same games and controls.
 
 | Control | Key | In the game |
 | --- | --- | --- |
@@ -252,13 +255,13 @@ Tried so far: every one of the 218 games was opened from the list and run for ni
 | Start | C | Choose a language or game, start it from its title, pause, resume |
 | Sound | V | Three volumes and off |
 
-Open the image of its serial flash. Like the [BC-19](#bornkid-bc-19-218-in-1), it needs no dump of the chip's internal ROM, and it draws its pictures with the CPU, so expect the same speed: enough on the desktop, barely enough in a browser on a desktop PC, and probably too slow on a phone.
+Open the image of its serial flash. Like the [BC-19](#bornkid-bc-19-218-in-1), they need no dump of the chip's internal ROM, and they draw their pictures with the CPU, so expect the same speed: enough on the desktop, barely enough in a browser on a desktop PC, and probably too slow on a phone.
 
-The handheld also has X and Y buttons, but the program reads only A and B. Playing against a second handheld by radio is not supported, and its menu entry stays hidden. The On/Off button is left out.
+The 8718 also has X and Y buttons, but its program reads only A and B. Playing against a second handheld by radio is not supported, and its menu entry stays hidden. The On/Off button is left out.
 
 **Restart device** clears the state of a game; the save continues it where it was left. The 788 entries of the list repeat a smaller number of games.
 
-Tried so far: every one of the 788 entries was opened from the list and run for five seconds with random button presses. None was played to its end.
+Tried so far: every one of the 788 entries was opened from the list on each model and run for five seconds with random button presses. None was played to its end.
 
 ## I'm Game! GP120 (120-in-1)
 

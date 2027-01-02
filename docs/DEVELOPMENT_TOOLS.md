@@ -159,7 +159,7 @@ script plays. Stepping is many times slower, so keep runs to tens of seconds.
 
 ## Compare the GPL162xx internal ROM's replacement with the ROM
 
-Two GPL162xx handhelds call their chip's internal ROM, whose work the emulator does itself
+Three GPL162xx handhelds call their chip's internal ROM, whose work the emulator does itself
 (`InternalServices`). `tool/GeneralPlus.InternalRomCheck` needs a dump of that ROM, which
 neither the emulator nor its tests do, and plays scenarios on two machines, one with each:
 
@@ -184,7 +184,7 @@ piece of 88 samples again; the services never do, and the check counts how often
 The third scenario leaves a game alone for over a minute: wrong times of the services add up
 there, and the pictures part for good.
 
-The last two scenarios press their buttons at moments that do not decide anything. A frame
+The last two scenarios, which the PCP 8728 has too, press their buttons at moments that do not decide anything. A frame
 earlier or later, a menu's last sound plays in one recording only, or a ship just misses an
 enemy in one and hits it in the other. If a new scenario fails, move its buttons by a few frames
 first: a difference that moves with them is such a case, one that stays is an error.

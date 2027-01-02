@@ -28,6 +28,11 @@ public sealed record DisplayProfile
     /// </summary>
     public int LcdBusWidth { get; init; } = 16;
     /// <summary>
+    /// Whether the panel of a GPL162xx board's external LCD shows the picture's lines in the
+    /// opposite order, which the program makes up for by sending them the other way.
+    /// </summary>
+    public bool FlippedVertically { get; init; }
+    /// <summary>
     /// Optional GPIO signal that follows vertical blank on the emulated display
     /// clock; the pin must not also be assigned to an input.
     /// </summary>

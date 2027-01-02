@@ -104,6 +104,23 @@ public sealed class IndexedLcdControllerTests
         Assert.Equal(2, picture.Count(pixel => pixel == Red));
     }
 
+    /// <summary>A program sends such a panel's lines from the other end, and its picture is the usual one.</summary>
+    [Fact]
+    public void AFlippedPanelShowsItsLinesInTheOppositeOrder()
+    {
+        var lcd = new IndexedLcdController(flipped: true);
+        Set(lcd, 0x07, 0x0133);
+        Set(lcd, 0x03, DownThenRight);
+        Set(lcd, 0x21, 5);
+        Select(lcd, 0x22);
+        Data(lcd, RedPixel);
+
+        uint[] picture = Picture(lcd);
+
+        Assert.Single(picture, Red);
+        Assert.Equal(Red, picture[5]);
+    }
+
     [Theory]
     [InlineData(0x0133)]
     [InlineData(0x0100)] // all there is on some controllers
@@ -196,6 +213,6 @@ public sealed class IndexedLcdControllerTests
     {
         var image = new byte[0x20000];
         image[(2 * 0xfff7) + 1] = 0x90;
-        Assert.Throws<InvalidOperationException>(new Gpl162xx(image, CartridgeFormat.Rom).ConnectLcd);
+        Assert.Throws<InvalidOperationException>(() => new Gpl162xx(image, CartridgeFormat.Rom).ConnectLcd());
     }
 }

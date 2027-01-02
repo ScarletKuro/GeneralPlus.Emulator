@@ -12,6 +12,7 @@ public sealed class Gpl162xxLcdBoardTests
     private const uint LcdIndex = 0x200000;
     private const uint LcdData = 0x20fc00;
     private const string Lcd = """ "display":{"externalLcd":true,"width":320,"height":240,"lcdBusWidth":8}, """;
+    private const string FlippedLcd = """ "display":{"externalLcd":true,"width":320,"height":240,"lcdBusWidth":8,"flippedVertically":true}, """;
     private const string Counter = """ "counterChip":{"data":{"port":"A","bit":4},"clock":{"port":"A","bit":5},"ready":{"port":"A","bit":3}}, """;
     private const string OtherCounter = """ "counterChip":{"data":{"port":"A","bit":4},"clock":{"port":"A","bit":5},"ready":{"port":"A","bit":2}}, """;
 
@@ -23,11 +24,13 @@ public sealed class Gpl162xxLcdBoardTests
         }
         """)]).Profiles[0];
 
-    [Fact]
-    public void ASaveKeepsThePictureAndTheChipsTurn()
+    [Theory]
+    [InlineData(Lcd, 239)]
+    [InlineData(FlippedLcd, 0)]
+    public void ASaveKeepsThePictureAndTheChipsTurn(string lcd, int line)
     {
         RomImage image = TestMachine.SerialImage();
-        HandheldControls controls = Controls(Lcd + Counter);
+        HandheldControls controls = Controls(lcd + Counter);
         DeviceSession session = DeviceSession.Open(image, controls, null);
         Gpl162xx chip = Assert.IsType<Gpl162xx>(session.Machine);
         // Display on, then one white pixel.
@@ -49,6 +52,7 @@ public sealed class Gpl162xxLcdBoardTests
         copy.Render();
         Assert.Equal((320, 240), (copy.PixelWidth, copy.PixelHeight));
         Assert.Single(copy.Pixels, 0xffffffffu);
+        Assert.Equal(0xffffffffu, copy.Pixels[line * copy.PixelWidth]);
     }
 
     [Fact]
@@ -57,6 +61,8 @@ public sealed class Gpl162xxLcdBoardTests
         HandheldControls controls = Controls(Lcd + Counter);
         Assert.True(controls.CanSwitchTo(Controls(Lcd + Counter)));
         Assert.False(controls.CanSwitchTo(Controls(Lcd)));
+        Assert.False(controls.CanSwitchTo(Controls(FlippedLcd + Counter)));
+        Assert.NotEqual(controls.Definition.HardwareIdentity, Controls(FlippedLcd + Counter).Definition.HardwareIdentity);
         Assert.False(controls.CanSwitchTo(Controls(Counter)));
         Assert.False(controls.CanSwitchTo(Controls(Lcd + OtherCounter)));
     }
@@ -66,6 +72,8 @@ public sealed class Gpl162xxLcdBoardTests
     [InlineData(Lcd, "nand")]
     [InlineData(""" "display":{"externalLcd":true,"width":320,"height":240}, """)]
     [InlineData(""" "display":{"externalLcd":true,"width":240,"height":320,"lcdBusWidth":8}, """)]
+    [InlineData(FlippedLcd, "spi", "gpl951xx")]
+    [InlineData(""" "display":{"flippedVertically":true}, """)]
     [InlineData(Counter, "spi", "gpl951xx")]
     [InlineData(""" "counterChip":{"data":{"port":"A","bit":4},"clock":{"port":"A","bit":4},"ready":{"port":"A","bit":3}}, """)]
     [InlineData(""" "counterChip":{"data":{"port":"C","bit":9},"clock":{"port":"A","bit":5},"ready":{"port":"A","bit":3}}, """)]
