@@ -14,7 +14,7 @@ using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Core.Chips.Gpl162;
 
-/// <summary>Experimental GPL162xx: NAND, serial flash and ROM boot, word bus and the peripherals firmware needs to start.</summary>
+/// <summary>GPL162xx: NAND, serial flash and ROM boot, word bus and the peripherals firmware needs to start.</summary>
 /// <remarks>
 /// Models a family member with 28K words of internal RAM. Which one a tested
 /// device has is not established: see docs/gpl162xx/REFERENCE_AUDIT.md.

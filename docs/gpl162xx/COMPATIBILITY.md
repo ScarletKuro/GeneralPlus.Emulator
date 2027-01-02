@@ -1,6 +1,6 @@
 # GPL162xx game compatibility and controls
 
-GPL162xx support is experimental. What the emulated chip does and does not do is in [hardware model status](HARDWARE_STATUS.md).
+What the emulated chip does and does not do is in [hardware model status](HARDWARE_STATUS.md).
 
 | Game | Profile | Status |
 | --- | --- | --- |

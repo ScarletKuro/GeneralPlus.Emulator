@@ -1,6 +1,6 @@
 # GeneralPlus.Emulator
 
-A C#/.NET 11 emulator for GeneralPlus GPL951xx handheld devices, with experimental support for GPL162xx. It has a desktop app for Windows, Linux and macOS, a browser version and an Android app.
+A C#/.NET 11 emulator for GeneralPlus GPL951xx and GPL162xx handheld devices. It has a desktop app for Windows, Linux and macOS, a browser version and an Android app.
 
 **This emulator does not include or distribute commercial game ROMs, proprietary BIOS/firmware, or game assets. You must provide your own lawfully obtained dumps. ROM downloads are not provided.**
 
@@ -16,10 +16,10 @@ This is an independent, unofficial project. It is not affiliated with Generalplu
 
 ## Compatibility
 
-| Chip family | Support | Games and controls | What the emulation covers |
-| --- | --- | --- | --- |
-| GPL951xx | Main target | [Compatibility list](docs/gpl951xx/COMPATIBILITY.md) | [Hardware status](docs/gpl951xx/HARDWARE_STATUS.md) |
-| GPL162xx | Experimental | [Compatibility list](docs/gpl162xx/COMPATIBILITY.md) | [Hardware status](docs/gpl162xx/HARDWARE_STATUS.md) |
+| Chip family | Games and controls | What the emulation covers |
+| --- | --- | --- |
+| GPL951xx | [Compatibility list](docs/gpl951xx/COMPATIBILITY.md) | [Hardware status](docs/gpl951xx/HARDWARE_STATUS.md) |
+| GPL162xx | [Compatibility list](docs/gpl162xx/COMPATIBILITY.md) | [Hardware status](docs/gpl162xx/HARDWARE_STATUS.md) |
 
 Every GPL951xx image tested so far starts. How fully a device works depends mainly on its profile (button wiring) and on its accessory peripherals.
 

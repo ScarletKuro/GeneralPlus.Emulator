@@ -47,7 +47,7 @@ interface without a machine (dashed).
 
 | Project | Owns | Does not know |
 | --- | --- | --- |
-| `GeneralPlus.Core` | The GPL951xx machine and experimental GPL162xx NAND boot, shared CPU, memory bus, registers and peripherals, video rendering, sound, SPI flash, RTC, checkpoints and the save container. The compiler contract (`Cpu/Compilation/`). | Games, device boards, frontends, code formats. |
+| `GeneralPlus.Core` | The GPL951xx and GPL162xx machines, shared CPU, memory bus, registers and peripherals, video rendering, sound, SPI flash, RTC, checkpoints and the save container. The compiler contract (`Cpu/Compilation/`). | Games, device boards, frontends, code formats. |
 | `GeneralPlus.Devices` | Device profiles (`profiles/<chip family>/*.json`): display, flash, board straps, which GPIO pins, ADC channels and sensors buttons and controls drive. Turns logical inputs into hardware signals. Validates expansion-card images and manages their local library through host-provided storage. | How a host reads its keyboard or touch screen. |
 | `GeneralPlus.Diagnostics` | Read-only sessions for tools, per-second traces, input scenarios, the debugger, graphics and sound inspectors and disassembler. | Any frontend. |
 | `GeneralPlus.Compilation`, `.Wasm`, `.IL` | Compiling hot guest code: one translator, two backends ([Recompiler](RECOMPILER.md)). | Core internals: they use the public contract only. |
@@ -94,7 +94,7 @@ Core's folders follow who owns the code, each its own namespace:
 | `Peripherals`: `Video`, `Sound`, `Dma`, `Timers` | On-chip blocks that several GeneralPlus chips share: the video renderer and horizontal blank interrupt, the SPG sound engine, the system DMA controller, the timer and timebase clock selection, and the random number generator. |
 | `External/` | Parts a board attaches outside the chip: SPI NOR flash, small-page NAND, serial EEPROM, the SH3001 and DA217 motion sensors, I²C slaves, the I80 LCD controller. |
 | `Chips/Gpl951/` | One chip's integration (named apart from its `Gpl951xx` class so the namespace and type never collide): `Gpl951xx` and its partial files, its bus and register declarations, memory layout, boot, RTC and SPI flash controller. |
-| `Chips/Gpl162/` | The experimental GPL162xx: NAND and ROM boot, word bus with its bank window, register declarations, GPIO, timers, interrupts, sound output and video integration. |
+| `Chips/Gpl162/` | The GPL162xx: NAND, serial flash and ROM boot, word bus with its bank window, register declarations, GPIO, timers, interrupts, sound output and video integration. |
 | `Storage/` | Save container, session archive and persistent sessions. |
 
 A new chip family gets its own `Chips/<family>/` folder and reuses `Cpu`,
