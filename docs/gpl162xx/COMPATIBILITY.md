@@ -255,7 +255,7 @@ Two models with the same games and controls.
 | Start | C | Choose a language or game, start it from its title, pause, resume |
 | Sound | V | Three volumes and off |
 
-Open the image of its serial flash. Like the [BC-19](#bornkid-bc-19-218-in-1), they need no dump of the chip's internal ROM, and they draw their pictures with the CPU, so expect the same speed: enough on the desktop, barely enough in a browser on a desktop PC, and probably too slow on a phone.
+Open the image of its serial flash. Like the [BC-19](#bornkid-bc-19-218-in-1), they need no dump of the chip's internal ROM, and they draw their pictures with the CPU, which takes the emulator much work, though less than the BC-19 in the game measured: the desktop app and a browser on a desktop PC should keep up, a phone probably not. They have not been tried on one.
 
 The 8718 also has X and Y buttons, but its program reads only A and B. Playing against a second handheld by radio is not supported, and its menu entry stays hidden. The On/Off button is left out.
 
