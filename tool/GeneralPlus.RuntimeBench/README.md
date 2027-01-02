@@ -9,7 +9,8 @@ prints the end state, which every run must reach, and the median host time.
 `--game` and the optional `--save` are read at run time, so one published build
 runs any game; the WebAssembly build reads them through Node.js
 (`wwwroot/main.mjs`), as .NET there sees only an in-memory file system. The
-board profiles are embedded at build time:
+board profiles are embedded at build time; a ROM that none of them lists runs on the default
+board for its chip, with a warning:
 
 ```powershell
 dotnet publish tool/GeneralPlus.RuntimeBench.Wasm -c Release --artifacts-path artifacts/runtimebench

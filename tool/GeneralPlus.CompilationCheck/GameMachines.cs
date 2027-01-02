@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using System.Reflection;
-using System.Text;
 using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
-using GeneralPlus.Devices.Profiles;
+using GeneralPlus.RuntimeBench;
 
 namespace GeneralPlus.CompilationCheck;
 
@@ -25,7 +23,7 @@ internal sealed class GameMachines
     {
         _game = new RomImage(game);
         _save = save;
-        _controls = LoadProfiles().Resolve(_game, "auto");
+        _controls = EmbeddedProfiles.For(_game);
     }
 
     /// <summary>A fresh machine, running guest code with <paramref name="compiler"/> or interpreting it when null.</summary>
@@ -36,23 +34,5 @@ internal sealed class GameMachines
         IMachine machine = DeviceSession.Open(_game, _controls, _save, policy).Machine;
         machine.Cpu.BlockCompiler = compiler;
         return machine;
-    }
-
-    private static DeviceProfileCatalog LoadProfiles()
-    {
-        Assembly assembly = typeof(GameMachines).Assembly;
-        var profiles = new List<(string, string)>();
-        foreach (string name in assembly.GetManifestResourceNames())
-        {
-            if (!name.StartsWith("profile:", StringComparison.Ordinal))
-            {
-                continue;
-            }
-            using Stream stream = assembly.GetManifestResourceStream(name)
-                ?? throw new InvalidDataException($"Embedded profile '{name}' is missing.");
-            using var reader = new StreamReader(stream, Encoding.UTF8);
-            profiles.Add((name["profile:".Length..], reader.ReadToEnd()));
-        }
-        return DeviceProfileCatalog.Load(profiles);
     }
 }

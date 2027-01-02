@@ -19,6 +19,7 @@
     <Compile Include="../GeneralPlus.CompilationCheck/RegressionPrograms.cs" Link="Check/RegressionPrograms.cs" />
     <Compile Include="../GeneralPlus.CompilationCheck/BankedCodeProgram.cs" Link="Check/BankedCodeProgram.cs" />
     <Compile Include="../GeneralPlus.CompilationCheck/RandomizedPrograms.cs" Link="Check/RandomizedPrograms.cs" />
+    <Compile Include="../GeneralPlus.RuntimeBench/EmbeddedProfiles.cs" Link="Check/EmbeddedProfiles.cs" />
   </ItemGroup>
 
   <ItemGroup Label="Project references">
@@ -29,6 +30,7 @@
 
   <ItemGroup Label="Embedded resources">
     <EmbeddedResource Include="../../profiles/*/*.json" LogicalName="profile:%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../src/GeneralPlus.Diagnostics/default-boards.json" LogicalName="default-boards.json" />
   </ItemGroup>
 
 </Project>

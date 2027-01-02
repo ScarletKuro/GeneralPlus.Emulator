@@ -2,6 +2,7 @@
 using System.Buffers.Binary;
 using GeneralPlus.Core.Chips;
 using GeneralPlus.Core.Storage;
+using GeneralPlus.RuntimeBench;
 using Xunit;
 
 namespace GeneralPlus.Diagnostics.Tests;
@@ -17,11 +18,14 @@ public sealed class DefaultBoardTests
     public void AnUnknownRomRunsOnAShippedBoardOfItsKindWithAWarning(string kind, ChipFamily family, CartridgeFormat format)
     {
         using var directory = new TemporaryDirectory();
-        var session = new DiagnosticSession(Game(directory, kind), boot: null, save: null);
+        string game = Game(directory, kind);
+        var session = new DiagnosticSession(game, boot: null, save: null);
 
         Assert.Equal((family, format), (session.Controls.Family, session.Controls.Cartridge));
         Assert.NotNull(session.BoardWarning);
         Assert.Contains(session.Controls.Name, session.BoardWarning, StringComparison.Ordinal);
+        // The benchmark and the compilation check choose it on their own.
+        Assert.Equal(session.Controls.Id, EmbeddedProfiles.For(new RomImage(File.ReadAllBytes(game))).Id);
     }
 
     [Fact]

@@ -26,6 +26,7 @@
   </ItemGroup>
 
   <ItemGroup Label="Shared sources">
+    <Compile Include="../GeneralPlus.RuntimeBench/EmbeddedProfiles.cs" Link="EmbeddedProfiles.cs" />
     <!-- The browser's block compiler, so generated code runs as it does in the web app. -->
     <Compile Include="../../src/GeneralPlus.Web/Compilation/BrowserBlockCompiler.cs" Link="Compilation/BrowserBlockCompiler.cs" />
     <Content Include="../../src/GeneralPlus.Web/wwwroot/js/compiled-code.js" Link="wwwroot/compiled-code.js" CopyToOutputDirectory="PreserveNewest" />
@@ -43,6 +44,7 @@
 
   <ItemGroup Label="Embedded resources">
     <EmbeddedResource Include="../../profiles/*/*.json" LogicalName="profile:%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../src/GeneralPlus.Diagnostics/default-boards.json" LogicalName="default-boards.json" />
   </ItemGroup>
 
 </Project>

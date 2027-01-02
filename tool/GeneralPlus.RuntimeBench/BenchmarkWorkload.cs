@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using System.Reflection;
-using System.Text;
 using GeneralPlus.Core.Cpu.Compilation;
 using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
-using GeneralPlus.Devices.Profiles;
 using GeneralPlus.Diagnostics.Scenarios;
 
 namespace GeneralPlus.RuntimeBench;
@@ -47,13 +44,8 @@ internal sealed class BenchmarkWorkload
     /// <exception cref="FormatException">The scenario is malformed.</exception>
     public static BenchmarkWorkload Load(byte[] game, byte[]? save, byte[]? script)
     {
-        Assembly assembly = typeof(BenchmarkWorkload).Assembly;
-        var profiles = assembly.GetManifestResourceNames()
-            .Where(name => name.StartsWith("profile:", StringComparison.Ordinal))
-            .Select(name => (name["profile:".Length..], Encoding.UTF8.GetString(Resource(assembly, name))))
-            .ToList();
         var rom = new RomImage(game);
-        HandheldControls controls = DeviceProfileCatalog.Load(profiles).Resolve(rom, "auto");
+        HandheldControls controls = EmbeddedProfiles.For(rom);
         return new BenchmarkWorkload(rom, save, script, controls);
     }
 
@@ -91,14 +83,5 @@ internal sealed class BenchmarkWorkload
         DeviceSession session = DeviceSession.Open(_game, _controls, _save, policy);
         session.SetCompiler(BlockCompiler);
         return session;
-    }
-
-    private static byte[] Resource(Assembly assembly, string name)
-    {
-        using Stream stream = assembly.GetManifestResourceStream(name)
-            ?? throw new InvalidDataException($"Embedded profile '{name}' is missing.");
-        using var memory = new MemoryStream();
-        stream.CopyTo(memory);
-        return memory.ToArray();
     }
 }

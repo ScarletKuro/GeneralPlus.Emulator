@@ -51,6 +51,7 @@
 
   <ItemGroup Label="Embedded resources">
     <EmbeddedResource Include="$(GeneralPlusRoot)profiles/*/*.json" LogicalName="profile:%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../src/GeneralPlus.Diagnostics/default-boards.json" LogicalName="default-boards.json" />
   </ItemGroup>
 
 </Project>

@@ -26,6 +26,12 @@
     <!-- The benchmark's executable embeds profiles and differs per runtime; its rewinding is tested alone. -->
     <Compile Include="../../tool/GeneralPlus.RuntimeBench/BenchmarkSection.cs" Link="BenchmarkSection.cs" />
     <Compile Include="../../tool/GeneralPlus.RuntimeBench/BenchmarkResult.cs" Link="BenchmarkResult.cs" />
+    <Compile Include="../../tool/GeneralPlus.RuntimeBench/EmbeddedProfiles.cs" Link="EmbeddedProfiles.cs" />
+  </ItemGroup>
+
+  <ItemGroup Label="Embedded resources">
+    <EmbeddedResource Include="../../profiles/*/*.json" LogicalName="profile:%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../src/GeneralPlus.Diagnostics/default-boards.json" LogicalName="default-boards.json" />
   </ItemGroup>
 
   <ItemGroup Label="Content files">
