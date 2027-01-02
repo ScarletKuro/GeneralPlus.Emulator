@@ -31,6 +31,10 @@ internal static class Program
             var loaded = new DiagnosticSession(options.GetValueOrDefault("--rom") ?? throw new ArgumentException("--rom is required."),
                 options.GetValueOrDefault("--boot"), options.GetValueOrDefault("--save"), options.GetValueOrDefault("--profile", "auto"),
                 options.GetValueOrDefault("--profiles"));
+            if (loaded.BoardWarning is { } warning)
+            {
+                Console.Error.WriteLine(warning);
+            }
             var protocol = new DebugProtocol(loaded, DebugLabels.Load(options.GetValueOrDefault("--labels"), RegisterNames.For(loaded.Device.Machine)));
             using TextReader input = options.TryGetValue("--commands", out string? path) ? File.OpenText(path) : Console.In;
             bool failed = false;

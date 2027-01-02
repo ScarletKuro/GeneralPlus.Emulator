@@ -41,7 +41,7 @@ public sealed class HandheldControlsTests
         machine.Bus.Write(0x78ae, 0x8000);
         Assert.True(machine.Bus.Read(0x78ae) == 0, "Port F key-change flags acknowledge by writing one.");
         Assert.True(TestProfiles.Catalog.Resolve(new RomImage([]), "punirunes") == controls
-            && TestProfiles.Catalog.Resolve(new RomImage([]), "auto") == TestProfiles.Catalog.Resolve(new RomImage([]), "chiikawa"), "Manual selection and unknown-ROM fallback work.");
+            && TestProfiles.Catalog.ResolveOrDefault(new RomImage([]), "auto") == TestProfiles.Catalog.Resolve(new RomImage([]), "chiikawa"), "Manual selection and unknown-ROM fallback work.");
         controls = TestProfiles.Catalog.Resolve(new RomImage([]), "chiikawa");
         controls.ConfigureHardware(machine);
         ushort released = machine.Buttons[1];

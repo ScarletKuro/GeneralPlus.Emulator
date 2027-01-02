@@ -16,6 +16,8 @@ public sealed partial class DeviceProfileCatalog
         ["gpl162xx"] = ChipFamily.Gpl162xx
     };
 
+    private static readonly CartridgeHeader ParallelRom = new(ChipFamily.Gpl162xx, CartridgeFormat.Rom);
+
     // Each profile's file, by ID.
     private readonly Dictionary<string, string> _texts;
 
@@ -115,15 +117,15 @@ public sealed partial class DeviceProfileCatalog
             : throw new InvalidDataException($"Expected a profile in one of the family folders {string.Join(", ", Families.Keys)}.");
     }
 
-    /// <summary>Resolve controls for the cartridge type identified by the boot header.</summary>
+    /// <summary>The profile a ROM runs with.</summary>
     /// <param name="game">The original dump.</param>
-    /// <param name="selection">A profile ID, or "auto" to identify the board.</param>
-    /// <param name="hasBootRom">Whether the reference BIOS starts it.</param>
-    public HandheldControls Resolve(RomImage game, string selection, bool hasBootRom = false)
+    /// <param name="selection">A profile ID, or "auto" for the one that lists the dump.</param>
+    /// <exception cref="InvalidDataException">No profile lists the dump, or the chosen one is for another kind of cartridge.</exception>
+    public HandheldControls Resolve(RomImage game, string selection)
     {
         if (selection.Equals("auto", StringComparison.OrdinalIgnoreCase))
         {
-            return Identify(game, out _, hasBootRom);
+            return Match(RomIdentity.Of(game)) ?? throw new InvalidDataException("No device profile lists this ROM. Choose the device it is from.");
         }
         HandheldControls controls = Profiles.FirstOrDefault(profile => profile.Id.Equals(selection, StringComparison.OrdinalIgnoreCase))
             ?? throw new ArgumentException($"Unknown device profile '{selection}'. Available: {string.Join(", ", Profiles.Select(profile => profile.Id))}");
@@ -135,6 +137,35 @@ public sealed partial class DeviceProfileCatalog
     }
 
     /// <summary>
+    /// The profile a developer tool runs a ROM with: as <see cref="Resolve"/>, but a dump no profile lists
+    /// gets the default board for its chip and storage, or else the first such board, so that unsupported
+    /// games can be looked at. Players choose the device themselves.
+    /// </summary>
+    /// <param name="game">The original dump.</param>
+    /// <param name="selection">A profile ID, or "auto".</param>
+    /// <param name="hasBootRom">Whether the reference BIOS starts it.</param>
+    public HandheldControls ResolveOrDefault(RomImage game, string selection, bool hasBootRom = false)
+    {
+        if (!selection.Equals("auto", StringComparison.OrdinalIgnoreCase))
+        {
+            return Resolve(game, selection);
+        }
+        var identity = RomIdentity.Of(game);
+        if (Match(identity) is { } match)
+        {
+            return match;
+        }
+        if (identity.Header is { } header)
+        {
+            return UsualBoard(header)
+                ?? throw new InvalidDataException($"No profile is installed for {header.Family} {header.Format} cartridges.");
+        }
+        // Without a header, a dump the BIOS does not start can only be a parallel ROM, if it could start.
+        HandheldControls? romBoard = !hasBootRom && identity.StartsAsParallelRom ? UsualBoard(ParallelRom) : null;
+        return romBoard ?? Fallback;
+    }
+
+    /// <summary>
     /// Whether a cartridge can start from the reference BIOS, as only GPL951xx
     /// images do. The header decides, then the selected profile, then the
     /// fingerprint; an unknown image without a header is taken for one.
@@ -143,44 +174,31 @@ public sealed partial class DeviceProfileCatalog
     {
         ChipFamily family = CartridgeFile.DetectHeader(game.Contents)?.Family
             ?? Profiles.FirstOrDefault(profile => profile.Id.Equals(selection, StringComparison.OrdinalIgnoreCase))?.Family
-            ?? Identify(game, out _, hasBootRom: true).Family;
+            ?? (Match(RomIdentity.Of(game)) ?? Fallback).Family;
         return family == ChipFamily.Gpl951xx;
     }
 
     /// <summary>
-    /// Choose the board matching the dump, or the default board for its chip and
-    /// storage, or else the first such board. An imported profile serves only a dump it lists
-    /// and no installed profile does. A fingerprint never overrides what the
-    /// boot header shows. Without a header and an equal fingerprint, a dump the BIOS
-    /// does not start can only be a parallel ROM, if it could start.
+    /// The profile that lists the dump, or null. An imported profile serves only a dump no installed
+    /// profile lists. A fingerprint never overrides what the boot header shows.
     /// </summary>
-    /// <param name="game">The original dump.</param>
-    /// <param name="matched">Whether a profile lists the dump.</param>
-    /// <param name="hasBootRom">Whether the reference BIOS starts it.</param>
-    public HandheldControls Identify(RomImage game, out bool matched, bool hasBootRom = false)
-    {
-        return Identify(RomIdentity.Of(game), out matched, hasBootRom);
-    }
-
-    /// <inheritdoc cref="Identify(RomImage, out bool, bool)"/>
-    public HandheldControls Identify(RomIdentity game, out bool matched, bool hasBootRom = false)
+    public HandheldControls? Match(RomIdentity game)
     {
         // Installed profiles come first in the list.
-        HandheldControls? match = Profiles.FirstOrDefault(profile => (game.Header is null || profile.Takes(game.Header.Value))
+        return Profiles.FirstOrDefault(profile => (game.Header is null || profile.Takes(game.Header.Value))
             && profile.Definition.RomSha1.Contains(game.Sha1, StringComparer.OrdinalIgnoreCase));
-        matched = match is not null;
-        if (match is not null)
-        {
-            return match;
-        }
-        if (game.Header is { } header)
-        {
-            return UsualBoard(header)
-                ?? throw new InvalidDataException($"No profile is installed for {header.Family} {header.Format} cartridges.");
-        }
-        HandheldControls? romBoard = !hasBootRom && game.StartsAsParallelRom
-            ? UsualBoard(new CartridgeHeader(ChipFamily.Gpl162xx, CartridgeFormat.Rom)) : null;
-        return romBoard ?? Fallback;
+    }
+
+    /// <summary>
+    /// The profiles a dump could start with. Its boot header names the chip and storage. Without one it is a
+    /// parallel ROM, if its vectors are valid, or a GPL951xx image that needs the reference BIOS.
+    /// </summary>
+    /// <param name="game">The original dump.</param>
+    /// <param name="hasBootRom">Whether there is a reference BIOS.</param>
+    public IEnumerable<HandheldControls> Candidates(RomIdentity game, bool hasBootRom)
+    {
+        return Profiles.Where(profile => game.Header is { } header ? profile.Takes(header)
+            : (game.StartsAsParallelRom && profile.Takes(ParallelRom)) || (hasBootRom && profile.Family == ChipFamily.Gpl951xx));
     }
 
     // The default board for a kind of cartridge, or else the first.

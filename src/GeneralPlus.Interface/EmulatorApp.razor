@@ -324,7 +324,7 @@
             </div>
         </form>
     </dialog>
-    <ProfilePicker Host="Host" Client="Client" Selection="@_pendingProfile" SelectionChanged="ProfileSelectionChanged"
+    <ProfilePicker Host="Host" Client="Client" List="_profiles" RomName="@_unknownRom?.Name" Selection="@_pendingProfile" SelectionChanged="ProfileSelectionChanged"
                    Busy="_profileApplying" Error="@_profileError" Apply="ApplyProfileAsync" Remove="RemoveProfileAsync"
                    Export="ExportProfileAsync" ImportFile="ImportProfileAsync" PickImport="PickProfileAsync" />
     <HelpDialog Controller="Client.ControllerConnected" Help="Help" />
@@ -354,6 +354,8 @@
     private DeviceProfileCatalog? _catalog;
     private InterfaceScript? _interface;
     private DotNetObjectReference<InterfaceCallbacks>? _callbacks;
+    private const string Ready = "Ready when you are. Open a ROM to begin.";
+
     private string? _message = "Starting the emulator…";
     private bool _showControls = true;
     private int _controlOpacity = 65;
@@ -426,7 +428,7 @@
                 _storedVolume = volume;
             }
             Client.SetVolume(_storedVolume);
-            _message = "Ready when you are. Open a ROM to begin.";
+            _message = Ready;
             if (start.ProfileProblem is { } problem)
             {
                 ReportFailure(problem);

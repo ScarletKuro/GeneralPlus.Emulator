@@ -168,9 +168,9 @@ public sealed class MainWindowTests : WindowTest
         {
             MainWindow window = await OpenWindowAsync();
             await window.Player.OpenRomAsync("game.bin", Rom());
-            Assert.Equal("No matching profile", window.Player.Subtitle);
+            Assert.Equal("Chiikawa", window.Player.Subtitle);
             window.Player.ShowProfiles();
-            Assert.Equal("auto", window.Player.PendingProfile?.Id);
+            Assert.Equal("chiikawa", window.Player.PendingProfile?.Id);
             Assert.False(window.Player.CanApplyProfile);
             ProfileItem other = window.Player.ProfileItems[^1];
             window.Profiles.SelectedItem = other;
@@ -213,12 +213,12 @@ public sealed class MainWindowTests : WindowTest
             await window.Player.OpenRomAsync("game.bin", Rom());
             Assert.Equal("Mine", window.Player.Subtitle);
             window.Player.ShowProfiles();
-            ProfileItem mine = window.Player.ProfileItems[1];
+            ProfileItem mine = window.Player.ProfileItems[0];
             Assert.False(mine.CanRemove);
-            window.Player.PendingProfile = window.Player.ProfileItems[0];
+            window.Player.PendingProfile = window.Player.ProfileItems[1];
             await window.Player.ApplyProfileAsync();
             window.Player.ShowProfiles();
-            Assert.True(window.Player.ProfileItems[1].CanRemove);
+            Assert.True(window.Player.ProfileItems[0].CanRemove);
             await window.Player.RemoveProfileAsync(mine.Id);
             Assert.DoesNotContain(window.Player.ProfileItems, item => item.Imported);
             window.Close();

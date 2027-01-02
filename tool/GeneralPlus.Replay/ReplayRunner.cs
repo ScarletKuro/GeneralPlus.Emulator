@@ -27,6 +27,10 @@ internal sealed class ReplayRunner(ReplayOptions options)
     public ReplayResult Run()
     {
         DiagnosticSession first = OpenSession();
+        if (first.BoardWarning is { } warning)
+        {
+            Console.Error.WriteLine(warning);
+        }
         string? output = options.Output;
         if (output is not null)
         {

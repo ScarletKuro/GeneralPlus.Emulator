@@ -11,6 +11,7 @@ namespace GeneralPlus.Player;
 /// <summary>What the window shows and the commands it offers, on top of the shared emulator client.</summary>
 internal sealed partial class PlayerViewModel : INotifyPropertyChanged
 {
+    private const string ReadyMessage = "Ready when you are. Open a ROM to begin.";
     private readonly PlayerHost _host;
     private readonly PlayerData? _data;
     private PlayerSettings _settings;
@@ -140,7 +141,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
             _catalog = start.Profiles;
             _compiledCodeAvailable = start.CompiledCodeAvailable;
             Client.SetVolume(_settings.Volume);
-            _message = _host.ProfileProblem ?? start.ProfileProblem ?? "Ready when you are. Open a ROM to begin.";
+            _message = _host.ProfileProblem ?? start.ProfileProblem ?? ReadyMessage;
             LoadBootRom();
         }
         catch (EmulatorHostException exception)
@@ -176,7 +177,8 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         }
     }
 
-    private async Task OpenRomAsync(string name, RomImage rom, bool discardUnsaved = false, HandheldControls? imported = null)
+    // With the profile the player has just chosen or imported for the ROM, if there is one.
+    private async Task OpenRomAsync(string name, RomImage rom, bool discardUnsaved = false, string? chosen = null)
     {
         if (_catalog is null)
         {
@@ -187,13 +189,18 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         try
         {
             string hash = rom.Fingerprint.Sha256;
-            RememberedProfile remembered = imported is not null ? RememberedProfile.Choose(imported, _catalog, rom)
+            RememberedProfile remembered = chosen is not null ? RememberedProfile.Choose(chosen, _catalog, rom)
                 : RememberedProfile.Recall(_settings.Profiles.GetValueOrDefault(hash), _catalog, rom);
-            bool opened = await Client.OpenAsync(name, rom, _catalog, remembered.Selection, discardUnsaved);
+            if (remembered.Selection is not { } selection)
+            {
+                AskForDevice(name, rom);
+                return;
+            }
+            bool opened = await Client.OpenAsync(name, rom, _catalog, selection, discardUnsaved);
             _message = null;
             if (!opened)
             {
-                AskUnsaved("Open without saving", discard => OpenRomAsync(name, rom, discard, imported));
+                AskUnsaved("Open without saving", discard => OpenRomAsync(name, rom, discard, chosen));
                 return;
             }
             _romHash = hash;
@@ -329,6 +336,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         }
         _restartOpen = false;
         _profilesOpen = false;
+        _unknownRom = null;
         _keysOpen = false;
         _helpOpen = false;
         _cardsOpen = false;

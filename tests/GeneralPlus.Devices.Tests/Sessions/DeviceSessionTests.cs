@@ -150,9 +150,9 @@ public sealed class DeviceSessionTests
         byte[] other = Cartridge();
         other.AsSpan(offset, 0x2000).Fill(0xa5);
         DeviceProfileCatalog catalog = DumpedSaveProfiles([used, other], [used], offset);
-        ReadOnlySpan<byte> erased = DeviceSession.Open(new RomImage(used), catalog.Resolve(new RomImage(used), "auto"), null).SpiSession.Machine.Bus.Flash.Data.Span;
+        ReadOnlySpan<byte> erased = DeviceSession.Open(new RomImage(used), catalog.ResolveOrDefault(new RomImage(used), "auto"), null).SpiSession.Machine.Bus.Flash.Data.Span;
         Assert.True(erased.Slice(offset, 0x2000).IndexOfAnyExcept(byte.MaxValue) < 0, "The dumped save is gone.");
-        DeviceSession kept = DeviceSession.Open(new RomImage(other), catalog.Resolve(new RomImage(other), "auto"), null);
+        DeviceSession kept = DeviceSession.Open(new RomImage(other), catalog.ResolveOrDefault(new RomImage(other), "auto"), null);
         Assert.Equal(other, kept.SpiSession.Machine.Bus.Flash.Data.ToArray());
     }
 
@@ -198,7 +198,7 @@ public sealed class DeviceSessionTests
     {
         byte[] image = Cartridge();
         var catalog = Profiles(image);
-        var wide = catalog.Resolve(new RomImage(image), "auto");
+        var wide = catalog.ResolveOrDefault(new RomImage(image), "auto");
         var basic = catalog.Resolve(new RomImage(image), "basic");
         var original = DeviceSession.Open(new RomImage(image), wide, null).SpiSession;
         original.Machine.RunFrame();

@@ -20,11 +20,16 @@ public sealed class DiagnosticSession
     /// <summary>Whether the save's running checkpoint was restored; otherwise the game boots.</summary>
     public bool Resumed { get; }
 
+    /// <summary>A warning that the board is only assumed, as no profile lists the ROM; null when it is known or was chosen.</summary>
+    public string? BoardWarning => Device.OnDefaultBoard
+        ? $"Warning: no device profile lists this ROM. It runs on the default board, {Controls.Name}, whose buttons and other parts may differ. Choose one with --profile."
+        : null;
+
     /// <summary>Loads a ROM with an optional save and resolves its board wiring.</summary>
     /// <param name="rom">The game image: SPI flash, NAND or ROM.</param>
     /// <param name="boot">The reference BIOS; null for independent mode.</param>
     /// <param name="save">A save container to resume from; null to boot.</param>
-    /// <param name="profile">A profile id, or <c>auto</c> to detect it from the ROM.</param>
+    /// <param name="profile">A profile id, or <c>auto</c> for the one that lists the ROM, or else the default board.</param>
     /// <param name="profilesDirectory">Profile directory; null for the profiles beside the tool.</param>
     /// <exception cref="FileNotFoundException">The save does not exist.</exception>
     /// <exception cref="InvalidDataException">The save's checkpoint cannot be restored, or belongs to different hardware.</exception>

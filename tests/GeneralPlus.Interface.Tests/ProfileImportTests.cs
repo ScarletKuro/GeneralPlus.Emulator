@@ -15,7 +15,7 @@ namespace GeneralPlus.Interface.Tests;
 /// <summary>Importing, removing and copying device profiles, in the client and on the page.</summary>
 public sealed class ProfileImportTests : BunitContext
 {
-    private static readonly byte[] _rom = new byte[0x100000];
+    private static readonly byte[] _rom = [.. "GP-SPIF-HEADER--0123456789abcdef"u8, .. new byte[0x100000 - 32]];
     private static readonly string _hash = Convert.ToHexString(SHA1.HashData(_rom));
     private static readonly string _setting = "profile:" + Convert.ToHexString(SHA256.HashData(_rom));
 
@@ -33,6 +33,7 @@ public sealed class ProfileImportTests : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         _script = JSInterop.SetupModule("./_content/GeneralPlus.Interface/js/interface.js");
         _script.Mode = JSRuntimeMode.Loose;
+        _script.Setup<string?>("loadSetting", _setting).SetResult("fallback");
     }
 
     [Fact]
@@ -45,7 +46,7 @@ public sealed class ProfileImportTests : BunitContext
         Assert.Equal("fallback", client.Controls?.Id);
         Assert.Equal("fallback", client.ProfileSelection);
         Assert.Equal(import.Imported, client.AutomaticControls);
-        Assert.Equal(["Mine", "Fallback", "Other board"], client.ProfileChoices.Select(choice => choice.Controls.Name));
+        Assert.Equal(["Mine", "Fallback", "Other board"], new ProfileList(client.ProfileChoices).Offered.Select(choice => choice.Controls.Name));
         Assert.True(client.CanApply("auto"));
         await client.SelectProfileAsync("auto");
         Assert.Equal("Automatic · Mine", client.ProfileSummary);
@@ -85,7 +86,7 @@ public sealed class ProfileImportTests : BunitContext
             RememberedProfile.Recall(mine.Id, updated, rom));
 
         // Chosen over the installed one, it stays.
-        string? chosen = RememberedProfile.Choose(mine, updated, rom).Replacement;
+        string? chosen = RememberedProfile.Choose(mine.Id, updated, rom).Replacement;
         Assert.Equal(new RememberedProfile(mine.Id), RememberedProfile.Recall(chosen, updated, rom));
     }
 
@@ -128,7 +129,7 @@ public sealed class ProfileImportTests : BunitContext
     [Fact]
     public void ThePickerImportsCopiesAndRemoves()
     {
-        _script.Setup<string>("showDialog", "profile-dialog", ".profile-trigger", "auto");
+        _script.Setup<string>("showDialog", "profile-dialog", ".profile-trigger", "fallback");
         IRenderedComponent<EmulatorApp> app = Started();
         Open(app);
         app.WaitForAssertion(() => app.Find(".profile-trigger"));
@@ -158,22 +159,25 @@ public sealed class ProfileImportTests : BunitContext
     [Fact]
     public void ABoardWithOtherCircuitsWaitsForTheRomToBeOpenedAgain()
     {
-        _host.Catalog = DeviceProfileCatalog.Load([("gpl162xx/fallback.json", Board("fallback", "Fallback", "\"isDefault\":true,\"cartridge\":\"rom\","))]);
-        _script.Setup<string>("showDialog", "profile-dialog", ".profile-trigger", "auto");
+        _host.Catalog = DeviceProfileCatalog.Load([("gpl162xx/fallback.json", Board("fallback", "Fallback", "\"isDefault\":true,\"cartridge\":\"nand\","))]);
+        byte[] rom = [.. "PGandnandn"u8];
+        string setting = "profile:" + Convert.ToHexString(SHA256.HashData(rom));
+        _script.Setup<string?>("loadSetting", setting).SetResult("fallback");
+        _script.Setup<string>("showDialog", "profile-dialog", ".profile-trigger", "fallback");
         IRenderedComponent<EmulatorApp> app = Started();
-        Open(app);
+        Open(app, rom);
         app.WaitForAssertion(() => app.Find(".profile-trigger"));
         app.Find(".profile-trigger").Click();
 
         Import(app, "Import a device profile", Board("mine", "Mine",
-            "\"cartridge\":\"rom\",\"eeprom\":{\"port\":\"A\",\"clock\":0,\"data\":1,\"size\":256},"));
+            "\"cartridge\":\"nand\",\"eeprom\":{\"port\":\"A\",\"clock\":0,\"data\":1,\"size\":256},"));
         app.WaitForAssertion(() => Assert.Contains("opened again", app.Find(".profile-row").TextContent));
         app.Find("#profile-dialog .primary").Click();
 
         app.WaitForAssertion(() => Assert.Contains("Open the ROM again", app.Find(".status-message").TextContent));
         Assert.Empty(_host.SelectedProfiles);
         Assert.Contains(_script.Invocations["storeSetting"],
-            invocation => invocation.Arguments.SequenceEqual([_setting, "imported:gpl162xx/mine"]));
+            invocation => invocation.Arguments.SequenceEqual([setting, "imported:gpl162xx/mine"]));
     }
 
     private IRenderedComponent<EmulatorApp> Started()
@@ -184,9 +188,9 @@ public sealed class ProfileImportTests : BunitContext
         return app;
     }
 
-    private static void Open(IRenderedComponent<EmulatorApp> app)
+    private static void Open(IRenderedComponent<EmulatorApp> app, byte[]? rom = null)
     {
-        app.FindComponents<InputFile>()[0].UploadFiles(InputFileContent.CreateFromBinary(_rom, "game.bin"));
+        app.FindComponents<InputFile>()[0].UploadFiles(InputFileContent.CreateFromBinary(rom ?? _rom, "game.bin"));
     }
 
     private static void Import(IRenderedComponent<EmulatorApp> app, string label, string json)
@@ -198,7 +202,7 @@ public sealed class ProfileImportTests : BunitContext
     private async Task<EmulatorClient> OpenClientAsync()
     {
         var client = new EmulatorClient(_host);
-        await client.OpenAsync("game.bin", new RomImage(_rom), _host.Catalog);
+        await client.OpenAsync("game.bin", new RomImage(_rom), _host.Catalog, "fallback");
         return client;
     }
 

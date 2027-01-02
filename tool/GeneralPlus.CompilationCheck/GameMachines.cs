@@ -25,7 +25,7 @@ internal sealed class GameMachines
     {
         _game = new RomImage(game);
         _save = save;
-        _controls = LoadProfiles().Resolve(_game, "auto");
+        _controls = LoadProfiles().ResolveOrDefault(_game, "auto");
     }
 
     /// <summary>A fresh machine, running guest code with <paramref name="compiler"/> or interpreting it when null.</summary>

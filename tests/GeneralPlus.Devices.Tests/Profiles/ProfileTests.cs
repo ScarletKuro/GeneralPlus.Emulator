@@ -63,7 +63,7 @@ public sealed class ProfileTests
             .Replace("\"isDefault\": true", $"\"romSha1\": [\"{hash}\"]");
         File.WriteAllText(Path.Combine(family, "second.json"), second);
         catalog = DeviceProfileCatalog.LoadDirectory(root);
-        Assert.True(catalog.Resolve(new RomImage(image), "auto").Id == "second-board" && catalog.Resolve(new RomImage([]), "auto").Id == "custom-board",
+        Assert.True(catalog.ResolveOrDefault(new RomImage(image), "auto").Id == "second-board" && catalog.ResolveOrDefault(new RomImage([]), "auto").Id == "custom-board",
             "ROM identification and fallback selection are supplied by profile data.");
         File.Delete(Path.Combine(family, "second.json"));
 

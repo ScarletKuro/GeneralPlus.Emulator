@@ -51,7 +51,7 @@ Install `GeneralPlus-VERSION.apk` from the [releases](https://github.com/Scarlet
 
 ## Playing
 
-Choose **Open ROM**, or drop a file on the desktop window. The device is recognised from the ROM. If it is not, choose it by tapping the device name under **GeneralPlus**, or through **Options → Device profile**; in fullscreen and on Android, open **Show toolbar** first. The choice is remembered for that ROM. Changing the device restarts the game but keeps its saved progress.
+Choose **Open ROM**, or drop a file on the desktop window. The device is recognised from the ROM. If it is not, the app asks which device the ROM is from before it starts, and remembers your choice for that ROM. If you chose the wrong one, tap the device name under **GeneralPlus** or use **Options → Device profile**; in fullscreen and on Android, open **Show toolbar** first. Changing the device restarts the game but keeps its saved progress.
 
 **Options → Restart device…** cold boots the open device. Saved progress is kept, but changes the game has not written yet may be lost, and it may ask for the date and time again.
 

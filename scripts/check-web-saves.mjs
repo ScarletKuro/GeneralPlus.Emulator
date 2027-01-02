@@ -6,7 +6,8 @@
 // store can still be exported to a file; an import that cannot be
 // stored says so and leaves the inserted card to its other users, such as another tab; and an import
 // whose expansion card cannot be read from the browser's storage goes on without the card. An imported
-// device profile can be used at once and after a reload, until it is removed.
+// device profile can be used at once and after a reload, until it is removed. The game is one no profile
+// lists: it starts once its device is chosen, and the choice is remembered.
 // Usage: node check-web-saves.mjs BROWSER PUBLISHED_WWWROOT
 // Exit code 1 when a check fails.
 import { spawn } from 'node:child_process';
@@ -47,7 +48,7 @@ image.writeUInt32LE(0x9040, 0x7c);
 image.writeUInt16LE(0xee41, 0x80);
 writeFileSync(game, image);
 const noGame = join(work, 'no-game.bin');
-// The size of one, so that it is refused only when it is about to start.
+// The size of one, so that only its contents give it away.
 writeFileSync(noGame, Buffer.alloc(0x100000, 0xff));
 const profile = join(work, 'mine.json');
 writeFileSync(profile, '{"id":"mine","name":"My board","buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}');
@@ -168,7 +169,9 @@ const until = async (what, expression, seconds = 60) => {
     throw new Error(`${what} did not happen; the page says: ${await evaluate('document.body.innerText')}`);
 };
 const says = text => `document.body.textContent.includes(${JSON.stringify(text)})`;
+// Clicked first, as by a player; the browser's own dialog stays closed.
 const choose = async (selector, file) => {
+    await send('Runtime.evaluate', { expression: `document.querySelector(${JSON.stringify(selector)}).click()`, userGesture: true });
     const { result: { root: page } } = await send('DOM.getDocument', { depth: -1 });
     const { result: { nodeId } } = await send('DOM.querySelector', { nodeId: page.nodeId, selector });
     await send('DOM.setFileInputFiles', { nodeId, files: [file] });
@@ -238,19 +241,34 @@ const applyProfile = async () => {
     await evaluate(`document.querySelector('#profile-dialog .primary').click()`);
     await until('The list closing', `!document.querySelector('#profile-dialog').open`, 10);
 };
-const start = async () => {
+const open = async () => {
     await send('Page.navigate', { url });
     await until('The emulator starting', `document.querySelector(${JSON.stringify(openRom)})?.disabled === false`);
     await choose(openRom, game);
-    await until('The game opening', `!!document.querySelector(${JSON.stringify(importSave)})`);
+};
+const opened = () => until('The game opening', `!!document.querySelector(${JSON.stringify(importSave)})`);
+const start = async () => {
+    await open();
+    await opened();
 };
 
 let failure = null;
 try {
     await send('Page.enable');
     await send('DOM.enable');
+    await send('Page.setInterceptFileChooserDialog', { enabled: true });
     await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
-    await start();
+    await open();
+    await until('The question', `document.querySelector('#profile-dialog').open`, 10);
+    expect(await evaluate(`document.querySelector('#profile-dialog .primary').disabled && !document.querySelector('#profile-dialog input:checked')
+        && !document.querySelector(${JSON.stringify(importSave)})`), 'an unknown game waits for its device');
+    await evaluate(`document.querySelector('#profile-dialog button[value=cancel]').click()`);
+    await until('Going back', says('Ready when you are'), 10);
+    await choose(openRom, game);
+    await until('The question', `document.querySelector('#profile-dialog').open`, 10);
+    await evaluate(`document.querySelector('input[name=device-profile][value=chiikawa]').click()`);
+    await applyProfile();
+    await opened();
     await press('Save now');
     await until('Saving', says('Saved at'));
     const first = await stored('save:');
@@ -263,7 +281,7 @@ try {
 
     await choose(openRom, noGame);
     await until('The refusal', says('no-game.bin could not be opened'));
-    // Opening it saved the old game; only a game still running can be saved again.
+    // Only a game still running can be saved again.
     expect(await saveAgain(), 'a file that is no game leaves the old one running');
 
     await choose(importSave, noSave);
@@ -329,11 +347,8 @@ try {
     await writeCard(otherCardKey, 42);
     expect(await saveAgain() && await markerOf(otherCardKey) === 42, 'the same holds after an import that could not be stored');
 
-    // Another file, as choosing the same one again changes nothing.
-    const withCard = join(work, 'with-card.sav');
-    writeFileSync(withCard, cardSave);
     await evaluateInWorker(unreadableCards);
-    await choose(importSave, withCard);
+    await choose(importSave, unstored);
     await until('Importing without the card', says('Imported the save. Resumed'), 10);
     expect(await evaluate(says('could not be read from the card library')), 'an import whose card cannot be read goes on without it');
 
@@ -348,7 +363,7 @@ try {
     await until('Opening with the profile', `document.querySelector('.profile-trigger').textContent.includes('My board')`, 10);
     expect(true, 'an imported device profile is used, also after a reload');
     await showProfiles();
-    await evaluate(`document.querySelector('input[name=device-profile][value=auto]').click()`);
+    await evaluate(`document.querySelector('input[name=device-profile][value=chiikawa]').click()`);
     await applyProfile();
     await showProfiles();
     await evaluate(`document.querySelector('.profile-remove').click()`);

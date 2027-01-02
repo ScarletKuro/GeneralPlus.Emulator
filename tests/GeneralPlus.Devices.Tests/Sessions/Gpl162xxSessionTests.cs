@@ -65,15 +65,15 @@ public sealed class Gpl162xxSessionTests
             {"id":"spi","name":"SPI","isDefault":true,"romSha1":["{{{hash}}}"],
              "buttons":{"A":[{"port":"A","bit":0,"activeLow":true}]}}
             """)]);
-        HandheldControls automatic = catalog.Identify(new RomImage(image), out bool matched);
-        Assert.False(matched);
+        HandheldControls automatic = catalog.ResolveOrDefault(new RomImage(image), "auto");
+        Assert.Null(catalog.Match(RomIdentity.Of(new RomImage(image))));
         Assert.Equal("nand", automatic.Id);
         Assert.IsType<Gpl162xx>(DeviceSession.Open(new RomImage(image), automatic, null).Machine);
         Assert.Throws<InvalidDataException>(() => catalog.Resolve(new RomImage(image), "spi"));
         Assert.Throws<InvalidDataException>(() => DeviceSession.Open(new RomImage(image), catalog.Fallback, null));
 
         image[^1] ^= 1;
-        Assert.IsType<Gpl162xx>(DeviceSession.Open(new RomImage(image), catalog.Resolve(new RomImage(image), "auto"), null).Machine);
+        Assert.IsType<Gpl162xx>(DeviceSession.Open(new RomImage(image), catalog.ResolveOrDefault(new RomImage(image), "auto"), null).Machine);
     }
 
     /// <summary>Both chips have SPI cartridges: the header's chip decides, whatever a fingerprint or the selection says.</summary>
@@ -89,10 +89,10 @@ public sealed class Gpl162xxSessionTests
             ("gpl162xx/nand.json", Definition),
             ("gpl162xx/serial.json", SpiBoard("serial", isDefault: true, direct))]);
 
-        Assert.Equal("serial", catalog.Identify(serial, out bool matched).Id);
-        Assert.False(matched);
-        Assert.Equal("direct", catalog.Identify(direct, out matched).Id);
-        Assert.False(matched);
+        Assert.Equal("serial", catalog.ResolveOrDefault(serial, "auto").Id);
+        Assert.Null(catalog.Match(RomIdentity.Of(serial)));
+        Assert.Equal("direct", catalog.ResolveOrDefault(direct, "auto").Id);
+        Assert.Null(catalog.Match(RomIdentity.Of(direct)));
         Assert.Throws<InvalidDataException>(() => catalog.Resolve(serial, "direct"));
         Assert.Throws<InvalidDataException>(() => catalog.Resolve(direct, "serial"));
 
@@ -116,16 +116,16 @@ public sealed class Gpl162xxSessionTests
             ("gpl162xx/nand.json", Definition),
             ("gpl162xx/serial.json", SpiBoard("serial", isDefault: false, serial))]);
 
-        Assert.Equal("serial", catalog.Identify(serial, out bool matched).Id);
-        Assert.True(matched);
+        Assert.Equal("serial", catalog.ResolveOrDefault(serial, "auto").Id);
+        Assert.NotNull(catalog.Match(RomIdentity.Of(serial)));
 
         byte[] revision = [.. serial.Contents];
         revision[^1] ^= 1;
-        Assert.Equal("serial", catalog.Identify(new RomImage(revision), out matched).Id);
-        Assert.False(matched);
+        Assert.Equal("serial", catalog.ResolveOrDefault(new RomImage(revision), "auto").Id);
+        Assert.Null(catalog.Match(RomIdentity.Of(new RomImage(revision))));
 
         catalog = DeviceProfileCatalog.Load([("gpl162xx/nand.json", Definition)]);
-        Assert.Throws<InvalidDataException>(() => catalog.Identify(serial, out _));
+        Assert.Throws<InvalidDataException>(() => catalog.ResolveOrDefault(serial, "auto"));
     }
 
     private static string SpiBoard(string id, bool isDefault, RomImage listed)
@@ -147,17 +147,17 @@ public sealed class Gpl162xxSessionTests
             ("gpl951xx/spi.json", """
             {"id":"spi","name":"SPI","isDefault":true,"buttons":{"A":[{"port":"A","bit":0,"activeLow":true}]}}
             """)]);
-        HandheldControls automatic = catalog.Identify(new RomImage(image), out bool matched);
-        Assert.True(matched);
+        HandheldControls automatic = catalog.ResolveOrDefault(new RomImage(image), "auto");
+        Assert.NotNull(catalog.Match(RomIdentity.Of(new RomImage(image))));
         Assert.Equal("rom", automatic.Id);
         Assert.Equal(0x9000u, DeviceSession.Open(new RomImage(image), automatic, null).Machine.Cpu.ProgramCounter);
         Assert.Throws<InvalidDataException>(() => DeviceSession.Open(new RomImage(Image()), automatic, null));
 
         // An unknown revision opens on a ROM board, unless the BIOS is to boot it as SPI.
         image[^1] ^= 1;
-        Assert.Equal("rom", catalog.Identify(new RomImage(image), out matched).Id);
-        Assert.False(matched);
-        Assert.Equal("spi", catalog.Identify(new RomImage(image), out _, hasBootRom: true).Id);
+        Assert.Equal("rom", catalog.ResolveOrDefault(new RomImage(image), "auto").Id);
+        Assert.Null(catalog.Match(RomIdentity.Of(new RomImage(image))));
+        Assert.Equal("spi", catalog.ResolveOrDefault(new RomImage(image), "auto", hasBootRom: true).Id);
         Assert.Equal(0x9000u, DeviceSession.Open(new RomImage(image), catalog.Resolve(new RomImage(image), "rom"), null).Machine.Cpu.ProgramCounter);
 
         using var directory = new PersistenceTestDirectory();
@@ -170,7 +170,7 @@ public sealed class Gpl162xxSessionTests
 
         // Without a usable reset vector it is no ROM.
         image[(2 * 0xfff7) + 1] = 0;
-        Assert.Throws<NotSupportedException>(() => DeviceSession.Open(new RomImage(image), catalog.Resolve(new RomImage(image), "auto"), null));
+        Assert.Throws<NotSupportedException>(() => DeviceSession.Open(new RomImage(image), catalog.ResolveOrDefault(new RomImage(image), "auto"), null));
     }
 
     [Fact]
@@ -183,8 +183,8 @@ public sealed class Gpl162xxSessionTests
                 .Replace(new string('0', 40), new string('1', 40), StringComparison.Ordinal)),
             ("gpl162xx/nand.json", Definition)]);
 
-        Assert.Equal("b", catalog.Identify(new RomImage(RomImage()), out bool matched).Id);
-        Assert.False(matched);
+        Assert.Equal("b", catalog.ResolveOrDefault(new RomImage(RomImage()), "auto").Id);
+        Assert.Null(catalog.Match(RomIdentity.Of(new RomImage(RomImage()))));
     }
 
     [Theory]

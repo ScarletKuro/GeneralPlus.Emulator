@@ -14,17 +14,58 @@ internal sealed partial class PlayerViewModel
     private bool _listingProfiles;
     private ProfileItem? _pendingProfile;
     private string? _profileError;
+    private ProfileList _profiles = new([]);
+    // The ROM whose device the open list asks for. Nothing of it runs yet; without one the list is for the open game.
+    private (string Name, RomImage Rom)? _unknownRom;
 
     /// <summary>Whether the device list is open.</summary>
     public bool ProfilesOpen => _profilesOpen;
 
-    /// <summary>The devices the open game can run on, automatic choice first.</summary>
+    /// <summary>Whether the list asks for the device of a ROM that no profile lists, before it is opened.</summary>
+    public bool AskingForDevice => _unknownRom is not null;
+
+    /// <summary>What the list is for.</summary>
+    public string ProfilesTitle => AskingForDevice ? ProfileMessages.UnknownRom : "Device profile";
+
+    /// <summary>What choosing a device does.</summary>
+    public string ProfilesDescription => _unknownRom is { } unknown ? ProfileMessages.ChooseFor(unknown.Name)
+        : "Choose the device your ROM was made for. This choice is remembered for this ROM.";
+
+    /// <summary>What the button that takes the choice says.</summary>
+    public string ApplyLabel => AskingForDevice ? "Open" : "Apply";
+
+    /// <summary>Whether the list is long enough to search in.</summary>
+    public bool ProfilesSearchable => _profiles.Searchable;
+
+    /// <summary>What the search box says while it is empty.</summary>
+    public string ProfileSearchHint => $"Search {_profiles.Offered.Count} devices";
+
+    /// <summary>What the player looks for in the list.</summary>
+    public string ProfileSearch
+    {
+        get => _profiles.Search;
+        set
+        {
+            if (value != _profiles.Search)
+            {
+                _profiles.Search = value ?? "";
+                FillProfiles();
+                Refresh();
+            }
+        }
+    }
+
+    /// <summary>What the list says when it is empty, or null.</summary>
+    public string? NoProfiles => _profiles.Found.Any() ? null : _profiles.Offered.Count == 0 ? ProfileMessages.NoneFits : ProfileMessages.NoneFound;
+
+    /// <summary>The devices the game can run on, automatic choice first.</summary>
     public IReadOnlyList<ProfileItem> ProfileItems { get; private set; } = [];
 
     /// <summary>The highlighted device.</summary>
     public ProfileItem? PendingProfile
     {
-        get => _pendingProfile;
+        // Without a selection while the entries are replaced, so that the list takes it up again afterwards.
+        get => _listingProfiles ? null : _pendingProfile;
         set
         {
             // The list clears its selection, or keeps an earlier one, while its entries are replaced.
@@ -38,14 +79,15 @@ internal sealed partial class PlayerViewModel
     }
 
     /// <summary>A warning when applying the highlighted device restarts it.</summary>
-    public string? ProfileHint => _pendingProfile is { } choice && Client.RestartsDevice(choice.Id)
+    public string? ProfileHint => !AskingForDevice && _pendingProfile is { } choice && Client.RestartsDevice(choice.Id)
         ? ProfileMessages.Restart : null;
 
     /// <summary>Why the last attempt failed.</summary>
     public string? ProfileError => _profileError;
 
     /// <summary>Whether the highlighted device differs from the current one and can be applied.</summary>
-    public bool CanApplyProfile => !_applyingProfile && _pendingProfile is { } choice && Client.CanApply(choice.Id);
+    public bool CanApplyProfile => !_applyingProfile && _pendingProfile is { } choice && ProfileItems.Contains(choice)
+        && (AskingForDevice || Client.CanApply(choice.Id));
 
     /// <summary>Open the device list.</summary>
     public void ShowProfiles()
@@ -60,11 +102,37 @@ internal sealed partial class PlayerViewModel
         HoldGame();
     }
 
-    /// <summary>Switch to the highlighted device and remember it for this ROM.</summary>
+    // A running game waits meanwhile and stays as it is when the player goes back.
+    private void AskForDevice(string name, RomImage rom)
+    {
+        if (CartridgeFile.DetectHeader(rom.Contents) is null && Client.ChoicesFor(rom, _catalog!).Count == 0)
+        {
+            throw new InvalidDataException(ProfileMessages.NotRecognised);
+        }
+        CloseDialog();
+        _unknownRom = (name, rom);
+        ListProfiles(null);
+        _profileError = null;
+        _profilesOpen = true;
+        _message = Playing ? null : ReadyMessage;
+        if (Playing)
+        {
+            HoldGame();
+        }
+        Refresh();
+    }
+
+    /// <summary>Switch to the highlighted device and remember it for this ROM, or open the waiting ROM with it.</summary>
     public async Task ApplyProfileAsync()
     {
         if (!CanApplyProfile || _pendingProfile is not { } choice)
         {
+            return;
+        }
+        if (_unknownRom is { } unknown)
+        {
+            CloseDialog();
+            await OpenRomAsync(unknown.Name, unknown.Rom, chosen: choice.Id);
             return;
         }
         _applyingProfile = true;
@@ -108,16 +176,20 @@ internal sealed partial class PlayerViewModel
         try
         {
             using var reader = new StreamReader(new MemoryStream(file));
-            ChipFamily? game = unopened is { } waiting ? CartridgeFile.DetectHeader(waiting.Rom.Contents)?.Family : Client.Controls?.Family;
+            ChipFamily? game = (unopened ?? _unknownRom) is { } waiting ? CartridgeFile.DetectHeader(waiting.Rom.Contents)?.Family : Client.Controls?.Family;
             ProfileImport import = await Client.ImportProfileAsync(await reader.ReadToEndAsync(), game);
             _catalog = import.Profiles;
             if (unopened is { } rom)
             {
-                await OpenRomAsync(rom.Name, rom.Rom, imported: import.Imported);
+                await OpenRomAsync(rom.Name, rom.Rom, chosen: import.Imported.Id);
                 return;
             }
-            bool usable = Client.UseOf(import.Imported.Id) != ProfileUse.OtherGames;
-            ListProfiles(usable ? import.Imported.Id : _pendingProfile?.Id);
+            ListProfiles(_pendingProfile?.Id);
+            bool usable = _profiles.Offered.Any(choice => choice.Controls.Id == import.Imported.Id && choice.Use != ProfileUse.OtherGames);
+            if (usable)
+            {
+                _pendingProfile = ProfileItems.First(item => item.Id == import.Imported.Id);
+            }
             _profileError = usable ? null : ProfileMessages.ForOtherGames(import.Imported);
             Refresh();
         }
@@ -159,12 +231,21 @@ internal sealed partial class PlayerViewModel
     // Highlights the current device where the wanted one is not in the list.
     private void ListProfiles(string? highlighted)
     {
-        ProfileItems = [new ProfileItem("auto", "Automatic", ProfileMessages.Automatic(Client)), .. Client.ProfileChoices.Select(ProfileItem.Of)];
+        _profiles = new ProfileList(_unknownRom is { } unknown ? Client.ChoicesFor(unknown.Rom, _catalog!) : Client.ProfileChoices);
+        FillProfiles();
+        _pendingProfile = ProfileItems.FirstOrDefault(item => item.Id == highlighted)
+            ?? (AskingForDevice ? null : ProfileItems.First(item => item.Id == Client.ProfileSelection));
+    }
+
+    private void FillProfiles()
+    {
+        IEnumerable<ProfileItem> found = _profiles.Found.Select(ProfileItem.Of);
+        ProfileItems = !AskingForDevice && Client.AutomaticControls is { } detected
+            ? [new ProfileItem("auto", "Automatic", ProfileMessages.Automatic(detected)), .. found] : [.. found];
         _listingProfiles = true;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ProfileItems)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PendingProfile)));
         _listingProfiles = false;
-        _pendingProfile = ProfileItems.FirstOrDefault(item => item.Id == highlighted)
-            ?? ProfileItems.First(item => item.Id == Client.ProfileSelection);
     }
 
     // In the open device list, or else in the status line.

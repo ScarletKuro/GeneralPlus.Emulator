@@ -189,7 +189,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
         return RunAsync(() =>
         {
             LocalSession session = _session ?? throw new EmulatorHostException("No game is open.");
-            HandheldControls controls = Catalog().Resolve(session.Rom, profile, session.BootRom is not null);
+            HandheldControls controls = Catalog().Resolve(session.Rom, profile);
             // An imported profile may have been updated under its ID.
             bool restart = controls != session.Controls;
             if (restart)

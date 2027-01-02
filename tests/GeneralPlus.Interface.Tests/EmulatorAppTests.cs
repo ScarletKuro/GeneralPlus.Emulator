@@ -25,6 +25,9 @@ public sealed class EmulatorAppTests : IDisposable
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
         _script = _context.JSInterop.SetupModule(ScriptPath);
         _script.Mode = JSRuntimeMode.Loose;
+        // The player chose the device of the tests' ROMs earlier, unless a test says otherwise.
+        _script.Setup<string?>("loadSetting", call => call.Arguments[0] is string name && name.StartsWith("profile:", StringComparison.Ordinal))
+            .SetResult("chiikawa");
     }
 
     [Fact]
@@ -663,18 +666,19 @@ public sealed class EmulatorAppTests : IDisposable
     [Fact]
     public void HeaderAndOptionsOpenTheSamePickerWithoutChangingTheProfile()
     {
-        var dialog = _script.Setup<string>("showDialog", "profile-dialog", ".profile-trigger", "auto");
+        var dialog = _script.Setup<string>("showDialog", "profile-dialog", ".profile-trigger", "chiikawa");
         IRenderedComponent<EmulatorApp> app = Started();
         Assert.Empty(app.FindAll(".profile-trigger"));
         Open(app, [1, 2, 3, 4]);
         app.WaitForAssertion(() => Assert.Single(app.FindAll(".profile-trigger")));
-        Assert.Contains("No matching profile", app.Find(".profile-trigger").TextContent);
+        Assert.Contains("Chiikawa", app.Find(".profile-trigger").TextContent);
         Assert.Single(app.FindAll(".options-panel .profile-setting"));
 
         app.Find(".profile-trigger").Click();
 
         Assert.Equal([true], _host.Paused);
-        Assert.Equal("auto", app.Find(".profile-list input").GetAttribute("value"));
+        Assert.Equal("chiikawa", app.Find(".profile-list input[checked]").GetAttribute("value"));
+        Assert.Empty(app.FindAll(".profile-list input[value='auto']"));
         Assert.Empty(_host.SelectedProfiles);
         dialog.SetResult("cancel");
         app.WaitForAssertion(() => Assert.Equal([true, false], _host.Paused));
@@ -686,7 +690,7 @@ public sealed class EmulatorAppTests : IDisposable
     {
         byte[] rom = [1, 2, 3, 4];
         string setting = "profile:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(rom));
-        var dialog = _script.Setup<string>("showDialog", "profile-dialog", ".profile-trigger", "auto");
+        var dialog = _script.Setup<string>("showDialog", "profile-dialog", ".profile-trigger", "chiikawa");
         IRenderedComponent<EmulatorApp> app = Started();
         Open(app, rom);
         app.WaitForAssertion(() => Assert.Single(app.FindAll(".profile-trigger")));
@@ -710,7 +714,7 @@ public sealed class EmulatorAppTests : IDisposable
     public void ProfileFailureStaysInTheDialogAndDoesNotSaveThePreference()
     {
         _host.ProfileFailure = "Storage full";
-        var dialog = _script.Setup<string>("showDialog", "profile-dialog", ".profile-trigger", "auto");
+        var dialog = _script.Setup<string>("showDialog", "profile-dialog", ".profile-trigger", "chiikawa");
         IRenderedComponent<EmulatorApp> app = Started();
         Open(app, [1, 2, 3, 4]);
         app.WaitForAssertion(() => Assert.Single(app.FindAll(".profile-trigger")));
@@ -738,7 +742,7 @@ public sealed class EmulatorAppTests : IDisposable
         Open(app, rom);
         app.WaitForAssertion(() => Assert.Equal(profile.Id, _host.OpenedProfile));
         Open(app, [5, 6, 7]);
-        app.WaitForAssertion(() => Assert.Equal("auto", _host.OpenedProfile));
+        app.WaitForAssertion(() => Assert.Equal("chiikawa", _host.OpenedProfile));
     }
 
     [Fact]

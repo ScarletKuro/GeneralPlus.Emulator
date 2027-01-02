@@ -91,6 +91,12 @@ export function start(dotnet) {
         releaseHeldInputs();
         invoke('FullscreenChanged', !!document.fullscreenElement);
     });
+    document.addEventListener('click', event => {
+        if (event.target.matches('input[type=file]')) {
+            // A browser does not report the choice of the file an input already holds.
+            event.target.value = '';
+        }
+    });
     document.addEventListener('change', event => {
         if (event.target.id === 'show-controls' || event.target.matches('input[type=file]')) {
             releaseHeldInputs();

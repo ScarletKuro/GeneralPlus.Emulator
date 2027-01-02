@@ -94,7 +94,7 @@ public partial class EmulatorApp
     // With the profile the player has just imported for the ROM, if there is one.
     private async Task<bool> OpenRomAsync(string name, Func<Task<RomImage>> prepare, HandheldControls? imported)
     {
-        if (_catalog is not { } catalog)
+        if (_catalog is null)
         {
             return false;
         }
@@ -108,10 +108,24 @@ public partial class EmulatorApp
             StateHasChanged();
             rom = await prepare();
             string settingKey = "profile:" + rom.Fingerprint.Sha256;
-            RememberedProfile remembered = imported is not null ? RememberedProfile.Choose(imported, catalog, rom)
-                : RememberedProfile.Recall(await LoadSettingAsync(settingKey), catalog, rom);
+            RememberedProfile remembered = imported is not null ? RememberedProfile.Choose(imported.Id, _catalog, rom)
+                : RememberedProfile.Recall(await LoadSettingAsync(settingKey), _catalog, rom);
+            if (remembered.Selection is null)
+            {
+                _opening = null;
+                if (await AskForDeviceAsync(name, rom) is not { } device)
+                {
+                    _message = Client.Controls is null ? Ready : null;
+                    return false;
+                }
+                _opening = name;
+                StateHasChanged();
+                // The profiles may have changed meanwhile.
+                remembered = RememberedProfile.Choose(device, _catalog, rom);
+            }
+            string selection = remembered.Selection ?? "auto";
             bool discard = false;
-            while (!await Client.OpenAsync(name, rom, catalog, remembered.Selection, discard))
+            while (!await Client.OpenAsync(name, rom, _catalog, selection, discard))
             {
                 UnsavedAnswer answer = await AskUnsavedAsync();
                 if (answer == UnsavedAnswer.KeepPlaying)

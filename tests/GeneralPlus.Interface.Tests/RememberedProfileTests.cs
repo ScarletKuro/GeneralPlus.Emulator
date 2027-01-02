@@ -21,6 +21,15 @@ public sealed class RememberedProfileTests
         Assert.Equal(new RememberedProfile("auto"), RememberedProfile.Recall(stored, Catalog(recognised: true), new RomImage(_rom)));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("auto")]
+    [InlineData("removed")]
+    public void ThePlayerIsAskedForTheDeviceOfAnUnknownRom(string? stored)
+    {
+        Assert.Equal(new RememberedProfile(null), RememberedProfile.Recall(stored, Catalog(recognised: false), new RomImage(_rom)));
+    }
+
     [Fact]
     public async Task AStandInGivesWayOnceTheRomIsRecognised()
     {
@@ -51,7 +60,7 @@ public sealed class RememberedProfileTests
     private static async Task<string> ChooseAsync(string profile, DeviceProfileCatalog catalog)
     {
         var client = new EmulatorClient(new FakeEmulatorHost());
-        await client.OpenAsync("game.bin", new RomImage(_rom), catalog);
+        await client.OpenAsync("game.bin", new RomImage(_rom), catalog, "fallback");
         await client.SelectProfileAsync(profile);
         return RememberedProfile.Store(client, profile);
     }

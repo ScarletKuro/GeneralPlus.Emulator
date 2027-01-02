@@ -22,7 +22,7 @@ internal sealed class ReplayOptions
     /// <summary>Directory for screenshots, frames.csv, report.json and diagnostics; optional.</summary>
     public string? Output { get; private set; }
 
-    /// <summary>Profile id, or "auto" to detect it from the ROM as the frontends do.</summary>
+    /// <summary>Profile id, or "auto" for the one that lists the ROM, or else the default board.</summary>
     public string Profile { get; private set; } = "auto";
 
     public string? Profiles { get; private set; }

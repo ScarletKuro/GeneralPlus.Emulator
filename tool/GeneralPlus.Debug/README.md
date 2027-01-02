@@ -9,7 +9,8 @@ dotnet run --project tool/GeneralPlus.Debug -c Release -- --rom D:\Games\game.bi
 ```
 
 Add `--boot BIOS`, `--save SAVE`, `--profile ID`, `--profiles DIR` or
-`--labels FILE` as needed. `--commands FILE` reads a batch instead of standard
+`--labels FILE` as needed. Without `--profile`, a ROM that no profile lists runs
+on the default board for its chip, with a warning. `--commands FILE` reads a batch instead of standard
 input. No vendor images are required for the debugger's synthetic tests.
 
 GPL951xx and GPL162xx games work alike; the few differences are noted below.

@@ -51,6 +51,9 @@ public sealed class DeviceSession
     /// <summary>Whether the machine resumed the saved running state.</summary>
     public bool Resumed { get; }
 
+    /// <summary>Whether no profile lists the ROM and none was chosen, so that it runs on the default board; only from <see cref="OpenFile"/>.</summary>
+    public bool OnDefaultBoard { get; private set; }
+
     /// <summary>Live rewiring can only change controls for the same chip and storage bus.</summary>
     public void ValidateProfile(HandheldControls next)
     {
@@ -69,14 +72,17 @@ public sealed class DeviceSession
             throw new FileNotFoundException("Initial save does not exist.", savePath);
         }
         var cartridge = new CartridgeFile(gamePath);
-        HandheldControls controls = catalog.Resolve(cartridge.Image, profile, bootPath is not null);
+        HandheldControls controls = catalog.ResolveOrDefault(cartridge.Image, profile, bootPath is not null);
         RequireBootable(cartridge.Image, controls, bootPath is not null);
-        return controls.Family switch
+        DeviceSession session = controls.Family switch
         {
             ChipFamily.Gpl162xx => new DeviceSession(controls, policy, Wire(Gpl162xxSession.OpenFile(cartridge, controls.Cartridge, controls.Definition.Eeprom?.NewContents(), savePath, controls.Definition.ExternalRam), controls)),
             ChipFamily.Gpl951xx => new DeviceSession(controls, policy, WithoutDumpedSave(SpiSession.LoadFile(cartridge, bootPath, savePath), cartridge.Image, controls)),
             _ => throw new NotSupportedException($"No machine for {controls.Family}.")
         };
+        session.OnDefaultBoard = profile.Equals("auto", StringComparison.OrdinalIgnoreCase)
+            && !controls.Definition.RomSha1.Contains(cartridge.Image.Fingerprint.Sha1, StringComparer.OrdinalIgnoreCase);
+        return session;
     }
 
     /// <summary>

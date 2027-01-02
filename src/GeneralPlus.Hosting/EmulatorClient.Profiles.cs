@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Chips;
+using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 
@@ -8,15 +9,28 @@ namespace GeneralPlus.Hosting;
 // Choosing, importing and removing device profiles.
 public sealed partial class EmulatorClient
 {
-    // The open game as profiles see it, and whether it starts from the reference BIOS.
+    // The open game as profiles see it.
     private RomIdentity? _rom;
-    private bool _hasBootRom;
 
     /// <summary>
     /// The profiles to offer for the open game: every imported one, so that it can be removed, then the
-    /// installed ones the game can switch to, each by name.
+    /// installed ones the game can switch to. For a ROM no profile lists, those that need it to be opened
+    /// again are among them, as the player may have chosen a wrong device.
     /// </summary>
     public IReadOnlyList<ProfileChoice> ProfileChoices { get; private set; } = [];
+
+    /// <summary>
+    /// The profiles to offer for a ROM that none lists, before it is opened: those it could start with.
+    /// Empty for a file that is not recognised.
+    /// </summary>
+    public IReadOnlyList<ProfileChoice> ChoicesFor(RomImage rom, DeviceProfileCatalog catalog)
+    {
+        return
+        [
+            .. catalog.Candidates(RomIdentity.Of(rom), _host.HasBootRom)
+                .Select(profile => new ProfileChoice(profile, ProfileUse.Now, profile.Id == Controls?.Id))
+        ];
+    }
 
     /// <summary>When the open game can run with a profile, or with the automatic one.</summary>
     public ProfileUse UseOf(string selection)
@@ -91,9 +105,8 @@ public sealed partial class EmulatorClient
             return;
         }
         _catalog = profiles;
-        AutomaticControls = profiles.Identify(_rom, out bool matched, _hasBootRom);
-        AutomaticProfileMatched = matched;
-        if (ProfileSelection == "auto" && AutomaticControls.Id != running.Id)
+        AutomaticControls = profiles.Match(_rom);
+        if (ProfileSelection == "auto" && AutomaticControls?.Id != running.Id)
         {
             // What is automatic now is not what runs.
             ProfileSelection = running.Id;
@@ -108,9 +121,8 @@ public sealed partial class EmulatorClient
         [
             .. _catalog!.Profiles
                 .Select(profile => new ProfileChoice(profile, UseOf(running, profile), profile.Id == running.Id))
-                .Where(choice => choice.Controls.Imported || choice.Use == ProfileUse.Now)
-                .OrderByDescending(choice => choice.Controls.Imported)
-                .ThenBy(choice => choice.Controls.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Where(choice => choice.Controls.Imported || choice.Use == ProfileUse.Now
+                    || (AutomaticControls is null && choice.Use == ProfileUse.AfterReopening))
         ];
     }
 }

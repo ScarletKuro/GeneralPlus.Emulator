@@ -32,7 +32,7 @@ public sealed class LocalSessionTests
                  "buttons":{"A":[{"port":"B","bit":1,"activeLow":true}]},
                  "display":{"width":160,"height":128,"externalLcd":true}}
                 """)]);
-            LocalSession session = LocalSession.Open(directory, "board.bin", new RomImage(rom), catalog, "auto");
+            LocalSession session = LocalSession.Open(directory, "board.bin", new RomImage(rom), catalog, "square");
             var machine = Assert.IsType<Gpl951xx>(session.Machine);
             session.Machine.RunFrame();
             machine.Bus.Memory[0x50] = 0x1234;
@@ -64,6 +64,12 @@ public sealed class LocalSessionTests
             LocalSession imported = LocalSession.Open(directory, "board.bin", new RomImage(rom), catalog, "wide", save);
             Assert.Equal("wide", imported.Controls.Id);
             Assert.True(imported.Resumed);
+
+            // As when the player says later which device the ROM is from.
+            LocalSession other = LocalSession.Open(directory, "board.bin", new RomImage(rom), catalog, "square");
+            Assert.Equal("square", other.Controls.Id);
+            Assert.False(other.Resumed);
+            Assert.Equal(0x5a, Assert.IsType<Gpl951xx>(other.Machine).Bus.Flash.Data.Span[0x10000]);
         }
         finally
         {

@@ -53,7 +53,7 @@ internal sealed class BenchmarkWorkload
             .Select(name => (name["profile:".Length..], Encoding.UTF8.GetString(Resource(assembly, name))))
             .ToList();
         var rom = new RomImage(game);
-        HandheldControls controls = DeviceProfileCatalog.Load(profiles).Resolve(rom, "auto");
+        HandheldControls controls = DeviceProfileCatalog.Load(profiles).ResolveOrDefault(rom, "auto");
         return new BenchmarkWorkload(rom, save, script, controls);
     }
 

@@ -26,8 +26,7 @@ public sealed class ProfileImportTests
         Assert.Equal(["fallback", "own", "imported:gpl951xx/own"], catalog.Profiles.Select(profile => profile.Id));
         Assert.True(imported.Imported);
         Assert.Equal(json, catalog.TextOf(imported.Id));
-        Assert.Equal("Own board", catalog.Identify(_rom, out bool matched).Name);
-        Assert.True(matched);
+        Assert.Equal("Own board", catalog.Resolve(_rom, "auto").Name);
         Assert.Same(imported, catalog.Resolve(_rom, imported.Id));
         Assert.Equal(["fallback", "own"], catalog.WithoutImport(imported.Id).Profiles.Select(profile => profile.Id));
         Assert.Equal(3, catalog.WithoutImport("own").Profiles.Count);
@@ -38,8 +37,7 @@ public sealed class ProfileImportTests
     {
         DeviceProfileCatalog catalog = Installed(listed: false).WithImport(Board("mine", "Mine", romSha1: _hash), null, out HandheldControls imported);
 
-        Assert.Same(imported, catalog.Identify(_rom, out bool matched));
-        Assert.True(matched);
+        Assert.Same(imported, catalog.Resolve(_rom, "auto"));
     }
 
     [Fact]
@@ -47,8 +45,7 @@ public sealed class ProfileImportTests
     {
         DeviceProfileCatalog catalog = Installed(listed: false).WithImport(Board("mine", "Mine", isDefault: true), null, out _);
 
-        Assert.Equal("fallback", catalog.Identify(_rom, out bool matched).Id);
-        Assert.False(matched);
+        Assert.Equal("fallback", catalog.ResolveOrDefault(_rom, "auto").Id);
         Assert.Equal("fallback", catalog.Fallback.Id);
     }
 

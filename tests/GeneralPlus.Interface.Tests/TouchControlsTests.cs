@@ -414,7 +414,7 @@ public sealed class TouchControlsTests
             }
             """;
         var catalog = Devices.Profiles.DeviceProfileCatalog.Load([("gpl951xx/board.json", definition)]);
-        HandheldControls controls = catalog.Resolve(new RomImage([]), "auto");
+        HandheldControls controls = catalog.ResolveOrDefault(new RomImage([]), "auto");
         var view = context.Render<TouchControls>(parameters => parameters.Add(component => component.Controls, controls));
         var microphone = view.Find("button[aria-label='Microphone']");
         Assert.Equal("8", microphone.GetAttribute("data-input"));

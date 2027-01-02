@@ -16,8 +16,8 @@ dotnet run --project tool/GeneralPlus.Replay -c Release -- --rom "D:\Games\game.
 - `--save` resumes a save container: one from the desktop app's data folder, or exported from
   any frontend with **Export save**. The save is only read. Without it the game boots.
 - `--boot` uses the reference BIOS; omit it for independent mode.
-- `--profile` selects a board profile by id when automatic detection does not
-  match; `--profiles DIR` selects a custom profile directory. A scenario that
+- `--profile` selects a board profile by id. Without it, a ROM that no profile
+  lists runs on the default board for its chip, with a warning; `--profiles DIR` selects a custom profile directory. A scenario that
   names a profile plays only on a ROM that profile lists (or with that
   `--profile`), so it cannot drive another device's game.
 - `--script` takes a text script (below) or the [shared JSON scenario format](../../docs/DEVELOPMENT_TOOLS.md),

@@ -269,6 +269,10 @@
     <Setter Property="Background" Value="#1AA7C3FF" />
   </Style>
 
+  <!-- The list keeps its size while a search shortens it. -->
+  <Style Selector="Border.dialog.searchable">
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+  </Style>
   <Style Selector="ListBox.profiles">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Padding" Value="8" />

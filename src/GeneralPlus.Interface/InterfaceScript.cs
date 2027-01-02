@@ -114,14 +114,15 @@ internal sealed partial class InterfaceScript(IJSRuntime js) : IAsyncDisposable
         return InvokeAsync("setJoystickRepeat", enabled);
     }
 
-    public async Task ShowProfilePickerAsync(bool fromHeader, string selection)
+    /// <summary>Show the device profile dialog with <paramref name="selection"/> chosen, or nothing, and wait until it closes.</summary>
+    public async Task ShowProfilePickerAsync(bool fromHeader, string? selection)
     {
         try
         {
             if (_module is not null)
             {
                 await _module.InvokeAsync<string>("showDialog", "profile-dialog",
-                    fromHeader ? ".profile-trigger" : ".options-menu:not(.card-menu) > summary", selection);
+                    fromHeader ? ".profile-trigger" : ".options-menu:not(.card-menu) > summary", selection ?? "");
             }
         }
         catch (JSException)

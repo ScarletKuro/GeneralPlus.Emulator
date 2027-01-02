@@ -292,7 +292,12 @@
     .profile-dialog form { @apply flex min-h-0 flex-col; max-height: inherit; }
     .profile-dialog-heading { @apply shrink-0 px-6 pt-5 pb-4; }
     .profile-dialog-heading p { @apply mt-2 text-xs leading-relaxed; color: var(--muted); }
-    .profile-list { @apply min-h-0 flex-auto overflow-y-auto border-y p-2; border-color: var(--edge); overscroll-behavior: contain; }
+    .profile-search { @apply mt-3 w-full; }
+    /* The list keeps its size while a search shortens it. */
+    .profile-dialog.searchable { height: 42rem; }
+    .profile-dialog.searchable form { height: 100%; }
+    .profile-none { @apply px-4 py-6 text-center text-sm; color: var(--muted); }
+    .profile-list { @apply outline-none min-h-0 flex-auto overflow-y-auto border-y p-2; border-color: var(--edge); overscroll-behavior: contain; }
     .profile-list fieldset { @apply min-w-0; }
     .profile-option { @apply flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-4 py-3 text-sm; }
     .profile-option:hover { background: rgb(255 255 255 / 6%); }
@@ -307,14 +312,21 @@
     .profile-dialog-footer { @apply shrink-0 px-6 pt-3 pb-5; }
     .profile-change-hint { @apply mb-4 text-xs leading-relaxed; color: var(--muted); }
     .profile-dialog-footer .dialog-actions { @apply mt-0; }
+    /* The question's three buttons share one row on the narrowest phones too. */
+    @media (max-width: 359px) {
+        .profile-dialog-footer { @apply px-4; }
+        .profile-files .file-action svg { display: none; }
+    }
     .profile-error { @apply mb-4 text-xs leading-relaxed; color: #ffb4bc; }
 
     /* A phone on its side: leave the height to the list. */
     @media (max-height: 500px) {
         .profile-dialog { max-width: 36rem; }
-        .profile-dialog-heading { @apply py-3; }
+        .profile-dialog-heading { @apply flex items-center gap-4 py-2; }
+        .profile-dialog-heading h2 { @apply shrink-0 text-base; }
         .profile-dialog-heading p { display: none; }
-        .profile-dialog-footer { @apply py-3; }
+        .profile-search { @apply mt-0 ml-auto max-w-72 flex-auto; min-height: 36px; }
+        .profile-dialog-footer { @apply py-2; }
         .profile-change-hint, .profile-error { @apply mb-2; }
     }
 

@@ -34,15 +34,11 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     /// <summary>The selected profile ID, or auto for fingerprint detection.</summary>
     public string ProfileSelection { get; private set; } = "auto";
 
-    /// <summary>The automatic result for this ROM, including the fallback when unmatched.</summary>
+    /// <summary>The profile that lists the open ROM, or null when the player had to choose.</summary>
     public HandheldControls? AutomaticControls { get; private set; }
 
-    /// <summary>Whether automatic selection found a matching ROM fingerprint.</summary>
-    public bool AutomaticProfileMatched { get; private set; }
-
-    /// <summary>The device's name for the interface; an unrecognized ROM says so.</summary>
-    public string ProfileName => ProfileSelection == "auto" && !AutomaticProfileMatched
-        ? "No matching profile" : Controls?.Name ?? "Device profile";
+    /// <summary>The device's name for the interface.</summary>
+    public string ProfileName => Controls?.Name ?? "Device profile";
 
     /// <summary>The device's name and whether it was chosen automatically.</summary>
     public string ProfileSummary => ProfileSelection == "auto" ? $"Automatic · {ProfileName}" : ProfileName;
@@ -198,13 +194,9 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     /// False when the running game could not be saved: it stays open, <see cref="Status"/> says why,
     /// and <paramref name="discardUnsaved"/> opens the new one regardless.
     /// </summary>
-    public async Task<bool> OpenAsync(string name, RomImage rom, DeviceProfileCatalog catalog, string profile = "auto", bool discardUnsaved = false)
+    public async Task<bool> OpenAsync(string name, RomImage rom, DeviceProfileCatalog catalog, string profile, bool discardUnsaved = false)
     {
-        bool hasBootRom = _host.HasBootRom && catalog.AcceptsBootRom(rom, profile);
-        var identity = RomIdentity.Of(rom);
-        HandheldControls automatic = catalog.Identify(identity, out bool matched, hasBootRom);
-        HandheldControls controls = profile.Equals("auto", StringComparison.OrdinalIgnoreCase)
-            ? automatic : catalog.Resolve(rom, profile, hasBootRom);
+        HandheldControls controls = catalog.Resolve(rom, profile);
         ReleaseInputs();
         if (await ReplaceGameAsync(() => _host.OpenGameAsync(name, rom, profile, discardUnsaved)) is not { } status)
         {
@@ -213,11 +205,9 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         }
         await StartDeviceMotionAsync(controls);
         _catalog = catalog;
-        _rom = identity;
-        _hasBootRom = hasBootRom;
+        _rom = RomIdentity.Of(rom);
         ProfileSelection = profile.Equals("auto", StringComparison.OrdinalIgnoreCase) ? "auto" : controls.Id;
-        AutomaticControls = automatic;
-        AutomaticProfileMatched = matched;
+        AutomaticControls = catalog.Match(_rom);
         Controls = controls;
         HasPreviousSave = await _host.HasPreviousSaveAsync();
         ListProfiles(controls);

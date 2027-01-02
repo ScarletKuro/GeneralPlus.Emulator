@@ -1,19 +1,30 @@
 @* SPDX-License-Identifier: GPL-2.0-or-later *@
-<dialog id="profile-dialog" class="profile-dialog" aria-labelledby="profile-title" aria-describedby="profile-description"
+
+@* The device of the open game, or of a ROM that no profile lists and that is not open yet. *@
+<dialog id="profile-dialog" class="profile-dialog @(List.Searchable ? "searchable" : "")" aria-labelledby="profile-title" aria-describedby="profile-description"
         aria-busy="@(Busy ? "true" : "false")">
     <form method="dialog">
         <div class="profile-dialog-heading">
-            <h2 id="profile-title">Device profile</h2>
-            <p id="profile-description">Choose the device your ROM was made for. This choice is remembered for this ROM.</p>
+            <h2 id="profile-title">@(Asking ? ProfileMessages.UnknownRom : "Device profile")</h2>
+            <p id="profile-description">@(RomName is { } rom ? ProfileMessages.ChooseFor(rom) : "Choose the device your ROM was made for. This choice is remembered for this ROM.")</p>
+            @if (List.Searchable)
+            {
+                <input type="search" class="nfc-search profile-search" placeholder="@($"Search {List.Offered.Count} devices")" aria-label="Search devices by name"
+                       autocomplete="off" spellcheck="false" disabled="@Busy" value="@List.Search" @oninput="Search" />
+            }
         </div>
-        <div class="profile-list">
+        @* Nothing is chosen yet for a ROM of an unknown device: start at its list, not in the search, which opens a phone's keyboard. *@
+        <div class="profile-list" tabindex="@(Asking ? "-1" : null)" autofocus="@Asking">
         <fieldset disabled="@Busy" aria-label="Device profiles">
-            <label class="profile-option">
-                <input type="radio" name="device-profile" value="auto" checked="@(Selection == "auto")"
-                       autofocus="@(Selection == "auto")" @onchange='() => SelectAsync("auto")' />
-                <span><strong>Automatic</strong><small>@ProfileMessages.Automatic(Client)</small></span>
-            </label>
-            @foreach (ProfileChoice choice in Client.ProfileChoices)
+            @if (!Asking && Client.AutomaticControls is { } detected)
+            {
+                <label class="profile-option">
+                    <input type="radio" name="device-profile" value="auto" checked="@(Selection == "auto")"
+                           autofocus="@(Selection == "auto")" @onchange='() => SelectAsync("auto")' />
+                    <span><strong>Automatic</strong><small>@ProfileMessages.Automatic(detected)</small></span>
+                </label>
+            }
+            @foreach (ProfileChoice choice in List.Found)
             {
                 string id = choice.Controls.Id;
                 <div class="profile-row" @key="id">
@@ -46,11 +57,15 @@
                     }
                 </div>
             }
+            @if (!List.Found.Any())
+            {
+                <p class="profile-none">@(List.Offered.Count == 0 ? ProfileMessages.NoneFits : ProfileMessages.NoneFound)</p>
+            }
         </fieldset>
         </div>
         <div class="profile-dialog-footer">
             <div role="status">
-                @if (Client.RestartsDevice(Selection))
+                @if (!Asking && Selection is not null && Client.RestartsDevice(Selection))
                 {
                     <p class="profile-change-hint">@ProfileMessages.Restart</p>
                 }
@@ -63,11 +78,14 @@
                 <div class="profile-files">
                     <FileButton Host="Host" Accept=".json" Icon="upload" Text="Import…" Label="Import a device profile" Title="Add a device profile from a file"
                                 Disabled="Busy" OnFile="ImportFile" OnPick="PickImport" />
-                    <button type="button" class="action" @onclick="Export" disabled="@Busy" aria-label="Save a copy of the chosen profile"
-                            title="Save the chosen profile as a file, to change or share it"><AppIcon Name="download" /><span>Save a copy</span></button>
+                    @if (!Asking)
+                    {
+                        <button type="button" class="action" @onclick="Export" disabled="@Busy" aria-label="Save a copy of the chosen profile"
+                                title="Save the chosen profile as a file, to change or share it"><AppIcon Name="download" /><span>Save a copy</span></button>
+                    }
                 </div>
                 <button class="action" value="cancel" disabled="@Busy">Cancel</button>
-                <button type="button" class="action primary" @onclick="Apply" disabled="@(Busy || !Client.CanApply(Selection))">@(Busy ? "Applying…" : "Apply")</button>
+                <button type="button" class="action primary" @onclick="Apply" disabled="@(Busy || !CanApply)">@(Asking ? "Open" : Busy ? "Applying…" : "Apply")</button>
             </div>
         </div>
     </form>
@@ -83,8 +101,16 @@
     [Parameter, EditorRequired]
     public EmulatorClient Client { get; set; } = null!;
 
+    [Parameter, EditorRequired]
+    public ProfileList List { get; set; } = new([]);
+
+    /// <summary>The file of the ROM whose device is asked for, or null to change the open game's.</summary>
     [Parameter]
-    public string Selection { get; set; } = "auto";
+    public string? RomName { get; set; }
+
+    /// <summary>The chosen profile's ID, "auto", or null while nothing is chosen.</summary>
+    [Parameter]
+    public string? Selection { get; set; }
 
     [Parameter]
     public EventCallback<string> SelectionChanged { get; set; }
@@ -111,6 +137,17 @@
 
     [Parameter]
     public EventCallback PickImport { get; set; }
+
+    private bool Asking => RomName is not null;
+
+    // Only what the player sees in the list can be applied.
+    private bool CanApply => Selection is { } id && (id == "auto" || List.Shows(id)) && (Asking || Client.CanApply(id));
+
+    private void Search(ChangeEventArgs change)
+    {
+        _removing = null;
+        List.Search = change.Value?.ToString() ?? "";
+    }
 
     private Task SelectAsync(string id)
     {

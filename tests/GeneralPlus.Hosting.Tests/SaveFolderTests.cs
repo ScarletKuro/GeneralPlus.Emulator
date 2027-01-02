@@ -143,7 +143,7 @@ public sealed class SaveFolderTests : IDisposable
     public void AnImportFromAnotherBiosIsFoundAgain()
     {
         byte[] imported = Save("game.bin", _rom, Bios(1));
-        LocalSession.Open(_directory, "game.bin", new RomImage(_rom), Catalog(), "auto", imported);
+        LocalSession.Open(_directory, "game.bin", new RomImage(_rom), Catalog(), "board", imported);
         Assert.Equal("game.sav", NameFor("game.bin", _rom));
         Assert.True(Open("game.bin", _rom).Session.SpiSession.HasSave);
         Assert.Equal(2, Directory.GetFiles(_directory).Length);
@@ -179,7 +179,7 @@ public sealed class SaveFolderTests : IDisposable
 
     private LocalSession Open(string name, byte[] rom, byte[]? bootRom = null)
     {
-        return LocalSession.Open(_directory, name, new RomImage(rom), Catalog(), "auto", bootRom: bootRom);
+        return LocalSession.Open(_directory, name, new RomImage(rom), Catalog(), "board", bootRom: bootRom);
     }
 
     private static DeviceProfileCatalog Catalog()
