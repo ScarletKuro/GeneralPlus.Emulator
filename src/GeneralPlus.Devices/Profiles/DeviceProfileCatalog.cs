@@ -5,8 +5,8 @@ using GeneralPlus.Core.Storage;
 namespace GeneralPlus.Devices.Profiles;
 
 /// <summary>
-/// A validated set of device profiles with unique IDs and ROM fingerprints
-/// and one default per family, and those the player imported.
+/// A validated set of device profiles with unique IDs and ROM fingerprints,
+/// and those the player imported.
 /// </summary>
 public sealed partial class DeviceProfileCatalog
 {
@@ -24,14 +24,10 @@ public sealed partial class DeviceProfileCatalog
     /// <summary>The loaded profiles, ordered by file or source name, then the imported ones.</summary>
     public IReadOnlyList<HandheldControls> Profiles { get; }
 
-    /// <summary>Initial selection before a cartridge is loaded: the GPL951xx default, or the only family's.</summary>
-    public HandheldControls Fallback { get; }
-
     private DeviceProfileCatalog(List<HandheldControls> profiles, Dictionary<string, string> texts)
     {
         Profiles = profiles.AsReadOnly();
         _texts = texts;
-        Fallback = profiles.Where(profile => profile.Definition.IsDefault && !profile.Imported).MinBy(profile => profile.Family)!;
     }
 
     /// <summary>
@@ -98,15 +94,6 @@ public sealed partial class DeviceProfileCatalog
         {
             throw new InvalidDataException($"No device profiles in {set}. Expected JSON files in {string.Join(" or ", Families.Keys)}.");
         }
-        foreach (IGrouping<ChipFamily, HandheldControls> family in profiles.GroupBy(profile => profile.Family))
-        {
-            HandheldControls[] defaults = [.. family.Where(profile => profile.Definition.IsDefault)];
-            if (defaults.Length == 0 || defaults.DistinctBy(profile => profile.Cartridge).Count() != defaults.Length)
-            {
-                throw new InvalidDataException(
-                    $"Exactly one {family.Key} profile in {set} must set isDefault to true, or one for each cartridge type.");
-            }
-        }
         return new DeviceProfileCatalog(profiles, texts);
     }
 
@@ -137,35 +124,6 @@ public sealed partial class DeviceProfileCatalog
     }
 
     /// <summary>
-    /// The profile a developer tool runs a ROM with: as <see cref="Resolve"/>, but a dump no profile lists
-    /// gets the default board for its chip and storage, or else the first such board, so that unsupported
-    /// games can be looked at. Players choose the device themselves.
-    /// </summary>
-    /// <param name="game">The original dump.</param>
-    /// <param name="selection">A profile ID, or "auto".</param>
-    /// <param name="hasBootRom">Whether the reference BIOS starts it.</param>
-    public HandheldControls ResolveOrDefault(RomImage game, string selection, bool hasBootRom = false)
-    {
-        if (!selection.Equals("auto", StringComparison.OrdinalIgnoreCase))
-        {
-            return Resolve(game, selection);
-        }
-        var identity = RomIdentity.Of(game);
-        if (Match(identity) is { } match)
-        {
-            return match;
-        }
-        if (identity.Header is { } header)
-        {
-            return UsualBoard(header)
-                ?? throw new InvalidDataException($"No profile is installed for {header.Family} {header.Format} cartridges.");
-        }
-        // Without a header, a dump the BIOS does not start can only be a parallel ROM, if it could start.
-        HandheldControls? romBoard = !hasBootRom && identity.StartsAsParallelRom ? UsualBoard(ParallelRom) : null;
-        return romBoard ?? Fallback;
-    }
-
-    /// <summary>
     /// Whether a cartridge can start from the reference BIOS, as only GPL951xx
     /// images do. The header decides, then the selected profile, then the
     /// fingerprint; an unknown image without a header is taken for one.
@@ -174,7 +132,7 @@ public sealed partial class DeviceProfileCatalog
     {
         ChipFamily family = CartridgeFile.DetectHeader(game.Contents)?.Family
             ?? Profiles.FirstOrDefault(profile => profile.Id.Equals(selection, StringComparison.OrdinalIgnoreCase))?.Family
-            ?? (Match(RomIdentity.Of(game)) ?? Fallback).Family;
+            ?? Match(RomIdentity.Of(game))?.Family ?? ChipFamily.Gpl951xx;
         return family == ChipFamily.Gpl951xx;
     }
 
@@ -199,11 +157,5 @@ public sealed partial class DeviceProfileCatalog
     {
         return Profiles.Where(profile => game.Header is { } header ? profile.Takes(header)
             : (game.StartsAsParallelRom && profile.Takes(ParallelRom)) || (hasBootRom && profile.Family == ChipFamily.Gpl951xx));
-    }
-
-    // The default board for a kind of cartridge, or else the first.
-    private HandheldControls? UsualBoard(CartridgeHeader cartridge)
-    {
-        return Profiles.Where(profile => !profile.Imported && profile.Takes(cartridge)).MaxBy(profile => profile.Definition.IsDefault);
     }
 }

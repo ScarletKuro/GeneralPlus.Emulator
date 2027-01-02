@@ -20,12 +20,12 @@ public sealed class EmulatorClientTests
         Assert.Empty(_host.Commands);
 
         DeviceProfileCatalog reader = DeviceProfileCatalog.Load([("gpl951xx/reader.json", """
-            {"id":"reader","name":"Reader","isDefault":true,
+            {"id":"reader","name":"Reader",
              "buttons":{"A":[{"port":"B","bit":2,"activeLow":true}]},
              "barcodeReader":{"signal":{"port":"B","bit":8,"activeLow":true},"items":["Card"],"kinds":[{"name":"Game","color":"#FFFFFF"}],
               "sets":[{"name":"One","kind":"Game","cards":[{"number":1,"name":"Ace"}]},{"name":"Two","kind":"Game","cards":[{"number":5,"name":"Ace"}]}]}}
             """)]);
-        await client.OpenAsync("game.bin", new RomImage([1, 2, 3]), reader, reader.Fallback.Id);
+        await client.OpenAsync("game.bin", new RomImage([1, 2, 3]), reader, reader.Profiles[0].Id);
         foreach (int value in new[] { 0, 2, 3, 5 })
         {
             client.Send(new InputCommand(InputActions.BarcodeSwipe, value));
@@ -99,7 +99,8 @@ public sealed class EmulatorClientTests
     public async Task AnUnknownRomRunsOnlyWithAChosenProfile()
     {
         var catalog = Profiles.Catalog();
-        var explicitProfile = catalog.Profiles.First(profile => profile != catalog.Fallback && catalog.Fallback.CanSwitchTo(profile) && profile.CardSlot is null);
+        HandheldControls board = catalog.Profiles.First(profile => profile.Id == Profiles.Board);
+        var explicitProfile = catalog.Profiles.First(profile => profile != board && board.CanSwitchTo(profile) && profile.CardSlot is null);
         var client = new EmulatorClient(_host);
         await client.OpenAsync("game.bin", new RomImage([1, 2, 3]), catalog, explicitProfile.Id);
 
@@ -109,27 +110,26 @@ public sealed class EmulatorClientTests
         Assert.False(client.CanApply("auto"));
         client.SetInput(0, true);
         ((IEmulatorEvents)client).OnStopped("Fault");
-        await client.SelectProfileAsync(catalog.Fallback.Id);
+        await client.SelectProfileAsync(board.Id);
 
-        Assert.Equal([catalog.Fallback.Id], _host.SelectedProfiles);
+        Assert.Equal([board.Id], _host.SelectedProfiles);
         Assert.Equal([(0, true), (0, false)], _host.Inputs);
-        Assert.Same(catalog.Fallback, client.Controls);
+        Assert.Same(board, client.Controls);
         Assert.Null(client.Error);
         await Assert.ThrowsAsync<InvalidDataException>(() => client.OpenAsync("game.bin", new RomImage([1, 2, 3]), catalog, "auto"));
     }
 
-    /// <summary>A custom profile set need not mark a default board for every kind of cartridge.</summary>
     [Fact]
-    public async Task AChosenProfileOpensACartridgeThatHasNoDefaultBoard()
+    public async Task AChosenProfileOpensACartridgeThatNoProfileLists()
     {
-        static string Profile(string id, string isDefault, string cartridge) => $$$"""
-            {"id":"{{{id}}}","name":"{{{id}}}","isDefault":{{{isDefault}}},"cartridge":"{{{cartridge}}}",
+        static string Profile(string id, string cartridge) => $$$"""
+            {"id":"{{{id}}}","name":"{{{id}}}","cartridge":"{{{cartridge}}}",
              "buttons":{"A":[{"port":"A","bit":1,"activeLow":true}]}}
             """;
         var catalog = DeviceProfileCatalog.Load([
-            ("gpl162xx/first.json", Profile("first", "false", "spi")),
-            ("gpl162xx/nand.json", Profile("nand", "true", "nand")),
-            ("gpl162xx/second.json", Profile("second", "false", "spi"))]);
+            ("gpl162xx/first.json", Profile("first", "spi")),
+            ("gpl162xx/nand.json", Profile("nand", "nand")),
+            ("gpl162xx/second.json", Profile("second", "spi"))]);
         var rom = new RomImage([.. "PGpssiipps"u8]);
         var client = new EmulatorClient(_host);
 
@@ -161,7 +161,7 @@ public sealed class EmulatorClientTests
     {
         byte[] rom = [1, 2, 3];
         var catalog = DeviceProfileCatalog.Load([("gpl951xx/own.json", $$$"""
-            {"id":"own","name":"Own board","isDefault":true,"romSha1":["{{{Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(rom))}}}"],
+            {"id":"own","name":"Own board","romSha1":["{{{Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(rom))}}}"],
              "buttons":{"A":[{"port":"B","bit":2,"activeLow":true}]}}
             """)]);
         var client = new EmulatorClient(_host);
@@ -254,7 +254,7 @@ public sealed class EmulatorClientTests
         EmulatorClient client = await OpenedAsync();
         client.SetInput(0, true);
 
-        await client.OpenAsync("game.bin", new RomImage([5, 6, 7, 8]), Profiles.Catalog(), Profiles.Catalog().Fallback.Id);
+        await client.OpenAsync("game.bin", new RomImage([5, 6, 7, 8]), Profiles.Catalog(), Profiles.Board);
 
         Assert.Equal([(0, true), (0, false)], _host.Inputs);
     }
@@ -301,11 +301,11 @@ public sealed class EmulatorClientTests
         ((IEmulatorEvents)client).OnStopped("Existing fault");
         _host.OpenFailure = "Not a game";
 
-        await Assert.ThrowsAsync<EmulatorHostException>(() => client.OpenAsync("other.bin", new RomImage([4, 5, 6]), Profiles.Catalog(), Profiles.Catalog().Fallback.Id));
+        await Assert.ThrowsAsync<EmulatorHostException>(() => client.OpenAsync("other.bin", new RomImage([4, 5, 6]), Profiles.Catalog(), Profiles.Board));
 
         Assert.Equal("Existing fault", client.Error);
         _host.OpenFailure = null;
-        await client.OpenAsync("other.bin", new RomImage([4, 5, 6]), Profiles.Catalog(), Profiles.Catalog().Fallback.Id);
+        await client.OpenAsync("other.bin", new RomImage([4, 5, 6]), Profiles.Catalog(), Profiles.Board);
         Assert.Null(client.Error);
     }
 
@@ -321,7 +321,7 @@ public sealed class EmulatorClientTests
         }
         _host.Opening = new TaskCompletionSource<string?>();
 
-        Task<bool> opening = client.OpenAsync("other.bin", new RomImage([4, 5, 6]), Profiles.Catalog(), Profiles.Catalog().Fallback.Id);
+        Task<bool> opening = client.OpenAsync("other.bin", new RomImage([4, 5, 6]), Profiles.Catalog(), Profiles.Board);
         ((IEmulatorEvents)client).OnStopped("New fault");
         _host.Opening.SetException(new EmulatorHostException("Not a game"));
         await Assert.ThrowsAsync<EmulatorHostException>(() => opening);
@@ -352,7 +352,7 @@ public sealed class EmulatorClientTests
         ((IEmulatorEvents)client).OnStopped("Existing fault");
         _host.Opening = new TaskCompletionSource<string?>();
 
-        Task<bool> opening = client.OpenAsync("other.bin", new RomImage([4, 5, 6]), Profiles.Catalog(), Profiles.Catalog().Fallback.Id);
+        Task<bool> opening = client.OpenAsync("other.bin", new RomImage([4, 5, 6]), Profiles.Catalog(), Profiles.Board);
         ((IEmulatorEvents)client).OnStopped("New fault");
         _host.Opening.SetResult("Started.");
         await opening;
@@ -636,7 +636,7 @@ public sealed class EmulatorClientTests
     {
         const string definition = """
             {
-              "id":"audio-board", "name":"Audio board", "isDefault":true,
+              "id":"audio-board", "name":"Audio board",
               "buttons":{"A":[{"port":"B","bit":5,"activeLow":true}]},
               "microphone":{"level":30000},
               "lever":{
@@ -647,7 +647,7 @@ public sealed class EmulatorClientTests
             """;
         var catalog = DeviceProfileCatalog.Load([("gpl951xx/board.json", definition)]);
         var client = new EmulatorClient(_host);
-        await client.OpenAsync("game.bin", new RomImage([1, 2, 3]), catalog, catalog.Fallback.Id);
+        await client.OpenAsync("game.bin", new RomImage([1, 2, 3]), catalog, catalog.Profiles[0].Id);
         Assert.NotNull(client.Controls);
         Assert.Contains("KeyB", KeyboardMap.GameKeys(client.Controls));
         client.OnKey("KeyB", true, false);
@@ -658,7 +658,7 @@ public sealed class EmulatorClientTests
         client.SetInput(KeyboardMap.Microphone, false);
         Assert.Equal([(8, true), (8, false)], _host.Inputs);
         client.OnKey("KeyB", true, false);
-        await client.OpenAsync("game.bin", new RomImage([4, 5, 6]), catalog, catalog.Fallback.Id);
+        await client.OpenAsync("game.bin", new RomImage([4, 5, 6]), catalog, catalog.Profiles[0].Id);
         Assert.Equal([(8, true), (8, false), (8, true), (8, false)], _host.Inputs);
     }
 
@@ -666,19 +666,19 @@ public sealed class EmulatorClientTests
     public async Task ScreenContactIsValidatedAndReleasedBeforeOpeningAnotherGame()
     {
         var catalog = DeviceProfileCatalog.Load([("gpl951xx/screen.json", """
-            {"id":"screen-board","name":"Screen board","isDefault":true,
+            {"id":"screen-board","name":"Screen board",
              "buttons":{"B":[{"port":"B","bit":2,"activeLow":true}]},
              "touchScreen":{"channels":[8,9,11,10]}}
             """)]);
         var client = new EmulatorClient(_host);
         client.SetTouchRegion(1);
         Assert.Empty(_host.TouchRegions);
-        await client.OpenAsync("game.bin", new RomImage([1, 2, 3]), catalog, catalog.Fallback.Id);
+        await client.OpenAsync("game.bin", new RomImage([1, 2, 3]), catalog, catalog.Profiles[0].Id);
         client.SetTouchRegion(1);
         client.SetTouchRegion(4);
         client.SetTouchRegion(5);
         client.SetTouchRegion(-1);
-        await client.OpenAsync("game.bin", new RomImage([4, 5, 6]), catalog, catalog.Fallback.Id);
+        await client.OpenAsync("game.bin", new RomImage([4, 5, 6]), catalog, catalog.Profiles[0].Id);
         Assert.Equal([1, 4, 0], _host.TouchRegions);
     }
 
@@ -704,13 +704,13 @@ public sealed class EmulatorClientTests
     public async Task MovementSensorsStartOnlyWhenTurnedOnAndManualHoldSurvivesSensorToggling()
     {
         var catalog = DeviceProfileCatalog.Load([("gpl951xx/movement.json", """
-            {"id":"movement-board","name":"Movement board","isDefault":true,
+            {"id":"movement-board","name":"Movement board",
              "buttons":{"B":[{"port":"B","bit":2,"activeLow":true}]},
              "motionContact":{"signals":[{"port":"A","bit":0,"activeLow":true}]}}
             """)]);
         _host.DeviceMotionResult = DeviceMotionStatus.Enabled;
         var client = new EmulatorClient(_host);
-        await client.OpenAsync("game.bin", new RomImage([1, 2, 3]), catalog, catalog.Fallback.Id);
+        await client.OpenAsync("game.bin", new RomImage([1, 2, 3]), catalog, catalog.Profiles[0].Id);
         Assert.Equal(DeviceMotionStatus.Unavailable, client.DeviceMotion);
         Assert.Equal([(DeviceMotionUse.None, false)], _host.DeviceMotionChanges);
         await client.SetDeviceMotionAsync(true);
@@ -725,7 +725,7 @@ public sealed class EmulatorClientTests
         Assert.Equal((DeviceMotionUse.None, true), _host.DeviceMotionChanges[^1]);
         client.SetInput(9, false);
         Assert.Equal([(9, true), (9, false)], _host.Inputs);
-        await client.OpenAsync("game.bin", new RomImage([4, 5, 6]), Profiles.Catalog(), Profiles.Catalog().Fallback.Id);
+        await client.OpenAsync("game.bin", new RomImage([4, 5, 6]), Profiles.Catalog(), Profiles.Board);
         client.OnKey("KeyR", true, false);
         Assert.Equal(2, _host.Inputs.Count);
     }
@@ -734,13 +734,13 @@ public sealed class EmulatorClientTests
     public async Task CardStateRefreshesOnOpenImportAndCardOperationsAndClearsOnGameChange()
     {
         var catalog = DeviceProfileCatalog.Load([("gpl951xx/card.json", """
-            {"id":"card-board","name":"Card board","isDefault":true,
+            {"id":"card-board","name":"Card board",
              "buttons":{"B":[{"port":"B","bit":2,"activeLow":true}]},
              "cardSlot":{"chipSelect":{"port":"C","bit":12,"activeLow":true},"signatures":[{"offset":16,"text":"CARD"}]}}
             """)]);
         var client = new EmulatorClient(_host);
         _host.CardResult = new([], "hash", "card.bin");
-        await client.OpenAsync("game.bin", new RomImage([1, 2, 3]), catalog, catalog.Fallback.Id);
+        await client.OpenAsync("game.bin", new RomImage([1, 2, 3]), catalog, catalog.Profiles[0].Id);
         Assert.Equal("card.bin", client.Cards.InsertedName);
         Assert.Equal(Devices.CardOperation.List, _host.CardCommands[^1].Operation);
         await client.ImportSaveAsync([1]);
@@ -748,7 +748,7 @@ public sealed class EmulatorClientTests
         _host.CardResult = new([], null, null);
         await client.CardAsync(new(Devices.CardOperation.Eject));
         Assert.Null(client.Cards.InsertedHash);
-        await client.OpenAsync("game.bin", new RomImage([4]), Profiles.Catalog(), Profiles.Catalog().Fallback.Id);
+        await client.OpenAsync("game.bin", new RomImage([4]), Profiles.Catalog(), Profiles.Board);
         Assert.Empty(client.Cards.Cards);
         await Assert.ThrowsAsync<EmulatorHostException>(() => client.CardAsync(new(Devices.CardOperation.Import)));
     }

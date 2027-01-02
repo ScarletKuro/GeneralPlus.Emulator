@@ -27,7 +27,7 @@ public sealed class DeviceSessionTests
         string fingerprint = Convert.ToHexString(SHA1.HashData(image));
         return DeviceProfileCatalog.Load([
             ("gpl951xx/basic.json", """
-            {"id":"basic","name":"Basic","isDefault":true,
+            {"id":"basic","name":"Basic",
              "buttons":{"A":[{"port":"A","bit":0,"activeLow":true}]}}
             """),
             ("gpl951xx/wide.json", $$$"""
@@ -150,9 +150,9 @@ public sealed class DeviceSessionTests
         byte[] other = Cartridge();
         other.AsSpan(offset, 0x2000).Fill(0xa5);
         DeviceProfileCatalog catalog = DumpedSaveProfiles([used, other], [used], offset);
-        ReadOnlySpan<byte> erased = DeviceSession.Open(new RomImage(used), catalog.ResolveOrDefault(new RomImage(used), "auto"), null).SpiSession.Machine.Bus.Flash.Data.Span;
+        ReadOnlySpan<byte> erased = DeviceSession.Open(new RomImage(used), catalog.Resolve(new RomImage(used), "auto"), null).SpiSession.Machine.Bus.Flash.Data.Span;
         Assert.True(erased.Slice(offset, 0x2000).IndexOfAnyExcept(byte.MaxValue) < 0, "The dumped save is gone.");
-        DeviceSession kept = DeviceSession.Open(new RomImage(other), catalog.ResolveOrDefault(new RomImage(other), "auto"), null);
+        DeviceSession kept = DeviceSession.Open(new RomImage(other), catalog.Resolve(new RomImage(other), "auto"), null);
         Assert.Equal(other, kept.SpiSession.Machine.Bus.Flash.Data.ToArray());
     }
 
@@ -182,7 +182,7 @@ public sealed class DeviceSessionTests
     private static DeviceProfileCatalog DumpedSaveProfiles(byte[][] images, byte[][] used, int offset, int length = 0x2000)
     {
         return DeviceProfileCatalog.Load([("gpl951xx/dumped.json", $$$"""
-            {"id":"dumped","name":"Dumped","isDefault":true,"romSha1":[{{{Fingerprints(images)}}}],
+            {"id":"dumped","name":"Dumped","romSha1":[{{{Fingerprints(images)}}}],
              "dumpedSave":{"romSha1":[{{{Fingerprints(used)}}}],"offset":{{{offset}}},"length":{{{length}}}},
              "buttons":{"A":[{"port":"A","bit":0,"activeLow":true}]}}
             """)]);
@@ -198,7 +198,7 @@ public sealed class DeviceSessionTests
     {
         byte[] image = Cartridge();
         var catalog = Profiles(image);
-        var wide = catalog.ResolveOrDefault(new RomImage(image), "auto");
+        var wide = catalog.Resolve(new RomImage(image), "auto");
         var basic = catalog.Resolve(new RomImage(image), "basic");
         var original = DeviceSession.Open(new RomImage(image), wide, null).SpiSession;
         original.Machine.RunFrame();
@@ -233,7 +233,7 @@ public sealed class DeviceSessionTests
     [Fact]
     public void UnknownHeaderCannotBeBootedByProvidingAProfile()
     {
-        var controls = Profiles(Cartridge()).Fallback;
+        var controls = Profiles(Cartridge()).Profiles[0];
         Assert.Throws<NotSupportedException>(() => DeviceSession.Open(new RomImage([]), controls, null));
     }
 }

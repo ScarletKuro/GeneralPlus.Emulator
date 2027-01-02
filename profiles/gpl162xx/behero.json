@@ -18,7 +18,6 @@
       "If a battle search finds no challengers, choose Retry on both consoles, one a moment after the other. If a battle says the connection dropped, press A on each console that shows it."
     ]
   },
-  "isDefault": true,
   "romSha1": ["F536289F968474032F910C4E42598F2CFFF2070D"],
   "portDefaults": { "A": 65280, "B": 256, "C": 1056, "D": 0 },
   "cartridge": "nand",

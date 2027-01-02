@@ -16,7 +16,6 @@
       "Cut power and brake gently as you approach the station. Use full braking to stop at the mark."
     ]
   },
-  "isDefault": true,
   "romSha1": ["1D31C5AA1A37882F74C08414F69C4285149352B7"],
   "cartridge": "spi",
   "trainLevers": {

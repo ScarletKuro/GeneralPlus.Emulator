@@ -167,8 +167,7 @@ public sealed class SteeringWheelTests
     [InlineData("\"sensor\": \"bma150\"", "\"sensor\": \"lis3dh\", \"address\": 25", false)]
     public void TheProfileDescribesABoardThatCanExist(string part, string replacement, bool valid)
     {
-        string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "profiles", "gpl162xx", $"{Profile}.json"))
-            .Replace($"\"id\": \"{Profile}\"", $"\"id\": \"{Profile}\", \"isDefault\": true");
+        string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "profiles", "gpl162xx", $"{Profile}.json"));
         if (part.Length > 0)
         {
             Assert.Contains(part, json);

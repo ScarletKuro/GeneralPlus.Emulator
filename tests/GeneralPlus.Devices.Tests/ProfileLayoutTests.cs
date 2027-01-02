@@ -29,7 +29,7 @@ public sealed class ProfileLayoutTests
     public void FamilyComesFromTheDirectoryOnly()
     {
         const string Board = """
-            {"id":"board","name":"Board","isDefault":true,
+            {"id":"board","name":"Board",
              "buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
             """;
         Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.Load([("unknown/board.json", Board)]));
@@ -41,7 +41,7 @@ public sealed class ProfileLayoutTests
     public void ACustomDirectoryMayHoldGpl951xxProfilesDirectlyAndOtherFolders()
     {
         const string Board = """
-            {"id":"board","name":"Board","isDefault":true,
+            {"id":"board","name":"Board",
              "buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
             """;
         DirectoryInfo directory = Directory.CreateTempSubdirectory("gpl951xx-profiles-");
@@ -63,14 +63,11 @@ public sealed class ProfileLayoutTests
     }
 
     [Fact]
-    public void AnEmptyDirectoryAndAMissingDefaultSayWhatIsWrong()
+    public void AnEmptyDirectorySaysWhatIsWrong()
     {
         using var directory = new PersistenceTestDirectory();
         InvalidDataException empty = Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.LoadDirectory(directory.Path));
         Assert.Contains("No device profiles", empty.Message);
-        const string Board = """{"id":"board","name":"Board","buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}""";
-        InvalidDataException missing = Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.Load([("gpl951xx/board.json", Board)]));
-        Assert.Contains("Gpl951xx", missing.Message);
     }
 
     [Theory]
@@ -83,7 +80,7 @@ public sealed class ProfileLayoutTests
     public void AFamilyRejectsCartridgesItsMachineCannotBoot(string family, string cartridge)
     {
         string board = $$$"""
-            {"id":"board","name":"Board","isDefault":true,"cartridge":"{{{cartridge}}}",
+            {"id":"board","name":"Board","cartridge":"{{{cartridge}}}",
              "buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
             """;
         Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.Load([(family + "/board.json", board)]));
@@ -96,13 +93,13 @@ public sealed class ProfileLayoutTests
     public void OnlyAGpl951xxProfileMayLeaveOutItsCartridge(string family, bool valid)
     {
         const string Board = """
-            {"id":"board","name":"Board","isDefault":true,"buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
+            {"id":"board","name":"Board","buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
             """;
         (string, string)[] profiles = [(family + "/board.json", Board)];
 
         if (valid)
         {
-            Assert.Equal(CartridgeFormat.Spi, DeviceProfileCatalog.Load(profiles).Fallback.Cartridge);
+            Assert.Equal(CartridgeFormat.Spi, DeviceProfileCatalog.Load(profiles).Profiles[0].Cartridge);
         }
         else
         {
@@ -117,7 +114,7 @@ public sealed class ProfileLayoutTests
     public void TheFlashSelectPinIsTakenOnlyOnAGpl162xxBoard(string family, bool free)
     {
         const string Board = """
-            {"id":"board","name":"Board","isDefault":true,"cartridge":"spi","buttons":{"A":[{"port":"B","bit":4,"activeLow":true}]}}
+            {"id":"board","name":"Board","cartridge":"spi","buttons":{"A":[{"port":"B","bit":4,"activeLow":true}]}}
             """;
 
         Exception? problem = Record.Exception(() => DeviceProfileCatalog.Load([(family + "/board.json", Board)]));

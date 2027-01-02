@@ -47,7 +47,7 @@ public sealed class UnknownRomTests
     }
 
     private static string Board(string id, string cartridge) => $$$"""
-        {"id":"{{{id}}}","name":"{{{id}}}","isDefault":true,"cartridge":"{{{cartridge}}}",
+        {"id":"{{{id}}}","name":"{{{id}}}","cartridge":"{{{cartridge}}}",
          "buttons":{"A":[{"port":"A","bit":1,"activeLow":true}]}}
         """;
 }

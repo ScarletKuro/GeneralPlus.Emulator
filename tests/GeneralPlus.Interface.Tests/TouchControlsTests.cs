@@ -404,7 +404,7 @@ public sealed class TouchControlsTests
         using var context = new BunitContext();
         const string definition = """
             {
-              "id":"audio-board", "name":"Audio board", "isDefault":true,
+              "id":"audio-board", "name":"Audio board",
               "buttons":{"A":[{"port":"B","bit":5,"activeLow":true}]},
               "microphone":{"level":30000},
               "lever":{
@@ -414,7 +414,7 @@ public sealed class TouchControlsTests
             }
             """;
         var catalog = Devices.Profiles.DeviceProfileCatalog.Load([("gpl951xx/board.json", definition)]);
-        HandheldControls controls = catalog.ResolveOrDefault(new RomImage([]), "auto");
+        HandheldControls controls = catalog.Profiles[0];
         var view = context.Render<TouchControls>(parameters => parameters.Add(component => component.Controls, controls));
         var microphone = view.Find("button[aria-label='Microphone']");
         Assert.Equal("8", microphone.GetAttribute("data-input"));

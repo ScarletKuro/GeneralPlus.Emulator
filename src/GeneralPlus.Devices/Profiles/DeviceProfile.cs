@@ -27,8 +27,6 @@ public sealed partial class DeviceProfile
     public string Id { get; init; } = "";
     /// <summary>Display name shown in the Controls menu.</summary>
     public string Name { get; init; } = "";
-    /// <summary>Whether developer tools use this board for ROMs of its cartridge type that no profile lists.</summary>
-    public bool IsDefault { get; init; }
     /// <summary>Case-insensitive 40-digit hexadecimal SHA1 hashes of complete ROM images that select this profile automatically.</summary>
     public string[] RomSha1 { get; init; } = [];
 

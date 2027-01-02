@@ -24,7 +24,7 @@ public sealed class LocalSessionTests
             BinaryPrimitives.WriteUInt16LittleEndian(rom.AsSpan(0x80), 0xee41);
             DeviceProfileCatalog catalog = DeviceProfileCatalog.Load([
                 ("gpl951xx/default.json", """
-                {"id":"square","name":"Square board","isDefault":true,
+                {"id":"square","name":"Square board",
                  "buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
                 """),
                 ("gpl951xx/wide.json", """

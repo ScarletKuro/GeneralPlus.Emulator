@@ -754,7 +754,7 @@ public sealed class EmulatorAppTests : IDisposable
         const string buttons = "\"buttons\":{\"A\":[{\"port\":\"B\",\"bit\":0,\"activeLow\":true}]}";
         _host.Catalog = Devices.Profiles.DeviceProfileCatalog.Load(
         [
-            ("gpl951xx/standin.json", $"{{\"id\":\"standin\",\"name\":\"Stand-in\",\"isDefault\":true,{buttons}}}"),
+            ("gpl951xx/standin.json", $"{{\"id\":\"standin\",\"name\":\"Stand-in\",{buttons}}}"),
             ("gpl951xx/own.json", $"{{\"id\":\"own\",\"name\":\"Own board\",\"romSha1\":[\"{hash}\"],{buttons}}}"),
         ]);
         _script.Setup<string?>("loadSetting", setting).SetResult("standin");

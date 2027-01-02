@@ -102,7 +102,7 @@ public sealed class RememberedProfileTests
         string hash = recognised ? $"\"{Convert.ToHexString(SHA1.HashData(_rom))}\"" : "";
         return DeviceProfileCatalog.Load(
         [
-            ("gpl951xx/fallback.json", Board("fallback", "Fallback", "\"isDefault\":true,")),
+            ("gpl951xx/fallback.json", Board("fallback", "Fallback", "")),
             ("gpl951xx/other.json", Board("other", "Other board", "")),
             ("gpl951xx/own.json", Board("own", "Own board", $"\"romSha1\":[{hash}],")),
         ]);

@@ -71,7 +71,7 @@ public sealed class CarControlTests
     public void AWheelDoesNotTurnThroughAWirelessHandle(string id, string contact)
     {
         string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "profiles", "gpl162xx", $"{id}.json"))
-            .Replace($"\"id\": \"{id}\"", $"\"id\": \"{id}\", \"isDefault\": true, \"wirelessHandle\": {{ \"receiver\": {{ \"port\": \"B\", \"bit\": 15, \"activeLow\": true }} }}");
+            .Replace($"\"id\": \"{id}\"", $"\"id\": \"{id}\", \"wirelessHandle\": {{ \"receiver\": {{ \"port\": \"B\", \"bit\": 15, \"activeLow\": true }} }}");
         Assert.Contains(contact, json);
         DeviceProfileCatalog.Load([($"gpl162xx/{id}.json", json)]);
 
@@ -96,8 +96,7 @@ public sealed class CarControlTests
     [InlineData("\"size\": 256", "\"size\": 128", false)]
     public void TheProfileDescribesABoardThatCanExist(string part, string replacement, bool valid)
     {
-        string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "profiles", "gpl162xx", $"{Profile}.json"))
-            .Replace($"\"id\": \"{Profile}\"", $"\"id\": \"{Profile}\", \"isDefault\": true");
+        string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "profiles", "gpl162xx", $"{Profile}.json"));
         if (part.Length > 0)
         {
             Assert.Contains(part, json);

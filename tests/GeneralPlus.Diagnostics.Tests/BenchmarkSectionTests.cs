@@ -17,7 +17,7 @@ public sealed class BenchmarkSectionTests
     private const int Frames = 61;
 
     private const string Board = """
-        {"id":"board","name":"Board","isDefault":true,EXTRA
+        {"id":"board","name":"Board",EXTRA
          "buttons":{"A":[{"port":"A","bit":2,"activeLow":true}],"B":[{"port":"A","bit":3,"activeLow":true}]}}
         """;
 
@@ -54,8 +54,8 @@ public sealed class BenchmarkSectionTests
         Assert.Equal(flags, machine.Bus.Memory[0x78ab]);
 
         controls = DeviceProfileCatalog.Load([("gpl951xx/board.json", """
-            {"id":"board","name":"Board","isDefault":true,"buttons":{"A":[{"type":"powerKey"}]}}
-            """)]).Fallback;
+            {"id":"board","name":"Board","buttons":{"A":[{"type":"powerKey"}]}}
+            """)]).Profiles[0];
         // The program writes the sleep command.
         machine = Program(controls, 0x9309, 0x500a, 0xd311, 0x780d, 0xee41);
         section = Section(machine, controls, new InputEvent(0, "button.A", 1), new InputEvent(1, "button.A", 0));
@@ -99,7 +99,7 @@ public sealed class BenchmarkSectionTests
     }
 
     private static HandheldControls Load(string family, string extra)
-        => DeviceProfileCatalog.Load([(family + "/board.json", Board.Replace("EXTRA", extra, StringComparison.Ordinal))]).Fallback;
+        => DeviceProfileCatalog.Load([(family + "/board.json", Board.Replace("EXTRA", extra, StringComparison.Ordinal))]).Profiles[0];
 
     private static BenchmarkSection Section(IMachine machine, HandheldControls controls, params InputEvent[] events)
     {

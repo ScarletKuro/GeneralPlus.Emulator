@@ -41,15 +41,6 @@ public sealed class ProfileImportTests
     }
 
     [Fact]
-    public void AnImportIsNeverADefaultBoard()
-    {
-        DeviceProfileCatalog catalog = Installed(listed: false).WithImport(Board("mine", "Mine", isDefault: true), null, out _);
-
-        Assert.Equal("fallback", catalog.ResolveOrDefault(_rom, "auto").Id);
-        Assert.Equal("fallback", catalog.Fallback.Id);
-    }
-
-    [Fact]
     public void ImportingAnIdAgainUpdatesIt()
     {
         DeviceProfileCatalog catalog = Installed().WithImport(Board("mine", "First"), null, out _)
@@ -201,14 +192,13 @@ public sealed class ProfileImportTests
 
     private static DeviceProfileCatalog Installed(bool listed = true) => DeviceProfileCatalog.Load(
     [
-        ("gpl951xx/fallback.json", Board("fallback", "Fallback", isDefault: true)),
+        ("gpl951xx/fallback.json", Board("fallback", "Fallback")),
         ("gpl951xx/own.json", Board("own", "Own board", romSha1: listed ? _hash : null)),
     ]);
 
-    private static string Board(string id, string name, string? romSha1 = null, bool isDefault = false, string? cartridge = null)
+    private static string Board(string id, string name, string? romSha1 = null, string? cartridge = null)
     {
-        string extra = (romSha1 is null ? "" : $"\"romSha1\":[\"{romSha1}\"],") + (isDefault ? "\"isDefault\":true," : "")
-            + (cartridge is null ? "" : $"\"cartridge\":\"{cartridge}\",");
+        string extra = (romSha1 is null ? "" : $"\"romSha1\":[\"{romSha1}\"],") + (cartridge is null ? "" : $"\"cartridge\":\"{cartridge}\",");
         return $$$"""
             {"id":"{{{id}}}","name":"{{{name}}}",{{{extra}}}"buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
             """;

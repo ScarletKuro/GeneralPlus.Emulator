@@ -185,7 +185,7 @@ public sealed class SaveFolderTests : IDisposable
     private static DeviceProfileCatalog Catalog()
     {
         return DeviceProfileCatalog.Load([("gpl951xx/board.json", """
-            {"id":"board","name":"Board","isDefault":true,"buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
+            {"id":"board","name":"Board","buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
             """)]);
     }
 

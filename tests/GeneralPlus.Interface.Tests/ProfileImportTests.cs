@@ -21,7 +21,7 @@ public sealed class ProfileImportTests : BunitContext
 
     private readonly FakeEmulatorHost _host = new()
     {
-        Catalog = DeviceProfileCatalog.Load([("gpl951xx/fallback.json", Board("fallback", "Fallback", "\"isDefault\":true,")),
+        Catalog = DeviceProfileCatalog.Load([("gpl951xx/fallback.json", Board("fallback", "Fallback", "")),
             ("gpl951xx/other.json", Board("other", "Other board"))]),
     };
     private readonly BunitJSModuleInterop _script;
@@ -80,7 +80,7 @@ public sealed class ProfileImportTests : BunitContext
         Assert.Equal(new RememberedProfile("auto", Replacement: mine.Id), first);
         Assert.Equal(new RememberedProfile("auto"), RememberedProfile.Recall(mine.Id, imported, rom));
 
-        DeviceProfileCatalog updated = DeviceProfileCatalog.Load([("gpl951xx/new.json", Board("new", "New board", "\"isDefault\":true," + listing))])
+        DeviceProfileCatalog updated = DeviceProfileCatalog.Load([("gpl951xx/new.json", Board("new", "New board", listing))])
             .WithStoredImports(imported.Imports(), out _);
         Assert.Equal(new RememberedProfile("auto", "This game now has its own device profile: New board.", "auto"),
             RememberedProfile.Recall(mine.Id, updated, rom));
@@ -159,7 +159,7 @@ public sealed class ProfileImportTests : BunitContext
     [Fact]
     public void ABoardWithOtherCircuitsWaitsForTheRomToBeOpenedAgain()
     {
-        _host.Catalog = DeviceProfileCatalog.Load([("gpl162xx/fallback.json", Board("fallback", "Fallback", "\"isDefault\":true,\"cartridge\":\"nand\","))]);
+        _host.Catalog = DeviceProfileCatalog.Load([("gpl162xx/fallback.json", Board("fallback", "Fallback", "\"cartridge\":\"nand\","))]);
         byte[] rom = [.. "PGandnandn"u8];
         string setting = "profile:" + Convert.ToHexString(SHA256.HashData(rom));
         _script.Setup<string?>("loadSetting", setting).SetResult("fallback");

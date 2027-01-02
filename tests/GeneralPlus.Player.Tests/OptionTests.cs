@@ -191,7 +191,7 @@ public sealed class OptionTests : WindowTest
             string profiles = Path.Combine(DataDirectory, "profiles");
             Directory.CreateDirectory(Path.Combine(profiles, "gpl951xx"));
             await File.WriteAllTextAsync(Path.Combine(profiles, "gpl951xx", "mine.json"), """
-                {"id":"mine","name":"My board","isDefault":true,"buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
+                {"id":"mine","name":"My board","buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
                 """);
             var window = new MainWindow(new PlayerArguments(DataDirectory, ProfileDirectory: profiles), () => Audio, () => null);
             window.Show();

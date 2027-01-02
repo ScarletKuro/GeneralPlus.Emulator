@@ -70,7 +70,7 @@ public sealed class LocalSessionImportTests : IDisposable
     private LocalSession Open(byte[]? imported = null, LocalSession? replaced = null)
     {
         DeviceProfileCatalog catalog = DeviceProfileCatalog.Load([("gpl951xx/board.json", """
-            {"id":"board","name":"Board","isDefault":true,"buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
+            {"id":"board","name":"Board","buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
             """)]);
         return LocalSession.Open(_directory, "game.bin", new RomImage(_rom), catalog, "board", imported, replaced: replaced);
     }

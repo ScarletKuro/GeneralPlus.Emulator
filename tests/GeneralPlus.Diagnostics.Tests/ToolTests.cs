@@ -51,7 +51,7 @@ public sealed partial class ToolTests
     }
 
     /// <summary>A NAND image whose firmware is the given words, entered at 0x320.</summary>
-    private static string NandGame(TemporaryDirectory directory, params ushort[] program)
+    internal static string NandGame(TemporaryDirectory directory, params ushort[] program)
     {
         byte[] image = new byte[66 * 1024 * 1024];
         "PGandnandn"u8.CopyTo(image);

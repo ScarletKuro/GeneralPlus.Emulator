@@ -8,7 +8,7 @@ public sealed class BarcodeInputTests
 {
     private const string Board = """
         {
-          "id":"reader","name":"Reader","isDefault":true,"cartridge":"nand",
+          "id":"reader","name":"Reader","cartridge":"nand",
           "portDefaults":{"A":0,"B":256},
           "eeprom":{"clock":3,"data":4},
           "buttons":{"A":[{"port":"A","bit":12,"activeLow":true}]},
@@ -32,7 +32,7 @@ public sealed class BarcodeInputTests
 
     private static HandheldControls Device(string cards)
     {
-        return DeviceProfileCatalog.Load([("gpl162xx/reader.json", Board.Replace("CARDS", cards, StringComparison.Ordinal))]).Fallback;
+        return DeviceProfileCatalog.Load([("gpl162xx/reader.json", Board.Replace("CARDS", cards, StringComparison.Ordinal))]).Profiles[0];
     }
 
     private static BarcodeReaderProfile Reader(string cards)

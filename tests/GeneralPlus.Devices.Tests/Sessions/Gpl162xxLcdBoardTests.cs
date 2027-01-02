@@ -18,10 +18,10 @@ public sealed class Gpl162xxLcdBoardTests
     private static HandheldControls Controls(string circuits, string cartridge = "spi", string family = "gpl162xx") =>
         DeviceProfileCatalog.Load([($"{family}/board.json", $$"""
         {
-          "id":"board","name":"Board","isDefault":true,"cartridge":"{{cartridge}}",{{circuits}}
+          "id":"board","name":"Board","cartridge":"{{cartridge}}",{{circuits}}
           "buttons":{"A":[{"port":"C","bit":9,"activeLow":true}]}
         }
-        """)]).Fallback;
+        """)]).Profiles[0];
 
     [Fact]
     public void ASaveKeepsThePictureAndTheChipsTurn()

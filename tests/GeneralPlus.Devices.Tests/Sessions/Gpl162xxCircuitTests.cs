@@ -25,10 +25,10 @@ public sealed class Gpl162xxCircuitTests
 
     private static HandheldControls Controls(string circuits) => DeviceProfileCatalog.Load([("gpl162xx/rom.json", $$"""
         {
-          "id":"rom","name":"ROM","isDefault":true,"cartridge":"rom",{{circuits}}
+          "id":"rom","name":"ROM","cartridge":"rom",{{circuits}}
           "buttons":{"A":[{"port":"D","bit":1,"activeLow":true}]}
         }
-        """)]).Fallback;
+        """)]).Profiles[0];
 
     private static byte[] Image(int banks)
     {
@@ -242,7 +242,7 @@ public sealed class Gpl162xxCircuitTests
     {
         Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.Load([("gpl951xx/board.json", $$"""
             {
-              "id":"board","name":"Board","isDefault":true,"{{property}}":null,
+              "id":"board","name":"Board","{{property}}":null,
               "buttons":{"A":[{"port":"D","bit":1,"activeLow":true}]}
             }
             """)]));

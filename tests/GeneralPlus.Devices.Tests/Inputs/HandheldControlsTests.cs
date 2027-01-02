@@ -40,8 +40,7 @@ public sealed class HandheldControlsTests
             "Confirm wakes through port F and records the matching key-change flag.");
         machine.Bus.Write(0x78ae, 0x8000);
         Assert.True(machine.Bus.Read(0x78ae) == 0, "Port F key-change flags acknowledge by writing one.");
-        Assert.True(TestProfiles.Catalog.Resolve(new RomImage([]), "punirunes") == controls
-            && TestProfiles.Catalog.ResolveOrDefault(new RomImage([]), "auto") == TestProfiles.Catalog.Resolve(new RomImage([]), "chiikawa"), "Manual selection and unknown-ROM fallback work.");
+        Assert.True(TestProfiles.Catalog.Resolve(new RomImage([]), "punirunes") == controls, "Manual selection works.");
         controls = TestProfiles.Catalog.Resolve(new RomImage([]), "chiikawa");
         controls.ConfigureHardware(machine);
         ushort released = machine.Buttons[1];

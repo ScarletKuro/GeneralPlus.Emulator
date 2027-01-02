@@ -21,9 +21,7 @@ public sealed class DiagnosticSession
     public bool Resumed { get; }
 
     /// <summary>A warning that the board is only assumed, as no profile lists the ROM; null when it is known or was chosen.</summary>
-    public string? BoardWarning => Device.OnDefaultBoard
-        ? $"Warning: no device profile lists this ROM. It runs on the default board, {Controls.Name}, whose buttons and other parts may differ. Choose one with --profile."
-        : null;
+    public string? BoardWarning { get; }
 
     /// <summary>Loads a ROM with an optional save and resolves its board wiring.</summary>
     /// <param name="rom">The game image: SPI flash, NAND or ROM.</param>
@@ -42,8 +40,18 @@ public sealed class DiagnosticSession
         var catalog = DeviceProfileCatalog.LoadDirectory(profilesDirectory ?? Path.Combine(AppContext.BaseDirectory, "profiles"));
         _rom = rom;
         _boot = boot;
-        Device = DeviceSession.OpenFile(catalog, profile, rom, boot, save, CheckpointPolicy.Strict);
-        Controls = Device.Controls;
+        var cartridge = new CartridgeFile(rom);
+        var identity = RomIdentity.Of(cartridge.Image);
+        if (profile.Equals("auto", StringComparison.OrdinalIgnoreCase) && catalog.Match(identity) is null)
+        {
+            Controls = DefaultBoards.For(catalog, identity, boot is not null);
+            BoardWarning = $"Warning: no device profile lists this ROM. It runs on the default board, {Controls.Name}, whose buttons and other parts may differ. Choose one with --profile.";
+        }
+        else
+        {
+            Controls = catalog.Resolve(cartridge.Image, profile);
+        }
+        Device = DeviceSession.OpenFile(cartridge, Controls, boot, save, CheckpointPolicy.Strict);
         Resumed = Device.Resumed;
     }
 

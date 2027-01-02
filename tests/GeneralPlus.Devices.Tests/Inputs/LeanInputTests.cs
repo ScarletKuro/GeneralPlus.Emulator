@@ -147,8 +147,7 @@ public sealed class LeanInputTests
     [InlineData("\"shape\": \"cover\"", "\"shape\": \"hat\"", false)]
     public void TheProfileDescribesABoardThatCanExist(string part, string replacement, bool valid)
     {
-        string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "profiles", "gpl951xx", "sumikko-friend.json"))
-            .Replace("\"id\": \"sumikko-friend\"", "\"id\": \"sumikko-friend\", \"isDefault\": true");
+        string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "profiles", "gpl951xx", "sumikko-friend.json"));
         if (part.Length > 0)
         {
             Assert.Contains(part, json);

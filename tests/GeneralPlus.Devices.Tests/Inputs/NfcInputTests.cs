@@ -11,7 +11,7 @@ public sealed class NfcInputTests
 {
     private const string Board = """
         {
-          "id": "reader", "name": "Reader", "isDefault": true, "buttons": { "A": [{ "port": "A", "bit": 1, "activeLow": true }] },
+          "id": "reader", "name": "Reader", "buttons": { "A": [{ "port": "A", "bit": 1, "activeLow": true }] },
           "nfcReader": {
             "chipSelect": { "port": "C", "bit": 12, "activeLow": true },
             "contact": { "port": "B", "bit": 2, "activeLow": true },
@@ -27,7 +27,7 @@ public sealed class NfcInputTests
 
     private static HandheldControls Controls(string cards = Cards)
     {
-        return DeviceProfileCatalog.Load([("gpl951xx/reader.json", Board.Replace("CARDS", cards, StringComparison.Ordinal))]).Fallback;
+        return DeviceProfileCatalog.Load([("gpl951xx/reader.json", Board.Replace("CARDS", cards, StringComparison.Ordinal))]).Profiles[0];
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class NfcInputTests
     [Fact]
     public void TheReaderIsNotPartOfTheBoardsIdentity()
     {
-        HandheldControls plain = DeviceProfileCatalog.Load([("gpl951xx/reader.json", """{ "id": "reader", "name": "Reader", "isDefault": true, "buttons": { "A": [{ "port": "A", "bit": 1, "activeLow": true }] } }""")]).Fallback;
+        HandheldControls plain = DeviceProfileCatalog.Load([("gpl951xx/reader.json", """{ "id": "reader", "name": "Reader", "buttons": { "A": [{ "port": "A", "bit": 1, "activeLow": true }] } }""")]).Profiles[0];
         Assert.Equal(plain.Definition.HardwareIdentity, Controls().Definition.HardwareIdentity);
     }
 }

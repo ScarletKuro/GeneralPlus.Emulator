@@ -7,11 +7,16 @@ namespace GeneralPlus.Interface.Tests;
 /// <summary>The repository's device profiles, copied beside the tests.</summary>
 internal static class Profiles
 {
+    /// <summary>A plain board with three buttons.</summary>
+    public const string Board = "chiikawa";
+
+    /// <summary>Another board the plain one's game can switch to.</summary>
     public static HandheldControls Alternate()
     {
         DeviceProfileCatalog catalog = Catalog();
-        return catalog.Profiles.First(item => item != catalog.Fallback
-            && catalog.Fallback.CanSwitchTo(item) && item.CardSlot is null);
+        HandheldControls board = catalog.Profiles.First(item => item.Id == Board);
+        return catalog.Profiles.First(item => item != board
+            && board.CanSwitchTo(item) && item.CardSlot is null);
     }
 
     public static DeviceProfileCatalog Catalog()

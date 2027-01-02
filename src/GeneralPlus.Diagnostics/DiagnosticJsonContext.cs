@@ -28,4 +28,5 @@ namespace GeneralPlus.Diagnostics;
 [JsonSerializable(typeof(DivergenceSummary))]
 [JsonSerializable(typeof(DivergenceSide))]
 [JsonSerializable(typeof(RunEnvironmentReport))]
+[JsonSerializable(typeof(Dictionary<string, string>))]
 public sealed partial class DiagnosticJsonContext : JsonSerializerContext;

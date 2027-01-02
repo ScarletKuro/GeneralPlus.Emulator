@@ -20,6 +20,10 @@
     <EmbeddedResource Include="Registers/*.txt" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <ItemGroup Label="Default boards">
+    <EmbeddedResource Include="default-boards.json" LogicalName="default-boards.json" />
+  </ItemGroup>
+
   <ItemGroup Label="Project references">
     <ProjectReference Include="../GeneralPlus.Core/GeneralPlus.Core.csproj" />
     <ProjectReference Include="../GeneralPlus.Devices/GeneralPlus.Devices.csproj" />

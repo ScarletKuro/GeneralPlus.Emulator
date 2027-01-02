@@ -30,7 +30,7 @@ public sealed class PlayerProfilesTests : IDisposable
     [Fact]
     public void AnEditedFolderIsUsed()
     {
-        Write("mine.json", """{"id":"mine","name":"My board","isDefault":true,"buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}""");
+        Write("mine.json", """{"id":"mine","name":"My board","buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}""");
 
         PlayerProfiles profiles = PlayerProfiles.Load(_directory);
 

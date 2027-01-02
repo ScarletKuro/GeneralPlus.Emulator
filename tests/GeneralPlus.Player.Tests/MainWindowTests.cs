@@ -234,7 +234,7 @@ public sealed class MainWindowTests : WindowTest
             string profiles = Path.Combine(DataDirectory, "profiles");
             string family = Path.Combine(profiles, "gpl951xx");
             Directory.CreateDirectory(family);
-            File.WriteAllText(Path.Combine(family, "first.json"), $"{{\"id\":\"first\",\"name\":\"First\",\"isDefault\":true,{buttons}}}");
+            File.WriteAllText(Path.Combine(family, "first.json"), $"{{\"id\":\"first\",\"name\":\"First\",{buttons}}}");
             File.WriteAllText(Path.Combine(family, "standin.json"), $"{{\"id\":\"standin\",\"name\":\"Stand-in\",{buttons}}}");
             MainWindow window = await OpenWindowAsync(profiles);
             await window.Player.OpenRomAsync("game.bin", Rom());

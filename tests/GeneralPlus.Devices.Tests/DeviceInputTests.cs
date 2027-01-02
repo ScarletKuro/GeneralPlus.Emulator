@@ -34,7 +34,7 @@ public sealed class DeviceInputTests
         Assert.Equal(idle, machine.Buttons[2]);
 
         Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.Load([("gpl951xx/board.json", """
-            {"id":"half-rocker","name":"Half rocker","isDefault":true,
+            {"id":"half-rocker","name":"Half rocker",
              "buttons":{"A":[{"port":"C","bit":4,"activeLow":true}]},
              "directions":{"up":[{"port":"C","bit":6,"activeLow":true}]}}
             """)]));

@@ -13,7 +13,7 @@ internal sealed class TestHost(TestOutput output, string directory) : LocalEmula
     public (string Name, byte[] Container)? Exported { get; private set; }
 
     protected override DeviceProfileCatalog LoadProfiles() => DeviceProfileCatalog.Load([("gpl951xx/board.json", """
-        {"id":"board","name":"Board: one","isDefault":true,"buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
+        {"id":"board","name":"Board: one","buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
         """)]);
 
     protected override IAudioOutput CreateAudio() => output;

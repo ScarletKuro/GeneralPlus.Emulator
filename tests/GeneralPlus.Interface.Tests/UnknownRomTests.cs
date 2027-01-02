@@ -18,8 +18,8 @@ public sealed class UnknownRomTests : BunitContext
 
     private readonly FakeEmulatorHost _host = new()
     {
-        Catalog = DeviceProfileCatalog.Load([.. Enumerable.Range(1, 9).Select(number => ($"gpl951xx/{number}.json", Board($"board-{number}", $"Board {number}", number == 1))),
-            ("gpl162xx/other.json", Board("other", "Other chip", true, "nand"))]),
+        Catalog = DeviceProfileCatalog.Load([.. Enumerable.Range(1, 9).Select(number => ($"gpl951xx/{number}.json", Board($"board-{number}", $"Board {number}"))),
+            ("gpl162xx/other.json", Board("other", "Other chip", "nand"))]),
     };
     private readonly BunitJSModuleInterop _script;
     private readonly JSRuntimeInvocationHandler<string> _dialog;
@@ -102,9 +102,9 @@ public sealed class UnknownRomTests : BunitContext
     {
         IRenderedComponent<EmulatorApp> app = Asked(_rom);
 
-        Import(app, Board("wrong", "Wrong chip", false, "nand"));
+        Import(app, Board("wrong", "Wrong chip", "nand"));
         app.WaitForAssertion(() => Assert.Contains("another kind of cartridge", app.Find(".profile-error").TextContent));
-        Import(app, Board("mine", "Mine", false));
+        Import(app, Board("mine", "Mine"));
         app.WaitForAssertion(() => Assert.Equal("imported:gpl951xx/mine", app.Find(".profile-list input[checked]").GetAttribute("value")));
         Assert.Null(_host.OpenedRom);
         app.Find("#profile-dialog .primary").Click();
@@ -161,8 +161,8 @@ public sealed class UnknownRomTests : BunitContext
 
     private static string Setting(byte[] rom) => "profile:" + Convert.ToHexString(SHA256.HashData(rom));
 
-    private static string Board(string id, string name, bool isDefault, string cartridge = "spi") => $$$"""
-        {"id":"{{{id}}}","name":"{{{name}}}","isDefault":{{{(isDefault ? "true" : "false")}}},"cartridge":"{{{cartridge}}}",
+    private static string Board(string id, string name, string cartridge = "spi") => $$$"""
+        {"id":"{{{id}}}","name":"{{{name}}}","cartridge":"{{{cartridge}}}",
          "buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}
         """;
 }

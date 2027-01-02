@@ -36,7 +36,6 @@ public sealed class ProfileTests
             {
               "id": "custom-board",
               "name": "Custom board",
-              "isDefault": true,
               "buttons": {
                 "A": [{ "type": "gpio", "port": "E", "bit": 7, "activeLow": false }],
                 "B": [{ "type": "powerKey" }, { "type": "gpio", "port": "C", "bit": 12, "activeLow": true }]
@@ -60,11 +59,11 @@ public sealed class ProfileTests
         byte[] image = [1, 2, 3];
         string hash = Convert.ToHexString(SHA1.HashData(image));
         string second = definition.Replace("custom-board", "second-board")
-            .Replace("\"isDefault\": true", $"\"romSha1\": [\"{hash}\"]");
+            .Replace("\"name\": \"Custom board\"", $"\"name\": \"Second board\", \"romSha1\": [\"{hash}\"]");
         File.WriteAllText(Path.Combine(family, "second.json"), second);
         catalog = DeviceProfileCatalog.LoadDirectory(root);
-        Assert.True(catalog.ResolveOrDefault(new RomImage(image), "auto").Id == "second-board" && catalog.ResolveOrDefault(new RomImage([]), "auto").Id == "custom-board",
-            "ROM identification and fallback selection are supplied by profile data.");
+        Assert.Equal("second-board", catalog.Resolve(new RomImage(image), "auto").Id);
+        Assert.Throws<InvalidDataException>(() => catalog.Resolve(new RomImage([]), "auto"));
         File.Delete(Path.Combine(family, "second.json"));
 
         foreach (string invalid in new[]
@@ -73,9 +72,8 @@ public sealed class ProfileTests
             definition.Replace("\"port\": \"E\"", "\"port\": \"G\""),
             definition.Replace(", \"activeLow\": false", ""),
             definition.Replace("\"bit\": 7", "\"bit\": 7, \"bit\": 8"),
-            definition.Replace("\"isDefault\": true", "\"isDefault\": false"),
-            definition.Replace("\"isDefault\": true", "\"isDefault\": true, \"symbols\": {\"Missing\": \"○\"}"),
-            definition.Replace("\"isDefault\": true", "\"isDefault\": true, \"symbols\": {\"A\": \" \"}"),
+            definition.Replace("\"name\": \"Custom board\"", "\"name\": \"Custom board\", \"symbols\": {\"Missing\": \"○\"}"),
+            definition.Replace("\"name\": \"Custom board\"", "\"name\": \"Custom board\", \"symbols\": {\"A\": \" \"}"),
             definition.Replace("\"name\": \"Custom board\"", "\"unknown\": true"),
             definition.Replace("\"name\": \"Custom board\"", "\"name\": \"Custom board\", \"display\": { \"width\": 0 }"),
             definition.Replace("\"name\": \"Custom board\"", "\"name\": \"Custom board\", \"portDefaults\": { \"G\": 0 }"),
@@ -86,7 +84,7 @@ public sealed class ProfileTests
             Assert.Throws<InvalidDataException>(() => DeviceProfileCatalog.LoadDirectory(root));
         }
         string sliding = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "profiles", "gpl951xx", "sumikko-catch.json"))
-            .Replace("\"id\": \"sumikko-catch\"", "\"id\": \"custom-board\", \"isDefault\": true");
+            .Replace("\"id\": \"sumikko-catch\"", "\"id\": \"custom-board\"");
         foreach (string invalid in new[]
         {
             sliding.Replace("\"maximumPosition\": 20", "\"maximumPosition\": 0"),
@@ -114,7 +112,7 @@ public sealed class ProfileTests
     {
         string cartridge = family == "gpl162xx" ? "nand" : "spi";
         string board = $$"""
-            {"id":"board","name":"Board","isDefault":true,"cartridge":"{{cartridge}}",
+            {"id":"board","name":"Board","cartridge":"{{cartridge}}",
              "buttons":{"A":[{"port":"A","bit":1,"activeLow":true}]},"link":{{link}}}
             """;
         Exception? problem = Record.Exception(() => DeviceProfileCatalog.Load([($"{family}/board.json", board)]));

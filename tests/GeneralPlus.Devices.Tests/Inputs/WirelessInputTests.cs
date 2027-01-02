@@ -224,7 +224,7 @@ public sealed class WirelessInputTests
     {
         string board = $$"""
             {
-              "id":"handle","name":"Handle","isDefault":true,"cartridge":"rom",{{handle}}
+              "id":"handle","name":"Handle","cartridge":"rom",{{handle}}
               "buttons":{"A":[{"type":"wireless","bit":{{bit}}}]}
             }
             """;
