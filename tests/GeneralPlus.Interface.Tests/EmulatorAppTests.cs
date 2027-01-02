@@ -701,7 +701,7 @@ public sealed class EmulatorAppTests : IDisposable
         app.Find($".profile-list input[value='{profile.Id}']").Change(true);
 
         Assert.Empty(_host.SelectedProfiles);
-        Assert.Contains("restarts the device", app.Find(".profile-change-hint").TextContent);
+        Assert.Equal(ProfileMessages.Restart, app.Find(".profile-change-hint").TextContent);
         app.Find("#profile-dialog .primary").Click();
         app.WaitForAssertion(() => Assert.Equal([profile.Id], _host.SelectedProfiles));
         Assert.Contains(_script.Invocations["storeSetting"], invocation => invocation.Arguments.SequenceEqual(new object[] { setting, profile.Id }));

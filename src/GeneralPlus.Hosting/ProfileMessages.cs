@@ -10,7 +10,7 @@ public static class ProfileMessages
     public const string Reopen = "Open the ROM again to use the chosen device profile.";
 
     /// <summary>Below a profile that restarts the device.</summary>
-    public const string Restart = "Applying this profile restarts the device. In-game saved progress is kept; unsaved changes may be lost. Date/time setup may appear again.";
+    public const string Restart = "Restarts the device. Saved progress is kept; unsaved changes may be lost.";
 
     /// <summary>Above the devices for a ROM no profile lists.</summary>
     public const string UnknownRom = "Which device is this ROM from?";
