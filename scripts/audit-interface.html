@@ -64,8 +64,12 @@ const $ = selector => document.querySelector(selector);
 const profiles = new Map(audit.profiles.map(profile => [profile.id, profile]));
 const views = new Map(audit.views.map(view => [view.id, view]));
 const menus = new Map([[null, { id: null, label: 'controls' }], ...audit.menus.map(menu => [menu.id, menu])]);
-// Every layout, without the menus, to begin with.
-const shown = { views: new Set(), menus: new Set([null]), problems: false, changed: false };
+// Opening a ROM has one button for all its states.
+const menuButtons = new Map([[null, menus.get(null)], ['opening', { id: 'opening', label: 'opening and profiles' }],
+    ...[...menus].filter(([id, menu]) => id && !menu.group)]);
+const buttonOf = shot => menus.get(shot.menu).group ?? shot.menu;
+// Every layout, without the devices' menus, to begin with.
+const shown = { views: new Set(), menus: new Set([null, 'opening']), problems: false, changed: false };
 let visible = [];
 let current = 0;
 
@@ -92,7 +96,7 @@ function chips(container, items, selected) {
 
 function render() {
     chips('#views', views, shown.views);
-    chips('#menus', menus, shown.menus);
+    chips('#menus', menuButtons, shown.menus);
     for (const [name, label, test] of [['problems', 'With problems', shot => shot.problems.length > 0], ['changed', 'Changed since the last audit', shot => shot.changed]]) {
         $('#' + name).textContent = `${label} (${audit.shots.filter(test).length})`;
         $('#' + name).ariaPressed = String(shown[name]);
@@ -103,7 +107,7 @@ function render() {
         return `${profile.name} ${profile.id} ${profile.family}`.toLowerCase().includes(search)
             && (shown.views.size === 0 || shown.views.has(shot.view))
             // A problem or a change may be in a menu that is not shown otherwise.
-            && (shown.problems || shown.changed || shown.menus.size === 0 || shown.menus.has(shot.menu))
+            && (shown.problems || shown.changed || shown.menus.size === 0 || shown.menus.has(buttonOf(shot)))
             && (!shown.problems || shot.problems.length > 0) && (!shown.changed || shot.changed);
     });
     const byProfile = $('#group').value === 'profile';
@@ -132,7 +136,7 @@ function open(index) {
     const shot = visible[current];
     $('#title').textContent = `${profiles.get(shot.profile).name}: ${titleOf(shot)}`;
     $('#detail').textContent = shot.problems.join('; ');
-    $('#live').href = `${audit.url}?profile=${shot.profile}&app=${views.get(shot.view).app}`;
+    $('#live').href = `${audit.url}?${shot.profile === 'opening' ? '' : `profile=${shot.profile}&`}app=${views.get(shot.view).app}`;
     const picture = (folder, label) => element('figure', {}, element('img', { src: `${folder}/${shot.path}`, alt: label }), element('figcaption', { textContent: label }));
     $('.stage').replaceChildren(...(shot.changed ? [picture('previous', 'Before'), picture('shots', 'Now')] : [picture('shots', '')]));
     $('dialog').open || $('dialog').showModal();

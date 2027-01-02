@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Takes a picture of every device profile's interface in every layout from a running
-// GeneralPlus.InterfacePreview, checks that the controls fit, and writes a page to look
+// Takes a picture of every device profile's interface, and of opening a ROM and choosing a profile,
+// in every layout from a running GeneralPlus.InterfacePreview, checks that the controls fit, and writes a page to look
 // through them. Started by audit-interface.ps1.
 // Usage: node audit-interface.mjs BROWSER URL OUTPUT WORKERS [PROFILE,...]
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { opening, openingStates } from './audit-opening.mjs';
 import { openPage, sleep } from './browser-page.mjs';
 
 const [browserPath, url, output, workers, only = ''] = process.argv.slice(2);
@@ -105,17 +106,36 @@ const panelProblems = selector => `(() => {
     if (panel.scrollWidth > panel.clientWidth + 1) {
         problems.push('it scrolls sideways');
     }
-    const footer = panel.querySelector('.link-footer')?.getBoundingClientRect();
+    const footer = panel.querySelector('.link-footer, .profile-dialog-footer')?.getBoundingClientRect();
     if (footer && footer.bottom > r.bottom + 1) {
         problems.push('its buttons are cut off');
     }
-    if (panel.id === 'card-dialog' && panel.scrollHeight > panel.clientHeight + 1) {
+    if (['card-dialog', 'profile-dialog'].includes(panel.id) && panel.scrollHeight > panel.clientHeight + 1) {
         problems.push('the whole dialog scrolls');
+    }
+    const list = panel.querySelector('.profile-list')?.getBoundingClientRect();
+    const devices = [...panel.querySelectorAll('.profile-option')].map(option => option.getBoundingClientRect());
+    if (devices.length > 1 && devices.filter(device => device.top > list.top - 1 && device.bottom < list.bottom + 1).length < 2) {
+        problems.push('its list has no room for two devices');
+    }
+    return problems;
+})()`;
+// Without touch controls: the buttons of the page itself.
+const pageProblems = `(() => {
+    const problems = [...document.querySelectorAll('.emulator :is(button, label.action)')]
+        .filter(element => element.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+        .filter(element => {
+            const r = element.getBoundingClientRect();
+            return r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5;
+        })
+        .map(element => '"' + (element.getAttribute('aria-label') || element.textContent.trim()) + '" is off screen');
+    if (document.documentElement.scrollWidth > innerWidth) {
+        problems.push('the page scrolls sideways');
     }
     return problems;
 })()`;
 
-const all = await (await fetch(new URL('/profiles', url))).json();
+const all = [opening, ...await (await fetch(new URL('/profiles', url))).json()];
 const wanted = only.split(',').filter(Boolean);
 const unknown = wanted.filter(id => !all.some(profile => profile.id === id));
 if (unknown.length > 0) {
@@ -142,7 +162,8 @@ const keep = (path, bytes) => {
     return changed;
 };
 
-async function audit(page, profile) {
+// What looking at a page in a layout takes.
+function viewer(page, profile) {
     const settle = async () => {
         await page.evaluate('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))');
         await sleep(90);
@@ -156,10 +177,68 @@ async function audit(page, profile) {
         const changed = keep(path, Buffer.from(data, 'base64'));
         shots.push({ profile: profile.id, view: view.id, menu: menu?.id ?? null, path, problems, changed });
     };
-    // Presses a button of the open dialog, one that need not be there with a question mark, or enters a code.
-    const follow = async (step, { id }) => {
-        const optional = step[0] === '?';
-        const name = optional ? step.slice(1) : step;
+    const resize = async view => {
+        await page.send('Emulation.setDeviceMetricsOverride',
+            { width: view.width, height: view.height, deviceScaleFactor: view.mouse ? 1 : 2, mobile: !view.mouse });
+        await page.send('Emulation.setTouchEmulationEnabled', { enabled: !view.mouse });
+    };
+    const load = async (address, app, ready) => {
+        const target = new URL(address, url);
+        target.searchParams.set('app', app);
+        await page.send('Page.navigate', { url: target.href });
+        await page.waitFor(`(${ready}) && document.readyState === "complete"`, `${profile.id} to open`);
+        // Nothing moves and no build is named, so that the same interface gives the same picture.
+        await page.evaluate(`(() => {
+            const style = document.createElement('style');
+            style.textContent = '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}.build-version{visibility:hidden!important}';
+            document.head.append(style);
+        })()`);
+    };
+    const setFullscreen = async view => {
+        const full = await page.evaluate('!!document.fullscreenElement');
+        if (full !== !!view.fullscreen) {
+            if (full) {
+                await page.evaluate('document.exitFullscreen()');
+            } else {
+                await page.send('Page.bringToFront');
+                await page.send('Runtime.evaluate', { expression: 'document.querySelector(".fullscreen-action").click()', userGesture: true });
+            }
+            await page.waitFor(`document.querySelector('.emulator').classList.contains('fullscreen-layout') === ${!!view.fullscreen}`, 'fullscreen');
+        }
+    };
+    return { settle, take, resize, load, setFullscreen };
+}
+
+const isPlaying = 'document.querySelector(".emulator")?.classList.contains("is-playing")';
+
+async function auditOpening(page) {
+    const { settle, take, resize, load, setFullscreen } = viewer(page, opening);
+    for (const view of views) {
+        await resize(view);
+        for (const state of openingStates) {
+            if (state.page) {
+                await load(state.page, view.app, state.page === '/' ? '!!document.querySelector(".toolbar input[type=file]:enabled")' : isPlaying);
+                await setFullscreen(view);
+            }
+            for (const step of state.steps) {
+                await page.waitFor(step, `"${state.label}" in ${view.id}`);
+            }
+            await settle();
+            await take(view, state, await page.evaluate(state.dialog ? panelProblems('#profile-dialog') : pageProblems));
+        }
+    }
+}
+
+async function audit(page, profile) {
+    const { settle, take, resize, load, setFullscreen } = viewer(page, profile);
+    // Presses a button of the open dialog, or enters a code. A question mark is for a button only the app has,
+    // which also links phones that are near each other.
+    const follow = async (step, { id }, app) => {
+        const appOnly = step[0] === '?';
+        if (appOnly && app !== 'android') {
+            return;
+        }
+        const name = appOnly ? step.slice(1) : step;
         const done = step.code
             ? `(() => {
                 const field = document.querySelector('dialog[open] ${step.code}');
@@ -172,39 +251,17 @@ async function audit(page, profile) {
                 button?.click();
                 return !!button;
             })()`;
-        if (optional) {
-            await page.evaluate(done);
-        } else {
-            await page.waitFor(done, `${id}'s "${step.code ?? name}"`);
-        }
+        await page.waitFor(done, `${id}'s "${step.code ?? name}"`);
         await sleep(120);
     };
     let app = null;
     for (const view of views) {
-        await page.send('Emulation.setDeviceMetricsOverride',
-            { width: view.width, height: view.height, deviceScaleFactor: view.mouse ? 1 : 2, mobile: !view.mouse });
-        await page.send('Emulation.setTouchEmulationEnabled', { enabled: !view.mouse });
+        await resize(view);
         if (view.app !== app) {
             app = view.app;
-            await page.send('Page.navigate', { url: new URL(`/?profile=${profile.id}&app=${app}`, url).href });
-            await page.waitFor('document.querySelector(".emulator")?.classList.contains("is-playing") && document.readyState === "complete"', `${profile.id} to open`);
-            // Nothing moves and no build is named, so that the same interface gives the same picture.
-            await page.evaluate(`(() => {
-                const style = document.createElement('style');
-                style.textContent = '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}.build-version{visibility:hidden!important}';
-                document.head.append(style);
-            })()`);
+            await load(`/?profile=${profile.id}`, app, isPlaying);
         }
-        const full = await page.evaluate('!!document.fullscreenElement');
-        if (full !== !!view.fullscreen) {
-            if (full) {
-                await page.evaluate('document.exitFullscreen()');
-            } else {
-                await page.send('Page.bringToFront');
-                await page.send('Runtime.evaluate', { expression: 'document.querySelector(".fullscreen-action").click()', userGesture: true });
-            }
-            await page.waitFor(`document.querySelector('.emulator').classList.contains('fullscreen-layout') === ${!!view.fullscreen}`, 'fullscreen');
-        }
+        await setFullscreen(view);
         await settle();
         await take(view, null, await page.evaluate(findProblems));
         if (!view.panels) {
@@ -242,7 +299,7 @@ async function audit(page, profile) {
                 return shown;
             })()`, `${profile.id}'s ${menu.label}`);
             for (const step of menu.steps ?? []) {
-                await follow(step, profile);
+                await follow(step, profile, view.app);
             }
             await settle();
             await take(view, menu, await page.evaluate(panelProblems(menu.shown)));
@@ -264,7 +321,7 @@ await Promise.all(Array.from({ length: Math.min(Number(workers), queue.length) }
     try {
         for (let profile = queue.shift(); profile; profile = queue.shift()) {
             try {
-                await audit(page, profile);
+                await (profile === opening ? auditOpening(page) : audit(page, profile));
             } catch (error) {
                 failures.push(`${profile.id}: ${error.message}`);
                 // A page left halfway would spoil the next device's pictures.
@@ -277,7 +334,8 @@ await Promise.all(Array.from({ length: Math.min(Number(workers), queue.length) }
 }));
 
 shots.sort((a, b) => a.path.localeCompare(b.path));
-const result = { taken: new Date().toISOString(), url, profiles: all, views, menus: menus.map(({ id, label }) => ({ id, label })), shots };
+const result = { taken: new Date().toISOString(), url, profiles: all, views, shots,
+    menus: [...openingStates.map(({ id, label }) => ({ id, label, group: opening.id })), ...menus.map(({ id, label }) => ({ id, label }))] };
 writeFileSync(manifestPath, JSON.stringify(result, null, 1));
 const template = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'audit-interface.html'), 'utf8');
 writeFileSync(join(output, 'index.html'), template.replace('/*AUDIT*/null', () => JSON.stringify(result).replaceAll('<', '\\u003c')));

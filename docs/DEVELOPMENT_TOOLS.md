@@ -407,12 +407,15 @@ node scripts/check-web-saves.mjs BROWSER_EXE artifacts/web-check/wwwroot
 `scripts/audit-interface.ps1` takes a picture of every device profile's interface in every
 layout and writes `audit/index.html` (ignored by git) to look through them: the Android app
 and a phone's browser, upright and sideways, large and small, with and without fullscreen,
-a computer's browser, and the menus and dialogs. It needs no ROM and no emulator:
+a computer's browser, and the menus and dialogs. Its first entry, `opening`, belongs to no device:
+the start screen, the question for an unknown ROM, a ROM that does not open, and choosing,
+importing and removing device profiles (`scripts/audit-opening.mjs`). It needs no ROM and no emulator:
 `tool/GeneralPlus.InterfacePreview` serves the real shared interface with an empty host behind it.
 
 ```powershell
 ./scripts/audit-interface.ps1                               # every device
 ./scripts/audit-interface.ps1 -Profile behero, punirunes    # only these; the others stay as they were
+./scripts/audit-interface.ps1 -Profile opening               # only opening a ROM and the profile dialogs
 ./scripts/audit-interface.ps1 -RomDirectory D:\Roms         # first take a picture of each game, for its screen
 ./scripts/audit-interface.ps1 -Serve                        # only start the preview, to use the controls by hand
 ```
