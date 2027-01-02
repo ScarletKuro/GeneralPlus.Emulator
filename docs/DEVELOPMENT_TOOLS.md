@@ -159,7 +159,7 @@ script plays. Stepping is many times slower, so keep runs to tens of seconds.
 
 ## Compare the GPL162xx internal ROM's replacement with the ROM
 
-One GPL162xx handheld calls its chip's internal ROM, whose work the emulator does itself
+Two GPL162xx handhelds call their chip's internal ROM, whose work the emulator does itself
 (`InternalServices`). `tool/GeneralPlus.InternalRomCheck` needs a dump of that ROM, which
 neither the emulator nor its tests do, and plays scenarios on two machines, one with each:
 
@@ -167,6 +167,8 @@ neither the emulator nor its tests do, and plays scenarios on two machines, one 
 dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/bornkid-218-in-1-titles.json --allow-voices 2
 dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/benchmarks/bornkid-218-in-1.json --allow-voices 2
 dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/bornkid-218-in-1-unattended.json --allow-voices 3
+dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/pcp-8718-titles.json --allow-voices 2
+dotnet run -c Release --project tool/GeneralPlus.InternalRomCheck -- GAME INTERNAL-ROM scenarios/benchmarks/pcp-8718.json --allow-voices 2
 ```
 
 Every note and every recorded voice needs one of its own in the other recording, at most 15
@@ -181,6 +183,11 @@ piece of 88 samples again; the services never do, and the check counts how often
 
 The third scenario leaves a game alone for over a minute: wrong times of the services add up
 there, and the pictures part for good.
+
+The last two scenarios press their buttons at moments that do not decide anything. A frame
+earlier or later, a menu's last sound plays in one recording only, or a ship just misses an
+enemy in one and hits it in the other. If a new scenario fails, move its buttons by a few frames
+first: a difference that moves with them is such a case, one that stays is an error.
 
 Pictures are only counted, for the same reason; `--pictures FOLDER` writes every tenth one of
 both to look at. Run the check after a change to the services.

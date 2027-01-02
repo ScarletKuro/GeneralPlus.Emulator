@@ -215,6 +215,7 @@ internal sealed partial class InternalServices
             };
             _machine.PlaceInternalRom(vector, (ushort)handler);
         }
+        PlaceColors();
         PlaceFiller();
     }
 

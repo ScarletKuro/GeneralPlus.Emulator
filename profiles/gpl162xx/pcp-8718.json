@@ -1,0 +1,41 @@
+{
+  "id": "pcp-8718",
+  "name": "PCP 8718 (788-in-1)",
+  "help": {
+    "start": "Choose a language and press Start. Choose a game with the directions and press Start, then Start again to play.",
+    "controls": {
+      "A": "The main action in most games",
+      "B": "A second action in some games; on a game's title, back to the list",
+      "C": "Choose, play, pause and resume",
+      "D": "Three volumes and off",
+      "directions": "Move and choose"
+    },
+    "tips": [
+      "After Game Over, press B on the game's title to return to the list.",
+      "Like the real console without its batteries, it forgets everything when you choose Restart device. Otherwise it continues where you left it."
+    ]
+  },
+  "romSha1": ["B1ADCC03F2AD8D741544204671677740E904CE1A"],
+  "cartridge": "spi",
+  "display": { "externalLcd": true, "width": 320, "height": 240, "lcdBusWidth": 8 },
+  "counterChip": {
+    "data": { "port": "A", "bit": 4 },
+    "clock": { "port": "A", "bit": 5 },
+    "ready": { "port": "A", "bit": 3 }
+  },
+  "portDefaults": { "A": 65018 },
+  "buttons": {
+    "A": [{ "port": "C", "bit": 9, "activeLow": true }],
+    "B": [{ "port": "C", "bit": 10, "activeLow": true }],
+    "C": [{ "port": "A", "bit": 14, "activeLow": true }],
+    "D": [{ "port": "C", "bit": 5, "activeLow": true }]
+  },
+  "controller": { "C": "select" },
+  "labels": { "C": "Start", "D": "Sound" },
+  "directions": {
+    "up": [{ "port": "A", "bit": 15, "activeLow": true }],
+    "down": [{ "port": "C", "bit": 6, "activeLow": true }],
+    "left": [{ "port": "C", "bit": 7, "activeLow": true }],
+    "right": [{ "port": "C", "bit": 8, "activeLow": true }]
+  }
+}

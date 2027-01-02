@@ -14,6 +14,7 @@ public sealed class InternalServicesTests
     private const int Voice = 0x400;
     private const int VoiceBlocks = 14;
     private const int Song = 0x800;
+    private const int SilentSong = 0x900;
     private const uint Services = 0xf000;
     private const ushort Here = 0xee41; // jump to self
     private const ushort Call = 0xf040;
@@ -22,6 +23,8 @@ public sealed class InternalServicesTests
     private const uint SongState = 0x00ed;
     private const uint FinishedVoices = 0x01a0;
     private const uint DrumRequests = 0x08d2;
+    private const uint BeatCount = 0x7b85;
+    private const uint ReleasedChannels = 0x7b8a;
     private const uint PlayingChannels = 0x7b8f;
 
     private static byte[] Image(params ushort[] program)
@@ -90,6 +93,21 @@ public sealed class InternalServicesTests
 
         image[4] = 0;
         Assert.Throws<InvalidDataException>(() => new Gpl162xx(image, CartridgeFormat.Spi));
+    }
+
+    /// <summary>Programs add a picture's byte to the table's address and send the word to the LCD, low byte first.</summary>
+    [Theory]
+    [InlineData(0x00, 0x0000)]
+    [InlineData(0x03, 0x001f)]
+    [InlineData(0x1c, 0x07e0)]
+    [InlineData(0xe0, 0xf800)]
+    [InlineData(0x6d, 0x3988)]
+    [InlineData(0xff, 0xffff)]
+    public void TheRomHasTheLcdColorOfEveryByte(int color, int pixel)
+    {
+        ushort word = Chip(Here).Read(0xf1a9 + (uint)color);
+
+        Assert.Equal(pixel, BinaryPrimitives.ReverseEndianness(word));
     }
 
     [Theory]
@@ -345,11 +363,12 @@ public sealed class InternalServicesTests
         Assert.True(dump.TryRestoreCheckpoint(dump.CreateCheckpoint(), out string? error), error);
     }
 
-    private static Gpl162xx PlayingSong()
+    private static Gpl162xx PlayingSong(ushort beats = 3)
     {
-        // Program 5 for part 2; a note for three beats, a drum, a delay of five beats, the end.
+        // Program 5 for part 2; a note for some beats, a drum, a delay of five beats, the end.
         byte[] image = Image(Call, 0xf56f, Here);
-        Store(image, Song, [0x4205, 0x0002, 0x3c64, 3, 0x0009, 0x0700, 1, 0x1005, 0xf000]);
+        Store(image, Song, [0x4205, 0x0002, 0x3c64, beats, 0x0009, 0x0700, 1, 0x1005, 0xf000]);
+        Store(image, SilentSong, [0x17ff, 0xf000]);
         var chip = new Gpl162xx(image, CartridgeFormat.Spi);
         Load(chip, 0x02a1, Song, 0);
         chip.Write(0x0032, 0x1ffe); // channel 0 is not for songs
@@ -404,6 +423,36 @@ public sealed class InternalServicesTests
         }
         Assert.Equal(1, chip.Peek(SongState));
         Assert.Equal(0, chip.Read(PlayingChannels));
+    }
+
+    /// <summary>Programs start a song while another plays, and leave it to the ROM to end its notes.</summary>
+    [Theory]
+    [InlineData(3, 1)] // the note's end was next
+    [InlineData(50, 46)] // the song's events were next, in five beats
+    public void NotesOfTheLastSongEndWithTheNextOne(ushort noteBeats, int expected)
+    {
+        Gpl162xx chip = PlayingSong(noteBeats);
+        Load(chip, 0x140c, 20, 0); // the wave repeats
+        RunUntilANotePlays(chip);
+        Run(chip, 1); // out of the interrupt
+        chip.Write(0x7b95, 1 << 1); // a steady envelope
+        chip.Write(0x7c15, 127);
+        chip.Write(0x02a1, SilentSong);
+        chip.Cpu.SetProgramCounter(0x2e00);
+        Run(chip, 2);
+
+        int beats = 0;
+        bool elapsed = false;
+        for (int i = 0; i < 1_000_000 && (chip.Read(ReleasedChannels) & (1 << 1)) == 0; i++)
+        {
+            bool before = elapsed;
+            elapsed = (chip.Read(BeatCount) & 0x4000) != 0;
+            beats += elapsed && !before ? 1 : 0;
+            chip.StepInstruction();
+        }
+
+        Assert.Equal(expected, beats);
+        Assert.Equal(3, chip.Peek(SongState));
     }
 
     [Fact]

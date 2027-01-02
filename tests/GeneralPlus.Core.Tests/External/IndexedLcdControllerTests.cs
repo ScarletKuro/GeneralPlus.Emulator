@@ -80,14 +80,40 @@ public sealed class IndexedLcdControllerTests
         }
     }
 
+    /// <summary>Programs set bits above those an address has.</summary>
     [Fact]
-    public void ThePanelIsBlankUntilItIsSwitchedOn()
+    public void AddressesKeepOnlyTheirOwnBits()
+    {
+        IndexedLcdController lcd = Shown();
+        Set(lcd, 0x50, 0xd000);
+        Set(lcd, 0x51, 0xd001);
+        Set(lcd, 0x52, 0xfe00);
+        Set(lcd, 0x53, 0xff3f);
+        Set(lcd, 0x20, 0xd001);
+        Set(lcd, 0x21, 0xff3f);
+        Set(lcd, 0x03, RightThenDown);
+        Select(lcd, 0x22);
+        // The window's last pixel, then its first.
+        Data(lcd, RedPixel);
+        Data(lcd, RedPixel);
+
+        uint[] picture = Picture(lcd);
+
+        Assert.Equal(Red, picture[((Height - 2) * Width) + Width - 1]);
+        Assert.Equal(Red, picture[(Height - 1) * Width]);
+        Assert.Equal(2, picture.Count(pixel => pixel == Red));
+    }
+
+    [Theory]
+    [InlineData(0x0133)]
+    [InlineData(0x0100)] // all there is on some controllers
+    public void ThePanelIsBlankUntilItIsSwitchedOn(ushort control)
     {
         var lcd = new IndexedLcdController();
         Select(lcd, 0x22);
         Data(lcd, 0xffff);
         Assert.DoesNotContain(0xffffffffu, Picture(lcd));
-        Set(lcd, 0x07, 0x0133);
+        Set(lcd, 0x07, control);
         Assert.Single(Picture(lcd), 0xffffffffu);
     }
 

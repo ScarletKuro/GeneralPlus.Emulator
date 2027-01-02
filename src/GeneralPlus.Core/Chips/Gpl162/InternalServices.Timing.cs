@@ -25,9 +25,9 @@ internal sealed partial class InternalServices
     // Work that interrupts may interrupt is a loop in the ROM: r2 -= 1; jne; retf. Most of the ROM's
     // routines do not keep r2 either. The one that stops a channel keeps r1 to bp, and programs count
     // on it: its loop restores them before it returns.
-    private const uint WorkLoop = 0xf200;
+    private const uint WorkLoop = 0xf300;
     private const int WorkLoopWords = 3;
-    private const uint RestoringWorkLoop = 0xf210;
+    private const uint RestoringWorkLoop = 0xf310;
     private const int RestoringWorkLoopWords = 4;
     private const ushort SaveRegisters = 0xdaa8;
     private const ushort RestoreRegisters = 0x90a8;

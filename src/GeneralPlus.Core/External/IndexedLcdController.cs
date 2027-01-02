@@ -29,11 +29,16 @@ public sealed class IndexedLcdController
     private const int WindowBottom = 0x53;
     private const int RegisterCount = 0x100;
 
+    // Address bits the controller has; programs leave others set.
+    private const int HorizontalMask = 0x00ff;
+    private const int VerticalMask = 0x01ff;
+
     private const int VerticalFirst = 0x0008;
     private const int HorizontalForward = 0x0010;
     private const int VerticalForward = 0x0020;
-    // Both bits of the display output: anything less shows a blank panel.
-    private const int DisplayOn = 0x0003;
+    // Shows the picture in memory. The two lowest bits switch the outputs only on some controllers
+    // of this kind: the program of a board with another one leaves them clear.
+    private const int ShowPicture = 0x0100;
 
     private readonly ushort[] _memory = new ushort[PanelWidth * PanelHeight];
     private readonly ushort[] _registers = new ushort[RegisterCount];
@@ -75,16 +80,22 @@ public sealed class IndexedLcdController
             WritePixel(word);
             return;
         }
-        _registers[_index] = word;
         switch (_index)
         {
             case HorizontalAddress:
-                _horizontal = word;
+                _horizontal = word & HorizontalMask;
                 break;
             case VerticalAddress:
-                _vertical = word;
+                _vertical = word & VerticalMask;
+                break;
+            case WindowLeft or WindowRight:
+                word &= HorizontalMask;
+                break;
+            case WindowTop or WindowBottom:
+                word &= VerticalMask;
                 break;
         }
+        _registers[_index] = word;
     }
 
     /// <summary>
@@ -93,7 +104,7 @@ public sealed class IndexedLcdController
     /// </summary>
     public void Render(Span<uint> pixels)
     {
-        if ((_registers[DisplayControl] & DisplayOn) != DisplayOn)
+        if ((_registers[DisplayControl] & ShowPicture) == 0)
         {
             pixels.Fill(0xff000000u);
             return;

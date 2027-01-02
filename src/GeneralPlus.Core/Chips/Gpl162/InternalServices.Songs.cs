@@ -56,7 +56,10 @@ internal sealed partial class InternalServices
             voice.Stop();
         }
         Array.Clear(_voiceSamples);
-        ClearNotes();
+        Array.Fill(_noteParts, Free);
+        Array.Clear(_noteBeats);
+        Array.Clear(_noteOrder);
+        _startingChannels = 0;
         Array.Clear(_noteVelocities);
         Array.Clear(_noteMixes);
         _notesPlayed = 0;
@@ -64,22 +67,28 @@ internal sealed partial class InternalServices
         _songDelay = 0;
     }
 
-    private void ClearNotes()
-    {
-        Array.Fill(_noteParts, Free);
-        Array.Clear(_noteBeats);
-        Array.Clear(_noteOrder);
-        _startingChannels = 0;
-    }
-
     private void StartSong()
     {
         _songPosition = ReadLong(SongAddress);
-        _songDelay = 1;
+        SkipToNextEvent();
         ResetControllers();
         _machine.Write(SongState, SongPlaying);
         _machine.Write(BeatBase, _machine.Peek(BeatLength));
         _machine.Write(BeatCount, BeatInterrupt | BeatElapsed);
+    }
+
+    /// <summary>
+    /// Leaves one beat until what the last song had next, the end of a note or its own next events,
+    /// and takes what that skips from everything after it: the ROM counts to one event at a time.
+    /// </summary>
+    private void SkipToNextEvent()
+    {
+        int skipped = _noteBeats.Append(_songDelay).Where(beats => beats > 0).DefaultIfEmpty(1).Min() - 1;
+        for (int channel = 0; channel < NoteChannels; channel++)
+        {
+            _noteBeats[channel] = Math.Max(_noteBeats[channel] - skipped, 0);
+        }
+        _songDelay = Math.Max(_songDelay - skipped, 1);
     }
 
     private void ResetControllers()
@@ -90,7 +99,8 @@ internal sealed partial class InternalServices
             _machine.Write(PartVolume + part, FullVolume);
             _machine.Write(PartExpression + part, FullVolume);
         }
-        ClearNotes();
+        // Notes still sounding belong to no part from here on, but end when they would have.
+        Array.Fill(_noteParts, Free);
     }
 
     /// <summary>Plays on after a beat.</summary>
