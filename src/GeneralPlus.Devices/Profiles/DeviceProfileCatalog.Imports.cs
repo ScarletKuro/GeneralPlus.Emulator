@@ -14,7 +14,7 @@ public sealed partial class DeviceProfileCatalog
 
     /// <summary>
     /// The catalog with a profile the player imports, which takes the place of an earlier import
-    /// with the same ID for the same chip family.
+    /// with the same ID for the same chip family. Importing the same file again changes nothing.
     /// </summary>
     /// <param name="json">The profile's file.</param>
     /// <param name="game">The chip family of the game it is imported for, if known: a profile does not always show its own.</param>
@@ -24,25 +24,26 @@ public sealed partial class DeviceProfileCatalog
     {
         DeviceProfile profile = Parse(json);
         ChipFamily family = FamilyOf(profile, game);
-        imported = new HandheldControls(profile, family, $"{ImportPrefix}{FolderOf(family)}/{profile.Id.ToLowerInvariant()}");
+        string id = $"{ImportPrefix}{FolderOf(family)}/{profile.Id.ToLowerInvariant()}";
+        imported = Unchanged(id, json) ?? new HandheldControls(profile, family, id);
         return With(imported, json);
     }
 
-    /// <summary>The catalog with imports stored earlier. One that is no longer valid is left out.</summary>
+    /// <summary>
+    /// The catalog with these imports in place of its own. One that is no longer valid is left out. One
+    /// this catalog has with the same file stays the same object, so that a game running with it goes on.
+    /// </summary>
     /// <param name="stored">Their names, as <see cref="ImportName"/> gives them, and files.</param>
     /// <param name="problem">Why the first one left out is not used, for the player to read, or null.</param>
     public DeviceProfileCatalog WithStoredImports(IEnumerable<(string Name, string Json)> stored, out string? problem)
     {
-        DeviceProfileCatalog catalog = this;
+        var catalog = new DeviceProfileCatalog([.. Profiles.Where(profile => !profile.Imported)], _texts);
         problem = null;
         foreach ((string name, string json) in stored)
         {
             try
             {
-                DeviceProfile profile = Parse(json);
-                ChipFamily family = FamilyIn(name);
-                profile.Validate(family);
-                catalog = catalog.With(new HandheldControls(profile, family, ImportPrefix + name), json);
+                catalog = catalog.With(Unchanged(ImportPrefix + name, json) ?? Stored(name, json), json);
             }
             catch (InvalidDataException exception)
             {
@@ -52,16 +53,33 @@ public sealed partial class DeviceProfileCatalog
         return catalog;
     }
 
+    // The apps compare these objects to tell whether choosing a profile changes the running game's board.
+    private HandheldControls? Unchanged(string id, string json)
+    {
+        return Profiles.FirstOrDefault(profile => profile.Id == id && TextOf(id) == json);
+    }
+
+    private static HandheldControls Stored(string name, string json)
+    {
+        DeviceProfile profile = Parse(json);
+        ChipFamily family = FamilyIn(name);
+        profile.Validate(family);
+        return new HandheldControls(profile, family, ImportPrefix + name);
+    }
+
     /// <summary>The catalog without an imported profile.</summary>
     public DeviceProfileCatalog WithoutImport(string id)
     {
         return new DeviceProfileCatalog([.. Profiles.Where(profile => !profile.Imported || profile.Id != id)], _texts);
     }
 
+    /// <summary>Whether an ID is an imported profile's.</summary>
+    public static bool IsImport(string id) => id.StartsWith(ImportPrefix, StringComparison.Ordinal);
+
     /// <summary>The name to store an imported profile under: its family's folder and its ID.</summary>
     public static string ImportName(string id)
     {
-        return id.StartsWith(ImportPrefix, StringComparison.Ordinal) ? id[ImportPrefix.Length..]
+        return IsImport(id) ? id[ImportPrefix.Length..]
             : throw new ArgumentException($"'{id}' is not an imported profile.", nameof(id));
     }
 
@@ -76,7 +94,10 @@ public sealed partial class DeviceProfileCatalog
 
     private DeviceProfileCatalog With(HandheldControls imported, string json)
     {
-        return new DeviceProfileCatalog([.. Profiles.Where(profile => profile.Id != imported.Id), imported],
+        // In the order of their IDs: which of two that list the same ROM is automatic must not depend on when they came.
+        IEnumerable<HandheldControls> imports = Profiles.Where(profile => profile.Imported && profile.Id != imported.Id)
+            .Append(imported).OrderBy(profile => profile.Id, StringComparer.Ordinal);
+        return new DeviceProfileCatalog([.. Profiles.Where(profile => !profile.Imported), .. imports],
             new Dictionary<string, string>(_texts) { [imported.Id] = json });
     }
 

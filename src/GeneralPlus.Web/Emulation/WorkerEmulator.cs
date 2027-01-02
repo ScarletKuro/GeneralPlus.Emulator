@@ -29,7 +29,6 @@ internal sealed partial class WorkerEmulator
 {
     // As the desktop: save every 30 emulated seconds.
     private const int FramesPerSave = 900;
-    private readonly DeviceProfileCatalog _installedProfiles;
     // With those the player imported.
     private DeviceProfileCatalog _catalog;
     private readonly BlockCompiler? _compiler;
@@ -66,7 +65,6 @@ internal sealed partial class WorkerEmulator
     /// <param name="compiledCode">Whether to use <paramref name="compiler"/>, as the player chose.</param>
     public WorkerEmulator(DeviceProfileCatalog catalog, BlockCompiler? compiler, bool compiledCode)
     {
-        _installedProfiles = catalog;
         _catalog = catalog;
         _compiler = compiler;
         _compiledCode = compiledCode;
@@ -99,7 +97,7 @@ internal sealed partial class WorkerEmulator
     /// </summary>
     public void UseImportedProfiles(IEnumerable<(string Name, string Json)> profiles)
     {
-        _catalog = _installedProfiles.WithStoredImports(profiles, out _);
+        _catalog = _catalog.WithStoredImports(profiles, out _);
     }
 
     /// <summary>

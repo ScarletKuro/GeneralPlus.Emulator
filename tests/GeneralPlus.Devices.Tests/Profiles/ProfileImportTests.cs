@@ -58,6 +58,35 @@ public sealed class ProfileImportTests
         Assert.Same(second, Assert.Single(catalog.Profiles, profile => profile.Imported));
     }
 
+    /// <summary>A game runs on with the board it has while other imports change.</summary>
+    [Fact]
+    public void OnlyAChangedFileMakesANewProfile()
+    {
+        DeviceProfileCatalog before = Installed().WithImport(Board("mine", "Mine"), null, out HandheldControls mine);
+        DeviceProfileCatalog changed = before.WithImport(Board("other", "Other"), null, out _);
+
+        DeviceProfileCatalog after = before.WithStoredImports(changed.Imports(), out _);
+        Assert.Same(mine, after.Resolve(_rom, mine.Id));
+        before.WithImport(Board("mine", "Mine"), null, out HandheldControls again);
+        Assert.Same(mine, again);
+        DeviceProfileCatalog updated = before.WithStoredImports([(DeviceProfileCatalog.ImportName(mine.Id), Board("mine", "Updated"))], out _);
+        Assert.Equal("Updated", updated.Resolve(_rom, mine.Id).Name);
+        Assert.DoesNotContain(before.WithStoredImports([], out _).Profiles, profile => profile.Imported);
+    }
+
+    [Theory]
+    [InlineData("alpha", "zulu")]
+    [InlineData("zulu", "alpha")]
+    public void WhichOfTwoImportsIsAutomaticDoesNotDependOnTheirOrder(string first, string second)
+    {
+        DeviceProfileCatalog catalog = Installed(listed: false).WithImport(Board(first, first, romSha1: _hash), null, out _)
+            .WithImport(Board(second, second, romSha1: _hash), null, out _);
+
+        Assert.Equal("alpha", catalog.Resolve(_rom, "auto").Name);
+        Assert.Equal("alpha", catalog.WithImport(Board("alpha", "alpha", romSha1: _hash) + " ", null, out _).Resolve(_rom, "auto").Name);
+        Assert.Equal("alpha", Installed(listed: false).WithStoredImports(catalog.Imports().Reverse(), out _).Resolve(_rom, "auto").Name);
+    }
+
     [Theory]
     [InlineData("rom", null, nameof(ChipFamily.Gpl162xx))]
     [InlineData("nand", nameof(ChipFamily.Gpl951xx), nameof(ChipFamily.Gpl162xx))]

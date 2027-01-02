@@ -52,6 +52,10 @@ const noGame = join(work, 'no-game.bin');
 writeFileSync(noGame, Buffer.alloc(0x100000, 0xff));
 const profile = join(work, 'mine.json');
 writeFileSync(profile, '{"id":"mine","name":"My board","buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}');
+// One that lists the game, so that it is the automatic one.
+const ownProfile = join(work, 'own.json');
+const ownSha1 = createHash('sha1').update(image).digest('hex');
+writeFileSync(ownProfile, `{"id":"own","name":"Own board","romSha1":["${ownSha1}"],"buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}`);
 const noSave = join(work, 'no-save.sav');
 writeFileSync(noSave, Buffer.alloc(1000));
 
@@ -371,6 +375,20 @@ try {
     await evaluate(`document.querySelector('.profile-remove').click()`);
     await until('Removing it', `!document.querySelector('${importedProfile}')`, 10);
     expect(await evaluate(`Object.keys(localStorage).every(key => !key.includes('importedProfile'))`), 'a removed profile is forgotten');
+
+    await choose(importProfile, ownProfile);
+    await until('Importing the profile', `!!document.querySelector('${importedProfile}:checked')`, 10);
+    await applyProfile();
+    await until('The restart', says('Device restarted with Own board'), 10);
+    await showProfiles();
+    await choose(importProfile, profile);
+    await until('Importing another profile', `document.querySelector('${importedProfile}:checked')?.value.endsWith('/mine')`, 10);
+    await evaluate(`document.querySelector('input[name=device-profile][value=auto]').click()`);
+    await sleep(300);
+    expect(!await evaluate(`!!document.querySelector('#profile-dialog .profile-change-hint')`), 'the profile in use is offered without a restart');
+    await applyProfile();
+    await until('The answer', says('Device profile: Automatic · Own board'), 10);
+    expect(true, 'another import does not restart the game');
 } catch (error) {
     failure = error;
 } finally {

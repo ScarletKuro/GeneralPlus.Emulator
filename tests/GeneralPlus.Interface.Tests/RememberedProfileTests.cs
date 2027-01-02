@@ -57,6 +57,39 @@ public sealed class RememberedProfileTests
         Assert.Equal(new RememberedProfile("other"), RememberedProfile.Recall(stored, Catalog(recognised: true), new RomImage(_rom)));
     }
 
+    /// <summary>The player keeps the import they play with, whatever they import later, until an installed profile comes.</summary>
+    [Theory]
+    [InlineData("imported:gpl951xx/zulu")]
+    [InlineData("auto")]
+    public async Task AnImportGivesWayOnlyToAnInstalledProfile(string choice)
+    {
+        string hash = $"\"romSha1\":[\"{Convert.ToHexString(SHA1.HashData(_rom))}\"],";
+        DeviceProfileCatalog one = Catalog(recognised: false).WithImport(Board("zulu", "Zulu", hash), null, out _);
+        DeviceProfileCatalog both = one.WithImport(Board("alpha", "Alpha", hash), null, out _);
+        var rom = new RomImage(_rom);
+        string stored = await ChooseAsync(choice, one);
+
+        Assert.Equal(new RememberedProfile("imported:gpl951xx/zulu"), RememberedProfile.Recall(stored, both, rom));
+        Assert.Equal(new RememberedProfile("imported:gpl951xx/alpha"),
+            RememberedProfile.Recall(await ChooseAsync("imported:gpl951xx/alpha", both), both, rom) with { Selection = "imported:gpl951xx/alpha" });
+        // Chosen over the other import, which is automatic.
+        Assert.Equal(stored, await ChooseAsync("imported:gpl951xx/zulu", both));
+        Assert.Equal(stored, RememberedProfile.Choose("imported:gpl951xx/zulu", both, rom).Replacement);
+
+        RememberedProfile recalled = RememberedProfile.Recall(stored, Catalog(recognised: true).WithStoredImports(both.Imports(), out _), rom);
+        Assert.Equal("auto", recalled.Selection);
+        Assert.Equal("This game now has its own device profile: Own board.", recalled.Notice);
+    }
+
+    [Fact]
+    public async Task AnInstalledProfileChosenOverAnImportStays()
+    {
+        string hash = $"\"romSha1\":[\"{Convert.ToHexString(SHA1.HashData(_rom))}\"],";
+        DeviceProfileCatalog catalog = Catalog(recognised: false).WithImport(Board("mine", "Mine", hash), null, out _);
+
+        Assert.Equal(new RememberedProfile("other"), RememberedProfile.Recall(await ChooseAsync("other", catalog), catalog, new RomImage(_rom)));
+    }
+
     private static async Task<string> ChooseAsync(string profile, DeviceProfileCatalog catalog)
     {
         var client = new EmulatorClient(new FakeEmulatorHost());
