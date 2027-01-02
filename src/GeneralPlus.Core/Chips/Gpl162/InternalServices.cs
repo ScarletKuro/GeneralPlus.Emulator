@@ -151,7 +151,8 @@ internal sealed partial class InternalServices
             case ResetControllersEntry:
                 ResetControllers();
                 break;
-            case StopChannelEntry:
+            // The entry itself saves the registers.
+            case StopChannelEntry + 1:
                 WorkFor(StopChannel((int)_machine.Cpu.State.Registers[1]));
                 break;
             case OpenVoiceEntry:
@@ -167,9 +168,10 @@ internal sealed partial class InternalServices
                 return false;
             case DecodeVoiceEntry:
                 return DecodeVoice();
-            case WorkLoop:
+            case WorkLoop or RestoringWorkLoop:
                 return PassWorkLoop();
-            case OtherInterrupt or (> WorkLoop and < WorkLoop + WorkLoopWords):
+            case StopChannelEntry or OtherInterrupt or (> WorkLoop and < WorkLoop + WorkLoopWords)
+                or (> RestoringWorkLoop and < RestoringWorkLoop + RestoringWorkLoopWords):
                 return false;
             default:
                 throw new NotSupportedException($"The program calls the internal ROM at {address:x4}, which is unknown.");
@@ -189,12 +191,15 @@ internal sealed partial class InternalServices
         {
             _machine.PlaceInternalRom(entry, ReturnInstruction);
         }
-        foreach (uint entry in (ReadOnlySpan<uint>)[StopChannelEntry, PlayVoiceEntry, OpenVoiceEntry, LoadSongEntry, LoadVoiceEntry, DecodeVoiceEntry])
+        foreach (uint entry in (ReadOnlySpan<uint>)[PlayVoiceEntry, OpenVoiceEntry, LoadSongEntry, LoadVoiceEntry, DecodeVoiceEntry])
         {
             _machine.PlaceInternalRom(entry, Goto);
             _machine.PlaceInternalRom(entry + 1, (ushort)WorkLoop);
         }
-        PlaceWorkLoop();
+        _machine.PlaceInternalRom(StopChannelEntry, SaveRegisters);
+        _machine.PlaceInternalRom(StopChannelEntry + 1, Goto);
+        _machine.PlaceInternalRom(StopChannelEntry + 2, (ushort)RestoringWorkLoop);
+        PlaceWorkLoops();
         foreach (uint handler in (ReadOnlySpan<uint>)[FastInterrupt, TimerInterrupt, OtherInterrupt])
         {
             _machine.PlaceInternalRom(handler, InterruptReturnInstruction);

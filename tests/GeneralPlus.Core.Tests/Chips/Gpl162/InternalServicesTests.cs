@@ -202,6 +202,28 @@ public sealed class InternalServicesTests
         }
     }
 
+    /// <summary>Programs stop all channels in a loop that counts in registers the ROM restores.</summary>
+    [Fact]
+    public void StoppingAChannelKeepsTheRegisters()
+    {
+        Gpl162xx chip = Chip(Call, 0xf7a0, Here);
+        chip.Write(0x7c35, 0x7f);
+        chip.Write(0x7b80, 1 << 3);
+        uint[] before = [3, 0xffff, 0x1234, 0x0008, 0x5678];
+        for (int register = 0; register < before.Length; register++)
+        {
+            chip.Cpu.State.Registers[register + 1] = (ushort)before[register];
+        }
+
+        RunUntilReturned(chip);
+
+        for (int register = 0; register < before.Length; register++)
+        {
+            Assert.Equal(before[register], (uint)chip.Cpu.State.Registers[register + 1]);
+        }
+        Assert.Equal(0, chip.Read(PlayingChannels) & (1 << 3));
+    }
+
     /// <summary>A played piece is decoded when the program next asks, and interrupts go on meanwhile.</summary>
     [Fact]
     public void DecodingAPieceTakesTimeOnceAndLetsInterruptsThrough()

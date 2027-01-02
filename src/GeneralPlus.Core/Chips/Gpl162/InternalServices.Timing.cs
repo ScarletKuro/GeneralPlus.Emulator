@@ -22,10 +22,15 @@ internal sealed partial class InternalServices
     // Stopping a channel turns its envelope down a step at a time.
     private const int EnvelopeStepCycles = 260;
 
-    // Work that interrupts may interrupt is a loop in the ROM: r2 -= 1; jne; retf. The ROM's
-    // routines do not keep r2 either.
+    // Work that interrupts may interrupt is a loop in the ROM: r2 -= 1; jne; retf. Most of the ROM's
+    // routines do not keep r2 either. The one that stops a channel keeps r1 to bp, and programs count
+    // on it: its loop restores them before it returns.
     private const uint WorkLoop = 0xf200;
     private const int WorkLoopWords = 3;
+    private const uint RestoringWorkLoop = 0xf210;
+    private const int RestoringWorkLoopWords = 4;
+    private const ushort SaveRegisters = 0xdaa8;
+    private const ushort RestoreRegisters = 0x90a8;
     private const ushort DecrementR2 = 0x2441;
     private const ushort JumpBackNotZero = 0x4e42;
     private const ushort Goto = 0x9f0f;
@@ -57,10 +62,15 @@ internal sealed partial class InternalServices
         return true;
     }
 
-    private void PlaceWorkLoop()
+    private void PlaceWorkLoops()
     {
-        _machine.PlaceInternalRom(WorkLoop, DecrementR2);
-        _machine.PlaceInternalRom(WorkLoop + 1, JumpBackNotZero);
+        foreach (uint loop in (ReadOnlySpan<uint>)[WorkLoop, RestoringWorkLoop])
+        {
+            _machine.PlaceInternalRom(loop, DecrementR2);
+            _machine.PlaceInternalRom(loop + 1, JumpBackNotZero);
+        }
         _machine.PlaceInternalRom(WorkLoop + 2, ReturnInstruction);
+        _machine.PlaceInternalRom(RestoringWorkLoop + 2, RestoreRegisters);
+        _machine.PlaceInternalRom(RestoringWorkLoop + 3, ReturnInstruction);
     }
 }
