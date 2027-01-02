@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using GeneralPlus.Core.Machine;
 using GeneralPlus.Core.Storage;
+using GeneralPlus.Devices.Profiles;
 using Xunit;
 
 namespace GeneralPlus.Hosting.Tests;
@@ -73,8 +74,43 @@ public sealed class LocalEmulatorHostTests : IDisposable
         host.Shutdown();
     }
 
-    private static string Board(string name, int bit) => $$$"""
-        {"id":"mine","name":"{{{name}}}","buttons":{"A":[{"port":"B","bit":{{{bit}}},"activeLow":true}]}}
+    [Fact]
+    public async Task ImportsMadeAtOnceAreAllKept()
+    {
+        var output = new TestOutput();
+        var host = new TestHost(output, _directory);
+        await host.StartAsync(output, compiledCode: false);
+
+        ProfileImport[] imports = await Task.WhenAll(Enumerable.Range(0, 16)
+            .Select(number => host.ImportProfileAsync(Board("Mine", 0, $"mine-{number}"), null)));
+
+        Assert.Equal(16, imports.Max(import => import.Profiles.Profiles.Count(profile => profile.Imported)));
+        host.Shutdown();
+    }
+
+    // A file in another encoding can be within the limit and its stored form beyond it.
+    [Fact]
+    public async Task AProfileTooLargeToReadBackIsRefused()
+    {
+        var output = new TestOutput();
+        var host = new TestHost(output, _directory);
+        await host.StartAsync(output, compiledCode: false);
+        await host.ImportProfileAsync(Board("Mine", 0), null);
+
+        string large = Board(new string('あ', 100_000), 0);
+        EmulatorHostException refused = await Assert.ThrowsAsync<EmulatorHostException>(() => host.ImportProfileAsync(large, null));
+        Assert.Equal(ConfigurationJson.TooLong, refused.Message);
+        host.Shutdown();
+
+        host = new TestHost(output, _directory);
+        HostStart start = await host.StartAsync(output, compiledCode: false);
+        Assert.Null(start.ProfileProblem);
+        Assert.Contains(start.Profiles.Profiles, profile => profile.Name == "Mine");
+        host.Shutdown();
+    }
+
+    private static string Board(string name, int bit, string id = "mine") => $$$"""
+        {"id":"{{{id}}}","name":"{{{name}}}","buttons":{"A":[{"port":"B","bit":{{{bit}}},"activeLow":true}]}}
         """;
 
     [Fact]

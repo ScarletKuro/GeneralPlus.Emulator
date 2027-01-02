@@ -330,7 +330,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     /// <summary>Close the open dialog without doing anything.</summary>
     public void CloseDialog()
     {
-        if (!DialogOpen || _applyingProfile)
+        if (!DialogOpen || _changingProfiles)
         {
             return;
         }

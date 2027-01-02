@@ -103,6 +103,30 @@ public sealed class UnknownRomTests : WindowTest
     }
 
     [Fact]
+    public Task TheQuestionWaitsForAnImport()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            byte[] profile = "{\"id\":\"mine\",\"name\":\"Mine\",\"buttons\":{\"A\":[{\"port\":\"B\",\"bit\":0,\"activeLow\":true}]}}"u8.ToArray();
+            MainWindow window = await OpenWindowAsync();
+            await window.Player.OpenRomAsync("game.bin", _read);
+            Task import = window.Player.ImportProfileAsync("mine.json", profile);
+            Assert.False(window.Player.CanChangeProfiles);
+            window.Player.CloseDialog();
+            await import;
+            Assert.True(window.Player.AskingForDevice);
+            Assert.Equal("Mine", window.Player.PendingProfile?.Name);
+
+            // Its file was still being read when the player went back.
+            window.Player.CloseDialog();
+            Assert.False(window.Player.DialogOpen);
+            await window.Player.ImportProfileAsync("mine.json", profile);
+            Assert.False(window.Player.DialogOpen);
+            window.Close();
+        });
+    }
+
+    [Fact]
     public Task AFileThatIsNoGameIsRefusedWithoutAQuestion()
     {
         return OnInterfaceThread(async () =>

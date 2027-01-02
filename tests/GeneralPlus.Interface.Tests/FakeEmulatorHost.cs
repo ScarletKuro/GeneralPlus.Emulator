@@ -35,12 +35,16 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
 
     public (string FileName, string Json)? ExportedProfile { get; private set; }
 
-    public Task<ProfileImport> ImportProfileAsync(string json, ChipFamily? game)
+    /// <summary>What an import waits for.</summary>
+    public Task BeforeImport { get; set; } = Task.CompletedTask;
+
+    public async Task<ProfileImport> ImportProfileAsync(string json, ChipFamily? game)
     {
+        await BeforeImport;
         try
         {
             Catalog = Catalog.WithImport(json, game, out HandheldControls imported);
-            return Task.FromResult(new ProfileImport(Catalog, imported));
+            return new ProfileImport(Catalog, imported);
         }
         catch (InvalidDataException exception)
         {

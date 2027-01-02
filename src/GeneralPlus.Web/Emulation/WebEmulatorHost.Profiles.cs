@@ -68,8 +68,9 @@ internal sealed partial class WebEmulatorHost
 
     private async Task UseAsync(DeviceProfileCatalog catalog)
     {
+        // Before the worker answers: a change made meanwhile builds on this one.
+        _catalog = catalog;
         (string Name, string Json)[] imports = [.. catalog.Imports()];
         await Translate(PageBridge.UseImportedProfiles([.. imports.Select(import => import.Name)], [.. imports.Select(import => import.Json)]));
-        _catalog = catalog;
     }
 }

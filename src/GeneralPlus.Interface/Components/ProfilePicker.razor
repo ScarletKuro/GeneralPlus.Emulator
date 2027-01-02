@@ -85,7 +85,7 @@
                     }
                 </div>
                 <button class="action" value="cancel" disabled="@Busy">Cancel</button>
-                <button type="button" class="action primary" @onclick="Apply" disabled="@(Busy || !CanApply)">@(Asking ? "Open" : Busy ? "Applying…" : "Apply")</button>
+                <button type="button" class="action primary" @onclick="Apply" disabled="@(Busy || !CanApply)">@(Asking ? "Open" : Applying ? "Applying…" : "Apply")</button>
             </div>
         </div>
     </form>
@@ -115,8 +115,13 @@
     [Parameter]
     public EventCallback<string> SelectionChanged { get; set; }
 
+    /// <summary>Whether a change is under way, during which the dialog stays open.</summary>
     [Parameter]
     public bool Busy { get; set; }
+
+    /// <summary>Whether that change is the switch to the chosen profile.</summary>
+    [Parameter]
+    public bool Applying { get; set; }
 
     [Parameter]
     public string? Error { get; set; }

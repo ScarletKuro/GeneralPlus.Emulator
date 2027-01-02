@@ -115,6 +115,26 @@ public sealed class UnknownRomTests : BunitContext
     }
 
     [Fact]
+    public async Task TheQuestionWaitsForAnImport()
+    {
+        IRenderedComponent<EmulatorApp> app = Asked(_rom);
+        var importing = new TaskCompletionSource();
+        _host.BeforeImport = importing.Task;
+
+        // Handing over the file ends only with the import.
+        Task handing = Task.Run(() => Import(app, Board("mine", "Mine")), Xunit.TestContext.Current.CancellationToken);
+        app.WaitForAssertion(() => Assert.Equal("true", app.Find("#profile-dialog").GetAttribute("aria-busy")));
+        Assert.True(app.Find("#profile-dialog button[value='cancel']").HasAttribute("disabled"));
+        Assert.Equal("Open", app.Find("#profile-dialog .primary").TextContent);
+
+        importing.SetResult();
+        await handing;
+        app.WaitForAssertion(() => Assert.Equal("false", app.Find("#profile-dialog").GetAttribute("aria-busy")));
+        Assert.Equal("imported:gpl951xx/mine", app.Find(".profile-list input[checked]").GetAttribute("value"));
+        _dialog.SetResult("cancel");
+    }
+
+    [Fact]
     public void AFileThatIsNoGameIsRefusedWithoutAQuestion()
     {
         IRenderedComponent<EmulatorApp> app = Started();

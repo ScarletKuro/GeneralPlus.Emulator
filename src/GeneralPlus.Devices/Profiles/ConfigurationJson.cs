@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
@@ -43,7 +44,8 @@ public static class ConfigurationJson
     /// <exception cref="JsonException">The JSON is malformed, too deep or has unknown properties.</exception>
     public static T Parse<T>(string text, JsonTypeInfo<T> type)
     {
-        if (text.Length > MaximumLength)
+        // Counted as UTF-8, in which the text is stored: one from another encoding can grow.
+        if (Encoding.UTF8.GetByteCount(text) > MaximumLength)
         {
             throw new InvalidDataException(TooLong);
         }

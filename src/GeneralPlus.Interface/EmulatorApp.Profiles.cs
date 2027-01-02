@@ -18,6 +18,8 @@ public partial class EmulatorApp
     private string? _profileError;
     private bool _profilePickerOpen;
     private bool _profileApplying;
+    // An import or removal: the picker waits for it, as its list is filled again afterwards.
+    private bool _profilesChanging;
 
     private void ProfileSelectionChanged(string selection)
     {
@@ -97,7 +99,7 @@ public partial class EmulatorApp
 
     private async Task ApplyProfileAsync()
     {
-        if (_profileApplying || !_profilePickerOpen || _interface is null || _pendingProfile is not { } selection)
+        if (_profileApplying || _profilesChanging || !_profilePickerOpen || _interface is null || _pendingProfile is not { } selection)
         {
             return;
         }
@@ -159,7 +161,13 @@ public partial class EmulatorApp
     // From the picker the profile is for the open game, and elsewhere for the ROM that did not open.
     private async Task ImportProfileAsync(HostFile file)
     {
+        if (_profilesChanging)
+        {
+            return;
+        }
         (string Name, RomImage Rom)? unopened = _profilePickerOpen ? null : _unopened;
+        _profilesChanging = true;
+        StateHasChanged();
         try
         {
             string json = await ReadProfileAsync(file);
@@ -188,6 +196,10 @@ public partial class EmulatorApp
         {
             ReportProfile(ProfileMessages.NotImported(file.Name, exception));
         }
+        finally
+        {
+            _profilesChanging = false;
+        }
     }
 
     private static async Task<string> ReadProfileAsync(HostFile file)
@@ -203,6 +215,11 @@ public partial class EmulatorApp
 
     private async Task RemoveProfileAsync(string id)
     {
+        if (_profilesChanging)
+        {
+            return;
+        }
+        _profilesChanging = true;
         try
         {
             _catalog = await Client.RemoveProfileAsync(id);
@@ -216,6 +233,10 @@ public partial class EmulatorApp
         catch (EmulatorHostException exception)
         {
             ReportProfile($"The profile could not be removed: {exception.Message}");
+        }
+        finally
+        {
+            _profilesChanging = false;
         }
     }
 

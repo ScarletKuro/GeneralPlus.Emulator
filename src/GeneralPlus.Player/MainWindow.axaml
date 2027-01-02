@@ -497,10 +497,10 @@
             <TextBlock Classes="hint" Foreground="{StaticResource ErrorBrush}" Text="{Binding ProfileError}"
                        IsVisible="{Binding ProfileError, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="12" Margin="0,8,0,0">
-              <Button Name="ImportProfile" Classes="action" Content="Import…" Click="OnImportProfile" ToolTip.Tip="Add a device profile from a file" />
+              <Button Name="ImportProfile" Classes="action" Content="Import…" Click="OnImportProfile" IsEnabled="{Binding CanChangeProfiles}" ToolTip.Tip="Add a device profile from a file" />
               <Button Name="ExportProfile" Grid.Column="1" Classes="action" Content="Save a copy" Command="{Binding ExportProfileAsync}" IsVisible="{Binding !AskingForDevice}"
                       ToolTip.Tip="Save the chosen profile as a file, to change or share it" />
-              <Button Grid.Column="3" Classes="action" Content="Cancel" Command="{Binding CloseDialog}" />
+              <Button Grid.Column="3" Classes="action" Content="Cancel" Command="{Binding CloseDialog}" IsEnabled="{Binding CanChangeProfiles}" />
               <Button Name="ApplyProfile" Grid.Column="4" Classes="action primary" Content="{Binding ApplyLabel}" Command="{Binding ApplyProfileAsync}"
                       IsEnabled="{Binding CanApplyProfile}" />
             </Grid>

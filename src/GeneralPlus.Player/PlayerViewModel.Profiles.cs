@@ -10,7 +10,8 @@ namespace GeneralPlus.Player;
 internal sealed partial class PlayerViewModel
 {
     private bool _profilesOpen;
-    private bool _applyingProfile;
+    // Applying, importing or removing one: the list stays open until it is filled again.
+    private bool _changingProfiles;
     private bool _listingProfiles;
     private ProfileItem? _pendingProfile;
     private string? _profileError;
@@ -86,8 +87,11 @@ internal sealed partial class PlayerViewModel
     public string? ProfileError => _profileError;
 
     /// <summary>Whether the highlighted device differs from the current one and can be applied.</summary>
-    public bool CanApplyProfile => !_applyingProfile && _pendingProfile is { } choice && ProfileItems.Contains(choice)
+    public bool CanApplyProfile => !_changingProfiles && _pendingProfile is { } choice && ProfileItems.Contains(choice)
         && (AskingForDevice || Client.CanApply(choice.Id));
+
+    /// <summary>Whether the list can be changed or closed; not while an earlier change is under way.</summary>
+    public bool CanChangeProfiles => !_changingProfiles;
 
     /// <summary>Open the device list.</summary>
     public void ShowProfiles()
@@ -135,7 +139,7 @@ internal sealed partial class PlayerViewModel
             await OpenRomAsync(unknown.Name, unknown.Rom, chosen: choice.Id);
             return;
         }
-        _applyingProfile = true;
+        _changingProfiles = true;
         Refresh();
         try
         {
@@ -150,7 +154,7 @@ internal sealed partial class PlayerViewModel
         {
             _profileError = $"The profile could not be changed: {exception.Message}";
         }
-        _applyingProfile = false;
+        _changingProfiles = false;
         if (_profileError is not null)
         {
             Refresh();
@@ -173,11 +177,16 @@ internal sealed partial class PlayerViewModel
     public async Task ImportProfileAsync(string fileName, byte[] file)
     {
         (string Name, RomImage Rom)? unopened = _profilesOpen ? null : _unopened;
+        // The player may have gone back while the file was read.
+        if (_changingProfiles || (!_profilesOpen && unopened is null))
+        {
+            return;
+        }
         try
         {
             using var reader = new StreamReader(new MemoryStream(file));
             ChipFamily? game = (unopened ?? _unknownRom) is { } waiting ? CartridgeFile.DetectHeader(waiting.Rom.Contents)?.Family : Client.Controls?.Family;
-            ProfileImport import = await Client.ImportProfileAsync(await reader.ReadToEndAsync(), game);
+            ProfileImport import = await WhileOpenAsync(Client.ImportProfileAsync(await reader.ReadToEndAsync(), game));
             _catalog = import.Profiles;
             if (unopened is { } rom)
             {
@@ -202,9 +211,13 @@ internal sealed partial class PlayerViewModel
     /// <summary>Forgets an imported device profile.</summary>
     public async Task RemoveProfileAsync(string id)
     {
+        if (_changingProfiles)
+        {
+            return;
+        }
         try
         {
-            _catalog = await Client.RemoveProfileAsync(id);
+            _catalog = await WhileOpenAsync(Client.RemoveProfileAsync(id));
             ListProfiles(_pendingProfile?.Id);
             _profileError = null;
             Refresh();
@@ -212,6 +225,21 @@ internal sealed partial class PlayerViewModel
         catch (EmulatorHostException exception)
         {
             ReportProfile($"The profile could not be removed: {exception.Message}");
+        }
+    }
+
+    // Keeps the list from being closed or changed again until this change is made.
+    private async Task<T> WhileOpenAsync<T>(Task<T> change)
+    {
+        _changingProfiles = true;
+        Refresh();
+        try
+        {
+            return await change;
+        }
+        finally
+        {
+            _changingProfiles = false;
         }
     }
 

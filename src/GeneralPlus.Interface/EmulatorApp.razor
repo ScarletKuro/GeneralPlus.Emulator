@@ -325,7 +325,7 @@
         </form>
     </dialog>
     <ProfilePicker Host="Host" Client="Client" List="_profiles" RomName="@_unknownRom?.Name" Selection="@_pendingProfile" SelectionChanged="ProfileSelectionChanged"
-                   Busy="_profileApplying" Error="@_profileError" Apply="ApplyProfileAsync" Remove="RemoveProfileAsync"
+                   Busy="_profileApplying || _profilesChanging" Applying="_profileApplying" Error="@_profileError" Apply="ApplyProfileAsync" Remove="RemoveProfileAsync"
                    Export="ExportProfileAsync" ImportFile="ImportProfileAsync" PickImport="PickProfileAsync" />
     <HelpDialog Controller="Client.ControllerConnected" Help="Help" />
     @if (Client.Controls?.BarcodeReader is { } reader)

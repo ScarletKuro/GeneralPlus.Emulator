@@ -9,6 +9,9 @@ namespace GeneralPlus.Hosting;
 // The device profiles the player imports.
 public abstract partial class LocalEmulatorHost
 {
+    // Each change builds on the profiles the one before it left.
+    private readonly Lock _profileChanges = new();
+
     /// <inheritdoc/>
     public Task<ProfileImport> ImportProfileAsync(string json, ChipFamily? game)
     {
@@ -37,13 +40,16 @@ public abstract partial class LocalEmulatorHost
         return ExportAsync("Save a copy of the profile", fileName, Encoding.UTF8.GetBytes(json));
     }
 
-    private static Task<T> ChangeProfilesAsync<T>(Func<T> change)
+    private Task<T> ChangeProfilesAsync<T>(Func<T> change)
     {
         return Task.Run(() =>
         {
             try
             {
-                return change();
+                lock (_profileChanges)
+                {
+                    return change();
+                }
             }
             catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
             {
