@@ -162,6 +162,10 @@ export function confirmColdBoot() {
         .then(result => result === 'restart');
 }
 
+export function scrollToStart(selector) {
+    document.querySelector(selector)?.scrollTo({ top: 0 });
+}
+
 export function closeDialog(id) {
     document.getElementById(id)?.close('apply');
 }

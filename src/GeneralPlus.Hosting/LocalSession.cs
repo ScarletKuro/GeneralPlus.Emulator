@@ -37,11 +37,12 @@ public sealed partial class LocalSession : RunningSession
     public static LocalSession Open(string saveDirectory, string romName, RomImage rom, DeviceProfileCatalog catalog, string profile,
         byte[]? importedSave = null, byte[]? bootRom = null, LocalSession? replaced = null)
     {
-        if (bootRom is not null && !catalog.AcceptsBootRom(rom, profile))
+        if (replaced is null && bootRom is not null && !catalog.AcceptsBootRom(rom, profile))
         {
             bootRom = null;
         }
-        HandheldControls controls = catalog.Resolve(rom, profile, bootRom is not null);
+        // A running game stays on its board, also when the profiles have changed since.
+        HandheldControls controls = replaced?.Controls ?? catalog.Resolve(rom, profile, bootRom is not null);
         string path = SaveFolder.PathFor(saveDirectory, romName, rom, bootRom);
         FinishImport(path);
         byte[]? save = importedSave ?? (File.Exists(path) ? File.ReadAllBytes(path) : null);

@@ -13,6 +13,7 @@ public sealed class HandheldControls
     private static readonly string[] DirectionNames = ["left", "right", "up", "down"];
     private readonly string[] _buttonIds;
     private readonly InputSignal[][] _powerKeyInputs;
+    private readonly string? _importId;
 
     /// <summary>The chip the board is built around.</summary>
     public ChipFamily Family { get; }
@@ -38,7 +39,10 @@ public sealed class HandheldControls
     public DeviceProfile Definition { get; }
 
     /// <summary>Case-insensitive profile identifier used for manual selection.</summary>
-    public string Id => Definition.Id;
+    public string Id => _importId ?? Definition.Id;
+
+    /// <summary>Whether the player imported the profile. Its ID then differs from the one in its file.</summary>
+    public bool Imported => _importId is not null;
 
     /// <summary>Display name of the profile.</summary>
     public string Name => Definition.Name;
@@ -158,8 +162,10 @@ public sealed class HandheldControls
     /// <summary>Wraps a profile, ordering its buttons by ordinal ID to fix their numeric slots.</summary>
     /// <param name="definition">The profile describing the board's wiring.</param>
     /// <param name="family">The chip the board is built around.</param>
-    public HandheldControls(DeviceProfile definition, ChipFamily family)
+    /// <param name="importId">The ID of an imported profile, set apart from those of installed ones.</param>
+    public HandheldControls(DeviceProfile definition, ChipFamily family, string? importId = null)
     {
+        _importId = importId;
         Family = family;
         Definition = definition;
         _buttonIds = definition.Buttons.Keys.Order(StringComparer.Ordinal).ToArray();

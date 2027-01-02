@@ -45,11 +45,11 @@ internal sealed partial class AndroidEmulatorHost : LocalEmulatorHost
 
     protected override IAudioOutput CreateAudio() => new AudioTrackOutput();
 
-    protected override async Task ExportAsync(string fileName, byte[] container)
+    protected override async Task ExportAsync(string title, string fileName, byte[] contents)
     {
         string path = Path.Combine(FileSystem.CacheDirectory, fileName);
-        await File.WriteAllBytesAsync(path, container);
-        await Share.Default.RequestAsync(new ShareFileRequest("Export save", new ShareFile(path)));
+        await File.WriteAllBytesAsync(path, contents);
+        await Share.Default.RequestAsync(new ShareFileRequest(title, new ShareFile(path)));
     }
 
     protected override DeviceProfileCatalog LoadProfiles() => EmbeddedProfiles.Load(typeof(AndroidEmulatorHost).Assembly);

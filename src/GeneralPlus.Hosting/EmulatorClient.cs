@@ -47,9 +47,6 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     /// <summary>The device's name and whether it was chosen automatically.</summary>
     public string ProfileSummary => ProfileSelection == "auto" ? $"Automatic · {ProfileName}" : ProfileName;
 
-    /// <summary>The profiles the open game can switch to.</summary>
-    public IReadOnlyList<HandheldControls> CompatibleProfiles { get; private set; } = [];
-
     /// <summary>Locally imported cards and the inserted image, for devices with a slot.</summary>
     public CardSlotState Cards { get; private set; } = new([], null, null);
 
@@ -204,7 +201,8 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     public async Task<bool> OpenAsync(string name, RomImage rom, DeviceProfileCatalog catalog, string profile = "auto", bool discardUnsaved = false)
     {
         bool hasBootRom = _host.HasBootRom && catalog.AcceptsBootRom(rom, profile);
-        HandheldControls automatic = catalog.Identify(rom, out bool matched, hasBootRom);
+        var identity = RomIdentity.Of(rom);
+        HandheldControls automatic = catalog.Identify(identity, out bool matched, hasBootRom);
         HandheldControls controls = profile.Equals("auto", StringComparison.OrdinalIgnoreCase)
             ? automatic : catalog.Resolve(rom, profile, hasBootRom);
         ReleaseInputs();
@@ -215,12 +213,14 @@ public sealed partial class EmulatorClient : IEmulatorEvents
         }
         await StartDeviceMotionAsync(controls);
         _catalog = catalog;
+        _rom = identity;
+        _hasBootRom = hasBootRom;
         ProfileSelection = profile.Equals("auto", StringComparison.OrdinalIgnoreCase) ? "auto" : controls.Id;
         AutomaticControls = automatic;
         AutomaticProfileMatched = matched;
         Controls = controls;
         HasPreviousSave = await _host.HasPreviousSaveAsync();
-        CompatibleProfiles = [.. catalog.Profiles.Where(controls.CanSwitchTo)];
+        ListProfiles(controls);
         ResetAccessories();
         Cards = Controls.CardSlot is null ? new([], null, null)
             : await _host.CardAsync(new CardCommand(CardOperation.List));
@@ -255,30 +255,20 @@ public sealed partial class EmulatorClient : IEmulatorEvents
     /// <summary>Takes a ROM file's contents and makes its fingerprint, before opening it.</summary>
     public Task<RomImage> PrepareRomAsync(byte[] contents) => _host.PrepareRomAsync(contents);
 
-    /// <summary>Whether choosing <paramref name="profile"/> would restart the device.</summary>
-    public bool RestartsDevice(string profile)
-    {
-        HandheldControls? controls = profile == "auto" ? AutomaticControls
-            : _catalog?.Profiles.FirstOrDefault(item => item.Id == profile);
-        return controls?.Id != Controls?.Id;
-    }
-
     /// <summary>Changes the open device; the host retains flash progress and restarts it.</summary>
     public async Task SelectProfileAsync(string profile)
     {
-        if (_catalog is null || AutomaticControls is null)
+        if (Controls is null)
         {
             throw new EmulatorHostException("Open a ROM before choosing a device profile.");
         }
-        HandheldControls controls = profile == "auto" ? AutomaticControls
-            : _catalog.Profiles.FirstOrDefault(item => item.Id == profile)
-                ?? throw new EmulatorHostException("That device profile is unavailable.");
-        if (profile == ProfileSelection)
+        HandheldControls controls = Find(profile) ?? throw new EmulatorHostException("That device profile is unavailable.");
+        if (profile == ProfileSelection && controls == Controls)
         {
             return;
         }
         ReleaseInputs();
-        bool restarted = controls.Id != Controls?.Id;
+        bool restarted = controls != Controls;
         string status = restarted ? await ReplaceGameAsync(() => _host.SelectProfileAsync(profile))
             : await _host.SelectProfileAsync(profile);
         if (restarted)
@@ -291,6 +281,7 @@ public sealed partial class EmulatorClient : IEmulatorEvents
             ResetAccessories();
         }
         ProfileSelection = profile;
+        ListProfiles(controls);
         Cards = controls.CardSlot is null ? new([], null, null)
             : await _host.CardAsync(new CardCommand(CardOperation.List));
         if (restarted)

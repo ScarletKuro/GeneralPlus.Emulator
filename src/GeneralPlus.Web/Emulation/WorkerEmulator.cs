@@ -29,7 +29,9 @@ internal sealed partial class WorkerEmulator
 {
     // As the desktop: save every 30 emulated seconds.
     private const int FramesPerSave = 900;
-    private readonly DeviceProfileCatalog _catalog;
+    private readonly DeviceProfileCatalog _installedProfiles;
+    // With those the player imported.
+    private DeviceProfileCatalog _catalog;
     private readonly BlockCompiler? _compiler;
     private bool _compiledCode;
     private readonly FramePacer _pacer = new();
@@ -37,7 +39,6 @@ internal sealed partial class WorkerEmulator
     private BrowserSession? _session;
     // The open game's ROM file, to reopen it with an imported save.
     private RomImage? _rom;
-    private string _profile = "auto";
     private bool _paused;
     private bool _muted;
     private bool _turnedOver;
@@ -65,6 +66,7 @@ internal sealed partial class WorkerEmulator
     /// <param name="compiledCode">Whether to use <paramref name="compiler"/>, as the player chose.</param>
     public WorkerEmulator(DeviceProfileCatalog catalog, BlockCompiler? compiler, bool compiledCode)
     {
+        _installedProfiles = catalog;
         _catalog = catalog;
         _compiler = compiler;
         _compiledCode = compiledCode;
@@ -92,6 +94,15 @@ internal sealed partial class WorkerEmulator
     }
 
     /// <summary>
+    /// Use these imported profiles beside the installed ones from now on; the running game keeps its
+    /// board. The page has checked them.
+    /// </summary>
+    public void UseImportedProfiles(IEnumerable<(string Name, string Json)> profiles)
+    {
+        _catalog = _installedProfiles.WithStoredImports(profiles, out _);
+    }
+
+    /// <summary>
     /// Open a game, saving the previous one first; returns the status line. Null when saving failed:
     /// the previous game then stays open, unless <paramref name="discardUnsaved"/> gives it up.
     /// </summary>
@@ -110,7 +121,6 @@ internal sealed partial class WorkerEmulator
             BrowserSession session = await BrowserSession.OpenAsync(rom, controls);
             string? card = await _cards.ReconnectAsync(session.Machine);
             Start(session, rom);
-            _profile = profile;
             return WithCard(session.StartStatus(), card);
         }
         finally
@@ -186,9 +196,8 @@ internal sealed partial class WorkerEmulator
         }
         // The card belongs to the library rather than the session, so it is saved for itself.
         await _cards.SaveAsync(replaced.Machine);
-        HandheldControls controls = _catalog.Resolve(_rom, _profile);
         // Ready to run, with its card, before anything stored is replaced.
-        BrowserSession session = replaced.Import(_rom, controls, container);
+        BrowserSession session = replaced.Import(_rom, replaced.Controls, container);
         CardLibrary cards = CreateCardLibrary();
         string? card = await cards.ReconnectAsync(session.Machine);
         await session.StoreImportedAsync(container, replaced);
@@ -204,7 +213,8 @@ internal sealed partial class WorkerEmulator
         {
             BrowserSession session = _session ?? throw new InvalidOperationException("No game is open.");
             HandheldControls controls = _catalog.Resolve(_rom!, profile);
-            bool restart = controls.Id != session.Controls.Id;
+            // An imported profile may have been updated under its ID.
+            bool restart = controls != session.Controls;
             if (restart)
             {
                 // Store card writes before the new profile can disconnect its slot.
@@ -213,7 +223,6 @@ internal sealed partial class WorkerEmulator
                 session.SelectProfile(controls);
                 RunFromStart(session);
             }
-            _profile = profile;
             return restart ? $"Device restarted with {controls.Name}. Flash progress kept."
                 : $"Device profile: {(profile == "auto" ? "Automatic · " : "")}{controls.Name}.";
         }

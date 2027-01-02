@@ -274,6 +274,7 @@
     <Setter Property="Padding" Value="8" />
   </Style>
   <Style Selector="ListBox.profiles ListBoxItem">
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="Padding" Value="16,12" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Cursor" Value="Hand" />
@@ -290,6 +291,24 @@
   </Style>
   <Style Selector="ListBox.profiles ListBoxItem:selected Ellipse.mark">
     <Setter Property="IsVisible" Value="True" />
+  </Style>
+
+  <Style Selector="Border.tag">
+    <Setter Property="Background" Value="#29A7C3FF" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="6,2" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.tag TextBlock">
+    <Setter Property="FontSize" Value="10" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="Button.link">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Padding" Value="4,0" />
+    <Setter Property="Cursor" Value="Hand" />
   </Style>
 
   <!-- The device's buttons. -->

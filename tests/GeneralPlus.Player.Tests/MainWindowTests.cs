@@ -172,7 +172,7 @@ public sealed class MainWindowTests : WindowTest
             window.Player.ShowProfiles();
             Assert.Equal("auto", window.Player.PendingProfile?.Id);
             Assert.False(window.Player.CanApplyProfile);
-            ProfileChoice other = window.Player.ProfileChoices[^1];
+            ProfileItem other = window.Player.ProfileItems[^1];
             window.Profiles.SelectedItem = other;
             Assert.Equal(other, window.Player.PendingProfile);
             await window.Player.ApplyProfileAsync();
@@ -184,6 +184,43 @@ public sealed class MainWindowTests : WindowTest
             window = await OpenWindowAsync();
             await window.Player.OpenRomAsync("game.bin", Rom());
             Assert.Equal(other.Name, window.Player.Subtitle);
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public Task AnImportedProfileIsChosenKeptAndRemoved()
+    {
+        return OnInterfaceThread(async () =>
+        {
+            byte[] json = System.Text.Encoding.UTF8.GetBytes(
+                "{\"id\":\"mine\",\"name\":\"Mine\",\"buttons\":{\"A\":[{\"port\":\"B\",\"bit\":0,\"activeLow\":true}]}}");
+            MainWindow window = await OpenWindowAsync();
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            window.Player.ShowProfiles();
+            await window.Player.ImportProfileAsync("bad.json", [(byte)'{']);
+            Assert.StartsWith("bad.json was not imported: ", window.Player.ProfileError, StringComparison.Ordinal);
+            await window.Player.ImportProfileAsync("mine.json", json);
+            Assert.Null(window.Player.ProfileError);
+            Assert.True(window.Player.PendingProfile?.Imported);
+            Assert.Equal(window.Player.PendingProfile, window.Profiles.SelectedItem);
+            await CaptureAsync(window, "profiles");
+            await window.Player.ApplyProfileAsync();
+            Assert.Equal("Mine", window.Player.Subtitle);
+            window.Close();
+
+            window = await OpenWindowAsync();
+            await window.Player.OpenRomAsync("game.bin", Rom());
+            Assert.Equal("Mine", window.Player.Subtitle);
+            window.Player.ShowProfiles();
+            ProfileItem mine = window.Player.ProfileItems[1];
+            Assert.False(mine.CanRemove);
+            window.Player.PendingProfile = window.Player.ProfileItems[0];
+            await window.Player.ApplyProfileAsync();
+            window.Player.ShowProfiles();
+            Assert.True(window.Player.ProfileItems[1].CanRemove);
+            await window.Player.RemoveProfileAsync(mine.Id);
+            Assert.DoesNotContain(window.Player.ProfileItems, item => item.Imported);
             window.Close();
         });
     }
@@ -202,7 +239,7 @@ public sealed class MainWindowTests : WindowTest
             MainWindow window = await OpenWindowAsync(profiles);
             await window.Player.OpenRomAsync("game.bin", Rom());
             window.Player.ShowProfiles();
-            window.Player.PendingProfile = window.Player.ProfileChoices.First(choice => choice.Id == "standin");
+            window.Player.PendingProfile = window.Player.ProfileItems.First(choice => choice.Id == "standin");
             await window.Player.ApplyProfileAsync();
             Assert.Equal("Stand-in", window.Player.Subtitle);
             window.Close();

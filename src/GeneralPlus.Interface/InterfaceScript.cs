@@ -130,6 +130,12 @@ internal sealed partial class InterfaceScript(IJSRuntime js) : IAsyncDisposable
         }
     }
 
+    /// <summary>Scroll the profile list to its start, where the imported ones are.</summary>
+    public Task ShowImportedProfilesAsync()
+    {
+        return InvokeAsync("scrollToStart", ".profile-list");
+    }
+
     public Task CloseProfilePickerAsync()
     {
         return InvokeAsync("closeDialog", "profile-dialog");

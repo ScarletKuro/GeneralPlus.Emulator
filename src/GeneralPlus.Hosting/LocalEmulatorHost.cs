@@ -25,17 +25,19 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     private readonly IVideoOutput _video;
     private readonly string _saveDirectory;
     private readonly string _cardDirectory;
+    private readonly ImportedProfileFolder _importedProfiles;
     private readonly Lock _gate = new();
     private readonly Queue<Action> _commands = new();
     private readonly AutoResetEvent _wake = new(false);
     private volatile IEmulatorEvents? _events;
-    private DeviceProfileCatalog? _catalog;
+    // Replaced as a whole when the player imports or removes a profile.
+    private volatile DeviceProfileCatalog? _catalog;
+    private string? _profileProblem;
     private BlockCompiler? _compiler;
     private readonly InputLatch _inputs = new();
 
     // Emulation thread only.
     private LocalSession? _session;
-    private string _profile = "auto";
     private bool _compiledCode;
     private bool _paused;
     private bool _muted;
@@ -55,6 +57,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
         _video = video;
         _saveDirectory = Path.Combine(dataDirectory, "saves");
         _cardDirectory = Path.Combine(dataDirectory, "cards");
+        _importedProfiles = new ImportedProfileFolder(Path.Combine(dataDirectory, "imported-profiles"));
     }
 
     /// <summary>Frames between automatic saves: every 30 emulated seconds, as in the browser host.</summary>
@@ -87,8 +90,11 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
     /// <summary>A compiler for game code, or null where it is interpreted.</summary>
     protected virtual BlockCompiler? CreateCompiler() => null;
 
-    /// <summary>Hand an exported save to the player.</summary>
-    protected abstract Task ExportAsync(string fileName, byte[] container);
+    /// <summary>Hand a file to the player, such as an exported save.</summary>
+    /// <param name="title">What the player is doing, as a system dialog's title.</param>
+    /// <param name="fileName">The name to suggest.</param>
+    /// <param name="contents">The file's contents.</param>
+    protected abstract Task ExportAsync(string title, string fileName, byte[] contents);
 
     /// <summary>A game to open at startup; taken once, by the first interface that starts.</summary>
     protected virtual HostLaunch? TakeLaunch() => null;
@@ -110,12 +116,12 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
                 events.OnScreenSize(size.Item1, size.Item2);
             }
             events.OnCardReader(_cardReaderOn);
-            return Task.FromResult(new HostStart(Catalog(), _compiler is not null, TakeLaunch()));
+            return Task.FromResult(new HostStart(Catalog(), _compiler is not null, TakeLaunch(), _profileProblem));
         }
         try
         {
             Directory.CreateDirectory(_saveDirectory);
-            _catalog = LoadProfiles();
+            _catalog = _importedProfiles.AddTo(LoadProfiles(), out _profileProblem);
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
         {
@@ -130,7 +136,7 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
             Priority = ThreadPriority.AboveNormal,
         };
         _thread.Start();
-        return Task.FromResult(new HostStart(_catalog, _compiler is not null, TakeLaunch()));
+        return Task.FromResult(new HostStart(_catalog, _compiler is not null, TakeLaunch(), _profileProblem));
     }
 
     /// <summary>
@@ -153,7 +159,6 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
                 return null;
             }
             Attach(OpenSession(name, rom, bootRom, profile));
-            _profile = profile;
             return WithCard(_session.StartStatus(), ReconnectCard());
         });
     }
@@ -185,7 +190,8 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
         {
             LocalSession session = _session ?? throw new EmulatorHostException("No game is open.");
             HandheldControls controls = Catalog().Resolve(session.Rom, profile, session.BootRom is not null);
-            bool restart = controls.Id != session.Controls.Id;
+            // An imported profile may have been updated under its ID.
+            bool restart = controls != session.Controls;
             if (restart)
             {
                 if (!SaveCard())
@@ -203,7 +209,6 @@ public abstract partial class LocalEmulatorHost : IEmulatorHost
                 DiscardAudio();
                 Present(session.Machine);
             }
-            _profile = profile;
             return restart ? $"Device restarted with {controls.Name}. Flash progress kept."
                 : $"Device profile: {(profile == "auto" ? "Automatic · " : "")}{controls.Name}.";
         });

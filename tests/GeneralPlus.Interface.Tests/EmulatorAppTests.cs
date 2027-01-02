@@ -698,7 +698,7 @@ public sealed class EmulatorAppTests : IDisposable
 
         Assert.Empty(_host.SelectedProfiles);
         Assert.Contains("restarts the device", app.Find(".profile-change-hint").TextContent);
-        app.Find("#profile-dialog button[type=button]").Click();
+        app.Find("#profile-dialog .primary").Click();
         app.WaitForAssertion(() => Assert.Equal([profile.Id], _host.SelectedProfiles));
         Assert.Contains(_script.Invocations["storeSetting"], invocation => invocation.Arguments.SequenceEqual(new object[] { setting, profile.Id }));
         Assert.Contains(profile.Name, app.Find(".profile-trigger").TextContent);
@@ -718,7 +718,7 @@ public sealed class EmulatorAppTests : IDisposable
         var profile = Profiles.Alternate();
         app.Find($".profile-list input[value='{profile.Id}']").Change(true);
 
-        app.Find("#profile-dialog button[type=button]").Click();
+        app.Find("#profile-dialog .primary").Click();
 
         app.WaitForAssertion(() => Assert.Contains("Storage full", app.Find(".profile-error").TextContent));
         Assert.Equal([true], _host.Paused);

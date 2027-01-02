@@ -198,7 +198,7 @@ public sealed class OptionTests : WindowTest
             await Until(() => window.Player.Ready);
             await window.Player.OpenRomAsync("game.bin", Rom());
             Assert.Equal("My board", window.Player.Client.AutomaticControls?.Name);
-            Assert.Single(window.Player.Client.CompatibleProfiles);
+            Assert.Single(window.Player.Client.ProfileChoices);
             window.Close();
         });
     }

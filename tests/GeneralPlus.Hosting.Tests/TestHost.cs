@@ -18,9 +18,9 @@ internal sealed class TestHost(TestOutput output, string directory) : LocalEmula
 
     protected override IAudioOutput CreateAudio() => output;
 
-    protected override Task ExportAsync(string fileName, byte[] container)
+    protected override Task ExportAsync(string title, string fileName, byte[] contents)
     {
-        Exported = (fileName, container);
+        Exported = (fileName, contents);
         return Task.CompletedTask;
     }
 }

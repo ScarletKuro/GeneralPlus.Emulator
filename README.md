@@ -86,7 +86,7 @@ Games start without a vendor BIOS. For software that needs its services, **Optio
 
 ### Adding or editing devices
 
-Device wiring is defined in `profiles/<chip family>/*.json`. The desktop app reads them from the `profiles` folder beside it, so you can edit or add devices and restart, without building anything; see [device profiles](docs/INPUT_PROFILES.md).
+Device wiring is defined in `profiles/<chip family>/*.json`. The desktop app reads them from the `profiles` folder beside it, so you can edit or add devices and restart, without building anything. Every app can also import a profile file from its device profile list; see [device profiles](docs/INPUT_PROFILES.md).
 
 ## Saves
 

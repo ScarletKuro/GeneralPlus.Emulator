@@ -179,6 +179,37 @@ export function selectProfile(profile) {
     return request('selectProfile', undefined, { profile });
 }
 
+const ImportedProfile = 'GeneralPlus.importedProfile:';
+
+// Names and files in turn.
+export function loadImportedProfiles() {
+    try {
+        return JSON.stringify(Object.keys(localStorage)
+            .filter(key => key.startsWith(ImportedProfile))
+            .sort()
+            .flatMap(key => [key.slice(ImportedProfile.length), localStorage.getItem(key)]));
+    } catch {
+        // Storage is blocked.
+        return '[]';
+    }
+}
+
+export function storeImportedProfile(name, text) {
+    if (text === null) {
+        localStorage.removeItem(ImportedProfile + name);
+    } else {
+        localStorage.setItem(ImportedProfile + name, text);
+    }
+}
+
+export function useImportedProfiles(names, texts) {
+    return request('useImportedProfiles', undefined, { names, texts });
+}
+
+export function exportProfile(fileName, text) {
+    download(new TextEncoder().encode(text), fileName);
+}
+
 // A save container for the open game; resolves with the status line.
 export function importSave(container) {
     return request('importSave', container);

@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-using System.Text.Json;
 using GeneralPlus.Core.Chips;
-using GeneralPlus.Core.Chips.Gpl162;
 using GeneralPlus.Core.Storage;
 
 namespace GeneralPlus.Devices.Profiles;
 
 /// <summary>
 /// A validated set of device profiles with unique IDs and ROM fingerprints
-/// and one default per family.
+/// and one default per family, and those the player imported.
 /// </summary>
-public sealed class DeviceProfileCatalog
+public sealed partial class DeviceProfileCatalog
 {
     private static readonly SortedDictionary<string, ChipFamily> Families = new(StringComparer.Ordinal)
     {
@@ -18,16 +16,20 @@ public sealed class DeviceProfileCatalog
         ["gpl162xx"] = ChipFamily.Gpl162xx
     };
 
-    /// <summary>The loaded profiles, ordered by file or source name.</summary>
+    // Each profile's file, by ID.
+    private readonly Dictionary<string, string> _texts;
+
+    /// <summary>The loaded profiles, ordered by file or source name, then the imported ones.</summary>
     public IReadOnlyList<HandheldControls> Profiles { get; }
 
     /// <summary>Initial selection before a cartridge is loaded: the GPL951xx default, or the only family's.</summary>
     public HandheldControls Fallback { get; }
 
-    private DeviceProfileCatalog(List<HandheldControls> profiles)
+    private DeviceProfileCatalog(List<HandheldControls> profiles, Dictionary<string, string> texts)
     {
         Profiles = profiles.AsReadOnly();
-        Fallback = profiles.Where(profile => profile.Definition.IsDefault).MinBy(profile => profile.Family)!;
+        _texts = texts;
+        Fallback = profiles.Where(profile => profile.Definition.IsDefault && !profile.Imported).MinBy(profile => profile.Family)!;
     }
 
     /// <summary>
@@ -36,10 +38,9 @@ public sealed class DeviceProfileCatalog
     /// </summary>
     public static DeviceProfileCatalog Load(IEnumerable<(string Name, string Json)> profiles)
     {
-        IEnumerable<(string, Func<DeviceProfile>)> sources = profiles
+        IEnumerable<(string, Func<string>)> sources = profiles
             .OrderBy(profile => profile.Name, StringComparer.Ordinal)
-            .Select(profile => (profile.Name, (Func<DeviceProfile>)(() =>
-                ConfigurationJson.Parse(profile.Json, DeviceProfileJsonContext.Default.DeviceProfile))));
+            .Select(profile => (profile.Name, (Func<string>)(() => profile.Json)));
         return Load(sources, "the profile set");
     }
 
@@ -61,33 +62,32 @@ public sealed class DeviceProfileCatalog
                 .Select(path => ($"{family}/{Path.GetFileName(path)}", path)));
         var sources = files
             .OrderBy(file => file.Name, StringComparer.Ordinal)
-            .Select(file => (file.Name, (Func<DeviceProfile>)(() =>
-                ConfigurationJson.Read(file.Path, DeviceProfileJsonContext.Default.DeviceProfile))));
+            .Select(file => (file.Name, (Func<string>)(() => ConfigurationJson.ReadText(file.Path))));
         return Load(sources, $"'{directory}'");
     }
 
-    private static DeviceProfileCatalog Load(IEnumerable<(string Name, Func<DeviceProfile> Read)> sources, string set)
+    private static DeviceProfileCatalog Load(IEnumerable<(string Name, Func<string> Read)> sources, string set)
     {
         var profiles = new List<HandheldControls>();
+        var texts = new Dictionary<string, string>();
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var hashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach ((string name, Func<DeviceProfile> read) in sources)
+        foreach ((string name, Func<string> read) in sources)
         {
             try
             {
-                DeviceProfile profile = read();
-                if (name.Replace('\\', '/').Split('/') is not [string folder, _] || !Families.TryGetValue(folder, out ChipFamily family))
-                {
-                    throw new InvalidDataException($"Expected a profile in one of the family folders {string.Join(", ", Families.Keys)}.");
-                }
+                string json = read();
+                DeviceProfile profile = Parse(json);
+                ChipFamily family = FamilyIn(name);
                 profile.Validate(family);
                 if (!ids.Add(profile.Id) || profile.RomSha1.Any(hash => !hashes.Add(hash)))
                 {
                     throw new InvalidDataException("Duplicate profile id or ROM fingerprint.");
                 }
                 profiles.Add(new HandheldControls(profile, family));
+                texts.Add(profile.Id, json);
             }
-            catch (Exception exception) when (exception is JsonException or InvalidDataException)
+            catch (InvalidDataException exception)
             {
                 throw new InvalidDataException($"Invalid profile '{name}': {exception.Message}", exception);
             }
@@ -105,7 +105,14 @@ public sealed class DeviceProfileCatalog
                     $"Exactly one {family.Key} profile in {set} must set isDefault to true, or one for each cartridge type.");
             }
         }
-        return new DeviceProfileCatalog(profiles);
+        return new DeviceProfileCatalog(profiles, texts);
+    }
+
+    // The folder a profile's file is in names its chip family.
+    private static ChipFamily FamilyIn(string name)
+    {
+        return name.Replace('\\', '/').Split('/') is [string folder, _] && Families.TryGetValue(folder, out ChipFamily family) ? family
+            : throw new InvalidDataException($"Expected a profile in one of the family folders {string.Join(", ", Families.Keys)}.");
     }
 
     /// <summary>Resolve controls for the cartridge type identified by the boot header.</summary>
@@ -122,7 +129,7 @@ public sealed class DeviceProfileCatalog
             ?? throw new ArgumentException($"Unknown device profile '{selection}'. Available: {string.Join(", ", Profiles.Select(profile => profile.Id))}");
         if (CartridgeFile.DetectHeader(game.Contents) is { } header && !controls.Takes(header))
         {
-            throw new InvalidDataException($"Profile '{selection}' does not match the cartridge header.");
+            throw new InvalidDataException($"The profile {controls.Name} does not match the cartridge header.");
         }
         return controls;
     }
@@ -142,7 +149,8 @@ public sealed class DeviceProfileCatalog
 
     /// <summary>
     /// Choose the board matching the dump, or the default board for its chip and
-    /// storage, or else the first such board. A fingerprint never overrides what the
+    /// storage, or else the first such board. An imported profile serves only a dump it lists
+    /// and no installed profile does. A fingerprint never overrides what the
     /// boot header shows. Without a header and an equal fingerprint, a dump the BIOS
     /// does not start can only be a parallel ROM, if it could start.
     /// </summary>
@@ -151,20 +159,26 @@ public sealed class DeviceProfileCatalog
     /// <param name="hasBootRom">Whether the reference BIOS starts it.</param>
     public HandheldControls Identify(RomImage game, out bool matched, bool hasBootRom = false)
     {
-        CartridgeHeader? detected = CartridgeFile.DetectHeader(game.Contents);
-        HandheldControls? match = Profiles.FirstOrDefault(profile => (detected is null || profile.Takes(detected.Value))
-            && profile.Definition.RomSha1.Contains(game.Fingerprint.Sha1, StringComparer.OrdinalIgnoreCase));
+        return Identify(RomIdentity.Of(game), out matched, hasBootRom);
+    }
+
+    /// <inheritdoc cref="Identify(RomImage, out bool, bool)"/>
+    public HandheldControls Identify(RomIdentity game, out bool matched, bool hasBootRom = false)
+    {
+        // Installed profiles come first in the list.
+        HandheldControls? match = Profiles.FirstOrDefault(profile => (game.Header is null || profile.Takes(game.Header.Value))
+            && profile.Definition.RomSha1.Contains(game.Sha1, StringComparer.OrdinalIgnoreCase));
         matched = match is not null;
         if (match is not null)
         {
             return match;
         }
-        if (detected is { } header)
+        if (game.Header is { } header)
         {
             return UsualBoard(header)
                 ?? throw new InvalidDataException($"No profile is installed for {header.Family} {header.Format} cartridges.");
         }
-        HandheldControls? romBoard = !hasBootRom && Gpl162xx.CanStartFrom(game.Contents)
+        HandheldControls? romBoard = !hasBootRom && game.StartsAsParallelRom
             ? UsualBoard(new CartridgeHeader(ChipFamily.Gpl162xx, CartridgeFormat.Rom)) : null;
         return romBoard ?? Fallback;
     }
@@ -172,6 +186,6 @@ public sealed class DeviceProfileCatalog
     // The default board for a kind of cartridge, or else the first.
     private HandheldControls? UsualBoard(CartridgeHeader cartridge)
     {
-        return Profiles.Where(profile => profile.Takes(cartridge)).MaxBy(profile => profile.Definition.IsDefault);
+        return Profiles.Where(profile => !profile.Imported && profile.Takes(cartridge)).MaxBy(profile => profile.Definition.IsDefault);
     }
 }

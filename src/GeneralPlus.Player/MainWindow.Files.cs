@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
+using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Player;
 
@@ -13,6 +14,7 @@ internal sealed partial class MainWindow
     private static readonly FilePickerFileType RomFiles = new("ROM images") { Patterns = ["*.bin", "*.rom"] };
     private static readonly FilePickerFileType SaveFiles = new("GeneralPlus saves") { Patterns = ["*.sav"] };
     private static readonly FilePickerFileType BootRomFiles = new("BIOS images") { Patterns = ["*.bin", "*.rom"] };
+    private static readonly FilePickerFileType ProfileFiles = new("Device profiles") { Patterns = ["*.json"] };
     private static readonly FilePickerFileType CardFiles = new("Card images") { Patterns = ["*.bin"] };
 
     private async void OnOpenRom(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => await OpenRomAsync();
@@ -94,14 +96,37 @@ internal sealed partial class MainWindow
         }
     }
 
-    private async Task ExportAsync(string fileName, byte[] container)
+    private async void OnImportProfile(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (await PickAsync("Import device profile", ProfileFiles) is not { } file)
+        {
+            return;
+        }
+        using (file)
+        {
+            if (await ReadAsync(file, ConfigurationJson.MaximumLength) is { } profile)
+            {
+                await Player.ImportProfileAsync(file.Name, profile);
+            }
+        }
+    }
+
+    private async void OnRemoveProfile(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: ProfileItem profile })
+        {
+            await Player.RemoveProfileAsync(profile.Id);
+        }
+    }
+
+    private async Task ExportAsync(string title, string fileName, byte[] contents)
     {
         using IStorageFile? file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Export save",
+            Title = title,
             SuggestedFileName = fileName,
-            DefaultExtension = "sav",
-            FileTypeChoices = [SaveFiles],
+            DefaultExtension = Path.GetExtension(fileName).TrimStart('.'),
+            FileTypeChoices = [fileName.EndsWith(".sav", StringComparison.Ordinal) ? SaveFiles : ProfileFiles],
         });
         if (file is null)
         {
@@ -109,9 +134,9 @@ internal sealed partial class MainWindow
         }
         await using (Stream output = await file.OpenWriteAsync())
         {
-            await output.WriteAsync(container);
+            await output.WriteAsync(contents);
         }
-        Player.Report($"Exported the save to {file.Name}.");
+        Player.Report($"Saved {file.Name}.");
     }
 
     // A dropped save goes into the open game; anything else is opened as a game.

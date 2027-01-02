@@ -28,6 +28,20 @@ internal static partial class PageBridge
     public static partial Task<string> SelectProfile(string profile);
 
     /// <summary>Continue the open game from a save container; resolves with the status line.</summary>
+    /// <summary>The names and files of the profiles the player imported, in turn, as a JSON array.</summary>
+    [JSImport("loadImportedProfiles", Module)]
+    public static partial string LoadImportedProfiles();
+
+    /// <summary>Keeps a profile's file under its name, or forgets it when there is none.</summary>
+    [JSImport("storeImportedProfile", Module)]
+    public static partial void StoreImportedProfile(string name, string? text);
+
+    [JSImport("useImportedProfiles", Module)]
+    public static partial Task UseImportedProfiles(string[] names, string[] texts);
+
+    [JSImport("exportProfile", Module)]
+    public static partial void ExportProfile(string fileName, string text);
+
     [JSImport("importSave", Module)]
     public static partial Task<string> ImportSave(byte[] container);
 

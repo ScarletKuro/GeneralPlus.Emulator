@@ -31,6 +31,12 @@ public sealed class CartridgeFile
         return SpiImageEncoding.HeaderKey(image) is not null ? new CartridgeHeader(ChipFamily.Gpl951xx, CartridgeFormat.Spi) : null;
     }
 
+    /// <summary>Whether an image of any supported kind can have this size.</summary>
+    public static bool IsSupportedSize(long size)
+    {
+        return SpiFlash.IsSupportedCapacity(size) || Gpl162xx.IsSupportedRomSize(size) || size == RawNandSize;
+    }
+
     internal string SourcePath { get; }
 
     /// <summary>The original dump, before any decoding.</summary>
@@ -41,7 +47,7 @@ public sealed class CartridgeFile
     {
         SourcePath = Path.GetFullPath(path);
         long size = new FileInfo(SourcePath).Length;
-        if (!SpiFlash.IsSupportedCapacity(size) && !Gpl162xx.IsSupportedRomSize(size) && size != RawNandSize)
+        if (!IsSupportedSize(size))
         {
             throw new InvalidDataException("Expected a power-of-two SPI image from 1 to 32 MiB, a ROM image from 128 KiB to 8 MiB or a multiple of 8 MiB up to 128 MiB, or a 66 MiB raw NAND image.");
         }

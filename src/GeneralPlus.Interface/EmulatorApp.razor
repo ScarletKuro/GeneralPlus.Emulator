@@ -47,7 +47,7 @@
             </div>
         </div>
         <div class="toolbar-actions">
-            <RomButton Host="Host" Text="Open ROM" Label="Open ROM file" Title="Open a ROM from your device"
+            <FileButton Host="Host" Accept="@RomFiles" Class="primary" Text="Open ROM" Label="Open ROM file" Title="Open a ROM from your device"
                        Disabled="@(_catalog is null || _opening is not null)" OnFile="OpenFileAsync" OnPick="PickRomAsync" />
             @if (Client.Controls is not null)
             {
@@ -181,7 +181,7 @@
                     <span class="eyebrow">A little nostalgia, anywhere</span>
                     <h2>Small screen.<br />Big memories.</h2>
                     <p>Pick a ROM from your device.<br />Your next game is a tap away.</p>
-                    <RomButton Host="Host" Text="Choose a ROM" Label="Choose a ROM file" Class="choose-rom"
+                    <FileButton Host="Host" Accept="@RomFiles" Text="Choose a ROM" Label="Choose a ROM file" Class="primary choose-rom"
                                Disabled="@(_catalog is null || _opening is not null)" OnFile="OpenFileAsync" OnPick="PickRomAsync" />
                     <span class="privacy-note"><AppIcon Name="lock" />No uploads. Just play.</span>
                 </div>
@@ -223,6 +223,17 @@
             @if (Client.Error is not null)
             {
                 <p class="status-message error" role="alert"><span class="status-dot"></span>@(_message is null ? null : $"{_message} · ")Emulation stopped: @Client.Error</p>
+            }
+            else if (Failed)
+            {
+                <p class="status-message error" role="alert"><span class="status-dot"></span><span>@_message</span></p>
+                @if (_unopened is not null)
+                {
+                    <FileButton Host="Host" Accept="@ProfileFiles" Icon="upload" Class="import-profile" Text="Import profile…" Label="Import a device profile for this ROM"
+                                Title="Some ROMs only open with a profile of their device" Disabled="@(_opening is not null)"
+                                OnFile="ImportProfileAsync" OnPick="PickProfileAsync" />
+                }
+                <button type="button" class="action icon-action dismiss-message" @onclick="() => _message = null" aria-label="Close the message" title="Close"><AppIcon Name="close" /></button>
             }
             else
             {
@@ -313,10 +324,9 @@
             </div>
         </form>
     </dialog>
-    <ProfilePicker Profiles="@Client.CompatibleProfiles" Selection="@_pendingProfile" SelectionChanged="ProfileSelectionChanged"
-                   CurrentSelection="@Client.ProfileSelection" AutomaticName="@Client.AutomaticControls?.Name"
-                   AutomaticMatched="Client.AutomaticProfileMatched" RestartsDevice="Client.RestartsDevice(_pendingProfile)"
-                   Busy="_profileApplying" Error="@_profileError" Apply="ApplyProfileAsync" />
+    <ProfilePicker Host="Host" Client="Client" Selection="@_pendingProfile" SelectionChanged="ProfileSelectionChanged"
+                   Busy="_profileApplying" Error="@_profileError" Apply="ApplyProfileAsync" Remove="RemoveProfileAsync"
+                   Export="ExportProfileAsync" ImportFile="ImportProfileAsync" PickImport="PickProfileAsync" />
     <HelpDialog Controller="Client.ControllerConnected" Help="Help" />
     @if (Client.Controls?.BarcodeReader is { } reader)
     {
@@ -329,6 +339,8 @@
 </main>
 
 @code {
+    private const string RomFiles = ".bin,.rom";
+    private const string ProfileFiles = ".json";
     private const string ShowFpsSetting = "showFps";
     // Earlier versions also stored a place for the controls here, which now reads as shown.
     private const string ControlLayoutSetting = "controlLayout";
@@ -415,6 +427,10 @@
             }
             Client.SetVolume(_storedVolume);
             _message = "Ready when you are. Open a ROM to begin.";
+            if (start.ProfileProblem is { } problem)
+            {
+                ReportFailure(problem);
+            }
             if (start.Launch is { } launch)
             {
                 await LaunchAsync(launch);

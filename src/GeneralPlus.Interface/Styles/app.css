@@ -297,11 +297,26 @@
     .profile-option { @apply flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-4 py-3 text-sm; }
     .profile-option:hover { background: rgb(255 255 255 / 6%); }
     .profile-option:has(input:checked) { background: rgb(167 195 255 / 12%); }
+    .profile-row { @apply flex items-center gap-2; }
+    .profile-row .profile-option { @apply min-w-0 flex-auto; }
+    .profile-option:has(input:disabled) { cursor: default; color: var(--muted); }
+    .profile-tag { @apply ml-1 rounded px-1.5 py-0.5 text-[0.65rem] whitespace-nowrap; background: rgb(167 195 255 / 16%); color: var(--accent); }
+    .profile-remove { @apply shrink-0; }
+    .profile-files { @apply mr-auto flex gap-3; }
     .profile-option input { @apply h-4 w-4 shrink-0; accent-color: var(--accent); }
     .profile-dialog-footer { @apply shrink-0 px-6 pt-3 pb-5; }
     .profile-change-hint { @apply mb-4 text-xs leading-relaxed; color: var(--muted); }
     .profile-dialog-footer .dialog-actions { @apply mt-0; }
     .profile-error { @apply mb-4 text-xs leading-relaxed; color: #ffb4bc; }
+
+    /* A phone on its side: leave the height to the list. */
+    @media (max-height: 500px) {
+        .profile-dialog { max-width: 36rem; }
+        .profile-dialog-heading { @apply py-3; }
+        .profile-dialog-heading p { display: none; }
+        .profile-dialog-footer { @apply py-3; }
+        .profile-change-hint, .profile-error { @apply mb-2; }
+    }
 
     .help-dialog { @apply overflow-hidden p-0; }
     .help-dialog form { @apply flex min-h-0 flex-col; max-height: inherit; }
@@ -1166,6 +1181,10 @@
     .status-dot.loading { background: #d9b879; }
     .status-message.error { color: #f6a0a9; }
     .status-message.error .status-dot { background: #f6a0a9; }
+    .status-info:has(.dismiss-message) { @apply flex-wrap; }
+    .status-info:has(.dismiss-message) .status-message { flex: 1 1 14rem; overflow-wrap: anywhere; white-space: normal; }
+    .import-profile { @apply shrink-0 whitespace-nowrap; }
+    .dismiss-message { @apply shrink-0; }
 
     .keyboard-hints {
         @apply flex shrink-0 items-center gap-1.5;

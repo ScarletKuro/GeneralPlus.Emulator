@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using GeneralPlus.Core.Storage;
+using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
 
 namespace GeneralPlus.Hosting;
@@ -7,8 +8,8 @@ namespace GeneralPlus.Hosting;
 /// <summary>The device profile to open a ROM with, from the choice a frontend stored for it.</summary>
 /// <param name="Selection">The profile's id, or "auto".</param>
 /// <param name="Notice">What to tell the player when their earlier choice no longer applies, or null.</param>
-/// <param name="Outdated">Whether the stored choice should be replaced by automatic selection.</param>
-public sealed record RememberedProfile(string Selection, string? Notice = null, bool Outdated = false)
+/// <param name="Replacement">What to store in place of the earlier choice, or null to leave it.</param>
+public sealed record RememberedProfile(string Selection, string? Notice = null, string? Replacement = null)
 {
     // Marks a choice made although the ROM was recognised, which stays in force.
     private const string OverridePrefix = "override:";
@@ -21,23 +22,29 @@ public sealed record RememberedProfile(string Selection, string? Notice = null, 
     {
         bool overrides = stored?.StartsWith(OverridePrefix, StringComparison.Ordinal) == true;
         string? id = overrides ? stored![OverridePrefix.Length..] : stored;
-        if (catalog.Profiles.All(profile => profile.Id != id))
-        {
-            return new RememberedProfile("auto");
-        }
+        bool known = catalog.Profiles.Any(profile => profile.Id == id);
         if (!overrides && catalog.Identify(rom, out bool matched) is { } own && matched)
         {
-            string? notice = own.Id == id ? null : $"This game now has its own device profile: {own.Name}.";
-            return new RememberedProfile("auto", notice, Outdated: true);
+            string? notice = known && own.Id != id ? $"This game now has its own device profile: {own.Name}." : null;
+            // An imported one is stored although it is automatic, to tell the player when an installed one takes over.
+            string? replacement = own.Imported ? own.Id : known ? "auto" : null;
+            return new RememberedProfile("auto", notice, replacement == id ? null : replacement);
         }
-        return new RememberedProfile(id!);
+        return new RememberedProfile(known ? id! : "auto");
     }
 
-    /// <summary>What to store for the profile <paramref name="client"/> now uses.</summary>
-    public static string Store(EmulatorClient client)
+    /// <summary>The profile for a ROM the player has just imported <paramref name="imported"/> for.</summary>
+    public static RememberedProfile Choose(HandheldControls imported, DeviceProfileCatalog catalog, RomImage rom)
     {
-        return client.ProfileSelection != "auto" && client.AutomaticProfileMatched
-            ? OverridePrefix + client.ProfileSelection
-            : client.ProfileSelection;
+        bool overrides = catalog.Identify(rom, out bool matched).Id != imported.Id && matched;
+        return new RememberedProfile(imported.Id, Replacement: overrides ? OverridePrefix + imported.Id : imported.Id);
+    }
+
+    /// <summary>What to store when the player chooses a profile for the game <paramref name="client"/> has open.</summary>
+    public static string Store(EmulatorClient client, string selection)
+    {
+        // Choosing what is automatic anyway overrides nothing.
+        bool overrides = selection != "auto" && client.AutomaticProfileMatched && selection != client.AutomaticControls?.Id;
+        return overrides ? OverridePrefix + selection : selection;
     }
 }

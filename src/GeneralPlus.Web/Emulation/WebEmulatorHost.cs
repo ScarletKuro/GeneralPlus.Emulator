@@ -13,7 +13,7 @@ namespace GeneralPlus.Web.Emulation;
 /// The browser host: the emulator runs in a Web Worker with its own .NET
 /// runtime (WorkerEmulator), which wwwroot/js/page.js starts and talks to.
 /// </summary>
-internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
+internal sealed partial class WebEmulatorHost(HttpClient http) : IEmulatorHost
 {
     public async Task<HostStart> StartAsync(IEmulatorEvents events, bool compiledCode)
     {
@@ -34,7 +34,9 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
             // The worker builds the same catalog from the same texts.
             bool compiledCodeAvailable = await PageBridge.Start(IEmulatorHost.ScreenElementId,
                 profiles.Select(profile => profile.Name).ToArray(), profiles.Select(profile => profile.Json).ToArray(), compiledCode);
-            return new HostStart(catalog, compiledCodeAvailable);
+            catalog = catalog.WithStoredImports(StoredImports(), out string? problem);
+            await UseAsync(catalog);
+            return new HostStart(catalog, compiledCodeAvailable, ProfileProblem: problem);
         }
         catch (JSException exception)
         {
@@ -89,17 +91,7 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
             ?? throw new EmulatorHostException("Invalid card response.");
     }
 
-    public async Task ExportSaveAsync()
-    {
-        try
-        {
-            await PageBridge.ExportSave();
-        }
-        catch (JSException exception)
-        {
-            throw new EmulatorHostException(MessageOf(exception), exception);
-        }
-    }
+    public Task ExportSaveAsync() => Translate(PageBridge.ExportSave());
 
     public void SetInput(int input, bool down)
     {
@@ -131,17 +123,7 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
 
     public Task<string> AnswerInviteAsync(string invite) => Translate(PageBridge.AnswerLink(invite));
 
-    public async Task AcceptReplyAsync(string reply)
-    {
-        try
-        {
-            await PageBridge.AcceptLink(reply);
-        }
-        catch (JSException exception)
-        {
-            throw new EmulatorHostException(MessageOf(exception), exception);
-        }
-    }
+    public Task AcceptReplyAsync(string reply) => Translate(PageBridge.AcceptLink(reply));
 
     public Task<LinkStatus> LinkAsync(LinkMode mode)
     {
@@ -190,6 +172,18 @@ internal sealed class WebEmulatorHost(HttpClient http) : IEmulatorHost
     {
         const string prefix = "Error: ";
         return exception.Message.StartsWith(prefix, StringComparison.Ordinal) ? exception.Message[prefix.Length..] : exception.Message;
+    }
+
+    private static async Task Translate(Task request)
+    {
+        try
+        {
+            await request;
+        }
+        catch (JSException exception)
+        {
+            throw new EmulatorHostException(MessageOf(exception), exception);
+        }
     }
 
     private static async Task<T> Translate<T>(Task<T> request)

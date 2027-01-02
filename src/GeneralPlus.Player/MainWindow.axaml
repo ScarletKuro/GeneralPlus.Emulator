@@ -302,7 +302,7 @@
       </Border>
 
       <Border Name="Status" IsVisible="{Binding StatusVisible}">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
             <Panel VerticalAlignment="Center">
               <Ellipse Width="6" Height="6" Fill="#7AB594" IsVisible="{Binding !Failed}" />
@@ -312,7 +312,9 @@
                        ToolTip.Tip="{Binding StatusText}"
                        Foreground="{StaticResource SoftTextBrush}" />
           </Grid>
-          <TextBlock Grid.Column="1" Text="{Binding KeyboardHints}" FontSize="11" Foreground="{StaticResource MutedBrush}"
+          <Button Name="ImportForRom" Grid.Column="1" Classes="link" Content="Import profile…" Click="OnImportProfile" IsVisible="{Binding CanImportForRom}"
+                  ToolTip.Tip="Some ROMs only open with a profile of their device" />
+          <TextBlock Grid.Column="2" Text="{Binding KeyboardHints}" FontSize="11" Foreground="{StaticResource MutedBrush}"
                      IsVisible="{Binding !Fullscreen}" />
         </Grid>
       </Border>
@@ -450,20 +452,34 @@
             <TextBlock Classes="hint" Text="Choose the device your ROM was made for. This choice is remembered for this ROM." />
           </StackPanel>
           <Border Grid.Row="1" BorderThickness="0,1" BorderBrush="{StaticResource EdgeBrush}">
-            <ListBox Name="Profiles" Classes="profiles" ItemsSource="{Binding ProfileChoices}"
+            <ListBox Name="Profiles" Classes="profiles" ItemsSource="{Binding ProfileItems}"
                      SelectedItem="{Binding PendingProfile}" AutoScrollToSelectedItem="True">
               <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="local:ProfileChoice">
-                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <DataTemplate x:DataType="local:ProfileItem">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                     <Panel Width="16" Height="16" VerticalAlignment="Center">
                       <Ellipse Stroke="{StaticResource MutedBrush}" StrokeThickness="1.5" />
                       <Ellipse Classes="mark" Width="8" Height="8" Fill="{StaticResource AccentBrush}" />
                     </Panel>
                     <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Name}" FontSize="14" TextWrapping="Wrap" />
+                      <WrapPanel ItemSpacing="8">
+                        <TextBlock Text="{Binding Name}" FontSize="14" TextWrapping="Wrap" />
+                        <Border Classes="tag" IsVisible="{Binding Imported}">
+                          <TextBlock Text="Imported" />
+                        </Border>
+                      </WrapPanel>
                       <TextBlock Classes="hint" Text="{Binding Detail}"
                                  IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNotNull}}" />
                     </StackPanel>
+                    <Button Grid.Column="2" Classes="action icon" VerticalAlignment="Center" IsVisible="{Binding CanRemove}"
+                            ToolTip.Tip="Remove" AutomationProperties.Name="Remove">
+                      <Button.Flyout>
+                        <Flyout Placement="LeftEdgeAlignedTop">
+                          <Button Classes="action" Content="Remove this profile" Click="OnRemoveProfile" />
+                        </Flyout>
+                      </Button.Flyout>
+                      <local:AppIcon Lines="{StaticResource IconTrash}" />
+                    </Button>
                   </Grid>
                 </DataTemplate>
               </ListBox.ItemTemplate>
@@ -474,11 +490,14 @@
                        IsVisible="{Binding ProfileHint, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <TextBlock Classes="hint" Foreground="{StaticResource ErrorBrush}" Text="{Binding ProfileError}"
                        IsVisible="{Binding ProfileError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,8,0,0">
-              <Button Classes="action" Content="Cancel" Command="{Binding CloseDialog}" />
-              <Button Name="ApplyProfile" Classes="action primary" Content="Apply" Command="{Binding ApplyProfileAsync}"
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="12" Margin="0,8,0,0">
+              <Button Name="ImportProfile" Classes="action" Content="Import…" Click="OnImportProfile" ToolTip.Tip="Add a device profile from a file" />
+              <Button Name="ExportProfile" Grid.Column="1" Classes="action" Content="Save a copy" Command="{Binding ExportProfileAsync}"
+                      ToolTip.Tip="Save the chosen profile as a file, to change or share it" />
+              <Button Grid.Column="3" Classes="action" Content="Cancel" Command="{Binding CloseDialog}" />
+              <Button Name="ApplyProfile" Grid.Column="4" Classes="action primary" Content="Apply" Command="{Binding ApplyProfileAsync}"
                       IsEnabled="{Binding CanApplyProfile}" />
-            </StackPanel>
+            </Grid>
           </StackPanel>
         </Grid>
       </Border>

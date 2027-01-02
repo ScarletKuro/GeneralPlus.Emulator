@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Chips;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices.Profiles;
 
@@ -64,6 +65,20 @@ public interface IEmulatorHost
 
     /// <summary>Selects a profile for the open ROM, restarting when the device changes.</summary>
     Task<string> SelectProfileAsync(string profile);
+
+    /// <summary>
+    /// Adds a device profile to those games can use, and keeps it. Nothing changes when the file is no
+    /// valid profile or cannot be stored. The running game keeps the board it has.
+    /// </summary>
+    /// <param name="json">The profile's file.</param>
+    /// <param name="game">The chip family of the game it is for, if known.</param>
+    Task<ProfileImport> ImportProfileAsync(string json, ChipFamily? game);
+
+    /// <summary>Forgets an imported device profile, and gives those that are left.</summary>
+    Task<DeviceProfileCatalog> RemoveProfileAsync(string id);
+
+    /// <summary>Hands a device profile's file to the player.</summary>
+    Task ExportProfileAsync(string fileName, string json);
 
     /// <summary>
     /// Continues the open game from a save container; returns the status line. The game as it was

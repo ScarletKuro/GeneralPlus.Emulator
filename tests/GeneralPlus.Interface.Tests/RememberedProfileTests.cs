@@ -29,7 +29,7 @@ public sealed class RememberedProfileTests
 
         RememberedProfile recalled = RememberedProfile.Recall(stored, Catalog(recognised: true), new RomImage(_rom));
         Assert.Equal("auto", recalled.Selection);
-        Assert.True(recalled.Outdated);
+        Assert.Equal("auto", recalled.Replacement);
         Assert.Equal("This game now has its own device profile: Own board.", recalled.Notice);
     }
 
@@ -37,7 +37,7 @@ public sealed class RememberedProfileTests
     public async Task AStandInThatWasRightGivesWaySilently()
     {
         string stored = await ChooseAsync("own", Catalog(recognised: false));
-        Assert.Equal(new RememberedProfile("auto", Outdated: true),
+        Assert.Equal(new RememberedProfile("auto", Replacement: "auto"),
             RememberedProfile.Recall(stored, Catalog(recognised: true), new RomImage(_rom)));
     }
 
@@ -53,7 +53,7 @@ public sealed class RememberedProfileTests
         var client = new EmulatorClient(new FakeEmulatorHost());
         await client.OpenAsync("game.bin", new RomImage(_rom), catalog);
         await client.SelectProfileAsync(profile);
-        return RememberedProfile.Store(client);
+        return RememberedProfile.Store(client, profile);
     }
 
     private static DeviceProfileCatalog Catalog(bool recognised)

@@ -62,7 +62,7 @@ public sealed class DeviceControlsTests : WindowTest
             window.Width = window.MinWidth;
             window.Height = window.MinHeight;
             await window.Player.OpenRomAsync("game.bin", Rom());
-            foreach (string id in window.Player.Client.CompatibleProfiles.Select(profile => profile.Id).ToArray())
+            foreach (string id in window.Player.Client.ProfileChoices.Select(choice => choice.Controls.Id).ToArray())
             {
                 await window.Player.Client.SelectProfileAsync(id);
                 await Task.Delay(20);

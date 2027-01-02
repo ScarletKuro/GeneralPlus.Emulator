@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Web;
+using GeneralPlus.Core.Chips;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Devices;
 using GeneralPlus.Devices.Profiles;
@@ -17,6 +18,7 @@ namespace GeneralPlus.InterfacePreview;
 internal sealed class PreviewEmulatorHost(PreviewOptions options, NavigationManager navigation, IJSRuntime js) : IEmulatorHost
 {
     private IEmulatorEvents? _events;
+    private DeviceProfileCatalog _catalog = PreviewCatalog.Load(options.Profiles);
 
     private string? Profile => Query("profile");
 
@@ -38,10 +40,9 @@ internal sealed class PreviewEmulatorHost(PreviewOptions options, NavigationMana
     public async Task<HostStart> StartAsync(IEmulatorEvents events, bool compiledCode)
     {
         _events = events;
-        DeviceProfileCatalog catalog = PreviewCatalog.Load(options.Profiles);
         if (Profile is not { } profile)
         {
-            return new HostStart(catalog, true);
+            return new HostStart(_catalog, true);
         }
         try
         {
@@ -54,7 +55,7 @@ internal sealed class PreviewEmulatorHost(PreviewOptions options, NavigationMana
         {
             throw new EmulatorHostException($"The picture could not be shown: {exception.Message}", exception);
         }
-        return new HostStart(catalog, true, new HostLaunch(profile, PreviewCatalog.GameFor(profile), null, null));
+        return new HostStart(_catalog, true, new HostLaunch(profile, PreviewCatalog.GameFor(profile), null, null));
     }
 
     public Task<string?> OpenGameAsync(string name, RomImage rom, string profile, bool discardUnsaved = false)
@@ -64,6 +65,24 @@ internal sealed class PreviewEmulatorHost(PreviewOptions options, NavigationMana
     }
 
     public Task<string> SelectProfileAsync(string profile) => Task.FromResult("Device profile changed.");
+
+    // Until the page is loaded again.
+    public Task<ProfileImport> ImportProfileAsync(string json, ChipFamily? game)
+    {
+        try
+        {
+            _catalog = _catalog.WithImport(json, game, out HandheldControls imported);
+            return Task.FromResult(new ProfileImport(_catalog, imported));
+        }
+        catch (InvalidDataException exception)
+        {
+            throw new EmulatorHostException(exception.Message, exception);
+        }
+    }
+
+    public Task<DeviceProfileCatalog> RemoveProfileAsync(string id) => Task.FromResult(_catalog = _catalog.WithoutImport(id));
+
+    public Task ExportProfileAsync(string fileName, string json) => Task.CompletedTask;
 
     public Task<string> ImportSaveAsync(byte[] container) => Task.FromResult("Save imported.");
 

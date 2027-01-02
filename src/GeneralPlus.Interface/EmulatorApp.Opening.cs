@@ -18,6 +18,16 @@ public partial class EmulatorApp
     private string? _opening;
     private int _openingPercent;
 
+    // The ROM that did not open last, to try again with a profile the player imports for it.
+    private (string Name, RomImage Rom)? _unopened;
+
+    // A message that something did not open. The fullscreen layout shows the status line only for errors.
+    private string? _failure;
+
+    private bool Failed => _failure is not null && _message == _failure;
+
+    private void ReportFailure(string problem) => _message = _failure = problem;
+
     private Task OpenFileAsync(IBrowserFile file)
     {
         // Reading it checks the size, with the message for a file that is not a ROM.
@@ -37,7 +47,7 @@ public partial class EmulatorApp
         }
         catch (EmulatorHostException exception)
         {
-            _message = $"The file could not be opened: {exception.Message}";
+            ReportFailure($"The file could not be opened: {exception.Message}");
         }
     }
 
@@ -69,25 +79,37 @@ public partial class EmulatorApp
     }
 
     /// <summary>Opens the game <paramref name="read"/> gives, behind the loading screen; false when it did not open.</summary>
-    private async Task<bool> OpenRomAsync(string name, Func<Task<byte[]>> read)
+    private Task<bool> OpenRomAsync(string name, Func<Task<byte[]>> read)
+    {
+        return OpenRomAsync(name, async () =>
+        {
+            byte[] contents = await read();
+            _openingPercent = 100;
+            StateHasChanged();
+            await Task.Delay(DrawTime);
+            return await Client.PrepareRomAsync(contents);
+        }, null);
+    }
+
+    // With the profile the player has just imported for the ROM, if there is one.
+    private async Task<bool> OpenRomAsync(string name, Func<Task<RomImage>> prepare, HandheldControls? imported)
     {
         if (_catalog is not { } catalog)
         {
             return false;
         }
+        RomImage? rom = null;
         try
         {
+            _unopened = null;
             _message = $"Opening {name}…";
             _opening = name;
             _openingPercent = 0;
             StateHasChanged();
-            byte[] contents = await read();
-            _openingPercent = 100;
-            StateHasChanged();
-            await Task.Delay(DrawTime);
-            RomImage rom = await Client.PrepareRomAsync(contents);
+            rom = await prepare();
             string settingKey = "profile:" + rom.Fingerprint.Sha256;
-            RememberedProfile remembered = RememberedProfile.Recall(await LoadSettingAsync(settingKey), catalog, rom);
+            RememberedProfile remembered = imported is not null ? RememberedProfile.Choose(imported, catalog, rom)
+                : RememberedProfile.Recall(await LoadSettingAsync(settingKey), catalog, rom);
             bool discard = false;
             while (!await Client.OpenAsync(name, rom, catalog, remembered.Selection, discard))
             {
@@ -100,9 +122,9 @@ public partial class EmulatorApp
                 discard = answer == UnsavedAnswer.Discard;
             }
             _profileSettingKey = settingKey;
-            if (remembered.Outdated)
+            if (remembered.Replacement is { } replacement)
             {
-                await StoreSettingAsync(settingKey, remembered.Selection);
+                await StoreSettingAsync(settingKey, replacement);
             }
             if (Client.Controls is { } controls && _interface is not null)
             {
@@ -114,7 +136,11 @@ public partial class EmulatorApp
         catch (Exception exception) when (exception is IOException or InvalidDataException
             or ArgumentException or EmulatorHostException)
         {
-            _message = $"{name} could not be opened: {exception.Message}";
+            ReportFailure($"{name} could not be opened: {exception.Message}");
+            if (rom is not null && CartridgeFile.IsSupportedSize(rom.Contents.Length))
+            {
+                _unopened = (name, rom);
+            }
             return false;
         }
         finally

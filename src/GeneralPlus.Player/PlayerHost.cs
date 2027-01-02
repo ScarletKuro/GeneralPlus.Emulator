@@ -11,8 +11,8 @@ namespace GeneralPlus.Player;
 internal sealed partial class PlayerHost(IVideoOutput video, PlayerArguments arguments, Func<IAudioOutput?> openAudio)
     : LocalEmulatorHost(video, arguments.DataDirectory)
 {
-    /// <summary>Asks where an exported save goes and writes it there; called on the interface thread.</summary>
-    public Func<string, byte[], Task>? Exporter { get; set; }
+    /// <summary>Asks where an exported file goes and writes it there; called on the interface thread.</summary>
+    public Func<string, string, byte[], Task>? Exporter { get; set; }
 
     /// <summary>What is wrong with the profiles beside the app, once started, or null.</summary>
     public string? ProfileProblem { get; private set; }
@@ -40,8 +40,8 @@ internal sealed partial class PlayerHost(IVideoOutput video, PlayerArguments arg
     protected override IAudioOutput? CreateAudio() => openAudio();
 
     /// <inheritdoc/>
-    protected override Task ExportAsync(string fileName, byte[] container)
+    protected override Task ExportAsync(string title, string fileName, byte[] contents)
     {
-        return Exporter?.Invoke(fileName, container) ?? Task.CompletedTask;
+        return Exporter?.Invoke(title, fileName, contents) ?? Task.CompletedTask;
     }
 }

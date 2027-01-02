@@ -5,7 +5,8 @@
 // it wrote meanwhile would be lost; a refused import changes nothing; a game the browser does not
 // store can still be exported to a file; an import that cannot be
 // stored says so and leaves the inserted card to its other users, such as another tab; and an import
-// whose expansion card cannot be read from the browser's storage goes on without the card.
+// whose expansion card cannot be read from the browser's storage goes on without the card. An imported
+// device profile can be used at once and after a reload, until it is removed.
 // Usage: node check-web-saves.mjs BROWSER PUBLISHED_WWWROOT
 // Exit code 1 when a check fails.
 import { spawn } from 'node:child_process';
@@ -48,6 +49,8 @@ writeFileSync(game, image);
 const noGame = join(work, 'no-game.bin');
 // The size of one, so that it is refused only when it is about to start.
 writeFileSync(noGame, Buffer.alloc(0x100000, 0xff));
+const profile = join(work, 'mine.json');
+writeFileSync(profile, '{"id":"mine","name":"My board","buttons":{"A":[{"port":"B","bit":0,"activeLow":true}]}}');
 const noSave = join(work, 'no-save.sav');
 writeFileSync(noSave, Buffer.alloc(1000));
 
@@ -81,7 +84,12 @@ const debugging = await new Promise((resolve, reject) => {
     });
     browser.on('exit', () => reject(new Error(`The browser stopped: ${text}`)));
 });
-const target = (await (await fetch(`http://${debugging}/json/list`)).json()).find(entry => entry.type === 'page');
+// The browser may list its page a moment after it starts to listen.
+let target;
+for (let attempt = 0; attempt < 50 && !target; attempt++) {
+    target = (await (await fetch(`http://${debugging}/json/list`)).json()).find(entry => entry.type === 'page');
+    await sleep(target ? 0 : 100);
+}
 const socket = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise(resolve => socket.addEventListener('open', resolve));
 let nextId = 0;
@@ -219,9 +227,20 @@ const expect = (condition, what) => {
 };
 const openRom = 'input[type=file]:not([aria-label="Import save file"])';
 const importSave = 'input[aria-label="Import save file"]';
+const importProfile = '#profile-dialog input[type=file]';
+const importedProfile = '#profile-dialog input[value^="imported:"]';
+const showProfiles = async () => {
+    // The interface ignores the button until it has noticed that the last dialog closed.
+    await until('The device list', `document.querySelector('#profile-dialog').open || void document.querySelector('.profile-trigger').click()`, 10);
+};
+const applyProfile = async () => {
+    await until('Choosing the device', `!document.querySelector('#profile-dialog .primary').disabled`, 10);
+    await evaluate(`document.querySelector('#profile-dialog .primary').click()`);
+    await until('The list closing', `!document.querySelector('#profile-dialog').open`, 10);
+};
 const start = async () => {
     await send('Page.navigate', { url });
-    await until('The emulator starting', `!!document.querySelector('input[type=file]:enabled')`);
+    await until('The emulator starting', `document.querySelector(${JSON.stringify(openRom)})?.disabled === false`);
     await choose(openRom, game);
     await until('The game opening', `!!document.querySelector(${JSON.stringify(importSave)})`);
 };
@@ -287,11 +306,9 @@ try {
     await until('Importing the export', says('Imported the save. Resumed'), 10);
     expect(true, 'that file continues the game');
 
-    await evaluate(`document.querySelector('.profile-trigger').click()`);
-    await until('The device list', `document.querySelector('#profile-dialog').open`, 10);
+    await showProfiles();
     await evaluate(`document.querySelector('input[name=device-profile][value=tamagotchi-smart]').click()`);
-    await until('Choosing the device', `!document.querySelector('#profile-dialog .primary').disabled`, 10);
-    await evaluate(`document.querySelector('#profile-dialog .primary').click()`);
+    await applyProfile();
     await until('The card slot', `!!document.querySelector('input[aria-label="Insert card file"]')`, 10);
     await choose('input[aria-label="Insert card file"]', cardFile);
     await until('Inserting the card', `!!document.querySelector('.card-menu .has-card')`, 10);
@@ -319,6 +336,26 @@ try {
     await choose(importSave, withCard);
     await until('Importing without the card', says('Imported the save. Resumed'), 10);
     expect(await evaluate(says('could not be read from the card library')), 'an import whose card cannot be read goes on without it');
+
+    await showProfiles();
+    await choose(importProfile, noSave);
+    await until('The refusal', says('no-save.sav was not imported'), 10);
+    await choose(importProfile, profile);
+    await until('Importing the profile', `!!document.querySelector('${importedProfile}:checked')`, 10);
+    await applyProfile();
+    await until('The restart', says('Device restarted with My board'), 10);
+    await start();
+    await until('Opening with the profile', `document.querySelector('.profile-trigger').textContent.includes('My board')`, 10);
+    expect(true, 'an imported device profile is used, also after a reload');
+    await showProfiles();
+    await evaluate(`document.querySelector('input[name=device-profile][value=auto]').click()`);
+    await applyProfile();
+    await showProfiles();
+    await evaluate(`document.querySelector('.profile-remove').click()`);
+    await until('The question', `document.querySelector('.profile-remove').textContent.includes('Remove?')`, 10);
+    await evaluate(`document.querySelector('.profile-remove').click()`);
+    await until('Removing it', `!document.querySelector('${importedProfile}')`, 10);
+    expect(await evaluate(`Object.keys(localStorage).every(key => !key.includes('importedProfile'))`), 'a removed profile is forgotten');
 } catch (error) {
     failure = error;
 } finally {

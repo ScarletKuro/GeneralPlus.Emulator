@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+using GeneralPlus.Core.Chips;
 using GeneralPlus.Core.Storage;
 using GeneralPlus.Hosting;
 using GeneralPlus.Devices.Profiles;
@@ -31,6 +32,32 @@ internal sealed class FakeEmulatorHost : IEmulatorHost
     public Func<HostFile?> Picked { get; set; } = () => null;
 
     public Task<HostFile?> PickFileAsync() => Task.FromResult(Picked());
+
+    public (string FileName, string Json)? ExportedProfile { get; private set; }
+
+    public Task<ProfileImport> ImportProfileAsync(string json, ChipFamily? game)
+    {
+        try
+        {
+            Catalog = Catalog.WithImport(json, game, out HandheldControls imported);
+            return Task.FromResult(new ProfileImport(Catalog, imported));
+        }
+        catch (InvalidDataException exception)
+        {
+            throw new EmulatorHostException(exception.Message, exception);
+        }
+    }
+
+    public Task<DeviceProfileCatalog> RemoveProfileAsync(string id)
+    {
+        return Task.FromResult(Catalog = Catalog.WithoutImport(id));
+    }
+
+    public Task ExportProfileAsync(string fileName, string json)
+    {
+        ExportedProfile = (fileName, json);
+        return Task.CompletedTask;
+    }
 
     public string? StartFailure { get; set; }
 

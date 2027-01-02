@@ -18,6 +18,8 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
     private string? _message;
     private string? _romHash;
     private (string Name, RomImage Rom)? _openRom;
+    // The ROM that did not open last, to try again with a profile the player imports for it.
+    private (string Name, RomImage Rom)? _unopened;
     private int _openRequest;
     private bool _compiledCodeAvailable;
     private bool _toolbarVisible;
@@ -138,7 +140,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
             _catalog = start.Profiles;
             _compiledCodeAvailable = start.CompiledCodeAvailable;
             Client.SetVolume(_settings.Volume);
-            _message = _host.ProfileProblem ?? "Ready when you are. Open a ROM to begin.";
+            _message = _host.ProfileProblem ?? start.ProfileProblem ?? "Ready when you are. Open a ROM to begin.";
             LoadBootRom();
         }
         catch (EmulatorHostException exception)
@@ -174,29 +176,31 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
         }
     }
 
-    private async Task OpenRomAsync(string name, RomImage rom, bool discardUnsaved = false)
+    private async Task OpenRomAsync(string name, RomImage rom, bool discardUnsaved = false, HandheldControls? imported = null)
     {
         if (_catalog is null)
         {
             return;
         }
+        _unopened = null;
         Report($"Opening {name}…");
         try
         {
             string hash = rom.Fingerprint.Sha256;
-            RememberedProfile remembered = RememberedProfile.Recall(_settings.Profiles.GetValueOrDefault(hash), _catalog, rom);
+            RememberedProfile remembered = imported is not null ? RememberedProfile.Choose(imported, _catalog, rom)
+                : RememberedProfile.Recall(_settings.Profiles.GetValueOrDefault(hash), _catalog, rom);
             bool opened = await Client.OpenAsync(name, rom, _catalog, remembered.Selection, discardUnsaved);
             _message = null;
             if (!opened)
             {
-                AskUnsaved("Open without saving", discard => OpenRomAsync(name, rom, discard));
+                AskUnsaved("Open without saving", discard => OpenRomAsync(name, rom, discard, imported));
                 return;
             }
             _romHash = hash;
             _openRom = (name, rom);
-            if (remembered.Outdated)
+            if (remembered.Replacement is { } replacement)
             {
-                RememberProfile(hash, remembered.Selection);
+                RememberProfile(hash, replacement);
             }
             _message ??= remembered.Notice;
         }
@@ -204,6 +208,7 @@ internal sealed partial class PlayerViewModel : INotifyPropertyChanged
             or ArgumentException or EmulatorHostException)
         {
             _message = $"{name} could not be opened: {exception.Message}";
+            _unopened = CartridgeFile.IsSupportedSize(rom.Contents.Length) ? (name, rom) : null;
         }
         Refresh();
     }

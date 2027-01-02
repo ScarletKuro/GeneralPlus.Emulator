@@ -10,25 +10,49 @@
         <fieldset disabled="@Busy" aria-label="Device profiles">
             <label class="profile-option">
                 <input type="radio" name="device-profile" value="auto" checked="@(Selection == "auto")"
-                       autofocus="@(Selection == "auto")" @onchange='() => SelectionChanged.InvokeAsync("auto")' />
-                <span><strong>Automatic</strong><small>@(AutomaticMatched ? $"Detected: {AutomaticName}"
-                    : $"No fingerprint match. Uses {AutomaticName}.")</small></span>
+                       autofocus="@(Selection == "auto")" @onchange='() => SelectAsync("auto")' />
+                <span><strong>Automatic</strong><small>@ProfileMessages.Automatic(Client)</small></span>
             </label>
-            @foreach (HandheldControls profile in Profiles.OrderBy(profile => profile.Name, StringComparer.CurrentCultureIgnoreCase))
+            @foreach (ProfileChoice choice in Client.ProfileChoices)
             {
-                <label class="profile-option" @key="profile.Id">
-                    <input type="radio" name="device-profile" value="@profile.Id" checked="@(Selection == profile.Id)"
-                           autofocus="@(Selection == profile.Id)" @onchange="() => SelectionChanged.InvokeAsync(profile.Id)" />
-                    <span>@profile.Name</span>
-                </label>
+                string id = choice.Controls.Id;
+                <div class="profile-row" @key="id">
+                    <label class="profile-option">
+                        <input type="radio" name="device-profile" value="@id" checked="@(Selection == id)" disabled="@(choice.Use == ProfileUse.OtherGames)"
+                               autofocus="@(Selection == id)" @onchange="() => SelectAsync(id)" />
+                        <span>
+                            <span>@choice.Controls.Name</span>
+                            @if (choice.Controls.Imported)
+                            {
+                                <span class="profile-tag">Imported</span>
+                            }
+                            @if (choice.Detail is { } detail)
+                            {
+                                <small>@detail</small>
+                            }
+                        </span>
+                    </label>
+                    @if (choice.Controls.Imported && !choice.Running)
+                    {
+                        @if (_removing == id)
+                        {
+                            <button type="button" class="action profile-remove" @onclick="() => RemoveAsync(id)">Remove?</button>
+                        }
+                        else
+                        {
+                            <button type="button" class="action icon-action profile-remove" @onclick="() => _removing = id"
+                                    aria-label="@($"Remove {choice.Controls.Name}")" title="Remove"><AppIcon Name="trash" /></button>
+                        }
+                    }
+                </div>
             }
         </fieldset>
         </div>
         <div class="profile-dialog-footer">
             <div role="status">
-                @if (RestartsDevice)
+                @if (Client.RestartsDevice(Selection))
                 {
-                    <p class="profile-change-hint">Applying this profile restarts the device. In-game saved progress is kept; unsaved changes may be lost. Date/time setup may appear again.</p>
+                    <p class="profile-change-hint">@ProfileMessages.Restart</p>
                 }
             </div>
             @if (Error is not null)
@@ -36,34 +60,34 @@
                 <p class="profile-error" role="alert">@Error</p>
             }
             <div class="dialog-actions">
+                <div class="profile-files">
+                    <FileButton Host="Host" Accept=".json" Icon="upload" Text="Import…" Label="Import a device profile" Title="Add a device profile from a file"
+                                Disabled="Busy" OnFile="ImportFile" OnPick="PickImport" />
+                    <button type="button" class="action" @onclick="Export" disabled="@Busy" aria-label="Save a copy of the chosen profile"
+                            title="Save the chosen profile as a file, to change or share it"><AppIcon Name="download" /><span>Save a copy</span></button>
+                </div>
                 <button class="action" value="cancel" disabled="@Busy">Cancel</button>
-                <button type="button" class="action primary" @onclick="Apply" disabled="@(Busy || Selection == CurrentSelection)">@(Busy ? "Applying…" : "Apply")</button>
+                <button type="button" class="action primary" @onclick="Apply" disabled="@(Busy || !Client.CanApply(Selection))">@(Busy ? "Applying…" : "Apply")</button>
             </div>
         </div>
     </form>
 </dialog>
 
 @code {
-    [Parameter]
-    public IReadOnlyList<HandheldControls> Profiles { get; set; } = [];
+    // The imported profile whose removal is to be confirmed.
+    private string? _removing;
+
+    [Parameter, EditorRequired]
+    public IEmulatorHost Host { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public EmulatorClient Client { get; set; } = null!;
 
     [Parameter]
     public string Selection { get; set; } = "auto";
 
     [Parameter]
     public EventCallback<string> SelectionChanged { get; set; }
-
-    [Parameter]
-    public string CurrentSelection { get; set; } = "auto";
-
-    [Parameter]
-    public string? AutomaticName { get; set; }
-
-    [Parameter]
-    public bool AutomaticMatched { get; set; }
-
-    [Parameter]
-    public bool RestartsDevice { get; set; }
 
     [Parameter]
     public bool Busy { get; set; }
@@ -73,4 +97,30 @@
 
     [Parameter]
     public EventCallback Apply { get; set; }
+
+    /// <summary>Forgets an imported profile, by its ID.</summary>
+    [Parameter]
+    public EventCallback<string> Remove { get; set; }
+
+    /// <summary>Hands the chosen profile's file to the player.</summary>
+    [Parameter]
+    public EventCallback Export { get; set; }
+
+    [Parameter]
+    public EventCallback<IBrowserFile> ImportFile { get; set; }
+
+    [Parameter]
+    public EventCallback PickImport { get; set; }
+
+    private Task SelectAsync(string id)
+    {
+        _removing = null;
+        return SelectionChanged.InvokeAsync(id);
+    }
+
+    private Task RemoveAsync(string id)
+    {
+        _removing = null;
+        return Remove.InvokeAsync(id);
+    }
 }

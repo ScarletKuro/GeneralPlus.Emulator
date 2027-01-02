@@ -14,6 +14,16 @@ The loader identifies the cartridge from its boot header; a parallel ROM has non
 
 A profile chosen by hand is remembered for that ROM only, so it cannot carry its hardware into another game. A choice made while the ROM was not recognised gives way to automatic selection once a profile lists that ROM, with a notice in the status line; one made over a recognised profile stays. Selecting a profile with different display, flash, motion hardware or board straps restarts firmware initialization while preserving flash and RTC state. Input-only changes apply immediately. A restored checkpoint with incompatible display dimensions/controller or motion hardware also starts firmware again instead of attaching an uninitialized screen to a running CPU.
 
+## Importing profiles
+
+Every app can add profiles without touching its files. In the device profile list, **Import…** adds one from a `.json` file, and **Save a copy** saves the selected profile as a file to edit or share. When a ROM does not open, for example because its board exchanges address lines, **Import profile…** beside the message adds a profile and opens the ROM again with it.
+
+An imported profile is marked **Imported** and is kept apart from the installed ones, also when both have the same ID: both are listed, so an update of the installed profile stays visible. Automatic selection prefers an installed profile that lists the ROM's SHA-1 and uses an imported one only when none does; `isDefault` has no effect in an imported profile. Importing a file with the ID of an earlier import replaces that import. The running game keeps its wiring until you apply the profile; a profile with other storage circuits is used once the ROM is opened again. The profile in use cannot be removed.
+
+The JSON names no chip family. A profile without `cartridge` is for GPL951xx, and one with `rom` or `nand` for GPL162xx. One with `spi` is for the family of the open game, and for GPL951xx when no game is open, unless it is valid only for the other family.
+
+The desktop and Android apps keep imports in `imported-profiles/<family>/` in their data folder, the browser in the site's local storage. An import that a later version cannot read is left out with a message at start; import a corrected file with the same ID to replace it.
+
 ## A simple board
 
 Put each profile in a separate JSON file:

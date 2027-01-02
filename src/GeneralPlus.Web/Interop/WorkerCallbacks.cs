@@ -51,6 +51,13 @@ internal static partial class WorkerCallbacks
     }
 
     /// <summary>Continue the open game from a save container; returns the status line, or rejects with the reason.</summary>
+    /// <summary>The player's own profiles, in place of those given before.</summary>
+    [JSExport]
+    public static void UseImportedProfiles(string[] names, string[] texts)
+    {
+        Emulator.UseImportedProfiles(names.Zip(texts));
+    }
+
     [JSExport]
     public static Task<string> ImportSave(byte[] container)
     {

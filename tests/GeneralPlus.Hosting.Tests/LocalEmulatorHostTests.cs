@@ -21,6 +21,63 @@ public sealed class LocalEmulatorHostTests : IDisposable
     }
 
     [Fact]
+    public async Task AnImportedProfileIsKeptUntilItIsRemoved()
+    {
+        string json = Board("Mine", 0);
+        var output = new TestOutput();
+        var host = new TestHost(output, _directory);
+        await host.StartAsync(output, compiledCode: false);
+        ProfileImport import = await host.ImportProfileAsync(json, null);
+        await Assert.ThrowsAsync<EmulatorHostException>(() => host.ImportProfileAsync("{}", null));
+        host.Shutdown();
+        string file = Path.Combine(_directory, "imported-profiles", "gpl951xx", "mine.json");
+        Assert.Equal(json, File.ReadAllText(file));
+
+        host = new TestHost(output, _directory);
+        HostStart start = await host.StartAsync(output, compiledCode: false);
+        Assert.Null(start.ProfileProblem);
+        Assert.Equal(json, start.Profiles.TextOf(import.Imported.Id));
+        await host.ExportProfileAsync("mine.json", json);
+        Assert.NotNull(host.Exported);
+        Assert.Equal(json, System.Text.Encoding.UTF8.GetString(host.Exported.Value.Container));
+        Assert.DoesNotContain((await host.RemoveProfileAsync(import.Imported.Id)).Profiles, profile => profile.Imported);
+        Assert.False(File.Exists(file));
+        host.Shutdown();
+
+        File.WriteAllText(file, "{}");
+        host = new TestHost(output, _directory);
+        start = await host.StartAsync(output, compiledCode: false);
+        Assert.Single(start.Profiles.Profiles);
+        Assert.Contains("gpl951xx/mine", start.ProfileProblem, StringComparison.Ordinal);
+        host.Shutdown();
+    }
+
+    [Fact]
+    public async Task ARunningGameKeepsItsBoardWhileItsImportedProfileChanges()
+    {
+        var output = new TestOutput();
+        var host = new TestHost(output, _directory);
+        await host.StartAsync(output, compiledCode: false);
+        string id = (await host.ImportProfileAsync(Board("First", 0), null)).Imported.Id;
+        await OpenAsync(host, "game.bin", Rom(), id);
+
+        await host.ImportProfileAsync(Board("Second", 1), null);
+        await host.ExportSaveAsync();
+        Assert.NotNull(host.Exported);
+        Assert.Equal("First.sav", host.Exported.Value.Name);
+        await host.ImportSaveAsync(host.Exported.Value.Container);
+        await host.ExportSaveAsync();
+        Assert.Equal("First.sav", host.Exported.Value.Name);
+
+        Assert.StartsWith("Device restarted with Second.", await host.SelectProfileAsync(id), StringComparison.Ordinal);
+        host.Shutdown();
+    }
+
+    private static string Board(string name, int bit) => $$$"""
+        {"id":"mine","name":"{{{name}}}","buttons":{"A":[{"port":"B","bit":{{{bit}}},"activeLow":true}]}}
+        """;
+
+    [Fact]
     public async Task AGameRunsPausesAndResumesAfterShutdown()
     {
         byte[] rom = Rom();

@@ -15,22 +15,23 @@ namespace GeneralPlus.Devices.Profiles;
 /// </remarks>
 public static class ConfigurationJson
 {
-    private const int MaximumLength = 262144;
+    /// <summary>The longest configuration file, in bytes.</summary>
+    public const int MaximumLength = 262144;
 
-    /// <summary>Reads and deserializes a configuration file of at most 256 KiB.</summary>
-    /// <typeparam name="T">The configuration type.</typeparam>
-    /// <param name="path">The file to read.</param>
-    /// <param name="type">Source-generated metadata for <typeparamref name="T"/>.</param>
+    /// <summary>What to say about a longer one.</summary>
+    public const string TooLong = "Configuration files may not exceed 256 KiB.";
+
+    /// <summary>Reads a configuration file of at most 256 KiB.</summary>
     /// <returns>The deserialized configuration.</returns>
     /// <exception cref="InvalidDataException">The file is too large, empty or contains duplicate properties.</exception>
     /// <exception cref="JsonException">The JSON is malformed, too deep or has unknown properties.</exception>
-    public static T Read<T>(string path, JsonTypeInfo<T> type)
+    public static string ReadText(string path)
     {
         if (new FileInfo(path).Length > MaximumLength)
         {
-            throw new InvalidDataException("Configuration files may not exceed 256 KiB.");
+            throw new InvalidDataException(TooLong);
         }
-        return Parse(File.ReadAllText(path), type);
+        return File.ReadAllText(path);
     }
 
     /// <summary>Deserializes configuration text of at most 256 KiB and 32 nesting levels.</summary>
@@ -44,7 +45,7 @@ public static class ConfigurationJson
     {
         if (text.Length > MaximumLength)
         {
-            throw new InvalidDataException("Configuration files may not exceed 256 KiB.");
+            throw new InvalidDataException(TooLong);
         }
         using JsonDocument document = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 32 });
         CheckProperties(document.RootElement);

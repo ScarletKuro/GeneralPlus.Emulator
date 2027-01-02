@@ -23,7 +23,7 @@ public sealed partial class DeviceProfile
                 throw new InvalidDataException("A card slot needs a name and chip select.");
             }
             slot.ChipSelect.Validate();
-            if (slot.Signatures.Count == 0 || slot.Signatures.Any(signature => signature is null
+            if (slot.Signatures is null || slot.Signatures.Count == 0 || slot.Signatures.Any(signature => signature?.Text is null
                 || signature.Text.Length is < 1 or > 64 || signature.Text.Any(character => character is < (char)32 or > (char)126)
                 || signature.Offset < 0 || signature.Offset + signature.Text.Length > 4096))
             {
@@ -143,15 +143,15 @@ public sealed partial class DeviceProfile
             ValidateSignals(Sword.IdentityPins);
             ValidateSignals(Sword.EncoderPins);
             if (Sword.IdentityPins.Length != 2 || Sword.EncoderPins.Length != 2
-                                               || Sword.IdentityPins.Concat(Sword.EncoderPins).Any(signal => signal.Type != "gpio") || Sword.Identities.Length is < 1 or > 3
-                                               || Sword.Identities.Any(identity => string.IsNullOrWhiteSpace(identity.Name)
+                                               || Sword.IdentityPins.Concat(Sword.EncoderPins).Any(signal => signal.Type != "gpio") || Sword.Identities is null || Sword.Identities.Length is < 1 or > 3
+                                               || Sword.Identities.Any(identity => identity?.Handle is null || identity.Wrap is null || identity.Blade is null || string.IsNullOrWhiteSpace(identity.Name)
                                                    || identity.Value is < 1 or > 3
                                                    || !IsColor(identity.Handle) || !IsColor(identity.Wrap) || !IsColor(identity.Blade)
                                                    || (identity.Guard is not null && !IsColor(identity.Guard)))
                                                || Sword.Identities.Select(identity => identity.Value).Distinct().Count() != Sword.Identities.Length
                                                || Sword.MaximumDepth is < 1 or > 10000 || Sword.TransitionsPerSecond is < 1 or > 48000
                                                || Sword.EntryFrames is < 1 or > 30
-                                               || Sword.Phases.Length != 4 || Sword.Phases[0] != 0
+                                               || Sword.Phases is null || Sword.Phases.Length != 4 || Sword.Phases[0] != 0
                                                || !Sword.Phases.Order().SequenceEqual([0, 1, 2, 3]))
             {
                 throw new InvalidDataException("Invalid sword pins, identities, colours, depth, timing or encoder phases.");
